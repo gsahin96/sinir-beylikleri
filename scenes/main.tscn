@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/views/village_view.tscn" id="2_village"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/views/fields_view.tscn" id="4_fields"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -24,6 +25,8 @@ environment = SubResource("Environment_main")
 rotation = Vector3(-0.872665, 0.523599, 0)
 light_energy = 1.1
 shadow_enabled = true
+
+[node name="FieldsView" parent="World" instance=ExtResource("4_fields")]
 
 [node name="VillageView" parent="World" instance=ExtResource("2_village")]
 

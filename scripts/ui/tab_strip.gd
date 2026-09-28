@@ -5,7 +5,7 @@ extends HBoxContainer
 
 ## [görünüm kimliği, ad, gelecek faz (0 = hazır)]
 const TABS: Array = [
-	["fields", "Araziler", 2],
+	["fields", "Araziler", 0],
 	["village", "Köy", 0],
 	["map", "Harita", 4],
 	["army", "Ordu", 3],

@@ -8,7 +8,7 @@ extends RefCounted
 ##   if not db.is_valid(): print(db.errors)
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout"]
 
 var errors: PackedStringArray = []
 
@@ -22,6 +22,7 @@ var building_time_growth: float = 1.0
 var balance: BalanceDef = BalanceDef.new()
 var visuals: VisualsDef = VisualsDef.new()
 var village_layout: VillageLayoutDef = VillageLayoutDef.new()
+var fields_layout: FieldsLayoutDef = FieldsLayoutDef.new()
 
 
 func is_valid() -> bool:
@@ -108,6 +109,10 @@ func _parse_all(files: Dictionary) -> void:
 	var layout_check := _check_for("village_layout")
 	village_layout = VillageLayoutDef.parse(files["village_layout"], layout_check, building_ids)
 	_collect(layout_check)
+
+	var fields_layout_check := _check_for("fields_layout")
+	fields_layout = FieldsLayoutDef.parse(files["fields_layout"], fields_layout_check, fields.layout.size())
+	_collect(fields_layout_check)
 
 
 func _check_for(file_id: String) -> DataCheck:

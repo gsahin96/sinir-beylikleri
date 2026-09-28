@@ -4,13 +4,14 @@ extends Node
 ## Görünümler arası geçişi de yönetir (EventBus.view_requested → view_changed).
 
 ## Açılışta gösterilen görünüm (prototipte olduğu gibi).
-const DEFAULT_VIEW := "village"
+const DEFAULT_VIEW := "fields"
 
 var active_view: String = ""
 
 @onready var _status_label: Label = $UI/StatusLabel
 @onready var _hud: Control = $UI/HUD
 @onready var _views: Dictionary[String, EntityView] = {
+	"fields": $World/FieldsView,
 	"village": $World/VillageView,
 }
 
