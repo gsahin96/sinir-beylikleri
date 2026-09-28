@@ -1,0 +1,234 @@
+class_name Expeditions
+extends RefCounted
+## Sefer kuralları: gönderme, yol süresi, varış (keşif / yağma), dönüş ve raporlar. Saf fonksiyonlar.
+##   Yol süresi = uzaklık ÷ en yavaş birliğin hızı × 3600 ÷ oyun hızı; dönüş aynı süre.
+##   Keşif: yalnızca keşifçi (scout) birliklerden oluşur; birlikleri ve ganimeti rapor eder, kayıp yok.
+##   Yağma: savaş; zaferde hayatta kalanlar taşıyabildiği kadar ganimeti orantılı alır.
+
+const RESULT_OK := ""
+const FAIL_INVALID_TARGET := "invalid_target"
+const FAIL_ANNEXED := "annexed"
+const FAIL_NO_TROOPS := "no_troops"
+const FAIL_NOT_ENOUGH := "not_enough"
+const FAIL_SCOUT_ONLY := "scout_only"
+
+const REPORT_SCOUT := "scout"
+const REPORT_ATTACK := "attack"
+## Faz 5: köye baskın raporu.
+const REPORT_DEFENSE := "defense"
+
+
+static func slowest_speed(db: GameDb, troops: Dictionary[String, int]) -> float:
+	var slowest := INF
+	for unit_id: String in troops:
+		if troops[unit_id] > 0:
+			slowest = minf(slowest, db.units[unit_id].speed)
+	return slowest
+
+
+## Köyden (x, y) karesine gidiş süresi (saniye). Birlik yoksa 0.
+static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String, int], x: int, y: int) -> float:
+	var speed := slowest_speed(db, troops)
+	if speed == INF or speed <= 0.0:
+		return 0.0
+	return World.distance(x, y) / speed * 3600.0 / s.speed
+
+
+static func only_scouts(db: GameDb, troops: Dictionary[String, int]) -> bool:
+	for unit_id: String in troops:
+		if troops[unit_id] > 0 and not db.units[unit_id].scout:
+			return false
+	return true
+
+
+## Gönderilecek birlikler (sıfırlar atılmış). Yağma seferi yalnızca keşifçilerden oluşuyorsa keşfe döner.
+static func resolve_type(db: GameDb, type: String, troops: Dictionary[String, int]) -> String:
+	if type == Expedition.TYPE_ATTACK and Combat.total(troops) > 0 and only_scouts(db, troops):
+		return Expedition.TYPE_SCOUT
+	return type
+
+
+static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
+		troops: Dictionary[String, int]) -> String:
+	if type != Expedition.TYPE_ATTACK and type != Expedition.TYPE_SCOUT:
+		return FAIL_INVALID_TARGET
+	var site := s.site_at(x, y)
+	if site == null or not World.in_bounds(db, x, y):
+		return FAIL_INVALID_TARGET
+	if site.annexed:
+		return FAIL_ANNEXED
+	if Combat.total(troops) <= 0:
+		return FAIL_NO_TROOPS
+	for unit_id: String in troops:
+		if not db.units.has(unit_id) or not db.units[unit_id].trainable or troops[unit_id] < 0:
+			return FAIL_NO_TROOPS
+		if troops[unit_id] > s.troops.get(unit_id, 0):
+			return FAIL_NOT_ENOUGH
+	if resolve_type(db, type, troops) == Expedition.TYPE_SCOUT and not only_scouts(db, troops):
+		return FAIL_SCOUT_ONLY
+	return RESULT_OK
+
+
+## Seferi yola çıkarır: birlikler köyden düşer. Sonuç kodu döner.
+static func send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
+		troops: Dictionary[String, int], now: float) -> String:
+	var clean: Dictionary[String, int] = {}
+	for unit_id: String in troops:
+		if troops[unit_id] > 0:
+			clean[unit_id] = troops[unit_id]
+	var result := check_send(db, s, type, x, y, clean)
+	if result != RESULT_OK:
+		return result
+	for unit_id: String in clean:
+		s.troops[unit_id] -= clean[unit_id]
+	var move := Expedition.new()
+	move.id = s.take_id()
+	move.type = resolve_type(db, type, clean)
+	move.x = x
+	move.y = y
+	move.troops = clean
+	move.start_time = now
+	move.end_time = now + travel_time(db, s, clean, x, y)
+	s.moves.append(move)
+	return RESULT_OK
+
+
+## En erken varacak seferin varış anı; sefer yoksa INF.
+static func next_arrival_time(s: GameStateData) -> float:
+	var best := INF
+	for move in s.moves:
+		best = minf(best, move.end_time)
+	return best
+
+
+## En erken varacak sefer (yoksa null).
+static func next_arrival(s: GameStateData) -> Expedition:
+	var best: Expedition = null
+	for move in s.moves:
+		if best == null or move.end_time < best.end_time:
+			best = move
+	return best
+
+
+## Seferi varış anında sonuçlandırır ve kuyruktan çıkarır. Olayları döndürür:
+##   {"kind": "returned", "move": Expedition, "lost": float}           köye dönüş (lost: depoya sığmayan)
+##   {"kind": "report", "move": Expedition, "report": Dictionary}      keşif veya yağma
+##   {"kind": "bounced", "move": Expedition}                            hedef yok/ilhaklı, geri dönüyor
+static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dictionary]:
+	s.moves.erase(move)
+	var t := move.end_time
+	var results: Array[Dictionary] = []
+	if move.is_return():
+		for unit_id: String in move.troops:
+			s.troops[unit_id] = s.troops.get(unit_id, 0) + move.troops[unit_id]
+		var lost := Economy.gain(db, s, move.loot) if not move.loot.is_empty() else 0.0
+		results.append({"kind": "returned", "move": move, "lost": lost})
+		return results
+
+	var site := s.site_at(move.x, move.y)
+	if site == null or site.annexed:
+		_send_back(s, move, move.troops, {})
+		results.append({"kind": "bounced", "move": move})
+		return results
+	World.update_site(db, s, site, t)
+
+	if move.type == Expedition.TYPE_SCOUT:
+		site.intel = _intel(db, site, t)
+		s.flags["scouted"] = true
+		var report := make_report(REPORT_SCOUT, t, site)
+		report["win"] = true
+		report["sent"] = move.troops.duplicate()
+		report["defenders"] = site.troops.duplicate()
+		report["stash"] = site.intel["stash"].duplicate()
+		add_report(db, s, report)
+		_send_back(s, move, move.troops, {})
+		results.append({"kind": "report", "move": move, "report": report})
+		return results
+
+	var defenders := site.troops.duplicate()
+	var fight := Combat.fight(db, move.troops, site.troops)
+	site.troops = Combat.minus(site.troops, fight["defender_losses"])
+	var survivors := Combat.minus(move.troops, fight["attacker_losses"])
+	World.schedule_respawn(db, s, site, t)
+	var loot: Dictionary[String, int] = {}
+	if fight["attacker_won"]:
+		loot = Combat.take_loot(db, site.stash, Combat.carry_capacity(db, survivors))
+		if site.is_camp():
+			s.flags["camp_won"] = true
+		site.intel = _intel(db, site, t)
+	var report := make_report(REPORT_ATTACK, t, site)
+	report["win"] = fight["attacker_won"]
+	report["sent"] = move.troops.duplicate()
+	report["lost"] = fight["attacker_losses"]
+	report["defenders"] = defenders
+	report["defender_losses"] = fight["defender_losses"]
+	report["loot"] = loot
+	report["attack"] = roundi(fight["attack"])
+	report["defense"] = roundi(fight["defense"])
+	add_report(db, s, report)
+	if Combat.total(survivors) > 0:
+		_send_back(s, move, survivors, loot)
+	results.append({"kind": "report", "move": move, "report": report})
+	return results
+
+
+## Rapor iskeleti. Başlık metni arayüzde (UiText) kurulur.
+static func make_report(kind: String, t: float, site: MapSite) -> Dictionary:
+	return {
+		"id": 0, "time": t, "kind": kind, "read": false,
+		"x": site.x if site else 0, "y": site.y if site else 0,
+		"site_kind": site.kind if site else "", "site_resource": site.resource if site else "",
+		"win": false, "sent": {}, "lost": {}, "defenders": {}, "defender_losses": {},
+		"loot": {}, "stash": {}, "attack": 0, "defense": 0,
+	}
+
+
+## Raporu en başa ekler, en fazla world.max_reports tutar.
+static func add_report(db: GameDb, s: GameStateData, report: Dictionary) -> void:
+	report["id"] = s.take_id()
+	s.reports.push_front(report)
+	while s.reports.size() > db.world.max_reports:
+		s.reports.pop_back()
+
+
+static func unread_count(s: GameStateData) -> int:
+	var n := 0
+	for report in s.reports:
+		if not report.get("read", false):
+			n += 1
+	return n
+
+
+static func mark_all_read(s: GameStateData) -> void:
+	for report in s.reports:
+		report["read"] = true
+
+
+## Bu kareye giden veya oradan dönen seferler.
+static func moves_at(s: GameStateData, x: int, y: int) -> Array[Expedition]:
+	var result: Array[Expedition] = []
+	for move in s.moves:
+		if move.x == x and move.y == y:
+			result.append(move)
+	return result
+
+
+static func _intel(db: GameDb, site: MapSite, t: float) -> Dictionary:
+	var stash := {}
+	for res_id in db.resource_ids:
+		stash[res_id] = floori(site.stash.get(res_id, 0.0))
+	return {"time": t, "troops": site.troops.duplicate(), "stash": stash}
+
+
+static func _send_back(s: GameStateData, move: Expedition, troops: Dictionary[String, int],
+		loot: Dictionary[String, int]) -> void:
+	var back := Expedition.new()
+	back.id = s.take_id()
+	back.type = Expedition.TYPE_RETURN
+	back.x = move.x
+	back.y = move.y
+	back.troops = troops.duplicate()
+	back.loot = loot.duplicate()
+	back.start_time = move.end_time
+	back.end_time = move.end_time + (move.end_time - move.start_time)
+	s.moves.append(back)

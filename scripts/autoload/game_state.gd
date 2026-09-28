@@ -32,6 +32,8 @@ func boot(loaded: GameStateData, now: float) -> void:
 	var events := Simulation.advance(db, data, now)
 	var built := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_CONSTRUCTION_FINISHED).size()
 	var trained := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_UNIT_TRAINED).size()
+	var reports := events.filter(func(e: Dictionary) -> bool:
+		return e["type"] == Simulation.EVENT_EXPEDITION and e["result"]["kind"] == "report").size()
 	print("[GameState] Kayıt yüklendi: %s, %s çevrimdışı, %d inşaat tamamlandı, %d birlik eğitildi" % [
 			data.village_name, UiText.duration(maxf(away, 0.0)), built, trained])
 	EventBus.state_loaded.emit()
@@ -41,6 +43,8 @@ func boot(loaded: GameStateData, now: float) -> void:
 			summary += " %d inşaat tamamlandı." % built
 		if trained > 0:
 			summary += " %d birlik eğitildi." % trained
+		if reports > 0:
+			summary += " %d yeni rapor var." % reports
 		EventBus.notification_posted.emit(summary, "info")
 
 
@@ -85,6 +89,48 @@ func request_train(unit_id: String, count: int) -> bool:
 	EventBus.resources_changed.emit()
 	EventBus.notification_posted.emit("%d %s eğitim sırasına alındı" % [count, db.units[unit_id].name], "info")
 	return true
+
+
+## Sefer gönderir. `type`: Expedition.TYPE_ATTACK veya TYPE_SCOUT.
+func request_send(type: String, x: int, y: int, troops: Dictionary[String, int]) -> bool:
+	if data == null:
+		return false
+	var now := GameClock.now()
+	advance(now)
+	var result := Expeditions.send(db, data, type, x, y, troops, now)
+	if result != Expeditions.RESULT_OK:
+		EventBus.notification_posted.emit(UiText.send_failure(result), "error")
+		return false
+	var move: Expedition = data.moves.back()
+	EventBus.moves_changed.emit()
+	EventBus.troops_changed.emit()
+	EventBus.notification_posted.emit("Gözcüler yola çıktı" if move.type == Expedition.TYPE_SCOUT
+			else "Birlikler yola çıktı", "info")
+	return true
+
+
+func request_annex(x: int, y: int) -> bool:
+	if data == null:
+		return false
+	var now := GameClock.now()
+	advance(now)
+	var site := data.site_at(x, y)
+	var result := World.annex(db, data, MapSite.key_of(x, y), now)
+	if result != World.RESULT_OK:
+		EventBus.notification_posted.emit(UiText.annex_failure(db, data, result), "error")
+		return false
+	EventBus.sites_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("%s ilhak edildi: +%%%d %s" % [UiText.site_name(db, site),
+			roundi(db.world.oases.production_bonus * 100), db.resources[site.resource].name], "success")
+	return true
+
+
+func request_mark_reports_read() -> void:
+	if data == null or Expeditions.unread_count(data) == 0:
+		return
+	Expeditions.mark_all_read(data)
+	EventBus.reports_changed.emit()
 
 
 func request_cancel_construction(slot: String) -> bool:
@@ -144,3 +190,35 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.training_changed.emit()
 			EventBus.notification_posted.emit("%d %s eğitimi tamamlandı" % [
 					batch.count, db.units[batch.unit_id].name], "success")
+		Simulation.EVENT_EXPEDITION:
+			_handle_expedition(event["result"])
+
+
+func _handle_expedition(result: Dictionary) -> void:
+	var move: Expedition = result["move"]
+	EventBus.moves_changed.emit()
+	match result["kind"]:
+		"returned":
+			EventBus.troops_changed.emit()
+			EventBus.resources_changed.emit()
+			var total := Combat.total(move.loot)
+			if total > 0:
+				var lost: float = result["lost"]
+				EventBus.notification_posted.emit("Birlikler %s ganimetle döndü%s" % [UiText.number(total),
+						" (depo taştı)" if lost > 0.0 else ""], "success")
+			else:
+				EventBus.notification_posted.emit("Birlikler köye döndü", "info")
+		"bounced":
+			EventBus.notification_posted.emit("Hedefte savaşacak kimse yok, birlikler dönüyor", "info")
+		"report":
+			var report: Dictionary = result["report"]
+			var name := UiText.report_site_name(db, report)
+			EventBus.sites_changed.emit()
+			EventBus.reports_changed.emit()
+			EventBus.troops_changed.emit()
+			if report["kind"] == Expeditions.REPORT_SCOUT:
+				EventBus.notification_posted.emit("Keşif raporu geldi: %s" % name, "info")
+			elif report["win"]:
+				EventBus.notification_posted.emit("Zafer! %s yağmalandı" % name, "success")
+			else:
+				EventBus.notification_posted.emit("Yenilgi: %s savunmayı tuttu" % name, "error")

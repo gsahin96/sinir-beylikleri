@@ -130,7 +130,7 @@ func test_v1_save_is_migrated() -> void:
 	check(warnings.is_empty(), "göç uyarısız olmalı: %s" % warnings)
 	check_eq(s.troops["akinci"], 0)
 	check(s.training_queue.is_empty())
-	check_eq(SaveCodec.encode(s)["version"], 2)
+	check_eq(SaveCodec.encode(s)["version"], SaveCodec.CURRENT_VERSION)
 
 
 func test_invalid_batch_is_refunded() -> void:

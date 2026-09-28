@@ -29,6 +29,15 @@ signal troops_changed
 ## Eğitim kuyruğu değişti (sipariş eklendi veya bitti).
 signal training_changed
 
+## Yoldaki seferler değişti (gönderildi, vardı, döndü).
+signal moves_changed
+
+## Harita yerleri değişti (keşif bilgisi, savaş, ilhak).
+signal sites_changed
+
+## Raporlar değişti (yeni rapor veya okundu).
+signal reports_changed
+
 ## Oyun hızı değişti.
 signal game_speed_changed(speed: int)
 

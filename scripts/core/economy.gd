@@ -24,12 +24,14 @@ static func population(db: GameDb, s: GameStateData) -> int:
 	return total * db.balance.population_per_level
 
 
-## Tek bir alanın verilen seviyedeki saatlik üretimi (oyun hızı dahil).
-## `level` −1 ise alanın mevcut seviyesi kullanılır. (Faz 4: vaha bonusu burada uygulanacak.)
+## Tek bir alanın verilen seviyedeki saatlik üretimi: tablo × hız × (1 + ilhaklı vaha bonusu).
+## `level` −1 ise alanın mevcut seviyesi kullanılır.
 static func field_production_per_hour(db: GameDb, s: GameStateData, index: int, level: int = -1) -> float:
 	var table := db.fields.production_per_hour
 	var lvl := s.field_levels[index] if level < 0 else level
-	return table[clampi(lvl, 0, table.size() - 1)] * s.speed
+	var resource := db.fields.types[db.fields.layout[index]].resource
+	var bonus: float = World.production_bonus(db, s).get(resource, 0.0)
+	return table[clampi(lvl, 0, table.size() - 1)] * s.speed * (1.0 + bonus)
 
 
 ## Saatlik brüt üretim (oyun hızı dahil).
@@ -43,12 +45,19 @@ static func production_per_hour(db: GameDb, s: GameStateData) -> Dictionary[Stri
 
 
 ## Ordunun saatlik tüketimi, oyun hızı hariç: Σ adet × birim tüketimi.
-## Köydeki birlikler sayılır (Faz 4: seferdeki birlikler de eklenecek); eğitimdekiler sayılmaz.
+## Köydeki ve seferdeki birlikler sayılır; eğitimdekiler sayılmaz.
 static func army_upkeep(db: GameDb, s: GameStateData) -> int:
+	var total := _troops_upkeep(db, s.troops)
+	for move in s.moves:
+		total += _troops_upkeep(db, move.troops)
+	return total
+
+
+static func _troops_upkeep(db: GameDb, troops: Dictionary[String, int]) -> int:
 	var total := 0
-	for unit_id: String in s.troops:
+	for unit_id: String in troops:
 		if db.units.has(unit_id):
-			total += s.troops[unit_id] * db.units[unit_id].upkeep
+			total += troops[unit_id] * db.units[unit_id].upkeep
 	return total
 
 

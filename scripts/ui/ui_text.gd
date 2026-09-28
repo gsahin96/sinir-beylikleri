@@ -223,3 +223,72 @@ static func with_locative(word: String) -> String:
 	var last := word.right(1)
 	var consonant := "t" if HARD_CONSONANTS.contains(last) else "d"
 	return word + consonant + ("a" if back else "e")
+
+
+## Koordinat, prototipteki gibi: (x|−y)
+static func coord(x: int, y: int) -> String:
+	return "(%d|%d)" % [x, -y]
+
+
+## Harita yerinin adı: "Eşkıya Obası", "Demir Vahası".
+static func site_name(db: GameDb, site: MapSite) -> String:
+	if site == null:
+		return "Boş arazi"
+	return _site_name(db, site.kind, site.resource)
+
+
+## Rapordaki yerin adı (yer sonradan değişmiş olsa da rapordaki bilgiden).
+static func report_site_name(db: GameDb, report: Dictionary) -> String:
+	return _site_name(db, str(report.get("site_kind", "")), str(report.get("site_resource", "")))
+
+
+static func _site_name(db: GameDb, kind: String, resource: String) -> String:
+	match kind:
+		MapSite.KIND_CAMP:
+			return "Eşkıya Obası"
+		MapSite.KIND_OASIS:
+			return "%s Vahası" % (db.resources[resource].name if db.resources.has(resource) else "")
+		_:
+			return "Bilinmeyen yer"
+
+
+## Rapor başlığı: "Keşif: Eşkıya Obası (3|-2)"
+static func report_title(db: GameDb, report: Dictionary) -> String:
+	var prefix := "Keşif" if report.get("kind") == Expeditions.REPORT_SCOUT else "Yağma"
+	return "%s: %s %s" % [prefix, report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
+
+
+## Expeditions.FAIL_* kodunun açıklaması.
+static func send_failure(code: String) -> String:
+	match code:
+		Expeditions.FAIL_INVALID_TARGET:
+			return "Bu kareye sefer gönderilemez"
+		Expeditions.FAIL_ANNEXED:
+			return "Bu vaha zaten köyüne bağlı"
+		Expeditions.FAIL_NO_TROOPS:
+			return "Göndermek için birlik seç"
+		Expeditions.FAIL_NOT_ENOUGH:
+			return "Köyde o kadar birlik yok"
+		Expeditions.FAIL_SCOUT_ONLY:
+			return "Keşfe yalnızca keşifçi birlikler gidebilir"
+		_:
+			return "Sefer gönderilemedi"
+
+
+## World.FAIL_* (ilhak) kodunun açıklaması.
+static func annex_failure(db: GameDb, s: GameStateData, code: String) -> String:
+	match code:
+		World.FAIL_NOT_OASIS:
+			return "Yalnızca vahalar ilhak edilebilir"
+		World.FAIL_ALREADY_ANNEXED:
+			return "Bu vaha zaten ilhak edildi"
+		World.FAIL_DEFENDED:
+			return "Vahada hâlâ hayvanlar var"
+		World.FAIL_NO_SLOT:
+			var need := 0
+			for b in db.buildings_with_effect("annex_levels_per_slot"):
+				need = (World.annexed_count(s) + 1) * int(b.effects["annex_levels_per_slot"])
+				return "Daha fazla vaha için %s %d gerekir" % [b.name, need]
+			return "İlhak hakkın yok"
+		_:
+			return "İlhak edilemedi"

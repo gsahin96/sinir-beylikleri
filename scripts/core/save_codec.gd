@@ -14,7 +14,8 @@ extends RefCounted
 ## Sürüm geçmişi:
 ##   1: Faz 1 (kaynaklar, alanlar, binalar, inşaat kuyruğu)
 ##   2: Faz 3 (köydeki birlikler, eğitim kuyruğu)
-const CURRENT_VERSION := 2
+##   3: Faz 4 (harita yerleri, seferler, raporlar, işaretler, kimlik sayacı)
+const CURRENT_VERSION := 3
 
 
 static func encode(s: GameStateData) -> Dictionary:
@@ -38,8 +39,6 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	else:
 		s.map_seed = randi()
 		warnings.append("map_seed eksikti, yeni tohum üretildi.")
-	# Yerler (obalar, vahalar) tohumdan üretilir. (Faz 4 / Adım 2: kayıtta saklanacak.)
-	s.sites = World.generate_sites(db, s.map_seed, now)
 
 	var speed := int(d.get("speed", 0)) if _is_number(d.get("speed")) else 0
 	if speed in db.balance.speed_options:
@@ -110,7 +109,64 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 				Economy.gain(db, s, refund)
 			continue
 		s.training_queue.append(batch)
+
+	_decode_world(db, s, d, now, warnings)
 	return s
+
+
+## Harita yerleri, seferler, raporlar, işaretler ve kimlik sayacı.
+## Kayıtta yer yoksa (eski kayıt) tohumdan üretilir.
+static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: float, warnings: PackedStringArray) -> void:
+	var sites: Dictionary = d.get("sites") if d.get("sites") is Dictionary else {}
+	s.sites.clear()
+	for k: Variant in sites:
+		var site: MapSite = MapSite.from_dict(sites[k]) if sites[k] is Dictionary else null
+		if site == null or site.kind not in [MapSite.KIND_CAMP, MapSite.KIND_OASIS] \
+				or not World.in_bounds(db, site.x, site.y):
+			warnings.append("Kayıttaki '%s' harita yeri geçersizdi, kaldırıldı." % k)
+			continue
+		site.base_troops = _known_units(db, site.base_troops)
+		site.troops = _known_units(db, site.troops)
+		s.sites[site.key()] = site
+	if s.sites.is_empty():
+		s.sites = World.generate_sites(db, s.map_seed, now)
+
+	var moves: Array = d.get("moves") if d.get("moves") is Array else []
+	for entry: Variant in moves:
+		var move: Expedition = Expedition.from_dict(entry) if entry is Dictionary else null
+		if move == null or move.type not in [Expedition.TYPE_ATTACK, Expedition.TYPE_SCOUT, Expedition.TYPE_RETURN]:
+			warnings.append("Kayıttaki bir sefer geçersizdi, kaldırıldı.")
+			continue
+		move.troops = _known_units(db, move.troops)
+		move.loot = _known_amounts(db, move.loot)
+		if Combat.total(move.troops) > 0:
+			s.moves.append(move)
+
+	var reports: Array = d.get("reports") if d.get("reports") is Array else []
+	for report: Variant in reports:
+		if report is Dictionary and s.reports.size() < db.world.max_reports:
+			s.reports.append(report)
+
+	var flags: Dictionary = d.get("flags") if d.get("flags") is Dictionary else {}
+	for k: Variant in flags:
+		s.flags[str(k)] = bool(flags[k])
+
+	var highest := 0
+	for move in s.moves:
+		highest = maxi(highest, move.id)
+	for report in s.reports:
+		highest = maxi(highest, int(report.get("id", 0)))
+	var next_id := int(d.get("next_id", 1)) if _is_number(d.get("next_id")) else 1
+	s.next_id = maxi(next_id, highest + 1)
+
+
+## Yalnızca tanımlı birlik türlerini ve pozitif adetleri bırakır.
+static func _known_units(db: GameDb, troops: Dictionary[String, int]) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	for unit_id: String in troops:
+		if db.units.has(unit_id) and troops[unit_id] > 0:
+			result[unit_id] = troops[unit_id]
+	return result
 
 
 ## Eski sürümdeki bir kaydı adım adım güncel sürüme taşır.
@@ -133,6 +189,14 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 				d["troops"] = {}
 			if not d.has("training_queue"):
 				d["training_queue"] = []
+		2:
+			# v2 → v3: harita (yerler tohumdan üretilir), seferler, raporlar, işaretler.
+			for key: String in ["sites", "flags"]:
+				if not d.has(key):
+					d[key] = {}
+			for key: String in ["moves", "reports"]:
+				if not d.has(key):
+					d[key] = []
 	return d
 
 
