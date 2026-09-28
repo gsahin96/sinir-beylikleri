@@ -1,12 +1,15 @@
 extends PanelContainer
 ## Sağ kenar paneli, yukarıdan aşağıya:
 ##   İnşaat (iki kuyruk: geri sayım, ilerleme, iptal) · Eğitim (sıralı siparişler, sıradaki birlik)
-##   · Köydeki ordu (adetler, ordu tüketimi) · Üretim (saatlik üretim, tüketim, net tahıl).
-## Faz 4'te yoldaki seferler eklenecek.
+##   · Yoldaki seferler (tür, hedef, geri sayım) · Köydeki ordu (adetler, ordu tüketimi)
+##   · Üretim (saatlik üretim, tüketim, net tahıl).
 
 var _cards: Dictionary[String, QueueCard] = {}
 var _column := VBoxContainer.new()
 var _training_box := VBoxContainer.new()
+var _moves_box := VBoxContainer.new()
+## Sefer satırlarının geri sayımları: {move, countdown}
+var _move_rows: Array[Dictionary] = []
 var _army_box := VBoxContainer.new()
 var _production_box := VBoxContainer.new()
 
@@ -32,7 +35,7 @@ func _ready() -> void:
 		_column.add_child(card)
 		_cards[slot] = card
 
-	for box: VBoxContainer in [_training_box, _army_box, _production_box]:
+	for box: VBoxContainer in [_training_box, _moves_box, _army_box, _production_box]:
 		box.add_theme_constant_override("separation", 8)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_column.add_child(HSeparator.new())
@@ -42,6 +45,7 @@ func _ready() -> void:
 	EventBus.construction_changed.connect(_refresh_queue)
 	EventBus.training_changed.connect(_refresh_training)
 	EventBus.troops_changed.connect(_refresh_troops)
+	EventBus.moves_changed.connect(_refresh_moves)
 	EventBus.simulation_advanced.connect(_on_tick)
 	EventBus.resources_changed.connect(_refresh_production)
 	if GameState.is_running():
@@ -55,6 +59,7 @@ func _refresh() -> void:
 		_build_production()
 	_refresh_queue()
 	_refresh_troops()
+	_refresh_moves()
 	_refresh_production()
 
 
@@ -72,6 +77,9 @@ func _on_tick(now: float) -> void:
 		if row.has("bar"):
 			(row["bar"] as ProgressBar).value = batch.next_progress(now)
 			(row["next"] as Label).text = "Sıradaki birlik %s" % UiText.duration(batch.next_delivery_time() - now)
+	for row in _move_rows:
+		var move: Expedition = row["move"]
+		(row["countdown"] as Label).text = UiText.duration(move.end_time - now)
 
 
 # --- İnşaat ---
@@ -126,6 +134,36 @@ func _refresh_training() -> void:
 			rows.add_child(_muted("Sırada"))
 		_training_box.add_child(card)
 		_training_rows.append(row)
+	_on_tick(GameClock.now())
+
+
+# --- Yoldaki seferler ---
+
+func _refresh_moves() -> void:
+	if not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	_clear(_moves_box)
+	_move_rows.clear()
+	_moves_box.visible = not s.moves.is_empty()
+	if s.moves.is_empty():
+		return
+	_moves_box.add_child(_eyebrow("YOLDAKİ SEFERLER"))
+	var moves := s.moves.duplicate()
+	moves.sort_custom(func(a: Expedition, b: Expedition) -> bool: return a.end_time < b.end_time)
+	for move: Expedition in moves:
+		var site := s.site_at(move.x, move.y)
+		var title := Label.new()
+		title.text = "%s %s %s %s" % [UiText.move_type_name(move.type), "←" if move.is_return() else "→",
+				UiText.site_name(db, site), UiText.coord(move.x, move.y)]
+		title.clip_text = true
+		title.tooltip_text = UiText.troops_text(db, move.troops)
+		title.mouse_filter = Control.MOUSE_FILTER_PASS
+		var countdown := Label.new()
+		countdown.theme_type_variation = &"AccentLabel"
+		_moves_box.add_child(_row_with(title, countdown))
+		_move_rows.append({"move": move, "countdown": countdown})
 	_on_tick(GameClock.now())
 
 

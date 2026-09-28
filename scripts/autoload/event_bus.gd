@@ -41,7 +41,7 @@ signal reports_changed
 ## Oyun hızı değişti.
 signal game_speed_changed(speed: int)
 
-## Görünümlerde seçim değişti. `kind`: "building", "field" (Faz 4'te "tile"),
+## Görünümlerde seçim değişti. `kind`: "building", "field", "tile" (id "x,y"),
 ## seçim kalktıysa "". `id`: seçilenin kimliği.
 signal selection_changed(kind: String, id: String)
 
@@ -49,7 +49,7 @@ signal selection_changed(kind: String, id: String)
 ## İlgili görünüm seçimi yapar ve selection_changed yayınlar.
 signal selection_requested(kind: String, id: String)
 
-## Arayüz bir sekmeye geçilmesini istiyor: 3B görünüm ("fields", "village"; Faz 4'te "map") veya
+## Arayüz bir sekmeye geçilmesini istiyor: 3B görünüm ("fields", "village", "map") veya
 ## arayüz sayfası ("army"). "" son 3B görünüme döner (sayfayı kapatır).
 signal view_requested(view_id: String)
 

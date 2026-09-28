@@ -7,6 +7,9 @@ extends RefCounted
 ##   var db := GameDb.load_from_dir("res://data")
 ##   if not db.is_valid(): print(db.errors)
 
+## visuals.json'da bina ve arazi türleri dışında görsel tanımı olan varlıklar.
+const VIEW_ENTITY_IDS: Array[String] = ["map_tile"]
+
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
 const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world"]
 
@@ -116,6 +119,7 @@ func _parse_all(files: Dictionary) -> void:
 	var visuals_check := _check_for("visuals")
 	var entity_ids: Array[String] = building_ids.duplicate()
 	entity_ids.append_array(fields.type_ids)
+	entity_ids.append_array(VIEW_ENTITY_IDS)
 	visuals = VisualsDef.parse(files["visuals"], visuals_check, entity_ids)
 	_collect(visuals_check)
 

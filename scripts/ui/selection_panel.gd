@@ -3,11 +3,12 @@ extends PanelContainer
 ## maliyet, yükselt düğmesi. Yetmeyen kaynak kırmızı yazılır; düğme kapalıysa nedeni altında görünür.
 ## Seçilen bina birlik eğitiyorsa (bir birliğin gereksiniminde geçiyorsa, ör. Kışla) altında
 ## "Birlik eğit" bölümü çıkar: her birlik için bir TrainingRow.
-## Faz 4'te harita kareleri de eklenecek.
+## Harita karesi seçilince: yerin adı, seviyesi, son keşif bilgisi, vaha ilhakı ve "Birlik gönder".
 
 const KIND_BUILDING := "building"
 const KIND_FIELD := "field"
-const KINDS: Array[String] = [KIND_BUILDING, KIND_FIELD]
+const KIND_TILE := "tile"
+const KINDS: Array[String] = [KIND_BUILDING, KIND_FIELD, KIND_TILE]
 
 var _kind: String = ""
 var _id: String = ""
@@ -22,6 +23,12 @@ var _reason := Label.new()
 var _button := Button.new()
 var _training_box := VBoxContainer.new()
 var _training_rows: Array[TrainingRow] = []
+var _tile_box := VBoxContainer.new()
+var _intel_title := Label.new()
+var _intel_text := Label.new()
+var _intel_chips := CostChips.new()
+var _tile_moves := Label.new()
+var _send := SendTroops.new()
 
 
 func _ready() -> void:
@@ -36,6 +43,8 @@ func _ready() -> void:
 	EventBus.game_speed_changed.connect(func(_speed: int) -> void: _refresh())
 	EventBus.troops_changed.connect(_refresh)
 	EventBus.training_changed.connect(_refresh)
+	EventBus.sites_changed.connect(_refresh)
+	EventBus.moves_changed.connect(_refresh)
 
 
 func _build() -> void:
@@ -89,6 +98,21 @@ func _build() -> void:
 	_training_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_training_box)
 
+	# Harita karesi: keşif bilgisi, yoldaki seferler, birlik gönderme.
+	_tile_box.add_theme_constant_override("separation", 8)
+	_tile_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intel_title.theme_type_variation = &"EyebrowLabel"
+	_intel_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tile_moves.theme_type_variation = &"AccentLabel"
+	_tile_moves.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tile_box.add_child(_intel_title)
+	_tile_box.add_child(_intel_text)
+	_tile_box.add_child(_intel_chips)
+	_tile_box.add_child(_tile_moves)
+	_tile_box.add_child(HSeparator.new())
+	_tile_box.add_child(_send)
+	column.add_child(_tile_box)
+
 
 func _show(kind: String, id: String) -> void:
 	var changed := kind != _kind or id != _id
@@ -106,6 +130,17 @@ func _on_button_pressed() -> void:
 			GameState.request_upgrade_building(_id)
 		KIND_FIELD:
 			GameState.request_upgrade_field(int(_id))
+		KIND_TILE:
+			var xy := _tile_xy()
+			if xy == Vector2i.ZERO:
+				EventBus.view_requested.emit("village")
+			else:
+				GameState.request_annex(xy.x, xy.y)
+
+
+func _tile_xy() -> Vector2i:
+	var parts := _id.split(",")
+	return Vector2i(int(parts[0]), int(parts[1])) if parts.size() == 2 else Vector2i.ZERO
 
 
 ## Seçilen bina birlik eğitiyorsa her birlik için bir satır kurar (seçim değişince bir kez).
@@ -139,11 +174,14 @@ func _refresh() -> void:
 		return
 	for child in _details.get_children():
 		child.queue_free()
+	_tile_box.visible = _kind == KIND_TILE
 	match _kind:
 		KIND_BUILDING:
 			_fill_building(GameState.db, GameState.data)
 		KIND_FIELD:
 			_fill_field(GameState.db, GameState.data)
+		KIND_TILE:
+			_fill_tile(GameState.db, GameState.data)
 	for row in _training_rows:
 		row.refresh(GameState.db, GameState.data)
 	_refresh_live()
@@ -178,6 +216,87 @@ func _fill_field(db: GameDb, s: GameStateData) -> void:
 	_set_upgrade_button(level, level < db.fields.max_level, false)
 
 
+func _fill_tile(db: GameDb, s: GameStateData) -> void:
+	var xy := _tile_xy()
+	var terrain := World.terrain(db, s.map_seed, xy.x, xy.y)
+	var site := s.site_at(xy.x, xy.y)
+	var home := xy == Vector2i.ZERO
+	_eyebrow.text = "%s  ·  %s kare uzakta  ·  %s" % [UiText.coord(xy.x, xy.y),
+			String.num(World.distance(xy.x, xy.y), 1).replace(".", ","), db.world.terrain_names.get(terrain, terrain)]
+	_cost_title.visible = false
+	_chips.visible = false
+	_button.visible = false
+	_intel_title.visible = false
+	_intel_text.visible = false
+	_intel_chips.visible = false
+	_send.visible = false
+
+	if home:
+		_title.text = s.village_name
+		_description.text = "Senin köyün. Nüfus %d." % Economy.population(db, s)
+		_button.visible = true
+		_button.text = "Köye git"
+	elif site == null:
+		_title.text = db.world.terrain_names.get(terrain, "Arazi")
+		_description.text = "Boş arazi. Şimdilik burada yapılacak bir şey yok; ileride yeni köy kurulabilecek."
+	else:
+		var rules := World.rules_for(db, site)
+		_title.text = UiText.site_name(db, site)
+		if site.is_camp():
+			_description.text = "Eşkıyaların barındığı oba. Yağmalayınca ganimet kazanırsın; savunanları yeniden toplanır."
+			_add_detail("Tehlike", "Seviye %d / %d" % [site.level, rules.level_max])
+		else:
+			var res_name := db.resources[site.resource].name
+			_description.text = "Vahşi hayvanların koruduğu vaha. Temizleyip ilhak edersen %s üretimin artar." % res_name.to_lower()
+			_add_detail("Vaha gücü", "Seviye %d / %d" % [site.level, rules.level_max])
+			_add_detail("Katkı", "+%%%d %s" % [roundi(db.world.oases.production_bonus * 100), res_name])
+		if site.annexed:
+			_add_detail("Durum", "İlhak edildi, köyüne bağlı")
+		else:
+			_fill_intel(db, s, site)
+			_send.visible = true
+			_send.set_target(xy.x, xy.y)
+			_send.refresh(db, s)
+			# Vaha ilhakı: bilinen savunması yoksa düğme görünür.
+			if site.is_oasis() and not site.intel.is_empty() and Combat.total(_as_troops(site.intel["troops"])) == 0:
+				_button.visible = true
+				_button.text = "Vahayı ilhak et (hak %d / %d)" % [World.annexed_count(s), World.annex_slots(db, s)]
+
+	var lines: PackedStringArray = []
+	for move in Expeditions.moves_at(s, xy.x, xy.y):
+		lines.append("%s yolda: %s kaldı" % [UiText.move_type_name(move.type), UiText.duration(move.end_time - GameClock.now())])
+	_tile_moves.visible = not lines.is_empty()
+	_tile_moves.text = "\n".join(lines)
+
+
+func _fill_intel(db: GameDb, s: GameStateData, site: MapSite) -> void:
+	_intel_title.visible = true
+	_intel_text.visible = true
+	if site.intel.is_empty():
+		_intel_title.text = "SAVUNMA"
+		_intel_text.text = "Bilinmiyor. Önce keşifçi gönder."
+		_intel_text.theme_type_variation = &"MutedLabel"
+		return
+	_intel_title.text = "SON BİLGİ  ·  %s" % UiText.ago(float(site.intel["time"]), GameClock.now()).to_upper()
+	var troops := _as_troops(site.intel["troops"])
+	_intel_text.text = "Savunanlar: %s" % UiText.troops_text(db, troops) if Combat.total(troops) > 0 \
+			else "Savunmasız görünüyordu."
+	_intel_text.theme_type_variation = &""
+	var stash: Dictionary[String, int] = {}
+	for res_id in db.resource_ids:
+		stash[res_id] = int(site.intel["stash"].get(res_id, 0))
+	_intel_chips.visible = true
+	_intel_chips.show_cost(db, stash)
+
+
+static func _as_troops(src: Variant) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	if src is Dictionary:
+		for k: Variant in src:
+			result[str(k)] = int(src[k])
+	return result
+
+
 func _set_upgrade_button(level: int, can_grow: bool, not_built: bool) -> void:
 	_cost_title.text = "MALİYET"
 	_cost_title.visible = can_grow
@@ -207,6 +326,12 @@ func _refresh_live() -> void:
 			reason = UiText.field_block_reason(db, s, index)
 			if s.field_levels[index] < db.fields.max_level:
 				cost = Construction.field_cost(db, s, index)
+		KIND_TILE:
+			var xy := _tile_xy()
+			var site := s.site_at(xy.x, xy.y)
+			if site != null and _button.visible:
+				var result := World.check_annex(db, s, site)
+				reason = "" if result == World.RESULT_OK else UiText.annex_failure(db, s, result)
 	if not cost.is_empty():
 		_chips.show_cost(db, cost, s.resources)
 	_button.disabled = not reason.is_empty()

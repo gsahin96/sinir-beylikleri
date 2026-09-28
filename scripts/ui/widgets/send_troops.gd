@@ -1,0 +1,160 @@
+class_name SendTroops
+extends VBoxContainer
+## Harita karesi panelindeki "Birlik gönder" bölümü: köydeki her birlik türü için adet alanı
+## ve "Tümü", yol süresi ve taşıma kapasitesi, "Yağmaya gönder" ve "Keşfe gönder".
+## Keşif yalnızca keşifçi (scout) birlikleri gönderir (prototipteki gibi).
+
+var _x: int = 0
+var _y: int = 0
+var _spins: Dictionary[String, SpinBox] = {}
+var _counts: Dictionary[String, Label] = {}
+var _rows := VBoxContainer.new()
+var _empty := Label.new()
+var _info := Label.new()
+var _attack := Button.new()
+var _scout := Button.new()
+var _buttons := HBoxContainer.new()
+## Satırları yeniden kurmak gerekip gerekmediğini anlamak için köydeki birlik türleri.
+var _row_key := ""
+
+
+func _init() -> void:
+	add_theme_constant_override("separation", 8)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := Label.new()
+	title.text = "BİRLİK GÖNDER"
+	title.theme_type_variation = &"EyebrowLabel"
+	add_child(title)
+	_rows.add_theme_constant_override("separation", 6)
+	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_rows)
+	_empty.theme_type_variation = &"MutedLabel"
+	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_empty)
+	_info.theme_type_variation = &"MutedLabel"
+	add_child(_info)
+	_buttons.add_theme_constant_override("separation", 8)
+	_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_attack.text = "Yağmaya gönder"
+	_attack.focus_mode = Control.FOCUS_NONE
+	_attack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_attack.pressed.connect(func() -> void: _send(Expedition.TYPE_ATTACK))
+	_scout.text = "Keşfe gönder"
+	_scout.theme_type_variation = &"GhostButton"
+	_scout.focus_mode = Control.FOCUS_NONE
+	_scout.pressed.connect(func() -> void: _send(Expedition.TYPE_SCOUT))
+	_buttons.add_child(_attack)
+	_buttons.add_child(_scout)
+	add_child(_buttons)
+
+
+func set_target(x: int, y: int) -> void:
+	if x != _x or y != _y:
+		_x = x
+		_y = y
+		for spin: SpinBox in _spins.values():
+			spin.set_value_no_signal(0)
+
+
+## Köydeki birlikler değişince satırları günceller (girilen adetler korunur).
+func refresh(db: GameDb, s: GameStateData) -> void:
+	var available: Array[String] = []
+	for unit_id in db.unit_ids:
+		if s.troops.get(unit_id, 0) > 0:
+			available.append(unit_id)
+	var key := ",".join(PackedStringArray(available))
+	if key != _row_key:
+		_row_key = key
+		_rebuild_rows(db, available)
+	for unit_id: String in _spins:
+		var home: int = s.troops.get(unit_id, 0)
+		_counts[unit_id].text = "köyde %s" % UiText.number(home)
+		_spins[unit_id].max_value = home
+	_empty.visible = available.is_empty()
+	var trainer := Training.training_building(db, db.unit_ids[0]) if not db.unit_ids.is_empty() else ""
+	_empty.text = "Köyde gönderilecek birlik yok." + (" Birlikleri %s eğitebilirsin." % UiText.with_locative(
+			db.buildings[trainer].name) if not trainer.is_empty() else "")
+	_buttons.visible = not available.is_empty()
+	_info.visible = not available.is_empty()
+	var has_scouts := false
+	for unit_id in available:
+		has_scouts = has_scouts or db.units[unit_id].scout
+	_scout.visible = has_scouts
+	_update_info()
+
+
+func release_input_focus() -> void:
+	for spin: SpinBox in _spins.values():
+		spin.get_line_edit().release_focus()
+
+
+func _rebuild_rows(db: GameDb, available: Array[String]) -> void:
+	var previous := {}
+	for unit_id: String in _spins:
+		previous[unit_id] = _spins[unit_id].value
+	for child in _rows.get_children():
+		_rows.remove_child(child)
+		child.queue_free()
+	_spins.clear()
+	_counts.clear()
+	for unit_id in available:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var name_label := Label.new()
+		name_label.text = db.units[unit_id].name
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var count := Label.new()
+		count.theme_type_variation = &"MutedLabel"
+		var spin := SpinBox.new()
+		spin.min_value = 0
+		spin.rounded = true
+		spin.custom_minimum_size = Vector2(90, 0)
+		spin.value = previous.get(unit_id, 0)
+		spin.value_changed.connect(func(_v: float) -> void: _update_info())
+		var all := Button.new()
+		all.text = "Tümü"
+		all.theme_type_variation = &"GhostButton"
+		all.focus_mode = Control.FOCUS_NONE
+		all.pressed.connect(func() -> void: spin.value = spin.max_value)
+		row.add_child(name_label)
+		row.add_child(count)
+		row.add_child(spin)
+		row.add_child(all)
+		_rows.add_child(row)
+		_spins[unit_id] = spin
+		_counts[unit_id] = count
+
+
+func _selected(scouts_only: bool) -> Dictionary[String, int]:
+	var troops: Dictionary[String, int] = {}
+	for unit_id: String in _spins:
+		var n := int(_spins[unit_id].value)
+		if n > 0 and (not scouts_only or GameState.db.units[unit_id].scout):
+			troops[unit_id] = n
+	return troops
+
+
+func _update_info() -> void:
+	if not GameState.is_running():
+		return
+	var db := GameState.db
+	var troops := _selected(false)
+	if troops.is_empty():
+		_info.text = "Göndermek için adet gir."
+		_attack.disabled = true
+	else:
+		_info.text = "Yol süresi %s  ·  Taşıma %s" % [
+				UiText.duration(Expeditions.travel_time(db, GameState.data, troops, _x, _y)),
+				UiText.number(Combat.carry_capacity(db, troops))]
+		_attack.disabled = false
+	_scout.disabled = _selected(true).is_empty()
+
+
+func _send(type: String) -> void:
+	release_input_focus()
+	var troops := _selected(type == Expedition.TYPE_SCOUT)
+	if GameState.request_send(type, _x, _y, troops):
+		for spin: SpinBox in _spins.values():
+			spin.set_value_no_signal(0)
+		_update_info()

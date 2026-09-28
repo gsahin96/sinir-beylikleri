@@ -1,0 +1,139 @@
+extends EntityView
+## Harita görünümü: 15×15 kare (her biri 4×4 m), köy (0,0) ortada. Her kare bir varlıktır
+## (kimlik "x,y"); görseli visuals.json › map_tile. Yoldaki seferler köy ile hedef arasında
+## ilerleyen sancaklar olarak çizilir (seçilemez).
+## Harita koordinatı (x, y) dünyada (x × kare, 0, y × kare) konumudur.
+
+const HOME_ID := "0,0"
+const VISUAL_ID := "map_tile"
+const MARKER_HEIGHT := 1.6
+
+@export var ground_color: Color = Color("#4E6638")
+
+var _markers: Dictionary[int, Node3D] = {}
+var _markers_root := Node3D.new()
+var _tile_size := 4.0
+
+
+func _ready() -> void:
+	_tile_size = float(GameData.db.visuals.params_for(VISUAL_ID, 0).get("tile_size", 4.0)) if GameData.is_valid() else 4.0
+	super()
+	_markers_root.name = "Markers"
+	add_child(_markers_root)
+	EventBus.sites_changed.connect(_refresh_all)
+	EventBus.moves_changed.connect(_rebuild_markers)
+	EventBus.state_loaded.connect(_rebuild_markers)
+	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh(HOME_ID))
+	if GameState.is_running():
+		_rebuild_markers()
+
+
+func _selection_kind() -> String:
+	return "tile"
+
+
+func _entity_ids() -> Array[String]:
+	var ids: Array[String] = []
+	var r := GameData.db.world.radius
+	for y in range(-r, r + 1):
+		for x in range(-r, r + 1):
+			ids.append(MapSite.key_of(x, y))
+	return ids
+
+
+func _entity_position(id: String) -> Vector3:
+	var xy := id.split(",")
+	return Vector3(int(xy[0]) * _tile_size, 0.0, int(xy[1]) * _tile_size)
+
+
+func _visual_entity(_id: String) -> String:
+	return VISUAL_ID
+
+
+func _entity_info(id: String) -> Dictionary:
+	var db := GameState.db
+	var s := GameState.data
+	var xy := id.split(",")
+	var x := int(xy[0])
+	var y := int(xy[1])
+	var info := {"x": x, "y": y, "terrain": World.terrain(db, s.map_seed, x, y), "tile_size": _tile_size,
+			"site_kind": "", "label": ""}
+	if id == HOME_ID:
+		info["site_kind"] = "home"
+		info["label"] = s.village_name
+		return info
+	var site := s.site_at(x, y)
+	if site == null:
+		return info
+	info["site_kind"] = site.kind
+	info["site_level"] = site.level
+	info["annexed"] = site.annexed
+	if site.is_oasis():
+		info["site_color"] = db.resources[site.resource].color.to_html(false)
+	info["label"] = "%s · Sv %d" % ["Oba" if site.is_camp() else UiText.site_name(db, site), site.level]
+	return info
+
+
+func _on_entity_clicked(id: String) -> void:
+	select(id)
+
+
+func _build_static() -> void:
+	var r := GameData.db.world.radius
+	var extent := (2 * r + 1) * _tile_size
+	_add_slab(Vector3.ZERO, Vector3(extent + 4.0, 0.2, extent + 4.0), ground_color, -0.05)
+	camera.pan_bounds = Rect2(-extent / 2.0, -extent / 2.0, extent, extent)
+
+
+# --- Sefer işaretleri ---
+
+func _rebuild_markers() -> void:
+	if not GameState.is_running():
+		return
+	var live := {}
+	for move in GameState.data.moves:
+		live[move.id] = true
+		if not _markers.has(move.id):
+			var marker := _make_marker(move.type)
+			_markers_root.add_child(marker)
+			_markers[move.id] = marker
+	for id: int in _markers.keys():
+		if not live.has(id):
+			_markers[id].queue_free()
+			_markers.erase(id)
+	_update_markers(GameClock.now())
+
+
+func _process(_delta: float) -> void:
+	if not _markers.is_empty():
+		_update_markers(GameClock.now())
+
+
+func _update_markers(now: float) -> void:
+	for move in GameState.data.moves:
+		var marker: Node3D = _markers.get(move.id)
+		if marker == null:
+			continue
+		var target := Vector3(move.x * _tile_size, 0.0, move.y * _tile_size)
+		var t := move.progress(now)
+		var from := target if move.is_return() else Vector3.ZERO
+		var to := Vector3.ZERO if move.is_return() else target
+		marker.position = from.lerp(to, t) + Vector3(0, 0.35, 0)
+
+
+func _make_marker(type: String) -> Node3D:
+	var colors: Dictionary = GameData.db.visuals.params_for(VISUAL_ID, 0).get("move_colors", {})
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color.from_string(str(colors.get(type, "")), Color.WHITE)
+	var root := Node3D.new()
+	var pole := BoxMesh.new()
+	pole.size = Vector3(0.1, MARKER_HEIGHT, 0.1)
+	var flag := BoxMesh.new()
+	flag.size = Vector3(0.7, 0.45, 0.06)
+	for part: Array in [[pole, Vector3(0, MARKER_HEIGHT / 2.0, 0)], [flag, Vector3(0.38, MARKER_HEIGHT - 0.25, 0)]]:
+		var instance := MeshInstance3D.new()
+		instance.mesh = part[0]
+		instance.position = part[1]
+		instance.material_override = material
+		root.add_child(instance)
+	return root

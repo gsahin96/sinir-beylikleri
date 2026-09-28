@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/views/village_view.tscn" id="2_village"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://scenes/views/fields_view.tscn" id="4_fields"]
+[ext_resource type="PackedScene" path="res://scenes/views/map_view.tscn" id="5_map"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -29,6 +30,8 @@ shadow_enabled = true
 [node name="FieldsView" parent="World" instance=ExtResource("4_fields")]
 
 [node name="VillageView" parent="World" instance=ExtResource("2_village")]
+
+[node name="MapView" parent="World" instance=ExtResource("5_map")]
 
 [node name="UI" type="CanvasLayer" parent="."]
 

@@ -292,3 +292,39 @@ static func annex_failure(db: GameDb, s: GameStateData, code: String) -> String:
 			return "İlhak hakkın yok"
 		_:
 			return "İlhak edilemedi"
+
+
+## Geçen süreyi yazar: "az önce", "12 dk önce", "3 sa önce", "2 gün önce".
+static func ago(t: float, now: float) -> String:
+	var minutes := roundi((now - t) / 60.0)
+	if minutes < 1:
+		return "az önce"
+	if minutes < 60:
+		return "%d dk önce" % minutes
+	var hours := roundi(minutes / 60.0)
+	if hours < 48:
+		return "%d sa önce" % hours
+	return "%d gün önce" % roundi(hours / 24.0)
+
+
+## Birlik listesi: "12 Eşkıya, 3 Eşkıya Okçusu" (boşsa "yok").
+static func troops_text(db: GameDb, troops: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	for unit_id: Variant in troops:
+		var n := int(troops[unit_id])
+		if n > 0 and db.units.has(str(unit_id)):
+			parts.append("%d %s" % [n, db.units[str(unit_id)].name])
+	return ", ".join(parts) if not parts.is_empty() else "yok"
+
+
+## Sefer türünün adı.
+static func move_type_name(type: String) -> String:
+	match type:
+		Expedition.TYPE_ATTACK:
+			return "Yağma"
+		Expedition.TYPE_SCOUT:
+			return "Keşif"
+		Expedition.TYPE_RETURN:
+			return "Dönüş"
+		_:
+			return "Sefer"
