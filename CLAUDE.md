@@ -1,0 +1,209 @@
+# Sınır Beylikleri: Proje Rehberi
+
+Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasarımının ve çalışma kurallarının tek kaynağı budur. Önemli bir karar değiştiğinde bu dosya da güncellenir.
+
+## 1. Proje özeti
+
+- **Oyun:** Travian tarzı, gerçek zamanlı (zamanlayıcıya dayalı) köy kurma ve strateji oyunu. Adı ve görselleri özgündür; Travian'ın adı, görselleri veya birebir verileri kullanılmaz.
+- **Tema:** Anadolu beylikleri / erken Osmanlı. İleride mimari bu temaya kayacak (konak, kervansaray, bedesten, cami, hamam vb.).
+- **Geliştirici:** Görkem. Oyun tasarımı ve test Onur'da, kodun büyük kısmını Claude yazar.
+- **Referans prototip:** `reference/sinir-beylikleri-web-prototip.html`. Tek dosyalık web sürümü; tüm oyun kuralları ve sayılar orada çalışır halde. Taşıma sırasında davranış bu dosyayla karşılaştırılır. Kod kopyalanmaz, kurallar Godot'ya uygun şekilde yeniden yazılır.
+
+## 2. Çalışma anlaşmaları (Claude için)
+
+1. **Dil:** Onur'la Türkçe konuş. Kod içi isimler İngilizce, oyuncuya görünen metinler Türkçe.
+2. **Effort uyarısı:** Onur varsayılan olarak Medium effort kullanır. Bir görev zorluysa (mimari değişiklik, birbirine bağlı sistemler, çok dosyalı taşıma, inatçı hata, sunucu/çok oyunculu tasarım), işe başlamadan önce **"Bu görev için High effort önerilir"** diye kısa bir uyarı ver ve devam edip etmeyeceğini sor. Hangi ayarda olduğunu göremezsin; uyarı işin türüne göre verilir. Basit işlerde uyarı verme.
+3. **Önce oynanış, sonra grafik (greybox):** Görseller şimdilik basit 3B bloklar ve renkli şekiller olarak kalır. Onur istemedikçe sanat/model işine geçme.
+4. **Küçük adımlar:** Her adım çalışır halde bitsin. Adım sonunda neyin değiştiğini ve Onur'un Godot'da neyi test etmesi gerektiğini kısaca yaz.
+5. **Git:** Her anlamlı adımdan sonra açıklayıcı bir commit at (Onur aksini söylemedikçe). Commit mesajları Türkçe olabilir.
+6. **Emin olmadığın tasarım kararlarında** tahmin etme; seçenekleri sun ve Onur'a sor. Denge sayılarını kendi başına değiştirme, öner.
+
+## 3. Teknik kararlar
+
+- **Motor:** Godot 4, en güncel kararlı sürüm, **standart sürüm (.NET değil)**. Dil: **GDScript**, statik tipli (`var x: int`, `func f() -> void`).
+- **Hedef platform:** Önce **PC (Windows)**. Mobil ve diğer platformlar sonra. Kararlar mobili engellemesin (ör. arayüz ölçeklenebilir olsun, fareye bağımlı tek etkileşim olmasın), ama şimdilik PC'ye göre optimize et.
+- **Çözünürlük:** Temel 1920×1080, `canvas_items` stretch modu, pencere yeniden boyutlandırılabilir.
+- **Kontroller:** Fare ile sürükleyerek kaydırma, tekerlekle yakınlaştırma, tıklayarak seçme. Klavye kısayolları: 1–6 sekmeler, Esc paneli kapat, Space ile seçili binayı yükselt (sonradan netleşir).
+- **Tek oyunculu ve yerel:** Şimdilik sunucu yok. Ancak oyun mantığı arayüzden ve sahneden bağımsız yazılmalı ki ileride sunucuya taşınabilsin.
+
+## 4. Mimari kurallar
+
+### 4.1 Mantık ile görüntü ayrıdır
+- Oyun kuralları (`scripts/core/`) hiçbir düğüme (Node), sahneye veya arayüze bağımlı olmaz. Saf veri ve fonksiyonlardır; test edilebilir olmalıdır.
+- Arayüz ve sahneler durumu **okur**, değişiklikleri **komut** olarak ister (ör. `GameState.request_upgrade_field(index)`). Arayüz asla durumu doğrudan değiştirmez.
+- Durum değişince `EventBus` sinyalleri yayınlanır; arayüz bunları dinleyerek güncellenir.
+
+### 4.2 Veri odaklı tasarım
+- Bina, birlik, arazi, NPC, görev ve denge sayıları **`data/` altındaki JSON dosyalarında** durur. Kodda sabit sayı olmaz (formül çarpanları dahil).
+- Onur bu dosyaları kod bilmeden düzenleyip dengeyi ayarlayabilmelidir. Her dosyanın başında kısa bir açıklama alanı (`"_aciklama"`) olabilir.
+- Veriler açılışta yüklenir ve doğrulanır; eksik/hatalı alan varsa anlaşılır bir hata yazılır.
+
+### 4.3 Görseller değiştirilebilir
+- `data/visuals.json`: her varlık kimliği ve seviye aralığı için hangi sahnenin (`.tscn`) kullanılacağını söyler. Örnek: `"barracks": [{"min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn"}]`.
+- Şimdilik tüm binalar ortak bir yer tutucu sahne kullanır (seviyeye göre yüksekliği ve rengi değişen blok + etiket). Gerçek modeller geldiğinde sadece bu dosya ve model sahneleri değişir, oyun kodu değişmez.
+
+### 4.4 Sabit ölçek ve kamera (ileride gerçek modeller buna oturacak)
+- 1 Godot birimi = 1 metre.
+- **Kamera:** Ortografik, izometrik: X ekseni etrafında −30°, Y ekseni etrafında 45°. Yakınlaştırma = ortografik `size` değişimi. Kamera döndürme şimdilik yok.
+- Köy içi bina arsası: 4 × 4 m. Köy alanı yaklaşık 40 × 30 m.
+- Kaynak alanları: altıgen, köşeden köşeye 4 m (pointy-top), iki halka (6 + 12 = 18 alan), merkezde köy altıgeni.
+- Dünya haritası: 15 × 15 kare, her kare 4 × 4 m; oyuncu köyü (0,0) merkezde, koordinatlar −7..7.
+
+### 4.5 Zaman ve simülasyon
+- Tüm zamanlar **Unix zaman damgası** (saniye, float) olarak tutulur: `Time.get_unix_time_from_system()`.
+- Simülasyon kare hızından bağımsızdır. `GameClock` belirli aralıklarla (ör. 4 kez/sn) `advance(now)` çağırır.
+- **Çevrimdışı ilerleme:** Oyun açıldığında kayıttaki `last` zamanından şimdiye kadar geçen süre hesaplanır (üretim, inşaat, eğitim, seferler, baskınlar).
+- **Oyun hızı** çarpanı (×1, ×10, ×25, ×100; varsayılan ×25) üretime, inşaat/eğitim/yolculuk sürelerine ve NPC büyümesine uygulanır. Baskın aralığı gerçek dakikadır.
+
+### 4.6 Kayıt
+- `user://save.json`, içinde `version` alanı. Sürüm değişince eski kayıtlar bir **göç (migration) fonksiyonu** ile güncellenir, silinmez.
+- Otomatik kayıt: her 3 saniyede bir, ayrıca kapanışta (`NOTIFICATION_WM_CLOSE_REQUEST`).
+- Harita üretimi için kayıtta `seed` tutulur; arazi tipleri seed'den yeniden hesaplanır, obalar/vahalar ise kayıtta saklanır.
+
+### 4.7 Önerilen klasör yapısı
+```
+project.godot
+CLAUDE.md
+reference/            web prototipi (sadece referans, oyuna dahil değil)
+data/                 JSON veri dosyaları (buildings, fields, units, npc, quests, balance, visuals)
+scripts/
+  autoload/           EventBus, GameData, GameState, GameClock, SaveSystem
+  core/               saf oyun kuralları: economy, construction, training, combat, world, raids, quests, market
+  ui/                 panel ve bileşen betikleri
+  world/              3B sahne betikleri: kamera, köy, araziler, harita
+scenes/
+  main.tscn
+  ui/                 HUD, paneller, raporlar, görevler, ayarlar
+  views/              village_view, fields_view, map_view
+  placeholders/       yer tutucu bloklar
+tests/                basit mantık testleri (headless çalıştırılabilir)
+```
+Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`.
+
+### 4.8 Doğrulama
+- Değişiklikten sonra mümkünse betik hatalarını kontrol et: `godot --headless --path . --quit` (Godot'nun `PATH`'te olması veya tam yolunun bilinmesi gerekir; bilinmiyorsa Onur'a sor).
+- Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
+
+## 5. Oyun tasarımı (prototipte çalışan kurallar)
+
+Aşağıdaki sayılar prototiple aynıdır ve `data/` dosyalarına taşınacaktır. "Hız" = oyun hızı çarpanı.
+
+### 5.1 Kaynaklar
+- Dört kaynak: **Kereste (wood), Kil (clay), Demir (iron), Tahıl (crop)**.
+- Başlangıç: her kaynaktan 750.
+- **Depo** kereste/kil/demir kapasitesini, **Tahıl Ambarı** tahıl kapasitesini belirler. Kapasite tablosu (seviye 0–10):
+  `[800, 1200, 1700, 2300, 3100, 4000, 5000, 6300, 7800, 9600, 11800]`
+- Kapasiteyi aşan üretim kaybolur. Maliyeti kapasiteyi aşan bir şey inşa edilemez.
+
+### 5.2 Kaynak alanları
+- 18 alan. Sıra (iç halka 6, dış halka 12):
+  `wood, crop, clay, crop, iron, crop, wood, clay, iron, crop, wood, clay, iron, crop, wood, clay, iron, crop` → 4 kereste, 4 kil, 4 demir, 6 tahıl.
+- Adları: Ormanlık, Kil Ocağı, Demir Madeni, Tarla. Hepsi seviye 0'da başlar, en fazla seviye 10.
+- Saatlik üretim (hız ×1), seviye 0–10: `[2, 5, 9, 15, 22, 33, 50, 70, 100, 145, 200]`. Gerçek üretim = tablo × hız × (1 + vaha bonusu).
+- Yükseltme maliyeti = taban × 1.62^mevcut_seviye, 5'e yuvarlanır. Tabanlar:
+  - Ormanlık: kereste 40, kil 100, demir 50, tahıl 60
+  - Kil Ocağı: 80 / 40 / 80 / 50
+  - Demir Madeni: 100 / 80 / 30 / 60
+  - Tarla: 70 / 90 / 70 / 20
+- Süre = 180 sn × 1.55^mevcut_seviye × 0.92^(Merkez Konak seviyesi) ÷ hız.
+
+### 5.3 Nüfus ve tahıl tüketimi
+- Nüfus = tüm alan seviyeleri + tüm bina seviyeleri toplamı.
+- Saatlik tahıl tüketimi = (nüfus + ordu tüketimi) × hız. Net tahıl = tahıl üretimi − tüketim.
+- **Açlık:** Tahıl 0'ın altına düşerse eksik miktar bir sayaçta birikir; her 60 birim açıkta köydeki en çok tahıl tüketen birlikten biri köyü terk eder.
+
+### 5.4 Binalar (hepsi en fazla seviye 10)
+Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1.45^mevcut_seviye × 0.92^(Konak seviyesi) ÷ hız.
+
+| Kimlik | Ad | Taban maliyet (ker/kil/dem/tah) | Taban süre | Gereksinim | Etki |
+|---|---|---|---|---|---|
+| konak | Merkez Konak | 70/40/60/20 | 260 sn | — (seviye 1 başlar) | İnşaat süresi × 0.92^seviye |
+| depo | Depo | 130/160/90/40 | 220 sn | — | Kapasite tablosu |
+| ambar | Tahıl Ambarı | 80/100/70/20 | 200 sn | — | Tahıl kapasitesi |
+| kisla | Kışla | 210/140/260/120 | 400 sn | Konak 3 | Eğitimi açar; süre × 0.9^(seviye−1) |
+| sur | Sur | 70/90/170/70 | 300 sn | Konak 2 | Savunma × (1 + 0.05·seviye), sabit savunma 10 + 12·seviye |
+| pazar | Pazar | 80/70/120/70 | 320 sn | Konak 3, Depo 1 | Takas oranı 0.6 + 0.04·seviye |
+| siginak | Sığınak | 40/50/30/10 | 120 sn | — | Baskında kaynak başına gizlenen: `[0,120,200,300,420,560,720,900,1100,1320,1560]` |
+
+- **İnşaat kuyruğu:** Aynı anda 1 arazi + 1 köy inşaatı (paralel). İptal edilince kaynakların tamamı iade edilir.
+
+### 5.5 Birlikler
+| Kimlik | Ad | Saldırı | Sav. piyade | Sav. atlı | Hız (kare/sa) | Taşıma | Tahıl/sa | Maliyet (ker/kil/dem/tah) | Süre | Kışla |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mizrakci | Mızrakçı | 10 | 35 | 50 | 7 | 40 | 1 | 95/75/40/40 | 900 sn | 1 |
+| gozcu | Gözcü (keşifçi) | 0 | 10 | 5 | 18 | 0 | 1 | 150/110/40/30 | 800 sn | 2 |
+| kilic | Kılıç Ustası | 45 | 30 | 25 | 6 | 50 | 1 | 100/110/140/40 | 1300 sn | 3 |
+| akinci | Akıncı (atlı) | 90 | 25 | 40 | 15 | 90 | 2 | 300/260/340/90 | 2300 sn | 5 |
+
+- Eğitim süresi (birim başına) = süre × 0.9^(kışla−1) ÷ hız. Kuyruk sıralı işler; birlikler tek tek teslim edilir.
+- Ordu tüketimi köydeki ve seferdeki tüm birlikleri kapsar.
+
+**NPC birlikleri:** Eşkıya (25/20/15, taşıma 50), Eşkıya Okçusu (15/30/35, taşıma 40), Kurt (12/18/12), Yaban Domuzu (20/28/24), Ayı (35/55/45). Hayvanlar ganimet taşımaz.
+
+### 5.6 Savaş formülü
+- Saldırı gücü A = Σ(saldırı × adet). Atlı payı = atlıların saldırı gücü / A.
+- Savunma gücü D = sabit + Σ adet × (sav_piyade × (1 − atlı payı) + sav_atlı × atlı payı); sonra D × bonus.
+- A > D ise saldıran kazanır: saldıranın kayıp oranı = (D/A)^1.5, savunanın tamamı ölür.
+- Aksi halde savunan kazanır: saldıranın tamamı ölür, savunanın kayıp oranı = (A/D)^1.5.
+- Kayıplar adet × oran, en yakın tam sayıya yuvarlanır.
+
+### 5.7 Dünya haritası
+- 15 × 15, seed'e dayalı değer gürültüsüyle arazi: Çayır, Orman, Tepelik, Göl. Köy (0,0) her zaman çayır.
+- **10 Eşkıya Obası:** Köye uzaklık ≥ 2, göl üzerinde değil. Seviye = sınırla(yuvarla(uzaklık/2.4 + rastgele·0.8), 1, 4). Birlikler: eşkıya 4 + 5·seviye + (0–3); seviye ≥ 3 ise okçu 3·seviye + (0–2). Başlangıç ganimeti her kaynaktan 260·seviye. Ganimet saatte seviye × 18 × hız artar, üst sınır 700·seviye.
+- **6 Vaha:** Rastgele bir kaynak türü, seviye 1–3. Savunanlar: Sv1 kurt 5–8; Sv2 kurt 6 + domuz 4–6; Sv3 domuz 6 + ayı 3–4. Kendi kaynağından ganimet 400·seviye; saatte seviye × 30 × hız artar, üst sınır 900·seviye.
+- Savunanları sıfırlanan oba/vaha, 6 saat ÷ hız sonra tam güçle yeniden dolar.
+- **Yolculuk süresi** = uzaklık (Öklid) ÷ en yavaş birliğin hızı × 3600 ÷ hız (saniye). Dönüş aynı süre.
+- **Keşif:** Yalnızca gözcülerden oluşan sefer. Hedefteki birlikleri ve ganimeti rapor eder, kayıp yok.
+- **Yağma:** Savaş sonrası hayatta kalanların taşıma kapasitesi kadar ganimet, hedefteki kaynaklardan orantılı alınır.
+- **Vaha ilhakı:** Vahanın savunanları sıfırsa ilhak edilebilir. İlhak hakkı = taban(Konak seviyesi / 3). İlhak edilen vaha kendi kaynağının üretimine +%25 verir ve bir daha dolmaz.
+
+### 5.8 Eşkıya baskınları (oyuncu köyüne)
+- Ayarlardan açılıp kapatılabilir. İlk baskın oyun başından 12 gerçek dakika sonra; sonrakiler 8–14 dakika arayla (en az 3 dakika sonra).
+- Baskından 90 saniye önce uyarı gösterilir.
+- Saldıranlar: eşkıya = 3 + 3·(baskın sayısı) + taban(nüfus/12); baskın sayısı ≥ 2 ise okçu = taban(1.5·baskın sayısı).
+- Savunma: köydeki birlikler, sabit 10 + 12·sur, bonus 1 + 0.05·sur.
+- Eşkıyalar kazanırsa, sığınağın gizlediği miktarın üstündeki kaynaklardan taşıma kapasiteleri kadar çalarlar.
+
+### 5.9 Pazar
+- Bir kaynaktan X ver, başka bir kaynaktan taban(X × takas oranı) al.
+
+### 5.10 Görevler (ödül: her kaynaktan belirtilen miktar, kapasiteyle sınırlı)
+1. İlk kereste: bir Ormanlık seviye 1 → 100
+2. Bereketli tarlalar: 6 tarlanın hepsi seviye 1 → 150
+3. Depo inşa et → 150
+4. Merkez Konak seviye 3 → 250
+5. Kışla inşa et → 250
+6. Toplam 5 Mızrakçı → 300
+7. Keşif raporu al → 300
+8. Bir eşkıya obasını yağmala (zafer) → 400
+9. Sur seviye 3 → 500
+10. Bir vaha ilhak et → 800
+
+### 5.11 Raporlar
+- Türler: Keşif, Yağma (zafer/yenilgi), Savunma (baskın). En fazla 40 rapor, yeniler üstte, okunmamış sayısı sekmede rozet olarak görünür.
+- İçerik: gönderilen/kaybedilen birlikler, savunan birlikler ve kayıpları, ganimet veya çalınan kaynak, saldırı ve savunma gücü.
+
+## 6. Arayüz (PC greybox)
+
+- **Üst çubuk:** Oyun adı + köy adı, 4 kaynak (değer / kapasite, doluluk çubuğu, saatlik net üretim; tahıl eksideyse kırmızı), nüfus, oyun hızı, ayarlar düğmesi.
+- **Sekmeler:** Araziler, Köy, Harita, Ordu, Raporlar, Görevler (+ Ayarlar).
+- **Sağ kenar paneli:** İnşaat kuyrukları (geri sayım + ilerleme çubuğu + iptal), kışla eğitim kuyruğu, yoldaki seferler, köydeki ordu.
+- **Seçim paneli:** Seçilen alan, bina veya harita karesi için ayrıntı, maliyet (yetmeyen kaynak kırmızı), süre, işlem düğmesi ve düğmenin neden devre dışı olduğu.
+- Baskın uyarısı: üstte kırmızı şerit + geri sayım.
+- Bildirimler: altta kısa süreli mesajlar (inşaat bitti, zafer, yenilgi vb.).
+- Renk kimliği (prototipten): lacivert/İznik mavisi `#1F4E9C` ana renk, turkuaz `#178A8A` ikincil; kaynak renkleri kereste `#3F7D4E`, kil `#B4643C`, demir `#687690`, tahıl `#C79E23`. Godot'da bir `Theme` kaynağında toplanır.
+
+## 7. Yol haritası
+
+1. **Faz 1: İskelet.** Proje, autoload'lar, JSON veri yükleme, durum, zaman, kayıt, üst çubuk, köy ekranı (yer tutucu bloklar), inşaat kuyruğu.
+2. **Faz 2: Araziler.** Altıgen alanlar, yükseltme, üretim özeti.
+3. **Faz 3: Ordu.** Kışla, eğitim kuyruğu, birlik kartları.
+4. **Faz 4: Harita.** 15×15 harita, obalar, vahalar, keşif, yağma, dönüş, ilhak, raporlar.
+5. **Faz 5: Baskınlar, pazar, görevler, ayarlar, açlık.** Bu fazın sonunda prototipin birebir karşılığı tamamlanmış olur.
+6. **Sonrası (Onur ile karar verilecek):** Kahraman sistemi, birden fazla köy, yapay zekâ rakip beylikler, Anadolu/Osmanlı temalı yeni binalar, stil denemesi (tek bir gerçek 3B model), mobil uyarlama, çok oyunculu sunucu.
+
+## 8. Şu anki durum
+
+- Web prototipi tamamlandı ve Onur tarafından beğenildi.
+- Godot 4 kuruldu. Godot projesi henüz oluşturulmadı.
+- **Sıradaki iş: Faz 1** (High effort önerilir).
