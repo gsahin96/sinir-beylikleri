@@ -101,6 +101,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Kayıt biçimi değişirse: `SaveCodec.CURRENT_VERSION` artırılır ve `_migrate_step`'e bir dal eklenir.
 - `scripts/ui/debug_overlay.gd` GEÇİCİDİR (Q/W/E/R yükselt, Z/X iptal, S hız); Adım 5'te gerçek arayüzle değiştirilecek.
 
+### 4.11 Köy görünümü (uygulandı)
+- `scenes/views/village_view.tscn` + `scripts/world/village_view.gd`: zemin, yollar, binalar, seçim. Konumlar `data/village_layout.json`'dan (her binanın arsası; Sur'un arsası surun merkezi).
+- **Görsel sözleşme:** Her bina sahnesi `apply_visual(info: Dictionary)` uygular. `info`: `id, name, level, max_level, params, selected, under_construction, target_level`. Seçilebilmek için sahnede bir `CollisionObject3D` bulunur. `params` `visuals.json`'dan gelir (ör. `color`, sur için `radius_x/radius_z/segments/towers`). Seviye farklı bir sahne gerektirirse görünüm sahneyi kendisi değiştirir.
+- Yer tutucular: `scenes/placeholders/building_block.tscn` (arsa + blok + etiket + inşaat hayaleti), `wall_ring.tscn` (elips sur + kuleler).
+- `scripts/world/iso_camera.gd` (`IsoCamera`): ortografik −30°/45°, sürükleyince zemin imleçle kayar, tekerlek imlece doğru yakınlaştırır, touchpad hareketleri desteklenir, hedef zemin sınırında tutulur. Tıklama `clicked` sinyaliyle görünüme gider; fizik ışını `_physics_process` içinde atılır.
+- Seçim: `EventBus.selection_changed(kind, id)`. Input Map: `upgrade_selected` (Space), `clear_selection` (Esc). Dünya girdileri `_unhandled_input`'ta işlenir (arayüz önce yakalar).
+- Görsel kontrol için Movie Maker kullanılabilir: `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 12` (kısa süre bir pencere açar).
+
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
 Aşağıdaki sayılar prototiple aynıdır ve `data/` dosyalarına taşınacaktır. "Hız" = oyun hızı çarpanı.
@@ -227,7 +235,7 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
   1. ✅ İskelet: klasör yapısı, `project.godot` ayarları, boş autoload'lar, `main.tscn`
   2. ✅ Veri: `data/*.json` + `GameData` yükleme/doğrulama + test çalıştırıcı
   3. ✅ Durum ve zaman: `GameState`, `GameClock`, çevrimdışı ilerleme, `SaveSystem`, headless testler
-  4. Köy ekranı: izometrik kamera, arsalar, yer tutucu bloklar, seçim
+  4. ✅ Köy ekranı: izometrik kamera, arsalar, yer tutucu bloklar, seçim
   5. Arayüz ve inşaat: üst çubuk, seçim paneli, inşaat kuyruğu, `Theme`
-- **Sıradaki iş: Faz 1 / Adım 4** (High effort önerilir).
+- **Sıradaki iş: Faz 1 / Adım 5** (High effort önerilir).
 - Açık not: Açlık (tahıl 0'ın altına inince birlik kaybı) henüz yok; tahıl 0'da durur. Faz 5'te (`Economy.accumulate` içindeki TODO).

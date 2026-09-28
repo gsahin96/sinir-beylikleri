@@ -1,21 +1,32 @@
 class_name VisualsDef
 extends RefCounted
-## Varlık kimliği + seviye → sahne yolu eşlemesi. Kaynak: data/visuals.json
+## Varlık kimliği + seviye → sahne yolu (+ sahneye özel ayarlar) eşlemesi. Kaynak: data/visuals.json
 ## Her kural listesi min_level'a göre artan sıralıdır ve ilk kural min_level 0'dır.
+## `params` isteğe bağlıdır; içeriğini sahne yorumlar (ör. renk, sur yarıçapı).
 
-## Her eleman: {"min_level": int, "scene": String}
+## Her eleman: {"min_level": int, "scene": String, "params": Dictionary}
 var default_rules: Array[Dictionary] = []
 var entity_rules: Dictionary[String, Array] = {}
 
 
 ## Verilen varlık ve seviye için kullanılacak sahnenin yolu.
 func scene_for(entity_id: String, level: int) -> String:
+	return str(rule_for(entity_id, level).get("scene", ""))
+
+
+## Verilen varlık ve seviye için sahneye verilecek ayarlar.
+func params_for(entity_id: String, level: int) -> Dictionary:
+	return rule_for(entity_id, level).get("params", {})
+
+
+## Seviyeye uyan en yüksek min_level'lı kural.
+func rule_for(entity_id: String, level: int) -> Dictionary:
 	var rules: Array = entity_rules.get(entity_id, default_rules)
-	var scene := ""
+	var found: Dictionary = {}
 	for rule: Dictionary in rules:
 		if level >= int(rule["min_level"]):
-			scene = rule["scene"]
-	return scene
+			found = rule
+	return found
 
 
 static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String]) -> VisualsDef:
@@ -39,7 +50,7 @@ static func _parse_rules(d: Dictionary, key: String, path: String, check: DataCh
 	for i in arr.size():
 		var rp := "%s[%d]" % [p, i]
 		var src := check.as_dict(arr[i], rp)
-		check.check_keys(src, rp, ["min_level", "scene"])
+		check.check_keys(src, rp, ["min_level", "scene", "params"])
 		var min_level := check.get_int(src, "min_level", rp, 0)
 		var scene := check.get_string(src, "scene", rp)
 		if not scene.is_empty():
@@ -47,7 +58,8 @@ static func _parse_rules(d: Dictionary, key: String, path: String, check: DataCh
 				check.error(DataCheck.join(rp, "scene"), "yol res:// ile başlamalı: '%s'" % scene)
 			elif not ResourceLoader.exists(scene):
 				check.error(DataCheck.join(rp, "scene"), "sahne bulunamadı: '%s'" % scene)
-		rules.append({"min_level": min_level, "scene": scene})
+		var params: Dictionary = check.get_dict(src, "params", rp) if src.has("params") else {}
+		rules.append({"min_level": min_level, "scene": scene, "params": params})
 	rules.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["min_level"] < b["min_level"])
 	for i in range(1, rules.size()):
 		if rules[i]["min_level"] == rules[i - 1]["min_level"]:

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/placeholders/wall_ring.gd" id="1_wall"]
+
+[node name="WallRing" type="Node3D"]
+script = ExtResource("1_wall")
+
+[node name="Parts" type="Node3D" parent="."]
+
+[node name="Label" type="Label3D" parent="."]
+pixel_size = 0.01
+billboard = 1
+no_depth_test = true
+render_priority = 10
+outline_render_priority = 9
+font_size = 56
+outline_size = 14
+outline_modulate = Color(0.08, 0.1, 0.16, 0.9)
+text = "Sur"

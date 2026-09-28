@@ -4,16 +4,19 @@ extends Label
 ##
 ## Tuşlar: Q Ormanlık(1. alan) · W Merkez Konak · E Depo · R Kışla
 ##         Z arazi inşaatını iptal · X köy inşaatını iptal · S oyun hızını değiştir
+## (Space seçili binayı yükseltir, Esc seçimi kaldırır; bunlar köy görünümünde işlenir.)
 
 const MAX_NOTIFICATIONS := 6
 
 var _notifications: PackedStringArray = []
+var _selected_building: String = ""
 
 
 func _ready() -> void:
 	EventBus.resources_changed.connect(_refresh)
 	EventBus.state_loaded.connect(_refresh)
 	EventBus.notification_posted.connect(_on_notification)
+	EventBus.selection_changed.connect(_on_selection_changed)
 	_refresh()
 
 
@@ -40,6 +43,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			GameState.request_set_speed(next)
 		_:
 			return
+	_refresh()
+
+
+func _on_selection_changed(kind: String, id: String) -> void:
+	_selected_building = id if kind == "building" else ""
 	_refresh()
 
 
@@ -84,10 +92,37 @@ func _refresh() -> void:
 					UiText.duration(job.end_time - now), int(job.progress(now) * 100)])
 
 	lines.append("")
-	lines.append("Sonraki: Ormanlık(1) %s  |  Konak %s" % [
-			UiText.cost(db, Construction.field_cost(db, s, 0)), UiText.cost(db, Construction.building_cost(db, s, "konak"))])
+	lines.append_array(_selection_lines(db, s))
 	lines.append("")
+	lines.append("Fare: sürükle kaydır · tekerlek yakınlaştır · tıkla seç · Space seçiliyi yükselt · Esc seçimi kaldır")
 	lines.append("Q Ormanlık · W Konak · E Depo · R Kışla · Z/X iptal (arazi/köy) · S hız")
 	lines.append("")
 	lines.append("\n".join(_notifications))
 	text = "\n".join(lines)
+
+
+func _selection_lines(db: GameDb, s: GameStateData) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	if _selected_building.is_empty():
+		lines.append("Seçili bina yok (bir binaya veya boş arsaya tıkla)")
+		return lines
+	var b := db.buildings[_selected_building]
+	var level := s.building_level(_selected_building)
+	lines.append("SEÇİLİ: %s · seviye %d / %d" % [b.name, level, b.max_level])
+	if level >= b.max_level:
+		lines.append("  En yüksek seviyede.")
+		return lines
+	lines.append("  Maliyet: %s" % UiText.cost(db, Construction.building_cost(db, s, _selected_building)))
+	lines.append("  Süre: %s" % UiText.duration(Construction.building_time(db, s, _selected_building)))
+	var result := Construction.check_building_upgrade(db, s, _selected_building)
+	if result == Construction.RESULT_OK:
+		lines.append("  Yükseltilebilir (Space)")
+	elif result == Construction.FAIL_REQUIREMENTS:
+		var parts: PackedStringArray = []
+		var unmet := Construction.unmet_requirements(db, s, _selected_building)
+		for req_id: String in unmet:
+			parts.append("%s %d" % [db.buildings[req_id].name, unmet[req_id]])
+		lines.append("  Gerekli: %s" % ", ".join(parts))
+	else:
+		lines.append("  %s" % UiText.construction_failure(result, GameStateData.SLOT_VILLAGE))
+	return lines

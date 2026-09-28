@@ -1,15 +1,15 @@
 {
-  "_aciklama": "Her varlığın (bina veya arazi türü) hangi seviyeden itibaren hangi sahneyle çizileceği. Bir varlık için birden çok kural olabilir; seviyeye uyan en yüksek min_level kuralı seçilir. İlk kuralın min_level'ı 0 olmalı. Listede olmayan varlıklar 'default' kuralını kullanır. Gerçek modeller geldiğinde yalnızca bu dosya değişir.",
+  "_aciklama": "Her varlığın (bina veya arazi türü) hangi seviyeden itibaren hangi sahneyle çizileceği. Bir varlık için birden çok kural olabilir; seviyeye uyan en yüksek min_level kuralı seçilir. İlk kuralın min_level'ı 0 olmalı. Listede olmayan varlıklar 'default' kuralını kullanır. params isteğe bağlıdır ve sahneye iletilir (building_block: color; wall_ring: color, radius_x, radius_z, segments, towers). Gerçek modeller geldiğinde yalnızca bu dosya değişir.",
   "default": [
-    { "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }
+    { "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#9A8F7A" } }
   ],
   "entities": {
-    "konak": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }],
-    "depo": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }],
-    "ambar": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }],
-    "kisla": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }],
-    "sur": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }],
-    "pazar": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }],
-    "siginak": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }]
+    "konak": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#1F4E9C" } }],
+    "depo": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#8C6B4A" } }],
+    "ambar": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#C79E23" } }],
+    "kisla": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#9C3B32" } }],
+    "sur": [{ "min_level": 0, "scene": "res://scenes/placeholders/wall_ring.tscn", "params": { "color": "#8E8778", "radius_x": 17.5, "radius_z": 12, "segments": 36, "towers": 10 } }],
+    "pazar": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#178A8A" } }],
+    "siginak": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#5E6A55" } }]
   }
 }

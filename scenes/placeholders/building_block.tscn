@@ -1,10 +1,30 @@
 [gd_scene format=3]
 
-[sub_resource type="BoxMesh" id="BoxMesh_block"]
-size = Vector3(3, 2, 3)
+[ext_resource type="Script" path="res://scripts/world/placeholders/building_block.gd" id="1_block"]
 
 [node name="BuildingBlock" type="Node3D"]
+script = ExtResource("1_block")
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-mesh = SubResource("BoxMesh_block")
+[node name="Plot" type="MeshInstance3D" parent="."]
+
+[node name="Block" type="MeshInstance3D" parent="."]
+
+[node name="Ghost" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+
+[node name="Label" type="Label3D" parent="."]
+pixel_size = 0.01
+billboard = 1
+no_depth_test = true
+fixed_size = false
+render_priority = 10
+outline_render_priority = 9
+font_size = 56
+outline_size = 14
+outline_modulate = Color(0.08, 0.1, 0.16, 0.9)
+text = "Bina"
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Body"]

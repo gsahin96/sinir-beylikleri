@@ -177,3 +177,39 @@ func test_missing_file_is_reported() -> void:
 	files.erase("balance")
 	var db := GameDb.from_dicts(files)
 	check_error_contains(db.errors, ["balance.json", "eksik"])
+
+
+func test_village_layout_loaded() -> void:
+	var db := GameDb.load_from_dir(DATA_DIR)
+	check_eq(db.village_layout.ground_size, Vector2(40, 30))
+	check_eq(db.village_layout.plots["depo"], Vector2(-10, -4))
+	check_eq(db.village_layout.plots.size(), db.building_ids.size(), "her binanın arsası var")
+	check(db.village_layout.roads.size() > 0, "yollar okunmalı")
+
+
+func test_missing_plot_is_reported() -> void:
+	var files := _raw()
+	(files["village_layout"]["plots"] as Dictionary).erase("pazar")
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["village_layout.json", "'pazar' binasının arsası yok"])
+
+
+func test_bad_plot_coordinate_is_reported() -> void:
+	var files := _raw()
+	files["village_layout"]["plots"]["depo"] = [3]
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["plots.depo", "iki sayılık"])
+
+
+func test_visual_params() -> void:
+	var db := GameDb.load_from_dir(DATA_DIR)
+	check_eq(db.visuals.params_for("konak", 1).get("color"), "#1F4E9C")
+	check_eq(db.visuals.scene_for("sur", 0), "res://scenes/placeholders/wall_ring.tscn")
+	check_eq(db.visuals.params_for("bilinmeyen", 0).get("color"), "#9A8F7A", "varsayılan kuralın ayarları")
+
+
+func test_visual_params_must_be_object() -> void:
+	var files := _raw()
+	files["visuals"]["entities"]["depo"][0]["params"] = "kırmızı"
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["entities.depo[0].params", "nesne"])

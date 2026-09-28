@@ -26,6 +26,10 @@ signal building_level_changed(building_id: String, level: int)
 ## Oyun hızı değişti.
 signal game_speed_changed(speed: int)
 
+## Görünümlerde seçim değişti. `kind`: "building" (Faz 2'de "field", Faz 4'te "tile"),
+## seçim kalktıysa "". `id`: seçilenin kimliği.
+signal selection_changed(kind: String, id: String)
+
 ## Oyuncuya kısa süreli bir bildirim gösterilmesi istendi.
 ## `kind`: "info", "success", "warning", "error"
 signal notification_posted(text: String, kind: String)

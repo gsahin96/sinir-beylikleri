@@ -165,6 +165,15 @@ func _require(d: Dictionary, key: String, path: String) -> bool:
 	return false
 
 
+## İki sayılık bir liste ([x, z]) → Vector2.
+func as_vec2(v: Variant, path: String) -> Vector2:
+	if not v is Array or (v as Array).size() != 2:
+		error(path, "iki sayılık bir liste olmalı, ör. [3, -4]")
+		return Vector2.ZERO
+	var arr: Array = v
+	return Vector2(_as_number(arr[0], path + "[0]", -INF, INF), _as_number(arr[1], path + "[1]", -INF, INF))
+
+
 func as_dict(v: Variant, path: String) -> Dictionary:
 	if v is Dictionary:
 		return v
