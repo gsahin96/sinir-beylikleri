@@ -81,7 +81,7 @@ tests/                basit mantık testleri (headless çalıştırılabilir)
 Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`.
 
 ### 4.8 Doğrulama
-- Değişiklikten sonra mümkünse betik hatalarını kontrol et: `godot --headless --path . --quit` (Godot'nun `PATH`'te olması veya tam yolunun bilinmesi gerekir; bilinmiyorsa Onur'a sor).
+- Değişiklikten sonra mümkünse betik hatalarını kontrol et: `godot --headless --path . --quit`. Godot 4.7.2 yolu (klasör içinde, çıktı veren console sürümü): `C:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`. Yeni dosya eklendikten sonra önce `--headless --path . --import` çalıştır.
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
@@ -205,5 +205,11 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 ## 8. Şu anki durum
 
 - Web prototipi tamamlandı ve Onur tarafından beğenildi.
-- Godot 4 kuruldu. Godot projesi henüz oluşturulmadı.
-- **Sıradaki iş: Faz 1** (High effort önerilir).
+- Godot 4.7.2 kuruldu, proje oluşturuldu, git deposu açıldı (`main` dalı).
+- **Faz 1 sürüyor.** Adımlar:
+  1. ✅ İskelet: klasör yapısı, `project.godot` ayarları, boş autoload'lar, `main.tscn`
+  2. Veri: `data/*.json` + `GameData` yükleme/doğrulama
+  3. Durum ve zaman: `GameState`, `GameClock`, çevrimdışı ilerleme, `SaveSystem`, headless testler
+  4. Köy ekranı: izometrik kamera, arsalar, yer tutucu bloklar, seçim
+  5. Arayüz ve inşaat: üst çubuk, seçim paneli, inşaat kuyruğu, `Theme`
+- **Sıradaki iş: Faz 1 / Adım 2** (High effort önerilir).
