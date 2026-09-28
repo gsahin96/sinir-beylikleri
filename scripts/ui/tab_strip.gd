@@ -1,48 +1,57 @@
 extends HBoxContainer
 ## Sekmeler: Araziler, Köy, Harita, Ordu, Raporlar, Görevler (kısayol 1–6).
-## Şimdilik yalnızca Köy açık; diğerleri geleceği fazı ipucunda gösterir.
+## Sekmeye basmak EventBus.view_requested gönderir; basılı sekme view_changed ile güncellenir.
+## Henüz hazır olmayan sekmeler geleceği fazı ipucunda gösterir.
 
-## [ad, gelecek faz (0 = hazır)]
+## [görünüm kimliği, ad, gelecek faz (0 = hazır)]
 const TABS: Array = [
-	["Araziler", 2],
-	["Köy", 0],
-	["Harita", 4],
-	["Ordu", 3],
-	["Raporlar", 4],
-	["Görevler", 5],
+	["fields", "Araziler", 2],
+	["village", "Köy", 0],
+	["map", "Harita", 4],
+	["army", "Ordu", 3],
+	["reports", "Raporlar", 4],
+	["quests", "Görevler", 5],
 ]
-const ACTIVE_TAB := 1
 
-var _buttons: Array[Button] = []
+var _buttons: Dictionary[String, Button] = {}
 
 
 func _ready() -> void:
 	var group := ButtonGroup.new()
 	for i in TABS.size():
 		var tab: Array = TABS[i]
+		var view_id: String = tab[0]
+		var tab_name: String = tab[1]
+		var phase: int = tab[2]
 		var button := Button.new()
-		button.text = "%d  %s" % [i + 1, tab[0]]
+		button.text = "%d  %s" % [i + 1, tab_name]
 		button.theme_type_variation = &"TabButton"
 		button.toggle_mode = true
 		button.button_group = group
 		button.focus_mode = Control.FOCUS_NONE
-		var phase: int = tab[1]
 		button.disabled = phase > 0
 		if phase > 0:
-			button.tooltip_text = "%s sekmesi Faz %d%s gelecek." % [tab[0], phase, UiText.locative_suffix(phase)]
+			button.tooltip_text = "%s sekmesi Faz %d%s gelecek." % [tab_name, phase, UiText.locative_suffix(phase)]
 		else:
-			button.tooltip_text = "%s (%d)" % [tab[0], i + 1]
+			button.tooltip_text = "%s (%d)" % [tab_name, i + 1]
+		button.pressed.connect(func() -> void: EventBus.view_requested.emit(view_id))
 		add_child(button)
-		_buttons.append(button)
-	_buttons[ACTIVE_TAB].button_pressed = true
+		_buttons[view_id] = button
+	EventBus.view_changed.connect(_on_view_changed)
+
+
+func _on_view_changed(view_id: String) -> void:
+	if _buttons.has(view_id):
+		_buttons[view_id].set_pressed_no_signal(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	for i in TABS.size():
 		if event.is_action_pressed("tab_%d" % (i + 1)):
 			get_viewport().set_input_as_handled()
-			if _buttons[i].disabled:
-				EventBus.notification_posted.emit(_buttons[i].tooltip_text, "info")
+			var button := _buttons[TABS[i][0]]
+			if button.disabled:
+				EventBus.notification_posted.emit(button.tooltip_text, "info")
 			else:
-				_buttons[i].button_pressed = true
+				EventBus.view_requested.emit(TABS[i][0])
 			return

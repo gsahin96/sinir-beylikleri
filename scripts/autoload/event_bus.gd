@@ -34,6 +34,12 @@ signal selection_changed(kind: String, id: String)
 ## İlgili görünüm seçimi yapar ve selection_changed yayınlar.
 signal selection_requested(kind: String, id: String)
 
+## Arayüz bir görünüme geçilmesini istiyor ("fields", "village"; Faz 4'te "map").
+signal view_requested(view_id: String)
+
+## Etkin görünüm değişti.
+signal view_changed(view_id: String)
+
 ## Oyuncuya kısa süreli bir bildirim gösterilmesi istendi.
 ## `kind`: "info", "success", "warning", "error"
 signal notification_posted(text: String, kind: String)

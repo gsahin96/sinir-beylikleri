@@ -1,0 +1,234 @@
+class_name EntityView
+extends Node3D
+## Seçilebilir varlıklardan (bina, alan) oluşan 3B görünümlerin ortak temeli:
+## görsel sahneleri visuals.json'a göre yerleştirir, durum değişince apply_visual ile günceller,
+## tıklamayla seçer, Space ile seçiliyi yükseltir, Esc ile seçimi kaldırır.
+## Her görünümün kendi IsoCamera'sı vardır; etkin olmayan görünüm gizlenir ve devre dışı kalır
+## (çarpışma kutuları da fizik uzayından çıkar).
+##
+## Alt sınıfların uyguladıkları:
+##   _selection_kind() -> String            EventBus.selection_changed'deki tür ("building", "field")
+##   _entity_ids() -> Array[String]
+##   _entity_position(id) -> Vector3
+##   _visual_entity(id) -> String           visuals.json'daki varlık kimliği
+##   _entity_level(id) -> int
+##   _entity_info(id) -> Dictionary         apply_visual'a eklenecek alanlar (name, max_level, ...)
+##   _request_upgrade(id) -> void
+##   _build_static() -> void                zemin, yollar vb. (isteğe bağlı)
+##   _on_entity_clicked(id) -> void         varsayılan: seç (isteğe bağlı)
+
+const RAY_LENGTH := 500.0
+const META_ENTITY_ID := &"entity_id"
+
+var selected_id: String = ""
+var camera: IsoCamera
+
+## Varlık kimliği → konum düğümü (içinde görsel sahne).
+var _slots: Dictionary[String, Node3D] = {}
+## Varlık kimliği → şu an kullanılan sahne yolu.
+var _scene_paths: Dictionary[String, String] = {}
+var _static_root := Node3D.new()
+var _entities_root := Node3D.new()
+var _pending_click: bool = false
+var _click_position: Vector2
+
+
+func _ready() -> void:
+	camera = $Camera
+	_static_root.name = "Static"
+	_entities_root.name = "Entities"
+	add_child(_static_root)
+	add_child(_entities_root)
+	camera.clicked.connect(_on_camera_clicked)
+	EventBus.state_loaded.connect(_rebuild)
+	EventBus.construction_changed.connect(_refresh_all)
+	EventBus.selection_requested.connect(_on_selection_requested)
+	if GameData.is_valid():
+		_build_static()
+	if GameState.is_running():
+		_rebuild()
+
+
+## Görünümü etkinleştirir veya gizler. Gizlenirken seçim kaldırılır.
+func set_active(active: bool) -> void:
+	if not active:
+		select("")
+	visible = active
+	process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+	camera.current = active
+
+
+func is_active() -> bool:
+	return visible
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("clear_selection") and not selected_id.is_empty():
+		select("")
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("upgrade_selected") and not selected_id.is_empty():
+		_request_upgrade(selected_id)
+		get_viewport().set_input_as_handled()
+
+
+## Bir varlığı seçer ("" seçimi kaldırır) ve EventBus.selection_changed yayınlar.
+func select(id: String) -> void:
+	if id == selected_id:
+		return
+	var previous := selected_id
+	selected_id = id
+	if not previous.is_empty():
+		_refresh(previous)
+	if not id.is_empty():
+		_refresh(id)
+	EventBus.selection_changed.emit(_selection_kind() if not id.is_empty() else "", id)
+
+
+# --- Alt sınıfların uyguladıkları ---
+
+func _selection_kind() -> String:
+	return ""
+
+
+func _entity_ids() -> Array[String]:
+	return []
+
+
+func _entity_position(_id: String) -> Vector3:
+	return Vector3.ZERO
+
+
+func _visual_entity(id: String) -> String:
+	return id
+
+
+func _entity_level(_id: String) -> int:
+	return 0
+
+
+func _entity_info(_id: String) -> Dictionary:
+	return {}
+
+
+func _request_upgrade(_id: String) -> void:
+	pass
+
+
+func _build_static() -> void:
+	pass
+
+
+func _on_entity_clicked(id: String) -> void:
+	select(id)
+
+
+# --- Kurulum ve güncelleme ---
+
+func _rebuild() -> void:
+	for child in _entities_root.get_children():
+		child.queue_free()
+	_slots.clear()
+	_scene_paths.clear()
+	for id in _entity_ids():
+		var slot := Node3D.new()
+		slot.name = id
+		slot.set_meta(META_ENTITY_ID, id)
+		slot.position = _entity_position(id)
+		_entities_root.add_child(slot)
+		_slots[id] = slot
+		_refresh(id)
+
+
+func _refresh_all() -> void:
+	for id: String in _slots:
+		_refresh(id)
+
+
+## Varlığın görselini durumla eşitler; seviye farklı bir sahne gerektiriyorsa sahneyi değiştirir.
+func _refresh(id: String) -> void:
+	if not _slots.has(id) or not GameState.is_running():
+		return
+	var db := GameState.db
+	var visual_id := _visual_entity(id)
+	var level := _entity_level(id)
+	var scene_path := db.visuals.scene_for(visual_id, level)
+	var slot := _slots[id]
+
+	if _scene_paths.get(id, "") != scene_path:
+		for child in slot.get_children():
+			child.queue_free()
+		var packed := load(scene_path) as PackedScene
+		if packed == null:
+			push_error("[%s] Sahne yüklenemedi: %s" % [name, scene_path])
+			return
+		slot.add_child(packed.instantiate())
+		_scene_paths[id] = scene_path
+
+	var visual := slot.get_child(slot.get_child_count() - 1)
+	if visual.has_method("apply_visual"):
+		var info := {
+			"id": id,
+			"level": level,
+			"params": db.visuals.params_for(visual_id, level),
+			"selected": id == selected_id,
+			"under_construction": false,
+			"target_level": level + 1,
+		}
+		info.merge(_entity_info(id), true)
+		visual.call("apply_visual", info)
+
+
+## Zemine yatay bir levha ekler (tepe yüzeyi y = top_y).
+func _add_slab(center: Vector3, slab_size: Vector3, color: Color, top_y: float) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = slab_size
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = Vector3(center.x, top_y - slab_size.y / 2.0, center.z)
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_static_root.add_child(instance)
+	return instance
+
+
+# --- Seçim ---
+
+func _on_selection_requested(kind: String, id: String) -> void:
+	if not is_active():
+		return
+	if kind.is_empty():
+		select("")
+	elif kind == _selection_kind() and _slots.has(id):
+		select(id)
+
+
+func _on_camera_clicked(screen_position: Vector2) -> void:
+	# Fizik sorgusu güvenle _physics_process içinde yapılır.
+	_pending_click = true
+	_click_position = screen_position
+
+
+func _physics_process(_delta: float) -> void:
+	if not _pending_click:
+		return
+	_pending_click = false
+	var from := camera.project_ray_origin(_click_position)
+	var to := from + camera.project_ray_normal(_click_position) * RAY_LENGTH
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
+	var id := _entity_id_of(hit.get("collider")) if not hit.is_empty() else ""
+	if id.is_empty():
+		select("")
+	else:
+		_on_entity_clicked(id)
+
+
+## Çarpan nesneden yukarı çıkarak ait olduğu varlığın kimliğini bulur.
+func _entity_id_of(collider: Variant) -> String:
+	var node := collider as Node
+	while node != null and node != self:
+		if node.has_meta(META_ENTITY_ID):
+			return node.get_meta(META_ENTITY_ID)
+		node = node.get_parent()
+	return ""
