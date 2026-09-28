@@ -99,7 +99,6 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Açılış sırası `main.gd`'de: veri → `SaveSystem.load_state` → `GameState.boot` (çevrimdışı ilerleme) → `GameClock.start` → `SaveSystem.start_autosave`.
 - Kayıt: `user://save.json` (Windows: `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\`). Önce `.tmp`'ye yazılıp yerine konur. Okunamayan kayıt silinmez, `save.corrupt-<zaman>.json` olarak kenara alınır. `SaveCodec` hoşgörülüdür: eksik alanları varsayılanla doldurur, uyarı yazar.
 - Kayıt biçimi değişirse: `SaveCodec.CURRENT_VERSION` artırılır ve `_migrate_step`'e bir dal eklenir.
-- `scripts/ui/debug_overlay.gd` GEÇİCİDİR (Q/W/E/R yükselt, Z/X iptal, S hız); Adım 5'te gerçek arayüzle değiştirilecek.
 
 ### 4.11 Köy görünümü (uygulandı)
 - `scenes/views/village_view.tscn` + `scripts/world/village_view.gd`: zemin, yollar, binalar, seçim. Konumlar `data/village_layout.json`'dan (her binanın arsası; Sur'un arsası surun merkezi).
@@ -107,7 +106,16 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Yer tutucular: `scenes/placeholders/building_block.tscn` (arsa + blok + etiket + inşaat hayaleti), `wall_ring.tscn` (elips sur + kuleler).
 - `scripts/world/iso_camera.gd` (`IsoCamera`): ortografik −30°/45°, sürükleyince zemin imleçle kayar, tekerlek imlece doğru yakınlaştırır, touchpad hareketleri desteklenir, hedef zemin sınırında tutulur. Tıklama `clicked` sinyaliyle görünüme gider; fizik ışını `_physics_process` içinde atılır.
 - Seçim: `EventBus.selection_changed(kind, id)`. Input Map: `upgrade_selected` (Space), `clear_selection` (Esc). Dünya girdileri `_unhandled_input`'ta işlenir (arayüz önce yakalar).
-- Görsel kontrol için Movie Maker kullanılabilir: `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 12` (kısa süre bir pencere açar).
+- Görsel kontrol için Movie Maker kullanılabilir: `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 12` (kısa süre bir pencere açar; görüntü ortadan 1920×1080 kırpıldığı için kenarlar kesik görünebilir, bu gerçek pencerede olmaz).
+
+### 4.12 Arayüz (uygulandı)
+- **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
+- **HUD:** `scenes/ui/hud.tscn`: `TopBar` (`top_bar.gd`), sekmeler (`tab_strip.gd`, 1–6), `SelectionPanel` (`selection_panel.gd`), `SidePanel` (`side_panel.gd`), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`.
+- Boş alanları kaplayan tüm kaplar `mouse_filter = IGNORE`; yalnızca paneller tıklamayı yakalar, böylece dünya tıklamaları `_unhandled_input`'a ulaşır.
+- HUD düğmeleri `focus_mode = NONE` (tıklanan düğme odak alıp Space'i yutmasın).
+- Arayüz seçim değişikliğini `EventBus.selection_requested(kind, id)` ile ister; görünüm seçer ve `selection_changed` yayınlar.
+- Türkçe metin yardımcıları `UiText`'te: sayı (`1.200`), süre, saat, `rate`, bina etkileri, engel nedenleri, sayı ekleri (`locative_suffix`: 3'te, `dative_suffix`: 2'ye).
+- Headless test ipucu: fare olayı denerken `get_viewport().push_input(event, true)` kullan (headless pencerenin ölçeği yanlış; `Input.parse_input_event` olayı iletmez).
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
@@ -231,11 +239,15 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 
 - Web prototipi tamamlandı ve Onur tarafından beğenildi.
 - Godot 4.7.2 kuruldu, proje oluşturuldu, git deposu açıldı (`main` dalı).
-- **Faz 1 sürüyor.** Adımlar:
+- **Faz 1 tamamlandı.** Adımlar:
   1. ✅ İskelet: klasör yapısı, `project.godot` ayarları, boş autoload'lar, `main.tscn`
   2. ✅ Veri: `data/*.json` + `GameData` yükleme/doğrulama + test çalıştırıcı
   3. ✅ Durum ve zaman: `GameState`, `GameClock`, çevrimdışı ilerleme, `SaveSystem`, headless testler
   4. ✅ Köy ekranı: izometrik kamera, arsalar, yer tutucu bloklar, seçim
-  5. Arayüz ve inşaat: üst çubuk, seçim paneli, inşaat kuyruğu, `Theme`
-- **Sıradaki iş: Faz 1 / Adım 5** (High effort önerilir).
-- Açık not: Açlık (tahıl 0'ın altına inince birlik kaybı) henüz yok; tahıl 0'da durur. Faz 5'te (`Economy.accumulate` içindeki TODO).
+  5. ✅ Arayüz ve inşaat: üst çubuk, sekmeler, seçim paneli, inşaat kuyruğu, bildirimler, `Theme`
+- **Sıradaki iş: Faz 2 (Araziler)**: altıgen alanlar, yükseltme, üretim özeti. Onur'la kapsamı netleştirerek başla (High effort önerilir).
+- Açık notlar:
+  - Açlık (tahıl 0'ın altına inince birlik kaybı) henüz yok; tahıl 0'da durur. Faz 5'te (`Economy.accumulate` içindeki TODO).
+  - Sur'un seçim panelindeki "sabit savunma" yalnızca sur katkısını (12·seviye) gösterir; köyün taban savunması (10) Faz 5'te baskın ayarlarına eklenecek.
+  - Arazi yükseltme şimdilik yalnızca koddan tetiklenebilir (Araziler sekmesi Faz 2).
+  - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.

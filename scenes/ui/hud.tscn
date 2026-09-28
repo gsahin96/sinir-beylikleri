@@ -1,0 +1,146 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/top_bar.gd" id="1_top"]
+[ext_resource type="Script" path="res://scripts/ui/tab_strip.gd" id="2_tabs"]
+[ext_resource type="Script" path="res://scripts/ui/selection_panel.gd" id="3_selection"]
+[ext_resource type="Script" path="res://scripts/ui/side_panel.gd" id="4_side"]
+[ext_resource type="Script" path="res://scripts/ui/toast_area.gd" id="5_toasts"]
+
+[node name="HUD" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="TopBar" type="PanelContainer" parent="Layout"]
+layout_mode = 2
+theme_type_variation = &"TopBar"
+script = ExtResource("1_top")
+
+[node name="Row" type="HBoxContainer" parent="Layout/TopBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Brand" type="VBoxContainer" parent="Layout/TopBar/Row"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="GameTitle" type="Label" parent="Layout/TopBar/Row/Brand"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Sınır Beylikleri"
+
+[node name="VillageName" type="Label" parent="Layout/TopBar/Row/Brand"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Köy"
+
+[node name="Resources" type="HBoxContainer" parent="Layout/TopBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Stats" type="HBoxContainer" parent="Layout/TopBar/Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Population" type="Label" parent="Layout/TopBar/Row/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+text = "Nüfus"
+
+[node name="Speed" type="OptionButton" parent="Layout/TopBar/Row/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Oyun hızı: üretim, inşaat ve yolculuk süreleri bu çarpanla hızlanır."
+
+[node name="Settings" type="Button" parent="Layout/TopBar/Row/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"GhostButton"
+text = "Ayarlar"
+
+[node name="Body" type="MarginContainer" parent="Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Columns" type="HBoxContainer" parent="Layout/Body"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Left" type="VBoxContainer" parent="Layout/Body/Columns"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Tabs" type="HBoxContainer" parent="Layout/Body/Columns/Left"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+script = ExtResource("2_tabs")
+
+[node name="SelectionPanel" type="PanelContainer" parent="Layout/Body/Columns/Left"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+script = ExtResource("3_selection")
+
+[node name="Spacer" type="Control" parent="Layout/Body/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Right" type="VBoxContainer" parent="Layout/Body/Columns"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SidePanel" type="PanelContainer" parent="Layout/Body/Columns/Right"]
+layout_mode = 2
+size_flags_vertical = 0
+script = ExtResource("4_side")
+
+[node name="Toasts" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = -260.0
+offset_right = 400.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+script = ExtResource("5_toasts")

@@ -30,6 +30,10 @@ signal game_speed_changed(speed: int)
 ## seçim kalktıysa "". `id`: seçilenin kimliği.
 signal selection_changed(kind: String, id: String)
 
+## Arayüz bir seçim yapılmasını istiyor (ör. panelin kapat düğmesi: kind "" = seçimi kaldır).
+## İlgili görünüm seçimi yapar ve selection_changed yayınlar.
+signal selection_requested(kind: String, id: String)
+
 ## Oyuncuya kısa süreli bir bildirim gösterilmesi istendi.
 ## `kind`: "info", "success", "warning", "error"
 signal notification_posted(text: String, kind: String)

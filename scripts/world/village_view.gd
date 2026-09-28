@@ -31,6 +31,7 @@ func _ready() -> void:
 	EventBus.state_loaded.connect(_rebuild_buildings)
 	EventBus.building_level_changed.connect(func(building_id: String, _level: int) -> void: _refresh(building_id))
 	EventBus.construction_changed.connect(_refresh_all)
+	EventBus.selection_requested.connect(_on_selection_requested)
 	if GameData.is_valid():
 		_build_ground()
 	if GameState.is_running():
@@ -153,6 +154,13 @@ func _refresh(building_id: String) -> void:
 
 
 # --- Seçim ---
+
+func _on_selection_requested(kind: String, id: String) -> void:
+	if kind.is_empty():
+		select("")
+	elif kind == SELECTION_KIND and _slots.has(id):
+		select(id)
+
 
 func _on_camera_clicked(screen_position: Vector2) -> void:
 	# Fizik sorgusu güvenle _physics_process içinde yapılır.

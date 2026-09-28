@@ -3,13 +3,13 @@ extends Node
 ## veri → kayıt yükleme → GameState.boot (çevrimdışı ilerleme) → saat → otomatik kayıt.
 
 @onready var _status_label: Label = $UI/StatusLabel
-@onready var _debug_overlay: Label = $UI/DebugOverlay
+@onready var _hud: Control = $UI/HUD
 
 
 func _ready() -> void:
 	print("[Main] Sınır Beylikleri başlatıldı (Godot %s)" % Engine.get_version_info().string)
 	if not GameData.is_valid():
-		_debug_overlay.hide()
+		_hud.hide()
 		_show_data_errors(GameData.db.errors)
 		return
 

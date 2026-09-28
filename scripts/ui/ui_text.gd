@@ -55,3 +55,103 @@ static func cost(db: GameDb, amounts: Dictionary[String, int]) -> String:
 	for res_id in db.resource_ids:
 		parts.append("%s %s" % [db.resources[res_id].name, number(amounts.get(res_id, 0))])
 	return " · ".join(parts)
+
+
+## Saatlik değişimi işaretli yazar: "+275/sa", "−12/sa"
+static func rate(per_hour: float) -> String:
+	var n := int(floorf(absf(per_hour)))
+	return "%s%s/sa" % ["+" if per_hour >= 0.0 else "−", number(n)]
+
+
+## Unix zaman damgasını yerel saat olarak yazar: "22:15"
+static func clock(unix_time: float) -> String:
+	var bias_minutes: int = Time.get_time_zone_from_system().get("bias", 0)
+	var t := Time.get_datetime_dict_from_unix_time(int(unix_time) + bias_minutes * 60)
+	return "%02d:%02d" % [t["hour"], t["minute"]]
+
+
+## Bir binanın verilen seviyedeki etkileri, her biri bir satır ("İnşaat süresi −%8").
+static func building_effects(db: GameDb, building: BuildingDef, level: int) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	var fx := building.effects
+	if fx.has("construction_time_factor"):
+		lines.append("İnşaat süresi −%%%d" % roundi((1.0 - pow(fx["construction_time_factor"], level)) * 100.0))
+	if fx.has("storage"):
+		var stored: Array[String] = fx["storage"]["resources"]
+		var table: Array[int] = fx["storage"]["capacity_by_level"]
+		var capacity := number(table[clampi(level, 0, table.size() - 1)])
+		if stored.size() == 1:
+			lines.append("%s kapasitesi %s" % [db.resources[stored[0]].name, capacity])
+		else:
+			lines.append("Kapasite %s" % capacity)
+	if fx.has("training_time_factor"):
+		if level > 0:
+			lines.append("Eğitim süresi −%%%d" % roundi((1.0 - pow(fx["training_time_factor"], level - 1)) * 100.0))
+		else:
+			lines.append("Eğitim kapalı")
+	if fx.has("defense"):
+		var defense: Dictionary = fx["defense"]
+		lines.append("Savunma +%%%d, sabit +%s" % [roundi(defense["bonus_per_level"] * level * 100.0),
+				number(defense["flat_per_level"] * level)])
+	if fx.has("trade_rate"):
+		if level > 0:
+			var trade: Dictionary = fx["trade_rate"]
+			lines.append("Takas oranı %%%d" % roundi((trade["base"] + trade["per_level"] * level) * 100.0))
+		else:
+			lines.append("Takas kapalı")
+	if fx.has("hide_by_level"):
+		var hide: Array[int] = fx["hide_by_level"]
+		lines.append("Kaynak başına %s gizli" % number(hide[clampi(level, 0, hide.size() - 1)]))
+	return lines
+
+
+## Bina yükseltilemiyorsa oyuncuya gösterilecek ayrıntılı neden; yükseltilebiliyorsa "".
+static func building_block_reason(db: GameDb, s: GameStateData, building_id: String) -> String:
+	var result := Construction.check_building_upgrade(db, s, building_id)
+	match result:
+		Construction.RESULT_OK:
+			return ""
+		Construction.FAIL_QUEUE_BUSY:
+			var job := s.job_in(GameStateData.SLOT_VILLAGE)
+			if job != null and job.building_id == building_id:
+				return "Bu bina şu an inşa ediliyor."
+			return "Köy kuyruğu dolu. Mevcut inşaatın bitmesini bekle."
+		Construction.FAIL_MAX_LEVEL:
+			return "En yüksek seviyede."
+		Construction.FAIL_REQUIREMENTS:
+			var parts: PackedStringArray = []
+			var unmet := Construction.unmet_requirements(db, s, building_id)
+			for req_id: String in unmet:
+				parts.append("%s %d" % [db.buildings[req_id].name, unmet[req_id]])
+			return "Gerekli: %s" % ", ".join(parts)
+		Construction.FAIL_CAPACITY:
+			return "Maliyet depo kapasitesini aşıyor. Önce depolama binalarını yükselt."
+		Construction.FAIL_RESOURCES:
+			return "Yeterli kaynak yok."
+		_:
+			return construction_failure(result, GameStateData.SLOT_VILLAGE)
+
+
+## Sayının bulunma hâli eki, kesme işaretiyle: 2 → "'de", 3 → "'te", 6 → "'da", 40 → "'ta".
+static func locative_suffix(n: int) -> String:
+	return _number_suffix(n,
+			["'da", "'de", "'de", "'te", "'te", "'te", "'da", "'de", "'de", "'da"],
+			["'de", "'da", "'de", "'da", "'ta", "'de", "'ta", "'te", "'de", "'da"], "'de")
+
+
+## Sayının yönelme hâli eki, kesme işaretiyle: 2 → "'ye", 3 → "'e", 6 → "'ya", 10 → "'a".
+static func dative_suffix(n: int) -> String:
+	return _number_suffix(n,
+			["'a", "'e", "'ye", "'e", "'e", "'e", "'ya", "'ye", "'e", "'a"],
+			["'e", "'a", "'ye", "'a", "'a", "'ye", "'a", "'e", "'e", "'a"], "'e")
+
+
+## Ek, sayının okunuşundaki son kelimeye göre seçilir: son basamak (bir..dokuz), yoksa onlar
+## basamağı (on..doksan), yoksa yüz/bin. İlk tablonun 0. elemanı "sıfır" içindir.
+static func _number_suffix(n: int, by_last_digit: Array, by_tens: Array, hundreds: String) -> String:
+	n = absi(n)
+	if n == 0 or n % 10 != 0:
+		return by_last_digit[n % 10]
+	if n % 100 != 0:
+		return by_tens[floori((n % 100) / 10.0)]
+	return hundreds
