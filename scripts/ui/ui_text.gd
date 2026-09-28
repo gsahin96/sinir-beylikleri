@@ -252,8 +252,10 @@ static func _site_name(db: GameDb, kind: String, resource: String) -> String:
 			return "Bilinmeyen yer"
 
 
-## Rapor başlığı: "Keşif: Eşkıya Obası (3|-2)"
+## Rapor başlığı: "Keşif: Eşkıya Obası (3|-2)", "Eşkıya baskını: köyün"
 static func report_title(db: GameDb, report: Dictionary) -> String:
+	if report.get("kind") == Expeditions.REPORT_DEFENSE:
+		return "Eşkıya baskını: köyün"
 	var prefix := "Keşif" if report.get("kind") == Expeditions.REPORT_SCOUT else "Yağma"
 	return "%s: %s %s" % [prefix, report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
 
@@ -328,3 +330,8 @@ static func move_type_name(type: String) -> String:
 			return "Dönüş"
 		_:
 			return "Sefer"
+
+
+## Türkçe büyük harf: "i" → "İ", "ı" → "I" (String.to_upper Türkçe i'yi bilmez: "Keşif" → "KEŞIF").
+static func upper_tr(text: String) -> String:
+	return text.replace("i", "İ").replace("ı", "I").to_upper()

@@ -84,3 +84,9 @@ func test_with_locative() -> void:
 			"Kilise": "Kilisede", "Köprü": "Köprüde", "Bahçe": "Bahçede", "Sokak": "Sokakta", "Gözcüt": "Gözcütte"}
 	for word: String in expected:
 		check_eq(UiText.with_locative(word), expected[word], word)
+
+
+func test_upper_tr() -> void:
+	check_eq(UiText.upper_tr("Keşif"), "KEŞİF")
+	check_eq(UiText.upper_tr("Tahıl ılık"), "TAHIL ILIK")
+	check_eq(UiText.upper_tr("az önce"), "AZ ÖNCE")

@@ -277,7 +277,7 @@ func _fill_intel(db: GameDb, s: GameStateData, site: MapSite) -> void:
 		_intel_text.text = "Bilinmiyor. Önce keşifçi gönder."
 		_intel_text.theme_type_variation = &"MutedLabel"
 		return
-	_intel_title.text = "SON BİLGİ  ·  %s" % UiText.ago(float(site.intel["time"]), GameClock.now()).to_upper()
+	_intel_title.text = "SON BİLGİ  ·  %s" % UiText.upper_tr(UiText.ago(float(site.intel["time"]), GameClock.now()))
 	var troops := _as_troops(site.intel["troops"])
 	_intel_text.text = "Savunanlar: %s" % UiText.troops_text(db, troops) if Combat.total(troops) > 0 \
 			else "Savunmasız görünüyordu."

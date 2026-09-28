@@ -9,11 +9,12 @@ const TABS: Array = [
 	["village", "Köy", 0],
 	["map", "Harita", 0],
 	["army", "Ordu", 0],
-	["reports", "Raporlar", 4],
+	["reports", "Raporlar", 0],
 	["quests", "Görevler", 5],
 ]
 
 var _buttons: Dictionary[String, Button] = {}
+var _names: Dictionary[String, String] = {}
 
 
 func _ready() -> void:
@@ -37,7 +38,18 @@ func _ready() -> void:
 		button.pressed.connect(func() -> void: EventBus.view_requested.emit(view_id))
 		add_child(button)
 		_buttons[view_id] = button
+		_names[view_id] = "%d  %s" % [i + 1, tab_name]
 	EventBus.view_changed.connect(_on_view_changed)
+	EventBus.reports_changed.connect(_refresh_badges)
+	EventBus.state_loaded.connect(_refresh_badges)
+
+
+## Rozetler: Raporlar sekmesinde okunmamış rapor sayısı.
+func _refresh_badges() -> void:
+	if not GameState.is_running():
+		return
+	var unread := Expeditions.unread_count(GameState.data)
+	_buttons["reports"].text = _names["reports"] + ("  (%d)" % unread if unread > 0 else "")
 
 
 func _on_view_changed(view_id: String) -> void:
