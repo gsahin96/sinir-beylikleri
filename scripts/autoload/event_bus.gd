@@ -23,6 +23,12 @@ signal field_level_changed(index: int, level: int)
 ## Bir binanın seviyesi değişti.
 signal building_level_changed(building_id: String, level: int)
 
+## Köydeki birlik sayıları değişti (teslim, ileride kayıp/sefer).
+signal troops_changed
+
+## Eğitim kuyruğu değişti (sipariş eklendi veya bitti).
+signal training_changed
+
 ## Oyun hızı değişti.
 signal game_speed_changed(speed: int)
 

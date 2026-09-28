@@ -30,13 +30,17 @@ func boot(loaded: GameStateData, now: float) -> void:
 	data = loaded
 	var away := now - data.last
 	var events := Simulation.advance(db, data, now)
-	print("[GameState] Kayıt yüklendi: %s, %s çevrimdışı, %d inşaat tamamlandı" % [
-			data.village_name, UiText.duration(maxf(away, 0.0)), events.size()])
+	var built := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_CONSTRUCTION_FINISHED).size()
+	var trained := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_UNIT_TRAINED).size()
+	print("[GameState] Kayıt yüklendi: %s, %s çevrimdışı, %d inşaat tamamlandı, %d birlik eğitildi" % [
+			data.village_name, UiText.duration(maxf(away, 0.0)), built, trained])
 	EventBus.state_loaded.emit()
 	if away >= AWAY_SUMMARY_MIN_SEC:
 		var summary := "Hoş geldin! Sen yokken %s geçti." % UiText.duration(away)
-		if not events.is_empty():
-			summary += " %d inşaat tamamlandı." % events.size()
+		if built > 0:
+			summary += " %d inşaat tamamlandı." % built
+		if trained > 0:
+			summary += " %d birlik eğitildi." % trained
 		EventBus.notification_posted.emit(summary, "info")
 
 
@@ -66,6 +70,21 @@ func request_upgrade_field(index: int) -> bool:
 func request_upgrade_building(building_id: String) -> bool:
 	return _run_construction_command(GameStateData.SLOT_VILLAGE,
 			func(now: float) -> String: return Construction.start_building_upgrade(db, data, building_id, now))
+
+
+func request_train(unit_id: String, count: int) -> bool:
+	if data == null:
+		return false
+	var now := GameClock.now()
+	advance(now)
+	var result := Training.start(db, data, unit_id, count, now)
+	if result != Training.RESULT_OK:
+		EventBus.notification_posted.emit(UiText.training_failure(db, data, unit_id, result), "error")
+		return false
+	EventBus.training_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("%d %s eğitim sırasına alındı" % [count, db.units[unit_id].name], "info")
+	return true
 
 
 func request_cancel_construction(slot: String) -> bool:
@@ -118,3 +137,10 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.construction_changed.emit()
 			EventBus.notification_posted.emit("%s seviye %d tamamlandı" % [
 					UiText.job_target_name(db, job), job.to_level], "success")
+		Simulation.EVENT_UNIT_TRAINED:
+			EventBus.troops_changed.emit()
+		Simulation.EVENT_TRAINING_FINISHED:
+			var batch: TrainingBatch = event["batch"]
+			EventBus.training_changed.emit()
+			EventBus.notification_posted.emit("%d %s eğitimi tamamlandı" % [
+					batch.count, db.units[batch.unit_id].name], "success")

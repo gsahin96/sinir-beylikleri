@@ -1,0 +1,56 @@
+class_name UnitDef
+extends RefCounted
+## Bir birlik türü. Kaynak: data/units.json (player_units veya npc_units)
+
+var id: String = ""
+var name: String = ""
+var description: String = ""
+## Oyuncu eğitebilir mi (player_units).
+var trainable: bool = false
+var attack: int = 0
+var defense_infantry: int = 0
+var defense_cavalry: int = 0
+## Kare/saat (oyun hızıyla çarpılır). NPC'lerde 0.
+var speed: float = 0.0
+var carry: int = 0
+## Saatlik tahıl tüketimi (oyun hızıyla çarpılır). NPC'lerde 0.
+var upkeep: int = 0
+var cost: Dictionary[String, int] = {}
+var train_time_sec: float = 0.0
+## Bina kimliği → gereken en düşük seviye.
+var requires: Dictionary[String, int] = {}
+var cavalry: bool = false
+var scout: bool = false
+
+
+static func parse_player(p_id: String, d: Dictionary, path: String, check: DataCheck,
+		resource_ids: Array[String], building_ids: Array[String]) -> UnitDef:
+	check.check_keys(d, path, ["name", "description", "attack", "defense_infantry", "defense_cavalry",
+			"speed", "carry", "upkeep", "cost", "train_time_sec", "requires", "cavalry", "scout"])
+	var def := _parse_common(p_id, d, path, check)
+	def.trainable = true
+	def.description = check.get_string(d, "description", path, true)
+	def.speed = check.get_number(d, "speed", path, 0.01)
+	def.upkeep = check.get_int(d, "upkeep", path, 0)
+	def.cost = check.get_amounts(d, "cost", path, resource_ids)
+	def.train_time_sec = check.get_number(d, "train_time_sec", path, 0.001)
+	def.requires = check.get_id_int_map(d, "requires", path, building_ids, 1)
+	def.cavalry = check.get_bool(d, "cavalry", path)
+	def.scout = check.get_bool(d, "scout", path)
+	return def
+
+
+static func parse_npc(p_id: String, d: Dictionary, path: String, check: DataCheck) -> UnitDef:
+	check.check_keys(d, path, ["name", "attack", "defense_infantry", "defense_cavalry", "carry"])
+	return _parse_common(p_id, d, path, check)
+
+
+static func _parse_common(p_id: String, d: Dictionary, path: String, check: DataCheck) -> UnitDef:
+	var def := UnitDef.new()
+	def.id = p_id
+	def.name = check.get_string(d, "name", path)
+	def.attack = check.get_int(d, "attack", path, 0)
+	def.defense_infantry = check.get_int(d, "defense_infantry", path, 0)
+	def.defense_cavalry = check.get_int(d, "defense_cavalry", path, 0)
+	def.carry = check.get_int(d, "carry", path, 0)
+	return def

@@ -83,6 +83,16 @@ func get_int(d: Dictionary, key: String, path: String, min_value: float = -INF, 
 	return _as_int(d[key], join(path, key), min_value, max_value)
 
 
+func get_bool(d: Dictionary, key: String, path: String) -> bool:
+	if not _require(d, key, path):
+		return false
+	var v: Variant = d[key]
+	if not v is bool:
+		_type_error(join(path, key), "true veya false", v)
+		return false
+	return v
+
+
 func get_color(d: Dictionary, key: String, path: String) -> Color:
 	var s := get_string(d, key, path)
 	if s.is_empty():

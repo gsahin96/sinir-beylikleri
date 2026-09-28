@@ -176,3 +176,24 @@ static func field_block_reason(db: GameDb, s: GameStateData, index: int) -> Stri
 			return "Yeterli kaynak yok."
 		_:
 			return construction_failure(result, GameStateData.SLOT_FIELD)
+
+
+## Training.FAIL_* kodunun oyuncuya gösterilecek açıklaması.
+static func training_failure(db: GameDb, s: GameStateData, unit_id: String, code: String) -> String:
+	match code:
+		Training.FAIL_LOCKED:
+			return "Gerekli: %s" % requirements_text(db, Training.unmet_requirements(db, s, unit_id))
+		Training.FAIL_COUNT:
+			return "Kaç birlik eğitileceğini gir"
+		Training.FAIL_RESOURCES:
+			return "En fazla %d %s eğitebilirsin" % [Training.max_affordable(db, s, unit_id), db.units[unit_id].name]
+		_:
+			return "Bu birlik eğitilemez"
+
+
+## Bina gereksinimlerini yazar: {"kisla": 3} → "Kışla 3"
+static func requirements_text(db: GameDb, requirements: Dictionary[String, int]) -> String:
+	var parts: PackedStringArray = []
+	for building_id: String in requirements:
+		parts.append("%s %d" % [db.buildings[building_id].name, requirements[building_id]])
+	return ", ".join(parts)

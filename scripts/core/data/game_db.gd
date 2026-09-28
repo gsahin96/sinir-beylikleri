@@ -8,7 +8,7 @@ extends RefCounted
 ##   if not db.is_valid(): print(db.errors)
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "army_layout"]
 
 var errors: PackedStringArray = []
 
@@ -23,6 +23,13 @@ var balance: BalanceDef = BalanceDef.new()
 var visuals: VisualsDef = VisualsDef.new()
 var village_layout: VillageLayoutDef = VillageLayoutDef.new()
 var fields_layout: FieldsLayoutDef = FieldsLayoutDef.new()
+## Oyuncunun eğitebildiği birlikler (verideki sırayla).
+var unit_ids: Array[String] = []
+## Eşkıya ve hayvanlar.
+var npc_unit_ids: Array[String] = []
+## Tüm birlikler (oyuncu + NPC).
+var units: Dictionary[String, UnitDef] = {}
+var army_layout: ArmyLayoutDef = ArmyLayoutDef.new()
 
 
 func is_valid() -> bool:
@@ -100,9 +107,12 @@ func _parse_all(files: Dictionary) -> void:
 	_cross_check_balance(balance_check)
 	_collect(balance_check)
 
+	_parse_units(_check_for("units"), files["units"])
+
 	var visuals_check := _check_for("visuals")
 	var entity_ids: Array[String] = building_ids.duplicate()
 	entity_ids.append_array(fields.type_ids)
+	entity_ids.append_array(unit_ids)
 	visuals = VisualsDef.parse(files["visuals"], visuals_check, entity_ids)
 	_collect(visuals_check)
 
@@ -113,6 +123,10 @@ func _parse_all(files: Dictionary) -> void:
 	var fields_layout_check := _check_for("fields_layout")
 	fields_layout = FieldsLayoutDef.parse(files["fields_layout"], fields_layout_check, fields.layout.size())
 	_collect(fields_layout_check)
+
+	var army_layout_check := _check_for("army_layout")
+	army_layout = ArmyLayoutDef.parse(files["army_layout"], army_layout_check, unit_ids, building_ids)
+	_collect(army_layout_check)
 
 
 func _check_for(file_id: String) -> DataCheck:
@@ -167,6 +181,33 @@ func _parse_buildings(check: DataCheck, d: Dictionary) -> void:
 		if not owners.has(res_id):
 			check.error("buildings", "'%s' (%s) kaynağını depolayan bina yok (effects.storage)" % [
 					res_id, resources[res_id].name])
+	_collect(check)
+
+
+func _parse_units(check: DataCheck, d: Dictionary) -> void:
+	check.check_keys(d, "", ["player_units", "npc_units"])
+	var player := check.get_dict(d, "player_units", "")
+	var npc := check.get_dict(d, "npc_units", "")
+	unit_ids = DataCheck.data_keys(player)
+	npc_unit_ids = DataCheck.data_keys(npc)
+	if d.has("player_units") and unit_ids.is_empty():
+		check.error("player_units", "en az bir birlik tanımlanmalı")
+	for id in unit_ids:
+		var path := DataCheck.join("player_units", id)
+		units[id] = UnitDef.parse_player(id, check.as_dict(player[id], path), path, check, resource_ids, building_ids)
+	for id in npc_unit_ids:
+		var path := DataCheck.join("npc_units", id)
+		if units.has(id):
+			check.error(path, "'%s' hem oyuncu hem NPC birimi olarak tanımlanmış" % id)
+			continue
+		units[id] = UnitDef.parse_npc(id, check.as_dict(npc[id], path), path, check)
+	# Gereksinimler, gereken binanın en yüksek seviyesini aşmamalı.
+	for id in unit_ids:
+		for req_id: String in units[id].requires:
+			if units[id].requires[req_id] > buildings[req_id].max_level:
+				check.error("player_units.%s.requires.%s" % [id, req_id],
+						"%d istenmiş ama %s en fazla seviye %d olabilir" % [
+						units[id].requires[req_id], req_id, buildings[req_id].max_level])
 	_collect(check)
 
 

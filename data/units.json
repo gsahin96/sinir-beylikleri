@@ -1,0 +1,52 @@
+{
+  "_aciklama": "Birlikler. player_units: oyuncunun eğitebildiği birlikler. attack: saldırı; defense_infantry / defense_cavalry: piyadeye / atlıya karşı savunma; speed: kare/saat (oyun hızıyla çarpılır); carry: taşıma kapasitesi; upkeep: saatlik tahıl tüketimi (oyun hızıyla çarpılır); cost: birim başına maliyet; train_time_sec: birim başına eğitim süresi (Kışla etkisi ve oyun hızı uygulanır); requires: eğitim için gereken bina seviyeleri; cavalry: atlı mı (savaşta atlı payına sayılır); scout: keşifçi mi (yalnızca keşif seferine çıkar). npc_units: eşkıya ve hayvanlar (Faz 4'te obalar, vahalar ve baskınlar için).",
+  "player_units": {
+    "mizrakci": {
+      "name": "Mızrakçı",
+      "description": "Ucuz ve dayanıklı savunmacı. Atlılara karşı çok güçlü.",
+      "attack": 10, "defense_infantry": 35, "defense_cavalry": 50,
+      "speed": 7, "carry": 40, "upkeep": 1,
+      "cost": { "wood": 95, "clay": 75, "iron": 40, "crop": 40 },
+      "train_time_sec": 900,
+      "requires": { "kisla": 1 },
+      "cavalry": false, "scout": false
+    },
+    "gozcu": {
+      "name": "Gözcü",
+      "description": "Hedefteki birlikleri ve ganimeti gizlice keşfeder.",
+      "attack": 0, "defense_infantry": 10, "defense_cavalry": 5,
+      "speed": 18, "carry": 0, "upkeep": 1,
+      "cost": { "wood": 150, "clay": 110, "iron": 40, "crop": 30 },
+      "train_time_sec": 800,
+      "requires": { "kisla": 2 },
+      "cavalry": false, "scout": true
+    },
+    "kilic": {
+      "name": "Kılıç Ustası",
+      "description": "Piyade saldırısının belkemiği.",
+      "attack": 45, "defense_infantry": 30, "defense_cavalry": 25,
+      "speed": 6, "carry": 50, "upkeep": 1,
+      "cost": { "wood": 100, "clay": 110, "iron": 140, "crop": 40 },
+      "train_time_sec": 1300,
+      "requires": { "kisla": 3 },
+      "cavalry": false, "scout": false
+    },
+    "akinci": {
+      "name": "Akıncı",
+      "description": "Hızlı ve vurucu atlı. Uzak obalar için ideal.",
+      "attack": 90, "defense_infantry": 25, "defense_cavalry": 40,
+      "speed": 15, "carry": 90, "upkeep": 2,
+      "cost": { "wood": 300, "clay": 260, "iron": 340, "crop": 90 },
+      "train_time_sec": 2300,
+      "requires": { "kisla": 5 },
+      "cavalry": true, "scout": false
+    }
+  },
+  "npc_units": {
+    "eskiya": { "name": "Eşkıya", "attack": 25, "defense_infantry": 20, "defense_cavalry": 15, "carry": 50 },
+    "okcu": { "name": "Eşkıya Okçusu", "attack": 15, "defense_infantry": 30, "defense_cavalry": 35, "carry": 40 },
+    "kurt": { "name": "Kurt", "attack": 12, "defense_infantry": 18, "defense_cavalry": 12, "carry": 0 },
+    "domuz": { "name": "Yaban Domuzu", "attack": 20, "defense_infantry": 28, "defense_cavalry": 24, "carry": 0 },
+    "ayi": { "name": "Ayı", "attack": 35, "defense_infantry": 55, "defense_cavalry": 45, "carry": 0 }
+  }
+}

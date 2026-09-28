@@ -11,7 +11,10 @@ extends RefCounted
 ## verideki değişiklikler (yeni bina, farklı alan sayısı) kaydı bozmaz. Her düzeltme
 ## `warnings` listesine yazılır.
 
-const CURRENT_VERSION := 1
+## Sürüm geçmişi:
+##   1: Faz 1 (kaynaklar, alanlar, binalar, inşaat kuyruğu)
+##   2: Faz 3 (köydeki birlikler, eğitim kuyruğu)
+const CURRENT_VERSION := 2
 
 
 static func encode(s: GameStateData) -> Dictionary:
@@ -84,6 +87,27 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 				Economy.gain(db, s, _known_amounts(db, job.cost))
 			continue
 		s.queue[slot] = job
+
+	var troops: Dictionary = d.get("troops") if d.get("troops") is Dictionary else {}
+	for unit_id in db.unit_ids:
+		if _is_number(troops.get(unit_id)):
+			s.troops[unit_id] = maxi(0, int(troops[unit_id]))
+	for unit_id: Variant in troops:
+		if str(unit_id) not in db.unit_ids:
+			warnings.append("Kayıttaki '%s' birliği artık tanımlı değil, yok sayıldı." % unit_id)
+
+	var training: Array = d.get("training_queue") if d.get("training_queue") is Array else []
+	for entry: Variant in training:
+		var batch: TrainingBatch = TrainingBatch.from_dict(entry) if entry is Dictionary else null
+		if batch == null or not _is_batch_valid(db, batch):
+			warnings.append("Eğitim kuyruğundaki bir sipariş geçersizdi, kaldırıldı.")
+			if batch != null and batch.remaining > 0:
+				var refund: Dictionary[String, int] = {}
+				for res_id: String in _known_amounts(db, batch.unit_cost):
+					refund[res_id] = batch.unit_cost[res_id] * batch.remaining
+				Economy.gain(db, s, refund)
+			continue
+		s.training_queue.append(batch)
 	return s
 
 
@@ -101,8 +125,17 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
 		0:
 			pass  # Sürüm alanı olmayan kayıt: biçim v1 ile aynı kabul edilir.
-		# Örnek: 1: d = _migrate_1_to_2(d)
+		1:
+			# v1 → v2: ordu ve eğitim kuyruğu eklendi, eski kayıtlarda boş başlar.
+			if not d.has("troops"):
+				d["troops"] = {}
+			if not d.has("training_queue"):
+				d["training_queue"] = []
 	return d
+
+
+static func _is_batch_valid(db: GameDb, batch: TrainingBatch) -> bool:
+	return db.units.has(batch.unit_id) and db.units[batch.unit_id].trainable 			and batch.count > 0 and batch.remaining > 0 and batch.remaining <= batch.count 			and batch.each_sec > 0.0
 
 
 static func _is_job_valid(db: GameDb, s: GameStateData, job: ConstructionJob) -> bool:

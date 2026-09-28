@@ -1,6 +1,6 @@
 class_name GameStateData
 extends RefCounted
-## Oyunun tüm durumu (tek köy). Saf veridir: kurallar Economy, Construction ve Simulation'da,
+## Oyunun tüm durumu (tek köy). Saf veridir: kurallar Economy, Construction, Training ve Simulation'da,
 ## kayda çevirme SaveCodec'te durur. Tüm zamanlar Unix zaman damgasıdır (saniye).
 
 const SLOT_FIELD := "field"
@@ -22,6 +22,10 @@ var field_levels: Array[int] = []
 var building_levels: Dictionary[String, int] = {}
 ## Kuyruk yuvası (SLOT_FIELD / SLOT_VILLAGE) → iş. Boş yuva sözlükte bulunmaz.
 var queue: Dictionary[String, ConstructionJob] = {}
+## Köydeki birlikler: oyuncu birimi → adet (tüm oyuncu birimleri, olmayanlar 0).
+var troops: Dictionary[String, int] = {}
+## Eğitim kuyruğu (sıralı; ilk eleman şu an eğitilen sipariş).
+var training_queue: Array[TrainingBatch] = []
 
 
 func building_level(building_id: String) -> int:
@@ -45,6 +49,8 @@ static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData
 		s.field_levels.append(db.balance.start_field_level)
 	for building_id in db.building_ids:
 		s.building_levels[building_id] = db.balance.start_building_levels.get(building_id, 0)
+	for unit_id in db.unit_ids:
+		s.troops[unit_id] = 0
 	return s
 
 
@@ -52,6 +58,9 @@ func to_dict() -> Dictionary:
 	var queue_dict := {}
 	for slot: String in queue:
 		queue_dict[slot] = queue[slot].to_dict()
+	var training := []
+	for batch in training_queue:
+		training.append(batch.to_dict())
 	return {
 		"map_seed": map_seed,
 		"speed": speed,
@@ -61,4 +70,6 @@ func to_dict() -> Dictionary:
 		"field_levels": field_levels.duplicate(),
 		"building_levels": building_levels.duplicate(),
 		"queue": queue_dict,
+		"troops": troops.duplicate(),
+		"training_queue": training,
 	}

@@ -42,9 +42,19 @@ static func production_per_hour(db: GameDb, s: GameStateData) -> Dictionary[Stri
 	return result
 
 
-## Saatlik tüketim (nüfus; Faz 3'te ordu da eklenecek), oyun hızı dahil.
+## Ordunun saatlik tüketimi, oyun hızı hariç: Σ adet × birim tüketimi.
+## Köydeki birlikler sayılır (Faz 4: seferdeki birlikler de eklenecek); eğitimdekiler sayılmaz.
+static func army_upkeep(db: GameDb, s: GameStateData) -> int:
+	var total := 0
+	for unit_id: String in s.troops:
+		if db.units.has(unit_id):
+			total += s.troops[unit_id] * db.units[unit_id].upkeep
+	return total
+
+
+## Saatlik toplam tüketim: (nüfus + ordu) × oyun hızı.
 static func upkeep_per_hour(db: GameDb, s: GameStateData) -> float:
-	return float(population(db, s)) * s.speed
+	return float(population(db, s) + army_upkeep(db, s)) * s.speed
 
 
 ## Saatlik net değişim: üretim − tüketim (tüketim yalnızca upkeep_resource'tan düşer).

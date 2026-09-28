@@ -1,0 +1,14 @@
+{
+  "_aciklama": "Ordu görünümünün (talim alanı) yerleşimi, metre cinsinden [x, z]. stations: her oyuncu biriminin kürsüsünün merkezi (tüm player_units burada olmalı). station_size: kürsünün [genişlik, derinlik] ölçüsü. buildings: talim alanında dekor olarak gösterilen binalar (tıklanınca Köy görünümünde seçilir). Görsel ayarlardır, oyun dengesini etkilemez.",
+  "ground": { "size_x": 28, "size_z": 18 },
+  "station_size": [4.2, 3.2],
+  "stations": {
+    "mizrakci": [-7.5, 2.5],
+    "gozcu": [-2.5, 2.5],
+    "kilic": [2.5, 2.5],
+    "akinci": [7.5, 2.5]
+  },
+  "buildings": {
+    "kisla": [0, -5]
+  }
+}
