@@ -1,0 +1,19 @@
+{
+  "_aciklama": "Genel denge ayarları. start: yeni oyunun başlangıç durumu. game_speed: seçilebilir oyun hızları ve varsayılanı. cost_rounding: maliyetler bu sayının katına yuvarlanır. population_per_level: her alan/bina seviyesinin nüfusa katkısı. simulation: teknik zamanlama (saniye).",
+  "start": {
+    "village_name": "Kızılöz",
+    "resources": { "wood": 750, "clay": 750, "iron": 750, "crop": 750 },
+    "building_levels": { "konak": 1 },
+    "field_level": 0
+  },
+  "game_speed": {
+    "options": [1, 10, 25, 100],
+    "default": 25
+  },
+  "cost_rounding": 5,
+  "population_per_level": 1,
+  "simulation": {
+    "tick_interval_sec": 0.25,
+    "autosave_interval_sec": 3
+  }
+}

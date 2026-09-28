@@ -1,0 +1,171 @@
+class_name GameDb
+extends RefCounted
+## Tüm oyun verisinin doğrulanmış ve tipli hali. Saf veridir; Node'a veya sahneye bağlı değildir,
+## bu yüzden testlerde ve ileride sunucuda da aynen kullanılabilir.
+##
+## Kullanım:
+##   var db := GameDb.load_from_dir("res://data")
+##   if not db.is_valid(): print(db.errors)
+
+## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals"]
+
+var errors: PackedStringArray = []
+
+var resource_ids: Array[String] = []
+var resources: Dictionary[String, ResourceDef] = {}
+var fields: FieldsDef = FieldsDef.new()
+var building_ids: Array[String] = []
+var buildings: Dictionary[String, BuildingDef] = {}
+var building_cost_growth: float = 1.0
+var building_time_growth: float = 1.0
+var balance: BalanceDef = BalanceDef.new()
+var visuals: VisualsDef = VisualsDef.new()
+
+
+func is_valid() -> bool:
+	return errors.is_empty()
+
+
+## Bu etkiye sahip binalar (verideki sırayla).
+func buildings_with_effect(effect_key: String) -> Array[BuildingDef]:
+	var result: Array[BuildingDef] = []
+	for id in building_ids:
+		if buildings[id].has_effect(effect_key):
+			result.append(buildings[id])
+	return result
+
+
+## Klasördeki tüm veri dosyalarını okur ve doğrular.
+static func load_from_dir(dir: String) -> GameDb:
+	var read_errors := PackedStringArray()
+	var files := read_files(dir, read_errors)
+	if not read_errors.is_empty():
+		var db := GameDb.new()
+		db.errors = read_errors
+		return db
+	return from_dicts(files)
+
+
+## Dosyaları yalnızca JSON olarak okur (doğrulama yapmaz). Dönen sözlük: dosya adı → içerik.
+static func read_files(dir: String, out_errors: PackedStringArray) -> Dictionary:
+	var files := {}
+	for file_id in FILES:
+		var path := "%s/%s.json" % [dir, file_id]
+		var file_label := "%s.json" % file_id
+		if not FileAccess.file_exists(path):
+			out_errors.append("%s: dosya bulunamadı (%s)" % [file_label, path])
+			continue
+		var json := JSON.new()
+		if json.parse(FileAccess.get_file_as_string(path)) != OK:
+			out_errors.append("%s: JSON sözdizimi hatası, satır %d: %s" % [
+					file_label, json.get_error_line(), json.get_error_message()])
+			continue
+		if not json.data is Dictionary:
+			out_errors.append("%s: dosyanın en dışı { } nesnesi olmalı" % file_label)
+			continue
+		files[file_id] = json.data
+	return files
+
+
+## Önceden okunmuş sözlüklerden veriyi kurar ve doğrular (testler bu yolu kullanır).
+static func from_dicts(files: Dictionary) -> GameDb:
+	var db := GameDb.new()
+	db._parse_all(files)
+	return db
+
+
+func _parse_all(files: Dictionary) -> void:
+	for file_id in FILES:
+		if not files.has(file_id):
+			errors.append("%s.json: dosya eksik" % file_id)
+	if not is_valid():
+		return
+
+	_parse_resources(_check_for("resources"), files["resources"])
+	if resource_ids.is_empty():
+		return  # Kaynaklar olmadan diğer dosyalar anlamlı doğrulanamaz.
+
+	var buildings_check := _check_for("buildings")
+	_parse_buildings(buildings_check, files["buildings"])
+
+	var fields_check := _check_for("fields")
+	fields = FieldsDef.parse(files["fields"], fields_check, resource_ids)
+	_collect(fields_check)
+
+	var balance_check := _check_for("balance")
+	balance = BalanceDef.parse(files["balance"], balance_check, resource_ids, building_ids)
+	_cross_check_balance(balance_check)
+	_collect(balance_check)
+
+	var visuals_check := _check_for("visuals")
+	var entity_ids: Array[String] = building_ids.duplicate()
+	entity_ids.append_array(fields.type_ids)
+	visuals = VisualsDef.parse(files["visuals"], visuals_check, entity_ids)
+	_collect(visuals_check)
+
+
+func _check_for(file_id: String) -> DataCheck:
+	return DataCheck.new("%s.json" % file_id)
+
+
+func _collect(check: DataCheck) -> void:
+	errors.append_array(check.errors)
+
+
+func _parse_resources(check: DataCheck, d: Dictionary) -> void:
+	check.check_keys(d, "", ["resources"])
+	var src := check.get_dict(d, "resources", "")
+	for res_id in DataCheck.data_keys(src):
+		var path := DataCheck.join("resources", res_id)
+		resources[res_id] = ResourceDef.parse(res_id, check.as_dict(src[res_id], path), path, check)
+		resource_ids.append(res_id)
+	if d.has("resources") and resource_ids.is_empty():
+		check.error("resources", "en az bir kaynak tanımlanmalı")
+	_collect(check)
+
+
+func _parse_buildings(check: DataCheck, d: Dictionary) -> void:
+	check.check_keys(d, "", ["cost_growth", "time_growth", "buildings"])
+	building_cost_growth = check.get_number(d, "cost_growth", "", 0.001)
+	building_time_growth = check.get_number(d, "time_growth", "", 0.001)
+	var src := check.get_dict(d, "buildings", "")
+	building_ids = DataCheck.data_keys(src)
+	if d.has("buildings") and building_ids.is_empty():
+		check.error("buildings", "en az bir bina tanımlanmalı")
+	for id in building_ids:
+		var path := DataCheck.join("buildings", id)
+		buildings[id] = BuildingDef.parse(id, check.as_dict(src[id], path), path, check, resource_ids, building_ids)
+
+	# Gereksinimler, gereken binanın en yüksek seviyesini aşmamalı.
+	for id in building_ids:
+		for req_id: String in buildings[id].requires:
+			var req_level: int = buildings[id].requires[req_id]
+			if req_level > buildings[req_id].max_level:
+				check.error("buildings.%s.requires.%s" % [id, req_id],
+						"%d istenmiş ama %s en fazla seviye %d olabilir" % [req_level, req_id, buildings[req_id].max_level])
+
+	# Her kaynak tam olarak bir depolama binasına bağlı olmalı.
+	var owners := {}
+	for b in buildings_with_effect("storage"):
+		for res_id: String in b.effects["storage"]["resources"]:
+			if owners.has(res_id):
+				check.error("buildings.%s.effects.storage" % b.id,
+						"'%s' kaynağı hem %s hem %s tarafından depolanıyor" % [res_id, owners[res_id], b.id])
+			owners[res_id] = b.id
+	for res_id in resource_ids:
+		if not owners.has(res_id):
+			check.error("buildings", "'%s' (%s) kaynağını depolayan bina yok (effects.storage)" % [
+					res_id, resources[res_id].name])
+	_collect(check)
+
+
+func _cross_check_balance(check: DataCheck) -> void:
+	for id: String in balance.start_building_levels:
+		var level: int = balance.start_building_levels[id]
+		if level > buildings[id].max_level:
+			check.error("start.building_levels.%s" % id,
+					"%d, binanın en yüksek seviyesini (%d) aşıyor" % [level, buildings[id].max_level])
+	if fields.max_level >= 1 and balance.start_field_level > fields.max_level:
+		check.error("start.field_level", "%d, alanların en yüksek seviyesini (%d) aşıyor" % [
+				balance.start_field_level, fields.max_level])

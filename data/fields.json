@@ -1,0 +1,18 @@
+{
+  "_aciklama": "Kaynak alanları. Üretim saatliktir (oyun hızı x1); gerçek üretim = tablo x hız x (1 + vaha bonusu). Maliyet = base_cost x cost_growth^mevcut_seviye (balance.cost_rounding'e yuvarlanır). Süre = time_base_sec x time_growth^mevcut_seviye x (Konak etkisi) / hız. layout: iç halka 6, dış halka 12 alanın sırası.",
+  "max_level": 10,
+  "production_per_hour": [2, 5, 9, 15, 22, 33, 50, 70, 100, 145, 200],
+  "cost_growth": 1.62,
+  "time_base_sec": 180,
+  "time_growth": 1.55,
+  "types": {
+    "wood": { "name": "Ormanlık", "resource": "wood", "base_cost": { "wood": 40, "clay": 100, "iron": 50, "crop": 60 } },
+    "clay": { "name": "Kil Ocağı", "resource": "clay", "base_cost": { "wood": 80, "clay": 40, "iron": 80, "crop": 50 } },
+    "iron": { "name": "Demir Madeni", "resource": "iron", "base_cost": { "wood": 100, "clay": 80, "iron": 30, "crop": 60 } },
+    "crop": { "name": "Tarla", "resource": "crop", "base_cost": { "wood": 70, "clay": 90, "iron": 70, "crop": 20 } }
+  },
+  "layout": [
+    "wood", "crop", "clay", "crop", "iron", "crop",
+    "wood", "clay", "iron", "crop", "wood", "clay", "iron", "crop", "wood", "clay", "iron", "crop"
+  ]
+}

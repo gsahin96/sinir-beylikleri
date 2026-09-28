@@ -1,0 +1,80 @@
+{
+  "_aciklama": "Köy binaları. Maliyet = base_cost x cost_growth^mevcut_seviye (balance.cost_rounding'e yuvarlanır). Süre = base_time_sec x time_growth^mevcut_seviye x construction_time_factor^(Konak seviyesi) / hız. requires: inşa için gereken bina seviyeleri. effects: binanın etkileri; geçerli anahtarlar: construction_time_factor, storage, training_time_factor, defense, trade_rate, hide_by_level. Seviye tablolarının uzunluğu max_level + 1 olmalı (seviye 0 dahil).",
+  "cost_growth": 1.5,
+  "time_growth": 1.45,
+  "buildings": {
+    "konak": {
+      "name": "Merkez Konak",
+      "description": "Köyün yönetim merkezi. Her seviye tüm inşaatları hızlandırır.",
+      "max_level": 10,
+      "base_cost": { "wood": 70, "clay": 40, "iron": 60, "crop": 20 },
+      "base_time_sec": 260,
+      "requires": {},
+      "effects": { "construction_time_factor": 0.92 }
+    },
+    "depo": {
+      "name": "Depo",
+      "description": "Kereste, kil ve demir için depolama kapasitesi.",
+      "max_level": 10,
+      "base_cost": { "wood": 130, "clay": 160, "iron": 90, "crop": 40 },
+      "base_time_sec": 220,
+      "requires": {},
+      "effects": {
+        "storage": {
+          "resources": ["wood", "clay", "iron"],
+          "capacity_by_level": [800, 1200, 1700, 2300, 3100, 4000, 5000, 6300, 7800, 9600, 11800]
+        }
+      }
+    },
+    "ambar": {
+      "name": "Tahıl Ambarı",
+      "description": "Tahıl için depolama kapasitesi.",
+      "max_level": 10,
+      "base_cost": { "wood": 80, "clay": 100, "iron": 70, "crop": 20 },
+      "base_time_sec": 200,
+      "requires": {},
+      "effects": {
+        "storage": {
+          "resources": ["crop"],
+          "capacity_by_level": [800, 1200, 1700, 2300, 3100, 4000, 5000, 6300, 7800, 9600, 11800]
+        }
+      }
+    },
+    "kisla": {
+      "name": "Kışla",
+      "description": "Asker eğitilen yer. Seviye arttıkça yeni birlikler açılır ve eğitim hızlanır.",
+      "max_level": 10,
+      "base_cost": { "wood": 210, "clay": 140, "iron": 260, "crop": 120 },
+      "base_time_sec": 400,
+      "requires": { "konak": 3 },
+      "effects": { "training_time_factor": 0.9 }
+    },
+    "sur": {
+      "name": "Sur",
+      "description": "Köyü eşkıya baskınlarına karşı korur. Savunmaya yüzde ve sabit bonus verir.",
+      "max_level": 10,
+      "base_cost": { "wood": 70, "clay": 90, "iron": 170, "crop": 70 },
+      "base_time_sec": 300,
+      "requires": { "konak": 2 },
+      "effects": { "defense": { "bonus_per_level": 0.05, "flat_per_level": 12 } }
+    },
+    "pazar": {
+      "name": "Pazar",
+      "description": "Tüccarlarla kaynak takası. Seviye arttıkça takas oranı iyileşir.",
+      "max_level": 10,
+      "base_cost": { "wood": 80, "clay": 70, "iron": 120, "crop": 70 },
+      "base_time_sec": 320,
+      "requires": { "konak": 3, "depo": 1 },
+      "effects": { "trade_rate": { "base": 0.6, "per_level": 0.04 } }
+    },
+    "siginak": {
+      "name": "Sığınak",
+      "description": "Baskınlarda her kaynaktan bir miktarı yağmacılardan saklar.",
+      "max_level": 10,
+      "base_cost": { "wood": 40, "clay": 50, "iron": 30, "crop": 10 },
+      "base_time_sec": 120,
+      "requires": {},
+      "effects": { "hide_by_level": [0, 120, 200, 300, 420, 560, 720, 900, 1100, 1320, 1560] }
+    }
+  }
+}

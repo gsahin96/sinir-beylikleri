@@ -1,0 +1,46 @@
+class_name BalanceDef
+extends RefCounted
+## Genel denge ayarları ve başlangıç durumu. Kaynak: data/balance.json
+
+var start_village_name: String = ""
+var start_resources: Dictionary[String, int] = {}
+## Başlangıçta 0'dan farklı olan bina seviyeleri (listede olmayanlar 0).
+var start_building_levels: Dictionary[String, int] = {}
+var start_field_level: int = 0
+var speed_options: Array[int] = []
+var default_speed: int = 1
+var cost_rounding: int = 1
+var population_per_level: int = 1
+var tick_interval_sec: float = 0.25
+var autosave_interval_sec: float = 3.0
+
+
+static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
+		building_ids: Array[String]) -> BalanceDef:
+	check.check_keys(d, "", ["start", "game_speed", "cost_rounding", "population_per_level", "simulation"])
+	var def := BalanceDef.new()
+
+	var start := check.get_dict(d, "start", "")
+	check.check_keys(start, "start", ["village_name", "resources", "building_levels", "field_level"])
+	def.start_village_name = check.get_string(start, "village_name", "start")
+	def.start_resources = check.get_amounts(start, "resources", "start", resource_ids)
+	def.start_building_levels = check.get_id_int_map(start, "building_levels", "start", building_ids, 0)
+	def.start_field_level = check.get_int(start, "field_level", "start", 0)
+
+	var speed := check.get_dict(d, "game_speed", "")
+	check.check_keys(speed, "game_speed", ["options", "default"])
+	def.speed_options = check.get_int_list(speed, "options", "game_speed", -1, 1)
+	if speed.has("options") and def.speed_options.is_empty():
+		check.error("game_speed.options", "en az bir hız seçeneği olmalı")
+	def.default_speed = check.get_int(speed, "default", "game_speed", 1)
+	if speed.has("default") and not def.speed_options.is_empty() and def.default_speed not in def.speed_options:
+		check.error("game_speed.default", "%d, seçenekler listesinde değil" % def.default_speed)
+
+	def.cost_rounding = check.get_int(d, "cost_rounding", "", 1)
+	def.population_per_level = check.get_int(d, "population_per_level", "", 0)
+
+	var sim := check.get_dict(d, "simulation", "")
+	check.check_keys(sim, "simulation", ["tick_interval_sec", "autosave_interval_sec"])
+	def.tick_interval_sec = check.get_number(sim, "tick_interval_sec", "simulation", 0.01)
+	def.autosave_interval_sec = check.get_number(sim, "autosave_interval_sec", "simulation", 0.5)
+	return def

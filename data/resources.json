@@ -1,0 +1,9 @@
+{
+  "_aciklama": "Kaynak türleri. Buradaki sıra arayüzdeki gösterim sırasıdır. Renkler #RRGGBB biçimindedir. Kimlikler (wood, clay...) diğer dosyalarda maliyet anahtarı olarak kullanılır; değiştirilirse her yerde değişmelidir.",
+  "resources": {
+    "wood": { "name": "Kereste", "color": "#3F7D4E" },
+    "clay": { "name": "Kil", "color": "#B4643C" },
+    "iron": { "name": "Demir", "color": "#687690" },
+    "crop": { "name": "Tahıl", "color": "#C79E23" }
+  }
+}

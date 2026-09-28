@@ -1,0 +1,57 @@
+class_name VisualsDef
+extends RefCounted
+## Varlık kimliği + seviye → sahne yolu eşlemesi. Kaynak: data/visuals.json
+## Her kural listesi min_level'a göre artan sıralıdır ve ilk kural min_level 0'dır.
+
+## Her eleman: {"min_level": int, "scene": String}
+var default_rules: Array[Dictionary] = []
+var entity_rules: Dictionary[String, Array] = {}
+
+
+## Verilen varlık ve seviye için kullanılacak sahnenin yolu.
+func scene_for(entity_id: String, level: int) -> String:
+	var rules: Array = entity_rules.get(entity_id, default_rules)
+	var scene := ""
+	for rule: Dictionary in rules:
+		if level >= int(rule["min_level"]):
+			scene = rule["scene"]
+	return scene
+
+
+static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String]) -> VisualsDef:
+	check.check_keys(d, "", ["default", "entities"])
+	var def := VisualsDef.new()
+	def.default_rules = _parse_rules(d, "default", "", check)
+	var entities := check.get_dict(d, "entities", "")
+	for entity_id in DataCheck.data_keys(entities):
+		if entity_id not in entity_ids:
+			check.error(DataCheck.join("entities", entity_id),
+					"'%s' tanımlı bir bina veya arazi türü değil" % entity_id)
+			continue
+		def.entity_rules[entity_id] = _parse_rules(entities, entity_id, "entities", check)
+	return def
+
+
+static func _parse_rules(d: Dictionary, key: String, path: String, check: DataCheck) -> Array[Dictionary]:
+	var rules: Array[Dictionary] = []
+	var p := DataCheck.join(path, key)
+	var arr := check.get_array(d, key, path, -1, 1)
+	for i in arr.size():
+		var rp := "%s[%d]" % [p, i]
+		var src := check.as_dict(arr[i], rp)
+		check.check_keys(src, rp, ["min_level", "scene"])
+		var min_level := check.get_int(src, "min_level", rp, 0)
+		var scene := check.get_string(src, "scene", rp)
+		if not scene.is_empty():
+			if not scene.begins_with("res://"):
+				check.error(DataCheck.join(rp, "scene"), "yol res:// ile başlamalı: '%s'" % scene)
+			elif not ResourceLoader.exists(scene):
+				check.error(DataCheck.join(rp, "scene"), "sahne bulunamadı: '%s'" % scene)
+		rules.append({"min_level": min_level, "scene": scene})
+	rules.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["min_level"] < b["min_level"])
+	for i in range(1, rules.size()):
+		if rules[i]["min_level"] == rules[i - 1]["min_level"]:
+			check.error(p, "aynı min_level (%d) iki kez kullanılmış" % rules[i]["min_level"])
+	if not rules.is_empty() and rules[0]["min_level"] != 0:
+		check.error(p, "en düşük min_level 0 olmalı (her seviyenin bir sahnesi olsun)")
+	return rules

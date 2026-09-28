@@ -1,0 +1,92 @@
+class_name BuildingDef
+extends RefCounted
+## Bir köy binası. Kaynak: data/buildings.json › buildings
+##
+## Etkiler (effects) doğrulanmış halde tutulur. Geçerli anahtarlar ve biçimleri:
+##   construction_time_factor: float              İnşaat süresi × değer^seviye
+##   storage: {resources: [kaynak], capacity_by_level: [int]}
+##   training_time_factor: float                  Eğitim süresi × değer^(seviye−1)
+##   defense: {bonus_per_level: float, flat_per_level: float}
+##   trade_rate: {base: float, per_level: float}
+##   hide_by_level: [int]                         Baskında kaynak başına gizlenen
+
+const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
+		"defense", "trade_rate", "hide_by_level"]
+
+var id: String = ""
+var name: String = ""
+var description: String = ""
+var max_level: int = 0
+var base_cost: Dictionary[String, int] = {}
+var base_time_sec: float = 0.0
+## Bina kimliği → gereken en düşük seviye.
+var requires: Dictionary[String, int] = {}
+var effects: Dictionary = {}
+
+
+func has_effect(key: String) -> bool:
+	return effects.has(key)
+
+
+static func parse(p_id: String, d: Dictionary, path: String, check: DataCheck,
+		resource_ids: Array[String], building_ids: Array[String]) -> BuildingDef:
+	check.check_keys(d, path, ["name", "description", "max_level", "base_cost", "base_time_sec",
+			"requires", "effects"])
+	var def := BuildingDef.new()
+	def.id = p_id
+	def.name = check.get_string(d, "name", path)
+	def.description = check.get_string(d, "description", path, true)
+	def.max_level = check.get_int(d, "max_level", path, 1)
+	def.base_cost = check.get_amounts(d, "base_cost", path, resource_ids)
+	def.base_time_sec = check.get_number(d, "base_time_sec", path, 0.001)
+	def.requires = check.get_id_int_map(d, "requires", path, building_ids, 1)
+	if def.requires.has(p_id):
+		check.error(DataCheck.join(path, "requires"), "bina kendisini gereksinim olarak gösteremez")
+	var effects_src := check.get_dict(d, "effects", path)
+	def.effects = _parse_effects(effects_src, DataCheck.join(path, "effects"), check, resource_ids, def.max_level)
+	return def
+
+
+static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
+		resource_ids: Array[String], max_level: int) -> Dictionary:
+	check.check_keys(d, path, EFFECT_KEYS)
+	var table_size := max_level + 1 if max_level >= 1 else -1
+	var result := {}
+
+	if d.has("construction_time_factor"):
+		result["construction_time_factor"] = check.get_number(d, "construction_time_factor", path, 0.001)
+
+	if d.has("storage"):
+		var p := DataCheck.join(path, "storage")
+		var src := check.get_dict(d, "storage", path)
+		check.check_keys(src, p, ["resources", "capacity_by_level"])
+		result["storage"] = {
+			"resources": check.get_string_list(src, "resources", p, resource_ids, 1),
+			"capacity_by_level": check.get_int_list(src, "capacity_by_level", p, table_size, 0),
+		}
+
+	if d.has("training_time_factor"):
+		result["training_time_factor"] = check.get_number(d, "training_time_factor", path, 0.001)
+
+	if d.has("defense"):
+		var p := DataCheck.join(path, "defense")
+		var src := check.get_dict(d, "defense", path)
+		check.check_keys(src, p, ["bonus_per_level", "flat_per_level"])
+		result["defense"] = {
+			"bonus_per_level": check.get_number(src, "bonus_per_level", p, 0.0),
+			"flat_per_level": check.get_number(src, "flat_per_level", p, 0.0),
+		}
+
+	if d.has("trade_rate"):
+		var p := DataCheck.join(path, "trade_rate")
+		var src := check.get_dict(d, "trade_rate", path)
+		check.check_keys(src, p, ["base", "per_level"])
+		result["trade_rate"] = {
+			"base": check.get_number(src, "base", p, 0.0),
+			"per_level": check.get_number(src, "per_level", p, 0.0),
+		}
+
+	if d.has("hide_by_level"):
+		result["hide_by_level"] = check.get_int_list(d, "hide_by_level", path, table_size, 0)
+
+	return result

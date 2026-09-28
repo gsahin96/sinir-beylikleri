@@ -1,0 +1,179 @@
+extends TestCase
+## data/ dosyalarının yüklenmesi, prototiple uyumu ve doğrulayıcının hataları yakalaması.
+
+const DATA_DIR := "res://data"
+
+
+## Gerçek veri dosyalarının değiştirilebilir bir kopyası.
+func _raw() -> Dictionary:
+	var errors := PackedStringArray()
+	var files := GameDb.read_files(DATA_DIR, errors)
+	check(errors.is_empty(), "veri dosyaları okunamadı: %s" % errors)
+	return files.duplicate(true)
+
+
+func test_real_data_is_valid() -> void:
+	var db := GameDb.load_from_dir(DATA_DIR)
+	check(db.is_valid(), "gerçek veri geçersiz:\n        %s" % "\n        ".join(db.errors))
+
+
+func test_resources_match_prototype() -> void:
+	var db := GameDb.load_from_dir(DATA_DIR)
+	check_eq(db.resource_ids, ["wood", "clay", "iron", "crop"] as Array[String], "kaynak sırası")
+	check_eq(db.resources["crop"].name, "Tahıl")
+	check_eq(db.resources["wood"].color.to_html(false), "3f7d4e", "kereste rengi")
+
+
+func test_fields_match_prototype() -> void:
+	var db := GameDb.load_from_dir(DATA_DIR)
+	check_eq(db.fields.max_level, 10)
+	check_eq(db.fields.production_per_hour.size(), 11)
+	check_eq(db.fields.production_per_hour[0], 2.0)
+	check_eq(db.fields.production_per_hour[10], 200.0)
+	check_eq(db.fields.layout.size(), 18, "alan sayısı")
+	check_eq(db.fields.layout.count("crop"), 6, "tarla sayısı")
+	check_eq(db.fields.layout.count("wood"), 4, "ormanlık sayısı")
+	check_eq(db.fields.types["iron"].base_cost["iron"], 30, "demir madeni demir maliyeti")
+	check_eq(db.fields.types["crop"].name, "Tarla")
+	check_approx(db.fields.cost_growth, 1.62)
+
+
+func test_buildings_match_prototype() -> void:
+	var db := GameDb.load_from_dir(DATA_DIR)
+	check_eq(db.building_ids, ["konak", "depo", "ambar", "kisla", "sur", "pazar", "siginak"] as Array[String])
+	check_eq(db.buildings["kisla"].base_cost["iron"], 260)
+	check_eq(db.buildings["kisla"].requires, {"konak": 3} as Dictionary[String, int])
+	check_eq(db.buildings["pazar"].requires, {"konak": 3, "depo": 1} as Dictionary[String, int])
+	check_approx(db.buildings["konak"].effects["construction_time_factor"], 0.92)
+	var capacity: Array[int] = db.buildings["depo"].effects["storage"]["capacity_by_level"]
+	check_eq(capacity[0], 800)
+	check_eq(capacity[10], 11800)
+	check_eq(db.buildings_with_effect("storage").size(), 2, "depolama binası sayısı")
+
+
+func test_balance_match_prototype() -> void:
+	var db := GameDb.load_from_dir(DATA_DIR)
+	check_eq(db.balance.start_resources["wood"], 750)
+	check_eq(db.balance.start_building_levels, {"konak": 1} as Dictionary[String, int])
+	check_eq(db.balance.default_speed, 25)
+	check_eq(db.balance.cost_rounding, 5)
+
+
+func test_visual_lookup() -> void:
+	var db := GameDb.load_from_dir(DATA_DIR)
+	check_eq(db.visuals.scene_for("konak", 3), "res://scenes/placeholders/building_block.tscn")
+	check_eq(db.visuals.scene_for("bilinmeyen", 0), "res://scenes/placeholders/building_block.tscn",
+			"listede olmayan varlık varsayılanı kullanmalı")
+
+
+func test_visual_picks_highest_matching_level() -> void:
+	var files := _raw()
+	files["visuals"]["entities"]["konak"] = [
+		{"min_level": 5, "scene": "res://scenes/main.tscn"},
+		{"min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn"},
+	]
+	var db := GameDb.from_dicts(files)
+	check(db.is_valid(), str(db.errors))
+	check_eq(db.visuals.scene_for("konak", 4), "res://scenes/placeholders/building_block.tscn")
+	check_eq(db.visuals.scene_for("konak", 5), "res://scenes/main.tscn")
+
+
+func test_missing_cost_field_is_reported() -> void:
+	var files := _raw()
+	files["buildings"]["buildings"]["kisla"]["base_cost"].erase("wood")
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["buildings.json", "kisla.base_cost.wood", "eksik"])
+
+
+func test_typo_key_is_reported() -> void:
+	var files := _raw()
+	var konak: Dictionary = files["buildings"]["buildings"]["konak"]
+	konak["base_tiem_sec"] = konak["base_time_sec"]
+	konak.erase("base_time_sec")
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["konak.base_tiem_sec", "bilinmeyen alan"])
+	check_error_contains(db.errors, ["konak.base_time_sec", "eksik"])
+
+
+func test_wrong_type_is_reported() -> void:
+	var files := _raw()
+	files["fields"]["max_level"] = "on"
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["fields.json", "max_level", "sayı olmalı"])
+
+
+func test_non_integer_cost_is_reported() -> void:
+	var files := _raw()
+	files["fields"]["types"]["wood"]["base_cost"]["clay"] = 100.5
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["types.wood.base_cost.clay", "tam sayı"])
+
+
+func test_unknown_requirement_is_reported() -> void:
+	var files := _raw()
+	files["buildings"]["buildings"]["sur"]["requires"] = {"kale": 2}
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["sur.requires.kale", "tanımlı değil"])
+
+
+func test_requirement_above_max_level_is_reported() -> void:
+	var files := _raw()
+	files["buildings"]["buildings"]["sur"]["requires"] = {"konak": 11}
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["sur.requires.konak", "en fazla seviye 10"])
+
+
+func test_capacity_table_length_is_checked() -> void:
+	var files := _raw()
+	(files["buildings"]["buildings"]["depo"]["effects"]["storage"]["capacity_by_level"] as Array).pop_back()
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["depo.effects.storage.capacity_by_level", "11 eleman olmalı"])
+
+
+func test_missing_storage_for_resource_is_reported() -> void:
+	var files := _raw()
+	(files["buildings"]["buildings"]["ambar"]["effects"] as Dictionary).erase("storage")
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["crop", "depolayan bina yok"])
+
+
+func test_unknown_effect_is_reported() -> void:
+	var files := _raw()
+	files["buildings"]["buildings"]["konak"]["effects"]["build_speed"] = 2
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["konak.effects.build_speed", "bilinmeyen alan"])
+
+
+func test_unknown_field_type_in_layout_is_reported() -> void:
+	var files := _raw()
+	(files["fields"]["layout"] as Array)[3] = "gold"
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["layout[3]", "'gold' tanımlı değil"])
+
+
+func test_default_speed_must_be_an_option() -> void:
+	var files := _raw()
+	files["balance"]["game_speed"]["default"] = 50
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["game_speed.default", "seçenekler listesinde değil"])
+
+
+func test_missing_visual_scene_is_reported() -> void:
+	var files := _raw()
+	files["visuals"]["entities"]["depo"] = [{"min_level": 0, "scene": "res://yok/depo.tscn"}]
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["entities.depo[0].scene", "sahne bulunamadı"])
+
+
+func test_comment_keys_are_ignored() -> void:
+	var files := _raw()
+	files["buildings"]["buildings"]["konak"]["_not"] = "Onur'un notu"
+	var db := GameDb.from_dicts(files)
+	check(db.is_valid(), "'_' ile başlayan anahtar hata vermemeli: %s" % db.errors)
+
+
+func test_missing_file_is_reported() -> void:
+	var files := _raw()
+	files.erase("balance")
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["balance.json", "eksik"])

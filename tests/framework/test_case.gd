@@ -1,0 +1,46 @@
+class_name TestCase
+extends RefCounted
+## Test dosyalarının temel sınıfı. `test_` ile başlayan her metot ayrı bir testtir
+## ve her test için yeni bir örnek oluşturulur.
+
+var failures: PackedStringArray = []
+
+
+func check(condition: bool, message: String = "koşul sağlanmadı") -> void:
+	if not condition:
+		failures.append(message)
+
+
+func check_eq(actual: Variant, expected: Variant, message: String = "") -> void:
+	if typeof(actual) != typeof(expected) and not (_is_number(actual) and _is_number(expected)):
+		failures.append("%s beklenen: %s (%s), bulunan: %s (%s)" % [
+				_prefix(message), expected, type_string(typeof(expected)), actual, type_string(typeof(actual))])
+	elif actual != expected:
+		failures.append("%s beklenen: %s, bulunan: %s" % [_prefix(message), expected, actual])
+
+
+func check_approx(actual: float, expected: float, tolerance: float = 0.0001, message: String = "") -> void:
+	if absf(actual - expected) > tolerance:
+		failures.append("%s beklenen: ~%s, bulunan: %s" % [_prefix(message), expected, actual])
+
+
+## Hata listesinde, verilen parçaların hepsini içeren en az bir satır olmalı.
+func check_error_contains(errors: PackedStringArray, parts: Array[String]) -> void:
+	for e in errors:
+		var all_found := true
+		for part in parts:
+			if not e.contains(part):
+				all_found = false
+				break
+		if all_found:
+			return
+	failures.append("şu parçaları içeren hata bekleniyordu: %s\n      bulunan hatalar:\n        %s" % [
+			parts, "\n        ".join(errors) if not errors.is_empty() else "(hiç yok)"])
+
+
+func _prefix(message: String) -> String:
+	return message + ":" if not message.is_empty() else ""
+
+
+static func _is_number(v: Variant) -> bool:
+	return typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT

@@ -1,0 +1,15 @@
+{
+  "_aciklama": "Her varlığın (bina veya arazi türü) hangi seviyeden itibaren hangi sahneyle çizileceği. Bir varlık için birden çok kural olabilir; seviyeye uyan en yüksek min_level kuralı seçilir. İlk kuralın min_level'ı 0 olmalı. Listede olmayan varlıklar 'default' kuralını kullanır. Gerçek modeller geldiğinde yalnızca bu dosya değişir.",
+  "default": [
+    { "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }
+  ],
+  "entities": {
+    "konak": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }],
+    "depo": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }],
+    "ambar": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }],
+    "kisla": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }],
+    "sur": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }],
+    "pazar": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }],
+    "siginak": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn" }]
+  }
+}

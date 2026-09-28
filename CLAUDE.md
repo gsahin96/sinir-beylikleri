@@ -83,6 +83,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 ### 4.8 Doğrulama
 - Değişiklikten sonra mümkünse betik hatalarını kontrol et: `godot --headless --path . --quit`. Godot 4.7.2 yolu (klasör içinde, çıktı veren console sürümü): `C:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`. Yeni dosya eklendikten sonra önce `--headless --path . --import` çalıştır.
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
+- Testler: `tests/test_*.gd` dosyaları `TestCase`'ten türer, `test_` ile başlayan her metot bir testtir. Çalıştırma: `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1).
+
+### 4.9 Veri katmanı (uygulandı)
+- `scripts/core/data/`: `GameDb` tüm JSON'ları okur, doğrular ve tipli tanımlara (`ResourceDef`, `FieldsDef`, `FieldTypeDef`, `BuildingDef`, `BalanceDef`, `VisualsDef`) çevirir. `DataCheck` hata mesajlarını `dosya › yol: açıklama` biçiminde toplar.
+- `GameData` autoload'u yalnızca `GameData.db` (bir `GameDb`) sunar; veri hatalıysa ana sahne oyunu başlatmaz, hataları ekranda listeler.
+- `_` ile başlayan anahtarlar açıklamadır, yok sayılır. Bilinmeyen anahtar hatadır (yazım hatası yakalamak için).
+- Bina etkileri kimliğe göre değil etki anahtarına göre toplanır (ör. `construction_time_factor` taşıyan tüm binalar). Kodda bina kimliği sabit yazılmaz; `db.buildings_with_effect(...)` kullanılır.
+- Birlik, NPC, harita ve görev verileri kendi fazlarında `data/`'ya eklenecek.
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
@@ -208,8 +216,8 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 - Godot 4.7.2 kuruldu, proje oluşturuldu, git deposu açıldı (`main` dalı).
 - **Faz 1 sürüyor.** Adımlar:
   1. ✅ İskelet: klasör yapısı, `project.godot` ayarları, boş autoload'lar, `main.tscn`
-  2. Veri: `data/*.json` + `GameData` yükleme/doğrulama
+  2. ✅ Veri: `data/*.json` + `GameData` yükleme/doğrulama + test çalıştırıcı
   3. Durum ve zaman: `GameState`, `GameClock`, çevrimdışı ilerleme, `SaveSystem`, headless testler
   4. Köy ekranı: izometrik kamera, arsalar, yer tutucu bloklar, seçim
   5. Arayüz ve inşaat: üst çubuk, seçim paneli, inşaat kuyruğu, `Theme`
-- **Sıradaki iş: Faz 1 / Adım 2** (High effort önerilir).
+- **Sıradaki iş: Faz 1 / Adım 3** (High effort önerilir).
