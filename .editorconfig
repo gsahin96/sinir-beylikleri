@@ -2,3 +2,11 @@ root = true
 
 [*]
 charset = utf-8
+insert_final_newline = true
+
+[*.{gd,tscn,tres,godot}]
+indent_style = tab
+
+[*.{json,md}]
+indent_style = space
+indent_size = 2
