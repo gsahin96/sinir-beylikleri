@@ -7,7 +7,7 @@ const SLOT_FIELD := "field"
 const SLOT_VILLAGE := "village"
 const SLOTS: Array[String] = [SLOT_FIELD, SLOT_VILLAGE]
 
-## Harita üretimi için tohum (Faz 4'te kullanılacak).
+## Harita üretimi için tohum (arazi her açılışta bundan yeniden hesaplanır).
 var map_seed: int = 0
 ## Oyun hızı çarpanı.
 var speed: int = 1
@@ -26,6 +26,16 @@ var queue: Dictionary[String, ConstructionJob] = {}
 var troops: Dictionary[String, int] = {}
 ## Eğitim kuyruğu (sıralı; ilk eleman şu an eğitilen sipariş).
 var training_queue: Array[TrainingBatch] = []
+## Haritadaki obalar ve vahalar: "x,y" → yer.
+var sites: Dictionary[String, MapSite] = {}
+## Yoldaki seferler (gidiş ve dönüş).
+var moves: Array[Expedition] = []
+## Raporlar, yeniler başta. Her biri sözlük (bkz. Expeditions.make_report).
+var reports: Array[Dictionary] = []
+## Görevler için kalıcı işaretler ("scouted": keşif raporu alındı, "camp_won": oba yağmalandı).
+var flags: Dictionary[String, bool] = {}
+## Sefer ve rapor kimlikleri için sayaç.
+var next_id: int = 1
 
 
 func building_level(building_id: String) -> int:
@@ -51,7 +61,17 @@ static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData
 		s.building_levels[building_id] = db.balance.start_building_levels.get(building_id, 0)
 	for unit_id in db.unit_ids:
 		s.troops[unit_id] = 0
+	s.sites = World.generate_sites(db, p_map_seed, now)
 	return s
+
+
+func site_at(x: int, y: int) -> MapSite:
+	return sites.get(MapSite.key_of(x, y), null)
+
+
+func take_id() -> int:
+	next_id += 1
+	return next_id - 1
 
 
 func to_dict() -> Dictionary:
@@ -61,6 +81,12 @@ func to_dict() -> Dictionary:
 	var training := []
 	for batch in training_queue:
 		training.append(batch.to_dict())
+	var sites_dict := {}
+	for k: String in sites:
+		sites_dict[k] = sites[k].to_dict()
+	var moves_list := []
+	for move in moves:
+		moves_list.append(move.to_dict())
 	return {
 		"map_seed": map_seed,
 		"speed": speed,
@@ -72,4 +98,9 @@ func to_dict() -> Dictionary:
 		"queue": queue_dict,
 		"troops": troops.duplicate(),
 		"training_queue": training,
+		"sites": sites_dict,
+		"moves": moves_list,
+		"reports": reports.duplicate(true),
+		"flags": flags.duplicate(),
+		"next_id": next_id,
 	}

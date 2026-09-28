@@ -1,0 +1,61 @@
+{
+  "_aciklama": "Dünya haritası. radius: köyün (0,0) çevresindeki kare yarıçapı (7 → 15×15). terrain_types: arazi türleri ve adları. terrain_noise: tohumdan arazi üretimi (değer gürültüsü; eşiklerle göl/orman/tepe). sites: oba ve vaha yerleşimi (köye en az uzaklık, yeniden dolma süresi saat ÷ hız). camps/oases: sayı, seviye = sınırla(yuvarla(uzaklık / distance_divisor + rastgele × random), min, max); birlikler: adet = base + per_level × seviye + rastgele(0..random−1), yalnızca min_level..max_level seviyelerinde; ganimet başlangıcı, saatlik büyümesi (× hız) ve üst sınırı seviye başına. Obalar her kaynaktan, vahalar yalnızca kendi kaynağından ganimet biriktirir. production_bonus: ilhak edilen vahanın kendi kaynağına üretim katkısı. max_reports: saklanan en fazla rapor.",
+  "radius": 7,
+  "terrain_types": {
+    "grass": { "name": "Çayır" },
+    "forest": { "name": "Orman" },
+    "hill": { "name": "Tepelik" },
+    "water": { "name": "Göl" }
+  },
+  "terrain_noise": {
+    "home_terrain": "grass",
+    "water_terrain": "water",
+    "forest_terrain": "forest",
+    "hill_terrain": "hill",
+    "default_terrain": "grass",
+    "height_scale": 3.1,
+    "height_offset": 50,
+    "height_weight": 0.72,
+    "detail_weight": 0.28,
+    "detail_seed_offset": 7,
+    "moisture_scale": 2.4,
+    "moisture_offset": 9,
+    "moisture_seed_offset": 3,
+    "water_below": 0.24,
+    "forest_above": 0.6,
+    "hill_above": 0.7
+  },
+  "sites": {
+    "min_distance": 2,
+    "blocked_terrain": ["water"],
+    "respawn_hours": 6,
+    "max_attempts": 2000
+  },
+  "camps": {
+    "count": 10,
+    "level": { "distance_divisor": 2.4, "random": 0.8, "min": 1, "max": 4 },
+    "troops": [
+      { "unit": "eskiya", "base": 4, "per_level": 5, "random": 4 },
+      { "unit": "okcu", "base": 0, "per_level": 3, "random": 3, "min_level": 3 }
+    ],
+    "loot_start_per_level": 260,
+    "loot_growth_per_level_hour": 18,
+    "loot_cap_per_level": 700
+  },
+  "oases": {
+    "count": 6,
+    "level": { "distance_divisor": 3, "random": 0.7, "min": 1, "max": 3 },
+    "troops": [
+      { "unit": "kurt", "base": 5, "random": 4, "max_level": 1 },
+      { "unit": "kurt", "base": 6, "min_level": 2, "max_level": 2 },
+      { "unit": "domuz", "base": 4, "random": 3, "min_level": 2, "max_level": 2 },
+      { "unit": "domuz", "base": 6, "min_level": 3 },
+      { "unit": "ayi", "base": 3, "random": 2, "min_level": 3 }
+    ],
+    "loot_start_per_level": 400,
+    "loot_growth_per_level_hour": 30,
+    "loot_cap_per_level": 900,
+    "production_bonus": 0.25
+  },
+  "max_reports": 40
+}

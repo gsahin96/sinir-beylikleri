@@ -38,6 +38,8 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	else:
 		s.map_seed = randi()
 		warnings.append("map_seed eksikti, yeni tohum üretildi.")
+	# Yerler (obalar, vahalar) tohumdan üretilir. (Faz 4 / Adım 2: kayıtta saklanacak.)
+	s.sites = World.generate_sites(db, s.map_seed, now)
 
 	var speed := int(d.get("speed", 0)) if _is_number(d.get("speed")) else 0
 	if speed in db.balance.speed_options:

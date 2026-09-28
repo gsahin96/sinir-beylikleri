@@ -8,7 +8,7 @@ extends RefCounted
 ##   if not db.is_valid(): print(db.errors)
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world"]
 
 var errors: PackedStringArray = []
 
@@ -29,6 +29,7 @@ var unit_ids: Array[String] = []
 var npc_unit_ids: Array[String] = []
 ## Tüm birlikler (oyuncu + NPC).
 var units: Dictionary[String, UnitDef] = {}
+var world: WorldDef = WorldDef.new()
 
 
 func is_valid() -> bool:
@@ -107,6 +108,10 @@ func _parse_all(files: Dictionary) -> void:
 	_collect(balance_check)
 
 	_parse_units(_check_for("units"), files["units"])
+
+	var world_check := _check_for("world")
+	world = WorldDef.parse(files["world"], world_check, npc_unit_ids)
+	_collect(world_check)
 
 	var visuals_check := _check_for("visuals")
 	var entity_ids: Array[String] = building_ids.duplicate()

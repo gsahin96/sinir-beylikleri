@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Köy binaları. Maliyet = base_cost x cost_growth^mevcut_seviye (balance.cost_rounding'e yuvarlanır). Süre = base_time_sec x time_growth^mevcut_seviye x construction_time_factor^(Konak seviyesi) / hız. requires: inşa için gereken bina seviyeleri. effects: binanın etkileri; geçerli anahtarlar: construction_time_factor, storage, training_time_factor, defense, trade_rate, hide_by_level. Seviye tablolarının uzunluğu max_level + 1 olmalı (seviye 0 dahil).",
+  "_aciklama": "Köy binaları. Maliyet = base_cost x cost_growth^mevcut_seviye (balance.cost_rounding'e yuvarlanır). Süre = base_time_sec x time_growth^mevcut_seviye x construction_time_factor^(Konak seviyesi) / hız. requires: inşa için gereken bina seviyeleri. effects: binanın etkileri; geçerli anahtarlar: construction_time_factor, storage, training_time_factor, defense, trade_rate, hide_by_level, annex_levels_per_slot (her N seviye bir vaha ilhak hakkı). Seviye tablolarının uzunluğu max_level + 1 olmalı (seviye 0 dahil).",
   "cost_growth": 1.5,
   "time_growth": 1.45,
   "buildings": {
@@ -10,7 +10,7 @@
       "base_cost": { "wood": 70, "clay": 40, "iron": 60, "crop": 20 },
       "base_time_sec": 260,
       "requires": {},
-      "effects": { "construction_time_factor": 0.92 }
+      "effects": { "construction_time_factor": 0.92, "annex_levels_per_slot": 3 }
     },
     "depo": {
       "name": "Depo",

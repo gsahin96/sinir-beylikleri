@@ -1,0 +1,55 @@
+class_name Expedition
+extends RefCounted
+## Yoldaki bir sefer: köyden bir yere (yağma veya keşif) ya da oradan köye dönüş.
+
+const TYPE_ATTACK := "attack"
+const TYPE_SCOUT := "scout"
+const TYPE_RETURN := "return"
+
+var id: int = 0
+var type: String = ""
+## Hedef (dönüşte: dönülen yer).
+var x: int = 0
+var y: int = 0
+var troops: Dictionary[String, int] = {}
+## Dönüşte taşınan ganimet.
+var loot: Dictionary[String, int] = {}
+var start_time: float = 0.0
+var end_time: float = 0.0
+
+
+func is_return() -> bool:
+	return type == TYPE_RETURN
+
+
+## 0..1 arası ilerleme.
+func progress(now: float) -> float:
+	var d := end_time - start_time
+	return 1.0 if d <= 0.0 else clampf((now - start_time) / d, 0.0, 1.0)
+
+
+func to_dict() -> Dictionary:
+	return {
+		"id": id, "type": type, "x": x, "y": y,
+		"troops": troops.duplicate(), "loot": loot.duplicate(),
+		"start_time": start_time, "end_time": end_time,
+	}
+
+
+## Kayıttan okur. Biçim bozuksa null döner.
+static func from_dict(d: Dictionary) -> Expedition:
+	for k: String in ["id", "type", "x", "y", "troops", "start_time", "end_time"]:
+		if not d.has(k):
+			return null
+	if not d["troops"] is Dictionary:
+		return null
+	var move := Expedition.new()
+	move.id = int(d["id"])
+	move.type = str(d["type"])
+	move.x = int(d["x"])
+	move.y = int(d["y"])
+	move.troops = MapSite._int_map(d["troops"])
+	move.loot = MapSite._int_map(d["loot"]) if d.get("loot") is Dictionary else {} as Dictionary[String, int]
+	move.start_time = float(d["start_time"])
+	move.end_time = float(d["end_time"])
+	return move

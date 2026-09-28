@@ -9,9 +9,10 @@ extends RefCounted
 ##   defense: {bonus_per_level: float, flat_per_level: float}
 ##   trade_rate: {base: float, per_level: float}
 ##   hide_by_level: [int]                         Baskında kaynak başına gizlenen
+##   annex_levels_per_slot: int                   Her bu kadar seviye bir vaha ilhak hakkı verir
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
-		"defense", "trade_rate", "hide_by_level"]
+		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot"]
 
 var id: String = ""
 var name: String = ""
@@ -88,5 +89,8 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 
 	if d.has("hide_by_level"):
 		result["hide_by_level"] = check.get_int_list(d, "hide_by_level", path, table_size, 0)
+
+	if d.has("annex_levels_per_slot"):
+		result["annex_levels_per_slot"] = check.get_int(d, "annex_levels_per_slot", path, 1)
 
 	return result

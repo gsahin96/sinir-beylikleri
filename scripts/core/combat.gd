@@ -1,0 +1,89 @@
+class_name Combat
+extends RefCounted
+## Savaş formülü ve ganimet. Saf fonksiyonlar.
+##   A = Σ saldırı × adet; atlı payı = atlıların saldırı gücü / A
+##   D = (sabit + Σ adet × (sav_piyade × (1 − atlı payı) + sav_atlı × atlı payı)) × bonus
+##   A > D: saldıran kazanır, kayıp oranı (D/A)^üs; savunanın tamamı ölür.
+##   Değilse: saldıranın tamamı ölür, savunanın kayıp oranı (A/D)^üs.
+##   Kayıplar adet × oran, en yakın tam sayıya yuvarlanır. Üs: balance.json › combat_loss_exponent.
+
+
+## Sonuç: {attack: float, defense: float, attacker_won: bool,
+##         attacker_losses: {birim: adet}, defender_losses: {birim: adet}}
+static func fight(db: GameDb, attackers: Dictionary[String, int], defenders: Dictionary[String, int],
+		defense_bonus: float = 1.0, flat_defense: float = 0.0) -> Dictionary:
+	var attack := 0.0
+	var cavalry := 0.0
+	for unit_id: String in attackers:
+		var power: float = db.units[unit_id].attack * attackers[unit_id]
+		attack += power
+		if db.units[unit_id].cavalry:
+			cavalry += power
+	var cavalry_share := cavalry / attack if attack > 0.0 else 0.0
+	var defense := flat_defense
+	for unit_id: String in defenders:
+		var u := db.units[unit_id]
+		defense += defenders[unit_id] * (u.defense_infantry * (1.0 - cavalry_share) + u.defense_cavalry * cavalry_share)
+	defense *= defense_bonus
+
+	var won := attack > defense
+	var exponent := db.balance.combat_loss_exponent
+	var ratio := 0.0
+	if won:
+		ratio = pow(defense / attack, exponent) if attack > 0.0 else 0.0
+	else:
+		ratio = pow(attack / defense, exponent) if defense > 0.0 else 0.0
+	var attacker_losses: Dictionary[String, int] = {}
+	for unit_id: String in attackers:
+		attacker_losses[unit_id] = roundi(attackers[unit_id] * ratio) if won else attackers[unit_id]
+	var defender_losses: Dictionary[String, int] = {}
+	for unit_id: String in defenders:
+		defender_losses[unit_id] = defenders[unit_id] if won else roundi(defenders[unit_id] * ratio)
+	return {
+		"attack": attack,
+		"defense": defense,
+		"attacker_won": won,
+		"attacker_losses": attacker_losses,
+		"defender_losses": defender_losses,
+	}
+
+
+## a − b; sıfıra düşen birlikler sonuçtan çıkar.
+static func minus(a: Dictionary[String, int], b: Dictionary[String, int]) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	for unit_id: String in a:
+		var n: int = a[unit_id] - b.get(unit_id, 0)
+		if n > 0:
+			result[unit_id] = n
+	return result
+
+
+static func total(troops: Dictionary[String, int]) -> int:
+	var n := 0
+	for unit_id: String in troops:
+		n += troops[unit_id]
+	return n
+
+
+## Birliklerin toplam taşıma kapasitesi.
+static func carry_capacity(db: GameDb, troops: Dictionary[String, int]) -> int:
+	var capacity := 0
+	for unit_id: String in troops:
+		capacity += db.units[unit_id].carry * troops[unit_id]
+	return capacity
+
+
+## Ganimeti kaynaklardan orantılı alır (stash'ten düşer). Alınan miktarları döndürür.
+static func take_loot(db: GameDb, stash: Dictionary[String, float], capacity: int) -> Dictionary[String, int]:
+	var loot: Dictionary[String, int] = {}
+	var available := 0.0
+	for res_id in db.resource_ids:
+		loot[res_id] = 0
+		available += stash.get(res_id, 0.0)
+	if available <= 0.0 or capacity <= 0:
+		return loot
+	var k := minf(1.0, capacity / available)
+	for res_id in db.resource_ids:
+		loot[res_id] = floori(stash.get(res_id, 0.0) * k)
+		stash[res_id] = stash.get(res_id, 0.0) - loot[res_id]
+	return loot

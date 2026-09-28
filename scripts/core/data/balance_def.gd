@@ -13,6 +13,8 @@ var cost_rounding: int = 1
 var population_per_level: int = 1
 ## Nüfusun ve ordunun saatlik tükettiği kaynak (tahıl).
 var upkeep_resource: String = ""
+## Savaşta kayıp oranı üssü: (zayıf / güçlü) ^ üs.
+var combat_loss_exponent: float = 1.5
 var tick_interval_sec: float = 0.25
 var autosave_interval_sec: float = 3.0
 
@@ -20,7 +22,7 @@ var autosave_interval_sec: float = 3.0
 static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 		building_ids: Array[String]) -> BalanceDef:
 	check.check_keys(d, "", ["start", "game_speed", "cost_rounding", "population_per_level",
-			"upkeep_resource", "simulation"])
+			"upkeep_resource", "combat_loss_exponent", "simulation"])
 	var def := BalanceDef.new()
 
 	var start := check.get_dict(d, "start", "")
@@ -45,6 +47,8 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 	if not def.upkeep_resource.is_empty() and def.upkeep_resource not in resource_ids:
 		check.error("upkeep_resource", "'%s' tanımlı bir kaynak değil. Geçerli değerler: %s" % [
 				def.upkeep_resource, ", ".join(resource_ids)])
+
+	def.combat_loss_exponent = check.get_number(d, "combat_loss_exponent", "", 0.01)
 
 	var sim := check.get_dict(d, "simulation", "")
 	check.check_keys(sim, "simulation", ["tick_interval_sec", "autosave_interval_sec"])
