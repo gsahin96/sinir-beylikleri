@@ -8,7 +8,7 @@ extends RefCounted
 ##   if not db.is_valid(): print(db.errors)
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "army_layout"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units"]
 
 var errors: PackedStringArray = []
 
@@ -29,7 +29,6 @@ var unit_ids: Array[String] = []
 var npc_unit_ids: Array[String] = []
 ## Tüm birlikler (oyuncu + NPC).
 var units: Dictionary[String, UnitDef] = {}
-var army_layout: ArmyLayoutDef = ArmyLayoutDef.new()
 
 
 func is_valid() -> bool:
@@ -112,7 +111,6 @@ func _parse_all(files: Dictionary) -> void:
 	var visuals_check := _check_for("visuals")
 	var entity_ids: Array[String] = building_ids.duplicate()
 	entity_ids.append_array(fields.type_ids)
-	entity_ids.append_array(unit_ids)
 	visuals = VisualsDef.parse(files["visuals"], visuals_check, entity_ids)
 	_collect(visuals_check)
 
@@ -123,10 +121,6 @@ func _parse_all(files: Dictionary) -> void:
 	var fields_layout_check := _check_for("fields_layout")
 	fields_layout = FieldsLayoutDef.parse(files["fields_layout"], fields_layout_check, fields.layout.size())
 	_collect(fields_layout_check)
-
-	var army_layout_check := _check_for("army_layout")
-	army_layout = ArmyLayoutDef.parse(files["army_layout"], army_layout_check, unit_ids, building_ids)
-	_collect(army_layout_check)
 
 
 func _check_for(file_id: String) -> DataCheck:

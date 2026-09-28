@@ -34,6 +34,21 @@ static func unmet_requirements(db: GameDb, s: GameStateData, unit_id: String) ->
 	return result
 
 
+## Bu binada eğitilen birlikler: gereksinimlerinde bu bina geçen oyuncu birimleri (verideki sırayla).
+static func units_trained_at(db: GameDb, building_id: String) -> Array[String]:
+	var result: Array[String] = []
+	for unit_id in db.unit_ids:
+		if db.units[unit_id].requires.has(building_id):
+			result.append(unit_id)
+	return result
+
+
+## Birliğin eğitildiği bina: gereksinimlerindeki ilk bina ("" yoksa).
+static func training_building(db: GameDb, unit_id: String) -> String:
+	var requires := db.units[unit_id].requires
+	return requires.keys()[0] if not requires.is_empty() else ""
+
+
 static func is_unlocked(db: GameDb, s: GameStateData, unit_id: String) -> bool:
 	return unmet_requirements(db, s, unit_id).is_empty()
 

@@ -58,8 +58,16 @@ func set_active(active: bool) -> void:
 	camera.current = active
 
 
+## Görünümü görünür bırakıp girdiye kapatır (üstünde bir arayüz sayfası açıkken). Seçim kaldırılır.
+func set_paused(paused: bool) -> void:
+	if paused:
+		select("")
+	process_mode = Node.PROCESS_MODE_DISABLED if paused else Node.PROCESS_MODE_INHERIT
+
+
+## Görünür ve girdi alıyor mu.
 func is_active() -> bool:
-	return visible
+	return visible and process_mode != Node.PROCESS_MODE_DISABLED
 
 
 func _unhandled_input(event: InputEvent) -> void:

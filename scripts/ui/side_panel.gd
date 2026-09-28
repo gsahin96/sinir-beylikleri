@@ -146,7 +146,9 @@ func _refresh_army() -> void:
 		any = true
 		var value := Label.new()
 		value.text = UiText.number(count)
-		_army_box.add_child(_row(db.units[unit_id].name, value, db.visuals.params_for(unit_id, 0).get("color", "#888888")))
+		var name_label := Label.new()
+		name_label.text = db.units[unit_id].name
+		_army_box.add_child(_row_with(name_label, value))
 	if not any:
 		_army_box.add_child(_muted("Köyde birlik yok"))
 		return
@@ -211,12 +213,12 @@ func _muted(text: String) -> Label:
 	return label
 
 
-func _row(title: String, value: Label, swatch_color: Variant) -> HBoxContainer:
+func _row(title: String, value: Label, swatch_color: Color) -> HBoxContainer:
 	var label := Label.new()
 	label.text = title
 	var row := _row_with(label, value)
 	var swatch := ColorRect.new()
-	swatch.color = swatch_color if swatch_color is Color else Color.from_string(str(swatch_color), Color.GRAY)
+	swatch.color = swatch_color
 	swatch.custom_minimum_size = Vector2(12, 12)
 	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE

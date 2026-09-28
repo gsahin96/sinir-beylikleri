@@ -1,0 +1,112 @@
+class_name TrainingRow
+extends PanelContainer
+## Kışla panelindeki tek birlik satırı: ad, köydeki/eğitimdeki adet, maliyet (adet × birim),
+## birim süresi, "Kaç birlik?" alanı, "En fazla" ve "Eğit". Kilitliyse yalnızca gereksinimi yazar.
+
+var unit_id: String = ""
+
+var _name := Label.new()
+var _counts := Label.new()
+var _chips := CostChips.new()
+var _time := Label.new()
+var _count := SpinBox.new()
+var _max_button := Button.new()
+var _train_button := Button.new()
+var _locked := Label.new()
+var _cost_row := HBoxContainer.new()
+var _controls := HBoxContainer.new()
+
+
+func setup(p_unit_id: String, unit_name: String) -> void:
+	unit_id = p_unit_id
+	theme_type_variation = &"CardPanel"
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(column)
+
+	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_name.text = unit_name
+	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_counts.theme_type_variation = &"MutedLabel"
+	header.add_child(_name)
+	header.add_child(_counts)
+	column.add_child(header)
+
+	_cost_row.add_theme_constant_override("separation", 8)
+	_cost_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_time.theme_type_variation = &"MutedLabel"
+	_time.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_cost_row.add_child(_chips)
+	_cost_row.add_child(_time)
+	column.add_child(_cost_row)
+
+	_controls.add_theme_constant_override("separation", 8)
+	_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_count.min_value = 0
+	_count.max_value = 9999
+	_count.rounded = true
+	_count.value = 1
+	_count.custom_minimum_size = Vector2(96, 0)
+	_count.tooltip_text = "Kaç birlik?"
+	_count.value_changed.connect(func(_value: float) -> void: _on_count_changed())
+	_count.get_line_edit().text_submitted.connect(func(_text: String) -> void: _train())
+	_max_button.theme_type_variation = &"GhostButton"
+	_max_button.focus_mode = Control.FOCUS_NONE
+	_max_button.pressed.connect(func() -> void:
+		_count.value = Training.max_affordable(GameState.db, GameState.data, unit_id))
+	_train_button.focus_mode = Control.FOCUS_NONE
+	_train_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_train_button.pressed.connect(_train)
+	_controls.add_child(_count)
+	_controls.add_child(_max_button)
+	_controls.add_child(_train_button)
+	column.add_child(_controls)
+
+	_locked.theme_type_variation = &"DangerLabel"
+	column.add_child(_locked)
+
+
+## Adetler, kilit ve süre (ordu, bina seviyesi veya hız değişince).
+func refresh(db: GameDb, s: GameStateData) -> void:
+	var unmet := Training.unmet_requirements(db, s, unit_id)
+	var locked := not unmet.is_empty()
+	var queued := Training.queued_count(s, unit_id)
+	_counts.text = "Köyde %s%s" % [UiText.number(s.troops.get(unit_id, 0)),
+			"  (+%d eğitimde)" % queued if queued > 0 else ""]
+	_locked.visible = locked
+	_locked.text = "Gerekli: %s" % UiText.requirements_text(db, unmet)
+	_cost_row.visible = not locked
+	_controls.visible = not locked
+	_name.theme_type_variation = &"MutedLabel" if locked else &""
+	_time.text = "%s / birlik" % UiText.duration(Training.unit_time(db, s, unit_id))
+	refresh_live(db, s)
+
+
+## Kaynaklar veya adet değişince: maliyet çipleri, "en fazla" ve düğme durumu.
+func refresh_live(db: GameDb, s: GameStateData) -> void:
+	if not _controls.visible:
+		return
+	var count := int(_count.value)
+	_chips.show_cost(db, Training.total_cost(db, unit_id, maxi(count, 1)), s.resources)
+	_max_button.text = "En fazla (%d)" % Training.max_affordable(db, s, unit_id)
+	var result := Training.check_train(db, s, unit_id, count)
+	_train_button.disabled = result != Training.RESULT_OK
+	_train_button.text = "%d eğit" % count if count > 0 else "Eğit"
+	_train_button.tooltip_text = "" if result == Training.RESULT_OK else UiText.training_failure(db, s, unit_id, result)
+
+
+func release_input_focus() -> void:
+	_count.get_line_edit().release_focus()
+
+
+func _on_count_changed() -> void:
+	if GameState.is_running():
+		refresh_live(GameState.db, GameState.data)
+
+
+func _train() -> void:
+	release_input_focus()
+	GameState.request_train(unit_id, int(_count.value))

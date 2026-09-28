@@ -1,15 +1,13 @@
 extends PanelContainer
-## Seçili bina, alan veya birliğin ayrıntıları.
-##   Bina/alan: seviye, açıklama, şimdiki ve sonraki etki/üretim, süre, maliyet, yükselt düğmesi.
-##   Birlik: özellikler, köydeki/eğitimdeki adet, "kaç birlik" alanı, toplam maliyet ve süre, eğit düğmesi.
-## Yetmeyen kaynak kırmızı yazılır; düğme kapalıysa nedeni altında görünür.
+## Seçili bina veya alanın ayrıntıları: seviye, açıklama, şimdiki ve sonraki etki/üretim, süre,
+## maliyet, yükselt düğmesi. Yetmeyen kaynak kırmızı yazılır; düğme kapalıysa nedeni altında görünür.
+## Seçilen bina birlik eğitiyorsa (bir birliğin gereksiniminde geçiyorsa, ör. Kışla) altında
+## "Birlik eğit" bölümü çıkar: her birlik için bir TrainingRow.
 ## Faz 4'te harita kareleri de eklenecek.
 
 const KIND_BUILDING := "building"
 const KIND_FIELD := "field"
-const KIND_UNIT := "unit"
-const KINDS: Array[String] = [KIND_BUILDING, KIND_FIELD, KIND_UNIT]
-const MAX_TRAIN_INPUT := 9999
+const KINDS: Array[String] = [KIND_BUILDING, KIND_FIELD]
 
 var _kind: String = ""
 var _id: String = ""
@@ -18,13 +16,12 @@ var _eyebrow := Label.new()
 var _title := Label.new()
 var _description := Label.new()
 var _details := GridContainer.new()
-var _train_row := HBoxContainer.new()
-var _count := SpinBox.new()
-var _max_button := Button.new()
 var _cost_title := Label.new()
 var _chips := CostChips.new()
 var _reason := Label.new()
 var _button := Button.new()
+var _training_box := VBoxContainer.new()
+var _training_rows: Array[TrainingRow] = []
 
 
 func _ready() -> void:
@@ -75,26 +72,6 @@ func _build() -> void:
 	_details.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_details)
 
-	# Birlik eğitimi: adet alanı + "en fazla" düğmesi.
-	_train_row.add_theme_constant_override("separation", 8)
-	_train_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var count_label := Label.new()
-	count_label.text = "Kaç birlik?"
-	count_label.theme_type_variation = &"MutedLabel"
-	_count.min_value = 0
-	_count.max_value = MAX_TRAIN_INPUT
-	_count.rounded = true
-	_count.custom_minimum_size = Vector2(110, 0)
-	_count.value_changed.connect(func(_value: float) -> void: _refresh_live())
-	_count.get_line_edit().text_submitted.connect(func(_text: String) -> void: _on_button_pressed())
-	_max_button.theme_type_variation = &"GhostButton"
-	_max_button.focus_mode = Control.FOCUS_NONE
-	_max_button.pressed.connect(_on_max_pressed)
-	_train_row.add_child(count_label)
-	_train_row.add_child(_count)
-	_train_row.add_child(_max_button)
-	column.add_child(_train_row)
-
 	_cost_title.theme_type_variation = &"EyebrowLabel"
 	column.add_child(_cost_title)
 	column.add_child(_chips)
@@ -108,6 +85,10 @@ func _build() -> void:
 	_button.pressed.connect(_on_button_pressed)
 	column.add_child(_button)
 
+	_training_box.add_theme_constant_override("separation", 8)
+	_training_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_training_box)
+
 
 func _show(kind: String, id: String) -> void:
 	var changed := kind != _kind or id != _id
@@ -115,8 +96,7 @@ func _show(kind: String, id: String) -> void:
 	_id = id if not _kind.is_empty() else ""
 	visible = not _kind.is_empty()
 	if changed:
-		_count.get_line_edit().release_focus()
-		_count.set_value_no_signal(1)
+		_build_training_rows()
 	_refresh()
 
 
@@ -126,14 +106,31 @@ func _on_button_pressed() -> void:
 			GameState.request_upgrade_building(_id)
 		KIND_FIELD:
 			GameState.request_upgrade_field(int(_id))
-		KIND_UNIT:
-			_count.get_line_edit().release_focus()
-			GameState.request_train(_id, int(_count.value))
 
 
-func _on_max_pressed() -> void:
-	if GameState.is_running() and _kind == KIND_UNIT:
-		_count.value = Training.max_affordable(GameState.db, GameState.data, _id)
+## Seçilen bina birlik eğitiyorsa her birlik için bir satır kurar (seçim değişince bir kez).
+func _build_training_rows() -> void:
+	for child in _training_box.get_children():
+		_training_box.remove_child(child)
+		child.queue_free()
+	_training_rows.clear()
+	_training_box.visible = false
+	if _kind != KIND_BUILDING or not GameState.is_running():
+		return
+	var unit_ids := Training.units_trained_at(GameState.db, _id)
+	if unit_ids.is_empty():
+		return
+	_training_box.visible = true
+	_training_box.add_child(HSeparator.new())
+	var title := Label.new()
+	title.text = "BİRLİK EĞİT"
+	title.theme_type_variation = &"EyebrowLabel"
+	_training_box.add_child(title)
+	for unit_id in unit_ids:
+		var row := TrainingRow.new()
+		row.setup(unit_id, GameState.db.units[unit_id].name)
+		_training_box.add_child(row)
+		_training_rows.append(row)
 
 
 ## Seçim, seviye, hız, ordu veya kuyruk değişince tüm içeriği yeniden yazar.
@@ -142,14 +139,13 @@ func _refresh() -> void:
 		return
 	for child in _details.get_children():
 		child.queue_free()
-	_train_row.visible = _kind == KIND_UNIT
 	match _kind:
 		KIND_BUILDING:
 			_fill_building(GameState.db, GameState.data)
 		KIND_FIELD:
 			_fill_field(GameState.db, GameState.data)
-		KIND_UNIT:
-			_fill_unit(GameState.db, GameState.data)
+	for row in _training_rows:
+		row.refresh(GameState.db, GameState.data)
 	_refresh_live()
 
 
@@ -182,31 +178,6 @@ func _fill_field(db: GameDb, s: GameStateData) -> void:
 	_set_upgrade_button(level, level < db.fields.max_level, false)
 
 
-func _fill_unit(db: GameDb, s: GameStateData) -> void:
-	var unit := db.units[_id]
-	var unlocked := Training.is_unlocked(db, s, _id)
-	var queued := Training.queued_count(s, _id)
-	_title.text = unit.name
-	_description.text = unit.description
-	if not unlocked:
-		_eyebrow.text = "KİLİTLİ"
-	else:
-		_eyebrow.text = "KÖYDE %d" % s.troops.get(_id, 0)
-		if queued > 0:
-			_eyebrow.text += "  ·  EĞİTİMDE %d" % queued
-	_add_detail("Saldırı", str(unit.attack))
-	_add_detail("Savunma", "%d piyadeye, %d atlıya karşı" % [unit.defense_infantry, unit.defense_cavalry])
-	_add_detail("Hız", "%s kare/sa" % UiText.number(unit.speed) + ("  ·  atlı" if unit.cavalry else ""))
-	_add_detail("Taşıma", "keşifçi (ganimet taşımaz)" if unit.scout else UiText.number(unit.carry))
-	_add_detail("Tüketim", "%s/sa %s" % [UiText.number(unit.upkeep * s.speed),
-			db.resources[db.balance.upkeep_resource].name.to_lower()])
-	_add_detail("Eğitim", "%s / birlik" % UiText.duration(Training.unit_time(db, s, _id)))
-	_train_row.visible = unlocked
-	_cost_title.visible = true
-	_chips.visible = true
-	_button.visible = true
-
-
 func _set_upgrade_button(level: int, can_grow: bool, not_built: bool) -> void:
 	_cost_title.text = "MALİYET"
 	_cost_title.visible = can_grow
@@ -236,22 +207,13 @@ func _refresh_live() -> void:
 			reason = UiText.field_block_reason(db, s, index)
 			if s.field_levels[index] < db.fields.max_level:
 				cost = Construction.field_cost(db, s, index)
-		KIND_UNIT:
-			var count := int(_count.value)
-			var shown := maxi(count, 1)
-			var result := Training.check_train(db, s, _id, count)
-			reason = "" if result == Training.RESULT_OK else UiText.training_failure(db, s, _id, result)
-			cost = Training.total_cost(db, _id, shown)
-			var max_count := Training.max_affordable(db, s, _id)
-			_max_button.text = "En fazla (%d)" % max_count
-			_cost_title.text = "MALİYET (%d BİRLİK · %s)" % [shown,
-					UiText.duration(Training.unit_time(db, s, _id) * shown)]
-			_button.text = "%d %s eğit" % [count, db.units[_id].name] if count > 0 else "Eğit"
 	if not cost.is_empty():
 		_chips.show_cost(db, cost, s.resources)
 	_button.disabled = not reason.is_empty()
 	_reason.text = reason
 	_reason.visible = not reason.is_empty()
+	for row in _training_rows:
+		row.refresh_live(db, s)
 
 
 func _add_detail(label_text: String, value_text: String) -> void:

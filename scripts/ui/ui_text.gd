@@ -60,6 +60,8 @@ static func cost(db: GameDb, amounts: Dictionary[String, int]) -> String:
 ## Saatlik değişimi işaretli yazar: "+275/sa", "−12/sa"
 static func rate(per_hour: float) -> String:
 	var n := int(floorf(absf(per_hour)))
+	if n == 0:
+		return "0/sa"
 	return "%s%s/sa" % ["+" if per_hour >= 0.0 else "−", number(n)]
 
 
@@ -197,3 +199,25 @@ static func requirements_text(db: GameDb, requirements: Dictionary[String, int])
 	for building_id: String in requirements:
 		parts.append("%s %d" % [db.buildings[building_id].name, requirements[building_id]])
 	return ", ".join(parts)
+
+
+## Kelimeye bulunma hâli eki ekler (ünlü uyumu ve sertleşmeyle): "Kışla" → "Kışlada",
+## "Merkez Konak" → "Merkez Konakta", "Depo" → "Depoda", "Sur" → "Surda", "Pazar" → "Pazarda".
+## Sınır: isim tamlamalarındaki "n" kaynaştırmasını bilemez ("Tahıl Ambarı" → "Tahıl Ambarıda" olur,
+## doğrusu "Ambarında"); böyle adlar için kullanılmamalı.
+static func with_locative(word: String) -> String:
+	const BACK_VOWELS := "aıouAIOU"
+	const FRONT_VOWELS := "eiöüEİÖÜ"
+	const HARD_CONSONANTS := "fstkçşhpFSTKÇŞHP"
+	var back := true
+	for i in range(word.length() - 1, -1, -1):
+		var c := word[i]
+		if BACK_VOWELS.contains(c):
+			back = true
+			break
+		if FRONT_VOWELS.contains(c):
+			back = false
+			break
+	var last := word.right(1)
+	var consonant := "t" if HARD_CONSONANTS.contains(last) else "d"
+	return word + consonant + ("a" if back else "e")

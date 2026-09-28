@@ -1,19 +1,28 @@
+class_name Main
 extends Node
 ## Ana sahne. 3B görünümleri (World) ve arayüzü (UI) bir arada tutar ve açılış sırasını yönetir:
 ## veri → kayıt yükleme → GameState.boot (çevrimdışı ilerleme) → saat → otomatik kayıt.
-## Görünümler arası geçişi de yönetir (EventBus.view_requested → view_changed).
+##
+## Sekme geçişini de yönetir (EventBus.view_requested → view_changed). İki tür sekme vardır:
+##   3B görünümler (_views): biri etkin, diğerleri gizli.
+##   Arayüz sayfaları (PAGE_TABS): son 3B görünüm arkada görünür kalır ama duraklatılır;
+##   sayfayı HUD gösterir. view_requested("") son 3B görünüme döner.
 
 ## Açılışta gösterilen görünüm (prototipte olduğu gibi).
 const DEFAULT_VIEW := "fields"
+## 3B görünümü olmayan, yalnızca arayüz paneli olan sekmeler.
+const PAGE_TABS: Array[String] = ["army"]
 
+## Etkin sekme (3B görünüm veya sayfa).
 var active_view: String = ""
+## En son etkinleştirilen 3B görünüm (sayfa açıkken arkada duran).
+var world_view: String = ""
 
 @onready var _status_label: Label = $UI/StatusLabel
 @onready var _hud: Control = $UI/HUD
 @onready var _views: Dictionary[String, EntityView] = {
 	"fields": $World/FieldsView,
 	"village": $World/VillageView,
-	"army": $World/ArmyView,
 }
 
 
@@ -35,14 +44,23 @@ func _ready() -> void:
 	show_view(DEFAULT_VIEW)
 
 
-## Görünümü etkinleştirir, diğerlerini gizler.
+## Sekmeyi etkinleştirir. "" son 3B görünüme döner.
 func show_view(view_id: String) -> void:
-	if not _views.has(view_id) or view_id == active_view:
+	if view_id.is_empty():
+		view_id = world_view
+	if view_id == active_view:
 		return
-	for id: String in _views:
-		if id != view_id:
-			_views[id].set_active(false)
-	_views[view_id].set_active(true)
+	if _views.has(view_id):
+		for id: String in _views:
+			if id != view_id:
+				_views[id].set_active(false)
+		_views[view_id].set_active(true)
+		world_view = view_id
+	elif view_id in PAGE_TABS:
+		if _views.has(world_view):
+			_views[world_view].set_paused(true)
+	else:
+		return
 	active_view = view_id
 	EventBus.view_changed.emit(view_id)
 

@@ -1,0 +1,111 @@
+extends PanelContainer
+## Ordu sekmesi (yalnızca arayüz): her birlik için kart (özellikler, köydeki/eğitimdeki adet,
+## kilit) ve ordu özeti. Eğitim burada değil, eğitim binası (Kışla) seçilince seçim panelinden
+## yapılır; karttaki düğme Köy'e geçip o binayı seçer. Esc veya × önceki sekmeye döner.
+
+const PAGE_ID := "army"
+const CARD_COLUMNS := 2
+
+var _cards: Array[UnitCard] = []
+var _grid := GridContainer.new()
+var _summary := Label.new()
+
+
+func _ready() -> void:
+	_build()
+	hide()
+	EventBus.view_changed.connect(_on_view_changed)
+	EventBus.state_loaded.connect(_refresh)
+	EventBus.troops_changed.connect(_refresh)
+	EventBus.training_changed.connect(_refresh)
+	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh())
+	EventBus.game_speed_changed.connect(func(_speed: int) -> void: _refresh())
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("clear_selection"):
+		get_viewport().set_input_as_handled()
+		EventBus.view_requested.emit("")
+
+
+func _build() -> void:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(column)
+
+	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var titles := VBoxContainer.new()
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := Label.new()
+	title.text = "Ordu"
+	title.theme_type_variation = &"TitleLabel"
+	var subtitle := Label.new()
+	subtitle.text = "Köydeki birlikler ve özellikleri. Eğitim için eğitim binasını seç."
+	subtitle.theme_type_variation = &"MutedLabel"
+	titles.add_child(title)
+	titles.add_child(subtitle)
+	var close := Button.new()
+	close.text = "×"
+	close.theme_type_variation = &"GhostButton"
+	close.focus_mode = Control.FOCUS_NONE
+	close.tooltip_text = "Kapat (Esc)"
+	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	close.pressed.connect(func() -> void: EventBus.view_requested.emit(""))
+	header.add_child(titles)
+	header.add_child(close)
+	column.add_child(header)
+	column.add_child(HSeparator.new())
+
+	# Sayfa içeriği kadar yer kaplar; birlik sayısı ekrana sığmayacak kadar artarsa
+	# ızgara bir ScrollContainer içine alınmalı.
+	_grid.columns = CARD_COLUMNS
+	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid.add_theme_constant_override("h_separation", 12)
+	_grid.add_theme_constant_override("v_separation", 12)
+	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_grid)
+
+	column.add_child(HSeparator.new())
+	_summary.theme_type_variation = &"MutedLabel"
+	column.add_child(_summary)
+
+
+func _on_view_changed(view_id: String) -> void:
+	visible = view_id == PAGE_ID
+	_refresh()
+
+
+func _refresh() -> void:
+	if not visible or not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	if _cards.is_empty():
+		for unit_id in db.unit_ids:
+			var card := UnitCard.new()
+			card.setup(db, unit_id)
+			card.train_pressed.connect(_on_train_pressed)
+			_grid.add_child(card)
+			_cards.append(card)
+	for card in _cards:
+		card.refresh(db, s)
+	var total := 0
+	for unit_id: String in s.troops:
+		total += s.troops[unit_id]
+	var in_training := 0
+	for batch in s.training_queue:
+		in_training += batch.remaining
+	_summary.text = "Köyde toplam %s birlik%s  ·  Ordu tüketimi %s %s" % [
+			UiText.number(total), ", eğitimde %d" % in_training if in_training > 0 else "",
+			UiText.rate(-Economy.army_upkeep(db, s) * s.speed),
+			db.resources[db.balance.upkeep_resource].name.to_lower()]
+
+
+## Karttaki "…'da eğit": Köy'e geç ve eğitim binasını seç.
+func _on_train_pressed(unit_id: String) -> void:
+	var building_id := Training.training_building(GameState.db, unit_id)
+	EventBus.view_requested.emit("village")
+	EventBus.selection_requested.emit("building", building_id)

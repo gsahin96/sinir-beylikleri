@@ -21,7 +21,6 @@ func test_units_match_prototype() -> void:
 	check_eq(db.units["akinci"].requires, {"kisla": 5} as Dictionary[String, int])
 	check_eq(db.npc_unit_ids.size(), 5)
 	check(not db.units["ayi"].trainable, "NPC eğitilemez")
-	check_eq(db.army_layout.stations.size(), 4)
 
 
 func test_time_factor_and_unit_time() -> void:
@@ -153,7 +152,10 @@ func test_unknown_unit_requirement_is_reported() -> void:
 	files["units"]["player_units"]["kilic"]["requires"] = {"kale": 1}
 	var db := GameDb.from_dicts(files)
 	check_error_contains(db.errors, ["units.json", "kilic.requires.kale", "tanımlı değil"])
-	files = GameDb.read_files("res://data", errors).duplicate(true)
-	(files["army_layout"]["stations"] as Dictionary).erase("gozcu")
-	db = GameDb.from_dicts(files)
-	check_error_contains(db.errors, ["army_layout.json", "'gozcu' biriminin kürsüsü yok"])
+
+
+func test_training_building_comes_from_data() -> void:
+	var db := real_db()
+	check_eq(Training.units_trained_at(db, "kisla"), ["mizrakci", "gozcu", "kilic", "akinci"] as Array[String])
+	check(Training.units_trained_at(db, "depo").is_empty(), "depo birlik eğitmez")
+	check_eq(Training.training_building(db, "akinci"), "kisla")

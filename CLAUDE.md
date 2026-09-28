@@ -102,14 +102,13 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 
 ### 4.11 3B görünümler (uygulandı)
 - **`EntityView`** (`scripts/world/entity_view.gd`): tüm varlık görünümlerinin temeli. visuals.json'a göre sahneleri yerleştirir, `apply_visual` ile günceller, tıklamayla seçer, Space/Esc'yi işler. Alt sınıflar `_selection_kind, _entity_ids, _entity_position, _visual_entity, _entity_level, _entity_info, _request_upgrade, _build_static, _on_entity_clicked` uygular.
-- **Görünüm geçişi:** Her görünümün kendi `IsoCamera`'sı var (kendi kaydırma/yakınlık konumunu hatırlar). `main.gd` `EventBus.view_requested` ile geçer, `view_changed` yayınlar. Etkin olmayan görünüm `visible = false` + `PROCESS_MODE_DISABLED` (çarpışma kutuları fizikten çıkar, girdi almaz); geçişte seçim kaldırılır. Açılış görünümü `fields` (prototip gibi).
+- **Sekme geçişi:** İki tür sekme var. (1) 3B görünümler (`Main._views`: `fields`, `village`; Faz 4'te `map`): her birinin kendi `IsoCamera`'sı var (kaydırma/yakınlık konumunu hatırlar); etkin olmayan `visible = false` + `PROCESS_MODE_DISABLED` (çarpışma kutuları fizikten çıkar). (2) Arayüz sayfaları (`Main.PAGE_TABS`: `army`; Faz 4'te `reports`, Faz 5'te `quests`): son 3B görünüm arkada görünür kalır ama `EntityView.set_paused(true)` ile girdiye kapanır, `PageBackdrop` karartır ve boş alan tıklamalarını keser. `main.gd` `EventBus.view_requested` ile geçer (`""` = son 3B görünüme dön), `view_changed` yayınlar; geçişte seçim kaldırılır. Sayfalar Esc/× ile kapanır. Açılış görünümü `fields` (prototip gibi).
 - **Araziler** (`fields_view.gd/tscn`): kimlikler alan sırası (`"0".."17"`), yerleşim `data/fields_layout.json` + `HexLayout` (sivri tepeli, prototipteki halka sırası). Ortadaki köy altıgeni tıklanınca Köy'e geçer. Yer tutucu: `field_hex.tscn`.
-- **Köy** (`village_view.gd/tscn`): zemin, yollar, binalar.
-- **Ordu** (`army_view.gd/tscn`): talim alanı; her oyuncu birimi için kürsü (`unit_stand.tscn`: köydeki adet kadar figür, en fazla 20; kilitliyse gri + "Kışla N gerekli"; eğitimdeyse hayalet figür). Yerleşim `data/army_layout.json`. Dekor binalar kimliği `building:<id>`; tıklanınca Köy'e geçip o binayı seçer. Eğitim seçim panelinden yapılır. Konumlar `data/village_layout.json`'dan (her binanın arsası; Sur'un arsası surun merkezi).
+- **Köy** (`village_view.gd/tscn`): zemin, yollar, binalar. Konumlar `data/village_layout.json`'dan (her binanın arsası; Sur'un arsası surun merkezi).
 - **Görsel sözleşme:** Her bina sahnesi `apply_visual(info: Dictionary)` uygular. `info`: `id, name, level, max_level, params, selected, under_construction, target_level`. Seçilebilmek için sahnede bir `CollisionObject3D` bulunur. `params` `visuals.json`'dan gelir (ör. `color`, sur için `radius_x/radius_z/segments/towers`). Seviye farklı bir sahne gerektirirse görünüm sahneyi kendisi değiştirir.
 - Yer tutucular: `scenes/placeholders/building_block.tscn` (arsa + blok + etiket + inşaat hayaleti), `wall_ring.tscn` (elips sur + kuleler).
 - `scripts/world/iso_camera.gd` (`IsoCamera`): ortografik −30°/45°, sürükleyince zemin imleçle kayar, tekerlek imlece doğru yakınlaştırır, touchpad hareketleri desteklenir, hedef zemin sınırında tutulur. Tıklama `clicked` sinyaliyle görünüme gider; fizik ışını `_physics_process` içinde atılır.
-- Seçim: `EventBus.selection_changed(kind, id)`; kind `building` (id bina kimliği), `field` (id alan sırası) veya `unit` (id birlik kimliği). Input Map: `upgrade_selected` (Space), `clear_selection` (Esc). Dünya girdileri `_unhandled_input`'ta işlenir (arayüz önce yakalar).
+- Seçim: `EventBus.selection_changed(kind, id)`; kind `building` (id bina kimliği) veya `field` (id alan sırası). Input Map: `upgrade_selected` (Space), `clear_selection` (Esc). Dünya girdileri `_unhandled_input`'ta işlenir (arayüz önce yakalar).
 - Görsel kontrol için Movie Maker kullanılabilir: `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 12` (kısa süre bir pencere açar; görüntü ortadan 1920×1080 kırpıldığı için kenarlar kesik görünebilir, bu gerçek pencerede olmaz).
 
 ### 4.13 Ordu ve eğitim (uygulandı)
@@ -119,15 +118,18 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Tüketim = (nüfus + `Economy.army_upkeep`) × hız. Ordu tüketimi köydeki birlikleri sayar (Faz 4'te seferdekiler de eklenecek).
 - Kayıt v2: `troops`, `training_queue`; `SaveCodec._migrate_step(1)` eski kayıtlara boş ordu ekler.
 - Sinyaller: `troops_changed`, `training_changed`. Komut: `GameState.request_train(unit_id, count)`.
-- Seçim panelindeki "Kaç birlik?" alanı (SpinBox) yazarken kısayolları yutar; `IsoCamera` dünyaya tıklanınca `gui_release_focus()` çağırır.
+- **Eğitim arayüzü (Onur'un kararı):** eğitim, eğitim binası (Kışla) seçilince seçim panelindeki "BİRLİK EĞİT" bölümünden yapılır: her birlik bir `TrainingRow` (köydeki/eğitimdeki adet, maliyet, birim süresi, adet alanı, "En fazla", "Eğit"; kilitliyse gereksinim). Hangi binanın eğittiği veriden çıkar: `Training.units_trained_at(db, building_id)` (birliğin `requires`'ında geçen bina), `Training.training_building(db, unit_id)`.
+- **Ordu sekmesi** yalnızca arayüz sayfasıdır (`army_page.gd`, `hud.tscn` › `ArmyPage`): her birlik için `UnitCard` (özellikler, köyde/kilitli, eğitimdeki adet, "Kışlada eğit" → Köy'e geçip eğitim binasını seçer) + ordu özeti. 3B ordu sahnesi denendi ve kaldırıldı.
+- "Kaç birlik?" alanları (SpinBox) yazarken kısayolları yutar; `IsoCamera` dünyaya tıklanınca `gui_release_focus()` çağırır.
 
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
-- **HUD:** `scenes/ui/hud.tscn`: `TopBar` (`top_bar.gd`), sekmeler (`tab_strip.gd`, 1–6), `SelectionPanel` (`selection_panel.gd`), `SidePanel` (`side_panel.gd`), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`.
+- **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), sekmeler (`tab_strip.gd`, 1–6), `SelectionPanel` (`selection_panel.gd`), `ArmyPage` (`army_page.gd`), `SidePanel` (`side_panel.gd`: inşaat, eğitim, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`.
 - Boş alanları kaplayan tüm kaplar `mouse_filter = IGNORE`; yalnızca paneller tıklamayı yakalar, böylece dünya tıklamaları `_unhandled_input`'a ulaşır.
 - HUD düğmeleri `focus_mode = NONE` (tıklanan düğme odak alıp Space'i yutmasın).
 - Arayüz seçim değişikliğini `EventBus.selection_requested(kind, id)` ile ister; görünüm seçer ve `selection_changed` yayınlar.
-- Türkçe metin yardımcıları `UiText`'te: sayı (`1.200`), süre, saat, `rate`, bina etkileri, engel nedenleri, sayı ekleri (`locative_suffix`: 3'te, `dative_suffix`: 2'ye).
+- Türkçe metin yardımcıları `UiText`'te: sayı (`1.200`), süre, saat, `rate` (sıfırda işaretsiz), bina etkileri, engel nedenleri, sayı ekleri (`locative_suffix`: 3'te, `dative_suffix`: 2'ye), kelimeye bulunma eki (`with_locative`: Kışlada; isim tamlamalarında "n" kaynaştırmasını bilmez).
+- `set_pressed_no_signal` düğme grubunu güncellemez; sekmeler `tab_strip.gd`'de tek tek ayarlanır.
 - Headless test ipucu: fare olayı denerken `get_viewport().push_input(event, true)` kullan (headless pencerenin ölçeği yanlış; `Input.parse_input_event` olayı iletmez).
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
@@ -259,7 +261,7 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
   4. ✅ Köy ekranı: izometrik kamera, arsalar, yer tutucu bloklar, seçim
   5. ✅ Arayüz ve inşaat: üst çubuk, sekmeler, seçim paneli, inşaat kuyruğu, bildirimler, `Theme`
 - **Faz 2 tamamlandı:** EntityView + görünüm geçişi, Araziler görünümü (18 altıgen alan), seçim panelinde alanlar (üretim şimdi/sonra), sağ panelde üretim özeti. Kararlar (Onur): ayrı 3B görünüm, her görünüm kendi kamerası, seçim solda + özet sağda.
-- **Faz 3 tamamlandı:** birlik verisi, eğitim kuralları ve kuyruğu, ordu tüketimi, kayıt v2 + göç, Ordu görünümü (3B talim alanı), seçim panelinde eğitim, sağ panelde eğitim kuyruğu ve köydeki ordu. Kararlar (Onur): Ordu 3B sahne, eğitim Ordu sekmesinden, açlık Faz 5'te.
+- **Faz 3 tamamlandı:** birlik verisi, eğitim kuralları ve kuyruğu, ordu tüketimi, kayıt v2 + göç, Kışla panelinden eğitim, Ordu sayfası (birlik kartları), sağ panelde eğitim kuyruğu ve köydeki ordu. Kararlar (Onur, son hali): Ordu sekmesi yalnızca arayüz paneli (3B sahne denendi, beğenilmedi, kaldırıldı); eğitim Kışla seçilince panelden, her birlik bir satır; Ordu sayfasında birlik kartları + özet; açlık Faz 5'te.
 - **Sıradaki iş: Faz 4 (Harita)**: 15×15 harita, obalar, vahalar, keşif, yağma, dönüş, ilhak, raporlar. Onur'la kapsamı netleştirerek başla (High effort önerilir).
 - Açık notlar:
   - Açlık (tahıl 0'ın altına inince birlik kaybı) henüz yok; tahıl 0'da durur. Faz 5'te (`Economy.accumulate` içindeki TODO).

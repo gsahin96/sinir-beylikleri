@@ -41,8 +41,9 @@ func _ready() -> void:
 
 
 func _on_view_changed(view_id: String) -> void:
-	if _buttons.has(view_id):
-		_buttons[view_id].set_pressed_no_signal(true)
+	# set_pressed_no_signal düğme grubunu güncellemez; her sekme açıkça ayarlanır.
+	for id: String in _buttons:
+		_buttons[id].set_pressed_no_signal(id == view_id)
 
 
 func _unhandled_input(event: InputEvent) -> void:

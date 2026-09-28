@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/ui/selection_panel.gd" id="3_selection"]
 [ext_resource type="Script" path="res://scripts/ui/side_panel.gd" id="4_side"]
 [ext_resource type="Script" path="res://scripts/ui/toast_area.gd" id="5_toasts"]
+[ext_resource type="Script" path="res://scripts/ui/page_backdrop.gd" id="6_backdrop"]
+[ext_resource type="Script" path="res://scripts/ui/army_page.gd" id="7_army"]
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -14,6 +16,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="PageBackdrop" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.07, 0.1, 0.45)
+script = ExtResource("6_backdrop")
 
 [node name="Layout" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -111,6 +124,14 @@ layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
 script = ExtResource("3_selection")
+
+[node name="ArmyPage" type="PanelContainer" parent="Layout/Body/Columns/Left"]
+visible = false
+custom_minimum_size = Vector2(980, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+script = ExtResource("7_army")
 
 [node name="Spacer" type="Control" parent="Layout/Body/Columns"]
 layout_mode = 2

@@ -22,6 +22,8 @@ func test_duration() -> void:
 func test_rate() -> void:
 	check_eq(UiText.rate(275.9), "+275/sa")
 	check_eq(UiText.rate(-12.2), "−12/sa")
+	check_eq(UiText.rate(-0.0), "0/sa", "sıfırda işaret yok")
+	check_eq(UiText.rate(0.4), "0/sa")
 
 
 func test_locative_suffix() -> void:
@@ -74,3 +76,11 @@ func test_field_block_reasons() -> void:
 	check(UiText.field_block_reason(db, s, 2).begins_with("Maliyet depo kapasitesini aşıyor"))
 	s.field_levels[3] = 10
 	check_eq(UiText.field_block_reason(db, s, 3), "En yüksek seviyede.")
+
+
+func test_with_locative() -> void:
+	var expected := {"Kışla": "Kışlada", "Merkez Konak": "Merkez Konakta", "Depo": "Depoda", "Sur": "Surda",
+			"Pazar": "Pazarda", "Sığınak": "Sığınakta", "Ev": "Evde",
+			"Kilise": "Kilisede", "Köprü": "Köprüde", "Bahçe": "Bahçede", "Sokak": "Sokakta", "Gözcüt": "Gözcütte"}
+	for word: String in expected:
+		check_eq(UiText.with_locative(word), expected[word], word)
