@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Her varlığın (bina veya arazi türü) hangi seviyeden itibaren hangi sahneyle çizileceği. Bir varlık için birden çok kural olabilir; seviyeye uyan en yüksek min_level kuralı seçilir. İlk kuralın min_level'ı 0 olmalı. Listede olmayan varlıklar 'default' kuralını kullanır. params isteğe bağlıdır ve sahneye iletilir (building_block: color; wall_ring: color, radius_x, radius_z, segments, towers; field_hex: color). Gerçek modeller geldiğinde yalnızca bu dosya değişir.",
+  "_aciklama": "Her varlığın (bina, arazi türü veya birlik) hangi seviyeden itibaren hangi sahneyle çizileceği. Bir varlık için birden çok kural olabilir; seviyeye uyan en yüksek min_level kuralı seçilir. İlk kuralın min_level'ı 0 olmalı. Listede olmayan varlıklar 'default' kuralını kullanır. params isteğe bağlıdır ve sahneye iletilir (building_block: color; wall_ring: color, radius_x, radius_z, segments, towers; field_hex: color; unit_stand: color, figure = infantry | cavalry | scout). Gerçek modeller geldiğinde yalnızca bu dosya değişir.",
   "default": [
     { "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#9A8F7A" } }
   ],
@@ -14,6 +14,10 @@
     "wood": [{ "min_level": 0, "scene": "res://scenes/placeholders/field_hex.tscn", "params": { "color": "#3F7D4E" } }],
     "clay": [{ "min_level": 0, "scene": "res://scenes/placeholders/field_hex.tscn", "params": { "color": "#B4643C" } }],
     "iron": [{ "min_level": 0, "scene": "res://scenes/placeholders/field_hex.tscn", "params": { "color": "#687690" } }],
-    "crop": [{ "min_level": 0, "scene": "res://scenes/placeholders/field_hex.tscn", "params": { "color": "#C79E23" } }]
+    "crop": [{ "min_level": 0, "scene": "res://scenes/placeholders/field_hex.tscn", "params": { "color": "#C79E23" } }],
+    "mizrakci": [{ "min_level": 0, "scene": "res://scenes/placeholders/unit_stand.tscn", "params": { "color": "#2E5FA8", "figure": "infantry" } }],
+    "gozcu": [{ "min_level": 0, "scene": "res://scenes/placeholders/unit_stand.tscn", "params": { "color": "#4E8A5B", "figure": "scout" } }],
+    "kilic": [{ "min_level": 0, "scene": "res://scenes/placeholders/unit_stand.tscn", "params": { "color": "#9C3B32", "figure": "infantry" } }],
+    "akinci": [{ "min_level": 0, "scene": "res://scenes/placeholders/unit_stand.tscn", "params": { "color": "#B8862B", "figure": "cavalry" } }]
   }
 }

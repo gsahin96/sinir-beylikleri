@@ -1,10 +1,17 @@
 extends PanelContainer
-## Sağ kenar paneli: inşaat kuyrukları (geri sayım, ilerleme, iptal) ve üretim özeti
-## (kaynak başına saatlik üretim, tüketim, net tahıl).
-## Faz 3'te kışla eğitim kuyruğu ve köydeki ordu, Faz 4'te yoldaki seferler eklenecek.
+## Sağ kenar paneli, yukarıdan aşağıya:
+##   İnşaat (iki kuyruk: geri sayım, ilerleme, iptal) · Eğitim (sıralı siparişler, sıradaki birlik)
+##   · Köydeki ordu (adetler, ordu tüketimi) · Üretim (saatlik üretim, tüketim, net tahıl).
+## Faz 4'te yoldaki seferler eklenecek.
 
 var _cards: Dictionary[String, QueueCard] = {}
 var _column := VBoxContainer.new()
+var _training_box := VBoxContainer.new()
+var _army_box := VBoxContainer.new()
+var _production_box := VBoxContainer.new()
+
+## Eğitim satırlarının her adımda güncellenen parçaları: {batch, countdown, bar, next}
+var _training_rows: Array[Dictionary] = []
 var _production_labels: Dictionary[String, Label] = {}
 var _upkeep_label := Label.new()
 var _upkeep_value := Label.new()
@@ -25,8 +32,16 @@ func _ready() -> void:
 		_column.add_child(card)
 		_cards[slot] = card
 
+	for box: VBoxContainer in [_training_box, _army_box, _production_box]:
+		box.add_theme_constant_override("separation", 8)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_column.add_child(HSeparator.new())
+		_column.add_child(box)
+
 	EventBus.state_loaded.connect(_refresh)
 	EventBus.construction_changed.connect(_refresh_queue)
+	EventBus.training_changed.connect(_refresh_training)
+	EventBus.troops_changed.connect(_refresh_troops)
 	EventBus.simulation_advanced.connect(_on_tick)
 	EventBus.resources_changed.connect(_refresh_production)
 	if GameState.is_running():
@@ -39,8 +54,27 @@ func _refresh() -> void:
 	if _production_labels.is_empty():
 		_build_production()
 	_refresh_queue()
+	_refresh_troops()
 	_refresh_production()
 
+
+func _refresh_troops() -> void:
+	_refresh_training()
+	_refresh_army()
+
+
+func _on_tick(now: float) -> void:
+	for slot: String in _cards:
+		_cards[slot].update_time(now)
+	for row in _training_rows:
+		var batch: TrainingBatch = row["batch"]
+		(row["countdown"] as Label).text = UiText.duration(batch.end_time() - now)
+		if row.has("bar"):
+			(row["bar"] as ProgressBar).value = batch.next_progress(now)
+			(row["next"] as Label).text = "Sıradaki birlik %s" % UiText.duration(batch.next_delivery_time() - now)
+
+
+# --- İnşaat ---
 
 func _refresh_queue() -> void:
 	if not GameState.is_running():
@@ -51,25 +85,89 @@ func _refresh_queue() -> void:
 		_cards[slot].show_job(job, UiText.job_target_name(GameState.db, job) if job != null else "", now)
 
 
-func _on_tick(now: float) -> void:
-	for slot: String in _cards:
-		_cards[slot].update_time(now)
+# --- Eğitim ---
+
+func _refresh_training() -> void:
+	if not GameState.is_running():
+		return
+	_clear(_training_box)
+	_training_rows.clear()
+	_training_box.add_child(_eyebrow("EĞİTİM"))
+	var queue := GameState.data.training_queue
+	if queue.is_empty():
+		_training_box.add_child(_muted("Eğitim kuyruğu boş"))
+		return
+	for i in queue.size():
+		var batch: TrainingBatch = queue[i]
+		var card := PanelContainer.new()
+		card.theme_type_variation = &"CardPanel"
+		var rows := VBoxContainer.new()
+		rows.add_theme_constant_override("separation", 6)
+		rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(rows)
+		var title := Label.new()
+		title.text = "%s × %d" % [GameState.db.units[batch.unit_id].name, batch.remaining]
+		var countdown := Label.new()
+		countdown.theme_type_variation = &"AccentLabel"
+		rows.add_child(_row_with(title, countdown))
+		var row := {"batch": batch, "countdown": countdown}
+		if i == 0:
+			var bar := ProgressBar.new()
+			bar.show_percentage = false
+			bar.max_value = 1.0
+			bar.custom_minimum_size = Vector2(0, 8)
+			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rows.add_child(bar)
+			var next := _muted("")
+			rows.add_child(next)
+			row["bar"] = bar
+			row["next"] = next
+		else:
+			rows.add_child(_muted("Sırada"))
+		_training_box.add_child(card)
+		_training_rows.append(row)
+	_on_tick(GameClock.now())
+
+
+# --- Köydeki ordu ---
+
+func _refresh_army() -> void:
+	if not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	_clear(_army_box)
+	_army_box.add_child(_eyebrow("KÖYDEKİ ORDU"))
+	var any := false
+	for unit_id in db.unit_ids:
+		var count: int = s.troops.get(unit_id, 0)
+		if count <= 0:
+			continue
+		any = true
+		var value := Label.new()
+		value.text = UiText.number(count)
+		_army_box.add_child(_row(db.units[unit_id].name, value, db.visuals.params_for(unit_id, 0).get("color", "#888888")))
+	if not any:
+		_army_box.add_child(_muted("Köyde birlik yok"))
+		return
+	var upkeep := Label.new()
+	upkeep.text = UiText.rate(-Economy.army_upkeep(db, s) * s.speed)
+	_army_box.add_child(_row_with(_muted("Ordu tüketimi"), upkeep))
 
 
 # --- Üretim özeti ---
 
 func _build_production() -> void:
 	var db := GameState.db
-	_column.add_child(HSeparator.new())
-	_column.add_child(_eyebrow("ÜRETİM (SAATLİK)"))
+	_production_box.add_child(_eyebrow("ÜRETİM (SAATLİK)"))
 	for res_id in db.resource_ids:
 		var value := Label.new()
-		_column.add_child(_row(db.resources[res_id].name, value, db.resources[res_id].color))
+		_production_box.add_child(_row(db.resources[res_id].name, value, db.resources[res_id].color))
 		_production_labels[res_id] = value
 	_upkeep_label.theme_type_variation = &"MutedLabel"
-	_column.add_child(_row_with(_upkeep_label, _upkeep_value))
+	_production_box.add_child(_row_with(_upkeep_label, _upkeep_value))
 	_net_label.theme_type_variation = &"MutedLabel"
-	_column.add_child(_row_with(_net_label, _net_value))
+	_production_box.add_child(_row_with(_net_label, _net_value))
 
 
 func _refresh_production() -> void:
@@ -80,13 +178,23 @@ func _refresh_production() -> void:
 	var production := Economy.production_per_hour(db, s)
 	for res_id: String in _production_labels:
 		_production_labels[res_id].text = UiText.rate(production[res_id])
-	var upkeep_name := db.resources[db.balance.upkeep_resource].name
-	_upkeep_label.text = "Tüketim (nüfus %d)" % Economy.population(db, s)
+	var army := Economy.army_upkeep(db, s)
+	_upkeep_label.text = "Tüketim (nüfus %d%s)" % [Economy.population(db, s),
+			", ordu %d" % army if army > 0 else ""]
 	_upkeep_value.text = UiText.rate(-Economy.upkeep_per_hour(db, s))
+	var upkeep_name := db.resources[db.balance.upkeep_resource].name
 	var net: float = Economy.net_per_hour(db, s)[db.balance.upkeep_resource]
 	_net_label.text = "Net %s" % upkeep_name.to_lower()
 	_net_value.text = UiText.rate(net)
 	_net_value.theme_type_variation = &"DangerLabel" if net < 0.0 else &"SuccessLabel"
+
+
+# --- Yardımcılar ---
+
+func _clear(box: Container) -> void:
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
 
 
 func _eyebrow(text: String) -> Label:
@@ -96,12 +204,19 @@ func _eyebrow(text: String) -> Label:
 	return label
 
 
-func _row(title: String, value: Label, swatch_color: Color) -> HBoxContainer:
+func _muted(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = &"MutedLabel"
+	return label
+
+
+func _row(title: String, value: Label, swatch_color: Variant) -> HBoxContainer:
 	var label := Label.new()
 	label.text = title
 	var row := _row_with(label, value)
 	var swatch := ColorRect.new()
-	swatch.color = swatch_color
+	swatch.color = swatch_color if swatch_color is Color else Color.from_string(str(swatch_color), Color.GRAY)
 	swatch.custom_minimum_size = Vector2(12, 12)
 	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE

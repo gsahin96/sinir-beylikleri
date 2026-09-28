@@ -13,6 +13,7 @@ var active_view: String = ""
 @onready var _views: Dictionary[String, EntityView] = {
 	"fields": $World/FieldsView,
 	"village": $World/VillageView,
+	"army": $World/ArmyView,
 }
 
 

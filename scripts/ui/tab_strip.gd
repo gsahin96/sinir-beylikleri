@@ -8,7 +8,7 @@ const TABS: Array = [
 	["fields", "Araziler", 0],
 	["village", "Köy", 0],
 	["map", "Harita", 4],
-	["army", "Ordu", 3],
+	["army", "Ordu", 0],
 	["reports", "Raporlar", 4],
 	["quests", "Görevler", 5],
 ]

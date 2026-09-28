@@ -324,6 +324,54 @@ corner_radius_top_right = 0
 corner_radius_bottom_right = 0
 corner_radius_bottom_left = 0
 
+[sub_resource type="StyleBoxFlat" id="input_normal"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.9686, 0.9765, 0.9647, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.7686, 0.8118, 0.7882, 1.0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="input_focus"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.9686, 0.9765, 0.9647, 1.0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.0902, 0.5412, 0.5412, 1.0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="input_readonly"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.8902, 0.9176, 0.8980, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.7686, 0.8118, 0.7882, 1.0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [resource]
 default_font_size = 17
 Label/colors/font_color = Color(0.0902, 0.1451, 0.1647, 1.0)
@@ -355,6 +403,14 @@ ProgressBar/styles/background = SubResource("bar_bg")
 ProgressBar/styles/fill = SubResource("bar_fill")
 HSeparator/styles/separator = SubResource("separator")
 HSeparator/constants/separation = 14
+LineEdit/styles/normal = SubResource("input_normal")
+LineEdit/styles/focus = SubResource("input_focus")
+LineEdit/styles/read_only = SubResource("input_readonly")
+LineEdit/colors/font_color = Color(0.0902, 0.1451, 0.1647, 1.0)
+LineEdit/colors/font_placeholder_color = Color(0.3451, 0.4078, 0.4196, 1.0)
+LineEdit/colors/caret_color = Color(0.1216, 0.3059, 0.6118, 1.0)
+LineEdit/colors/selection_color = Color(0.0902, 0.5412, 0.5412, 0.35)
+LineEdit/colors/font_selected_color = Color(0.0902, 0.1451, 0.1647, 1.0)
 TooltipPanel/styles/panel = SubResource("tooltip")
 TooltipLabel/colors/font_color = Color(0.9569, 0.9686, 0.9843, 1.0)
 TopBar/base_type = &"PanelContainer"

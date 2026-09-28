@@ -37,7 +37,7 @@ static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String]) ->
 	for entity_id in DataCheck.data_keys(entities):
 		if entity_id not in entity_ids:
 			check.error(DataCheck.join("entities", entity_id),
-					"'%s' tanımlı bir bina veya arazi türü değil" % entity_id)
+					"'%s' tanımlı bir bina, arazi türü veya birlik değil" % entity_id)
 			continue
 		def.entity_rules[entity_id] = _parse_rules(entities, entity_id, "entities", check)
 	return def

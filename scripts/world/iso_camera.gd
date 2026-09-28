@@ -73,6 +73,8 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 				get_viewport().set_input_as_handled()
 		MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
 			if event.pressed:
+				# Dünyaya tıklanınca yazı alanları odağı bıraksın (kısayol tuşları tekrar çalışsın).
+				get_viewport().gui_release_focus()
 				if _drag_button == -1:
 					_drag_button = event.button_index
 					_dragging = false
