@@ -5,6 +5,22 @@ extends RefCounted
 
 var failures: PackedStringArray = []
 
+static var _db_cache: GameDb = null
+
+
+## Gerçek data/ klasöründen yüklenmiş veri (testler arasında paylaşılır, değiştirilmemeli).
+static func real_db() -> GameDb:
+	if _db_cache == null:
+		_db_cache = GameDb.load_from_dir("res://data")
+	return _db_cache
+
+
+## Test için yeni oyun durumu: hız ×1, zaman 1000.
+static func new_state(now: float = 1000.0) -> GameStateData:
+	var s := GameStateData.create_new(real_db(), now, 42)
+	s.speed = 1
+	return s
+
 
 func check(condition: bool, message: String = "koşul sağlanmadı") -> void:
 	if not condition:

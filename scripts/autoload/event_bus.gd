@@ -17,6 +17,15 @@ signal resources_changed
 ## Bir inşaat başladı, bitti veya iptal edildi.
 signal construction_changed
 
+## Bir kaynak alanının seviyesi değişti.
+signal field_level_changed(index: int, level: int)
+
+## Bir binanın seviyesi değişti.
+signal building_level_changed(building_id: String, level: int)
+
+## Oyun hızı değişti.
+signal game_speed_changed(speed: int)
+
 ## Oyuncuya kısa süreli bir bildirim gösterilmesi istendi.
 ## `kind`: "info", "success", "warning", "error"
 signal notification_posted(text: String, kind: String)

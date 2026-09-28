@@ -92,6 +92,15 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Bina etkileri kimliğe göre değil etki anahtarına göre toplanır (ör. `construction_time_factor` taşıyan tüm binalar). Kodda bina kimliği sabit yazılmaz; `db.buildings_with_effect(...)` kullanılır.
 - Birlik, NPC, harita ve görev verileri kendi fazlarında `data/`'ya eklenecek.
 
+### 4.10 Durum, simülasyon ve kayıt (uygulandı)
+- `scripts/core/`: `GameStateData` (tüm durum), `ConstructionJob`, `Economy` (kapasite, üretim, nüfus, tüketim), `Construction` (maliyet, süre, gereksinim, kuyruk), `Simulation` (`advance`), `SaveCodec` (kayıt biçimi + göç). Hepsi saf, `db: GameDb` ve `s: GameStateData` parametresi alır.
+- Komutlar sonuç kodu döndürür (`Construction.RESULT_OK` / `FAIL_*`); Türkçe metin `scripts/ui/ui_text.gd` (`UiText`) içinde üretilir.
+- `Simulation.advance` olay adımlıdır: araya giren inşaat bitişlerinde üretim/kapasite o anda değişir. Canlı oyun ve çevrimdışı ilerleme aynı fonksiyonu kullanır.
+- Açılış sırası `main.gd`'de: veri → `SaveSystem.load_state` → `GameState.boot` (çevrimdışı ilerleme) → `GameClock.start` → `SaveSystem.start_autosave`.
+- Kayıt: `user://save.json` (Windows: `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\`). Önce `.tmp`'ye yazılıp yerine konur. Okunamayan kayıt silinmez, `save.corrupt-<zaman>.json` olarak kenara alınır. `SaveCodec` hoşgörülüdür: eksik alanları varsayılanla doldurur, uyarı yazar.
+- Kayıt biçimi değişirse: `SaveCodec.CURRENT_VERSION` artırılır ve `_migrate_step`'e bir dal eklenir.
+- `scripts/ui/debug_overlay.gd` GEÇİCİDİR (Q/W/E/R yükselt, Z/X iptal, S hız); Adım 5'te gerçek arayüzle değiştirilecek.
+
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
 Aşağıdaki sayılar prototiple aynıdır ve `data/` dosyalarına taşınacaktır. "Hız" = oyun hızı çarpanı.
@@ -217,7 +226,8 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 - **Faz 1 sürüyor.** Adımlar:
   1. ✅ İskelet: klasör yapısı, `project.godot` ayarları, boş autoload'lar, `main.tscn`
   2. ✅ Veri: `data/*.json` + `GameData` yükleme/doğrulama + test çalıştırıcı
-  3. Durum ve zaman: `GameState`, `GameClock`, çevrimdışı ilerleme, `SaveSystem`, headless testler
+  3. ✅ Durum ve zaman: `GameState`, `GameClock`, çevrimdışı ilerleme, `SaveSystem`, headless testler
   4. Köy ekranı: izometrik kamera, arsalar, yer tutucu bloklar, seçim
   5. Arayüz ve inşaat: üst çubuk, seçim paneli, inşaat kuyruğu, `Theme`
-- **Sıradaki iş: Faz 1 / Adım 3** (High effort önerilir).
+- **Sıradaki iş: Faz 1 / Adım 4** (High effort önerilir).
+- Açık not: Açlık (tahıl 0'ın altına inince birlik kaybı) henüz yok; tahıl 0'da durur. Faz 5'te (`Economy.accumulate` içindeki TODO).

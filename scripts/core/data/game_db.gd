@@ -59,7 +59,7 @@ static func read_files(dir: String, out_errors: PackedStringArray) -> Dictionary
 		var json := JSON.new()
 		if json.parse(FileAccess.get_file_as_string(path)) != OK:
 			out_errors.append("%s: JSON sözdizimi hatası, satır %d: %s" % [
-					file_label, json.get_error_line(), json.get_error_message()])
+					file_label, json.get_error_line() + 1, json.get_error_message()])
 			continue
 		if not json.data is Dictionary:
 			out_errors.append("%s: dosyanın en dışı { } nesnesi olmalı" % file_label)

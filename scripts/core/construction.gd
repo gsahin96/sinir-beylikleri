@@ -1,0 +1,171 @@
+class_name Construction
+extends RefCounted
+## İnşaat kuralları: maliyet, süre, gereksinimler ve kuyruk. Saf fonksiyonlar.
+## Aynı anda bir alan (SLOT_FIELD) ve bir köy (SLOT_VILLAGE) inşaatı paralel yürür.
+## Komutlar sonuç kodu döndürür: RESULT_OK ("") başarı, FAIL_* neden. Oyuncuya gösterilecek
+## metin arayüz katmanında (UiText) üretilir.
+
+const RESULT_OK := ""
+const FAIL_INVALID := "invalid"
+const FAIL_QUEUE_BUSY := "queue_busy"
+const FAIL_MAX_LEVEL := "max_level"
+const FAIL_REQUIREMENTS := "requirements"
+const FAIL_CAPACITY := "capacity"
+const FAIL_RESOURCES := "resources"
+
+
+## İnşaat süresi çarpanı: construction_time_factor etkili tüm binalar için değer^seviye.
+static func build_time_factor(db: GameDb, s: GameStateData) -> float:
+	var factor := 1.0
+	for b in db.buildings_with_effect("construction_time_factor"):
+		factor *= pow(b.effects["construction_time_factor"], s.building_level(b.id))
+	return factor
+
+
+static func round_cost(value: float, rounding: int) -> int:
+	return roundi(value / rounding) * rounding
+
+
+static func _scaled_cost(db: GameDb, base_cost: Dictionary[String, int], growth: float, level: int) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	var multiplier := pow(growth, level)
+	for res_id in db.resource_ids:
+		result[res_id] = round_cost(base_cost[res_id] * multiplier, db.balance.cost_rounding)
+	return result
+
+
+# --- Alanlar ---
+
+static func is_valid_field(s: GameStateData, index: int) -> bool:
+	return index >= 0 and index < s.field_levels.size()
+
+
+static func field_type(db: GameDb, index: int) -> FieldTypeDef:
+	return db.fields.types[db.fields.layout[index]]
+
+
+## Alanı bir sonraki seviyeye yükseltmenin maliyeti.
+static func field_cost(db: GameDb, s: GameStateData, index: int) -> Dictionary[String, int]:
+	return _scaled_cost(db, field_type(db, index).base_cost, db.fields.cost_growth, s.field_levels[index])
+
+
+## Alanı bir sonraki seviyeye yükseltmenin süresi (saniye).
+static func field_time(db: GameDb, s: GameStateData, index: int) -> float:
+	return db.fields.time_base_sec * pow(db.fields.time_growth, s.field_levels[index]) \
+			* build_time_factor(db, s) / s.speed
+
+
+static func check_field_upgrade(db: GameDb, s: GameStateData, index: int) -> String:
+	if not is_valid_field(s, index):
+		return FAIL_INVALID
+	if s.queue.has(GameStateData.SLOT_FIELD):
+		return FAIL_QUEUE_BUSY
+	if s.field_levels[index] >= db.fields.max_level:
+		return FAIL_MAX_LEVEL
+	return _check_cost(db, s, field_cost(db, s, index))
+
+
+static func start_field_upgrade(db: GameDb, s: GameStateData, index: int, now: float) -> String:
+	var result := check_field_upgrade(db, s, index)
+	if result != RESULT_OK:
+		return result
+	var job := ConstructionJob.new()
+	job.slot = GameStateData.SLOT_FIELD
+	job.field_index = index
+	job.to_level = s.field_levels[index] + 1
+	_start(s, job, field_cost(db, s, index), field_time(db, s, index), now)
+	return RESULT_OK
+
+
+# --- Binalar ---
+
+## Binayı bir sonraki seviyeye yükseltmenin maliyeti.
+static func building_cost(db: GameDb, s: GameStateData, building_id: String) -> Dictionary[String, int]:
+	return _scaled_cost(db, db.buildings[building_id].base_cost, db.building_cost_growth, s.building_level(building_id))
+
+
+## Binayı bir sonraki seviyeye yükseltmenin süresi (saniye).
+static func building_time(db: GameDb, s: GameStateData, building_id: String) -> float:
+	return db.buildings[building_id].base_time_sec * pow(db.building_time_growth, s.building_level(building_id)) \
+			* build_time_factor(db, s) / s.speed
+
+
+## Karşılanmamış gereksinimler: bina kimliği → gereken seviye.
+static func unmet_requirements(db: GameDb, s: GameStateData, building_id: String) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	var requires := db.buildings[building_id].requires
+	for req_id: String in requires:
+		if s.building_level(req_id) < requires[req_id]:
+			result[req_id] = requires[req_id]
+	return result
+
+
+static func check_building_upgrade(db: GameDb, s: GameStateData, building_id: String) -> String:
+	if not db.buildings.has(building_id):
+		return FAIL_INVALID
+	if s.queue.has(GameStateData.SLOT_VILLAGE):
+		return FAIL_QUEUE_BUSY
+	if s.building_level(building_id) >= db.buildings[building_id].max_level:
+		return FAIL_MAX_LEVEL
+	if not unmet_requirements(db, s, building_id).is_empty():
+		return FAIL_REQUIREMENTS
+	return _check_cost(db, s, building_cost(db, s, building_id))
+
+
+static func start_building_upgrade(db: GameDb, s: GameStateData, building_id: String, now: float) -> String:
+	var result := check_building_upgrade(db, s, building_id)
+	if result != RESULT_OK:
+		return result
+	var job := ConstructionJob.new()
+	job.slot = GameStateData.SLOT_VILLAGE
+	job.building_id = building_id
+	job.to_level = s.building_level(building_id) + 1
+	_start(s, job, building_cost(db, s, building_id), building_time(db, s, building_id), now)
+	return RESULT_OK
+
+
+# --- Kuyruk ---
+
+## İnşaatı iptal eder, maliyetin tamamını iade eder. Yuva boşsa false.
+static func cancel(db: GameDb, s: GameStateData, slot: String) -> bool:
+	var job := s.job_in(slot)
+	if job == null:
+		return false
+	s.queue.erase(slot)
+	Economy.gain(db, s, job.cost)
+	return true
+
+
+## `now` anına kadar bitmiş işlerden en erken biteni (yoksa null).
+static func next_due_job(s: GameStateData, now: float) -> ConstructionJob:
+	var best: ConstructionJob = null
+	for slot: String in s.queue:
+		var job := s.queue[slot]
+		if job.end_time <= now and (best == null or job.end_time < best.end_time):
+			best = job
+	return best
+
+
+## İşi tamamlar: seviyeyi uygular ve kuyruktan çıkarır.
+static func complete(s: GameStateData, job: ConstructionJob) -> void:
+	if job.is_field():
+		s.field_levels[job.field_index] = job.to_level
+	else:
+		s.building_levels[job.building_id] = job.to_level
+	s.queue.erase(job.slot)
+
+
+static func _check_cost(db: GameDb, s: GameStateData, cost: Dictionary[String, int]) -> String:
+	if not Economy.fits_capacity(db, s, cost):
+		return FAIL_CAPACITY
+	if not Economy.can_afford(s, cost):
+		return FAIL_RESOURCES
+	return RESULT_OK
+
+
+static func _start(s: GameStateData, job: ConstructionJob, cost: Dictionary[String, int], duration: float, now: float) -> void:
+	Economy.pay(s, cost)
+	job.cost = cost
+	job.start_time = now
+	job.end_time = now + duration
+	s.queue[job.slot] = job

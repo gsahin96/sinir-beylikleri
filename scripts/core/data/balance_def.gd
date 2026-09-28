@@ -11,13 +11,16 @@ var speed_options: Array[int] = []
 var default_speed: int = 1
 var cost_rounding: int = 1
 var population_per_level: int = 1
+## Nüfusun ve ordunun saatlik tükettiği kaynak (tahıl).
+var upkeep_resource: String = ""
 var tick_interval_sec: float = 0.25
 var autosave_interval_sec: float = 3.0
 
 
 static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 		building_ids: Array[String]) -> BalanceDef:
-	check.check_keys(d, "", ["start", "game_speed", "cost_rounding", "population_per_level", "simulation"])
+	check.check_keys(d, "", ["start", "game_speed", "cost_rounding", "population_per_level",
+			"upkeep_resource", "simulation"])
 	var def := BalanceDef.new()
 
 	var start := check.get_dict(d, "start", "")
@@ -38,6 +41,10 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 
 	def.cost_rounding = check.get_int(d, "cost_rounding", "", 1)
 	def.population_per_level = check.get_int(d, "population_per_level", "", 0)
+	def.upkeep_resource = check.get_string(d, "upkeep_resource", "")
+	if not def.upkeep_resource.is_empty() and def.upkeep_resource not in resource_ids:
+		check.error("upkeep_resource", "'%s' tanımlı bir kaynak değil. Geçerli değerler: %s" % [
+				def.upkeep_resource, ", ".join(resource_ids)])
 
 	var sim := check.get_dict(d, "simulation", "")
 	check.check_keys(sim, "simulation", ["tick_interval_sec", "autosave_interval_sec"])

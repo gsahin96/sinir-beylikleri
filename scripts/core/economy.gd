@@ -1,0 +1,93 @@
+class_name Economy
+extends RefCounted
+## Kaynak, kapasite, üretim, nüfus ve tüketim kuralları. Saf fonksiyonlar.
+
+
+## Bir kaynağın depolama kapasitesi (o kaynağı depolayan binanın seviyesine göre).
+static func capacity(db: GameDb, s: GameStateData, res_id: String) -> int:
+	for b in db.buildings_with_effect("storage"):
+		var storage: Dictionary = b.effects["storage"]
+		var stored: Array[String] = storage["resources"]
+		if res_id in stored:
+			var table: Array[int] = storage["capacity_by_level"]
+			return table[clampi(s.building_level(b.id), 0, table.size() - 1)]
+	return 0
+
+
+## Nüfus = tüm alan ve bina seviyelerinin toplamı × seviye başına nüfus.
+static func population(db: GameDb, s: GameStateData) -> int:
+	var total := 0
+	for level in s.field_levels:
+		total += level
+	for building_id: String in s.building_levels:
+		total += s.building_levels[building_id]
+	return total * db.balance.population_per_level
+
+
+## Saatlik brüt üretim (oyun hızı dahil).
+static func production_per_hour(db: GameDb, s: GameStateData) -> Dictionary[String, float]:
+	var result: Dictionary[String, float] = {}
+	for res_id in db.resource_ids:
+		result[res_id] = 0.0
+	var table := db.fields.production_per_hour
+	for i in s.field_levels.size():
+		var field_type := db.fields.types[db.fields.layout[i]]
+		result[field_type.resource] += table[clampi(s.field_levels[i], 0, table.size() - 1)]
+	for res_id in db.resource_ids:
+		result[res_id] *= s.speed
+	return result
+
+
+## Saatlik tüketim (nüfus; Faz 3'te ordu da eklenecek), oyun hızı dahil.
+static func upkeep_per_hour(db: GameDb, s: GameStateData) -> float:
+	return float(population(db, s)) * s.speed
+
+
+## Saatlik net değişim: üretim − tüketim (tüketim yalnızca upkeep_resource'tan düşer).
+static func net_per_hour(db: GameDb, s: GameStateData) -> Dictionary[String, float]:
+	var result := production_per_hour(db, s)
+	result[db.balance.upkeep_resource] -= upkeep_per_hour(db, s)
+	return result
+
+
+## `dt` saniye boyunca kaynakları üretir/tüketir. Kapasiteyi aşan üretim kaybolur.
+## Bu süre içinde seviyeler değişmemelidir (Simulation olayları ayrı ayrı adımlar).
+static func accumulate(db: GameDb, s: GameStateData, dt: float) -> void:
+	if dt <= 0.0:
+		return
+	var net := net_per_hour(db, s)
+	var hours := dt / 3600.0
+	for res_id in db.resource_ids:
+		# TODO(Faz 5): tahıl 0'ın altına inerse açığı açlık sayacına ekle.
+		s.resources[res_id] = clampf(s.resources[res_id] + net[res_id] * hours, 0.0, capacity(db, s, res_id))
+
+
+static func can_afford(s: GameStateData, cost: Dictionary[String, int]) -> bool:
+	for res_id: String in cost:
+		if s.resources.get(res_id, 0.0) < cost[res_id]:
+			return false
+	return true
+
+
+## Maliyetin her kalemi kapasiteye sığıyor mu (sığmayan şey hiç biriktirilemez).
+static func fits_capacity(db: GameDb, s: GameStateData, cost: Dictionary[String, int]) -> bool:
+	for res_id: String in cost:
+		if cost[res_id] > capacity(db, s, res_id):
+			return false
+	return true
+
+
+static func pay(s: GameStateData, cost: Dictionary[String, int]) -> void:
+	for res_id: String in cost:
+		s.resources[res_id] -= cost[res_id]
+
+
+## Kaynak ekler, kapasiteyi aşanı keser. Kaybolan toplam miktarı döndürür.
+static func gain(db: GameDb, s: GameStateData, amounts: Dictionary[String, int]) -> float:
+	var lost := 0.0
+	for res_id: String in amounts:
+		var cap := float(capacity(db, s, res_id))
+		var value: float = s.resources.get(res_id, 0.0) + amounts[res_id]
+		lost += maxf(0.0, value - cap)
+		s.resources[res_id] = minf(value, cap)
+	return lost
