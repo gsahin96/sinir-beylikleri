@@ -60,3 +60,17 @@ func test_block_reasons() -> void:
 	s.queue.clear()
 	s.building_levels["siginak"] = 10
 	check_eq(UiText.building_block_reason(db, s, "siginak"), "En yüksek seviyede.")
+
+
+func test_field_block_reasons() -> void:
+	var db := real_db()
+	var s := new_state()
+	check_eq(UiText.field_block_reason(db, s, 0), "")
+	Construction.start_field_upgrade(db, s, 0, 1000.0)
+	check_eq(UiText.field_block_reason(db, s, 0), "Bu alan şu an yükseltiliyor.")
+	check(UiText.field_block_reason(db, s, 1).begins_with("Arazi kuyruğu dolu"))
+	s.queue.clear()
+	s.field_levels[2] = 9
+	check(UiText.field_block_reason(db, s, 2).begins_with("Maliyet depo kapasitesini aşıyor"))
+	s.field_levels[3] = 10
+	check_eq(UiText.field_block_reason(db, s, 3), "En yüksek seviyede.")

@@ -90,3 +90,14 @@ func test_gain_reports_lost_amount() -> void:
 	check_eq(s.resources["wood"], 800.0)
 	check_eq(s.resources["clay"], 760.0)
 	check_eq(lost, 50.0)
+
+
+func test_field_production_per_hour() -> void:
+	var db := real_db()
+	var s := new_state()
+	s.speed = 25
+	s.field_levels[0] = 3
+	check_eq(Economy.field_production_per_hour(db, s, 0), 15.0 * 25, "mevcut seviye")
+	check_eq(Economy.field_production_per_hour(db, s, 0, 4), 22.0 * 25, "verilen seviye")
+	check_eq(Economy.field_production_per_hour(db, s, 1), 2.0 * 25, "seviye 0")
+	check_eq(Economy.production_per_hour(db, s)["wood"], (15.0 + 2.0 * 3) * 25, "toplam kereste")

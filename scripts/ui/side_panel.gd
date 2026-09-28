@@ -1,36 +1,48 @@
 extends PanelContainer
-## Sağ kenar paneli: inşaat kuyrukları (geri sayım, ilerleme, iptal).
+## Sağ kenar paneli: inşaat kuyrukları (geri sayım, ilerleme, iptal) ve üretim özeti
+## (kaynak başına saatlik üretim, tüketim, net tahıl).
 ## Faz 3'te kışla eğitim kuyruğu ve köydeki ordu, Faz 4'te yoldaki seferler eklenecek.
 
 var _cards: Dictionary[String, QueueCard] = {}
+var _column := VBoxContainer.new()
+var _production_labels: Dictionary[String, Label] = {}
+var _upkeep_label := Label.new()
+var _upkeep_value := Label.new()
+var _net_label := Label.new()
+var _net_value := Label.new()
 
 
 func _ready() -> void:
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(column)
+	_column.add_theme_constant_override("separation", 10)
+	_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_column)
 
-	var title := Label.new()
-	title.text = "İNŞAAT"
-	title.theme_type_variation = &"EyebrowLabel"
-	column.add_child(title)
-
+	_column.add_child(_eyebrow("İNŞAAT"))
 	for slot in GameStateData.SLOTS:
 		var card := QueueCard.new()
 		card.setup(slot, "Arazi" if slot == GameStateData.SLOT_FIELD else "Köy")
 		card.cancel_pressed.connect(func(card_slot: String) -> void: GameState.request_cancel_construction(card_slot))
-		column.add_child(card)
+		_column.add_child(card)
 		_cards[slot] = card
 
 	EventBus.state_loaded.connect(_refresh)
-	EventBus.construction_changed.connect(_refresh)
+	EventBus.construction_changed.connect(_refresh_queue)
 	EventBus.simulation_advanced.connect(_on_tick)
+	EventBus.resources_changed.connect(_refresh_production)
 	if GameState.is_running():
 		_refresh()
 
 
 func _refresh() -> void:
+	if not GameState.is_running():
+		return
+	if _production_labels.is_empty():
+		_build_production()
+	_refresh_queue()
+	_refresh_production()
+
+
+func _refresh_queue() -> void:
 	if not GameState.is_running():
 		return
 	var now := GameClock.now()
@@ -42,3 +54,67 @@ func _refresh() -> void:
 func _on_tick(now: float) -> void:
 	for slot: String in _cards:
 		_cards[slot].update_time(now)
+
+
+# --- Üretim özeti ---
+
+func _build_production() -> void:
+	var db := GameState.db
+	_column.add_child(HSeparator.new())
+	_column.add_child(_eyebrow("ÜRETİM (SAATLİK)"))
+	for res_id in db.resource_ids:
+		var value := Label.new()
+		_column.add_child(_row(db.resources[res_id].name, value, db.resources[res_id].color))
+		_production_labels[res_id] = value
+	_upkeep_label.theme_type_variation = &"MutedLabel"
+	_column.add_child(_row_with(_upkeep_label, _upkeep_value))
+	_net_label.theme_type_variation = &"MutedLabel"
+	_column.add_child(_row_with(_net_label, _net_value))
+
+
+func _refresh_production() -> void:
+	if _production_labels.is_empty() or not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	var production := Economy.production_per_hour(db, s)
+	for res_id: String in _production_labels:
+		_production_labels[res_id].text = UiText.rate(production[res_id])
+	var upkeep_name := db.resources[db.balance.upkeep_resource].name
+	_upkeep_label.text = "Tüketim (nüfus %d)" % Economy.population(db, s)
+	_upkeep_value.text = UiText.rate(-Economy.upkeep_per_hour(db, s))
+	var net: float = Economy.net_per_hour(db, s)[db.balance.upkeep_resource]
+	_net_label.text = "Net %s" % upkeep_name.to_lower()
+	_net_value.text = UiText.rate(net)
+	_net_value.theme_type_variation = &"DangerLabel" if net < 0.0 else &"SuccessLabel"
+
+
+func _eyebrow(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = &"EyebrowLabel"
+	return label
+
+
+func _row(title: String, value: Label, swatch_color: Color) -> HBoxContainer:
+	var label := Label.new()
+	label.text = title
+	var row := _row_with(label, value)
+	var swatch := ColorRect.new()
+	swatch.color = swatch_color
+	swatch.custom_minimum_size = Vector2(12, 12)
+	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(swatch)
+	row.move_child(swatch, 0)
+	return row
+
+
+func _row_with(label: Label, value: Label) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	row.add_child(value)
+	return row

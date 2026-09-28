@@ -14,7 +14,7 @@ visible = false
 cast_shadow = 0
 
 [node name="Label" type="Label3D" parent="."]
-pixel_size = 0.008
+pixel_size = 0.0065
 billboard = 1
 no_depth_test = true
 render_priority = 10

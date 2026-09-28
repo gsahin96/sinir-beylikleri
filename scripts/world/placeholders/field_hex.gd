@@ -82,10 +82,10 @@ func apply_visual(info: Dictionary) -> void:
 		_shape.shape = shape_mesh.create_convex_shape()
 		_shape.position.y = top / 2.0
 
-	var status := "Seviye %d" % level
+	var status := str(level)
 	if constructing:
-		status = "Seviye %d → %d" % [level, target_level]
-	_label.text = "%s\n%s" % [info.get("name", ""), status]
+		status = "%d → %d" % [level, target_level]
+	_label.text = "%s · %s" % [info.get("name", ""), status]
 	_label.position.y = top + LABEL_GAP
 	_label.modulate = selected_color if selected else Color.WHITE
 

@@ -24,17 +24,21 @@ static func population(db: GameDb, s: GameStateData) -> int:
 	return total * db.balance.population_per_level
 
 
+## Tek bir alanın verilen seviyedeki saatlik üretimi (oyun hızı dahil).
+## `level` −1 ise alanın mevcut seviyesi kullanılır. (Faz 4: vaha bonusu burada uygulanacak.)
+static func field_production_per_hour(db: GameDb, s: GameStateData, index: int, level: int = -1) -> float:
+	var table := db.fields.production_per_hour
+	var lvl := s.field_levels[index] if level < 0 else level
+	return table[clampi(lvl, 0, table.size() - 1)] * s.speed
+
+
 ## Saatlik brüt üretim (oyun hızı dahil).
 static func production_per_hour(db: GameDb, s: GameStateData) -> Dictionary[String, float]:
 	var result: Dictionary[String, float] = {}
 	for res_id in db.resource_ids:
 		result[res_id] = 0.0
-	var table := db.fields.production_per_hour
 	for i in s.field_levels.size():
-		var field_type := db.fields.types[db.fields.layout[i]]
-		result[field_type.resource] += table[clampi(s.field_levels[i], 0, table.size() - 1)]
-	for res_id in db.resource_ids:
-		result[res_id] *= s.speed
+		result[db.fields.types[db.fields.layout[i]].resource] += field_production_per_hour(db, s, i)
 	return result
 
 

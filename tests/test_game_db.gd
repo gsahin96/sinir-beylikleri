@@ -213,3 +213,16 @@ func test_visual_params_must_be_object() -> void:
 	files["visuals"]["entities"]["depo"][0]["params"] = "kırmızı"
 	var db := GameDb.from_dicts(files)
 	check_error_contains(db.errors, ["entities.depo[0].params", "nesne"])
+
+
+func test_fields_layout_loaded() -> void:
+	var db := GameDb.load_from_dir(DATA_DIR)
+	check_eq(db.fields_layout.rings, 2)
+	check_approx(db.fields_layout.hex_radius(), 2.0)
+
+
+func test_incomplete_ring_is_reported() -> void:
+	var files := _raw()
+	(files["fields"]["layout"] as Array).pop_back()
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["fields_layout.json", "17 alan tam halka oluşturmuyor"])

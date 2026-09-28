@@ -1,9 +1,13 @@
 extends PanelContainer
-## Seçili binanın ayrıntıları: seviye, açıklama, şimdiki ve sonraki etki, süre, maliyet
-## (yetmeyen kaynak kırmızı), yükselt düğmesi ve düğme kapalıysa nedeni.
-## Faz 2'de alanlar, Faz 4'te harita kareleri için de kullanılacak.
+## Seçili bina veya alanın ayrıntıları: seviye, açıklama, şimdiki ve sonraki etki/üretim, süre,
+## maliyet (yetmeyen kaynak kırmızı), yükselt düğmesi ve düğme kapalıysa nedeni.
+## Faz 4'te harita kareleri de eklenecek.
 
-var _building_id: String = ""
+const KIND_BUILDING := "building"
+const KIND_FIELD := "field"
+
+var _kind: String = ""
+var _id: String = ""
 
 var _eyebrow := Label.new()
 var _title := Label.new()
@@ -18,11 +22,12 @@ var _button := Button.new()
 func _ready() -> void:
 	_build()
 	hide()
-	EventBus.selection_changed.connect(_on_selection_changed)
-	EventBus.state_loaded.connect(func() -> void: _show_building(""))
+	EventBus.selection_changed.connect(_show)
+	EventBus.state_loaded.connect(func() -> void: _show("", ""))
 	EventBus.resources_changed.connect(_refresh_live)
 	EventBus.construction_changed.connect(_refresh)
-	EventBus.building_level_changed.connect(func(_id: String, _level: int) -> void: _refresh())
+	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh())
+	EventBus.field_level_changed.connect(func(_index: int, _level: int) -> void: _refresh())
 	EventBus.game_speed_changed.connect(func(_speed: int) -> void: _refresh())
 
 
@@ -71,45 +76,77 @@ func _build() -> void:
 
 	_button.focus_mode = Control.FOCUS_NONE
 	_button.custom_minimum_size = Vector2(0, 44)
-	_button.pressed.connect(func() -> void: GameState.request_upgrade_building(_building_id))
+	_button.pressed.connect(_on_button_pressed)
 	column.add_child(_button)
 
 
-func _on_selection_changed(kind: String, id: String) -> void:
-	_show_building(id if kind == "building" else "")
-
-
-func _show_building(building_id: String) -> void:
-	_building_id = building_id
-	visible = not building_id.is_empty()
+func _show(kind: String, id: String) -> void:
+	_kind = kind if kind in [KIND_BUILDING, KIND_FIELD] else ""
+	_id = id if not _kind.is_empty() else ""
+	visible = not _kind.is_empty()
 	_refresh()
 
 
-## Seçim, seviye veya kuyruk değişince tüm içeriği yeniden yazar.
+func _on_button_pressed() -> void:
+	match _kind:
+		KIND_BUILDING:
+			GameState.request_upgrade_building(_id)
+		KIND_FIELD:
+			GameState.request_upgrade_field(int(_id))
+
+
+## Seçim, seviye, hız veya kuyruk değişince tüm içeriği yeniden yazar.
 func _refresh() -> void:
-	if _building_id.is_empty() or not GameState.is_running():
+	if _kind.is_empty() or not GameState.is_running():
 		return
 	var db := GameState.db
 	var s := GameState.data
-	var building := db.buildings[_building_id]
-	var level := s.building_level(_building_id)
-	var at_max := level >= building.max_level
+	var level := 0
+	var max_level := 1
+	var details: Array[PackedStringArray] = []
 
-	_eyebrow.text = ("SEVİYE %d / %d" % [level, building.max_level]) if level > 0 else "İNŞA EDİLMEDİ"
-	_title.text = building.name
-	_description.text = building.description
+	match _kind:
+		KIND_BUILDING:
+			var building := db.buildings[_id]
+			level = s.building_level(_id)
+			max_level = building.max_level
+			_title.text = building.name
+			_description.text = building.description
+			details.append(PackedStringArray(["Şu an", "\n".join(UiText.building_effects(db, building, level))]))
+			if level < max_level:
+				details.append(PackedStringArray(["Seviye %d" % (level + 1),
+						"\n".join(UiText.building_effects(db, building, level + 1))]))
+				details.append(PackedStringArray(["İnşaat süresi", UiText.duration(Construction.building_time(db, s, _id))]))
+		KIND_FIELD:
+			var index := int(_id)
+			var field_type := Construction.field_type(db, index)
+			var resource_name := db.resources[field_type.resource].name
+			level = s.field_levels[index]
+			max_level = db.fields.max_level
+			_title.text = field_type.name
+			_description.text = "%s üretir. Her seviye saatlik üretimi artırır." % resource_name
+			details.append(PackedStringArray(["Şu an", "%s %s" % [resource_name,
+					UiText.rate(Economy.field_production_per_hour(db, s, index))]]))
+			if level < max_level:
+				details.append(PackedStringArray(["Seviye %d" % (level + 1), "%s %s" % [resource_name,
+						UiText.rate(Economy.field_production_per_hour(db, s, index, level + 1))]]))
+				details.append(PackedStringArray(["İnşaat süresi", UiText.duration(Construction.field_time(db, s, index))]))
+
+	var at_max := level >= max_level
+	if _kind == KIND_BUILDING and level == 0:
+		_eyebrow.text = "İNŞA EDİLMEDİ"
+	else:
+		_eyebrow.text = "SEVİYE %d / %d" % [level, max_level]
 
 	for child in _details.get_children():
 		child.queue_free()
-	_add_detail("Şu an", "\n".join(UiText.building_effects(db, building, level)))
-	if not at_max:
-		_add_detail("Seviye %d" % (level + 1), "\n".join(UiText.building_effects(db, building, level + 1)))
-		_add_detail("İnşaat süresi", UiText.duration(Construction.building_time(db, s, _building_id)))
+	for row in details:
+		_add_detail(row[0], row[1])
 
 	_cost_title.visible = not at_max
 	_chips.visible = not at_max
 	_button.visible = not at_max
-	if level == 0:
+	if _kind == KIND_BUILDING and level == 0:
 		_button.text = "İnşa et  ·  Space"
 	else:
 		_button.text = "Seviye %d%s yükselt  ·  Space" % [level + 1, UiText.dative_suffix(level + 1)]
@@ -118,14 +155,27 @@ func _refresh() -> void:
 
 ## Her simülasyon adımında: maliyet çiplerinin renkleri, düğme durumu ve neden.
 func _refresh_live() -> void:
-	if _building_id.is_empty() or not visible or not GameState.is_running():
+	if _kind.is_empty() or not visible or not GameState.is_running():
 		return
 	var db := GameState.db
 	var s := GameState.data
-	var reason := UiText.building_block_reason(db, s, _building_id)
-	var at_max := s.building_level(_building_id) >= db.buildings[_building_id].max_level
+	var reason := ""
+	var cost: Dictionary[String, int] = {}
+	var at_max := false
+	match _kind:
+		KIND_BUILDING:
+			reason = UiText.building_block_reason(db, s, _id)
+			at_max = s.building_level(_id) >= db.buildings[_id].max_level
+			if not at_max:
+				cost = Construction.building_cost(db, s, _id)
+		KIND_FIELD:
+			var index := int(_id)
+			reason = UiText.field_block_reason(db, s, index)
+			at_max = s.field_levels[index] >= db.fields.max_level
+			if not at_max:
+				cost = Construction.field_cost(db, s, index)
 	if not at_max:
-		_chips.show_cost(db, Construction.building_cost(db, s, _building_id), s.resources)
+		_chips.show_cost(db, cost, s.resources)
 	_button.disabled = not reason.is_empty()
 	_reason.text = reason
 	_reason.visible = not reason.is_empty()

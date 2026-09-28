@@ -155,3 +155,24 @@ static func _number_suffix(n: int, by_last_digit: Array, by_tens: Array, hundred
 	if n % 100 != 0:
 		return by_tens[floori((n % 100) / 10.0)]
 	return hundreds
+
+
+## Alan yükseltilemiyorsa oyuncuya gösterilecek ayrıntılı neden; yükseltilebiliyorsa "".
+static func field_block_reason(db: GameDb, s: GameStateData, index: int) -> String:
+	var result := Construction.check_field_upgrade(db, s, index)
+	match result:
+		Construction.RESULT_OK:
+			return ""
+		Construction.FAIL_QUEUE_BUSY:
+			var job := s.job_in(GameStateData.SLOT_FIELD)
+			if job != null and job.field_index == index:
+				return "Bu alan şu an yükseltiliyor."
+			return "Arazi kuyruğu dolu. Mevcut inşaatın bitmesini bekle."
+		Construction.FAIL_MAX_LEVEL:
+			return "En yüksek seviyede."
+		Construction.FAIL_CAPACITY:
+			return "Maliyet depo kapasitesini aşıyor. Önce depolama binalarını yükselt."
+		Construction.FAIL_RESOURCES:
+			return "Yeterli kaynak yok."
+		_:
+			return construction_failure(result, GameStateData.SLOT_FIELD)
