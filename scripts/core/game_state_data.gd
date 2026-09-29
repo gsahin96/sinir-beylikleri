@@ -42,6 +42,10 @@ var hero_revive_end: float = 0.0
 var hero_revive_cost: Dictionary[String, int] = {}
 ## Kahraman baskınlarda köyü savunsun mu (kapalıyken saklanır).
 var hero_defends: bool = false
+## Haritadaki maceralar, bir sonrakinin çıkış anı (0: kapalı, yalnızca testlerde) ve rastgele üreteç durumu.
+var adventures: Array[Adventure] = []
+var adventure_next: float = 0.0
+var adventure_rng: int = 0
 ## Vali atandı mı; valinin sırası (her yuvanın sırası dizideki sırasıdır; bkz. Governor).
 var governor: bool = false
 var plan: Array[PlanItem] = []
@@ -95,10 +99,17 @@ static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData
 	s.hero_name = db.hero.name
 	s.hero_health = db.hero.max_health
 	s.hero_defends = db.hero.defends_raids_by_default
+	s.adventure_next = now + Adventures.interval_sec(db, s)
+	s.adventure_rng = adventure_seed(p_map_seed)
 	s.raid_enabled = db.raids.enabled_by_default
 	s.raid_next = now + db.raids.first_after_minutes * 60.0
 	s.raid_rng = (p_map_seed * 7919 + 17) & SeededRandom.MASK
 	return s
+
+
+## Macera üretecinin tohumdan başlangıç durumu.
+static func adventure_seed(p_map_seed: int) -> int:
+	return (p_map_seed * 104729 + 31) & SeededRandom.MASK
 
 
 func site_at(x: int, y: int) -> MapSite:
@@ -126,6 +137,9 @@ func to_dict() -> Dictionary:
 	var plan_list := []
 	for item in plan:
 		plan_list.append(item.to_dict())
+	var adventure_list := []
+	for a in adventures:
+		adventure_list.append(a.to_dict())
 	return {
 		"map_seed": map_seed,
 		"speed": speed,
@@ -145,6 +159,7 @@ func to_dict() -> Dictionary:
 			"dead": hero_dead, "revive_start": hero_revive_start, "revive_end": hero_revive_end,
 			"revive_cost": hero_revive_cost.duplicate(), "defends": hero_defends,
 		},
+		"adventures": {"list": adventure_list, "next": adventure_next, "rng": adventure_rng},
 		"sites": sites_dict,
 		"moves": moves_list,
 		"reports": reports.duplicate(true),

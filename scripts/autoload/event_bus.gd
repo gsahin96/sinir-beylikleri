@@ -35,6 +35,9 @@ signal research_changed
 ## Kahraman değişti (deneyim, puan, can, ölüm, diriltme, ad, sefere çıkma/dönme).
 signal hero_changed
 
+## Haritadaki maceralar değişti (çıktı, kayboldu, tamamlandı).
+signal adventures_changed
+
 ## Vali atandı/görevden alındı veya sırası değişti.
 signal governor_changed
 

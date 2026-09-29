@@ -14,11 +14,14 @@ const FAIL_NO_TROOPS := "no_troops"
 const FAIL_NOT_ENOUGH := "not_enough"
 const FAIL_SCOUT_ONLY := "scout_only"
 const FAIL_HERO_UNAVAILABLE := "hero_unavailable"
+const FAIL_HERO_ONLY := "hero_only"
 
 const REPORT_SCOUT := "scout"
 const REPORT_ATTACK := "attack"
 ## Faz 5: köye baskın raporu.
 const REPORT_DEFENSE := "defense"
+## Kahramanın macerası.
+const REPORT_ADVENTURE := "adventure"
 
 
 static func slowest_speed(db: GameDb, troops: Dictionary[String, int]) -> float:
@@ -57,6 +60,8 @@ static func resolve_type(db: GameDb, type: String, troops: Dictionary[String, in
 
 static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
 		troops: Dictionary[String, int], with_hero: bool = false) -> String:
+	if type == Expedition.TYPE_ADVENTURE:
+		return _check_adventure(s, x, y, troops, with_hero)
 	if type != Expedition.TYPE_ATTACK and type != Expedition.TYPE_SCOUT:
 		return FAIL_INVALID_TARGET
 	var site := s.site_at(x, y)
@@ -79,6 +84,17 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 	return RESULT_OK
 
 
+## Macera: yalnızca kahraman, köyde olmalı, karede bir macera bulunmalı.
+static func _check_adventure(s: GameStateData, x: int, y: int, troops: Dictionary[String, int], with_hero: bool) -> String:
+	if Adventures.at(s, x, y) == null:
+		return FAIL_INVALID_TARGET
+	if not with_hero or Combat.total(troops) > 0:
+		return FAIL_HERO_ONLY
+	if not Hero.is_home(s):
+		return FAIL_HERO_UNAVAILABLE
+	return RESULT_OK
+
+
 ## Seferi yola çıkarır: birlikler (ve kahraman) köyden düşer. Sonuç kodu döner.
 static func send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
 		troops: Dictionary[String, int], now: float, with_hero: bool = false) -> String:
@@ -98,6 +114,8 @@ static func send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
 	move.y = y
 	move.troops = clean
 	move.hero = with_hero
+	if type == Expedition.TYPE_ADVENTURE:
+		move.target_id = Adventures.at(s, x, y).id
 	move.start_time = now
 	move.end_time = now + travel_time(db, s, clean, x, y, with_hero)
 	s.moves.append(move)
@@ -134,6 +152,19 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dict
 			s.troops[unit_id] = s.troops.get(unit_id, 0) + move.troops[unit_id]
 		var lost := Economy.gain(db, s, move.loot) if not move.loot.is_empty() else 0.0
 		results.append({"kind": "returned", "move": move, "lost": lost})
+		return results
+
+	if move.type == Expedition.TYPE_ADVENTURE:
+		var adventure := Adventures.by_id(s, move.target_id)
+		if adventure == null:
+			_send_back(s, move, {} as Dictionary[String, int], {}, move.hero)
+			results.append({"kind": "bounced", "move": move})
+			return results
+		var adventure_report := Adventures.resolve(db, s, adventure, t)
+		add_report(db, s, adventure_report)
+		if not adventure_report["hero"]["died"]:
+			_send_back(s, move, {} as Dictionary[String, int], adventure_report["loot"], true)
+		results.append({"kind": "report", "move": move, "report": adventure_report})
 		return results
 
 	var site := s.site_at(move.x, move.y)

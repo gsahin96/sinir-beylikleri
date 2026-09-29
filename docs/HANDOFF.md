@@ -2,7 +2,7 @@
 
 Son güncelleme: 2026-09-29 · Durum: **Faz 1–5 tamamlandı; yol haritası 6'dan temalı binalar tamamlandı** (Değirmen, Hızarhane, Kiremithane, Dökümhane, Hamam, Ahır, Silahhane).
 Ardından **Vali** eklendi (p2w karşıtı otomatik inşaat sırası, kayıt v6; CLAUDE.md §4.17).
-Şimdi **Kahraman** yapılıyor (CLAUDE.md §4.18): Adım 1 çekirdek ✅, sıradaki Adım 2 maceralar, sonra Adım 3 arayüz. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
+Şimdi **Kahraman** yapılıyor (CLAUDE.md §4.18): Adım 1 çekirdek ✅, Adım 2 maceralar ✅, sıradaki Adım 3 arayüz. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
 
 > Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
 > **`CLAUDE.md`**'dir (her oturumun başında okunur). Burası onu özetler, bağlamı ve açık konuların
@@ -17,7 +17,7 @@ Ardından **Vali** eklendi (p2w karşıtı otomatik inşaat sırası, kayıt v6;
 | Godot (console) | `C:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe` (dikkat: `…win64.exe` bir **klasör**) |
 | Yeni dosya sonrası içe aktarma | `godot --headless --path . --import` |
 | Betik hatası kontrolü | `godot --headless --path . --quit` |
-| Testler (195 test) | `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1) |
+| Testler (204 test) | `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1) |
 | Görsel kontrol | `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 10` (kısa bir pencere açar; kenarlar kırpılmış görünebilir) |
 | Prototip harita verisi | `node tests/fixtures/prototype_world.js > tests/fixtures/prototype_world.json` |
 | Onur'un kaydı | `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\save.json` (Onur gerçekten oynuyor, **koru**) |
@@ -74,10 +74,11 @@ Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.bo
 | `research.gd`, `research_job.gd` | Silahhane donanım araştırması: maliyet, süre, sınır, tek iş, iptal, güç çarpanları |
 | `governor.gd`, `plan_item.gd` | Vali: sıralar, öngörülen seviyeler, kaynak yetme anı, otomatik başlatma/düşürme |
 | `hero.gd` (+ `data/hero_def.gd`) | Kahraman: seviye/deneyim/puanlar, savaş değerleri, can, ölüm, diriltme, savaş sonrası özet |
+| `adventures.gd`, `adventure.gd` (+ `data/adventures_def.gd`) | Maceralar: çıkma/kaybolma (tohumlu), macera sonucu |
 | `raids.gd` | Eşkıya baskınları (gerçek zaman), köy savunması, sığınak, savunma raporu |
 | `market.gd`, `quests.gd` | Pazar takası; görev koşulları ve ödül |
 | `simulation.gd` | Zamanı ilerleten tek yer, olay listesi döndürür |
-| `save_codec.gd` | Kayıt biçimi (şu an **v7**), hoşgörülü okuma, sürüm göçü |
+| `save_codec.gd` | Kayıt biçimi (şu an **v8**), hoşgörülü okuma, sürüm göçü |
 | `data/*.gd` | `GameDb` + `DataCheck` + tipli tanımlar (`*Def`) |
 
 ### 2.4 Veri dosyaları (`data/`)
@@ -148,7 +149,7 @@ karşılaştırılıyor. Her fazda gerçek girdi olaylarıyla uçtan uca akış 
   `floori(a / 2.0)`; `set_pressed_no_signal` düğme grubunu güncellemez; `String.to_upper` Türkçe i'yi bilmez (`UiText.upper_tr`);
   JSON hata satırı sıfırdan sayılır (+1); düğmeler `focus_mode = NONE` (Space'i yutmasın); dünyaya tıklanınca
   `gui_release_focus()` (SpinBox kısayolları yutmasın).
-- **Testlerde** `TestCase.new_state()` baskınları kapalı ve kahramanı ölü kurar; baskın testleri baskını, kahraman testleri `with_hero(s)` ile kahramanı açar.
+- **Testlerde** `TestCase.new_state()` baskınları ve maceraları kapalı, kahramanı ölü kurar; baskın testleri baskını, kahraman testleri `with_hero(s)` ile kahramanı açar.
 - Her adım sonunda Onur'a: ne değişti + Godot'da ne test etmeli (Türkçe, kısa). Zor işlerde önce "Bu görev için High effort önerilir".
 
 ---

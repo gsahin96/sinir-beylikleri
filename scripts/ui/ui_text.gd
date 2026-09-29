@@ -369,6 +369,8 @@ static func _site_name(db: GameDb, kind: String, resource: String) -> String:
 static func report_title(db: GameDb, report: Dictionary) -> String:
 	if report.get("kind") == Expeditions.REPORT_DEFENSE:
 		return "Eşkıya baskını: köyün"
+	if report.get("kind") == Expeditions.REPORT_ADVENTURE:
+		return "Macera %s" % coord(int(report.get("x", 0)), int(report.get("y", 0)))
 	var prefix := "Keşif" if report.get("kind") == Expeditions.REPORT_SCOUT else "Yağma"
 	return "%s: %s %s" % [prefix, report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
 
@@ -388,6 +390,8 @@ static func send_failure(code: String) -> String:
 			return "Keşfe yalnızca keşifçi birlikler gidebilir"
 		Expeditions.FAIL_HERO_UNAVAILABLE:
 			return "Kahraman köyde değil (seferde, ölü veya diriltiliyor)"
+		Expeditions.FAIL_HERO_ONLY:
+			return "Maceraya yalnızca kahraman gidebilir"
 		_:
 			return "Sefer gönderilemedi"
 

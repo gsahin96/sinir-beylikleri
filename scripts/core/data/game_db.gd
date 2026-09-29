@@ -126,7 +126,7 @@ func _parse_all(files: Dictionary) -> void:
 	_collect(raids_check)
 
 	var hero_check := _check_for("hero")
-	hero = HeroDef.parse(files["hero"], hero_check)
+	hero = HeroDef.parse(files["hero"], hero_check, world.terrain_ids)
 	_collect(hero_check)
 
 	var quests_check := _check_for("quests")

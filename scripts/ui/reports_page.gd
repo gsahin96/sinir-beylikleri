@@ -155,6 +155,8 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			_add_troop_table(db, "GÖNDERİLEN", report.get("sent", {}), {})
 			_add_troop_table(db, "HEDEFTE GÖRÜLEN", report.get("defenders", {}), {})
 			_add_resources(db, "GÖRÜLEN GANİMET", report.get("stash", {}))
+		Expeditions.REPORT_ADVENTURE:
+			_add_resources(db, "ÖDÜL", report.get("loot", {}))
 		Expeditions.REPORT_DEFENSE:
 			_add_troop_table(db, "SALDIRAN: EŞKIYALAR", report.get("sent", {}), report.get("lost", {}))
 			_add_troop_table(db, "SAVUNAN: KÖYÜN", report.get("defenders", {}), report.get("defender_losses", {}),
@@ -250,4 +252,6 @@ static func _outcome(report: Dictionary) -> String:
 		return "Keşif"
 	if report.get("kind") == Expeditions.REPORT_DEFENSE:
 		return "Savunma" if report.get("win", false) else "Baskın"
+	if report.get("kind") == Expeditions.REPORT_ADVENTURE:
+		return "Macera" if report.get("win", false) else "Kahraman düştü"
 	return "Zafer" if report.get("win", false) else "Yenilgi"

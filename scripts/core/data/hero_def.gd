@@ -29,12 +29,13 @@ var revive_cost_per_level: int = 0
 var revive_time_sec: float = 0.0
 var revive_time_per_level: float = 0.0
 var defends_raids_by_default: bool = false
+var adventures: AdventuresDef = AdventuresDef.new()
 
 
-static func parse(d: Dictionary, check: DataCheck) -> HeroDef:
+static func parse(d: Dictionary, check: DataCheck, terrain_ids: Array[String]) -> HeroDef:
 	check.check_keys(d, "", ["name", "attack", "defense", "speed", "upkeep", "carry", "max_health",
 			"regen_per_hour", "xp_divisor", "xp_per_level", "max_level", "points_per_level", "points", "revive",
-			"defends_raids_by_default"])
+			"defends_raids_by_default", "adventures"])
 	var def := HeroDef.new()
 	def.name = check.get_string(d, "name", "")
 	def.attack = check.get_number(d, "attack", "", 0.0)
@@ -67,4 +68,5 @@ static func parse(d: Dictionary, check: DataCheck) -> HeroDef:
 	def.revive_time_sec = check.get_number(revive, "time_sec", "revive", 0.001)
 	def.revive_time_per_level = check.get_number(revive, "time_per_level", "revive", 0.0)
 	def.defends_raids_by_default = check.get_bool(d, "defends_raids_by_default", "")
+	def.adventures = AdventuresDef.parse(check.get_dict(d, "adventures", ""), "adventures", check, terrain_ids)
 	return def

@@ -5,6 +5,8 @@ extends RefCounted
 const TYPE_ATTACK := "attack"
 const TYPE_SCOUT := "scout"
 const TYPE_RETURN := "return"
+## Yalnızca kahraman; hedef bir macera (target_id).
+const TYPE_ADVENTURE := "adventure"
 
 var id: int = 0
 var type: String = ""
@@ -16,6 +18,8 @@ var troops: Dictionary[String, int] = {}
 var loot: Dictionary[String, int] = {}
 ## Kahraman bu seferde mi.
 var hero: bool = false
+## Macera seferinde hedef maceranın kimliği (diğerlerinde 0).
+var target_id: int = 0
 var start_time: float = 0.0
 var end_time: float = 0.0
 
@@ -33,7 +37,7 @@ func progress(now: float) -> float:
 func to_dict() -> Dictionary:
 	return {
 		"id": id, "type": type, "x": x, "y": y,
-		"troops": troops.duplicate(), "loot": loot.duplicate(), "hero": hero,
+		"troops": troops.duplicate(), "loot": loot.duplicate(), "hero": hero, "target_id": target_id,
 		"start_time": start_time, "end_time": end_time,
 	}
 
@@ -53,6 +57,7 @@ static func from_dict(d: Dictionary) -> Expedition:
 	move.troops = MapSite._int_map(d["troops"])
 	move.loot = MapSite._int_map(d["loot"]) if d.get("loot") is Dictionary else {} as Dictionary[String, int]
 	move.hero = d.get("hero") is bool and d["hero"]
+	move.target_id = int(d.get("target_id", 0)) if typeof(d.get("target_id")) in [TYPE_INT, TYPE_FLOAT] else 0
 	move.start_time = float(d["start_time"])
 	move.end_time = float(d["end_time"])
 	return move

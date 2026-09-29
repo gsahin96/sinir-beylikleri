@@ -408,6 +408,12 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.research_changed.emit()
 			EventBus.notification_posted.emit("%s donanımı seviye %d oldu" % [
 					db.units[job.unit_id].name, job.to_level], "success")
+		Simulation.EVENT_ADVENTURE:
+			var result: Dictionary = event["result"]
+			EventBus.adventures_changed.emit()
+			if result["kind"] == "spawned":
+				var a: Adventure = result["adventure"]
+				EventBus.notification_posted.emit("Yeni macera: %s" % UiText.coord(a.x, a.y), "info")
 		Simulation.EVENT_HERO_REVIVED:
 			EventBus.hero_changed.emit()
 			EventBus.resources_changed.emit()
@@ -466,7 +472,12 @@ func _handle_expedition(result: Dictionary) -> void:
 			EventBus.reports_changed.emit()
 			EventBus.troops_changed.emit()
 			_notify_hero(report)
-			if report["kind"] == Expeditions.REPORT_SCOUT:
+			if report["kind"] == Expeditions.REPORT_ADVENTURE:
+				EventBus.adventures_changed.emit()
+				if report["win"]:
+					EventBus.notification_posted.emit("Macera tamamlandı: +%s kaynak, +%s deneyim" % [
+							UiText.number(Combat.total(report["loot"])), UiText.number(report["hero"]["xp"])], "success")
+			elif report["kind"] == Expeditions.REPORT_SCOUT:
 				EventBus.notification_posted.emit("Keşif raporu geldi: %s" % name, "info")
 			elif report["win"]:
 				EventBus.notification_posted.emit("Zafer! %s yağmalandı%s" % [name, UiText.healed_suffix(report)], "success")

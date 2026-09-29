@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Kahraman. Oyunun başından köyde, ücretsiz. attack / defense: temel saldırı ve savunma (piyadeye ve atlıya karşı aynı; kahraman piyade sayılır, Silahhane donanımı uygulanmaz). speed: kare/saat (oyun hızıyla çarpılır). upkeep: saatlik tahıl tüketimi (yaşıyorsa; oyun hızıyla çarpılır). carry: taşıma. max_health: tam can. regen_per_hour: saatlik iyileşme (oyun hızıyla çarpılır). Deneyim: kahramanın katıldığı savaşta öldürülen her düşman birimi için (saldırı + piyade savunması) / xp_divisor. Seviye L'den L+1'e xp_per_level × L deneyim gerekir; kahraman seviye 1'de başlar, en fazla max_level. Her seviye points_per_level puan verir (seviye 1 dahil). points: puan türleri (anahtarlar sabittir): strength (kahramanın saldırı ve savunmasına + per_point), attack_bonus (katıldığı seferde ordunun saldırısına + per_point oran), defense_bonus (köydeyken köy savunma bonusuna + per_point oran), production (yaşıyorken tüm kaynak üretimine + per_point oran; vaha ve bina bonuslarıyla toplanır). Savaşta kahramanın tarafı yüzde kaç kayıp verdiyse kahraman max_health'in o kadarını kaybeder; tarafı tamamen yenilirse veya can 0'a inerse ölür. defends_raids_by_default: yeni oyunda kahraman baskınlarda köyü savunsun mu (oyuncu kahraman kartından değiştirir; kapalıyken baskın sırasında saklanır: savaşmaz, zarar görmez, deneyim kazanmaz). revive: diriltme bedeli her kaynaktan cost_per_level × (seviye + 1), süre time_sec × (1 + time_per_level × seviye) / hız; seviye ve puanlar korunur.",
+  "_aciklama": "Kahraman. Oyunun başından köyde, ücretsiz. attack / defense: temel saldırı ve savunma (piyadeye ve atlıya karşı aynı; kahraman piyade sayılır, Silahhane donanımı uygulanmaz). speed: kare/saat (oyun hızıyla çarpılır). upkeep: saatlik tahıl tüketimi (yaşıyorsa; oyun hızıyla çarpılır). carry: taşıma. max_health: tam can. regen_per_hour: saatlik iyileşme (oyun hızıyla çarpılır). Deneyim: kahramanın katıldığı savaşta öldürülen her düşman birimi için (saldırı + piyade savunması) / xp_divisor. Seviye L'den L+1'e xp_per_level × L deneyim gerekir; kahraman seviye 1'de başlar, en fazla max_level. Her seviye points_per_level puan verir (seviye 1 dahil). points: puan türleri (anahtarlar sabittir): strength (kahramanın saldırı ve savunmasına + per_point), attack_bonus (katıldığı seferde ordunun saldırısına + per_point oran), defense_bonus (köydeyken köy savunma bonusuna + per_point oran), production (yaşıyorken tüm kaynak üretimine + per_point oran; vaha ve bina bonuslarıyla toplanır). Savaşta kahramanın tarafı yüzde kaç kayıp verdiyse kahraman max_health'in o kadarını kaybeder; tarafı tamamen yenilirse veya can 0'a inerse ölür. defends_raids_by_default: yeni oyunda kahraman baskınlarda köyü savunsun mu (oyuncu kahraman kartından değiştirir; kapalıyken baskın sırasında saklanır: savaşmaz, zarar görmez, deneyim kazanmaz). adventures: maceralar — her interval_hours oyun saatinde (÷ hız) boş bir kareye (terrains arazilerinde; köy, oba/vaha ve başka macera dışı) bir macera çıkar, en fazla max_active; lifetime_hours oyun saati sonra kaybolur. Yalnızca kahraman gidebilir. Varışta can kaybı = health_base + rastgele(0..health_random) + health_per_distance × uzaklık; sağ kalırsa deneyim = xp_base + xp_per_distance × uzaklık ve rastgele bir kaynaktan reward_base + reward_per_distance × uzaklık (dönüşte depoya); ölürse ödül yok. revive: diriltme bedeli her kaynaktan cost_per_level × (seviye + 1), süre time_sec × (1 + time_per_level × seviye) / hız; seviye ve puanlar korunur.",
   "name": "Bey",
   "attack": 60,
   "defense": 60,
@@ -19,5 +19,18 @@
     "production": { "name": "Üretim", "per_point": 0.01 }
   },
   "revive": { "cost_per_level": 150, "time_sec": 1800, "time_per_level": 0.1 },
-  "defends_raids_by_default": false
+  "defends_raids_by_default": false,
+  "adventures": {
+    "interval_hours": 8,
+    "max_active": 3,
+    "lifetime_hours": 24,
+    "terrains": ["grass", "forest", "hill"],
+    "health_base": 5,
+    "health_random": 15,
+    "health_per_distance": 2,
+    "xp_base": 15,
+    "xp_per_distance": 5,
+    "reward_base": 100,
+    "reward_per_distance": 40
+  }
 }

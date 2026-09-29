@@ -19,7 +19,8 @@ extends RefCounted
 ##   5: Silahhane (birlik donanım seviyeleri, süren araştırma)
 ##   6: Vali (atandı mı, inşaat sırası)
 ##   7: Kahraman (ad, deneyim, puanlar, can, ölüm/diriltme; seferlerde kahraman bayrağı)
-const CURRENT_VERSION := 7
+##   8: Maceralar (harita maceraları, sonraki çıkış, üreteç; macera seferinin hedef kimliği)
+const CURRENT_VERSION := 8
 
 
 static func encode(s: GameStateData) -> Dictionary:
@@ -191,6 +192,23 @@ static func _decode_hero(db: GameDb, s: GameStateData, d: Dictionary, warnings: 
 		s.hero_health = db.hero.max_health
 
 
+## Maceralar. Kayıtta yoksa (eski kayıt) ilk macera şimdiden bir aralık sonra çıkar.
+static func _decode_adventures(db: GameDb, s: GameStateData, d: Dictionary, now: float,
+		warnings: PackedStringArray) -> void:
+	var src: Dictionary = d.get("adventures") if d.get("adventures") is Dictionary else {}
+	var items: Array = src.get("list") if src.get("list") is Array else []
+	for entry: Variant in items:
+		var a: Adventure = Adventure.from_dict(entry) if entry is Dictionary else null
+		if a == null or not World.in_bounds(db, a.x, a.y) or Adventures.at(s, a.x, a.y) != null:
+			warnings.append("Kayıttaki bir macera geçersizdi, kaldırıldı.")
+			continue
+		s.adventures.append(a)
+	s.adventure_next = float(src["next"]) if _is_number(src.get("next")) and float(src["next"]) > 0.0 \
+			else now + Adventures.interval_sec(db, s)
+	s.adventure_rng = int(src["rng"]) & SeededRandom.MASK if _is_number(src.get("rng")) \
+			else GameStateData.adventure_seed(s.map_seed)
+
+
 ## Seferlerdeki kahraman bayrağını tutarlı kılar: kahraman ölüyse hiçbirinde, değilse en fazla birinde.
 static func _fix_hero_moves(s: GameStateData, warnings: PackedStringArray) -> void:
 	var seen := false
@@ -201,6 +219,8 @@ static func _fix_hero_moves(s: GameStateData, warnings: PackedStringArray) -> vo
 			move.hero = false
 			warnings.append("Kahraman bir seferde tutarsız görünüyordu, seferden çıkarıldı.")
 		seen = true
+	s.moves = s.moves.filter(func(m: Expedition) -> bool:
+		return m.hero or (m.type != Expedition.TYPE_ADVENTURE and Combat.total(m.troops) > 0))
 
 
 ## Harita yerleri, seferler, raporlar, işaretler ve kimlik sayacı.
@@ -223,7 +243,8 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 	var moves: Array = d.get("moves") if d.get("moves") is Array else []
 	for entry: Variant in moves:
 		var move: Expedition = Expedition.from_dict(entry) if entry is Dictionary else null
-		if move == null or move.type not in [Expedition.TYPE_ATTACK, Expedition.TYPE_SCOUT, Expedition.TYPE_RETURN]:
+		if move == null or move.type not in [Expedition.TYPE_ATTACK, Expedition.TYPE_SCOUT, Expedition.TYPE_RETURN,
+				Expedition.TYPE_ADVENTURE] or (move.type == Expedition.TYPE_ADVENTURE and not move.hero):
 			warnings.append("Kayıttaki bir sefer geçersizdi, kaldırıldı.")
 			continue
 		move.troops = _known_units(db, move.troops)
@@ -240,9 +261,13 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 	for k: Variant in flags:
 		s.flags[str(k)] = bool(flags[k])
 
+	_decode_adventures(db, s, d, now, warnings)
+
 	var highest := 0
 	for move in s.moves:
 		highest = maxi(highest, move.id)
+	for a in s.adventures:
+		highest = maxi(highest, a.id)
 	for report in s.reports:
 		highest = maxi(highest, int(report.get("id", 0)))
 	var next_id := int(d.get("next_id", 1)) if _is_number(d.get("next_id")) else 1
@@ -324,6 +349,10 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 			# v6 → v7: kahraman. Eski kayıtlarda yeni oyundaki gibi (seviye 1, tam can) köyde başlar.
 			if not d.has("hero"):
 				d["hero"] = {}
+		7:
+			# v7 → v8: maceralar. Eski kayıtlarda macera yok; ilk macera okumada şimdiden bir aralık sonra kurulur.
+			if not d.has("adventures"):
+				d["adventures"] = {}
 	return d
 
 
