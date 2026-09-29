@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Her varlığın (bina, arazi türü veya harita karesi 'map_tile') hangi seviyeden itibaren hangi sahneyle çizileceği. Bir varlık için birden çok kural olabilir; seviyeye uyan en yüksek min_level kuralı seçilir. İlk kuralın min_level'ı 0 olmalı. Listede olmayan varlıklar 'default' kuralını kullanır. params isteğe bağlıdır ve sahneye iletilir (building_block: color; wall_ring: color, radius_x, radius_z, segments, towers; field_hex: color; map_tile: tile_size, terrain_colors, terrain_heights, camp_color, home_color, annexed_color, tree_color, move_colors). Gerçek modeller geldiğinde yalnızca bu dosya değişir.",
+  "_aciklama": "Her varlığın (bina, arazi türü veya harita karesi 'map_tile') hangi seviyeden itibaren hangi sahneyle çizileceği. Bir varlık için birden çok kural olabilir; seviyeye uyan en yüksek min_level kuralı seçilir. İlk kuralın min_level'ı 0 olmalı. Listede olmayan varlıklar 'default' kuralını kullanır. params isteğe bağlıdır ve sahneye iletilir (building_block: color; wall_ring: color, radius_x, radius_z, segments, towers; field_hex: color; map_tile: tile_size, terrain_colors, terrain_heights, camp_color, home_color, annexed_color, adventure_color, tree_color, move_colors). Gerçek modeller geldiğinde yalnızca bu dosya değişir.",
   "default": [
     { "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#9A8F7A" } }
   ],
@@ -29,8 +29,9 @@
       "camp_color": "#B8332E",
       "home_color": "#1F4E9C",
       "annexed_color": "#2F7D4E",
+      "adventure_color": "#D98E04",
       "tree_color": "#3F6B45",
-      "move_colors": { "attack": "#B8332E", "scout": "#2F7D4E", "return": "#1F4E9C", "raid": "#5A1410" }
+      "move_colors": { "attack": "#B8332E", "scout": "#2F7D4E", "return": "#1F4E9C", "raid": "#5A1410", "adventure": "#D98E04" }
     } }]
   }
 }

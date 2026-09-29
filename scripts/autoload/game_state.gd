@@ -441,7 +441,7 @@ func _notify_hero(report: Dictionary) -> void:
 		return
 	EventBus.hero_changed.emit()
 	if hero.get("died", false):
-		EventBus.notification_posted.emit("%s savaşta öldü. Merkez Konak'tan diriltebilirsin." % data.hero_name, "error")
+		EventBus.notification_posted.emit("%s öldü. Ordu sayfasından diriltebilirsin." % data.hero_name, "error")
 	elif int(hero.get("levels", 0)) > 0:
 		EventBus.notification_posted.emit("%s seviye %d oldu (+%d puan)" % [data.hero_name, int(hero["level"]),
 				int(hero["levels"]) * db.hero.points_per_level], "success")

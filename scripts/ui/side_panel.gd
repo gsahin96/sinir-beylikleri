@@ -265,10 +265,12 @@ func _refresh_moves() -> void:
 	for move: Expedition in moves:
 		var site := s.site_at(move.x, move.y)
 		var title := Label.new()
+		var place := UiText.site_name(db, site) if move.type != Expedition.TYPE_ADVENTURE else "Macera"
 		title.text = "%s %s %s %s" % [UiText.move_type_name(move.type), "←" if move.is_return() else "→",
-				UiText.site_name(db, site), UiText.coord(move.x, move.y)]
+				place, UiText.coord(move.x, move.y)]
 		title.clip_text = true
-		title.tooltip_text = UiText.troops_text(db, move.troops)
+		title.tooltip_text = UiText.troops_text(db, move.troops) if not move.hero else (
+				"%s (kahraman)%s" % [s.hero_name, "" if move.troops.is_empty() else ", " + UiText.troops_text(db, move.troops)])
 		title.mouse_filter = Control.MOUSE_FILTER_PASS
 		var countdown := Label.new()
 		countdown.theme_type_variation = &"AccentLabel"

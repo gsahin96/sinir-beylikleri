@@ -58,6 +58,8 @@ func _ready() -> void:
 	EventBus.training_changed.connect(_refresh)
 	EventBus.research_changed.connect(_refresh)
 	EventBus.governor_changed.connect(_refresh)
+	EventBus.adventures_changed.connect(_refresh)
+	EventBus.hero_changed.connect(_refresh)
 	EventBus.sites_changed.connect(_refresh)
 	EventBus.moves_changed.connect(_refresh)
 
@@ -174,6 +176,8 @@ func _on_button_pressed() -> void:
 			var xy := _tile_xy()
 			if xy == Vector2i.ZERO:
 				EventBus.view_requested.emit("village")
+			elif Adventures.at(GameState.data, xy.x, xy.y) != null:
+				GameState.request_send(Expedition.TYPE_ADVENTURE, xy.x, xy.y, {} as Dictionary[String, int], true)
 			else:
 				GameState.request_annex(xy.x, xy.y)
 
@@ -320,6 +324,8 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 		_description.text = "Senin köyün. Nüfus %d." % Economy.population(db, s)
 		_button.visible = true
 		_button.text = "Köye git"
+	elif Adventures.at(s, xy.x, xy.y) != null:
+		_fill_adventure(db, s, Adventures.at(s, xy.x, xy.y))
 	elif site == null:
 		_title.text = db.world.terrain_names.get(terrain, "Arazi")
 		_description.text = "Boş arazi. Şimdilik burada yapılacak bir şey yok; ileride yeni köy kurulabilecek."
@@ -371,6 +377,26 @@ func _fill_intel(db: GameDb, s: GameStateData, site: MapSite) -> void:
 		stash[res_id] = int(site.intel["stash"].get(res_id, 0))
 	_intel_chips.visible = true
 	_intel_chips.show_cost(db, stash)
+
+
+## Macera karesi: süre, tahmini tehlike ve kazanç, "Kahramanı gönder".
+func _fill_adventure(db: GameDb, s: GameStateData, a: Adventure) -> void:
+	var rules := db.hero.adventures
+	var d := World.distance(a.x, a.y)
+	_title.text = "Macera"
+	_description.text = "Yalnızca kahraman gidebilir. Tehlikelidir; sağ dönerse deneyim ve kaynak kazanır."
+	_add_detail("Kaybolma", "%s sonra" % UiText.duration(a.expires_at - GameClock.now()))
+	_add_detail("Yol süresi", UiText.duration(Expeditions.travel_time(db, s, {} as Dictionary[String, int],
+			a.x, a.y, true)))
+	_add_detail("Can kaybı", "%s–%s (kahramanda %s)" % [
+			UiText.number(rules.health_base + rules.health_per_distance * d),
+			UiText.number(rules.health_base + rules.health_random + rules.health_per_distance * d),
+			UiText.number(ceilf(s.hero_health))])
+	_add_detail("Kazanç", "+%s deneyim, rastgele bir kaynaktan +%s" % [
+			UiText.number(rules.xp_base + rules.xp_per_distance * d),
+			UiText.number(rules.reward_base + rules.reward_per_distance * d)])
+	_button.visible = true
+	_button.text = "%s maceraya gönder" % s.hero_name
 
 
 static func _as_troops(src: Variant) -> Dictionary[String, int]:
@@ -470,7 +496,11 @@ func _refresh_live() -> void:
 		KIND_TILE:
 			var xy := _tile_xy()
 			var site := s.site_at(xy.x, xy.y)
-			if site != null and _button.visible:
+			if Adventures.at(s, xy.x, xy.y) != null and _button.visible:
+				var send_result := Expeditions.check_send(db, s, Expedition.TYPE_ADVENTURE, xy.x, xy.y,
+						{} as Dictionary[String, int], true)
+				reason = "" if send_result == Expeditions.RESULT_OK else UiText.send_failure(send_result)
+			elif site != null and _button.visible:
 				var result := World.check_annex(db, s, site)
 				reason = "" if result == World.RESULT_OK else UiText.annex_failure(db, s, result)
 	if not cost.is_empty():

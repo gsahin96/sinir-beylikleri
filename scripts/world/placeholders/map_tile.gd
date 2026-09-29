@@ -2,9 +2,9 @@ extends Node3D
 ## Yer tutucu harita karesi: arazi levhası (türüne göre renk ve yükseklik; ormanda ağaçlar)
 ## ve varsa üzerindeki yerin işareti (köy, eşkıya obası, vaha, ilhaklı vaha) + etiket.
 ## Görsel sözleşme için building_block.gd'ye bakınız (apply_visual).
-## info'da ek olarak: x, y, terrain, tile_size, site_kind ("camp" | "oasis" | "home" | ""),
+## info'da ek olarak: x, y, terrain, tile_size, site_kind ("camp" | "oasis" | "home" | "adventure" | ""),
 ## site_level, site_color, annexed, label. params: terrain_colors, terrain_heights, camp_color,
-## home_color, annexed_color, tree_color
+## home_color, annexed_color, tree_color, adventure_color
 
 const GAP := 0.12
 const LABEL_GAP := 1.1
@@ -99,6 +99,13 @@ func _rebuild(info: Dictionary, params: Dictionary, terrain: String, size: float
 				marker_top = _top + 1.4
 			else:
 				marker_top = _top + 0.3
+		"adventure":
+			# Sandık + işaret direği.
+			_marker_material.albedo_color = Color.from_string(str(params.get("adventure_color", "")), Color("#D98E04"))
+			_add_box(Vector3(0, _top, 0), Vector3(1.0, 0.6, 0.7), _marker_material)
+			_add_box(Vector3(0.9, _top, -0.6), Vector3(0.08, 1.5, 0.08), _marker_material)
+			_add_box(Vector3(1.15, _top + 1.1, -0.6), Vector3(0.5, 0.35, 0.05), _marker_material)
+			marker_top = _top + 1.5
 
 	(_shape.shape as BoxShape3D).size = Vector3(size, marker_top + 0.2, size)
 	_shape.position.y = (marker_top + 0.2) / 2.0

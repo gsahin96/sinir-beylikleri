@@ -58,6 +58,20 @@ func test_building_effects_match_prototype() -> void:
 	check_eq(UiText.building_effects(db, db.buildings["silahhane"], 3),
 			PackedStringArray(["Donanım sınırı 3 (en fazla +%6 güç)"]))
 	check_eq(UiText.decimal(1.4), "1,4")
+	check_eq(UiText.move_type_name(Expedition.TYPE_ADVENTURE), "Macera")
+	check_eq(UiText.hero_report_line({}), "", "kahramansız rapor")
+	check_eq(UiText.hero_report_line({"hero": {"present": true, "xp": 45.0, "health_lost": 24.5, "died": false,
+			"levels": 1, "level": 3}}), "+45 deneyim · −24,5 can · seviye 3'e çıktı")
+	check_eq(UiText.hero_report_line({"hero": {"present": true, "xp": 0.0, "health_lost": 100.0, "died": true}}),
+			"−100 can · öldü")
+	var hs := with_hero(new_state())
+	check_eq(UiText.hero_status(hs, 1000.0), "Köyde")
+	Hero.assign_point(db, hs, HeroDef.POINT_STRENGTH)
+	Hero.assign_point(db, hs, HeroDef.POINT_ATTACK_BONUS)
+	check_eq(UiText.hero_point_effect(db, hs, HeroDef.POINT_STRENGTH), "+15 saldırı ve savunma")
+	check_eq(UiText.hero_point_effect(db, hs, HeroDef.POINT_ATTACK_BONUS), "ordu saldırısı +%1")
+	Hero.die(hs)
+	check_eq(UiText.hero_status(hs, 1000.0), "Ölü")
 	check_eq(UiText.decimal(2.0), "2")
 	check_eq(UiText.decimal(14.2), "14,2")
 	check_eq(UiText.decimal(1234.56), "1.234,6")

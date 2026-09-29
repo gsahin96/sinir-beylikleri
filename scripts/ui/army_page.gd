@@ -1,5 +1,5 @@
 extends PanelContainer
-## Ordu sekmesi (yalnızca arayüz): her birlik için kart (özellikler, köydeki/eğitimdeki adet,
+## Ordu sekmesi (yalnızca arayüz): üstte kahraman kartı (HeroCard), altında her birlik için kart (özellikler, köydeki/eğitimdeki adet,
 ## kilit) ve ordu özeti. Eğitim burada değil, eğitim binası (Kışla) seçilince seçim panelinden
 ## yapılır; karttaki düğme Köy'e geçip o binayı seçer. Esc veya × önceki sekmeye döner.
 
@@ -7,6 +7,7 @@ const PAGE_ID := "army"
 const CARD_COLUMNS := 2
 
 var _cards: Array[UnitCard] = []
+var _hero := HeroCard.new()
 var _grid := GridContainer.new()
 var _summary := Label.new()
 
@@ -19,6 +20,12 @@ func _ready() -> void:
 	EventBus.troops_changed.connect(_refresh)
 	EventBus.training_changed.connect(_refresh)
 	EventBus.research_changed.connect(_refresh)
+	EventBus.hero_changed.connect(_refresh)
+	EventBus.moves_changed.connect(_refresh)
+	# Can iyileşmesi, diriltme geri sayımı ve kaynaklar (diriltme bedeli) sürekli değişir.
+	EventBus.simulation_advanced.connect(func(now: float) -> void:
+		if visible and GameState.is_running():
+			_hero.refresh(GameState.db, GameState.data, now))
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh())
 	EventBus.game_speed_changed.connect(func(_speed: int) -> void: _refresh())
 
@@ -44,10 +51,10 @@ func _build() -> void:
 	title.text = "Ordu"
 	title.theme_type_variation = &"TitleLabel"
 	var subtitle := Label.new()
-	subtitle.text = "Köydeki birlikler ve özellikleri. Eğitim için eğitim binasını seç."
 	subtitle.theme_type_variation = &"MutedLabel"
 	titles.add_child(title)
 	titles.add_child(subtitle)
+	subtitle.text = "Kahraman, köydeki birlikler ve özellikleri. Eğitim için eğitim binasını seç."
 	var close := Button.new()
 	close.text = "×"
 	close.theme_type_variation = &"GhostButton"
@@ -59,6 +66,7 @@ func _build() -> void:
 	header.add_child(close)
 	column.add_child(header)
 	column.add_child(HSeparator.new())
+	column.add_child(_hero)
 
 	# Sayfa içeriği kadar yer kaplar; birlik sayısı ekrana sığmayacak kadar artarsa
 	# ızgara bir ScrollContainer içine alınmalı.
@@ -76,6 +84,8 @@ func _build() -> void:
 
 func _on_view_changed(view_id: String) -> void:
 	visible = view_id == PAGE_ID
+	if not visible:
+		_hero.release_input_focus()
 	_refresh()
 
 
@@ -93,6 +103,7 @@ func _refresh() -> void:
 			_cards.append(card)
 	for card in _cards:
 		card.refresh(db, s)
+	_hero.refresh(db, s, GameClock.now())
 	var total := 0
 	for unit_id: String in s.troops:
 		total += s.troops[unit_id]

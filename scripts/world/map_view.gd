@@ -22,6 +22,7 @@ func _ready() -> void:
 	_markers_root.name = "Markers"
 	add_child(_markers_root)
 	EventBus.sites_changed.connect(_refresh_all)
+	EventBus.adventures_changed.connect(_refresh_all)
 	EventBus.moves_changed.connect(_rebuild_markers)
 	EventBus.state_loaded.connect(_rebuild_markers)
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh(HOME_ID))
@@ -66,6 +67,9 @@ func _entity_info(id: String) -> Dictionary:
 		return info
 	var site := s.site_at(x, y)
 	if site == null:
+		if Adventures.at(s, x, y) != null:
+			info["site_kind"] = "adventure"
+			info["label"] = "Macera"
 		return info
 	info["site_kind"] = site.kind
 	info["site_level"] = site.level

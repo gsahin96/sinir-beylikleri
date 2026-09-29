@@ -2,7 +2,7 @@
 
 Son güncelleme: 2026-09-29 · Durum: **Faz 1–5 tamamlandı; yol haritası 6'dan temalı binalar tamamlandı** (Değirmen, Hızarhane, Kiremithane, Dökümhane, Hamam, Ahır, Silahhane).
 Ardından **Vali** eklendi (p2w karşıtı otomatik inşaat sırası, kayıt v6; CLAUDE.md §4.17).
-Şimdi **Kahraman** yapılıyor (CLAUDE.md §4.18): Adım 1 çekirdek ✅, Adım 2 maceralar ✅, sıradaki Adım 3 arayüz. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
+Ardından **Kahraman** eklendi (CLAUDE.md §4.18): çekirdek, maceralar ve arayüz tamamlandı. Sıradaki: Onur'un izlenimleri, sonra yol haritası 6'dan yeni konu. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
 
 > Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
 > **`CLAUDE.md`**'dir (her oturumun başında okunur). Burası onu özetler, bağlamı ve açık konuların
@@ -161,7 +161,7 @@ karşılaştırılıyor. Her fazda gerçek girdi olaylarıyla uçtan uca akış 
 |---|---|
 | Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) | Eklenmedi; indirme izin ister. Onur isterse `scenes/ui/main_theme.tres`'e font kaynağı olarak eklenir |
 | Sur panelindeki "Sonraki baskın" | Yalnızca panel yenilenince güncellenir; `_refresh_live`'a taşınabilir |
-| Ordu sayfası / seçim paneli kaydırma | İkisi de içerik kadar uzuyor. Silahhane paneli (4 birlik) 1080'e sığıyor; birlik sayısı artarsa `ScrollContainer` gerekir |
+| Ordu sayfası / seçim paneli kaydırma | İkisi de içerik kadar uzuyor. Silahhane paneli (4 birlik) ve kahraman kartlı Ordu sayfası 1080'e ancak sığıyor; birlik sayısı artarsa `ScrollContainer` gerekir |
 | `UiText.with_locative` | İsim tamlamasında "n" kaynaştırmasını bilmez ("Tahıl Ambarıda"); yalnızca eğitim binası adında kullanılıyor |
 | Harita etiketleri | Komşu karelerde üst üste binebiliyor; yakınlığa göre gizleme veya yalnızca seçili/yakın etiketler düşünülebilir |
 | Denge | Sayılar prototiple aynı. Onur oynadıkça gözlem toplanıp **öneri** olarak sunulmalı (kendiliğinden değiştirme) |

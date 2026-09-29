@@ -270,6 +270,47 @@ static func plan_failure(db: GameDb, s: GameStateData, code: String) -> String:
 			return "Sıraya eklenemez"
 
 
+## Kahramanın durumu: "Köyde", "Seferde", "Ölü", "Diriltiliyor · 12:30".
+static func hero_status(s: GameStateData, now: float) -> String:
+	if s.hero_dead:
+		return "Diriltiliyor · %s" % duration(s.hero_revive_end - now) if Hero.is_reviving(s) else "Ölü"
+	return "Seferde" if Hero.is_away(s) else "Köyde"
+
+
+## Bir puan türünün bugünkü toplam etkisi: "+30 saldırı/savunma", "ordu saldırısı +%4".
+static func hero_point_effect(db: GameDb, s: GameStateData, key: String) -> String:
+	var value: float = db.hero.point_values[key] * Hero.points(s, key)
+	match key:
+		HeroDef.POINT_STRENGTH:
+			return "+%s saldırı ve savunma" % number(value)
+		HeroDef.POINT_ATTACK_BONUS:
+			return "ordu saldırısı +%%%d" % roundi(value * 100.0)
+		HeroDef.POINT_DEFENSE_BONUS:
+			return "köy savunması +%%%d" % roundi(value * 100.0)
+		HeroDef.POINT_PRODUCTION:
+			return "tüm üretim +%%%d" % roundi(value * 100.0)
+		_:
+			return ""
+
+
+## Rapordaki kahraman özeti: "+45 deneyim · −24 can · seviye 3'e çıktı" / "öldü"; kahraman yoksa "".
+static func hero_report_line(report: Dictionary) -> String:
+	var hero: Dictionary = report.get("hero", {})
+	if hero.is_empty():
+		return ""
+	var parts: PackedStringArray = []
+	if float(hero.get("xp", 0.0)) > 0.0:
+		parts.append("+%s deneyim" % decimal(float(hero["xp"])))
+	if float(hero.get("health_lost", 0.0)) > 0.0:
+		parts.append("−%s can" % decimal(float(hero["health_lost"])))
+	if bool(hero.get("died", false)):
+		parts.append("öldü")
+	elif int(hero.get("levels", 0)) > 0:
+		var level := int(hero.get("level", 0))
+		parts.append("seviye %d%s çıktı" % [level, dative_suffix(level)])
+	return " · ".join(parts) if not parts.is_empty() else "zarar görmedi"
+
+
 ## Hero.FAIL_* kodunun oyuncuya gösterilecek açıklaması.
 static func hero_failure(code: String) -> String:
 	match code:
@@ -447,6 +488,8 @@ static func move_type_name(type: String) -> String:
 			return "Keşif"
 		Expedition.TYPE_RETURN:
 			return "Dönüş"
+		Expedition.TYPE_ADVENTURE:
+			return "Macera"
 		_:
 			return "Sefer"
 

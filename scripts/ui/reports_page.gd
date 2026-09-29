@@ -149,6 +149,16 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 	title.text = UiText.report_title(db, report)
 	_detail.add_child(eyebrow)
 	_detail.add_child(title)
+	var hero_line := UiText.hero_report_line(report)
+	if not hero_line.is_empty():
+		var hero_label := Label.new()
+		hero_label.text = "KAHRAMAN"
+		hero_label.theme_type_variation = &"EyebrowLabel"
+		var hero_text := Label.new()
+		hero_text.text = hero_line
+		hero_text.theme_type_variation = &"DangerLabel" if report["hero"].get("died", false) else &"SuccessLabel"
+		_detail.add_child(hero_label)
+		_detail.add_child(hero_text)
 
 	match str(report.get("kind", "")):
 		Expeditions.REPORT_SCOUT:

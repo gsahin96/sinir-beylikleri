@@ -3,6 +3,7 @@ extends VBoxContainer
 ## Harita karesi panelindeki "Birlik gönder" bölümü: köydeki her birlik türü için adet alanı
 ## ve "Tümü", yol süresi ve taşıma kapasitesi, "Yağmaya gönder" ve "Keşfe gönder".
 ## Keşif yalnızca keşifçi (scout) birlikleri gönderir (prototipteki gibi).
+## Kahraman köydeyse "Kahraman katılsın" seçeneği çıkar (yağmaya; tek başına da gidebilir).
 
 var _x: int = 0
 var _y: int = 0
@@ -14,6 +15,7 @@ var _info := Label.new()
 var _attack := Button.new()
 var _scout := Button.new()
 var _buttons := HBoxContainer.new()
+var _hero := CheckBox.new()
 ## Satırları yeniden kurmak gerekip gerekmediğini anlamak için köydeki birlik türleri.
 var _row_key := ""
 
@@ -28,6 +30,10 @@ func _init() -> void:
 	_rows.add_theme_constant_override("separation", 6)
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rows)
+	_hero.focus_mode = Control.FOCUS_NONE
+	_hero.theme_type_variation = &"GhostButton"
+	_hero.toggled.connect(func(_on: bool) -> void: _update_info())
+	add_child(_hero)
 	_empty.theme_type_variation = &"MutedLabel"
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_empty)
@@ -70,12 +76,18 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 		var home: int = s.troops.get(unit_id, 0)
 		_counts[unit_id].text = "köyde %s" % UiText.number(home)
 		_spins[unit_id].max_value = home
+	var hero_home := Hero.is_home(s)
+	_hero.visible = hero_home
+	_hero.text = "%s katılsın (kahraman)" % s.hero_name
+	if not hero_home:
+		_hero.set_pressed_no_signal(false)
+	var anything := not available.is_empty() or hero_home
 	_empty.visible = available.is_empty()
 	var trainer := Training.training_building(db, db.unit_ids[0]) if not db.unit_ids.is_empty() else ""
 	_empty.text = "Köyde gönderilecek birlik yok." + (" Birlikleri %s eğitebilirsin." % UiText.with_locative(
 			db.buildings[trainer].name) if not trainer.is_empty() else "")
-	_buttons.visible = not available.is_empty()
-	_info.visible = not available.is_empty()
+	_buttons.visible = anything
+	_info.visible = anything
 	var has_scouts := false
 	for unit_id in available:
 		has_scouts = has_scouts or db.units[unit_id].scout
@@ -140,12 +152,13 @@ func _update_info() -> void:
 		return
 	var db := GameState.db
 	var troops := _selected(false)
-	if troops.is_empty():
+	var with_hero := _hero.visible and _hero.button_pressed
+	if troops.is_empty() and not with_hero:
 		_info.text = "Göndermek için adet gir."
 		_attack.disabled = true
 	else:
 		_info.text = "Yol süresi %s  ·  Taşıma %s" % [
-				UiText.duration(Expeditions.travel_time(db, GameState.data, troops, _x, _y)),
+				UiText.duration(Expeditions.travel_time(db, GameState.data, troops, _x, _y, with_hero)),
 				UiText.number(Combat.carry_capacity(db, troops))]
 		_attack.disabled = false
 	_scout.disabled = _selected(true).is_empty()
@@ -154,7 +167,9 @@ func _update_info() -> void:
 func _send(type: String) -> void:
 	release_input_focus()
 	var troops := _selected(type == Expedition.TYPE_SCOUT)
-	if GameState.request_send(type, _x, _y, troops):
+	var with_hero := type == Expedition.TYPE_ATTACK and _hero.visible and _hero.button_pressed
+	if GameState.request_send(type, _x, _y, troops, with_hero):
 		for spin: SpinBox in _spins.values():
 			spin.set_value_no_signal(0)
+		_hero.set_pressed_no_signal(false)
 		_update_info()
