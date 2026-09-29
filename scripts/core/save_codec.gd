@@ -17,7 +17,8 @@ extends RefCounted
 ##   3: Faz 4 (harita yerleri, seferler, raporlar, işaretler, kimlik sayacı)
 ##   4: Faz 5 (baskın zamanlayıcısı, açlık sayacı, alınan görev ödülleri)
 ##   5: Silahhane (birlik donanım seviyeleri, süren araştırma)
-const CURRENT_VERSION := 5
+##   6: Vali (atandı mı, inşaat sırası)
+const CURRENT_VERSION := 6
 
 
 static func encode(s: GameStateData) -> Dictionary:
@@ -113,6 +114,7 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 		s.training_queue.append(batch)
 
 	_decode_research(db, s, d, warnings)
+	_decode_governor(db, s, d, warnings)
 	_decode_world(db, s, d, now, warnings)
 	return s
 
@@ -133,6 +135,24 @@ static func _decode_research(db: GameDb, s: GameStateData, d: Dictionary, warnin
 			Economy.gain(db, s, _known_amounts(db, job.cost))
 		return
 	s.research = job
+
+
+## Vali ve sırası. Geçersiz işler (bilinmeyen bina, yanlış yuva) atılır; kaynak ayrılmadığı için iade yoktur.
+static func _decode_governor(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+	var src: Dictionary = d.get("governor") if d.get("governor") is Dictionary else {}
+	s.governor = src.get("appointed") is bool and src["appointed"] and Governor.building(db) != null
+	if not s.governor:
+		return
+	var items: Array = src.get("plan") if src.get("plan") is Array else []
+	for entry: Variant in items:
+		var item: PlanItem = PlanItem.from_dict(entry) if entry is Dictionary else null
+		var valid := item != null and ((item.slot == GameStateData.SLOT_FIELD and item.building_id.is_empty()
+				and Construction.is_valid_field(s, item.field_index))
+				or (item.slot == GameStateData.SLOT_VILLAGE and item.field_index < 0 and db.buildings.has(item.building_id)))
+		if not valid:
+			warnings.append("Valinin sırasındaki bir iş geçersizdi, kaldırıldı.")
+			continue
+		s.plan.append(item)
 
 
 ## Harita yerleri, seferler, raporlar, işaretler ve kimlik sayacı.
@@ -248,6 +268,10 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 				d["unit_levels"] = {}
 			if not d.has("research"):
 				d["research"] = null
+		5:
+			# v5 → v6: vali. Eski kayıtlarda vali atanmamış, sıra boş.
+			if not d.has("governor"):
+				d["governor"] = {"appointed": false, "plan": []}
 	return d
 
 

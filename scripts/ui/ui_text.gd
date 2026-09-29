@@ -228,6 +228,30 @@ static func training_failure(db: GameDb, s: GameStateData, unit_id: String, code
 			return "Bu birlik eğitilemez"
 
 
+## Sıradaki işin hedef adı ("Ormanlık", "Depo").
+static func plan_item_name(db: GameDb, item: PlanItem) -> String:
+	if item.is_field():
+		return Construction.field_type(db, item.field_index).name
+	return db.buildings[item.building_id].name
+
+
+## Governor.FAIL_* kodunun oyuncuya gösterilecek açıklaması.
+static func plan_failure(db: GameDb, s: GameStateData, code: String) -> String:
+	match code:
+		Governor.FAIL_NOT_APPOINTED:
+			return "Önce bir vali ata"
+		Governor.FAIL_PLAN_FULL:
+			var b := Governor.building(db)
+			return "Valinin sırası dolu (en fazla %d; %s yükseldikçe artar)" % [Governor.plan_limit(db, s),
+					b.name if b != null else "bina"]
+		Governor.FAIL_MAX_LEVEL:
+			return "Sıradakilerle birlikte en yüksek seviyeye ulaşıyor"
+		Governor.FAIL_REQUIREMENTS:
+			return "Gereksinimler sıra bitince de karşılanmıyor"
+		_:
+			return "Sıraya eklenemez"
+
+
 ## Research.FAIL_* kodunun oyuncuya gösterilecek açıklaması.
 static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code: String) -> String:
 	match code:

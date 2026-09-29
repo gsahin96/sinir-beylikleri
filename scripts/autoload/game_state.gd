@@ -45,6 +45,10 @@ func boot(loaded: GameStateData, now: float) -> void:
 			summary += " %d inşaat tamamlandı." % built
 		if trained > 0:
 			summary += " %d birlik eğitildi." % trained
+		var governed := events.filter(func(e: Dictionary) -> bool:
+			return e["type"] == Simulation.EVENT_GOVERNOR and e["result"]["kind"] == "started").size()
+		if governed > 0:
+			summary += " Vali %d inşaat başlattı." % governed
 		if reports > 0:
 			summary += " %d yeni rapor var." % reports
 		if deserted > 0:
@@ -70,14 +74,50 @@ func advance(now: float) -> void:
 
 # --- Komutlar ---
 
+## Alanı yükseltir; hemen başlayamıyorsa ve vali atandıysa sıraya ekler.
 func request_upgrade_field(index: int) -> bool:
 	return _run_construction_command(GameStateData.SLOT_FIELD,
-			func(now: float) -> String: return Construction.start_field_upgrade(db, data, index, now))
+			func(now: float) -> String: return Construction.start_field_upgrade(db, data, index, now),
+			PlanItem.for_field(index))
 
 
+## Binayı yükseltir; hemen başlayamıyorsa ve vali atandıysa sıraya ekler.
 func request_upgrade_building(building_id: String) -> bool:
 	return _run_construction_command(GameStateData.SLOT_VILLAGE,
-			func(now: float) -> String: return Construction.start_building_upgrade(db, data, building_id, now))
+			func(now: float) -> String: return Construction.start_building_upgrade(db, data, building_id, now),
+			PlanItem.for_building(building_id))
+
+
+## Vali ata (ücretsiz).
+func request_appoint_governor() -> bool:
+	if data == null:
+		return false
+	advance(GameClock.now())
+	if not Governor.appoint(db, data):
+		return false
+	EventBus.governor_changed.emit()
+	EventBus.notification_posted.emit("Vali atandı. Kuyruk doluyken veya kaynak yetmezken yükseltmeler sıraya eklenir.", "success")
+	return true
+
+
+## Valiyi görevden al; sırası silinir.
+func request_dismiss_governor() -> bool:
+	if data == null:
+		return false
+	advance(GameClock.now())
+	if not Governor.dismiss(data):
+		return false
+	EventBus.governor_changed.emit()
+	EventBus.notification_posted.emit("Vali görevden alındı, sırası temizlendi", "info")
+	return true
+
+
+## Yuvanın sırasındaki `index`. işi çıkarır.
+func request_remove_plan_item(slot: String, index: int) -> bool:
+	if data == null or not Governor.remove(data, slot, index):
+		return false
+	EventBus.governor_changed.emit()
+	return true
 
 
 func request_train(unit_id: String, count: int) -> bool:
@@ -251,18 +291,30 @@ func request_set_speed(speed: int) -> bool:
 
 # --- İç işler ---
 
-func _run_construction_command(slot: String, command: Callable) -> bool:
+## Yükseltmeyi hemen başlatmayı dener. Başlayamazsa (kuyruk dolu, kaynak veya kapasite yok,
+## gereksinim eksik) ve vali atandıysa işi valinin sırasına ekler.
+func _run_construction_command(slot: String, command: Callable, plan_item: PlanItem) -> bool:
 	if data == null:
 		return false
 	var now := GameClock.now()
 	advance(now)
 	var result: String = command.call(now)
-	if result != Construction.RESULT_OK:
-		EventBus.notification_posted.emit(UiText.construction_failure(result, slot), "error")
+	if result == Construction.RESULT_OK:
+		EventBus.construction_changed.emit()
+		EventBus.resources_changed.emit()
+		return true
+	if Governor.is_appointed(data) and result not in [Construction.FAIL_INVALID, Construction.FAIL_MAX_LEVEL]:
+		var plan_result := Governor.add(db, data, plan_item)
+		if plan_result == Governor.RESULT_OK:
+			EventBus.governor_changed.emit()
+			EventBus.notification_posted.emit("Sıraya eklendi: %s → %d" % [UiText.plan_item_name(db, plan_item),
+					Governor.target_level(data, plan_item)], "info")
+			advance(now)  # Kuyruk boş ve kaynak yetiyorsa vali hemen başlatır.
+			return true
+		EventBus.notification_posted.emit(UiText.plan_failure(db, data, plan_result), "error")
 		return false
-	EventBus.construction_changed.emit()
-	EventBus.resources_changed.emit()
-	return true
+	EventBus.notification_posted.emit(UiText.construction_failure(result, slot), "error")
+	return false
 
 
 func _handle_event(event: Dictionary) -> void:
@@ -301,6 +353,17 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.research_changed.emit()
 			EventBus.notification_posted.emit("%s donanımı seviye %d oldu" % [
 					db.units[job.unit_id].name, job.to_level], "success")
+		Simulation.EVENT_GOVERNOR:
+			var result: Dictionary = event["result"]
+			EventBus.governor_changed.emit()
+			if result["kind"] == "started":
+				var job: ConstructionJob = result["job"]
+				EventBus.construction_changed.emit()
+				EventBus.notification_posted.emit("Vali başlattı: %s → %d" % [UiText.job_target_name(db, job), job.to_level],
+						"info")
+			else:
+				EventBus.notification_posted.emit("Vali sıradan çıkardı: %s (yapılamıyor)" % UiText.plan_item_name(
+						db, result["item"]), "warning")
 		Simulation.EVENT_DESERTION:
 			EventBus.troops_changed.emit()
 			EventBus.notification_posted.emit("Açlık! Bir %s köyü terk etti." % db.units[event["unit_id"]].name, "error")

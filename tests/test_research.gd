@@ -157,7 +157,7 @@ func test_save_v5_round_trip_and_v4_migration() -> void:
 	var warnings := PackedStringArray()
 	var loaded := SaveCodec.decode(db, JSON.parse_string(text), 1500.0, warnings)
 	check(warnings.is_empty(), str(warnings))
-	check_eq(SaveCodec.CURRENT_VERSION, 5)
+	check(SaveCodec.CURRENT_VERSION >= 5, "v5 veya sonrası")
 	check_eq(loaded.unit_levels["mizrakci"], 2)
 	check(loaded.research != null, "süren araştırma korunur")
 	check_eq(loaded.research.to_level, 3)

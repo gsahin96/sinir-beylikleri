@@ -13,6 +13,7 @@ const EVENT_EXPEDITION := "expedition"
 const EVENT_RAID := "raid"
 const EVENT_DESERTION := "desertion"
 const EVENT_RESEARCH_FINISHED := "research_finished"
+const EVENT_GOVERNOR := "governor"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -23,6 +24,7 @@ const EVENT_RESEARCH_FINISHED := "research_finished"
 ##   {"type": EVENT_RAID, "time": float, "report": Dictionary}         eşkıya baskını sonuçlandı
 ##   {"type": EVENT_DESERTION, "time": float, "unit_id": String}        açlıktan bir birlik köyü terk etti
 ##   {"type": EVENT_RESEARCH_FINISHED, "time": float, "job": ResearchJob} donanım araştırması bitti
+##   {"type": EVENT_GOVERNOR, "time": float, "result": Dictionary}     vali bir işi başlattı/düşürdü (bkz. Governor.act)
 static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if now <= s.last:
@@ -40,7 +42,11 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var research_time := Research.next_time(s)
 		if research_time > now:
 			research_time = INF
-		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)), research_time)
+		var governor_time := Governor.next_action_time(db, s)
+		if governor_time > now:
+			governor_time = INF
+		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
+				minf(research_time, governor_time))
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -52,6 +58,9 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			events.append({"type": EVENT_CONSTRUCTION_FINISHED, "time": event_time, "job": job})
 		elif research_time == first:
 			events.append({"type": EVENT_RESEARCH_FINISHED, "time": event_time, "job": Research.complete(s)})
+		elif governor_time == first:
+			for result in Governor.act(db, s, event_time):
+				events.append({"type": EVENT_GOVERNOR, "time": event_time, "result": result})
 		elif arrival_time == first:
 			for result in Expeditions.arrive(db, s, Expeditions.next_arrival(s)):
 				events.append({"type": EVENT_EXPEDITION, "time": event_time, "result": result})

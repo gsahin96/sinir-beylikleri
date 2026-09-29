@@ -193,13 +193,14 @@ func _parse_buildings(check: DataCheck, d: Dictionary) -> void:
 			if type_id not in fields.layout:
 				check.error(p, "köyde '%s' türünde alan yok, gereksinim karşılanamaz" % type_id)
 
-	# Araştırma (unit_upgrades) en fazla bir binada olabilir.
-	var research_buildings := buildings_with_effect("unit_upgrades")
-	if research_buildings.size() > 1:
-		var ids := PackedStringArray()
-		for b in research_buildings:
-			ids.append(b.id)
-		check.error("buildings", "unit_upgrades etkisi en fazla bir binada olabilir (%s)" % ", ".join(ids))
+	# Araştırma (unit_upgrades) ve vali (governor_plan) en fazla birer binada olabilir.
+	for effect_key: String in ["unit_upgrades", "governor_plan"]:
+		var owners_of := buildings_with_effect(effect_key)
+		if owners_of.size() > 1:
+			var ids := PackedStringArray()
+			for b in owners_of:
+				ids.append(b.id)
+			check.error("buildings", "%s etkisi en fazla bir binada olabilir (%s)" % [effect_key, ", ".join(ids)])
 
 	# Her kaynak tam olarak bir depolama binasına bağlı olmalı.
 	var owners := {}

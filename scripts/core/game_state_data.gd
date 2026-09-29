@@ -30,6 +30,9 @@ var training_queue: Array[TrainingBatch] = []
 var unit_levels: Dictionary[String, int] = {}
 ## Süren donanım araştırması (yoksa null).
 var research: ResearchJob = null
+## Vali atandı mı; valinin sırası (her yuvanın sırası dizideki sırasıdır; bkz. Governor).
+var governor: bool = false
+var plan: Array[PlanItem] = []
 ## Haritadaki obalar ve vahalar: "x,y" → yer.
 var sites: Dictionary[String, MapSite] = {}
 ## Yoldaki seferler (gidiş ve dönüş).
@@ -105,6 +108,9 @@ func to_dict() -> Dictionary:
 	var moves_list := []
 	for move in moves:
 		moves_list.append(move.to_dict())
+	var plan_list := []
+	for item in plan:
+		plan_list.append(item.to_dict())
 	return {
 		"map_seed": map_seed,
 		"speed": speed,
@@ -118,6 +124,7 @@ func to_dict() -> Dictionary:
 		"training_queue": training,
 		"unit_levels": unit_levels.duplicate(),
 		"research": research.to_dict() if research != null else null,
+		"governor": {"appointed": governor, "plan": plan_list},
 		"sites": sites_dict,
 		"moves": moves_list,
 		"reports": reports.duplicate(true),
