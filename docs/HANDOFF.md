@@ -2,7 +2,7 @@
 
 Son güncelleme: 2026-09-29 · Durum: **Faz 1–5 tamamlandı; yol haritası 6'dan temalı binalar tamamlandı** (Değirmen, Hızarhane, Kiremithane, Dökümhane, Hamam, Ahır, Silahhane).
 Ardından **Vali** eklendi (p2w karşıtı otomatik inşaat sırası, kayıt v6; CLAUDE.md §4.17).
-Ardından **Kahraman** eklendi (CLAUDE.md §4.18): çekirdek, maceralar ve arayüz tamamlandı. Ardından **stil**: tüm köy binaları low-poly modeller, 3 aşama, ortak temel `BuildingModel` (CLAUDE.md §4.19); araziler ve harita hâlâ yer tutucu. Köyde yürüyen köylüler ve surda nöbetçiler (§4.20). Sıradaki: Onur'un izlenimleri. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
+Ardından **Kahraman** eklendi (CLAUDE.md §4.18): çekirdek, maceralar ve arayüz tamamlandı. Ardından **stil**: tüm köy binaları low-poly modeller, 3 aşama, ortak temel `BuildingModel` (CLAUDE.md §4.19); araziler de modellendi (4 aşama); harita kareleri hâlâ yer tutucu. Köyde yürüyen köylüler ve surda nöbetçiler (§4.20). Sıradaki: Onur'un izlenimleri. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
 
 > Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
 > **`CLAUDE.md`**'dir (her oturumun başında okunur). Burası onu özetler, bağlamı ve açık konuların

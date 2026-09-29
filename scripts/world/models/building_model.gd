@@ -11,6 +11,8 @@ extends Node3D
 ## Ölçek: 1 birim = 1 m, arsa 4 × 4 m; kamera +x ve +z yüzlerini gördüğü için kapı ve pencereler oradadır.
 
 @export var plot_size: float = 4.0
+## Taban (arsa) kalınlığı; model bunun üstünden kurulur.
+@export var ground_height: float = 0.12
 @export var selected_color: Color = Color("#F2C94C")
 @export var colors: Dictionary = {
 	"plot": "#8A7F66",
@@ -35,9 +37,17 @@ extends Node3D
 	"water": "#5E8FB0",
 	"horse": "#7A4E2D",
 	"ember": "#E07A2C",
+	"leaf": "#4F8A55",
+	"leaf_dark": "#3F6B45",
+	"soil": "#8A6A45",
+	"soil_dark": "#6E5236",
+	"wheat": "#D9B95B",
+	"sprout": "#7FB069",
+	"rock": "#8F8E88",
+	"rock_dark": "#6F6E69",
+	"clay_dark": "#7A3F24",
 }
 
-const PLOT_THICKNESS := 0.12
 const LABEL_GAP := 0.9
 const EMISSION_ENERGY := 0.22
 ## İnşaat iskelesinin en az yüksekliği (boş arsada da görünsün).
@@ -60,13 +70,43 @@ var _spinners: Array[Array] = []
 
 
 func _ready() -> void:
-	var plot_mesh := BoxMesh.new()
-	plot_mesh.size = Vector3(plot_size, PLOT_THICKNESS, plot_size)
-	_plot.mesh = plot_mesh
-	_plot.position.y = PLOT_THICKNESS / 2.0
 	_plot.material_override = _plot_material
-	_shape.shape = BoxShape3D.new()
+	_rebuild_plot()
 	set_process(false)
+
+
+## Taban ve çarpışma kutusu için biçim (alt sınıf değiştirebilir: ör. altıgen arazi).
+func _rebuild_plot() -> void:
+	var plot_mesh := BoxMesh.new()
+	plot_mesh.size = Vector3(plot_size, ground_height, plot_size)
+	_plot.mesh = plot_mesh
+	_plot.position.y = ground_height / 2.0
+	_shape.shape = BoxShape3D.new()
+
+
+## Çarpışma kutusunu modelin yüksekliğine göre ayarlar (alt sınıf değiştirebilir).
+func _fit_shape(height: float) -> void:
+	(_shape.shape as BoxShape3D).size = Vector3(plot_size, height, plot_size)
+	_shape.position.y = height / 2.0
+
+
+## Seviye 0'da da model kurulsun mu (ör. işlenmemiş arazi); true ise seviye 0'da params.stage kullanılır.
+func _builds_at_level_zero() -> bool:
+	return false
+
+
+## Tabanın rengi (alt sınıf değiştirebilir).
+func _plot_color(level: int) -> Color:
+	var plot_color := _color("plot")
+	return plot_color if level > 0 else plot_color.lightened(0.25)
+
+
+## Etiket metni (alt sınıf değiştirebilir).
+func _label_text(info: Dictionary, level: int, constructing: bool) -> String:
+	var status := "Boş arsa" if level == 0 else "Seviye %d" % level
+	if constructing:
+		status = "Seviye %d → %d" % [level, info.get("target_level", level + 1)]
+	return "%s\n%s" % [info.get("name", ""), status]
 
 
 func apply_visual(info: Dictionary) -> void:
@@ -76,22 +116,21 @@ func apply_visual(info: Dictionary) -> void:
 	var constructing := bool(info.get("under_construction", false))
 	_apply_palette(params.get("colors", {}))
 
-	var stage := int(params.get("stage", 1)) if level > 0 else 0
+	var stage := int(params.get("stage", 1)) if level > 0 or _builds_at_level_zero() else 0
 	if stage != _built_stage:
 		_built_stage = stage
 		for child in _model.get_children():
 			child.queue_free()
 		_top = 0.0
 		_spinners.clear()
-		if stage > 0:
-			_build_stage(stage, PLOT_THICKNESS)
+		if stage > 0 or _builds_at_level_zero():
+			_build_stage(stage, ground_height)
 
 	for mat: StandardMaterial3D in _materials.values():
 		mat.emission_enabled = selected
 		mat.emission = selected_color
 		mat.emission_energy_multiplier = EMISSION_ENERGY
-	var plot_color := _color("plot")
-	_plot_material.albedo_color = selected_color if selected else (plot_color if level > 0 else plot_color.lightened(0.25))
+	_plot_material.albedo_color = selected_color if selected else _plot_color(level)
 
 	_scaffold.visible = constructing
 	if constructing:
@@ -99,14 +138,9 @@ func apply_visual(info: Dictionary) -> void:
 	set_process(constructing or not _spinners.is_empty())
 
 	var top := maxf(_top, MIN_SCAFFOLD_HEIGHT if constructing else 0.0)
-	(_shape.shape as BoxShape3D).size = Vector3(plot_size, PLOT_THICKNESS + top, plot_size)
-	_shape.position.y = (PLOT_THICKNESS + top) / 2.0
-
-	var status := "Boş arsa" if level == 0 else "Seviye %d" % level
-	if constructing:
-		status = "Seviye %d → %d" % [level, info.get("target_level", level + 1)]
-	_label.text = "%s\n%s" % [info.get("name", ""), status]
-	_label.position.y = PLOT_THICKNESS + top + LABEL_GAP
+	_fit_shape(ground_height + top)
+	_label.text = _label_text(info, level, constructing)
+	_label.position.y = ground_height + top + LABEL_GAP
 	_label.modulate = selected_color if selected else Color.WHITE
 
 
@@ -384,9 +418,9 @@ func _build_scaffold(height: float) -> void:
 	var mat := _material("timber")
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			_part(_scaffold, Vector3(0.08, height, 0.08), Vector3(sx * half, PLOT_THICKNESS, sz * half), mat)
+			_part(_scaffold, Vector3(0.08, height, 0.08), Vector3(sx * half, ground_height, sz * half), mat)
 	for frac: float in [0.45, 0.85]:
-		var ry := PLOT_THICKNESS + height * frac
+		var ry := ground_height + height * frac
 		_part(_scaffold, Vector3(half * 2.0, 0.06, 0.06), Vector3(0, ry, half), mat)
 		_part(_scaffold, Vector3(0.06, 0.06, half * 2.0), Vector3(half, ry, 0), mat)
 
