@@ -193,7 +193,9 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - `scripts/world/village_life.gd` + `scenes/views/village_life.tscn`; köy görünümü `visuals.json › village_life` sahnesini `_build_static` sonunda ekler. Oyun durumunu yalnızca okur, değiştirmez; kayıt yok.
 - **Köylüler:** sayı = sınırla(villagers_base + nüfus / population_per_villager, min, max). Konak'tan (0,0) çıkan yollarda yürür (`village_layout.json › roads`; baştan `road_start_offset`, binaya giden yollarda sondan `road_end_offset` kırpılır), yolun sonunda binaya "girer" (kısa süre görünmez) ve döner; Konak'ın çevresinden dolanarak başka yola geçer. Kapı yolunun sonu köyün dışıdır (gelen giden köylüler).
 - **Nöbetçiler:** sayı = min(köydeki toplam birlik, guards_max); Sur (savunma etkili bina) inşa edilmemişse yok. Sur çevresi (kapı hariç, `gate_gap_radians`) eşit bölümlere ayrılır, her nöbetçi kendi bölümünde ileri geri yürür; yükseklik `WallModel.STAGE_SHAPES`'ten (aşama 1 ahşap çitte zeminde, çitin iç tarafında). Kırmızı giysi, beyaz börk, mızrak.
-- Figürler low-poly (bacaklar kalçadan sallanır, gövde seker); tüm sayılar/hızlar/renkler `visuals.json › village_life.params`.
+- Figürler low-poly: bacaklar kalçadan, kollar omuzdan (ten renkli eller) ters sallanır, gövde seker; nöbetçinin sağ eli mızrağı tutar. Parçalar figürün `parts` metasında.
+- **Davranış (Onur'un isteği, 2. tur):** yürüyüş yavaş (köylü 0,55, nöbetçi 0,3 m/sn). Yolda `chat_distance`'tan yakınlaşan iki köylü `chat_spacing` arayla karşılıklı durup `chat_min–chat_max` sn el kol hareketleriyle (kol kalkar, baş sallanır) sohbet eder; sonra yeni hız alır, yarı olasılıkla geri döner, `chat_cooldown` sn yeni sohbete girmez. Arada `idle_chance` olasılıkla tek başına durup etrafına bakar. Nöbetçi bölüm ucunda `guard_pause` sn durup surun dışına bakar.
+- Tüm sayılar/hızlar/süreler/renkler `visuals.json › village_life.params`.
 - Yerleşim: kapıya giden yol artık Sığınak höyüğünün yanından kıvrılır (`[[0,0],[0,6.6],[2.7,7.4],[2.7,10.6],[0,11.4],[0,18]]`).
 
 ### 4.12 Arayüz (uygulandı)
