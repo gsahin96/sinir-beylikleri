@@ -139,6 +139,57 @@ func request_set_raids_enabled(enabled: bool) -> void:
 	EventBus.notification_posted.emit("Eşkıya baskınları %s" % ("açıldı" if enabled else "kapatıldı"), "info")
 
 
+func request_trade(give: String, get_res: String, amount: int) -> bool:
+	if data == null:
+		return false
+	advance(GameClock.now())
+	var outcome := Market.trade(db, data, give, get_res, amount)
+	if outcome["result"] != Market.RESULT_OK:
+		EventBus.notification_posted.emit(UiText.trade_failure(db, outcome["result"], give), "error")
+		return false
+	EventBus.resources_changed.emit()
+	var lost: float = outcome["lost"]
+	EventBus.notification_posted.emit("%s %s → %s %s%s" % [UiText.number(amount), db.resources[give].name,
+			UiText.number(outcome["received"]), db.resources[get_res].name,
+			" (bir kısmı depoya sığmadı)" if lost > 0.0 else ""], "success")
+	return true
+
+
+func request_claim_quest(quest_id: String) -> bool:
+	if data == null:
+		return false
+	advance(GameClock.now())
+	var outcome := Quests.claim(db, data, quest_id)
+	if outcome["result"] != Quests.RESULT_OK:
+		return false
+	EventBus.quests_changed.emit()
+	EventBus.resources_changed.emit()
+	var lost: float = outcome["lost"]
+	EventBus.notification_posted.emit("Ödül alındı: her kaynaktan +%d%s" % [Quests.find(db, quest_id).reward_each,
+			" (bir kısmı depoya sığmadı)" if lost > 0.0 else ""], "success")
+	return true
+
+
+## Köyün adını değiştirir (boşluklar kırpılır, en fazla village_name_max_length karakter).
+func request_rename(new_name: String) -> bool:
+	if data == null:
+		return false
+	var clean := new_name.strip_edges().left(db.balance.village_name_max_length)
+	if clean.is_empty() or clean == data.village_name:
+		return false
+	data.village_name = clean
+	EventBus.village_renamed.emit()
+	EventBus.resources_changed.emit()
+	return true
+
+
+## Yeni oyun: eski kayıt kenara alınır (silinmez), yeni köy kurulur.
+func request_new_game() -> void:
+	SaveSystem.delete_save()
+	new_game(GameClock.now())
+	SaveSystem.save_state(data)
+
+
 func request_mark_reports_read() -> void:
 	if data == null or Expeditions.unread_count(data) == 0:
 		return

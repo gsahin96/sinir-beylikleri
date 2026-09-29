@@ -1,0 +1,68 @@
+class_name QuestDef
+extends RefCounted
+## Bir görev. Kaynak: data/quests.json › quests
+## condition: {"type": ..., diğer alanlar}; türler ve alanları CONDITION_KEYS'te.
+
+const CONDITION_KEYS := {
+	"field_level": ["field_type", "level", "count"],
+	"building_level": ["building", "level"],
+	"unit_total": ["unit", "count"],
+	"flag": ["flag"],
+	"annexed": ["count"],
+}
+const KNOWN_FLAGS: Array[String] = ["scouted", "camp_won"]
+
+var id: String = ""
+var title: String = ""
+var description: String = ""
+var reward_each: int = 0
+var condition: Dictionary = {}
+
+
+static func parse(d: Dictionary, path: String, check: DataCheck, db: GameDb) -> QuestDef:
+	check.check_keys(d, path, ["id", "title", "description", "reward_each", "condition"])
+	var def := QuestDef.new()
+	def.id = check.get_string(d, "id", path)
+	def.title = check.get_string(d, "title", path)
+	def.description = check.get_string(d, "description", path, true)
+	def.reward_each = check.get_int(d, "reward_each", path, 0)
+
+	var cp := DataCheck.join(path, "condition")
+	var src := check.get_dict(d, "condition", path)
+	var type := check.get_string(src, "type", cp)
+	if not CONDITION_KEYS.has(type):
+		if not type.is_empty():
+			check.error(DataCheck.join(cp, "type"), "'%s' bilinmeyen koşul türü. Geçerli türler: %s" % [
+					type, ", ".join(PackedStringArray(CONDITION_KEYS.keys()))])
+		return def
+	var allowed: Array[String] = ["type"]
+	for key: String in CONDITION_KEYS[type]:
+		allowed.append(key)
+	check.check_keys(src, cp, allowed)
+	def.condition = {"type": type}
+	match type:
+		"field_level":
+			def.condition["field_type"] = _get_id(check, src, "field_type", cp, db.fields.type_ids)
+			def.condition["level"] = check.get_int(src, "level", cp, 1, db.fields.max_level)
+			var count := check.get_string(src, "count", cp)
+			if not count.is_empty() and count not in ["any", "all"]:
+				check.error(DataCheck.join(cp, "count"), "'any' veya 'all' olmalı")
+			def.condition["count"] = count
+		"building_level":
+			def.condition["building"] = _get_id(check, src, "building", cp, db.building_ids)
+			def.condition["level"] = check.get_int(src, "level", cp, 1)
+		"unit_total":
+			def.condition["unit"] = _get_id(check, src, "unit", cp, db.unit_ids)
+			def.condition["count"] = check.get_int(src, "count", cp, 1)
+		"flag":
+			def.condition["flag"] = _get_id(check, src, "flag", cp, KNOWN_FLAGS)
+		"annexed":
+			def.condition["count"] = check.get_int(src, "count", cp, 1)
+	return def
+
+
+static func _get_id(check: DataCheck, src: Dictionary, key: String, path: String, allowed: Array[String]) -> String:
+	var value := check.get_string(src, key, path)
+	if not value.is_empty() and value not in allowed:
+		check.error(DataCheck.join(path, key), "'%s' tanımlı değil. Geçerli değerler: %s" % [value, ", ".join(allowed)])
+	return value

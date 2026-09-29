@@ -1,0 +1,83 @@
+class_name Quests
+extends RefCounted
+## Görevler: koşul kontrolü ve ödül alma. Saf fonksiyonlar. Koşullar data/quests.json'dan.
+
+const RESULT_OK := ""
+const FAIL_UNKNOWN := "unknown"
+const FAIL_ALREADY_CLAIMED := "already_claimed"
+const FAIL_INCOMPLETE := "incomplete"
+
+
+static func find(db: GameDb, quest_id: String) -> QuestDef:
+	for quest in db.quests:
+		if quest.id == quest_id:
+			return quest
+	return null
+
+
+static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
+	var c := quest.condition
+	match str(c.get("type", "")):
+		"field_level":
+			var matching := 0
+			var reached := 0
+			for i in s.field_levels.size():
+				if db.fields.layout[i] == c["field_type"]:
+					matching += 1
+					if s.field_levels[i] >= int(c["level"]):
+						reached += 1
+			return reached > 0 if c["count"] == "any" else (matching > 0 and reached == matching)
+		"building_level":
+			return s.building_level(c["building"]) >= int(c["level"])
+		"unit_total":
+			return unit_total(s, c["unit"]) >= int(c["count"])
+		"flag":
+			return s.flags.get(c["flag"], false)
+		"annexed":
+			return World.annexed_count(s) >= int(c["count"])
+	return false
+
+
+## Köydeki ve seferdeki toplam birlik.
+static func unit_total(s: GameStateData, unit_id: String) -> int:
+	var total: int = s.troops.get(unit_id, 0)
+	for move in s.moves:
+		total += move.troops.get(unit_id, 0)
+	return total
+
+
+static func is_claimed(s: GameStateData, quest_id: String) -> bool:
+	return s.quests_claimed.get(quest_id, false)
+
+
+## Tamamlanmış ama ödülü alınmamış görev sayısı (sekme rozeti).
+static func claimable_count(db: GameDb, s: GameStateData) -> int:
+	var n := 0
+	for quest in db.quests:
+		if not is_claimed(s, quest.id) and is_complete(db, s, quest):
+			n += 1
+	return n
+
+
+static func check_claim(db: GameDb, s: GameStateData, quest_id: String) -> String:
+	var quest := find(db, quest_id)
+	if quest == null:
+		return FAIL_UNKNOWN
+	if is_claimed(s, quest_id):
+		return FAIL_ALREADY_CLAIMED
+	if not is_complete(db, s, quest):
+		return FAIL_INCOMPLETE
+	return RESULT_OK
+
+
+## Ödülü verir (kapasiteyle sınırlı). Sonuç: {"result": kod, "lost": depoya sığmayan toplam}
+static func claim(db: GameDb, s: GameStateData, quest_id: String) -> Dictionary:
+	var result := check_claim(db, s, quest_id)
+	if result != RESULT_OK:
+		return {"result": result, "lost": 0.0}
+	var quest := find(db, quest_id)
+	var reward: Dictionary[String, int] = {}
+	for res_id in db.resource_ids:
+		reward[res_id] = quest.reward_each
+	s.quests_claimed[quest_id] = true
+	return {"result": RESULT_OK, "lost": Economy.gain(db, s, reward)}

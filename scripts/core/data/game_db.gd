@@ -11,7 +11,7 @@ extends RefCounted
 const VIEW_ENTITY_IDS: Array[String] = ["map_tile"]
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests"]
 
 var errors: PackedStringArray = []
 
@@ -34,6 +34,8 @@ var npc_unit_ids: Array[String] = []
 var units: Dictionary[String, UnitDef] = {}
 var world: WorldDef = WorldDef.new()
 var raids: RaidsDef = RaidsDef.new()
+## Görevler (verideki sırayla).
+var quests: Array[QuestDef] = []
 
 
 func is_valid() -> bool:
@@ -121,6 +123,10 @@ func _parse_all(files: Dictionary) -> void:
 	raids = RaidsDef.parse(files["raids"], raids_check, npc_unit_ids)
 	_collect(raids_check)
 
+	var quests_check := _check_for("quests")
+	_parse_quests(quests_check, files["quests"])
+	_collect(quests_check)
+
 	var visuals_check := _check_for("visuals")
 	var entity_ids: Array[String] = building_ids.duplicate()
 	entity_ids.append_array(fields.type_ids)
@@ -190,6 +196,19 @@ func _parse_buildings(check: DataCheck, d: Dictionary) -> void:
 			check.error("buildings", "'%s' (%s) kaynağını depolayan bina yok (effects.storage)" % [
 					res_id, resources[res_id].name])
 	_collect(check)
+
+
+func _parse_quests(check: DataCheck, d: Dictionary) -> void:
+	check.check_keys(d, "", ["quests"])
+	var list := check.get_array(d, "quests", "")
+	var seen := {}
+	for i in list.size():
+		var path := "quests[%d]" % i
+		var quest := QuestDef.parse(check.as_dict(list[i], path), path, check, self)
+		if seen.has(quest.id):
+			check.error(DataCheck.join(path, "id"), "'%s' kimliği iki kez kullanılmış" % quest.id)
+		seen[quest.id] = true
+		quests.append(quest)
 
 
 func _parse_units(check: DataCheck, d: Dictionary) -> void:

@@ -41,6 +41,12 @@ signal reports_changed
 ## Baskın zamanlayıcısı değişti (baskın oldu, açıldı/kapandı).
 signal raid_changed
 
+## Görev ödülü alındı.
+signal quests_changed
+
+## Köyün adı değişti.
+signal village_renamed
+
 ## Oyun hızı değişti.
 signal game_speed_changed(speed: int)
 

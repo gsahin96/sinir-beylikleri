@@ -1,0 +1,25 @@
+{
+  "_aciklama": "Görevler (sırayla gösterilir). reward_each: ödül, her kaynaktan bu kadar (depo kapasitesiyle sınırlı). condition.type: field_level (field_type türündeki alanlardan 'any' = en az biri / 'all' = hepsi en az level seviyesinde), building_level (building en az level), unit_total (unit türünden köydeki + seferdeki toplam en az count), flag (flag işareti: scouted = keşif raporu alındı, camp_won = bir oba yağmalandı), annexed (en az count vaha ilhak edildi).",
+  "quests": [
+    { "id": "q1", "title": "İlk kereste", "description": "Bir Ormanlığı 1. seviyeye yükselt.", "reward_each": 100,
+      "condition": { "type": "field_level", "field_type": "wood", "level": 1, "count": "any" } },
+    { "id": "q2", "title": "Bereketli tarlalar", "description": "Altı tarlanın hepsini 1. seviyeye getir.", "reward_each": 150,
+      "condition": { "type": "field_level", "field_type": "crop", "level": 1, "count": "all" } },
+    { "id": "q3", "title": "Depo", "description": "Depo inşa et.", "reward_each": 150,
+      "condition": { "type": "building_level", "building": "depo", "level": 1 } },
+    { "id": "q4", "title": "Güçlü konak", "description": "Merkez Konak'ı 3. seviyeye yükselt.", "reward_each": 250,
+      "condition": { "type": "building_level", "building": "konak", "level": 3 } },
+    { "id": "q5", "title": "Kışla kur", "description": "Kışla inşa et.", "reward_each": 250,
+      "condition": { "type": "building_level", "building": "kisla", "level": 1 } },
+    { "id": "q6", "title": "İlk bölük", "description": "Toplam 5 Mızrakçı eğit.", "reward_each": 300,
+      "condition": { "type": "unit_total", "unit": "mizrakci", "count": 5 } },
+    { "id": "q7", "title": "Göz kulak", "description": "Bir obaya gözcü gönderip keşif raporu al.", "reward_each": 300,
+      "condition": { "type": "flag", "flag": "scouted" } },
+    { "id": "q8", "title": "İlk ganimet", "description": "Bir eşkıya obasını yağmala.", "reward_each": 400,
+      "condition": { "type": "flag", "flag": "camp_won" } },
+    { "id": "q9", "title": "Sağlam surlar", "description": "Sur'u 3. seviyeye yükselt.", "reward_each": 500,
+      "condition": { "type": "building_level", "building": "sur", "level": 3 } },
+    { "id": "q10", "title": "Vaha beyi", "description": "Bir vahayı ilhak et (Merkez Konak 3 gerekir).", "reward_each": 800,
+      "condition": { "type": "annexed", "count": 1 } }
+  ]
+}

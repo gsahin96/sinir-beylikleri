@@ -335,3 +335,18 @@ static func move_type_name(type: String) -> String:
 ## Türkçe büyük harf: "i" → "İ", "ı" → "I" (String.to_upper Türkçe i'yi bilmez: "Keşif" → "KEŞIF").
 static func upper_tr(text: String) -> String:
 	return text.replace("i", "İ").replace("ı", "I").to_upper()
+
+
+## Market.FAIL_* kodunun açıklaması.
+static func trade_failure(db: GameDb, code: String, give: String) -> String:
+	match code:
+		Market.FAIL_NO_MARKET:
+			return "Takas için önce Pazar inşa et"
+		Market.FAIL_SAME_RESOURCE:
+			return "Farklı iki kaynak seç"
+		Market.FAIL_AMOUNT:
+			return "Takas edilecek miktarı gir"
+		Market.FAIL_NOT_ENOUGH:
+			return "Yeterli %s yok" % (db.resources[give].name if db.resources.has(give) else "kaynak")
+		_:
+			return "Takas yapılamadı"
