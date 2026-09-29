@@ -188,6 +188,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - `BuildingModel` ekleri: dönen parçalar (`_spinner`, `_sails`, `_water_wheel`; `_process` döndürür), `_horse`, `_log_pile`, `_crates`, `_mound`; palete earth, grass, hay, brick, iron, water, horse, ember.
 - `visuals.json`: tüm binalar model kullanır; seviye 0/4/8 → stage 1/2/3, en fazla seviye 5 olan üretim binalarında 0/2/4. Yer tutucular (`building_block.tscn`, `wall_ring.tscn`) yalnızca `default` kuralı ve geri dönüş için duruyor.
 
+### 4.20 Köy yaşamı (uygulandı; yalnızca görsel)
+- **İstek (Onur):** köy canlı görünsün: yürüyen köylüler, surda nöbet tutan askerler.
+- `scripts/world/village_life.gd` + `scenes/views/village_life.tscn`; köy görünümü `visuals.json › village_life` sahnesini `_build_static` sonunda ekler. Oyun durumunu yalnızca okur, değiştirmez; kayıt yok.
+- **Köylüler:** sayı = sınırla(villagers_base + nüfus / population_per_villager, min, max). Konak'tan (0,0) çıkan yollarda yürür (`village_layout.json › roads`; baştan `road_start_offset`, binaya giden yollarda sondan `road_end_offset` kırpılır), yolun sonunda binaya "girer" (kısa süre görünmez) ve döner; Konak'ın çevresinden dolanarak başka yola geçer. Kapı yolunun sonu köyün dışıdır (gelen giden köylüler).
+- **Nöbetçiler:** sayı = min(köydeki toplam birlik, guards_max); Sur (savunma etkili bina) inşa edilmemişse yok. Sur çevresi (kapı hariç, `gate_gap_radians`) eşit bölümlere ayrılır, her nöbetçi kendi bölümünde ileri geri yürür; yükseklik `WallModel.STAGE_SHAPES`'ten (aşama 1 ahşap çitte zeminde, çitin iç tarafında). Kırmızı giysi, beyaz börk, mızrak.
+- Figürler low-poly (bacaklar kalçadan sallanır, gövde seker); tüm sayılar/hızlar/renkler `visuals.json › village_life.params`.
+- Yerleşim: kapıya giden yol artık Sığınak höyüğünün yanından kıvrılır (`[[0,0],[0,6.6],[2.7,7.4],[2.7,10.6],[0,11.4],[0,18]]`).
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
@@ -345,6 +353,7 @@ Son yedi bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
 - **Vali tamamlandı (Onur'un isteği, p2w karşıtı):** ücretsiz vali, köy + arazi sıraları, katı sıra, kaynak yetince otomatik başlatma (çevrimdışı dahil), kayıt v6. Ayrıntı §4.17.
 - **Kahraman tamamlandı (yol haritası 6, Onur seçti):** çekirdek (kayıt v7), maceralar (kayıt v8), arayüz. Ayrıntı §4.18.
 - **Stil (Onur'un isteği):** önce Merkez Konak denendi, beğenildi; ardından tüm köy binaları low-poly model, 3 aşama, ortak temel `BuildingModel`. Ayrıntı §4.19. Araziler (altıgenler) ve harita kareleri hâlâ yer tutucu.
+- **Köy yaşamı (Onur'un isteği):** yürüyen köylüler (nüfusa göre) ve surda nöbetçiler (köydeki birliklere göre). Ayrıntı §4.20.
 - **Sonrası:** Onur temalı binaları, valiyi ve kahramanı oynayıp izlenimlerini paylaşacak; ardından yol haritası 6'dan bir sonraki konu (kahraman, birden fazla köy, rakip beylikler, stil denemesi, mobil, çok oyunculu) Onur'la seçilecek.
 - Açık notlar:
   - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.

@@ -1,3 +1,4 @@
+class_name WallModel
 extends Node3D
 ## Sur — low-poly, düz renk (stil denemesi). Köyü elips biçiminde çevreler; önde (+z, köy yolunun
 ## geçtiği yer) kapı. Aşamalar (visuals.json › params.stage):

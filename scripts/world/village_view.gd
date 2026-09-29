@@ -1,5 +1,5 @@
 extends EntityView
-## Köy içi görünüm: zemin, yollar ve binalar.
+## Köy içi görünüm: zemin, yollar, binalar ve köy yaşamı (yürüyen köylüler, nöbetçiler; visuals.json › village_life).
 ## Binaların sahneleri visuals.json'dan, konumları village_layout.json'dan gelir.
 
 @export var ground_color: Color = Color("#6E8B4E")
@@ -57,3 +57,6 @@ func _build_static() -> void:
 					road_color, 0.02)
 			slab.rotation.y = atan2(-(b.z - a.z), b.x - a.x)
 	camera.pan_bounds = Rect2(-border / 2.0, border)
+	var life_scene := GameData.db.visuals.scene_for("village_life", 0)
+	if not life_scene.is_empty():
+		add_child((load(life_scene) as PackedScene).instantiate())

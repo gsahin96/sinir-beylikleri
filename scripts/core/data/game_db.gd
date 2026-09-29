@@ -8,7 +8,7 @@ extends RefCounted
 ##   if not db.is_valid(): print(db.errors)
 
 ## visuals.json'da bina ve arazi türleri dışında görsel tanımı olan varlıklar.
-const VIEW_ENTITY_IDS: Array[String] = ["map_tile"]
+const VIEW_ENTITY_IDS: Array[String] = ["map_tile", "village_life"]
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
 const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero"]
