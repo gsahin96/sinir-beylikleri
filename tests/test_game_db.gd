@@ -62,7 +62,11 @@ func test_balance_match_prototype() -> void:
 
 func test_visual_lookup() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
-	check_eq(db.visuals.scene_for("konak", 3), "res://scenes/placeholders/building_block.tscn")
+	check_eq(db.visuals.scene_for("depo", 3), "res://scenes/placeholders/building_block.tscn")
+	check_eq(db.visuals.scene_for("konak", 3), "res://scenes/models/konak_model.tscn", "stil denemesi")
+	check_eq(db.visuals.params_for("konak", 3).get("stage"), 1)
+	check_eq(db.visuals.params_for("konak", 4).get("stage"), 2)
+	check_eq(db.visuals.params_for("konak", 10).get("stage"), 3)
 	check_eq(db.visuals.scene_for("bilinmeyen", 0), "res://scenes/placeholders/building_block.tscn",
 			"listede olmayan varlık varsayılanı kullanmalı")
 
@@ -204,7 +208,7 @@ func test_bad_plot_coordinate_is_reported() -> void:
 
 func test_visual_params() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
-	check_eq(db.visuals.params_for("konak", 1).get("color"), "#1F4E9C")
+	check_eq(db.visuals.params_for("kisla", 1).get("color"), "#9C3B32")
 	check_eq(db.visuals.scene_for("sur", 0), "res://scenes/placeholders/wall_ring.tscn")
 	check_eq(db.visuals.params_for("bilinmeyen", 0).get("color"), "#9A8F7A", "varsayılan kuralın ayarları")
 
