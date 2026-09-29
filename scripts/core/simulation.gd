@@ -10,6 +10,8 @@ const EVENT_CONSTRUCTION_FINISHED := "construction_finished"
 const EVENT_UNIT_TRAINED := "unit_trained"
 const EVENT_TRAINING_FINISHED := "training_finished"
 const EVENT_EXPEDITION := "expedition"
+const EVENT_RAID := "raid"
+const EVENT_DESERTION := "desertion"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -17,6 +19,8 @@ const EVENT_EXPEDITION := "expedition"
 ##   {"type": EVENT_UNIT_TRAINED, "time": float, "unit_id": String}
 ##   {"type": EVENT_TRAINING_FINISHED, "time": float, "batch": TrainingBatch}
 ##   {"type": EVENT_EXPEDITION, "time": float, "result": Dictionary}  (bkz. Expeditions.arrive)
+##   {"type": EVENT_RAID, "time": float, "report": Dictionary}         eşkıya baskını sonuçlandı
+##   {"type": EVENT_DESERTION, "time": float, "unit_id": String}        açlıktan bir birlik köyü terk etti
 static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if now <= s.last:
@@ -30,13 +34,15 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var arrival_time := Expeditions.next_arrival_time(s)
 		if arrival_time > now:
 			arrival_time = INF
-		var first := minf(job_time, minf(delivery_time, arrival_time))
+		var raid_time := s.raid_next if s.raid_enabled and s.raid_next <= now else INF
+		var first := minf(minf(job_time, delivery_time), minf(arrival_time, raid_time))
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
-		Economy.accumulate(db, s, event_time - s.last)
-		s.last = event_time
-		if job_time == first:
+		_accumulate(db, s, event_time, events)
+		if raid_time == first:
+			events.append({"type": EVENT_RAID, "time": event_time, "report": Raids.resolve(db, s, event_time, now)})
+		elif job_time == first:
 			Construction.complete(s, job)
 			events.append({"type": EVENT_CONSTRUCTION_FINISHED, "time": event_time, "job": job})
 		elif arrival_time == first:
@@ -48,6 +54,13 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			events.append({"type": EVENT_UNIT_TRAINED, "time": event_time, "unit_id": unit_id})
 			if finished != null:
 				events.append({"type": EVENT_TRAINING_FINISHED, "time": event_time, "batch": finished})
-	Economy.accumulate(db, s, now - s.last)
-	s.last = now
+	_accumulate(db, s, now, events)
+	Raids.postpone_if_disabled(db, s, now)
 	return events
+
+
+## Kaynakları `t` anına biriktirir; açlıktan köyü terk eden birlikleri olay olarak ekler.
+static func _accumulate(db: GameDb, s: GameStateData, t: float, events: Array[Dictionary]) -> void:
+	for unit_id in Economy.accumulate(db, s, t - s.last):
+		events.append({"type": EVENT_DESERTION, "time": t, "unit_id": unit_id})
+	s.last = t

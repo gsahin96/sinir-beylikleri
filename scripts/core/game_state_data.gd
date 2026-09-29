@@ -36,6 +36,16 @@ var reports: Array[Dictionary] = []
 var flags: Dictionary[String, bool] = {}
 ## Sefer ve rapor kimlikleri için sayaç.
 var next_id: int = 1
+## Eşkıya baskınları: açık mı, sıradaki baskının anı (gerçek zaman), şimdiye kadarki sayı,
+## aralıklar için rastgele üreteç durumu.
+var raid_enabled: bool = true
+var raid_next: float = 0.0
+var raid_count: int = 0
+var raid_rng: int = 0
+## Açlık sayacı: karşılanamayan tahıl açığı (bkz. balance.starvation_deficit_per_desertion).
+var starvation: float = 0.0
+## Ödülü alınmış görevler: görev kimliği → true.
+var quests_claimed: Dictionary[String, bool] = {}
 
 
 func building_level(building_id: String) -> int:
@@ -62,6 +72,9 @@ static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData
 	for unit_id in db.unit_ids:
 		s.troops[unit_id] = 0
 	s.sites = World.generate_sites(db, p_map_seed, now)
+	s.raid_enabled = db.raids.enabled_by_default
+	s.raid_next = now + db.raids.first_after_minutes * 60.0
+	s.raid_rng = (p_map_seed * 7919 + 17) & SeededRandom.MASK
 	return s
 
 
@@ -103,4 +116,7 @@ func to_dict() -> Dictionary:
 		"reports": reports.duplicate(true),
 		"flags": flags.duplicate(),
 		"next_id": next_id,
+		"raid": {"enabled": raid_enabled, "next": raid_next, "count": raid_count, "rng": raid_rng},
+		"starvation": starvation,
+		"quests_claimed": quests_claimed.duplicate(),
 	}

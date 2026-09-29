@@ -25,6 +25,11 @@ func next_float() -> float:
 	return float((t ^ (t >> 14)) & MASK) / TWO_32
 
 
+## Üretecin iç durumu (kayda yazılıp sonra `SeededRandom.new(durum)` ile sürdürülebilir).
+func state() -> int:
+	return _state
+
+
 ## 0..n−1 arası tam sayı.
 func next_int(n: int) -> int:
 	return floori(next_float() * n)

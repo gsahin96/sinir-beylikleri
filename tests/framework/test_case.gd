@@ -15,10 +15,12 @@ static func real_db() -> GameDb:
 	return _db_cache
 
 
-## Test için yeni oyun durumu: hız ×1, zaman 1000.
+## Test için yeni oyun durumu: hız ×1, zaman 1000, eşkıya baskınları kapalı
+## (uzun ilerletmelerde araya baskın girmesin; baskın testleri kendileri açar).
 static func new_state(now: float = 1000.0) -> GameStateData:
 	var s := GameStateData.create_new(real_db(), now, 42)
 	s.speed = 1
+	s.raid_enabled = false
 	return s
 
 

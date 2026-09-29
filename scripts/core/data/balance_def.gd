@@ -15,6 +15,8 @@ var population_per_level: int = 1
 var upkeep_resource: String = ""
 ## Savaşta kayıp oranı üssü: (zayıf / güçlü) ^ üs.
 var combat_loss_exponent: float = 1.5
+## Açlıkta her bu kadar birim tahıl açığında bir birlik köyü terk eder.
+var starvation_deficit_per_desertion: float = 60.0
 var tick_interval_sec: float = 0.25
 var autosave_interval_sec: float = 3.0
 
@@ -22,7 +24,7 @@ var autosave_interval_sec: float = 3.0
 static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 		building_ids: Array[String]) -> BalanceDef:
 	check.check_keys(d, "", ["start", "game_speed", "cost_rounding", "population_per_level",
-			"upkeep_resource", "combat_loss_exponent", "simulation"])
+			"upkeep_resource", "combat_loss_exponent", "starvation_deficit_per_desertion", "simulation"])
 	var def := BalanceDef.new()
 
 	var start := check.get_dict(d, "start", "")
@@ -49,6 +51,7 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 				def.upkeep_resource, ", ".join(resource_ids)])
 
 	def.combat_loss_exponent = check.get_number(d, "combat_loss_exponent", "", 0.01)
+	def.starvation_deficit_per_desertion = check.get_number(d, "starvation_deficit_per_desertion", "", 1.0)
 
 	var sim := check.get_dict(d, "simulation", "")
 	check.check_keys(sim, "simulation", ["tick_interval_sec", "autosave_interval_sec"])

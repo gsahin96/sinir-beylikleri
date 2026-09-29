@@ -33,7 +33,9 @@ func boot(loaded: GameStateData, now: float) -> void:
 	var built := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_CONSTRUCTION_FINISHED).size()
 	var trained := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_UNIT_TRAINED).size()
 	var reports := events.filter(func(e: Dictionary) -> bool:
-		return e["type"] == Simulation.EVENT_EXPEDITION and e["result"]["kind"] == "report").size()
+		return (e["type"] == Simulation.EVENT_EXPEDITION and e["result"]["kind"] == "report") \
+				or e["type"] == Simulation.EVENT_RAID).size()
+	var deserted := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_DESERTION).size()
 	print("[GameState] Kayıt yüklendi: %s, %s çevrimdışı, %d inşaat tamamlandı, %d birlik eğitildi" % [
 			data.village_name, UiText.duration(maxf(away, 0.0)), built, trained])
 	EventBus.state_loaded.emit()
@@ -45,6 +47,8 @@ func boot(loaded: GameStateData, now: float) -> void:
 			summary += " %d birlik eğitildi." % trained
 		if reports > 0:
 			summary += " %d yeni rapor var." % reports
+		if deserted > 0:
+			summary += " Açlıktan %d birlik köyü terk etti." % deserted
 		EventBus.notification_posted.emit(summary, "info")
 
 
@@ -126,6 +130,15 @@ func request_annex(x: int, y: int) -> bool:
 	return true
 
 
+func request_set_raids_enabled(enabled: bool) -> void:
+	if data == null or data.raid_enabled == enabled:
+		return
+	advance(GameClock.now())
+	Raids.set_enabled(db, data, enabled, GameClock.now())
+	EventBus.raid_changed.emit()
+	EventBus.notification_posted.emit("Eşkıya baskınları %s" % ("açıldı" if enabled else "kapatıldı"), "info")
+
+
 func request_mark_reports_read() -> void:
 	if data == null or Expeditions.unread_count(data) == 0:
 		return
@@ -192,6 +205,20 @@ func _handle_event(event: Dictionary) -> void:
 					batch.count, db.units[batch.unit_id].name], "success")
 		Simulation.EVENT_EXPEDITION:
 			_handle_expedition(event["result"])
+		Simulation.EVENT_RAID:
+			var report: Dictionary = event["report"]
+			EventBus.troops_changed.emit()
+			EventBus.resources_changed.emit()
+			EventBus.reports_changed.emit()
+			EventBus.raid_changed.emit()
+			if report["win"]:
+				EventBus.notification_posted.emit("Eşkıya baskını püskürtüldü!", "success")
+			else:
+				EventBus.notification_posted.emit("Eşkıyalar köyü yağmaladı: −%s kaynak" % UiText.number(
+						Combat.total(report["loot"])), "error")
+		Simulation.EVENT_DESERTION:
+			EventBus.troops_changed.emit()
+			EventBus.notification_posted.emit("Açlık! Bir %s köyü terk etti." % db.units[event["unit_id"]].name, "error")
 
 
 func _handle_expedition(result: Dictionary) -> void:

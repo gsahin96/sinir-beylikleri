@@ -1,0 +1,16 @@
+{
+  "_aciklama": "Oyuncu köyüne eşkıya baskınları. Zamanlar GERÇEK dakika/saniyedir (oyun hızından etkilenmez). enabled_by_default: yeni oyunda açık mı. first_after_minutes: yeni oyunda ilk baskın. interval_minutes + rastgele(0..interval_random_minutes): baskınlar arası; ancak bir baskından sonra bir sonraki en erken min_gap_minutes sonra olur (çevrimdışı dönüşte art arda baskın olmasın). warning_seconds: baskından önce uyarı süresi. disabled_check_minutes: baskınlar kapalıyken zamanlayıcı bu kadar ileri kaydırılır. reenable_delay_minutes: baskınlar yeniden açılınca en erken bu kadar sonra baskın olur. village_base_defense: köyün surdan bağımsız sabit savunması. attackers: her saldıran birim için adet = taban(base + per_raid × baskın_sayısı + nüfus / population_divisor), yalnızca baskın_sayısı >= min_raid iken (population_divisor 0 ise nüfus katkısı yok). Baskın sayısı ilk baskında 0'dır.",
+  "enabled_by_default": true,
+  "first_after_minutes": 12,
+  "interval_minutes": 8,
+  "interval_random_minutes": 6,
+  "min_gap_minutes": 3,
+  "warning_seconds": 90,
+  "disabled_check_minutes": 10,
+  "reenable_delay_minutes": 5,
+  "village_base_defense": 10,
+  "attackers": [
+    { "unit": "eskiya", "base": 3, "per_raid": 3, "population_divisor": 12, "min_raid": 0 },
+    { "unit": "okcu", "base": 0, "per_raid": 1.5, "population_divisor": 0, "min_raid": 2 }
+  ]
+}

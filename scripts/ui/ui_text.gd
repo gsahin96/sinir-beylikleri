@@ -94,7 +94,7 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 	if fx.has("defense"):
 		var defense: Dictionary = fx["defense"]
 		lines.append("Savunma +%%%d, sabit +%s" % [roundi(defense["bonus_per_level"] * level * 100.0),
-				number(defense["flat_per_level"] * level)])
+				number(db.raids.village_base_defense + defense["flat_per_level"] * level)])
 	if fx.has("trade_rate"):
 		if level > 0:
 			var trade: Dictionary = fx["trade_rate"]

@@ -11,7 +11,7 @@ extends RefCounted
 const VIEW_ENTITY_IDS: Array[String] = ["map_tile"]
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids"]
 
 var errors: PackedStringArray = []
 
@@ -33,6 +33,7 @@ var npc_unit_ids: Array[String] = []
 ## Tüm birlikler (oyuncu + NPC).
 var units: Dictionary[String, UnitDef] = {}
 var world: WorldDef = WorldDef.new()
+var raids: RaidsDef = RaidsDef.new()
 
 
 func is_valid() -> bool:
@@ -115,6 +116,10 @@ func _parse_all(files: Dictionary) -> void:
 	var world_check := _check_for("world")
 	world = WorldDef.parse(files["world"], world_check, npc_unit_ids)
 	_collect(world_check)
+
+	var raids_check := _check_for("raids")
+	raids = RaidsDef.parse(files["raids"], raids_check, npc_unit_ids)
+	_collect(raids_check)
 
 	var visuals_check := _check_for("visuals")
 	var entity_ids: Array[String] = building_ids.duplicate()

@@ -75,14 +75,39 @@ static func net_per_hour(db: GameDb, s: GameStateData) -> Dictionary[String, flo
 
 ## `dt` saniye boyunca kaynakları üretir/tüketir. Kapasiteyi aşan üretim kaybolur.
 ## Bu süre içinde seviyeler değişmemelidir (Simulation olayları ayrı ayrı adımlar).
-static func accumulate(db: GameDb, s: GameStateData, dt: float) -> void:
+## Açlık: tüketilen kaynak 0'ın altına inerse açık sayaca eklenir; sayaç her
+## starvation_deficit_per_desertion birimde köydeki en çok tüketen birlikten biri köyü terk eder.
+## Köyü terk eden birliklerin kimliklerini (sırayla) döndürür.
+static func accumulate(db: GameDb, s: GameStateData, dt: float) -> Array[String]:
+	var deserted: Array[String] = []
 	if dt <= 0.0:
-		return
+		return deserted
 	var net := net_per_hour(db, s)
 	var hours := dt / 3600.0
 	for res_id in db.resource_ids:
-		# TODO(Faz 5): tahıl 0'ın altına inerse açığı açlık sayacına ekle.
-		s.resources[res_id] = clampf(s.resources[res_id] + net[res_id] * hours, 0.0, capacity(db, s, res_id))
+		var value: float = s.resources[res_id] + net[res_id] * hours
+		if value < 0.0 and res_id == db.balance.upkeep_resource:
+			s.starvation += -value
+		s.resources[res_id] = clampf(value, 0.0, capacity(db, s, res_id))
+	var per := db.balance.starvation_deficit_per_desertion
+	while s.starvation >= per:
+		var unit_id := _hungriest_unit(db, s)
+		if unit_id.is_empty():
+			s.starvation = 0.0
+			break
+		s.troops[unit_id] -= 1
+		s.starvation -= per
+		deserted.append(unit_id)
+	return deserted
+
+
+## Köydeki birlikler içinde birim başına en çok tüketeni (eşitlikte verideki ilk sıradaki); yoksa "".
+static func _hungriest_unit(db: GameDb, s: GameStateData) -> String:
+	var best := ""
+	for unit_id in db.unit_ids:
+		if s.troops.get(unit_id, 0) > 0 and (best.is_empty() or db.units[unit_id].upkeep > db.units[best].upkeep):
+			best = unit_id
+	return best
 
 
 static func can_afford(s: GameStateData, cost: Dictionary[String, int]) -> bool:

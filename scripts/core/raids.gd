@@ -1,0 +1,107 @@
+class_name Raids
+extends RefCounted
+## Oyuncu köyüne eşkıya baskınları. Saf fonksiyonlar. Zamanlama GERÇEK zamandır (oyun hızından bağımsız).
+##   Saldıranlar: data/raids.json › attackers (baskın sayısı ve nüfusa göre).
+##   Savunma: köydeki birlikler; sabit = köy taban savunması + Σ defense.flat_per_level × seviye;
+##            bonus = 1 + Σ defense.bonus_per_level × seviye (Sur).
+##   Eşkıyalar kazanırsa: gizlenen miktarın (Σ hide_by_level, Sığınak) üstündeki kaynaklardan
+##   taşıyabildikleri kadarını orantılı çalarlar.
+##   Sonraki baskın: en erken (baskın anı + aralık + rastgele), ama şimdiden en az min_gap sonra.
+
+
+## Sıradaki baskının saldıranları.
+static func attackers(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	var population := Economy.population(db, s)
+	for entry in db.raids.attackers:
+		if s.raid_count < int(entry["min_raid"]):
+			continue
+		var n: float = entry["base"] + entry["per_raid"] * s.raid_count
+		var divisor: float = entry["population_divisor"]
+		if divisor > 0.0:
+			n += floorf(population / divisor)
+		var count := floori(n)
+		if count > 0:
+			result[entry["unit"]] = result.get(entry["unit"], 0) + count
+	return result
+
+
+## Köyün savunması: {"flat": float, "bonus": float}
+static func village_defense(db: GameDb, s: GameStateData) -> Dictionary:
+	var flat := db.raids.village_base_defense
+	var bonus := 1.0
+	for b in db.buildings_with_effect("defense"):
+		var level := s.building_level(b.id)
+		flat += float(b.effects["defense"]["flat_per_level"]) * level
+		bonus += float(b.effects["defense"]["bonus_per_level"]) * level
+	return {"flat": flat, "bonus": bonus}
+
+
+## Baskında kaynak başına gizlenen miktar.
+static func hidden_per_resource(db: GameDb, s: GameStateData) -> int:
+	var hidden := 0
+	for b in db.buildings_with_effect("hide_by_level"):
+		var table: Array[int] = b.effects["hide_by_level"]
+		hidden += table[clampi(s.building_level(b.id), 0, table.size() - 1)]
+	return hidden
+
+
+## Uyarı süresinde miyiz (baskın açık ve `warning_seconds` içinde).
+static func warning_active(db: GameDb, s: GameStateData, now: float) -> bool:
+	return s.raid_enabled and now < s.raid_next and s.raid_next - now <= db.raids.warning_seconds
+
+
+## Baskını `t` anında sonuçlandırır (köy o ana ilerletilmiş olmalı). Savunma raporunu döndürür.
+## `now`: gerçek şimdiki an (sonraki baskının en erken zamanı buna göre).
+static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dictionary:
+	var attacking := attackers(db, s)
+	var home: Dictionary[String, int] = {}
+	for unit_id: String in s.troops:
+		if s.troops[unit_id] > 0:
+			home[unit_id] = s.troops[unit_id]
+	var defense := village_defense(db, s)
+	var fight := Combat.fight(db, attacking, home, defense["bonus"], defense["flat"])
+	var defender_losses: Dictionary[String, int] = fight["defender_losses"]
+	for unit_id: String in defender_losses:
+		s.troops[unit_id] = maxi(0, s.troops.get(unit_id, 0) - defender_losses[unit_id])
+
+	var stolen: Dictionary[String, int] = {}
+	if fight["attacker_won"]:
+		var survivors := Combat.minus(attacking, fight["attacker_losses"])
+		var hidden := hidden_per_resource(db, s)
+		var available: Dictionary[String, float] = {}
+		for res_id in db.resource_ids:
+			available[res_id] = maxf(0.0, s.resources[res_id] - hidden)
+		stolen = Combat.take_loot(db, available, Combat.carry_capacity(db, survivors))
+		for res_id: String in stolen:
+			s.resources[res_id] -= stolen[res_id]
+
+	var report := Expeditions.make_report(Expeditions.REPORT_DEFENSE, t, null)
+	report["win"] = not fight["attacker_won"]
+	report["sent"] = attacking
+	report["lost"] = fight["attacker_losses"]
+	report["defenders"] = home
+	report["defender_losses"] = defender_losses
+	report["loot"] = stolen
+	report["attack"] = roundi(fight["attack"])
+	report["defense"] = roundi(fight["defense"])
+	Expeditions.add_report(db, s, report)
+
+	s.raid_count += 1
+	var rng := SeededRandom.new(s.raid_rng)
+	var interval := (db.raids.interval_minutes + rng.next_float() * db.raids.interval_random_minutes) * 60.0
+	s.raid_rng = rng.state()
+	s.raid_next = maxf(t + interval, now + db.raids.min_gap_minutes * 60.0)
+	return report
+
+
+## Baskınlar kapalıyken zamanlayıcıyı ileri kaydırır (yeniden açılınca hemen baskın olmasın).
+static func postpone_if_disabled(db: GameDb, s: GameStateData, now: float) -> void:
+	if not s.raid_enabled and now >= s.raid_next:
+		s.raid_next = now + db.raids.disabled_check_minutes * 60.0
+
+
+static func set_enabled(db: GameDb, s: GameStateData, enabled: bool, now: float) -> void:
+	if enabled and not s.raid_enabled:
+		s.raid_next = maxf(s.raid_next, now + db.raids.reenable_delay_minutes * 60.0)
+	s.raid_enabled = enabled

@@ -38,6 +38,9 @@ signal sites_changed
 ## Raporlar değişti (yeni rapor veya okundu).
 signal reports_changed
 
+## Baskın zamanlayıcısı değişti (baskın oldu, açıldı/kapandı).
+signal raid_changed
+
 ## Oyun hızı değişti.
 signal game_speed_changed(speed: int)
 

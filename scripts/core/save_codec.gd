@@ -15,7 +15,8 @@ extends RefCounted
 ##   1: Faz 1 (kaynaklar, alanlar, binalar, inşaat kuyruğu)
 ##   2: Faz 3 (köydeki birlikler, eğitim kuyruğu)
 ##   3: Faz 4 (harita yerleri, seferler, raporlar, işaretler, kimlik sayacı)
-const CURRENT_VERSION := 3
+##   4: Faz 5 (baskın zamanlayıcısı, açlık sayacı, alınan görev ödülleri)
+const CURRENT_VERSION := 4
 
 
 static func encode(s: GameStateData) -> Dictionary:
@@ -159,6 +160,23 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 	var next_id := int(d.get("next_id", 1)) if _is_number(d.get("next_id")) else 1
 	s.next_id = maxi(next_id, highest + 1)
 
+	# Baskın zamanlayıcısı: kayıtta yoksa (eski kayıt) yeni oyundaki gibi kurulur (create_new).
+	var raid: Dictionary = d.get("raid") if d.get("raid") is Dictionary else {}
+	if raid.get("enabled") is bool:
+		s.raid_enabled = raid["enabled"]
+	if _is_number(raid.get("next")):
+		s.raid_next = float(raid["next"])
+	if _is_number(raid.get("count")):
+		s.raid_count = maxi(0, int(raid["count"]))
+	if _is_number(raid.get("rng")):
+		s.raid_rng = int(raid["rng"]) & SeededRandom.MASK
+	if _is_number(d.get("starvation")):
+		s.starvation = maxf(0.0, float(d["starvation"]))
+	var claimed: Dictionary = d.get("quests_claimed") if d.get("quests_claimed") is Dictionary else {}
+	for k: Variant in claimed:
+		if bool(claimed[k]):
+			s.quests_claimed[str(k)] = true
+
 
 ## Yalnızca tanımlı birlik türlerini ve pozitif adetleri bırakır.
 static func _known_units(db: GameDb, troops: Dictionary[String, int]) -> Dictionary[String, int]:
@@ -197,6 +215,13 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 			for key: String in ["moves", "reports"]:
 				if not d.has(key):
 					d[key] = []
+		3:
+			# v3 → v4: baskın zamanlayıcısı, açlık sayacı ve görevler. Baskın zamanlayıcısı
+			# kayıtta olmadığından okuma sırasında yeni oyundaki gibi (şimdiden ilk baskın süresi) kurulur.
+			if not d.has("starvation"):
+				d["starvation"] = 0.0
+			if not d.has("quests_claimed"):
+				d["quests_claimed"] = {}
 	return d
 
 
