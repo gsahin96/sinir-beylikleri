@@ -15,8 +15,8 @@ func _ready() -> void:
 	_speed.focus_mode = Control.FOCUS_NONE
 	_speed.item_selected.connect(_on_speed_selected)
 	_settings.focus_mode = Control.FOCUS_NONE
-	_settings.disabled = true
-	_settings.tooltip_text = "Ayarlar Faz 5'te gelecek."
+	_settings.tooltip_text = "Köy adı, oyun hızı, baskınlar, yeni oyun"
+	_settings.pressed.connect(func() -> void: EventBus.view_requested.emit("settings"))
 	EventBus.state_loaded.connect(_rebuild)
 	EventBus.resources_changed.connect(_refresh)
 	EventBus.game_speed_changed.connect(func(_speed_value: int) -> void: _refresh_speed())

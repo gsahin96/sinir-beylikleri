@@ -8,6 +8,9 @@
 [ext_resource type="Script" path="res://scripts/ui/page_backdrop.gd" id="6_backdrop"]
 [ext_resource type="Script" path="res://scripts/ui/army_page.gd" id="7_army"]
 [ext_resource type="Script" path="res://scripts/ui/reports_page.gd" id="8_reports"]
+[ext_resource type="Script" path="res://scripts/ui/raid_banner.gd" id="9_raid"]
+[ext_resource type="Script" path="res://scripts/ui/quests_page.gd" id="10_quests"]
+[ext_resource type="Script" path="res://scripts/ui/settings_page.gd" id="11_settings"]
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -96,6 +99,12 @@ size_flags_vertical = 4
 theme_type_variation = &"GhostButton"
 text = "Ayarlar"
 
+[node name="RaidBanner" type="PanelContainer" parent="Layout"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("9_raid")
+
 [node name="Body" type="MarginContainer" parent="Layout"]
 layout_mode = 2
 size_flags_vertical = 3
@@ -141,6 +150,22 @@ layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 3
 script = ExtResource("8_reports")
+
+[node name="QuestsPage" type="PanelContainer" parent="Layout/Body/Columns/Left"]
+visible = false
+custom_minimum_size = Vector2(980, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+script = ExtResource("10_quests")
+
+[node name="SettingsPage" type="PanelContainer" parent="Layout/Body/Columns/Left"]
+visible = false
+custom_minimum_size = Vector2(820, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+script = ExtResource("11_settings")
 
 [node name="Spacer" type="Control" parent="Layout/Body/Columns"]
 layout_mode = 2

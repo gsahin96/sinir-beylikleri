@@ -29,6 +29,7 @@ var _intel_text := Label.new()
 var _intel_chips := CostChips.new()
 var _tile_moves := Label.new()
 var _send := SendTroops.new()
+var _trade := TradeBox.new()
 
 
 func _ready() -> void:
@@ -112,6 +113,7 @@ func _build() -> void:
 	_tile_box.add_child(HSeparator.new())
 	_tile_box.add_child(_send)
 	column.add_child(_tile_box)
+	column.add_child(_trade)
 
 
 func _show(kind: String, id: String) -> void:
@@ -175,6 +177,7 @@ func _refresh() -> void:
 	for child in _details.get_children():
 		child.queue_free()
 	_tile_box.visible = _kind == KIND_TILE
+	_trade.visible = false
 	match _kind:
 		KIND_BUILDING:
 			_fill_building(GameState.db, GameState.data)
@@ -198,6 +201,13 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 		_add_detail("Seviye %d" % (level + 1), "\n".join(UiText.building_effects(db, building, level + 1)))
 		_add_detail("İnşaat süresi", UiText.duration(Construction.building_time(db, s, _id)))
 	_set_upgrade_button(level, level < building.max_level, level == 0)
+	# Savunma binası (Sur): sıradaki baskın. Takas binası (Pazar): takas bölümü.
+	if building.has_effect("defense"):
+		_add_detail("Sonraki baskın", ("%s sonra" % UiText.duration(s.raid_next - GameClock.now()))
+				if s.raid_enabled else "Baskınlar kapalı")
+	if building.has_effect("trade_rate"):
+		_trade.visible = true
+		_trade.refresh(db)
 
 
 func _fill_field(db: GameDb, s: GameStateData) -> void:
@@ -339,6 +349,8 @@ func _refresh_live() -> void:
 	_reason.visible = not reason.is_empty()
 	for row in _training_rows:
 		row.refresh_live(db, s)
+	if _trade.visible:
+		_trade.refresh(db)
 
 
 func _add_detail(label_text: String, value_text: String) -> void:

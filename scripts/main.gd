@@ -11,7 +11,7 @@ extends Node
 ## Açılışta gösterilen görünüm (prototipte olduğu gibi).
 const DEFAULT_VIEW := "fields"
 ## 3B görünümü olmayan, yalnızca arayüz paneli olan sekmeler.
-const PAGE_TABS: Array[String] = ["army", "reports"]
+const PAGE_TABS: Array[String] = ["army", "reports", "quests", "settings"]
 
 ## Etkin sekme (3B görünüm veya sayfa).
 var active_view: String = ""

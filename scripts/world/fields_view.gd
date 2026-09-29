@@ -15,6 +15,7 @@ var _village_label: Label3D
 func _ready() -> void:
 	super()
 	EventBus.field_level_changed.connect(func(index: int, _level: int) -> void: _refresh(str(index)))
+	EventBus.village_renamed.connect(_update_village_label)
 
 
 func _selection_kind() -> String:
@@ -72,6 +73,10 @@ func _on_entity_clicked(id: String) -> void:
 
 func _rebuild() -> void:
 	super()
+	_update_village_label()
+
+
+func _update_village_label() -> void:
 	if _village_label != null and GameState.is_running():
 		_village_label.text = "%s\nKöye gir" % GameState.data.village_name
 

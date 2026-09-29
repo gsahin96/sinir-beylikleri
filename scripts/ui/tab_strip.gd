@@ -10,7 +10,7 @@ const TABS: Array = [
 	["map", "Harita", 0],
 	["army", "Ordu", 0],
 	["reports", "Raporlar", 0],
-	["quests", "Görevler", 5],
+	["quests", "Görevler", 0],
 ]
 
 var _buttons: Dictionary[String, Button] = {}
@@ -40,16 +40,21 @@ func _ready() -> void:
 		_buttons[view_id] = button
 		_names[view_id] = "%d  %s" % [i + 1, tab_name]
 	EventBus.view_changed.connect(_on_view_changed)
-	EventBus.reports_changed.connect(_refresh_badges)
-	EventBus.state_loaded.connect(_refresh_badges)
+	for sig: Signal in [EventBus.reports_changed, EventBus.state_loaded, EventBus.quests_changed,
+			EventBus.troops_changed, EventBus.moves_changed, EventBus.sites_changed]:
+		sig.connect(_refresh_badges)
+	EventBus.building_level_changed.connect(func(_id: String, _level: int) -> void: _refresh_badges())
+	EventBus.field_level_changed.connect(func(_index: int, _level: int) -> void: _refresh_badges())
 
 
-## Rozetler: Raporlar sekmesinde okunmamış rapor sayısı.
+## Rozetler: Raporlar'da okunmamış rapor, Görevler'de alınmayı bekleyen ödül sayısı.
 func _refresh_badges() -> void:
 	if not GameState.is_running():
 		return
 	var unread := Expeditions.unread_count(GameState.data)
 	_buttons["reports"].text = _names["reports"] + ("  (%d)" % unread if unread > 0 else "")
+	var claimable := Quests.claimable_count(GameState.db, GameState.data)
+	_buttons["quests"].text = _names["quests"] + ("  (%d)" % claimable if claimable > 0 else "")
 
 
 func _on_view_changed(view_id: String) -> void:

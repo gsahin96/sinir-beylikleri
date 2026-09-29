@@ -23,7 +23,7 @@
       "home_color": "#1F4E9C",
       "annexed_color": "#2F7D4E",
       "tree_color": "#3F6B45",
-      "move_colors": { "attack": "#B8332E", "scout": "#2F7D4E", "return": "#1F4E9C" }
+      "move_colors": { "attack": "#B8332E", "scout": "#2F7D4E", "return": "#1F4E9C", "raid": "#5A1410" }
     } }]
   }
 }

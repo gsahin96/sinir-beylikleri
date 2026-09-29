@@ -12,6 +12,7 @@ const MARKER_HEIGHT := 1.6
 
 var _markers: Dictionary[int, Node3D] = {}
 var _markers_root := Node3D.new()
+var _raid_marker: Node3D = null
 var _tile_size := 4.0
 
 
@@ -24,6 +25,7 @@ func _ready() -> void:
 	EventBus.moves_changed.connect(_rebuild_markers)
 	EventBus.state_loaded.connect(_rebuild_markers)
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh(HOME_ID))
+	EventBus.village_renamed.connect(func() -> void: _refresh(HOME_ID))
 	if GameState.is_running():
 		_rebuild_markers()
 
@@ -105,8 +107,32 @@ func _rebuild_markers() -> void:
 
 
 func _process(_delta: float) -> void:
+	var now := GameClock.now()
 	if not _markers.is_empty():
-		_update_markers(GameClock.now())
+		_update_markers(now)
+	_update_raid_marker(now)
+
+
+## Baskın uyarısı süresince harita kenarından köye yaklaşan eşkıya sancağı.
+func _update_raid_marker(now: float) -> void:
+	if not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	var active := Raids.warning_active(db, s, now)
+	if _raid_marker == null:
+		if not active:
+			return
+		_raid_marker = _make_marker("raid")
+		_raid_marker.scale = Vector3.ONE * 1.3
+		_markers_root.add_child(_raid_marker)
+	_raid_marker.visible = active
+	if not active:
+		return
+	var angle := SeededRandom.hash2(s.raid_count, 0, s.map_seed) * TAU
+	var edge := Vector3(cos(angle), 0.0, sin(angle)) * (db.world.radius + 0.5) * _tile_size
+	var t := 1.0 - clampf((s.raid_next - now) / db.raids.warning_seconds, 0.0, 1.0)
+	_raid_marker.position = edge.lerp(Vector3.ZERO, t) + Vector3(0, 0.35, 0)
 
 
 func _update_markers(now: float) -> void:

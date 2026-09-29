@@ -1,0 +1,155 @@
+extends PanelContainer
+## Ayarlar sayfası (üst çubuktaki "Ayarlar" düğmesiyle açılır): köy adı, oyun hızı,
+## eşkıya baskınları aç/kapa, yeni oyun (onay ister; eski kayıt silinmez, kenara alınır).
+
+const PAGE_ID := "settings"
+
+var _name := LineEdit.new()
+var _speed := OptionButton.new()
+var _raids := CheckButton.new()
+var _new_game := Button.new()
+var _confirm_row := HBoxContainer.new()
+
+
+func _ready() -> void:
+	_build()
+	hide()
+	EventBus.view_changed.connect(func(view_id: String) -> void:
+		visible = view_id == PAGE_ID
+		_confirm_row.hide()
+		_new_game.show()
+		_refresh())
+	EventBus.state_loaded.connect(_refresh)
+	EventBus.game_speed_changed.connect(func(_speed_value: int) -> void: _refresh())
+	EventBus.raid_changed.connect(_refresh)
+	EventBus.village_renamed.connect(_refresh)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("clear_selection"):
+		get_viewport().set_input_as_handled()
+		EventBus.view_requested.emit("")
+
+
+func _build() -> void:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(column)
+	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := Label.new()
+	title.text = "Ayarlar"
+	title.theme_type_variation = &"TitleLabel"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var close := Button.new()
+	close.text = "×"
+	close.theme_type_variation = &"GhostButton"
+	close.focus_mode = Control.FOCUS_NONE
+	close.tooltip_text = "Kapat (Esc)"
+	close.pressed.connect(func() -> void: EventBus.view_requested.emit(""))
+	header.add_child(title)
+	header.add_child(close)
+	column.add_child(header)
+	column.add_child(HSeparator.new())
+
+	var name_row := _row("Köy adı")
+	_name.custom_minimum_size = Vector2(280, 0)
+	_name.text_submitted.connect(func(_t: String) -> void: _save_name())
+	var save := Button.new()
+	save.text = "Kaydet"
+	save.theme_type_variation = &"GhostButton"
+	save.focus_mode = Control.FOCUS_NONE
+	save.pressed.connect(_save_name)
+	name_row.add_child(_name)
+	name_row.add_child(save)
+	column.add_child(name_row)
+
+	var speed_row := _row("Oyun hızı")
+	_speed.focus_mode = Control.FOCUS_NONE
+	_speed.item_selected.connect(func(index: int) -> void:
+		GameState.request_set_speed(_speed.get_item_id(index))
+		_refresh())
+	speed_row.add_child(_speed)
+	column.add_child(speed_row)
+
+	var raid_row := _row("Eşkıya baskınları")
+	_raids.text = "Açık"
+	_raids.focus_mode = Control.FOCUS_NONE
+	_raids.toggled.connect(func(on: bool) -> void: GameState.request_set_raids_enabled(on))
+	raid_row.add_child(_raids)
+	column.add_child(raid_row)
+
+	var note := Label.new()
+	note.theme_type_variation = &"MutedLabel"
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.text = "Oyun otomatik kaydedilir. Kapalıyken de üretim, inşaat, eğitim ve seferler geçen süreye göre hesaplanır."
+	column.add_child(note)
+	column.add_child(HSeparator.new())
+
+	_new_game.text = "Yeni oyuna başla"
+	_new_game.theme_type_variation = &"GhostButton"
+	_new_game.focus_mode = Control.FOCUS_NONE
+	_new_game.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_new_game.pressed.connect(func() -> void:
+		_new_game.hide()
+		_confirm_row.show())
+	column.add_child(_new_game)
+
+	_confirm_row.add_theme_constant_override("separation", 10)
+	_confirm_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var warn := Label.new()
+	warn.text = "Tüm ilerleme sıfırlanacak (eski kayıt yedek olarak saklanır). Emin misin?"
+	warn.theme_type_variation = &"DangerLabel"
+	var yes := Button.new()
+	yes.text = "Evet, sıfırla"
+	yes.focus_mode = Control.FOCUS_NONE
+	yes.pressed.connect(func() -> void:
+		GameState.request_new_game()
+		EventBus.view_requested.emit("fields"))
+	var no := Button.new()
+	no.text = "Vazgeç"
+	no.theme_type_variation = &"GhostButton"
+	no.focus_mode = Control.FOCUS_NONE
+	no.pressed.connect(func() -> void:
+		_confirm_row.hide()
+		_new_game.show())
+	_confirm_row.add_child(warn)
+	_confirm_row.add_child(yes)
+	_confirm_row.add_child(no)
+	_confirm_row.hide()
+	column.add_child(_confirm_row)
+
+
+func _row(label_text: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var label := Label.new()
+	label.text = label_text
+	label.custom_minimum_size = Vector2(180, 0)
+	label.theme_type_variation = &"MutedLabel"
+	row.add_child(label)
+	return row
+
+
+func _refresh() -> void:
+	if not visible or not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	_name.max_length = db.balance.village_name_max_length
+	if not _name.has_focus():
+		_name.text = s.village_name
+	if _speed.item_count == 0:
+		for option in db.balance.speed_options:
+			_speed.add_item("×%d" % option, option)
+	_speed.select(_speed.get_item_index(s.speed))
+	_raids.set_pressed_no_signal(s.raid_enabled)
+
+
+func _save_name() -> void:
+	_name.release_focus()
+	if GameState.request_rename(_name.text):
+		EventBus.notification_posted.emit("Köyün adı artık %s" % GameState.data.village_name, "success")
+	_refresh()
