@@ -54,6 +54,9 @@ func test_building_effects_match_prototype() -> void:
 	check_eq(UiText.building_effects(db, db.buildings["hamam"], 3), PackedStringArray(["İyileşme oranı %9"]))
 	check_eq(UiText.building_effects(db, db.buildings["ahir"], 5),
 			PackedStringArray(["Eğitim süresi −%34", "Atlı tahıl tüketimi −%15"]))
+	check_eq(UiText.building_effects(db, db.buildings["silahhane"], 0), PackedStringArray(["Güçlendirme kapalı"]))
+	check_eq(UiText.building_effects(db, db.buildings["silahhane"], 3),
+			PackedStringArray(["Donanım sınırı 3 (en fazla +%6 güç)"]))
 	check_eq(UiText.decimal(1.4), "1,4")
 	check_eq(UiText.decimal(2.0), "2")
 	check_eq(UiText.decimal(14.2), "14,2")

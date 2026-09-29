@@ -1,6 +1,7 @@
 class_name UnitCard
 extends PanelContainer
-## Ordu sayfasındaki birlik kartı: ad, durum (köyde / kilitli), açıklama, özellikler,
+## Ordu sayfasındaki birlik kartı: ad, durum (köyde / kilitli), açıklama, özellikler
+## (saldırı ve savunma Silahhane donanımıyla yükseltilmiş halde), donanım seviyesi,
 ## eğitimdeki adet veya gereksinim ve "…'da eğit" düğmesi (eğitim binasını Köy'de seçer).
 
 signal train_pressed(unit_id: String)
@@ -44,7 +45,7 @@ func setup(db: GameDb, p_unit_id: String) -> void:
 	_stats.add_theme_constant_override("h_separation", 14)
 	_stats.add_theme_constant_override("v_separation", 4)
 	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for key: String in ["Saldırı", "Savunma", "Hız", "Taşıma", "Tüketim", "Eğitim"]:
+	for key: String in ["Saldırı", "Savunma", "Hız", "Taşıma", "Tüketim", "Eğitim", "Donanım"]:
 		var label := Label.new()
 		label.text = key
 		label.theme_type_variation = &"MutedLabel"
@@ -82,9 +83,16 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 		_footer.text = "Gerekli: %s" % UiText.requirements_text(db, unmet)
 		_footer.theme_type_variation = &"DangerLabel"
 
-	_stat_values["Saldırı"].text = str(unit.attack)
-	_stat_values["Savunma"].text = "%d / %d" % [unit.defense_infantry, unit.defense_cavalry]
+	var factor := Research.stat_factor(db, s, unit_id)
+	_stat_values["Saldırı"].text = UiText.decimal(unit.attack * factor)
+	_stat_values["Savunma"].text = "%s / %s" % [UiText.decimal(unit.defense_infantry * factor),
+			UiText.decimal(unit.defense_cavalry * factor)]
 	_stat_values["Savunma"].tooltip_text = "Piyadeye / atlıya karşı"
+	var level := Research.level(s, unit_id)
+	_stat_values["Donanım"].text = "%d / %d%s" % [level, Research.max_level(db),
+			"  (+%%%d)" % roundi((factor - 1.0) * 100.0) if level > 0 else ""]
+	for key: String in ["Saldırı", "Savunma", "Donanım"]:
+		_stat_values[key].theme_type_variation = &"SuccessLabel" if level > 0 else &""
 	_stat_values["Hız"].text = "%s kare/sa%s" % [UiText.number(unit.speed), "  ·  atlı" if unit.cavalry else ""]
 	_stat_values["Taşıma"].text = "keşifçi" if unit.scout else UiText.number(unit.carry)
 	_stat_values["Tüketim"].text = "%s/sa" % UiText.decimal(Economy.unit_upkeep(db, s, unit_id) * s.speed)

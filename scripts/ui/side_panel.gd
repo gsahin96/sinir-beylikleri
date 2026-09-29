@@ -1,10 +1,13 @@
 extends PanelContainer
 ## Sağ kenar paneli, yukarıdan aşağıya:
-##   İnşaat (iki kuyruk: geri sayım, ilerleme, iptal) · Eğitim (sıralı siparişler, sıradaki birlik)
+##   İnşaat (iki kuyruk: geri sayım, ilerleme, iptal) · Araştırma (Silahhane varsa; geri sayım, iptal)
+##   · Eğitim (her eğitim binasının sırası, sıradaki birlik)
 ##   · Yoldaki seferler (tür, hedef, geri sayım) · Köydeki ordu (adetler, ordu tüketimi)
 ##   · Üretim (saatlik üretim, tüketim, net tahıl).
 
 var _cards: Dictionary[String, QueueCard] = {}
+var _research_box := VBoxContainer.new()
+var _research_card := QueueCard.new()
 var _column := VBoxContainer.new()
 var _training_box := VBoxContainer.new()
 var _moves_box := VBoxContainer.new()
@@ -35,6 +38,17 @@ func _ready() -> void:
 		_column.add_child(card)
 		_cards[slot] = card
 
+	# Araştırma: yalnızca araştırma binası inşa edildiyse (veya süren bir araştırma varsa) görünür.
+	_research_box.add_theme_constant_override("separation", 8)
+	_research_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_research_box.add_child(HSeparator.new())
+	_research_box.add_child(_eyebrow("ARAŞTIRMA"))
+	_research_card.setup("research", "Silahhane")
+	_research_card.set_texts("Araştırma yok", "Araştırmayı iptal et; kaynakların tamamı iade edilir.")
+	_research_card.cancel_pressed.connect(func(_slot: String) -> void: GameState.request_cancel_research())
+	_research_box.add_child(_research_card)
+	_column.add_child(_research_box)
+
 	for box: VBoxContainer in [_training_box, _moves_box, _army_box, _production_box]:
 		box.add_theme_constant_override("separation", 8)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,6 +58,8 @@ func _ready() -> void:
 	EventBus.state_loaded.connect(_refresh)
 	EventBus.construction_changed.connect(_refresh_queue)
 	EventBus.training_changed.connect(_refresh_training)
+	EventBus.research_changed.connect(_refresh_research)
+	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh_research())
 	EventBus.troops_changed.connect(_refresh_troops)
 	EventBus.moves_changed.connect(_refresh_moves)
 	EventBus.simulation_advanced.connect(_on_tick)
@@ -58,6 +74,7 @@ func _refresh() -> void:
 	if _production_labels.is_empty():
 		_build_production()
 	_refresh_queue()
+	_refresh_research()
 	_refresh_troops()
 	_refresh_moves()
 	_refresh_production()
@@ -71,6 +88,7 @@ func _refresh_troops() -> void:
 func _on_tick(now: float) -> void:
 	for slot: String in _cards:
 		_cards[slot].update_time(now)
+	_research_card.update_time(now)
 	for row in _training_rows:
 		var batch: TrainingBatch = row["batch"]
 		(row["countdown"] as Label).text = UiText.duration(batch.end_time() - now)
@@ -92,6 +110,21 @@ func _refresh_queue() -> void:
 	for slot: String in _cards:
 		var job := GameState.data.job_in(slot)
 		_cards[slot].show_job(job, UiText.job_target_name(GameState.db, job) if job != null else "", now)
+
+
+# --- Araştırma ---
+
+func _refresh_research() -> void:
+	if not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	var building := Research.building(db)
+	_research_box.visible = s.research != null or (building != null and s.building_level(building.id) > 0)
+	if building != null:
+		_research_card.set_texts("%s boş" % building.name, "Araştırmayı iptal et; kaynakların tamamı iade edilir.")
+	_research_card.show_research(s.research, db.units[s.research.unit_id].name if s.research != null else "",
+			GameClock.now())
 
 
 # --- Eğitim ---

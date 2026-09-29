@@ -1,13 +1,16 @@
 class_name QueueCard
 extends PanelContainer
-## İnşaat kuyruğunun bir yuvası: hedef → seviye, geri sayım, ilerleme çubuğu, bitiş saati, iptal.
+## Zamanlı bir iş yuvası: hedef → seviye, geri sayım, ilerleme çubuğu, bitiş saati, iptal.
+## İnşaat kuyruğu (show_job) ve Silahhane araştırması (show_research) için kullanılır.
 ## Yuva boşsa yalnızca "… kuyruğu boş" yazar.
 
 signal cancel_pressed(slot: String)
 
 var slot: String = ""
 var _slot_title: String = ""
-var _job: ConstructionJob = null
+var _busy := false
+var _start_time := 0.0
+var _end_time := 0.0
 
 var _title := Label.new()
 var _countdown := Label.new()
@@ -64,21 +67,46 @@ func setup(p_slot: String, slot_title: String) -> void:
 	show_job(null, "", 0.0)
 
 
-## İşi gösterir (`job` null ise boş yuva). `target_name` ör. "Merkez Konak".
+## Boş yuva metnini ve iptal ipucunu değiştirir (varsayılan: inşaat).
+func set_texts(empty_text: String, cancel_tooltip: String) -> void:
+	_empty.text = empty_text
+	_cancel.tooltip_text = cancel_tooltip
+
+
+## İnşaat işini gösterir (`job` null ise boş yuva). `target_name` ör. "Merkez Konak".
 func show_job(job: ConstructionJob, target_name: String, now: float) -> void:
-	_job = job
-	_empty.visible = job == null
-	_busy_box.visible = job != null
 	if job == null:
+		_show_timed("", "", 0.0, 0.0, now, false)
 		return
-	_title.text = "%s → %d" % [target_name, job.to_level]
-	_footer.text = "%s kuyruğu · bitiş %s" % [_slot_title, UiText.clock(job.end_time)]
+	_show_timed("%s → %d" % [target_name, job.to_level], "%s kuyruğu" % _slot_title,
+			job.start_time, job.end_time, now, true)
+
+
+## Araştırmayı gösterir (`job` null ise boş yuva). `unit_name` ör. "Mızrakçı".
+func show_research(job: ResearchJob, unit_name: String, now: float) -> void:
+	if job == null:
+		_show_timed("", "", 0.0, 0.0, now, false)
+		return
+	_show_timed("%s donanımı → %d" % [unit_name, job.to_level], _slot_title, job.start_time, job.end_time, now, true)
+
+
+func _show_timed(title: String, footer_prefix: String, start: float, end: float, now: float, busy: bool) -> void:
+	_busy = busy
+	_start_time = start
+	_end_time = end
+	_empty.visible = not busy
+	_busy_box.visible = busy
+	if not busy:
+		return
+	_title.text = title
+	_footer.text = "%s · bitiş %s" % [footer_prefix, UiText.clock(end)]
 	update_time(now)
 
 
 ## Geri sayımı ve ilerleme çubuğunu günceller (her simülasyon adımında çağrılır).
 func update_time(now: float) -> void:
-	if _job == null:
+	if not _busy:
 		return
-	_countdown.text = UiText.duration(_job.end_time - now)
-	_bar.value = _job.progress(now)
+	_countdown.text = UiText.duration(_end_time - now)
+	var d := _end_time - _start_time
+	_bar.value = 1.0 if d <= 0.0 else clampf((now - _start_time) / d, 0.0, 1.0)

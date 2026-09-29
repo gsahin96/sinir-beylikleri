@@ -1,7 +1,7 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-09-29 · Durum: **Faz 1–5 tamamlandı; yol haritası 6'dan temalı binalar sürüyor** (Adım 1 üretim binaları ✅, Adım 2 Hamam ✅, Adım 3 Ahır ✅, Adım 4a Silahhane çekirdeği ✅).
-Sıradaki: Adım 4b Silahhane arayüzü. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
+Son güncelleme: 2026-09-29 · Durum: **Faz 1–5 tamamlandı; yol haritası 6'dan temalı binalar sürüyor** — **temalı binalar tamamlandı** (Değirmen, Hızarhane, Kiremithane, Dökümhane, Hamam, Ahır, Silahhane).
+Sıradaki: Onur'un izlenimleri, sonra yol haritası 6'dan yeni konu seçimi. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
 
 > Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
 > **`CLAUDE.md`**'dir (her oturumun başında okunur). Burası onu özetler, bağlamı ve açık konuların
@@ -157,7 +157,7 @@ karşılaştırılıyor. Her fazda gerçek girdi olaylarıyla uçtan uca akış 
 |---|---|
 | Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) | Eklenmedi; indirme izin ister. Onur isterse `scenes/ui/main_theme.tres`'e font kaynağı olarak eklenir |
 | Sur panelindeki "Sonraki baskın" | Yalnızca panel yenilenince güncellenir; `_refresh_live`'a taşınabilir |
-| Ordu sayfası kaydırma | Kartlar içerik kadar yer kaplıyor; birlik sayısı artarsa `ScrollContainer` gerekir |
+| Ordu sayfası / seçim paneli kaydırma | İkisi de içerik kadar uzuyor. Silahhane paneli (4 birlik) 1080'e sığıyor; birlik sayısı artarsa `ScrollContainer` gerekir |
 | `UiText.with_locative` | İsim tamlamasında "n" kaynaştırmasını bilmez ("Tahıl Ambarıda"); yalnızca eğitim binası adında kullanılıyor |
 | Harita etiketleri | Komşu karelerde üst üste binebiliyor; yakınlığa göre gizleme veya yalnızca seçili/yakın etiketler düşünülebilir |
 | Denge | Sayılar prototiple aynı. Onur oynadıkça gözlem toplanıp **öneri** olarak sunulmalı (kendiliğinden değiştirme) |
@@ -185,7 +185,7 @@ Her seçenek için mevcut mimaride nereye oturduğu ve olası ilk adımlar:
 7. **Çok oyunculu sunucu** — core zaten saf; `GameState.request_*` → ağ komutuna, `Simulation.advance` → sunucuda.
    Önce yetkili sunucu modeli, zaman/hile, kayıt yerine veritabanı kararları. **Tasarım oturumu gerekir, High effort.**
 
-**Seçilen (2026-09-29):** 4 temalı binalar — Değirmen + 3 zanaat ocağı ✅, Hamam ✅, Ahır ✅, Silahhane (çekirdek ✅, arayüz sürüyor) (CLAUDE.md §4.16).
+**Seçilen (2026-09-29):** 4 temalı binalar — Değirmen + 3 zanaat ocağı ✅, Hamam ✅, Ahır ✅, Silahhane ✅ (CLAUDE.md §4.16).
 
 **İlk öneri:** Onur'a 6.2'den önceliğini ve oyundaki izlenimlerini (denge, eksik hissettiren yerler) sor.
 Düşük riskli, oynanışı hemen zenginleştiren seçenekler 4 (temalı binalar) ve 1 (kahraman); mimariyi en çok etkileyen 2 ve 7.

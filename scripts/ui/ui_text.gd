@@ -114,6 +114,11 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 	if fx.has("hide_by_level"):
 		var hide: Array[int] = fx["hide_by_level"]
 		lines.append("Kaynak başına %s gizli" % number(hide[clampi(level, 0, hide.size() - 1)]))
+	if fx.has("unit_upgrades"):
+		var upgrades: Dictionary = fx["unit_upgrades"]
+		var cap := mini(level, int(upgrades["max_level"]))
+		lines.append("Donanım sınırı %d (en fazla +%%%d güç)" % [cap, roundi(upgrades["per_level"] * cap * 100.0)]
+				if cap > 0 else "Güçlendirme kapalı")
 	if fx.has("cavalry_upkeep_reduction"):
 		lines.append("Atlı tahıl tüketimi −%%%d" % roundi(minf(fx["cavalry_upkeep_reduction"] * level, 1.0) * 100.0))
 	if fx.has("heal_per_level"):

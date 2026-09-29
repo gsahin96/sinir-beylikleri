@@ -3,6 +3,8 @@ extends PanelContainer
 ## maliyet, yükselt düğmesi. Yetmeyen kaynak kırmızı yazılır; düğme kapalıysa nedeni altında görünür.
 ## Seçilen bina birlik eğitiyorsa (bir birliğin gereksiniminde geçiyorsa, ör. Kışla) altında
 ## "Birlik eğit" bölümü çıkar: her birlik için bir TrainingRow.
+## Seçilen bina araştırma binasıysa (unit_upgrades, Silahhane) "Birlik güçlendir" bölümü çıkar:
+## her oyuncu birliği için bir ResearchRow.
 ## Harita karesi seçilince: yerin adı, seviyesi, son keşif bilgisi, vaha ilhakı ve "Birlik gönder".
 
 const KIND_BUILDING := "building"
@@ -23,6 +25,8 @@ var _reason := Label.new()
 var _button := Button.new()
 var _training_box := VBoxContainer.new()
 var _training_rows: Array[TrainingRow] = []
+var _research_box := VBoxContainer.new()
+var _research_rows: Array[ResearchRow] = []
 var _tile_box := VBoxContainer.new()
 var _intel_title := Label.new()
 var _intel_text := Label.new()
@@ -44,6 +48,7 @@ func _ready() -> void:
 	EventBus.game_speed_changed.connect(func(_speed: int) -> void: _refresh())
 	EventBus.troops_changed.connect(_refresh)
 	EventBus.training_changed.connect(_refresh)
+	EventBus.research_changed.connect(_refresh)
 	EventBus.sites_changed.connect(_refresh)
 	EventBus.moves_changed.connect(_refresh)
 
@@ -98,6 +103,9 @@ func _build() -> void:
 	_training_box.add_theme_constant_override("separation", 8)
 	_training_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_training_box)
+	_research_box.add_theme_constant_override("separation", 8)
+	_research_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_research_box)
 
 	# Harita karesi: keşif bilgisi, yoldaki seferler, birlik gönderme.
 	_tile_box.add_theme_constant_override("separation", 8)
@@ -123,6 +131,7 @@ func _show(kind: String, id: String) -> void:
 	visible = not _kind.is_empty()
 	if changed:
 		_build_training_rows()
+		_build_research_rows()
 	_refresh()
 
 
@@ -170,6 +179,31 @@ func _build_training_rows() -> void:
 		_training_rows.append(row)
 
 
+## Seçilen bina araştırma binasıysa her oyuncu birliği için bir güçlendirme satırı kurar.
+func _build_research_rows() -> void:
+	for child in _research_box.get_children():
+		_research_box.remove_child(child)
+		child.queue_free()
+	_research_rows.clear()
+	_research_box.visible = false
+	if _kind != KIND_BUILDING or not GameState.is_running():
+		return
+	var db := GameState.db
+	if not db.buildings[_id].has_effect("unit_upgrades"):
+		return
+	_research_box.visible = true
+	_research_box.add_child(HSeparator.new())
+	var title := Label.new()
+	title.text = "BİRLİK GÜÇLENDİR"
+	title.theme_type_variation = &"EyebrowLabel"
+	_research_box.add_child(title)
+	for unit_id in db.unit_ids:
+		var row := ResearchRow.new()
+		row.setup(unit_id, db.units[unit_id].name)
+		_research_box.add_child(row)
+		_research_rows.append(row)
+
+
 ## Seçim, seviye, hız, ordu veya kuyruk değişince tüm içeriği yeniden yazar.
 func _refresh() -> void:
 	if _kind.is_empty() or not GameState.is_running():
@@ -186,6 +220,8 @@ func _refresh() -> void:
 		KIND_TILE:
 			_fill_tile(GameState.db, GameState.data)
 	for row in _training_rows:
+		row.refresh(GameState.db, GameState.data)
+	for row in _research_rows:
 		row.refresh(GameState.db, GameState.data)
 	_refresh_live()
 
@@ -348,6 +384,8 @@ func _refresh_live() -> void:
 	_reason.text = reason
 	_reason.visible = not reason.is_empty()
 	for row in _training_rows:
+		row.refresh_live(db, s)
+	for row in _research_rows:
 		row.refresh_live(db, s)
 	if _trade.visible:
 		_trade.refresh(db)

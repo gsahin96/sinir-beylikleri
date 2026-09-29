@@ -18,6 +18,7 @@ func _ready() -> void:
 	EventBus.state_loaded.connect(_refresh)
 	EventBus.troops_changed.connect(_refresh)
 	EventBus.training_changed.connect(_refresh)
+	EventBus.research_changed.connect(_refresh)
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh())
 	EventBus.game_speed_changed.connect(func(_speed: int) -> void: _refresh())
 
