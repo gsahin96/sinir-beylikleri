@@ -208,8 +208,10 @@ func test_bad_plot_coordinate_is_reported() -> void:
 
 func test_visual_params() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
-	check_eq(db.visuals.params_for("kisla", 1).get("color"), "#9C3B32")
-	check_eq(db.visuals.scene_for("sur", 0), "res://scenes/placeholders/wall_ring.tscn")
+	check_eq(db.visuals.params_for("depo", 1).get("color"), "#8C6B4A")
+	check_eq(db.visuals.scene_for("sur", 0), "res://scenes/models/wall_model.tscn")
+	check_eq(db.visuals.params_for("sur", 9).get("stage"), 3)
+	check_eq(db.visuals.params_for("pazar", 5).get("stage"), 2)
 	check_eq(db.visuals.params_for("bilinmeyen", 0).get("color"), "#9A8F7A", "varsayılan kuralın ayarları")
 
 

@@ -1,0 +1,318 @@
+extends Node3D
+## Sur — low-poly, düz renk (stil denemesi). Köyü elips biçiminde çevreler; önde (+z, köy yolunun
+## geçtiği yer) kapı. Aşamalar (visuals.json › params.stage):
+##   0 (seviye 0) kesikli taş temel çizgisi,
+##   1 ahşap çit (kazıklar) + ahşap gözetleme kuleleri + ahşap kapı,
+##   2 mazgallı taş sur + kare burçlar + iki burçlu kapı,
+##   3 yüksek mazgallı sur + konik külahlı yuvarlak burçlar + bayraklı kapı.
+## İnşaat sürerken bir sonraki aşamanın yarı saydam hayaleti görünür.
+## params: stage, radius_x, radius_z, segments, towers, colors (isteğe bağlı).
+## Görsel sözleşme için building_block.gd'ye bakınız (apply_visual). Her duvar parçası tıklanabilir.
+
+@export var selected_color: Color = Color("#F2C94C")
+@export var colors: Dictionary = {
+	"stone": "#A39A88",
+	"stone_dark": "#857C6B",
+	"timber": "#6B4A32",
+	"roof": "#B4543A",
+	"door": "#5A3A24",
+	"flag": "#B8332E",
+}
+
+const LABEL_GAP := 1.0
+const EMISSION_ENERGY := 0.22
+## Kapı açıklığının yarı genişliği (m).
+const GATE_HALF := 1.3
+
+## Aşama → [duvar yüksekliği, kalınlık, kule yüksekliği, kule genişliği]
+const STAGE_SHAPES := {
+	0: [0.15, 0.5, 0.0, 0.0],
+	1: [1.5, 0.28, 2.4, 1.0],
+	2: [1.6, 0.6, 2.4, 1.4],
+	3: [2.1, 0.7, 3.0, 1.0],
+}
+
+var _materials: Dictionary[String, StandardMaterial3D] = {}
+var _ghost_material := StandardMaterial3D.new()
+var _built_key := ""
+var _pulse_time := 0.0
+var _height := 0.0
+
+@onready var _parts: Node3D = $Parts
+@onready var _ghost: Node3D = $Ghost
+@onready var _label: Label3D = $Label
+
+
+func _ready() -> void:
+	_ghost_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	set_process(false)
+
+
+func apply_visual(info: Dictionary) -> void:
+	var level: int = info.get("level", 0)
+	var params: Dictionary = info.get("params", {})
+	var selected: bool = info.get("selected", false)
+	var constructing: bool = info.get("under_construction", false)
+	for key: Variant in params.get("colors", {}):
+		colors[str(key)] = str(params["colors"][key])
+	var radius_x := float(params.get("radius_x", 16.0))
+	var radius_z := float(params.get("radius_z", 12.0))
+	var segments := maxi(8, int(params.get("segments", 32)))
+	var towers := maxi(0, int(params.get("towers", 8)))
+	var stage := clampi(int(params.get("stage", 1)), 1, 3) if level > 0 else 0
+
+	var key := "%d|%s|%s|%d|%d" % [stage, radius_x, radius_z, segments, towers]
+	if key != _built_key:
+		_built_key = key
+		for child in _parts.get_children():
+			child.queue_free()
+		_build(stage, radius_x, radius_z, segments, towers)
+	# Hayalet: bir sonraki aşamanın duvar yüksekliğinde (seviye içinde aşama değişmiyorsa aynı yükseklik).
+	for child in _ghost.get_children():
+		child.queue_free()
+	if constructing:
+		var next_stage := clampi(maxi(stage, 1), 1, 3)
+		_build_ghost(radius_x, radius_z, segments, float(STAGE_SHAPES[next_stage][0]) + 0.1)
+	set_process(constructing)
+
+	for key_name: String in _materials:
+		var mat := _materials[key_name]
+		mat.albedo_color = _color(key_name) if level > 0 else _color(key_name).darkened(0.2)
+		mat.emission_enabled = selected
+		mat.emission = selected_color
+		mat.emission_energy_multiplier = EMISSION_ENERGY
+
+	var status := "inşa edilmedi" if level == 0 else "Seviye %d" % level
+	if constructing:
+		status = "Seviye %d → %d" % [level, info.get("target_level", level + 1)]
+	_label.text = "%s · %s" % [info.get("name", "Sur"), status]
+	_label.position = Vector3(0, _height + LABEL_GAP, -radius_z)
+	_label.modulate = selected_color if selected else Color.WHITE
+
+
+func _process(delta: float) -> void:
+	_pulse_time += delta
+	_ghost_material.albedo_color = Color(1, 1, 1, 0.15 + 0.1 * sin(_pulse_time * 3.0))
+
+
+# --- Kurulum ---
+
+func _build(stage: int, rx: float, rz: float, segments: int, towers: int) -> void:
+	var shape: Array = STAGE_SHAPES[stage]
+	var h: float = shape[0]
+	var t: float = shape[1]
+	var tower_h: float = shape[2]
+	var tower_w: float = shape[3]
+	_height = maxf(h, tower_h)
+	var wall_material := "timber" if stage == 1 else ("stone_dark" if stage == 0 else "stone")
+
+	for piece in _wall_pieces(rx, rz, segments):
+		var p0: Vector3 = piece[0]
+		var p1: Vector3 = piece[1]
+		var yaw := atan2(-(p1.z - p0.z), p1.x - p0.x)
+		var length := p0.distance_to(p1)
+		if stage == 0:
+			# Kesikli temel: parçanın yalnızca ortası.
+			_add_box((p0 + p1) / 2.0, Vector3(length * 0.5, h, t), yaw, wall_material)
+			continue
+		if stage == 1:
+			_palisade(p0, p1, h)
+			_add_pick_body((p0 + p1) / 2.0, Vector3(length, h, t + 0.3), yaw)
+			continue
+		_add_box((p0 + p1) / 2.0, Vector3(length + t * 0.5, h, t), yaw, wall_material)
+		_merlons(p0, p1, h, yaw)
+
+	if stage == 0:
+		return
+	for i in towers:
+		var a := TAU * (i + 0.5) / towers
+		var p := Vector3(rx * cos(a), 0.0, rz * sin(a))
+		if p.z > 0.0 and absf(p.x) < GATE_HALF + 3.0:
+			continue  # Kapının yanına kule konmaz; kapının kendi burçları var.
+		_tower(stage, p, tower_w, tower_h)
+	_gate(stage, Vector3(0, 0, rz), h, t, tower_w, tower_h)
+
+
+## Elips üzerindeki duvar parçaları; kapı açıklığı (+z, |x| < GATE_HALF) kırpılır.
+func _wall_pieces(rx: float, rz: float, segments: int) -> Array:
+	var pieces := []
+	for i in segments:
+		var a0 := TAU * i / segments
+		var a1 := TAU * (i + 1) / segments
+		var p0 := Vector3(rx * cos(a0), 0.0, rz * sin(a0))
+		var p1 := Vector3(rx * cos(a1), 0.0, rz * sin(a1))
+		var in0 := p0.z > 0.0 and absf(p0.x) < GATE_HALF
+		var in1 := p1.z > 0.0 and absf(p1.x) < GATE_HALF
+		var crosses := p0.z > 0.0 and p1.z > 0.0 and signf(p0.x) != signf(p1.x)
+		if in0 and in1:
+			continue
+		if not in0 and not in1 and not crosses:
+			pieces.append([p0, p1])
+			continue
+		# Kapı kenarına kadar kırp (p0 tarafı ve/veya p1 tarafı).
+		var edge0 := GATE_HALF * signf(p0.x)
+		var edge1 := GATE_HALF * signf(p1.x)
+		if not in0:
+			pieces.append([p0, p0.lerp(p1, (p0.x - edge0) / (p0.x - p1.x))])
+		if not in1:
+			pieces.append([p1.lerp(p0, (p1.x - edge1) / (p1.x - p0.x)), p1])
+	return pieces
+
+
+## Ahşap çit: sivri uçlu kazıklar.
+func _palisade(p0: Vector3, p1: Vector3, h: float) -> void:
+	var count := maxi(1, floori(p0.distance_to(p1) / 0.34))
+	for i in count:
+		var p := p0.lerp(p1, (i + 0.5) / count)
+		var post_h := h * (0.92 + 0.08 * SeededRandom.hash2(roundi(p.x * 10.0), roundi(p.z * 10.0), 5))
+		_add_cylinder(p, 0.15, post_h, "timber", 6)
+		_add_cone(p + Vector3(0, post_h, 0), 0.15, 0.25, "timber", 6)
+
+
+func _merlons(p0: Vector3, p1: Vector3, h: float, yaw: float) -> void:
+	var count := maxi(1, floori(p0.distance_to(p1) / 0.7))
+	for i in count:
+		var p := p0.lerp(p1, (i + 0.5) / count)
+		_add_box(p + Vector3(0, h, 0), Vector3(0.35, 0.3, 0.3), yaw, "stone", false)
+
+
+func _tower(stage: int, p: Vector3, w: float, h: float) -> void:
+	match stage:
+		1:
+			# Ahşap gözetleme kulesi: dört direk, platform, küçük külah.
+			for sx: float in [-1.0, 1.0]:
+				for sz: float in [-1.0, 1.0]:
+					_add_box(p + Vector3(sx * w * 0.4, 0, sz * w * 0.4), Vector3(0.12, h, 0.12), 0.0, "timber", false)
+			_add_box(p + Vector3(0, h - 0.6, 0), Vector3(w, 0.12, w), 0.0, "timber")
+			_add_box(p + Vector3(0, h - 0.48, 0), Vector3(w, 0.35, w), 0.0, "timber", false)
+			_add_cone(p + Vector3(0, h, 0), w * 0.75, 0.7, "roof", 4)
+		2:
+			_add_box(p, Vector3(w, h, w), 0.0, "stone")
+			for sx: float in [-1.0, 1.0]:
+				_add_box(p + Vector3(sx * w * 0.35, h, 0), Vector3(0.35, 0.3, 0.35), 0.0, "stone", false)
+				_add_box(p + Vector3(0, h, sx * w * 0.35), Vector3(0.35, 0.3, 0.35), 0.0, "stone", false)
+		3:
+			var r := w * 0.8
+			_add_cylinder(p, r, h, "stone", 10)
+			_add_box(p, Vector3(r * 1.6, h, r * 1.6), 0.0, "stone", true, false)  # yalnızca tıklama kutusu
+			_add_cylinder(p + Vector3(0, h, 0), r + 0.12, 0.2, "stone_dark", 10)
+			_add_cone(p + Vector3(0, h + 0.2, 0), r + 0.2, 1.1, "roof", 10)
+
+
+func _gate(stage: int, center: Vector3, h: float, t: float, tower_w: float, tower_h: float) -> void:
+	var span := GATE_HALF * 2.0
+	match stage:
+		1:
+			for sx: float in [-1.0, 1.0]:
+				_add_cylinder(center + Vector3(sx * GATE_HALF, 0, 0), 0.2, h + 0.5, "timber", 6)
+			_add_box(center + Vector3(0, h + 0.2, 0), Vector3(span + 0.4, 0.22, 0.22), 0.0, "timber")
+			for sx: float in [-1.0, 1.0]:
+				_add_box(center + Vector3(sx * GATE_HALF * 0.5, 0, 0.05), Vector3(GATE_HALF - 0.05, h * 0.9, 0.1), 0.0,
+						"door")
+		2, 3:
+			var tw := tower_w * (1.1 if stage == 3 else 1.0)
+			for sx: float in [-1.0, 1.0]:
+				var tp := center + Vector3(sx * (GATE_HALF + tw / 2.0), 0, 0)
+				if stage == 2:
+					_add_box(tp, Vector3(tw, tower_h + 0.3, tw), 0.0, "stone")
+				else:
+					_add_cylinder(tp, tw * 0.8, tower_h + 0.3, "stone", 10)
+					_add_box(tp, Vector3(tw * 1.6, tower_h + 0.3, tw * 1.6), 0.0, "stone", true, false)
+					_add_cone(tp + Vector3(0, tower_h + 0.3, 0), tw * 0.8 + 0.2, 1.1, "roof", 10)
+			# Kapı üstü köprü ve kemerli kanatlar.
+			_add_box(center + Vector3(0, h * 0.72, 0), Vector3(span, h * 0.28 + 0.2, t + 0.1), 0.0, "stone")
+			_add_box(center + Vector3(0, 0, t / 2.0 + 0.04), Vector3(span - 0.3, h * 0.7, 0.08), 0.0, "door", false)
+			if stage == 3:
+				for sx: float in [-1.0, 1.0]:
+					var fp := center + Vector3(sx * (GATE_HALF + tw / 2.0), tower_h + 1.4, 0)
+					_add_box(fp, Vector3(0.07, 1.1, 0.07), 0.0, "door", false)
+					_add_box(fp + Vector3(0.33, 0.6, 0), Vector3(0.6, 0.4, 0.04), 0.0, "flag", false)
+	_height = maxf(_height, tower_h + (2.5 if stage == 3 else 0.3))
+
+
+func _build_ghost(rx: float, rz: float, segments: int, h: float) -> void:
+	for piece in _wall_pieces(rx, rz, segments):
+		var p0: Vector3 = piece[0]
+		var p1: Vector3 = piece[1]
+		var instance := _box_mesh(Vector3(p0.distance_to(p1) + 0.1, h, 0.8), _ghost_material)
+		instance.transform = Transform3D(Basis(Vector3.UP, atan2(-(p1.z - p0.z), p1.x - p0.x)),
+				(p0 + p1) / 2.0 + Vector3(0, h / 2.0, 0))
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ghost.add_child(instance)
+
+
+# --- Parçalar ---
+
+## Zemine (veya `bottom_center.y` yüksekliğine) oturan kutu. `pickable` ise tıklama kutusu da eklenir;
+## `visible_mesh` false ise yalnızca tıklama kutusu.
+func _add_box(bottom_center: Vector3, size: Vector3, yaw: float, material: String, pickable: bool = true,
+		visible_mesh: bool = true) -> void:
+	if visible_mesh:
+		var instance := _box_mesh(size, _material(material))
+		instance.transform = Transform3D(Basis(Vector3.UP, yaw), bottom_center + Vector3(0, size.y / 2.0, 0))
+		_parts.add_child(instance)
+	if pickable:
+		_add_pick_body(bottom_center, size, yaw)
+
+
+func _add_pick_body(bottom_center: Vector3, size: Vector3, yaw: float) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	# Alçak temel de rahat tıklanabilsin diye çarpışma kutusu en az 1 m yüksek.
+	box.size = Vector3(size.x, maxf(size.y, 1.0), size.z + 0.4)
+	shape.shape = box
+	body.add_child(shape)
+	body.transform = Transform3D(Basis(Vector3.UP, yaw), bottom_center + Vector3(0, box.size.y / 2.0, 0))
+	_parts.add_child(body)
+
+
+func _add_cylinder(bottom_center: Vector3, radius: float, height: float, material: String, sides: int) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = sides
+	mesh.rings = 1
+	_add_mesh(mesh, bottom_center + Vector3(0, height / 2.0, 0), material)
+
+
+func _add_cone(bottom_center: Vector3, radius: float, height: float, material: String, sides: int) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.0
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = sides
+	mesh.rings = 1
+	_add_mesh(mesh, bottom_center + Vector3(0, height / 2.0, 0), material)
+
+
+func _add_mesh(mesh: Mesh, center: Vector3, material: String) -> void:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = _material(material)
+	instance.position = center
+	_parts.add_child(instance)
+
+
+static func _box_mesh(size: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	return instance
+
+
+func _color(key: String) -> Color:
+	return Color.from_string(str(colors.get(key, "")), Color.MAGENTA)
+
+
+func _material(key: String) -> StandardMaterial3D:
+	if not _materials.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = _color(key)
+		mat.roughness = 0.9
+		_materials[key] = mat
+	return _materials[key]

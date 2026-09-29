@@ -2,7 +2,7 @@
 
 Son güncelleme: 2026-09-29 · Durum: **Faz 1–5 tamamlandı; yol haritası 6'dan temalı binalar tamamlandı** (Değirmen, Hızarhane, Kiremithane, Dökümhane, Hamam, Ahır, Silahhane).
 Ardından **Vali** eklendi (p2w karşıtı otomatik inşaat sırası, kayıt v6; CLAUDE.md §4.17).
-Ardından **Kahraman** eklendi (CLAUDE.md §4.18): çekirdek, maceralar ve arayüz tamamlandı. Ardından **stil denemesi**: Merkez Konak low-poly model, 3 aşama (CLAUDE.md §4.19). Sıradaki: Onur'un izlenimleri. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
+Ardından **Kahraman** eklendi (CLAUDE.md §4.18): çekirdek, maceralar ve arayüz tamamlandı. Ardından **stil denemesi**: Merkez Konak, Kışla, Pazar ve Sur low-poly modeller, 3 aşama, ortak temel `BuildingModel` (CLAUDE.md §4.19). Sıradaki: Onur'un izlenimleri. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
 
 > Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
 > **`CLAUDE.md`**'dir (her oturumun başında okunur). Burası onu özetler, bağlamı ve açık konuların
@@ -181,7 +181,7 @@ Her seçenek için mevcut mimaride nereye oturduğu ve olası ilk adımlar:
 4. **Anadolu/Osmanlı temalı yeni binalar** (kervansaray, bedesten, hamam, cami…) — veri odaklı olduğu için çoğu yalnızca
    `buildings.json` + yeni etki anahtarı (`BuildingDef.EFFECT_KEYS`) + `UiText.building_effects` metni + `village_layout`
    arsası + `visuals.json`. En düşük riskli genişleme; önce Onur'dan her binanın etkisi alınmalı.
-5. **Stil denemesi (tek gerçek 3B model)** — ✅ Merkez Konak yapıldı (§4.19). Sözleşme: yeni `.tscn` `apply_visual(info)` uygular ve bir
+5. **Stil denemesi (tek gerçek 3B model)** — ✅ Konak, Kışla, Pazar, Sur yapıldı (§4.19); kalan binalar aynı kalıpla. Sözleşme: yeni `.tscn` `apply_visual(info)` uygular ve bir
    `CollisionObject3D` içerir, `visuals.json`'da ilgili varlık için `min_level` kuralı eklenir. Ölçek 1 m, arsa 4×4 m.
    Kod değişmez. (CLAUDE.md §2.3: Onur istemedikçe sanat işine geçilmez.)
 6. **Mobil uyarlama** — `canvas_items` ölçekleme ve dokunma girişi (touchpad hareketleri, fareden bağımsız etkileşim) hazır;
