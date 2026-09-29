@@ -51,6 +51,10 @@ func test_building_effects_match_prototype() -> void:
 	check_eq(UiText.building_effects(db, db.buildings["siginak"], 4), PackedStringArray(["Kaynak başına 420 gizli"]))
 	check_eq(UiText.building_effects(db, db.buildings["degirmen"], 0), PackedStringArray(["Tahıl üretimi +%0"]))
 	check_eq(UiText.building_effects(db, db.buildings["dokumhane"], 3), PackedStringArray(["Demir üretimi +%15"]))
+	check_eq(UiText.building_effects(db, db.buildings["hamam"], 3), PackedStringArray(["İyileşme oranı %9"]))
+	check_eq(UiText.healed_suffix({"healed": {"kilic": 2, "mizrakci": 1}}), " · 3 asker iyileşti")
+	check_eq(UiText.healed_suffix({"healed": {}}), "")
+	check_eq(UiText.healed_suffix({}), "", "eski raporlarda alan yok")
 
 
 func test_block_reasons() -> void:

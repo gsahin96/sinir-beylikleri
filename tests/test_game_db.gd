@@ -41,7 +41,7 @@ func test_fields_match_prototype() -> void:
 func test_buildings_match_prototype() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
 	check_eq(db.building_ids, ["konak", "depo", "ambar", "kisla", "sur", "pazar", "siginak",
-			"degirmen", "hizarhane", "kiremithane", "dokumhane"] as Array[String])
+			"degirmen", "hizarhane", "kiremithane", "dokumhane", "hamam"] as Array[String])
 	check_eq(db.buildings["kisla"].base_cost["iron"], 260)
 	check_eq(db.buildings["kisla"].requires, {"konak": 3} as Dictionary[String, int])
 	check_eq(db.buildings["pazar"].requires, {"konak": 3, "depo": 1} as Dictionary[String, int])
@@ -268,3 +268,10 @@ func test_unknown_production_bonus_resource_is_reported() -> void:
 	files["buildings"]["buildings"]["degirmen"]["effects"]["production_bonus"]["resource"] = "gold"
 	var db := GameDb.from_dicts(files)
 	check_error_contains(db.errors, ["degirmen.effects.production_bonus.resource", "tanımlı bir kaynak değil"])
+
+
+func test_heal_per_level_above_one_is_reported() -> void:
+	var files := _raw()
+	files["buildings"]["buildings"]["hamam"]["effects"]["heal_per_level"] = 1.5
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["hamam.effects.heal_per_level"])

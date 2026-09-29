@@ -196,3 +196,58 @@ func test_v2_save_gets_generated_world() -> void:
 	check(warnings.is_empty(), str(warnings))
 	check_eq(s.sites.size(), 16, "yerler kayıttaki tohumdan üretilir")
 	check(s.sites.has("2,-1"), "tohum 42'nin ilk obası (prototiple aynı)")
+
+
+func test_hamam_heals_part_of_the_fallen_after_victory() -> void:
+	var db := real_db()
+	var s := _state()
+	s.building_levels["hamam"] = 10  # %30
+	s.troops["kilic"] = 10
+	# Kayıp round(10 × (200/450)^1.5) = 3 → iyileşen round(3 × 0,3) = 1
+	Expeditions.send(db, s, Expedition.TYPE_ATTACK, 3, 0, _troops({"kilic": 10}), 1000.0)
+	Simulation.advance(db, s, s.moves[0].end_time + 0.001)
+	var report := s.reports[0]
+	check(report["win"], "zafer")
+	check_eq(int(report["lost"]["kilic"]), 3, "rapordaki kayıp savaşta düşenlerdir")
+	check_eq(report["healed"], _troops({"kilic": 1}))
+	var back := s.moves[0]
+	check_eq(back.troops["kilic"], 8, "7 sağ + 1 iyileşen döner")
+	var loot_total := Combat.total(report["loot"])
+	check(loot_total <= 7 * 50, "iyileşenler ganimet taşımaz: %d" % loot_total)
+	Simulation.advance(db, s, back.end_time + 0.001)
+	check_eq(s.troops["kilic"], 8)
+
+
+func test_hamam_does_not_heal_after_defeat() -> void:
+	var db := real_db()
+	var s := _state()
+	s.building_levels["hamam"] = 10
+	s.troops["mizrakci"] = 3
+	Expeditions.send(db, s, Expedition.TYPE_ATTACK, 3, 0, _troops({"mizrakci": 3}), 1000.0)
+	Simulation.advance(db, s, s.moves[0].end_time + 1.0)
+	check(not s.reports[0]["win"], "yenilgi")
+	check(s.reports[0]["healed"].is_empty(), "yenilgide iyileşen yok")
+	check(s.moves.is_empty(), "kimse dönmez")
+
+
+func test_heal_ratio_and_rounding() -> void:
+	var db := real_db()
+	var s := _state()
+	check_approx(Combat.heal_ratio(db, s), 0.0, 0.0001, "Hamam yok")
+	check(Combat.healed(_troops({"kilic": 5}), 0.0).is_empty())
+	s.building_levels["hamam"] = 4
+	check_approx(Combat.heal_ratio(db, s), 0.12, 0.0001, "%3 × 4")
+	check_eq(Combat.healed(_troops({"kilic": 10, "mizrakci": 2, "akinci": 0}), 0.12), _troops({"kilic": 1}),
+			"round(1,2) = 1, round(0,24) = 0, sıfırlar çıkar")
+	check_eq(Combat.healed(_troops({"kilic": 3}), 1.0), _troops({"kilic": 3}), "kayıptan fazla iyileşmez")
+
+
+func test_heal_ratio_is_capped_at_one() -> void:
+	var errors := PackedStringArray()
+	var files := GameDb.read_files("res://data", errors).duplicate(true)
+	files["buildings"]["buildings"]["hamam"]["effects"]["heal_per_level"] = 0.2
+	var db := GameDb.from_dicts(files)
+	check(db.is_valid(), str(db.errors))
+	var s := new_state()
+	s.building_levels["hamam"] = 10
+	check_approx(Combat.heal_ratio(db, s), 1.0, 0.0001, "toplam en fazla 1")

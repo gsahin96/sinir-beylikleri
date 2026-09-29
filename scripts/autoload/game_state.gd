@@ -263,7 +263,7 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.reports_changed.emit()
 			EventBus.raid_changed.emit()
 			if report["win"]:
-				EventBus.notification_posted.emit("Eşkıya baskını püskürtüldü!", "success")
+				EventBus.notification_posted.emit("Eşkıya baskını püskürtüldü!%s" % UiText.healed_suffix(report), "success")
 			else:
 				EventBus.notification_posted.emit("Eşkıyalar köyü yağmaladı: −%s kaynak" % UiText.number(
 						Combat.total(report["loot"])), "error")
@@ -297,6 +297,6 @@ func _handle_expedition(result: Dictionary) -> void:
 			if report["kind"] == Expeditions.REPORT_SCOUT:
 				EventBus.notification_posted.emit("Keşif raporu geldi: %s" % name, "info")
 			elif report["win"]:
-				EventBus.notification_posted.emit("Zafer! %s yağmalandı" % name, "success")
+				EventBus.notification_posted.emit("Zafer! %s yağmalandı%s" % [name, UiText.healed_suffix(report)], "success")
 			else:
 				EventBus.notification_posted.emit("Yenilgi: %s savunmayı tuttu" % name, "error")

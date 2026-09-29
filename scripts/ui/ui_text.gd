@@ -106,11 +106,22 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 	if fx.has("hide_by_level"):
 		var hide: Array[int] = fx["hide_by_level"]
 		lines.append("Kaynak başına %s gizli" % number(hide[clampi(level, 0, hide.size() - 1)]))
+	if fx.has("heal_per_level"):
+		lines.append("İyileşme oranı %%%d" % roundi(minf(fx["heal_per_level"] * level, 1.0) * 100.0))
 	if fx.has("production_bonus"):
 		var production: Dictionary = fx["production_bonus"]
 		lines.append("%s üretimi +%%%d" % [db.resources[production["resource"]].name,
 				roundi(production["per_level"] * level * 100.0)])
 	return lines
+
+
+## Rapordaki iyileşenler için bildirim eki: " · 3 asker iyileşti"; iyileşen yoksa "".
+static func healed_suffix(report: Dictionary) -> String:
+	var n := 0
+	var healed: Dictionary = report.get("healed", {})
+	for unit_id: Variant in healed:
+		n += int(healed[unit_id])
+	return " · %d asker iyileşti" % n if n > 0 else ""
 
 
 ## Bina yükseltilemiyorsa oyuncuya gösterilecek ayrıntılı neden; yükseltilebiliyorsa "".

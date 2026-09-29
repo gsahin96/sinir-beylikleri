@@ -4,6 +4,7 @@ extends RefCounted
 ##   Saldıranlar: data/raids.json › attackers (baskın sayısı ve nüfusa göre).
 ##   Savunma: köydeki birlikler; sabit = köy taban savunması + Σ defense.flat_per_level × seviye;
 ##            bonus = 1 + Σ defense.bonus_per_level × seviye (Sur).
+##   Köy kazanırsa düşen savunucuların bir kısmı iyileşip köyde kalır (Combat.heal_ratio, Hamam).
 ##   Eşkıyalar kazanırsa: gizlenen miktarın (Σ hide_by_level, Sığınak) üstündeki kaynaklardan
 ##   taşıyabildikleri kadarını orantılı çalarlar.
 ##   Sonraki baskın: en erken (baskın anı + aralık + rastgele), ama şimdiden en az min_gap sonra.
@@ -62,8 +63,11 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 	var defense := village_defense(db, s)
 	var fight := Combat.fight(db, attacking, home, defense["bonus"], defense["flat"])
 	var defender_losses: Dictionary[String, int] = fight["defender_losses"]
+	var healed: Dictionary[String, int] = {}
+	if not fight["attacker_won"]:
+		healed = Combat.healed(defender_losses, Combat.heal_ratio(db, s))
 	for unit_id: String in defender_losses:
-		s.troops[unit_id] = maxi(0, s.troops.get(unit_id, 0) - defender_losses[unit_id])
+		s.troops[unit_id] = maxi(0, s.troops.get(unit_id, 0) - defender_losses[unit_id] + healed.get(unit_id, 0))
 
 	var stolen: Dictionary[String, int] = {}
 	if fight["attacker_won"]:
@@ -82,6 +86,7 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 	report["lost"] = fight["attacker_losses"]
 	report["defenders"] = home
 	report["defender_losses"] = defender_losses
+	report["healed"] = healed
 	report["loot"] = stolen
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])

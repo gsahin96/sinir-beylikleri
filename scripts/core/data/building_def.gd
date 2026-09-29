@@ -11,9 +11,11 @@ extends RefCounted
 ##   hide_by_level: [int]                         Baskında kaynak başına gizlenen
 ##   annex_levels_per_slot: int                   Her bu kadar seviye bir vaha ilhak hakkı verir
 ##   production_bonus: {resource: kaynak, per_level: float}   O kaynağın alan üretimine + per_level·seviye
+##   heal_per_level: float                        Kazanılan savaşta düşenlerin bu oran × seviye kadarı iyileşir
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
-		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "production_bonus"]
+		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "production_bonus",
+		"heal_per_level"]
 
 var id: String = ""
 var name: String = ""
@@ -110,5 +112,8 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 			"resource": res_id,
 			"per_level": check.get_number(src, "per_level", p, 0.0),
 		}
+
+	if d.has("heal_per_level"):
+		result["heal_per_level"] = check.get_number(d, "heal_per_level", path, 0.0, 1.0)
 
 	return result

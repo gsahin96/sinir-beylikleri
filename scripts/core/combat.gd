@@ -48,6 +48,35 @@ static func fight(db: GameDb, attackers: Dictionary[String, int], defenders: Dic
 	}
 
 
+## Oyuncunun kazandığı savaşta düşenlerin iyileşen oranı: Σ heal_per_level × seviye, en fazla 1.
+static func heal_ratio(db: GameDb, s: GameStateData) -> float:
+	var ratio := 0.0
+	for b in db.buildings_with_effect("heal_per_level"):
+		ratio += float(b.effects["heal_per_level"]) * s.building_level(b.id)
+	return minf(ratio, 1.0)
+
+
+## Kayıplardan iyileşenler: adet × oran, en yakın tam sayıya yuvarlanır (kayıplar gibi).
+## Sıfır olanlar sonuçtan çıkar.
+static func healed(losses: Dictionary[String, int], ratio: float) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	if ratio <= 0.0:
+		return result
+	for unit_id: String in losses:
+		var n := mini(roundi(losses[unit_id] * ratio), losses[unit_id])
+		if n > 0:
+			result[unit_id] = n
+	return result
+
+
+## a + b.
+static func plus(a: Dictionary[String, int], b: Dictionary[String, int]) -> Dictionary[String, int]:
+	var result := a.duplicate()
+	for unit_id: String in b:
+		result[unit_id] = result.get(unit_id, 0) + b[unit_id]
+	return result
+
+
 ## a − b; sıfıra düşen birlikler sonuçtan çıkar.
 static func minus(a: Dictionary[String, int], b: Dictionary[String, int]) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}

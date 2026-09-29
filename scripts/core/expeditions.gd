@@ -4,6 +4,8 @@ extends RefCounted
 ##   Yol süresi = uzaklık ÷ en yavaş birliğin hızı × 3600 ÷ oyun hızı; dönüş aynı süre.
 ##   Keşif: yalnızca keşifçi (scout) birliklerden oluşur; birlikleri ve ganimeti rapor eder, kayıp yok.
 ##   Yağma: savaş; zaferde hayatta kalanlar taşıyabildiği kadar ganimeti orantılı alır.
+##          Zaferde düşenlerin bir kısmı iyileşir (Combat.heal_ratio, Hamam) ve orduyla döner;
+##          iyileşenler ganimet taşımaz.
 
 const RESULT_OK := ""
 const FAIL_INVALID_TARGET := "invalid_target"
@@ -151,8 +153,10 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dict
 	var survivors := Combat.minus(move.troops, fight["attacker_losses"])
 	World.schedule_respawn(db, s, site, t)
 	var loot: Dictionary[String, int] = {}
+	var healed: Dictionary[String, int] = {}
 	if fight["attacker_won"]:
 		loot = Combat.take_loot(db, site.stash, Combat.carry_capacity(db, survivors))
+		healed = Combat.healed(fight["attacker_losses"], Combat.heal_ratio(db, s))
 		if site.is_camp():
 			s.flags["camp_won"] = true
 		site.intel = _intel(db, site, t)
@@ -160,14 +164,16 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dict
 	report["win"] = fight["attacker_won"]
 	report["sent"] = move.troops.duplicate()
 	report["lost"] = fight["attacker_losses"]
+	report["healed"] = healed
 	report["defenders"] = defenders
 	report["defender_losses"] = fight["defender_losses"]
 	report["loot"] = loot
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
 	add_report(db, s, report)
-	if Combat.total(survivors) > 0:
-		_send_back(s, move, survivors, loot)
+	var returning := Combat.plus(survivors, healed)
+	if Combat.total(returning) > 0:
+		_send_back(s, move, returning, loot)
 	results.append({"kind": "report", "move": move, "report": report})
 	return results
 
@@ -178,7 +184,7 @@ static func make_report(kind: String, t: float, site: MapSite) -> Dictionary:
 		"id": 0, "time": t, "kind": kind, "read": false,
 		"x": site.x if site else 0, "y": site.y if site else 0,
 		"site_kind": site.kind if site else "", "site_resource": site.resource if site else "",
-		"win": false, "sent": {}, "lost": {}, "defenders": {}, "defender_losses": {},
+		"win": false, "sent": {}, "lost": {}, "healed": {}, "defenders": {}, "defender_losses": {},
 		"loot": {}, "stash": {}, "attack": 0, "defense": 0,
 	}
 

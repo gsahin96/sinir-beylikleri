@@ -163,3 +163,32 @@ func test_save_v4_round_trip_and_v3_migration() -> void:
 	check(warnings.is_empty(), str(warnings))
 	check(migrated.raid_enabled, "eski kayıtta baskınlar açık başlar")
 	check_approx(migrated.raid_next, 5000.0 + 12 * 60.0, 0.001, "ilk baskın şimdiden 12 dk sonra")
+
+
+func test_hamam_heals_defenders_after_repelled_raid() -> void:
+	var db := real_db()
+	var s := _raid_state()
+	s.building_levels["hamam"] = 10  # %30
+	s.troops["mizrakci"] = 2
+	# A = 3 × 25 = 75; D = 10 + 2 × 35 = 80 → köy kazanır, kayıp round(2 × (75/80)^1.5) = 2
+	var events := Simulation.advance(db, s, 1000.0 + 720.0 + 1.0)
+	var raids := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID)
+	var report: Dictionary = raids[0]["report"]
+	check(report["win"], "köy savunmayı tuttu")
+	check_eq(int(report["defender_losses"]["mizrakci"]), 2)
+	check_eq(report["healed"], _troops({"mizrakci": 1}), "round(2 × 0,3) = 1")
+	check_eq(s.troops["mizrakci"], 1, "iyileşen köyde kalır")
+
+
+func test_hamam_does_not_heal_when_raid_succeeds() -> void:
+	var db := real_db()
+	var s := _raid_state()
+	s.building_levels["hamam"] = 10
+	s.troops["mizrakci"] = 1
+	# A = 75; D = 10 + 35 = 45 → eşkıyalar kazanır
+	var events := Simulation.advance(db, s, 1000.0 + 720.0 + 1.0)
+	var raids := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID)
+	var report: Dictionary = raids[0]["report"]
+	check(not report["win"], "baskın başarılı")
+	check(report["healed"].is_empty(), "yenilgide iyileşen yok")
+	check_eq(s.troops["mizrakci"], 0)

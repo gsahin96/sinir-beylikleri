@@ -157,17 +157,20 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			_add_resources(db, "GÖRÜLEN GANİMET", report.get("stash", {}))
 		Expeditions.REPORT_DEFENSE:
 			_add_troop_table(db, "SALDIRAN: EŞKIYALAR", report.get("sent", {}), report.get("lost", {}))
-			_add_troop_table(db, "SAVUNAN: KÖYÜN", report.get("defenders", {}), report.get("defender_losses", {}))
+			_add_troop_table(db, "SAVUNAN: KÖYÜN", report.get("defenders", {}), report.get("defender_losses", {}),
+					report.get("healed", {}))
 			_add_resources(db, "ÇALINAN", report.get("loot", {}))
 			_add_power(report)
 		_:
-			_add_troop_table(db, "SALDIRAN: SEN", report.get("sent", {}), report.get("lost", {}))
+			_add_troop_table(db, "SALDIRAN: SEN", report.get("sent", {}), report.get("lost", {}), report.get("healed", {}))
 			_add_troop_table(db, "SAVUNAN", report.get("defenders", {}), report.get("defender_losses", {}))
 			_add_resources(db, "GANİMET", report.get("loot", {}))
 			_add_power(report)
 
 
-func _add_troop_table(db: GameDb, heading: String, troops: Dictionary, losses: Dictionary) -> void:
+## `healed` boş değilse (Hamam) dördüncü sütun "İyileşen" eklenir.
+func _add_troop_table(db: GameDb, heading: String, troops: Dictionary, losses: Dictionary,
+		healed: Dictionary = {}) -> void:
 	var label := Label.new()
 	label.text = heading
 	label.theme_type_variation = &"EyebrowLabel"
@@ -183,10 +186,14 @@ func _add_troop_table(db: GameDb, heading: String, troops: Dictionary, losses: D
 		_detail.add_child(none)
 		return
 	var grid := GridContainer.new()
-	grid.columns = 3
+	var show_healed := not healed.is_empty()
+	grid.columns = 4 if show_healed else 3
 	grid.add_theme_constant_override("h_separation", 24)
 	grid.add_theme_constant_override("v_separation", 4)
-	for text: String in ["Birlik", "Sayı", "Kayıp"]:
+	var heads: Array[String] = ["Birlik", "Sayı", "Kayıp"]
+	if show_healed:
+		heads.append("İyileşen")
+	for text: String in heads:
 		var head := Label.new()
 		head.text = text
 		head.theme_type_variation = &"MutedLabel"
@@ -204,6 +211,12 @@ func _add_troop_table(db: GameDb, heading: String, troops: Dictionary, losses: D
 		grid.add_child(name_label)
 		grid.add_child(count)
 		grid.add_child(loss)
+		if show_healed:
+			var heal := Label.new()
+			var n := int(healed.get(unit_id, 0))
+			heal.text = UiText.number(n)
+			heal.theme_type_variation = &"SuccessLabel" if n > 0 else &"MutedLabel"
+			grid.add_child(heal)
 	_detail.add_child(grid)
 
 
