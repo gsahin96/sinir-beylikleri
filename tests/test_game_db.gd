@@ -40,7 +40,8 @@ func test_fields_match_prototype() -> void:
 
 func test_buildings_match_prototype() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
-	check_eq(db.building_ids, ["konak", "depo", "ambar", "kisla", "sur", "pazar", "siginak"] as Array[String])
+	check_eq(db.building_ids, ["konak", "depo", "ambar", "kisla", "sur", "pazar", "siginak",
+			"degirmen", "hizarhane", "kiremithane", "dokumhane"] as Array[String])
 	check_eq(db.buildings["kisla"].base_cost["iron"], 260)
 	check_eq(db.buildings["kisla"].requires, {"konak": 3} as Dictionary[String, int])
 	check_eq(db.buildings["pazar"].requires, {"konak": 3, "depo": 1} as Dictionary[String, int])
@@ -181,7 +182,7 @@ func test_missing_file_is_reported() -> void:
 
 func test_village_layout_loaded() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
-	check_eq(db.village_layout.ground_size, Vector2(40, 30))
+	check_eq(db.village_layout.ground_size, Vector2(48, 36))
 	check_eq(db.village_layout.plots["depo"], Vector2(-10, -4))
 	check_eq(db.village_layout.plots.size(), db.building_ids.size(), "her binanın arsası var")
 	check(db.village_layout.roads.size() > 0, "yollar okunmalı")
@@ -226,3 +227,44 @@ func test_incomplete_ring_is_reported() -> void:
 	(files["fields"]["layout"] as Array).pop_back()
 	var db := GameDb.from_dicts(files)
 	check_error_contains(db.errors, ["fields_layout.json", "17 alan tam halka oluşturmuyor"])
+
+
+func test_production_buildings_loaded() -> void:
+	var db := GameDb.load_from_dir(DATA_DIR)
+	check_eq(db.buildings["degirmen"].requires_fields, {"crop": 5} as Dictionary[String, int])
+	check_eq(db.buildings["degirmen"].max_level, 5)
+	check_eq(db.buildings["depo"].requires_fields, {} as Dictionary[String, int], "isteğe bağlı alan")
+	check_eq(db.buildings_with_effect("production_bonus").size(), 4)
+	for b in db.buildings_with_effect("production_bonus"):
+		check_approx(b.effects["production_bonus"]["per_level"], 0.05, 0.0001, b.id)
+
+
+func test_unknown_field_requirement_is_reported() -> void:
+	var files := _raw()
+	files["buildings"]["buildings"]["degirmen"]["requires_fields"] = {"gold": 5}
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["degirmen.requires_fields.gold", "tanımlı değil"])
+
+
+func test_field_requirement_above_max_level_is_reported() -> void:
+	var files := _raw()
+	files["buildings"]["buildings"]["degirmen"]["requires_fields"] = {"crop": 11}
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["degirmen.requires_fields.crop", "en fazla seviye 10"])
+
+
+func test_field_requirement_without_fields_is_reported() -> void:
+	var files := _raw()
+	var layout: Array = files["fields"]["layout"]
+	for i in layout.size():
+		if layout[i] == "iron":
+			layout[i] = "wood"
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["dokumhane.requires_fields.iron", "alan yok"])
+
+
+func test_unknown_production_bonus_resource_is_reported() -> void:
+	var files := _raw()
+	files["buildings"]["buildings"]["degirmen"]["effects"]["production_bonus"]["resource"] = "gold"
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["degirmen.effects.production_bonus.resource", "tanımlı bir kaynak değil"])

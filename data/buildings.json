@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Köy binaları. Maliyet = base_cost x cost_growth^mevcut_seviye (balance.cost_rounding'e yuvarlanır). Süre = base_time_sec x time_growth^mevcut_seviye x construction_time_factor^(Konak seviyesi) / hız. requires: inşa için gereken bina seviyeleri. effects: binanın etkileri; geçerli anahtarlar: construction_time_factor, storage, training_time_factor, defense, trade_rate, hide_by_level, annex_levels_per_slot (her N seviye bir vaha ilhak hakkı). Seviye tablolarının uzunluğu max_level + 1 olmalı (seviye 0 dahil).",
+  "_aciklama": "Köy binaları. Maliyet = base_cost x cost_growth^mevcut_seviye (balance.cost_rounding'e yuvarlanır). Süre = base_time_sec x time_growth^mevcut_seviye x construction_time_factor^(Konak seviyesi) / hız. requires: inşa için gereken bina seviyeleri. requires_fields (isteğe bağlı): arazi türü → o türden en az bir alanın ulaşması gereken seviye. effects: binanın etkileri; geçerli anahtarlar: construction_time_factor, storage, training_time_factor, defense, trade_rate, hide_by_level, annex_levels_per_slot (her N seviye bir vaha ilhak hakkı), production_bonus ({resource, per_level}: o kaynağın alan üretimine seviye başına eklenen oran; vaha bonusuyla toplanır). Seviye tablolarının uzunluğu max_level + 1 olmalı (seviye 0 dahil).",
   "cost_growth": 1.5,
   "time_growth": 1.45,
   "buildings": {
@@ -75,6 +75,46 @@
       "base_time_sec": 120,
       "requires": {},
       "effects": { "hide_by_level": [0, 120, 200, 300, 420, 560, 720, 900, 1100, 1320, 1560] }
+    },
+    "degirmen": {
+      "name": "Değirmen",
+      "description": "Tahılı öğütür. Her seviye tarlaların tahıl üretimini artırır.",
+      "max_level": 5,
+      "base_cost": { "wood": 450, "clay": 400, "iron": 350, "crop": 150 },
+      "base_time_sec": 600,
+      "requires": { "konak": 5 },
+      "requires_fields": { "crop": 5 },
+      "effects": { "production_bonus": { "resource": "crop", "per_level": 0.05 } }
+    },
+    "hizarhane": {
+      "name": "Hızarhane",
+      "description": "Tomrukları biçip keresteye çevirir. Her seviye ormanlıkların kereste üretimini artırır.",
+      "max_level": 5,
+      "base_cost": { "wood": 420, "clay": 480, "iron": 320, "crop": 180 },
+      "base_time_sec": 600,
+      "requires": { "konak": 5 },
+      "requires_fields": { "wood": 5 },
+      "effects": { "production_bonus": { "resource": "wood", "per_level": 0.05 } }
+    },
+    "kiremithane": {
+      "name": "Kiremithane",
+      "description": "Kili pişirip tuğla ve kiremit yapar. Her seviye kil ocaklarının üretimini artırır.",
+      "max_level": 5,
+      "base_cost": { "wood": 380, "clay": 420, "iron": 360, "crop": 180 },
+      "base_time_sec": 600,
+      "requires": { "konak": 5 },
+      "requires_fields": { "clay": 5 },
+      "effects": { "production_bonus": { "resource": "clay", "per_level": 0.05 } }
+    },
+    "dokumhane": {
+      "name": "Dökümhane",
+      "description": "Cevheri eritip döker. Her seviye demir madenlerinin üretimini artırır.",
+      "max_level": 5,
+      "base_cost": { "wood": 500, "clay": 420, "iron": 300, "crop": 200 },
+      "base_time_sec": 600,
+      "requires": { "konak": 5 },
+      "requires_fields": { "iron": 5 },
+      "effects": { "production_bonus": { "resource": "iron", "per_level": 0.05 } }
     }
   }
 }

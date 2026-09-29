@@ -101,12 +101,13 @@ func _parse_all(files: Dictionary) -> void:
 	if resource_ids.is_empty():
 		return  # Kaynaklar olmadan diğer dosyalar anlamlı doğrulanamaz.
 
-	var buildings_check := _check_for("buildings")
-	_parse_buildings(buildings_check, files["buildings"])
-
+	# Araziler binalardan önce: bina gereksinimleri arazi türlerine başvurabilir.
 	var fields_check := _check_for("fields")
 	fields = FieldsDef.parse(files["fields"], fields_check, resource_ids)
 	_collect(fields_check)
+
+	var buildings_check := _check_for("buildings")
+	_parse_buildings(buildings_check, files["buildings"])
 
 	var balance_check := _check_for("balance")
 	balance = BalanceDef.parse(files["balance"], balance_check, resource_ids, building_ids)
@@ -173,7 +174,8 @@ func _parse_buildings(check: DataCheck, d: Dictionary) -> void:
 		check.error("buildings", "en az bir bina tanımlanmalı")
 	for id in building_ids:
 		var path := DataCheck.join("buildings", id)
-		buildings[id] = BuildingDef.parse(id, check.as_dict(src[id], path), path, check, resource_ids, building_ids)
+		buildings[id] = BuildingDef.parse(id, check.as_dict(src[id], path), path, check, resource_ids, building_ids,
+				fields.type_ids)
 
 	# Gereksinimler, gereken binanın en yüksek seviyesini aşmamalı.
 	for id in building_ids:
@@ -182,6 +184,14 @@ func _parse_buildings(check: DataCheck, d: Dictionary) -> void:
 			if req_level > buildings[req_id].max_level:
 				check.error("buildings.%s.requires.%s" % [id, req_id],
 						"%d istenmiş ama %s en fazla seviye %d olabilir" % [req_level, req_id, buildings[req_id].max_level])
+		# Arazi gereksinimi: o türden alan olmalı ve seviye alanların üst sınırını aşmamalı.
+		for type_id: String in buildings[id].requires_fields:
+			var p := "buildings.%s.requires_fields.%s" % [id, type_id]
+			if buildings[id].requires_fields[type_id] > fields.max_level:
+				check.error(p, "%d istenmiş ama alanlar en fazla seviye %d olabilir" % [
+						buildings[id].requires_fields[type_id], fields.max_level])
+			if type_id not in fields.layout:
+				check.error(p, "köyde '%s' türünde alan yok, gereksinim karşılanamaz" % type_id)
 
 	# Her kaynak tam olarak bir depolama binasına bağlı olmalı.
 	var owners := {}

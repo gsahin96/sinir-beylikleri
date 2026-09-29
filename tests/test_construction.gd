@@ -112,3 +112,22 @@ func test_invalid_targets() -> void:
 	check_eq(Construction.check_field_upgrade(db, s, 18), Construction.FAIL_INVALID)
 	check_eq(Construction.check_field_upgrade(db, s, -1), Construction.FAIL_INVALID)
 	check_eq(Construction.check_building_upgrade(db, s, "kale"), Construction.FAIL_INVALID)
+
+
+func test_field_requirements() -> void:
+	var db := real_db()
+	var s := new_state()
+	s.building_levels["konak"] = 5
+	check_eq(Construction.unmet_field_requirements(db, s, "degirmen"), {"crop": 5} as Dictionary[String, int])
+	check_eq(Construction.check_building_upgrade(db, s, "degirmen"), Construction.FAIL_REQUIREMENTS)
+	s.field_levels[1] = 4  # tarla
+	s.field_levels[0] = 7  # ormanlık: başka türün seviyesi sayılmaz
+	check_eq(Construction.highest_field_level(db, s, "crop"), 4)
+	check_eq(Construction.check_building_upgrade(db, s, "degirmen"), Construction.FAIL_REQUIREMENTS)
+	s.field_levels[3] = 5  # başka bir tarla: en az biri yeter
+	check(Construction.unmet_field_requirements(db, s, "degirmen").is_empty(), "bir tarla 5 yeterli")
+	check_eq(Construction.check_building_upgrade(db, s, "degirmen"), Construction.RESULT_OK)
+	s.building_levels["konak"] = 4
+	check_eq(Construction.check_building_upgrade(db, s, "degirmen"), Construction.FAIL_REQUIREMENTS,
+			"bina gereksinimi de aranır")
+	check(Construction.unmet_field_requirements(db, s, "depo").is_empty(), "arazi gereksinimi olmayan bina")

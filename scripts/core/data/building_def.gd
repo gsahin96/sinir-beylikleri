@@ -10,9 +10,10 @@ extends RefCounted
 ##   trade_rate: {base: float, per_level: float}
 ##   hide_by_level: [int]                         Baskında kaynak başına gizlenen
 ##   annex_levels_per_slot: int                   Her bu kadar seviye bir vaha ilhak hakkı verir
+##   production_bonus: {resource: kaynak, per_level: float}   O kaynağın alan üretimine + per_level·seviye
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
-		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot"]
+		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "production_bonus"]
 
 var id: String = ""
 var name: String = ""
@@ -22,6 +23,8 @@ var base_cost: Dictionary[String, int] = {}
 var base_time_sec: float = 0.0
 ## Bina kimliği → gereken en düşük seviye.
 var requires: Dictionary[String, int] = {}
+## Arazi türü → o türden en az bir alanın ulaşması gereken seviye (isteğe bağlı).
+var requires_fields: Dictionary[String, int] = {}
 var effects: Dictionary = {}
 
 
@@ -30,9 +33,9 @@ func has_effect(key: String) -> bool:
 
 
 static func parse(p_id: String, d: Dictionary, path: String, check: DataCheck,
-		resource_ids: Array[String], building_ids: Array[String]) -> BuildingDef:
+		resource_ids: Array[String], building_ids: Array[String], field_type_ids: Array[String]) -> BuildingDef:
 	check.check_keys(d, path, ["name", "description", "max_level", "base_cost", "base_time_sec",
-			"requires", "effects"])
+			"requires", "requires_fields", "effects"])
 	var def := BuildingDef.new()
 	def.id = p_id
 	def.name = check.get_string(d, "name", path)
@@ -43,6 +46,8 @@ static func parse(p_id: String, d: Dictionary, path: String, check: DataCheck,
 	def.requires = check.get_id_int_map(d, "requires", path, building_ids, 1)
 	if def.requires.has(p_id):
 		check.error(DataCheck.join(path, "requires"), "bina kendisini gereksinim olarak gösteremez")
+	if d.has("requires_fields"):
+		def.requires_fields = check.get_id_int_map(d, "requires_fields", path, field_type_ids, 1)
 	var effects_src := check.get_dict(d, "effects", path)
 	def.effects = _parse_effects(effects_src, DataCheck.join(path, "effects"), check, resource_ids, def.max_level)
 	return def
@@ -92,5 +97,18 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 
 	if d.has("annex_levels_per_slot"):
 		result["annex_levels_per_slot"] = check.get_int(d, "annex_levels_per_slot", path, 1)
+
+	if d.has("production_bonus"):
+		var p := DataCheck.join(path, "production_bonus")
+		var src := check.get_dict(d, "production_bonus", path)
+		check.check_keys(src, p, ["resource", "per_level"])
+		var res_id := check.get_string(src, "resource", p)
+		if not res_id.is_empty() and res_id not in resource_ids:
+			check.error(DataCheck.join(p, "resource"), "'%s' tanımlı bir kaynak değil. Geçerli değerler: %s" % [
+					res_id, ", ".join(resource_ids)])
+		result["production_bonus"] = {
+			"resource": res_id,
+			"per_level": check.get_number(src, "per_level", p, 0.0),
+		}
 
 	return result

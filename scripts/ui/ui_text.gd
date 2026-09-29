@@ -106,6 +106,10 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 	if fx.has("hide_by_level"):
 		var hide: Array[int] = fx["hide_by_level"]
 		lines.append("Kaynak başına %s gizli" % number(hide[clampi(level, 0, hide.size() - 1)]))
+	if fx.has("production_bonus"):
+		var production: Dictionary = fx["production_bonus"]
+		lines.append("%s üretimi +%%%d" % [db.resources[production["resource"]].name,
+				roundi(production["per_level"] * level * 100.0)])
 	return lines
 
 
@@ -124,6 +128,9 @@ static func building_block_reason(db: GameDb, s: GameStateData, building_id: Str
 			return "En yüksek seviyede."
 		Construction.FAIL_REQUIREMENTS:
 			var parts: PackedStringArray = []
+			var unmet_fields := Construction.unmet_field_requirements(db, s, building_id)
+			for type_id: String in unmet_fields:
+				parts.append("bir %s %d" % [db.fields.types[type_id].name, unmet_fields[type_id]])
 			var unmet := Construction.unmet_requirements(db, s, building_id)
 			for req_id: String in unmet:
 				parts.append("%s %d" % [db.buildings[req_id].name, unmet[req_id]])

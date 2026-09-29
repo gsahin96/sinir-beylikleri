@@ -1,6 +1,6 @@
 {
   "_aciklama": "Köy içi yerleşim, metre cinsinden (1 birim = 1 m). Koordinatlar [x, z]; köy merkezi [0, 0]. İzometrik kamerada +x sağ-aşağı, +z sol-aşağı yönde görünür. plots: her binanın arsa merkezi (tüm binalar burada olmalı; Sur'un arsası surun merkezidir). roads: yol çizgileri, her biri en az iki noktalı. Görsel ayarlardır, oyun dengesini etkilemez.",
-  "ground": { "size_x": 40, "size_z": 30 },
+  "ground": { "size_x": 48, "size_z": 36 },
   "plot_size": 4,
   "plots": {
     "konak": [0, 0],
@@ -9,7 +9,11 @@
     "kisla": [-10, 6],
     "sur": [0, 0],
     "pazar": [10, 6],
-    "siginak": [0, 9]
+    "siginak": [0, 9],
+    "degirmen": [5, -10],
+    "hizarhane": [-16, 1],
+    "kiremithane": [-5, -10],
+    "dokumhane": [16, 1]
   },
   "road_width": 1.4,
   "roads": [
@@ -17,6 +21,10 @@
     [[0, 0], [10, -4]],
     [[0, 0], [-10, 6]],
     [[0, 0], [10, 6]],
-    [[0, 0], [0, 15]]
+    [[0, 0], [-16, 1]],
+    [[0, 0], [16, 1]],
+    [[0, 0], [-5, -10]],
+    [[0, 0], [5, -10]],
+    [[0, 0], [0, 18]]
   ]
 }

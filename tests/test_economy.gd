@@ -101,3 +101,29 @@ func test_field_production_per_hour() -> void:
 	check_eq(Economy.field_production_per_hour(db, s, 0, 4), 22.0 * 25, "verilen seviye")
 	check_eq(Economy.field_production_per_hour(db, s, 1), 2.0 * 25, "seviye 0")
 	check_eq(Economy.production_per_hour(db, s)["wood"], (15.0 + 2.0 * 3) * 25, "toplam kereste")
+
+
+func test_production_buildings_add_bonus() -> void:
+	var db := real_db()
+	var s := new_state()
+	s.building_levels["degirmen"] = 3
+	check_approx(Economy.production_per_hour(db, s)["crop"], 12.0 * 1.15, 0.0001, "Değirmen 3: +%15 tahıl")
+	check_approx(Economy.production_per_hour(db, s)["wood"], 8.0, 0.0001, "diğer kaynaklar değişmez")
+	s.building_levels["hizarhane"] = 5
+	check_approx(Economy.production_per_hour(db, s)["wood"], 8.0 * 1.25, 0.0001, "Hızarhane 5: +%25 kereste")
+	check_approx(Economy.field_production_per_hour(db, s, 0, 2), 9.0 * 1.25, 0.0001, "alan önizlemesi de bonuslu")
+
+
+func test_production_building_bonus_adds_to_oasis_bonus() -> void:
+	var db := real_db()
+	var s := new_state()
+	var oasis := MapSite.new()
+	oasis.kind = MapSite.KIND_OASIS
+	oasis.resource = "iron"
+	oasis.x = 2
+	oasis.y = 2
+	oasis.annexed = true
+	s.sites = {oasis.key(): oasis}
+	s.building_levels["dokumhane"] = 2
+	check_approx(Economy.production_bonus(db, s)["iron"], 0.35, 0.0001, "vaha %25 + Dökümhane %10")
+	check_approx(Economy.production_per_hour(db, s)["iron"], 8.0 * 1.35, 0.0001, "bonuslar toplanır, çarpılmaz")

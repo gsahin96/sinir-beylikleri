@@ -49,6 +49,8 @@ func test_building_effects_match_prototype() -> void:
 	check_eq(UiText.building_effects(db, db.buildings["kisla"], 3), PackedStringArray(["Eğitim süresi −%19"]))
 	check_eq(UiText.building_effects(db, db.buildings["pazar"], 5), PackedStringArray(["Takas oranı %80"]))
 	check_eq(UiText.building_effects(db, db.buildings["siginak"], 4), PackedStringArray(["Kaynak başına 420 gizli"]))
+	check_eq(UiText.building_effects(db, db.buildings["degirmen"], 0), PackedStringArray(["Tahıl üretimi +%0"]))
+	check_eq(UiText.building_effects(db, db.buildings["dokumhane"], 3), PackedStringArray(["Demir üretimi +%15"]))
 
 
 func test_block_reasons() -> void:
@@ -56,6 +58,7 @@ func test_block_reasons() -> void:
 	var s := new_state()
 	check_eq(UiText.building_block_reason(db, s, "depo"), "")
 	check_eq(UiText.building_block_reason(db, s, "pazar"), "Gerekli: Merkez Konak 3, Depo 1")
+	check_eq(UiText.building_block_reason(db, s, "degirmen"), "Gerekli: bir Tarla 5, Merkez Konak 5")
 	Construction.start_building_upgrade(db, s, "depo", 1000.0)
 	check_eq(UiText.building_block_reason(db, s, "depo"), "Bu bina şu an inşa ediliyor.")
 	check(UiText.building_block_reason(db, s, "ambar").begins_with("Köy kuyruğu dolu"))

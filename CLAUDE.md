@@ -45,7 +45,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 ### 4.4 Sabit ölçek ve kamera (ileride gerçek modeller buna oturacak)
 - 1 Godot birimi = 1 metre.
 - **Kamera:** Ortografik, izometrik: X ekseni etrafında −30°, Y ekseni etrafında 45°. Yakınlaştırma = ortografik `size` değişimi. Kamera döndürme şimdilik yok.
-- Köy içi bina arsası: 4 × 4 m. Köy alanı yaklaşık 40 × 30 m.
+- Köy içi bina arsası: 4 × 4 m. Köy alanı 48 × 36 m (üretim binalarıyla 40 × 30'dan büyütüldü; sur elipsi 21 × 14,5 m).
 - Kaynak alanları: altıgen, köşeden köşeye 4 m (pointy-top), iki halka (6 + 12 = 18 alan), merkezde köy altıgeni.
 - Dünya haritası: 15 × 15 kare, her kare 4 × 4 m; oyuncu köyü (0,0) merkezde, koordinatlar −7..7.
 
@@ -144,6 +144,13 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Komutlar: `request_trade`, `request_claim_quest`, `request_rename`, `request_set_raids_enabled`, `request_new_game`. Sinyaller: `raid_changed`, `quests_changed`, `village_renamed`.
 - Testlerde `TestCase.new_state()` baskınları kapalı kurar (uzun ilerletmelerde araya baskın girmesin); baskın testleri açıkça açar.
 
+### 4.16 Temalı binalar (yol haritası 6, sürüyor)
+- Plan (Onur onayladı): Adım 1 üretim binaları ✅ → Adım 2 Hamam → Adım 3 Ahır → Adım 4 Silahhane (ayrı tasarım turu).
+- **Üretim binaları** (Değirmen, Hızarhane, Kiremithane, Dökümhane): etki `production_bonus: {resource, per_level}`; `Economy.production_bonus` vaha bonusu ile **toplar** (çarpmaz): üretim = tablo × hız × (1 + vaha + bina).
+- **Arazi gereksinimi:** binada isteğe bağlı `requires_fields: {arazi_türü: seviye}` = o türden **en az bir** alan bu seviyede. `Construction.unmet_field_requirements`, `highest_field_level`. `GameDb` artık arazileri binalardan önce okur; tür köyde yoksa veya seviye alan üst sınırını aşarsa hata.
+- Kayıt değişmedi: `SaveCodec` yeni binaları seviye 0 ile doldurur.
+- Onaylanan sonraki adımlar: Hamam (Konak 4 + Kışla 1; kazanılan yağma ve baskın savunmasında ölenlerin %3/seviyesi iyileşir, seferde orduyla döner, savunmada köyde kalır; raporda "iyileşen"), Ahır (Kışla 5; Akıncı Ahır 1 ister ve orada eğitilir; atlı eğitimi ×0,9^(seviye−1), atlı tahıl tüketimi −%3/seviye; eğitim çarpanı birliğin eğitildiği binaya özel olacak, şu an `Training.time_factor` geneldir).
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
@@ -183,7 +190,7 @@ Aşağıdaki sayılar prototiple aynıdır ve `data/` dosyalarına taşınacakt�
 - Saatlik tahıl tüketimi = (nüfus + ordu tüketimi) × hız. Net tahıl = tahıl üretimi − tüketim.
 - **Açlık:** Tahıl 0'ın altına düşerse eksik miktar bir sayaçta birikir; her 60 birim açıkta köydeki en çok tahıl tüketen birlikten biri köyü terk eder.
 
-### 5.4 Binalar (hepsi en fazla seviye 10)
+### 5.4 Binalar (prototip binaları en fazla seviye 10)
 Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1.45^mevcut_seviye × 0.92^(Konak seviyesi) ÷ hız.
 
 | Kimlik | Ad | Taban maliyet (ker/kil/dem/tah) | Taban süre | Gereksinim | Etki |
@@ -195,6 +202,12 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 | sur | Sur | 70/90/170/70 | 300 sn | Konak 2 | Savunma × (1 + 0.05·seviye), sabit savunma 10 + 12·seviye |
 | pazar | Pazar | 80/70/120/70 | 320 sn | Konak 3, Depo 1 | Takas oranı 0.6 + 0.04·seviye |
 | siginak | Sığınak | 40/50/30/10 | 120 sn | — | Baskında kaynak başına gizlenen: `[0,120,200,300,420,560,720,900,1100,1320,1560]` |
+| degirmen | Değirmen (en fazla 5) | 450/400/350/150 | 600 sn | Konak 5 + bir Tarla 5 | Tahıl üretimi +%5·seviye |
+| hizarhane | Hızarhane (en fazla 5) | 420/480/320/180 | 600 sn | Konak 5 + bir Ormanlık 5 | Kereste üretimi +%5·seviye |
+| kiremithane | Kiremithane (en fazla 5) | 380/420/360/180 | 600 sn | Konak 5 + bir Kil Ocağı 5 | Kil üretimi +%5·seviye |
+| dokumhane | Dökümhane (en fazla 5) | 500/420/300/200 | 600 sn | Konak 5 + bir Demir Madeni 5 | Demir üretimi +%5·seviye |
+
+Son dört bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
 
 - **İnşaat kuyruğu:** Aynı anda 1 arazi + 1 köy inşaatı (paralel). İptal edilince kaynakların tamamı iade edilir.
 
@@ -288,7 +301,8 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 - **Faz 4 tamamlandı:** dünya çekirdeği (prototiple birebir harita üretimi), savaş, seferler (keşif, yağma, dönüş, ganimet), vaha ilhakı ve bonusu, kayıt v3 + göç, 3B harita, sefer gönderme, yoldaki seferler, Raporlar sayfası. Kararlar (Onur): 3B kare ızgara; seferler haritada işaret + sağ panel; Raporlar sayfa sekmesi; sefer gönderme seçim panelinden.
 - **Faz 5 tamamlandı — prototipin birebir karşılığı hazır:** eşkıya baskınları (gerçek zamanlı, uyarı şeridi, haritada eşkıya sancağı, savunma raporu, sığınak), açlık, pazar takası (Pazar panelinde), görevler (sayfa + rozet, koşullar veriden), ayarlar (köy adı, hız, baskın aç/kapa, onaylı yeni oyun), kayıt v4 + göç. Kararlar (Onur): Görevler sayfa sekmesi + rozet; Ayarlar üst çubuktan sayfa; takas Pazar seçilince panelden; baskın için şerit + haritada eşkıyalar.
 - **Devir notu:** `docs/HANDOFF.md` (mimari özeti, öğrenilen tuzaklar, açık konuların planı). Yeni oturumda CLAUDE.md'den sonra okunur.
-- **Sıradaki iş:** Yol haritası 6. madde ("Sonrası") — Onur ile karar verilecek (kahraman, birden fazla köy, rakip beylikler, temalı binalar, stil denemesi, mobil, çok oyunculu). Başlamadan önce önceliği ve kapsamı sor.
+- **Yol haritası 6 — temalı binalar seçildi (Onur).** Adım 1 ✅ üretim binaları (Değirmen, Hızarhane, Kiremithane, Dökümhane) + arazi gereksinimi. Ayrıntı ve sonraki adımlar §4.16.
+- **Sıradaki iş:** Adım 2 Hamam (High effort önerilir: savaş, sefer, baskın, rapor).
 - Açık notlar:
   - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.
   - Sur panelindeki "Sonraki baskın" süresi panel yenilendiğinde güncellenir (her saniye değil).

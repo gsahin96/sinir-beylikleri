@@ -24,14 +24,23 @@ static func population(db: GameDb, s: GameStateData) -> int:
 	return total * db.balance.population_per_level
 
 
-## Tek bir alanın verilen seviyedeki saatlik üretimi: tablo × hız × (1 + ilhaklı vaha bonusu).
+## Tek bir alanın verilen seviyedeki saatlik üretimi: tablo × hız × (1 + bonus).
 ## `level` −1 ise alanın mevcut seviyesi kullanılır.
 static func field_production_per_hour(db: GameDb, s: GameStateData, index: int, level: int = -1) -> float:
 	var table := db.fields.production_per_hour
 	var lvl := s.field_levels[index] if level < 0 else level
 	var resource := db.fields.types[db.fields.layout[index]].resource
-	var bonus: float = World.production_bonus(db, s).get(resource, 0.0)
+	var bonus: float = production_bonus(db, s).get(resource, 0.0)
 	return table[clampi(lvl, 0, table.size() - 1)] * s.speed * (1.0 + bonus)
+
+
+## Kaynak başına toplam üretim bonusu: ilhaklı vahalar + production_bonus etkili binalar (toplanır).
+static func production_bonus(db: GameDb, s: GameStateData) -> Dictionary[String, float]:
+	var bonus := World.production_bonus(db, s)
+	for b in db.buildings_with_effect("production_bonus"):
+		var fx: Dictionary = b.effects["production_bonus"]
+		bonus[fx["resource"]] = bonus.get(fx["resource"], 0.0) + fx["per_level"] * s.building_level(b.id)
+	return bonus
 
 
 ## Saatlik brüt üretim (oyun hızı dahil).

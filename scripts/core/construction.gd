@@ -100,6 +100,25 @@ static func unmet_requirements(db: GameDb, s: GameStateData, building_id: String
 	return result
 
 
+## Karşılanmamış arazi gereksinimleri: arazi türü → o türden en az bir alanın ulaşması gereken seviye.
+static func unmet_field_requirements(db: GameDb, s: GameStateData, building_id: String) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	var requires := db.buildings[building_id].requires_fields
+	for type_id: String in requires:
+		if highest_field_level(db, s, type_id) < requires[type_id]:
+			result[type_id] = requires[type_id]
+	return result
+
+
+## Bu türdeki alanların en yüksek seviyesi (türde alan yoksa 0).
+static func highest_field_level(db: GameDb, s: GameStateData, type_id: String) -> int:
+	var best := 0
+	for i in s.field_levels.size():
+		if db.fields.layout[i] == type_id:
+			best = maxi(best, s.field_levels[i])
+	return best
+
+
 static func check_building_upgrade(db: GameDb, s: GameStateData, building_id: String) -> String:
 	if not db.buildings.has(building_id):
 		return FAIL_INVALID
@@ -107,7 +126,7 @@ static func check_building_upgrade(db: GameDb, s: GameStateData, building_id: St
 		return FAIL_QUEUE_BUSY
 	if s.building_level(building_id) >= db.buildings[building_id].max_level:
 		return FAIL_MAX_LEVEL
-	if not unmet_requirements(db, s, building_id).is_empty():
+	if not unmet_requirements(db, s, building_id).is_empty() 			or not unmet_field_requirements(db, s, building_id).is_empty():
 		return FAIL_REQUIREMENTS
 	return _check_cost(db, s, building_cost(db, s, building_id))
 
