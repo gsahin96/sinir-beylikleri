@@ -1,6 +1,7 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
 Son güncelleme: 2026-09-29 · Durum: **Faz 1–5 tamamlandı; yol haritası 6'dan temalı binalar tamamlandı** (Değirmen, Hızarhane, Kiremithane, Dökümhane, Hamam, Ahır, Silahhane).
+Ardından **Vali** eklendi (p2w karşıtı otomatik inşaat sırası, kayıt v6; CLAUDE.md §4.17).
 Sıradaki: Onur'un izlenimleri, sonra yol haritası 6'dan yeni konu seçimi. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
 
 > Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
@@ -16,7 +17,7 @@ Sıradaki: Onur'un izlenimleri, sonra yol haritası 6'dan yeni konu seçimi. Kar
 | Godot (console) | `C:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe` (dikkat: `…win64.exe` bir **klasör**) |
 | Yeni dosya sonrası içe aktarma | `godot --headless --path . --import` |
 | Betik hatası kontrolü | `godot --headless --path . --quit` |
-| Testler (168 test) | `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1) |
+| Testler (181 test) | `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1) |
 | Görsel kontrol | `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 10` (kısa bir pencere açar; kenarlar kırpılmış görünebilir) |
 | Prototip harita verisi | `node tests/fixtures/prototype_world.js > tests/fixtures/prototype_world.json` |
 | Onur'un kaydı | `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\save.json` (Onur gerçekten oynuyor, **koru**) |
@@ -71,15 +72,16 @@ Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.bo
 | `combat.gd` | Savaş formülü, kayıplar, orantılı ganimet, taşıma |
 | `expeditions.gd`, `expedition.gd` | Sefer gönderme, yol süresi, keşif/yağma varışı, dönüş, raporlar |
 | `research.gd`, `research_job.gd` | Silahhane donanım araştırması: maliyet, süre, sınır, tek iş, iptal, güç çarpanları |
+| `governor.gd`, `plan_item.gd` | Vali: sıralar, öngörülen seviyeler, kaynak yetme anı, otomatik başlatma/düşürme |
 | `raids.gd` | Eşkıya baskınları (gerçek zaman), köy savunması, sığınak, savunma raporu |
 | `market.gd`, `quests.gd` | Pazar takası; görev koşulları ve ödül |
 | `simulation.gd` | Zamanı ilerleten tek yer, olay listesi döndürür |
-| `save_codec.gd` | Kayıt biçimi (şu an **v5**), hoşgörülü okuma, sürüm göçü |
+| `save_codec.gd` | Kayıt biçimi (şu an **v6**), hoşgörülü okuma, sürüm göçü |
 | `data/*.gd` | `GameDb` + `DataCheck` + tipli tanımlar (`*Def`) |
 
 ### 2.4 Veri dosyaları (`data/`)
 `resources` · `fields` · `buildings` (etkiler anahtarla: `construction_time_factor, storage, training_time_factor, defense,
-trade_rate, hide_by_level, annex_levels_per_slot, production_bonus, heal_per_level, cavalry_upkeep_reduction, unit_upgrades`; isteğe bağlı `requires_fields` arazi gereksinimi) · `balance` (başlangıç, hızlar, yuvarlama, tüketim kaynağı, kayıp üssü,
+trade_rate, hide_by_level, annex_levels_per_slot, production_bonus, heal_per_level, cavalry_upkeep_reduction, unit_upgrades, governor_plan`; isteğe bağlı `requires_fields` arazi gereksinimi) · `balance` (başlangıç, hızlar, yuvarlama, tüketim kaynağı, kayıp üssü,
 açlık eşiği, köy adı uzunluğu, zamanlama) · `units` (oyuncu + NPC) · `world` (harita, oba/vaha kuralları) · `raids` ·
 `quests` · `visuals` (sahne + `params`) · `village_layout` · `fields_layout`.
 Her dosyada `_aciklama` alanı var; bilinmeyen anahtar hata verir; hatalı veri oyunu açmaz, hataları ekranda listeler.

@@ -6,6 +6,9 @@ extends PanelContainer
 ## Seçilen bina araştırma binasıysa (unit_upgrades, Silahhane) "Birlik güçlendir" bölümü çıkar:
 ## her oyuncu birliği için bir ResearchRow.
 ## Harita karesi seçilince: yerin adı, seviyesi, son keşif bilgisi, vaha ilhakı ve "Birlik gönder".
+## Vali: governor_plan etkili bina (Merkez Konak) seçilince "Vali ata / Görevden al" bölümü çıkar.
+## Vali atandıysa ve yükseltme hemen başlayamıyorsa (kuyruk dolu, kaynak yok…) düğme "Sıraya ekle" olur;
+## maliyet ve süre sıradaki hedef seviyeye göre gösterilir.
 
 const KIND_BUILDING := "building"
 const KIND_FIELD := "field"
@@ -23,6 +26,11 @@ var _cost_title := Label.new()
 var _chips := CostChips.new()
 var _reason := Label.new()
 var _button := Button.new()
+var _governor_box := VBoxContainer.new()
+var _governor_text := Label.new()
+var _governor_button := Button.new()
+## _set_upgrade_button'ın kurduğu düğme metni (sıraya ekleme kipinde geçici olarak değişir).
+var _button_default_text := ""
 var _training_box := VBoxContainer.new()
 var _training_rows: Array[TrainingRow] = []
 var _research_box := VBoxContainer.new()
@@ -49,6 +57,7 @@ func _ready() -> void:
 	EventBus.troops_changed.connect(_refresh)
 	EventBus.training_changed.connect(_refresh)
 	EventBus.research_changed.connect(_refresh)
+	EventBus.governor_changed.connect(_refresh)
 	EventBus.sites_changed.connect(_refresh)
 	EventBus.moves_changed.connect(_refresh)
 
@@ -99,6 +108,26 @@ func _build() -> void:
 	_button.custom_minimum_size = Vector2(0, 44)
 	_button.pressed.connect(_on_button_pressed)
 	column.add_child(_button)
+
+	# Vali (Merkez Konak).
+	_governor_box.add_theme_constant_override("separation", 8)
+	_governor_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_governor_box.add_child(HSeparator.new())
+	var governor_title := Label.new()
+	governor_title.text = "VALİ"
+	governor_title.theme_type_variation = &"EyebrowLabel"
+	_governor_box.add_child(governor_title)
+	_governor_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_governor_text.theme_type_variation = &"MutedLabel"
+	_governor_box.add_child(_governor_text)
+	_governor_button.focus_mode = Control.FOCUS_NONE
+	_governor_button.pressed.connect(func() -> void:
+		if Governor.is_appointed(GameState.data):
+			GameState.request_dismiss_governor()
+		else:
+			GameState.request_appoint_governor())
+	_governor_box.add_child(_governor_button)
+	column.add_child(_governor_box)
 
 	_training_box.add_theme_constant_override("separation", 8)
 	_training_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -212,6 +241,7 @@ func _refresh() -> void:
 		child.queue_free()
 	_tile_box.visible = _kind == KIND_TILE
 	_trade.visible = false
+	_governor_box.visible = false
 	match _kind:
 		KIND_BUILDING:
 			_fill_building(GameState.db, GameState.data)
@@ -233,10 +263,15 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 	_description.text = building.description
 	_eyebrow.text = ("SEVİYE %d / %d" % [level, building.max_level]) if level > 0 else "İNŞA EDİLMEDİ"
 	_add_detail("Şu an", "\n".join(UiText.building_effects(db, building, level)))
+	var from_level := _from_level(db, s)
 	if level < building.max_level:
 		_add_detail("Seviye %d" % (level + 1), "\n".join(UiText.building_effects(db, building, level + 1)))
-		_add_detail("İnşaat süresi", UiText.duration(Construction.building_time(db, s, _id)))
+		if from_level < building.max_level:
+			_add_detail("İnşaat süresi", UiText.duration(Construction.building_time_at(db, s, _id, from_level)))
+	_add_plan_detail(db, s, level, from_level)
 	_set_upgrade_button(level, level < building.max_level, level == 0)
+	if building.has_effect("governor_plan"):
+		_fill_governor(db, s)
 	# Savunma binası (Sur): sıradaki baskın. Takas binası (Pazar): takas bölümü.
 	if building.has_effect("defense"):
 		_add_detail("Sonraki baskın", ("%s sonra" % UiText.duration(s.raid_next - GameClock.now()))
@@ -258,7 +293,10 @@ func _fill_field(db: GameDb, s: GameStateData) -> void:
 	if level < db.fields.max_level:
 		_add_detail("Seviye %d" % (level + 1), "%s %s" % [resource_name,
 				UiText.rate(Economy.field_production_per_hour(db, s, index, level + 1))])
-		_add_detail("İnşaat süresi", UiText.duration(Construction.field_time(db, s, index)))
+		var from_level := _from_level(db, s)
+		if from_level < db.fields.max_level:
+			_add_detail("İnşaat süresi", UiText.duration(Construction.field_time_at(db, s, from_level)))
+	_add_plan_detail(db, s, level, _from_level(db, s))
 	_set_upgrade_button(level, level < db.fields.max_level, false)
 
 
@@ -349,9 +387,64 @@ func _set_upgrade_button(level: int, can_grow: bool, not_built: bool) -> void:
 	_chips.visible = can_grow
 	_button.visible = can_grow
 	if not_built:
-		_button.text = "İnşa et  ·  Space"
+		_button_default_text = "İnşa et  ·  Space"
 	else:
-		_button.text = "Seviye %d%s yükselt  ·  Space" % [level + 1, UiText.dative_suffix(level + 1)]
+		_button_default_text = "Seviye %d%s yükselt  ·  Space" % [level + 1, UiText.dative_suffix(level + 1)]
+	_button.text = _button_default_text
+
+
+## Vali bölümü (Merkez Konak): atanmadıysa açıklama + "Vali ata", atandıysa sıra bilgisi + "Görevden al".
+func _fill_governor(db: GameDb, s: GameStateData) -> void:
+	_governor_box.visible = true
+	if Governor.is_appointed(s):
+		_governor_text.text = ("Vali görevde. Kuyruk doluyken veya kaynak yetmezken yükseltmeler sıraya eklenir; "
+				+ "kaynak yettiği an sırayla başlatılır. Her kuyrukta en fazla %d iş.") % Governor.plan_limit(db, s)
+		_governor_button.text = "Valiyi görevden al"
+		_governor_button.theme_type_variation = &"GhostButton"
+	else:
+		_governor_text.text = ("Bir vali ata: sen yokken (ör. uyurken) köyünü senin belirlediğin sırayla "
+				+ "geliştirir. Ücretsizdir.")
+		_governor_button.text = "Vali ata"
+		_governor_button.theme_type_variation = &""
+
+
+## Seçilen alan veya bina için valinin sıra işi.
+func _plan_item() -> PlanItem:
+	return PlanItem.for_field(int(_id)) if _kind == KIND_FIELD else PlanItem.for_building(_id)
+
+
+## Seçilen hedefin hemen yükseltilmesine engel (Construction.FAIL_*; başlayabiliyorsa RESULT_OK).
+func _block_code(db: GameDb, s: GameStateData) -> String:
+	return Construction.check_field_upgrade(db, s, int(_id)) if _kind == KIND_FIELD \
+			else Construction.check_building_upgrade(db, s, _id)
+
+
+## Sıraya ekleme kipi: vali atanmış ve yükseltme hemen başlayamıyor (en yüksek seviye hariç).
+func _in_plan_mode(db: GameDb, s: GameStateData) -> bool:
+	return Governor.is_appointed(s) and _block_code(db, s) not in [
+			Construction.RESULT_OK, Construction.FAIL_INVALID, Construction.FAIL_MAX_LEVEL]
+
+
+## Maliyet ve süre hangi seviyeden hesaplanır: sıraya ekleme kipinde sıra bitince ulaşılacak seviye.
+func _from_level(db: GameDb, s: GameStateData) -> int:
+	var item := _plan_item()
+	if _in_plan_mode(db, s):
+		return Governor.projected_level(s, item.slot, item.building_id, item.field_index)
+	return s.field_levels[int(_id)] if _kind == KIND_FIELD else s.building_level(_id)
+
+
+## Bu hedef valinin sırasındaysa kaç kez ve hangi seviyeye kadar.
+func _add_plan_detail(db: GameDb, s: GameStateData, level: int, from_level: int) -> void:
+	if not Governor.is_appointed(s):
+		return
+	var item := _plan_item()
+	var planned := 0
+	for other in s.plan:
+		if other.same_target(item.slot, item.building_id, item.field_index):
+			planned += 1
+	if planned > 0:
+		var final_level := Governor.projected_level(s, item.slot, item.building_id, item.field_index)
+		_add_detail("Valinin sırasında", "%d iş (→ seviye %d)" % [planned, final_level])
 
 
 ## Her simülasyon adımında ve adet değişince: maliyet, düğme durumu ve neden.
@@ -365,13 +458,15 @@ func _refresh_live() -> void:
 	match _kind:
 		KIND_BUILDING:
 			reason = UiText.building_block_reason(db, s, _id)
-			if s.building_level(_id) < db.buildings[_id].max_level:
-				cost = Construction.building_cost(db, s, _id)
+			var from_level := _from_level(db, s)
+			if from_level < db.buildings[_id].max_level:
+				cost = Construction.building_cost_at(db, _id, from_level)
 		KIND_FIELD:
 			var index := int(_id)
 			reason = UiText.field_block_reason(db, s, index)
-			if s.field_levels[index] < db.fields.max_level:
-				cost = Construction.field_cost(db, s, index)
+			var from_level := _from_level(db, s)
+			if from_level < db.fields.max_level:
+				cost = Construction.field_cost_at(db, index, from_level)
 		KIND_TILE:
 			var xy := _tile_xy()
 			var site := s.site_at(xy.x, xy.y)
@@ -381,6 +476,21 @@ func _refresh_live() -> void:
 	if not cost.is_empty():
 		_chips.show_cost(db, cost, s.resources)
 	_button.disabled = not reason.is_empty()
+	_button.text = _button_default_text if _kind != KIND_TILE else _button.text
+	_reason.theme_type_variation = &"DangerLabel"
+	if (_kind == KIND_BUILDING or _kind == KIND_FIELD) and _in_plan_mode(db, s):
+		var item := _plan_item()
+		var plan_code := Governor.check_add(db, s, item)
+		if plan_code == Governor.RESULT_OK:
+			_button.disabled = false
+			_button.text = "Sıraya ekle → seviye %d  ·  Space" % (Governor.projected_level(
+					s, item.slot, item.building_id, item.field_index) + 1)
+			reason = "%s. Vali sıraya alır, sırası gelip kaynak yetince başlatır." % UiText.construction_failure(
+					_block_code(db, s), item.slot)
+			_reason.theme_type_variation = &"MutedLabel"
+		else:
+			_button.disabled = true
+			reason = UiText.plan_failure(db, s, plan_code)
 	_reason.text = reason
 	_reason.visible = not reason.is_empty()
 	for row in _training_rows:

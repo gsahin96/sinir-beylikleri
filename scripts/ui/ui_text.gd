@@ -235,6 +235,24 @@ static func plan_item_name(db: GameDb, item: PlanItem) -> String:
 	return db.buildings[item.building_id].name
 
 
+## Valinin sıra başındaki işin kısa durumu (sağ panel).
+static func plan_head_status(db: GameDb, s: GameStateData, item: PlanItem) -> String:
+	if s.queue.has(item.slot):
+		return "inşaat bitince"
+	match Governor.head_status(db, s, item):
+		Construction.RESULT_OK:
+			return "başlıyor"
+		Construction.FAIL_RESOURCES:
+			var wait := Governor.seconds_until_affordable(db, s, Governor.item_cost(db, s, item))
+			return "kaynak bekleniyor · ~%s" % duration(wait) if wait < INF else "kaynak bekleniyor (üretim yok)"
+		Construction.FAIL_CAPACITY:
+			return "depo kapasitesi yetmiyor"
+		Construction.FAIL_REQUIREMENTS:
+			return "gereksinim bekleniyor"
+		_:
+			return "bekliyor"
+
+
 ## Governor.FAIL_* kodunun oyuncuya gösterilecek açıklaması.
 static func plan_failure(db: GameDb, s: GameStateData, code: String) -> String:
 	match code:

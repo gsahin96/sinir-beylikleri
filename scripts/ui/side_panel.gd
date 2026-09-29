@@ -1,11 +1,15 @@
 extends PanelContainer
 ## Sağ kenar paneli, yukarıdan aşağıya:
-##   İnşaat (iki kuyruk: geri sayım, ilerleme, iptal) · Araştırma (Silahhane varsa; geri sayım, iptal)
+##   İnşaat (iki kuyruk: geri sayım, ilerleme, iptal; vali atandıysa her kuyruğun altında valinin sırası)
+##   · Araştırma (Silahhane varsa; geri sayım, iptal)
 ##   · Eğitim (her eğitim binasının sırası, sıradaki birlik)
 ##   · Yoldaki seferler (tür, hedef, geri sayım) · Köydeki ordu (adetler, ordu tüketimi)
 ##   · Üretim (saatlik üretim, tüketim, net tahıl).
 
 var _cards: Dictionary[String, QueueCard] = {}
+## Valinin sırası, yuva başına: kutu ve sıra başının durum etiketi (her adımda güncellenir).
+var _plan_boxes: Dictionary[String, VBoxContainer] = {}
+var _plan_head_status: Dictionary[String, Label] = {}
 var _research_box := VBoxContainer.new()
 var _research_card := QueueCard.new()
 var _column := VBoxContainer.new()
@@ -37,6 +41,11 @@ func _ready() -> void:
 		card.cancel_pressed.connect(func(card_slot: String) -> void: GameState.request_cancel_construction(card_slot))
 		_column.add_child(card)
 		_cards[slot] = card
+		var plan_box := VBoxContainer.new()
+		plan_box.add_theme_constant_override("separation", 4)
+		plan_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_column.add_child(plan_box)
+		_plan_boxes[slot] = plan_box
 
 	# Araştırma: yalnızca araştırma binası inşa edildiyse (veya süren bir araştırma varsa) görünür.
 	_research_box.add_theme_constant_override("separation", 8)
@@ -57,9 +66,13 @@ func _ready() -> void:
 
 	EventBus.state_loaded.connect(_refresh)
 	EventBus.construction_changed.connect(_refresh_queue)
+	EventBus.governor_changed.connect(_refresh_plan)
+	EventBus.field_level_changed.connect(func(_index: int, _level: int) -> void: _refresh_plan())
 	EventBus.training_changed.connect(_refresh_training)
 	EventBus.research_changed.connect(_refresh_research)
-	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh_research())
+	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void:
+		_refresh_research()
+		_refresh_plan())
 	EventBus.troops_changed.connect(_refresh_troops)
 	EventBus.moves_changed.connect(_refresh_moves)
 	EventBus.simulation_advanced.connect(_on_tick)
@@ -89,6 +102,7 @@ func _on_tick(now: float) -> void:
 	for slot: String in _cards:
 		_cards[slot].update_time(now)
 	_research_card.update_time(now)
+	_update_plan_status()
 	for row in _training_rows:
 		var batch: TrainingBatch = row["batch"]
 		(row["countdown"] as Label).text = UiText.duration(batch.end_time() - now)
@@ -110,6 +124,66 @@ func _refresh_queue() -> void:
 	for slot: String in _cards:
 		var job := GameState.data.job_in(slot)
 		_cards[slot].show_job(job, UiText.job_target_name(GameState.db, job) if job != null else "", now)
+	_refresh_plan()
+
+
+# --- Valinin sırası ---
+
+## Her yuvanın altındaki sıra listesini yeniden kurar (sıra, seviye veya kuyruk değişince).
+func _refresh_plan() -> void:
+	if not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	_plan_head_status.clear()
+	for slot: String in _plan_boxes:
+		var box := _plan_boxes[slot]
+		_clear(box)
+		box.visible = Governor.is_appointed(s)
+		if not box.visible:
+			continue
+		var items := Governor.items_in(s, slot)
+		var header := _muted("Vali sırası %d / %d%s" % [items.size(), Governor.plan_limit(db, s),
+				"" if not items.is_empty() else "  ·  boş"])
+		header.tooltip_text = "Kuyruk doluyken veya kaynak yetmezken yükseltmeler buraya eklenir."
+		header.mouse_filter = Control.MOUSE_FILTER_PASS
+		box.add_child(header)
+		for i in items.size():
+			var item := items[i]
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			var title := Label.new()
+			title.text = "%d. %s → %d" % [i + 1, UiText.plan_item_name(db, item), Governor.target_level(s, item)]
+			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			title.clip_text = true
+			var status := _muted("sırada" if i > 0 else "")
+			var remove := Button.new()
+			remove.text = "×"
+			remove.theme_type_variation = &"GhostButton"
+			remove.focus_mode = Control.FOCUS_NONE
+			remove.tooltip_text = "Sıradan çıkar"
+			var index := i
+			remove.pressed.connect(func() -> void: GameState.request_remove_plan_item(slot, index))
+			row.add_child(title)
+			row.add_child(status)
+			row.add_child(remove)
+			box.add_child(row)
+			if i == 0:
+				_plan_head_status[slot] = status
+	_update_plan_status()
+
+
+## Sıra başlarının durumu: inşaat bitince / kaynak bekleniyor (tahmini süre) / gereksinim / kapasite.
+func _update_plan_status() -> void:
+	if not GameState.is_running() or _plan_head_status.is_empty():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	for slot: String in _plan_head_status:
+		var items := Governor.items_in(s, slot)
+		if items.is_empty():
+			continue
+		_plan_head_status[slot].text = UiText.plan_head_status(db, s, items[0])
 
 
 # --- Araştırma ---

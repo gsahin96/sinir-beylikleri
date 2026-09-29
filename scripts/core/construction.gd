@@ -46,13 +46,22 @@ static func field_type(db: GameDb, index: int) -> FieldTypeDef:
 
 ## Alanı bir sonraki seviyeye yükseltmenin maliyeti.
 static func field_cost(db: GameDb, s: GameStateData, index: int) -> Dictionary[String, int]:
-	return _scaled_cost(db, field_type(db, index).base_cost, db.fields.cost_growth, s.field_levels[index])
+	return field_cost_at(db, index, s.field_levels[index])
+
+
+## Alanı `from_level` seviyesinden bir üstüne yükseltmenin maliyeti (valinin sırası için).
+static func field_cost_at(db: GameDb, index: int, from_level: int) -> Dictionary[String, int]:
+	return _scaled_cost(db, field_type(db, index).base_cost, db.fields.cost_growth, from_level)
 
 
 ## Alanı bir sonraki seviyeye yükseltmenin süresi (saniye).
 static func field_time(db: GameDb, s: GameStateData, index: int) -> float:
-	return db.fields.time_base_sec * pow(db.fields.time_growth, s.field_levels[index]) \
-			* build_time_factor(db, s) / s.speed
+	return field_time_at(db, s, s.field_levels[index])
+
+
+## `from_level` seviyesinden bir üstüne alan yükseltme süresi (bugünkü Konak etkisiyle).
+static func field_time_at(db: GameDb, s: GameStateData, from_level: int) -> float:
+	return db.fields.time_base_sec * pow(db.fields.time_growth, from_level) * build_time_factor(db, s) / s.speed
 
 
 static func check_field_upgrade(db: GameDb, s: GameStateData, index: int) -> String:
@@ -81,12 +90,22 @@ static func start_field_upgrade(db: GameDb, s: GameStateData, index: int, now: f
 
 ## Binayı bir sonraki seviyeye yükseltmenin maliyeti.
 static func building_cost(db: GameDb, s: GameStateData, building_id: String) -> Dictionary[String, int]:
-	return _scaled_cost(db, db.buildings[building_id].base_cost, db.building_cost_growth, s.building_level(building_id))
+	return building_cost_at(db, building_id, s.building_level(building_id))
+
+
+## Binayı `from_level` seviyesinden bir üstüne yükseltmenin maliyeti (valinin sırası için).
+static func building_cost_at(db: GameDb, building_id: String, from_level: int) -> Dictionary[String, int]:
+	return _scaled_cost(db, db.buildings[building_id].base_cost, db.building_cost_growth, from_level)
 
 
 ## Binayı bir sonraki seviyeye yükseltmenin süresi (saniye).
 static func building_time(db: GameDb, s: GameStateData, building_id: String) -> float:
-	return db.buildings[building_id].base_time_sec * pow(db.building_time_growth, s.building_level(building_id)) \
+	return building_time_at(db, s, building_id, s.building_level(building_id))
+
+
+## `from_level` seviyesinden bir üstüne bina yükseltme süresi (bugünkü Konak etkisiyle).
+static func building_time_at(db: GameDb, s: GameStateData, building_id: String, from_level: int) -> float:
+	return db.buildings[building_id].base_time_sec * pow(db.building_time_growth, from_level) \
 			* build_time_factor(db, s) / s.speed
 
 
