@@ -12,6 +12,7 @@ const EVENT_TRAINING_FINISHED := "training_finished"
 const EVENT_EXPEDITION := "expedition"
 const EVENT_RAID := "raid"
 const EVENT_DESERTION := "desertion"
+const EVENT_RESEARCH_FINISHED := "research_finished"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -21,6 +22,7 @@ const EVENT_DESERTION := "desertion"
 ##   {"type": EVENT_EXPEDITION, "time": float, "result": Dictionary}  (bkz. Expeditions.arrive)
 ##   {"type": EVENT_RAID, "time": float, "report": Dictionary}         eşkıya baskını sonuçlandı
 ##   {"type": EVENT_DESERTION, "time": float, "unit_id": String}        açlıktan bir birlik köyü terk etti
+##   {"type": EVENT_RESEARCH_FINISHED, "time": float, "job": ResearchJob} donanım araştırması bitti
 static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if now <= s.last:
@@ -35,7 +37,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		if arrival_time > now:
 			arrival_time = INF
 		var raid_time := s.raid_next if s.raid_enabled and s.raid_next <= now else INF
-		var first := minf(minf(job_time, delivery_time), minf(arrival_time, raid_time))
+		var research_time := Research.next_time(s)
+		if research_time > now:
+			research_time = INF
+		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)), research_time)
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -45,6 +50,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		elif job_time == first:
 			Construction.complete(s, job)
 			events.append({"type": EVENT_CONSTRUCTION_FINISHED, "time": event_time, "job": job})
+		elif research_time == first:
+			events.append({"type": EVENT_RESEARCH_FINISHED, "time": event_time, "job": Research.complete(s)})
 		elif arrival_time == first:
 			for result in Expeditions.arrive(db, s, Expeditions.next_arrival(s)):
 				events.append({"type": EVENT_EXPEDITION, "time": event_time, "result": result})

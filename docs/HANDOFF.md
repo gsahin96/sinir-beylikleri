@@ -1,7 +1,7 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-09-29 · Durum: **Faz 1–5 tamamlandı; yol haritası 6'dan temalı binalar sürüyor** (Adım 1 üretim binaları ✅, Adım 2 Hamam ✅, Adım 3 Ahır ✅).
-Sıradaki: Adım 4 Silahhane (önce tasarım turu). Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
+Son güncelleme: 2026-09-29 · Durum: **Faz 1–5 tamamlandı; yol haritası 6'dan temalı binalar sürüyor** (Adım 1 üretim binaları ✅, Adım 2 Hamam ✅, Adım 3 Ahır ✅, Adım 4a Silahhane çekirdeği ✅).
+Sıradaki: Adım 4b Silahhane arayüzü. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
 
 > Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
 > **`CLAUDE.md`**'dir (her oturumun başında okunur). Burası onu özetler, bağlamı ve açık konuların
@@ -16,7 +16,7 @@ Sıradaki: Adım 4 Silahhane (önce tasarım turu). Kararlar ve sayılar CLAUDE.
 | Godot (console) | `C:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe` (dikkat: `…win64.exe` bir **klasör**) |
 | Yeni dosya sonrası içe aktarma | `godot --headless --path . --import` |
 | Betik hatası kontrolü | `godot --headless --path . --quit` |
-| Testler (156 test) | `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1) |
+| Testler (168 test) | `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1) |
 | Görsel kontrol | `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 10` (kısa bir pencere açar; kenarlar kırpılmış görünebilir) |
 | Prototip harita verisi | `node tests/fixtures/prototype_world.js > tests/fixtures/prototype_world.json` |
 | Onur'un kaydı | `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\save.json` (Onur gerçekten oynuyor, **koru**) |
@@ -70,15 +70,16 @@ Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.bo
 | `world.gd`, `map_site.gd`, `seeded_random.gd` | Tohumdan arazi, oba/vaha üretimi (**prototiple birebir**), ganimet büyümesi, yeniden dolma, ilhak, bonus |
 | `combat.gd` | Savaş formülü, kayıplar, orantılı ganimet, taşıma |
 | `expeditions.gd`, `expedition.gd` | Sefer gönderme, yol süresi, keşif/yağma varışı, dönüş, raporlar |
+| `research.gd`, `research_job.gd` | Silahhane donanım araştırması: maliyet, süre, sınır, tek iş, iptal, güç çarpanları |
 | `raids.gd` | Eşkıya baskınları (gerçek zaman), köy savunması, sığınak, savunma raporu |
 | `market.gd`, `quests.gd` | Pazar takası; görev koşulları ve ödül |
 | `simulation.gd` | Zamanı ilerleten tek yer, olay listesi döndürür |
-| `save_codec.gd` | Kayıt biçimi (şu an **v4**), hoşgörülü okuma, sürüm göçü |
+| `save_codec.gd` | Kayıt biçimi (şu an **v5**), hoşgörülü okuma, sürüm göçü |
 | `data/*.gd` | `GameDb` + `DataCheck` + tipli tanımlar (`*Def`) |
 
 ### 2.4 Veri dosyaları (`data/`)
 `resources` · `fields` · `buildings` (etkiler anahtarla: `construction_time_factor, storage, training_time_factor, defense,
-trade_rate, hide_by_level, annex_levels_per_slot, production_bonus, heal_per_level, cavalry_upkeep_reduction`; isteğe bağlı `requires_fields` arazi gereksinimi) · `balance` (başlangıç, hızlar, yuvarlama, tüketim kaynağı, kayıp üssü,
+trade_rate, hide_by_level, annex_levels_per_slot, production_bonus, heal_per_level, cavalry_upkeep_reduction, unit_upgrades`; isteğe bağlı `requires_fields` arazi gereksinimi) · `balance` (başlangıç, hızlar, yuvarlama, tüketim kaynağı, kayıp üssü,
 açlık eşiği, köy adı uzunluğu, zamanlama) · `units` (oyuncu + NPC) · `world` (harita, oba/vaha kuralları) · `raids` ·
 `quests` · `visuals` (sahne + `params`) · `village_layout` · `fields_layout`.
 Her dosyada `_aciklama` alanı var; bilinmeyen anahtar hata verir; hatalı veri oyunu açmaz, hataları ekranda listeler.
@@ -135,6 +136,7 @@ karşılaştırılıyor. Her fazda gerçek girdi olaylarıyla uçtan uca akış 
   yedekle aynı olduğu doğrulanırsa sil.
 - **Geçici test kodu:** `scripts/main.gd`'ye `# GECICI` işaretli satırlar enjekte edilir (scratchpad'deki bir .py ile),
   test sonrası dosya **kendi yedeğinden** geri konur. `git checkout` kullanma; commit edilmemiş işi de siler (bir kez oldu).
+- **Satır içi betiklerde ters eğik çizgi kayboluyor:** Bash heredoc içindeki Python'da `\` + satır sonu (GDScript satır devamı) tek satıra birleşti veya harf olarak `n` oldu (bir kez `save_codec.gd`'ye bile girmişti). Ters eğik çizgi içeren düzenlemeleri Write ile scratchpad'e yazılmış bir .py dosyasından yap (`chr(92)`).
 - **Uzun satır içi Python** (Bash heredoc / PowerShell here-string) bu ortamda bozuluyor. Betiği scratchpad'e yaz,
   `python <yol>` ile çalıştır; bağımlı adımları `&&` ile zincirle (başarısız düzenleme commit'e gitmesin).
 - **Headless girdi testi:** `get_viewport().push_input(event, true)` (headless pencere ölçeği yanlış; `Input.parse_input_event` iletmez).
@@ -183,7 +185,7 @@ Her seçenek için mevcut mimaride nereye oturduğu ve olası ilk adımlar:
 7. **Çok oyunculu sunucu** — core zaten saf; `GameState.request_*` → ağ komutuna, `Simulation.advance` → sunucuda.
    Önce yetkili sunucu modeli, zaman/hile, kayıt yerine veritabanı kararları. **Tasarım oturumu gerekir, High effort.**
 
-**Seçilen (2026-09-29):** 4 temalı binalar — Değirmen + 3 zanaat ocağı ✅, Hamam ✅, Ahır ✅, Silahhane (CLAUDE.md §4.16).
+**Seçilen (2026-09-29):** 4 temalı binalar — Değirmen + 3 zanaat ocağı ✅, Hamam ✅, Ahır ✅, Silahhane (çekirdek ✅, arayüz sürüyor) (CLAUDE.md §4.16).
 
 **İlk öneri:** Onur'a 6.2'den önceliğini ve oyundaki izlenimlerini (denge, eksik hissettiren yerler) sor.
 Düşük riskli, oynanışı hemen zenginleştiren seçenekler 4 (temalı binalar) ve 1 (kahraman); mimariyi en çok etkileyen 2 ve 7.

@@ -13,10 +13,12 @@ extends RefCounted
 ##   production_bonus: {resource: kaynak, per_level: float}   O kaynağın alan üretimine + per_level·seviye
 ##   heal_per_level: float                        Kazanılan savaşta düşenlerin bu oran × seviye kadarı iyileşir
 ##   cavalry_upkeep_reduction: float              Atlıların tahıl tüketimi × (1 − değer × seviye)
+##   unit_upgrades: {per_level, max_level, cost_multiplier, cost_growth, time_multiplier, time_growth}
+##                                                Birlik donanımı araştırması (bkz. Research)
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
 		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "production_bonus",
-		"heal_per_level", "cavalry_upkeep_reduction"]
+		"heal_per_level", "cavalry_upkeep_reduction", "unit_upgrades"]
 
 var id: String = ""
 var name: String = ""
@@ -119,5 +121,19 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 
 	if d.has("cavalry_upkeep_reduction"):
 		result["cavalry_upkeep_reduction"] = check.get_number(d, "cavalry_upkeep_reduction", path, 0.0, 1.0)
+
+	if d.has("unit_upgrades"):
+		var p := DataCheck.join(path, "unit_upgrades")
+		var src := check.get_dict(d, "unit_upgrades", path)
+		check.check_keys(src, p, ["per_level", "max_level", "cost_multiplier", "cost_growth",
+				"time_multiplier", "time_growth"])
+		result["unit_upgrades"] = {
+			"per_level": check.get_number(src, "per_level", p, 0.0),
+			"max_level": check.get_int(src, "max_level", p, 1),
+			"cost_multiplier": check.get_number(src, "cost_multiplier", p, 0.0),
+			"cost_growth": check.get_number(src, "cost_growth", p, 0.001),
+			"time_multiplier": check.get_number(src, "time_multiplier", p, 0.001),
+			"time_growth": check.get_number(src, "time_growth", p, 0.001),
+		}
 
 	return result

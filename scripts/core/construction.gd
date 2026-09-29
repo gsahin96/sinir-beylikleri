@@ -126,7 +126,8 @@ static func check_building_upgrade(db: GameDb, s: GameStateData, building_id: St
 		return FAIL_QUEUE_BUSY
 	if s.building_level(building_id) >= db.buildings[building_id].max_level:
 		return FAIL_MAX_LEVEL
-	if not unmet_requirements(db, s, building_id).is_empty() 			or not unmet_field_requirements(db, s, building_id).is_empty():
+	if not unmet_requirements(db, s, building_id).is_empty() \
+			or not unmet_field_requirements(db, s, building_id).is_empty():
 		return FAIL_REQUIREMENTS
 	return _check_cost(db, s, building_cost(db, s, building_id))
 

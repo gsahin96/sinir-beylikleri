@@ -223,6 +223,27 @@ static func training_failure(db: GameDb, s: GameStateData, unit_id: String, code
 			return "Bu birlik eğitilemez"
 
 
+## Research.FAIL_* kodunun oyuncuya gösterilecek açıklaması.
+static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code: String) -> String:
+	match code:
+		Research.FAIL_BUSY:
+			return "Silahhanede zaten bir araştırma sürüyor"
+		Research.FAIL_LOCKED:
+			return "Gerekli: %s" % requirements_text(db, Training.unmet_requirements(db, s, unit_id))
+		Research.FAIL_MAX_LEVEL:
+			return "En yüksek donanım seviyesinde"
+		Research.FAIL_BUILDING_LEVEL:
+			var b := Research.building(db)
+			return "Önce %s seviye %d olmalı" % [b.name if b != null else "araştırma binası",
+					Research.level(s, unit_id) + 1]
+		Research.FAIL_CAPACITY:
+			return "Maliyet depo kapasitesini aşıyor"
+		Research.FAIL_RESOURCES:
+			return "Yeterli kaynak yok"
+		_:
+			return "Bu birlik güçlendirilemez"
+
+
 ## Bina gereksinimlerini yazar: {"kisla": 3} → "Kışla 3"
 static func requirements_text(db: GameDb, requirements: Dictionary[String, int]) -> String:
 	var parts: PackedStringArray = []

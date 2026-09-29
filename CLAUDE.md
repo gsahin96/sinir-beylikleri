@@ -145,13 +145,16 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Testlerde `TestCase.new_state()` baskınları kapalı kurar (uzun ilerletmelerde araya baskın girmesin); baskın testleri açıkça açar.
 
 ### 4.16 Temalı binalar (yol haritası 6, sürüyor)
-- Plan (Onur onayladı): Adım 1 üretim binaları ✅ → Adım 2 Hamam ✅ → Adım 3 Ahır ✅ → Adım 4 Silahhane (ayrı tasarım turu).
+- Plan (Onur onayladı): Adım 1 üretim binaları ✅ → Adım 2 Hamam ✅ → Adım 3 Ahır ✅ → Adım 4 Silahhane: 4a çekirdek ✅, 4b arayüz.
 - **Üretim binaları** (Değirmen, Hızarhane, Kiremithane, Dökümhane): etki `production_bonus: {resource, per_level}`; `Economy.production_bonus` vaha bonusu ile **toplar** (çarpmaz): üretim = tablo × hız × (1 + vaha + bina).
 - **Arazi gereksinimi:** binada isteğe bağlı `requires_fields: {arazi_türü: seviye}` = o türden **en az bir** alan bu seviyede. `Construction.unmet_field_requirements`, `highest_field_level`. `GameDb` artık arazileri binalardan önce okur; tür köyde yoksa veya seviye alan üst sınırını aşarsa hata.
 - Kayıt değişmedi: `SaveCodec` yeni binaları seviye 0 ile doldurur.
 - **Hamam:** etki `heal_per_level` (0,03). `Combat.heal_ratio` = Σ değer × seviye (en fazla 1), `Combat.healed` = kayıp × oran, en yakın tam sayı (kayıplar gibi). Yalnızca oyuncunun kazandığı savaşta: yağma zaferinde iyileşenler sağ kalanlarla döner ama **ganimet taşımaz** (ganimet sağ kalanlardan hesaplanır); baskın püskürtülünce köyde kalır. Rapora `healed` alanı eklendi (raporun `lost`/`defender_losses` alanı savaşta düşenlerdir); Raporlar sayfasında "İyileşen" sütunu, bildirimde "· N asker iyileşti". Kayıt sürümü değişmedi (eski raporlarda alan yok, `.get` ile okunur).
 - **Ahır:** Kışla 5 ister; Akıncı `requires: {ahir: 1}` → Ahır'da eğitilir. Etkiler: `training_time_factor` 0,9 ve yeni `cavalry_upkeep_reduction` 0,03 (`Economy.unit_upkeep`: atlı tüketimi × (1 − Σ değer × seviye), en az 0; ordu tüketimi artık `float`, arayüzde `UiText.decimal`).
 - **Eğitim, binaya özel (Onur'un kararı):** `Training.time_factor(db, s, unit_id)` yalnızca birliğin eğitildiği binanın çarpanını kullanır (Kışla Akıncıyı hızlandırmaz). Her eğitim binasının **kendi paralel sırası** var: siparişler yine tek dizide (`s.training_queue`), bir binanın sırası o binadaki siparişlerin dizideki sırası. `queue_for`, `is_active`, `next_batch`; `next_delivery_time(db, s)` ve `deliver_next(db, s)` en erken etkin siparişi işler. Kayıt biçimi değişmedi. Sağ panelde her siparişte bina adı; her binanın etkin siparişinde ilerleme çubuğu.
+- **Silahhane (Onur'un kararları):** birlik başına tek donanım seviyesi (saldırı + iki savunma birlikte), %2/seviye, en fazla 10; seviye ≤ Silahhane seviyesi; aynı anda tek araştırma (inşaat/eğitimle paralel), iptalde tam iade; her savaşta geçerli (yağmada saldırı, baskında savunma; Gözcü dahil). Kurallar binanın `unit_upgrades` etkisinde (`per_level, max_level, cost_multiplier 3, cost_growth 1,3, time_multiplier 2, time_growth 1,3`; en fazla bir binada). Maliyet = birlik maliyeti × 3 × 1,3^seviye (5'e yuvarlanır), süre = eğitim süresi × 2 × 1,3^seviye ÷ hız (Konak çarpanı yok).
+- Kod: `core/Research` + `ResearchJob`; `GameStateData.unit_levels` (tüm oyuncu birimleri) ve `research` (tek iş veya null). `Combat.fight(..., attacker_factors, defender_factors)` birim başına güç çarpanı alır; `Expeditions.arrive` ve `Raids.resolve` `Research.factors` verir (NPC'ler 1). Olay `Simulation.EVENT_RESEARCH_FINISHED`; komutlar `GameState.request_research(unit_id)`, `request_cancel_research()`; sinyal `research_changed`. Kayıt **v5** (`unit_levels`, `research`); v4'ten göçte seviyeler 0, geçersiz araştırmanın bedeli iade edilir.
+- Sıradaki (4b): Silahhane seçilince "BİRLİK GÜÇLENDİR" satırları, sağ panelde ARAŞTIRMA kartı (geri sayım, çubuk, iptal), Ordu sayfasında donanım seviyesi ve yükseltilmiş değerler.
 
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
@@ -210,8 +213,9 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 | dokumhane | Dökümhane (en fazla 5) | 500/420/300/200 | 600 sn | Konak 5 + bir Demir Madeni 5 | Demir üretimi +%5·seviye |
 | hamam | Hamam | 280/320/200/240 | 450 sn | Konak 4, Kışla 1 | Kazanılan savaşta düşenlerin %3·seviyesi iyileşir |
 | ahir | Ahır | 350/300/400/150 | 500 sn | Kışla 5 | Akıncıyı eğitir; atlı eğitimi × 0.9^(seviye−1); atlı tahıl tüketimi −%3·seviye |
+| silahhane | Silahhane | 320/280/480/160 | 550 sn | Konak 5, Kışla 3 | Birlik donanımı araştırması (seviye ≤ bina seviyesi), donanım başına +%2 saldırı/savunma |
 
-Son altı bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
+Son yedi bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
 
 - **İnşaat kuyruğu:** Aynı anda 1 arazi + 1 köy inşaatı (paralel). İptal edilince kaynakların tamamı iade edilir.
 
@@ -305,8 +309,8 @@ Son altı bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
 - **Faz 4 tamamlandı:** dünya çekirdeği (prototiple birebir harita üretimi), savaş, seferler (keşif, yağma, dönüş, ganimet), vaha ilhakı ve bonusu, kayıt v3 + göç, 3B harita, sefer gönderme, yoldaki seferler, Raporlar sayfası. Kararlar (Onur): 3B kare ızgara; seferler haritada işaret + sağ panel; Raporlar sayfa sekmesi; sefer gönderme seçim panelinden.
 - **Faz 5 tamamlandı — prototipin birebir karşılığı hazır:** eşkıya baskınları (gerçek zamanlı, uyarı şeridi, haritada eşkıya sancağı, savunma raporu, sığınak), açlık, pazar takası (Pazar panelinde), görevler (sayfa + rozet, koşullar veriden), ayarlar (köy adı, hız, baskın aç/kapa, onaylı yeni oyun), kayıt v4 + göç. Kararlar (Onur): Görevler sayfa sekmesi + rozet; Ayarlar üst çubuktan sayfa; takas Pazar seçilince panelden; baskın için şerit + haritada eşkıyalar.
 - **Devir notu:** `docs/HANDOFF.md` (mimari özeti, öğrenilen tuzaklar, açık konuların planı). Yeni oturumda CLAUDE.md'den sonra okunur.
-- **Yol haritası 6 — temalı binalar seçildi (Onur).** Adım 1 ✅ üretim binaları (Değirmen, Hızarhane, Kiremithane, Dökümhane) + arazi gereksinimi. Adım 2 ✅ Hamam (iyileşme). Adım 3 ✅ Ahır (paralel eğitim, atlı tüketimi). Ayrıntı §4.16.
-- **Sıradaki iş:** Adım 4 Silahhane — önce tasarım turu (araştırma kuyruğu, yükseltme sayıları, kayıt v5). High effort önerilir.
+- **Yol haritası 6 — temalı binalar seçildi (Onur).** Adım 1 ✅ üretim binaları (Değirmen, Hızarhane, Kiremithane, Dökümhane) + arazi gereksinimi. Adım 2 ✅ Hamam (iyileşme). Adım 3 ✅ Ahır (paralel eğitim, atlı tüketimi). Adım 4a ✅ Silahhane çekirdeği (araştırma, savaş, kayıt v5). Ayrıntı §4.16.
+- **Sıradaki iş:** Adım 4b Silahhane arayüzü (seçim paneli, sağ panel, Ordu sayfası).
 - Açık notlar:
   - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.
   - Sur panelindeki "Sonraki baskın" süresi panel yenilendiğinde güncellenir (her saniye değil).

@@ -16,7 +16,8 @@ extends RefCounted
 ##   2: Faz 3 (köydeki birlikler, eğitim kuyruğu)
 ##   3: Faz 4 (harita yerleri, seferler, raporlar, işaretler, kimlik sayacı)
 ##   4: Faz 5 (baskın zamanlayıcısı, açlık sayacı, alınan görev ödülleri)
-const CURRENT_VERSION := 4
+##   5: Silahhane (birlik donanım seviyeleri, süren araştırma)
+const CURRENT_VERSION := 5
 
 
 static func encode(s: GameStateData) -> Dictionary:
@@ -111,8 +112,27 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 			continue
 		s.training_queue.append(batch)
 
+	_decode_research(db, s, d, warnings)
 	_decode_world(db, s, d, now, warnings)
 	return s
+
+
+## Birlik donanım seviyeleri ve süren araştırma. Geçersiz araştırmanın bedeli iade edilir.
+static func _decode_research(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+	var levels: Dictionary = d.get("unit_levels") if d.get("unit_levels") is Dictionary else {}
+	for unit_id in db.unit_ids:
+		if _is_number(levels.get(unit_id)):
+			s.unit_levels[unit_id] = clampi(int(levels[unit_id]), 0, Research.max_level(db))
+	if not (d.get("research") is Dictionary):
+		return
+	var job := ResearchJob.from_dict(d["research"])
+	if job == null or not db.unit_ids.has(job.unit_id) or job.to_level != Research.level(s, job.unit_id) + 1 \
+			or job.to_level > Research.max_level(db):
+		warnings.append("Süren araştırma geçersizdi, kaldırıldı.")
+		if job != null:
+			Economy.gain(db, s, _known_amounts(db, job.cost))
+		return
+	s.research = job
 
 
 ## Harita yerleri, seferler, raporlar, işaretler ve kimlik sayacı.
@@ -222,11 +242,19 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 				d["starvation"] = 0.0
 			if not d.has("quests_claimed"):
 				d["quests_claimed"] = {}
+		4:
+			# v4 → v5: birlik donanımı (Silahhane). Eski kayıtlarda tüm birlikler seviye 0, araştırma yok.
+			if not d.has("unit_levels"):
+				d["unit_levels"] = {}
+			if not d.has("research"):
+				d["research"] = null
 	return d
 
 
 static func _is_batch_valid(db: GameDb, batch: TrainingBatch) -> bool:
-	return db.units.has(batch.unit_id) and db.units[batch.unit_id].trainable 			and batch.count > 0 and batch.remaining > 0 and batch.remaining <= batch.count 			and batch.each_sec > 0.0
+	return db.units.has(batch.unit_id) and db.units[batch.unit_id].trainable \
+			and batch.count > 0 and batch.remaining > 0 and batch.remaining <= batch.count \
+			and batch.each_sec > 0.0
 
 
 static func _is_job_valid(db: GameDb, s: GameStateData, job: ConstructionJob) -> bool:

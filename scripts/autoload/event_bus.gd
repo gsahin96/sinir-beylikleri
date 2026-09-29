@@ -29,6 +29,9 @@ signal troops_changed
 ## Eğitim kuyruğu değişti (sipariş eklendi veya bitti).
 signal training_changed
 
+## Donanım araştırması başladı, bitti veya iptal edildi (birlik seviyeleri değişmiş olabilir).
+signal research_changed
+
 ## Yoldaki seferler değişti (gönderildi, vardı, döndü).
 signal moves_changed
 

@@ -61,7 +61,8 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 		if s.troops[unit_id] > 0:
 			home[unit_id] = s.troops[unit_id]
 	var defense := village_defense(db, s)
-	var fight := Combat.fight(db, attacking, home, defense["bonus"], defense["flat"])
+	var fight := Combat.fight(db, attacking, home, defense["bonus"], defense["flat"], {},
+			Research.factors(db, s, home))
 	var defender_losses: Dictionary[String, int] = fight["defender_losses"]
 	var healed: Dictionary[String, int] = {}
 	if not fight["attacker_won"]:

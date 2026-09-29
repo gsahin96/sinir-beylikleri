@@ -6,16 +6,19 @@ extends RefCounted
 ##   A > D: saldıran kazanır, kayıp oranı (D/A)^üs; savunanın tamamı ölür.
 ##   Değilse: saldıranın tamamı ölür, savunanın kayıp oranı (A/D)^üs.
 ##   Kayıplar adet × oran, en yakın tam sayıya yuvarlanır. Üs: balance.json › combat_loss_exponent.
+##   Güç çarpanları (isteğe bağlı, birim → çarpan; Silahhane donanımı): birliğin saldırısı ve
+##   savunmaları bu çarpanla büyür. Listede olmayan birim için 1.
 
 
 ## Sonuç: {attack: float, defense: float, attacker_won: bool,
 ##         attacker_losses: {birim: adet}, defender_losses: {birim: adet}}
 static func fight(db: GameDb, attackers: Dictionary[String, int], defenders: Dictionary[String, int],
-		defense_bonus: float = 1.0, flat_defense: float = 0.0) -> Dictionary:
+		defense_bonus: float = 1.0, flat_defense: float = 0.0,
+		attacker_factors: Dictionary[String, float] = {}, defender_factors: Dictionary[String, float] = {}) -> Dictionary:
 	var attack := 0.0
 	var cavalry := 0.0
 	for unit_id: String in attackers:
-		var power: float = db.units[unit_id].attack * attackers[unit_id]
+		var power: float = db.units[unit_id].attack * attackers[unit_id] * attacker_factors.get(unit_id, 1.0)
 		attack += power
 		if db.units[unit_id].cavalry:
 			cavalry += power
@@ -23,7 +26,8 @@ static func fight(db: GameDb, attackers: Dictionary[String, int], defenders: Dic
 	var defense := flat_defense
 	for unit_id: String in defenders:
 		var u := db.units[unit_id]
-		defense += defenders[unit_id] * (u.defense_infantry * (1.0 - cavalry_share) + u.defense_cavalry * cavalry_share)
+		defense += defenders[unit_id] * defender_factors.get(unit_id, 1.0) \
+				* (u.defense_infantry * (1.0 - cavalry_share) + u.defense_cavalry * cavalry_share)
 	defense *= defense_bonus
 
 	var won := attack > defense

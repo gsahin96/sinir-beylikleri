@@ -24,8 +24,12 @@ var building_levels: Dictionary[String, int] = {}
 var queue: Dictionary[String, ConstructionJob] = {}
 ## Köydeki birlikler: oyuncu birimi → adet (tüm oyuncu birimleri, olmayanlar 0).
 var troops: Dictionary[String, int] = {}
-## Eğitim kuyruğu (sıralı; ilk eleman şu an eğitilen sipariş).
+## Eğitim siparişleri (her eğitim binasının sırası dizideki sırasıdır; bkz. Training).
 var training_queue: Array[TrainingBatch] = []
+## Birlik donanım seviyeleri: oyuncu birimi → seviye (tüm oyuncu birimleri, 0 başlar).
+var unit_levels: Dictionary[String, int] = {}
+## Süren donanım araştırması (yoksa null).
+var research: ResearchJob = null
 ## Haritadaki obalar ve vahalar: "x,y" → yer.
 var sites: Dictionary[String, MapSite] = {}
 ## Yoldaki seferler (gidiş ve dönüş).
@@ -71,6 +75,7 @@ static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData
 		s.building_levels[building_id] = db.balance.start_building_levels.get(building_id, 0)
 	for unit_id in db.unit_ids:
 		s.troops[unit_id] = 0
+		s.unit_levels[unit_id] = 0
 	s.sites = World.generate_sites(db, p_map_seed, now)
 	s.raid_enabled = db.raids.enabled_by_default
 	s.raid_next = now + db.raids.first_after_minutes * 60.0
@@ -111,6 +116,8 @@ func to_dict() -> Dictionary:
 		"queue": queue_dict,
 		"troops": troops.duplicate(),
 		"training_queue": training,
+		"unit_levels": unit_levels.duplicate(),
+		"research": research.to_dict() if research != null else null,
 		"sites": sites_dict,
 		"moves": moves_list,
 		"reports": reports.duplicate(true),

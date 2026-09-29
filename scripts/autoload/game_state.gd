@@ -95,6 +95,35 @@ func request_train(unit_id: String, count: int) -> bool:
 	return true
 
 
+## Birliğin donanımını bir seviye yükseltmek için araştırma başlatır (Silahhane).
+func request_research(unit_id: String) -> bool:
+	if data == null:
+		return false
+	var now := GameClock.now()
+	advance(now)
+	var result := Research.start(db, data, unit_id, now)
+	if result != Research.RESULT_OK:
+		EventBus.notification_posted.emit(UiText.research_failure(db, data, unit_id, result), "error")
+		return false
+	EventBus.research_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("%s donanımı araştırılıyor (seviye %d)" % [
+			db.units[unit_id].name, data.research.to_level], "info")
+	return true
+
+
+func request_cancel_research() -> bool:
+	if data == null:
+		return false
+	advance(GameClock.now())
+	if not Research.cancel(db, data):
+		return false
+	EventBus.research_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("Araştırma iptal edildi, kaynaklar iade edildi", "info")
+	return true
+
+
 ## Sefer gönderir. `type`: Expedition.TYPE_ATTACK veya TYPE_SCOUT.
 func request_send(type: String, x: int, y: int, troops: Dictionary[String, int]) -> bool:
 	if data == null:
@@ -267,6 +296,11 @@ func _handle_event(event: Dictionary) -> void:
 			else:
 				EventBus.notification_posted.emit("Eşkıyalar köyü yağmaladı: −%s kaynak" % UiText.number(
 						Combat.total(report["loot"])), "error")
+		Simulation.EVENT_RESEARCH_FINISHED:
+			var job: ResearchJob = event["job"]
+			EventBus.research_changed.emit()
+			EventBus.notification_posted.emit("%s donanımı seviye %d oldu" % [
+					db.units[job.unit_id].name, job.to_level], "success")
 		Simulation.EVENT_DESERTION:
 			EventBus.troops_changed.emit()
 			EventBus.notification_posted.emit("Açlık! Bir %s köyü terk etti." % db.units[event["unit_id"]].name, "error")

@@ -148,7 +148,7 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dict
 		return results
 
 	var defenders := site.troops.duplicate()
-	var fight := Combat.fight(db, move.troops, site.troops)
+	var fight := Combat.fight(db, move.troops, site.troops, 1.0, 0.0, Research.factors(db, s, move.troops))
 	site.troops = Combat.minus(site.troops, fight["defender_losses"])
 	var survivors := Combat.minus(move.troops, fight["attacker_losses"])
 	World.schedule_respawn(db, s, site, t)
