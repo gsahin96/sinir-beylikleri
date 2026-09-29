@@ -87,7 +87,7 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	_stat_values["Savunma"].tooltip_text = "Piyadeye / atlıya karşı"
 	_stat_values["Hız"].text = "%s kare/sa%s" % [UiText.number(unit.speed), "  ·  atlı" if unit.cavalry else ""]
 	_stat_values["Taşıma"].text = "keşifçi" if unit.scout else UiText.number(unit.carry)
-	_stat_values["Tüketim"].text = "%s/sa" % UiText.number(unit.upkeep * s.speed)
+	_stat_values["Tüketim"].text = "%s/sa" % UiText.decimal(Economy.unit_upkeep(db, s, unit_id) * s.speed)
 	_stat_values["Eğitim"].text = "%s / birlik" % UiText.duration(Training.unit_time(db, s, unit_id))
 
 	var building_id := Training.training_building(db, unit_id)

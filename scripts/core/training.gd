@@ -1,7 +1,9 @@
 class_name Training
 extends RefCounted
-## Birlik eğitimi kuralları: kilit, maliyet, süre ve sıralı kuyruk. Saf fonksiyonlar.
-## Kuyruk sıralı işler: bir sipariş bitmeden sonraki başlamaz; birlikler tek tek teslim edilir.
+## Birlik eğitimi kuralları: kilit, maliyet, süre ve kuyruk. Saf fonksiyonlar.
+## Her eğitim binasının kendi sırası vardır (Kışla ve Ahır paralel çalışır). Tüm siparişler tek dizide
+## (s.training_queue) tutulur; bir binanın sırası o binada eğitilen siparişlerin dizideki sırasıdır.
+## Aynı binada bir sipariş bitmeden sonraki başlamaz; birlikler tek tek teslim edilir.
 ## Komutlar sonuç kodu döndürür (Construction ile aynı düzen).
 
 const RESULT_OK := ""
@@ -11,17 +13,17 @@ const FAIL_COUNT := "count"
 const FAIL_RESOURCES := "resources"
 
 
-## Eğitim süresi çarpanı: training_time_factor etkili binalar için değer^(seviye − 1).
-static func time_factor(db: GameDb, s: GameStateData) -> float:
-	var factor := 1.0
-	for b in db.buildings_with_effect("training_time_factor"):
-		factor *= pow(b.effects["training_time_factor"], maxi(s.building_level(b.id) - 1, 0))
-	return factor
+## Birliğin eğitim süresi çarpanı: yalnızca eğitildiği binanın training_time_factor^(seviye − 1).
+static func time_factor(db: GameDb, s: GameStateData, unit_id: String) -> float:
+	var building_id := training_building(db, unit_id)
+	if building_id.is_empty() or not db.buildings[building_id].has_effect("training_time_factor"):
+		return 1.0
+	return pow(db.buildings[building_id].effects["training_time_factor"], maxi(s.building_level(building_id) - 1, 0))
 
 
 ## Birim başına eğitim süresi (saniye).
 static func unit_time(db: GameDb, s: GameStateData, unit_id: String) -> float:
-	return db.units[unit_id].train_time_sec * time_factor(db, s) / s.speed
+	return db.units[unit_id].train_time_sec * time_factor(db, s, unit_id) / s.speed
 
 
 ## Karşılanmamış gereksinimler: bina kimliği → gereken seviye.
@@ -98,24 +100,58 @@ static func start(db: GameDb, s: GameStateData, unit_id: String, count: int, now
 	batch.remaining = count
 	batch.each_sec = unit_time(db, s, unit_id)
 	batch.unit_cost = db.units[unit_id].cost.duplicate()
-	batch.start_time = now if s.training_queue.is_empty() else maxf(now, s.training_queue.back().end_time())
+	var building_queue := queue_for(db, s, training_building(db, unit_id))
+	batch.start_time = now if building_queue.is_empty() else maxf(now, building_queue.back().end_time())
 	s.training_queue.append(batch)
 	return RESULT_OK
 
 
+## Bu binanın sırası (dizideki sırayla).
+static func queue_for(db: GameDb, s: GameStateData, building_id: String) -> Array[TrainingBatch]:
+	var result: Array[TrainingBatch] = []
+	for batch in s.training_queue:
+		if training_building(db, batch.unit_id) == building_id:
+			result.append(batch)
+	return result
+
+
+## Sipariş kendi binasının sırasında ilk mi (şu an eğitiliyor mu).
+static func is_active(db: GameDb, s: GameStateData, batch: TrainingBatch) -> bool:
+	var building_id := training_building(db, batch.unit_id)
+	for other in s.training_queue:
+		if training_building(db, other.unit_id) == building_id:
+			return other == batch
+	return false
+
+
+## Teslim anı en erken olan etkin sipariş (kuyruk boşsa null).
+static func next_batch(db: GameDb, s: GameStateData) -> TrainingBatch:
+	var best: TrainingBatch = null
+	var seen: Dictionary[String, bool] = {}
+	for batch in s.training_queue:
+		var building_id := training_building(db, batch.unit_id)
+		if seen.has(building_id):
+			continue
+		seen[building_id] = true
+		if best == null or batch.next_delivery_time() < best.next_delivery_time():
+			best = batch
+	return best
+
+
 ## Sıradaki birliğin teslim anı; kuyruk boşsa INF.
-static func next_delivery_time(s: GameStateData) -> float:
-	return INF if s.training_queue.is_empty() else s.training_queue[0].next_delivery_time()
+static func next_delivery_time(db: GameDb, s: GameStateData) -> float:
+	var batch := next_batch(db, s)
+	return INF if batch == null else batch.next_delivery_time()
 
 
 ## Sıradaki birliği köye teslim eder. Sipariş bittiyse kuyruktan çıkarır ve onu döndürür, bitmediyse null.
-static func deliver_next(s: GameStateData) -> TrainingBatch:
-	var batch: TrainingBatch = s.training_queue[0]
+static func deliver_next(db: GameDb, s: GameStateData) -> TrainingBatch:
+	var batch := next_batch(db, s)
 	batch.remaining -= 1
 	s.troops[batch.unit_id] = s.troops.get(batch.unit_id, 0) + 1
 	if batch.remaining > 0:
 		return null
-	s.training_queue.pop_front()
+	s.training_queue.erase(batch)
 	return batch
 
 

@@ -52,6 +52,13 @@ func test_building_effects_match_prototype() -> void:
 	check_eq(UiText.building_effects(db, db.buildings["degirmen"], 0), PackedStringArray(["Tahıl üretimi +%0"]))
 	check_eq(UiText.building_effects(db, db.buildings["dokumhane"], 3), PackedStringArray(["Demir üretimi +%15"]))
 	check_eq(UiText.building_effects(db, db.buildings["hamam"], 3), PackedStringArray(["İyileşme oranı %9"]))
+	check_eq(UiText.building_effects(db, db.buildings["ahir"], 5),
+			PackedStringArray(["Eğitim süresi −%34", "Atlı tahıl tüketimi −%15"]))
+	check_eq(UiText.decimal(1.4), "1,4")
+	check_eq(UiText.decimal(2.0), "2")
+	check_eq(UiText.decimal(14.2), "14,2")
+	check_eq(UiText.decimal(1234.56), "1.234,6")
+	check_eq(UiText.decimal(0.04), "0")
 	check_eq(UiText.healed_suffix({"healed": {"kilic": 2, "mizrakci": 1}}), " · 3 asker iyileşti")
 	check_eq(UiText.healed_suffix({"healed": {}}), "")
 	check_eq(UiText.healed_suffix({}), "", "eski raporlarda alan yok")

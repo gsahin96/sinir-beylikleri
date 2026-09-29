@@ -14,6 +14,14 @@ static func number(value: float) -> String:
 	return ("-" if n < 0 else "") + digits + out
 
 
+## Bir ondalık basamakla yazar, ",0"ı atar: 1.4 → "1,4", 2.0 → "2", 1234.56 → "1.234,6"
+static func decimal(value: float) -> String:
+	var tenths := roundi(value * 10.0)
+	if tenths % 10 == 0:
+		return number(tenths / 10.0)
+	return "%s%s,%d" % ["-" if tenths < 0 else "", number(floori(absi(tenths) / 10.0)), absi(tenths) % 10]
+
+
 ## Saniyeyi "s:dd:ss" veya "d:ss" biçimine çevirir (yukarı yuvarlar).
 static func duration(seconds: float) -> String:
 	var total := int(ceilf(maxf(0.0, seconds)))
@@ -106,6 +114,8 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 	if fx.has("hide_by_level"):
 		var hide: Array[int] = fx["hide_by_level"]
 		lines.append("Kaynak başına %s gizli" % number(hide[clampi(level, 0, hide.size() - 1)]))
+	if fx.has("cavalry_upkeep_reduction"):
+		lines.append("Atlı tahıl tüketimi −%%%d" % roundi(minf(fx["cavalry_upkeep_reduction"] * level, 1.0) * 100.0))
 	if fx.has("heal_per_level"):
 		lines.append("İyileşme oranı %%%d" % roundi(minf(fx["heal_per_level"] * level, 1.0) * 100.0))
 	if fx.has("production_bonus"):

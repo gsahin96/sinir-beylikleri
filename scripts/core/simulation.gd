@@ -28,7 +28,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 	while true:
 		var job := Construction.next_due_job(s, now)
 		var job_time := job.end_time if job != null else INF
-		var delivery_time := Training.next_delivery_time(s)
+		var delivery_time := Training.next_delivery_time(db, s)
 		if delivery_time > now:
 			delivery_time = INF
 		var arrival_time := Expeditions.next_arrival_time(s)
@@ -49,8 +49,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			for result in Expeditions.arrive(db, s, Expeditions.next_arrival(s)):
 				events.append({"type": EVENT_EXPEDITION, "time": event_time, "result": result})
 		else:
-			var unit_id: String = s.training_queue[0].unit_id
-			var finished := Training.deliver_next(s)
+			var unit_id: String = Training.next_batch(db, s).unit_id
+			var finished := Training.deliver_next(db, s)
 			events.append({"type": EVENT_UNIT_TRAINED, "time": event_time, "unit_id": unit_id})
 			if finished != null:
 				events.append({"type": EVENT_TRAINING_FINISHED, "time": event_time, "batch": finished})

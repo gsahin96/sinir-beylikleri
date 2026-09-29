@@ -16,6 +16,7 @@
     "kiremithane": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#C9805A" } }],
     "dokumhane": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#4F5B72" } }],
     "hamam": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#7FB7C9" } }],
+    "ahir": [{ "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#8A6A4A" } }],
     "wood": [{ "min_level": 0, "scene": "res://scenes/placeholders/field_hex.tscn", "params": { "color": "#3F7D4E" } }],
     "clay": [{ "min_level": 0, "scene": "res://scenes/placeholders/field_hex.tscn", "params": { "color": "#B4643C" } }],
     "iron": [{ "min_level": 0, "scene": "res://scenes/placeholders/field_hex.tscn", "params": { "color": "#687690" } }],

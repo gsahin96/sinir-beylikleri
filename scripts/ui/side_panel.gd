@@ -76,7 +76,8 @@ func _on_tick(now: float) -> void:
 		(row["countdown"] as Label).text = UiText.duration(batch.end_time() - now)
 		if row.has("bar"):
 			(row["bar"] as ProgressBar).value = batch.next_progress(now)
-			(row["next"] as Label).text = "Sıradaki birlik %s" % UiText.duration(batch.next_delivery_time() - now)
+			(row["next"] as Label).text = "%s · sıradaki birlik %s" % [row["building"],
+					UiText.duration(batch.next_delivery_time() - now)]
 	for row in _move_rows:
 		var move: Expedition = row["move"]
 		(row["countdown"] as Label).text = UiText.duration(move.end_time - now)
@@ -105,8 +106,10 @@ func _refresh_training() -> void:
 	if queue.is_empty():
 		_training_box.add_child(_muted("Eğitim kuyruğu boş"))
 		return
+	var db := GameState.db
 	for i in queue.size():
 		var batch: TrainingBatch = queue[i]
+		var building_name := db.buildings[Training.training_building(db, batch.unit_id)].name
 		var card := PanelContainer.new()
 		card.theme_type_variation = &"CardPanel"
 		var rows := VBoxContainer.new()
@@ -114,12 +117,12 @@ func _refresh_training() -> void:
 		rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(rows)
 		var title := Label.new()
-		title.text = "%s × %d" % [GameState.db.units[batch.unit_id].name, batch.remaining]
+		title.text = "%s × %d" % [db.units[batch.unit_id].name, batch.remaining]
 		var countdown := Label.new()
 		countdown.theme_type_variation = &"AccentLabel"
 		rows.add_child(_row_with(title, countdown))
-		var row := {"batch": batch, "countdown": countdown}
-		if i == 0:
+		var row := {"batch": batch, "countdown": countdown, "building": building_name}
+		if Training.is_active(db, GameState.data, batch):
 			var bar := ProgressBar.new()
 			bar.show_percentage = false
 			bar.max_value = 1.0
@@ -131,7 +134,7 @@ func _refresh_training() -> void:
 			row["bar"] = bar
 			row["next"] = next
 		else:
-			rows.add_child(_muted("Sırada"))
+			rows.add_child(_muted("%s · sırada" % building_name))
 		_training_box.add_child(card)
 		_training_rows.append(row)
 	_on_tick(GameClock.now())
@@ -220,7 +223,7 @@ func _refresh_production() -> void:
 		_production_labels[res_id].text = UiText.rate(production[res_id])
 	var army := Economy.army_upkeep(db, s)
 	_upkeep_label.text = "Tüketim (nüfus %d%s)" % [Economy.population(db, s),
-			", ordu %d" % army if army > 0 else ""]
+			", ordu %s" % UiText.decimal(army) if army > 0.0 else ""]
 	_upkeep_value.text = UiText.rate(-Economy.upkeep_per_hour(db, s))
 	var upkeep_name := db.resources[db.balance.upkeep_resource].name
 	var net: float = Economy.net_per_hour(db, s)[db.balance.upkeep_resource]

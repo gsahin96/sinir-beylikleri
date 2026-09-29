@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Birlikler. player_units: oyuncunun eğitebildiği birlikler. attack: saldırı; defense_infantry / defense_cavalry: piyadeye / atlıya karşı savunma; speed: kare/saat (oyun hızıyla çarpılır); carry: taşıma kapasitesi; upkeep: saatlik tahıl tüketimi (oyun hızıyla çarpılır); cost: birim başına maliyet; train_time_sec: birim başına eğitim süresi (Kışla etkisi ve oyun hızı uygulanır); requires: eğitim için gereken bina seviyeleri; cavalry: atlı mı (savaşta atlı payına sayılır); scout: keşifçi mi (yalnızca keşif seferine çıkar). npc_units: eşkıya ve hayvanlar (Faz 4'te obalar, vahalar ve baskınlar için).",
+  "_aciklama": "Birlikler. player_units: oyuncunun eğitebildiği birlikler. attack: saldırı; defense_infantry / defense_cavalry: piyadeye / atlıya karşı savunma; speed: kare/saat (oyun hızıyla çarpılır); carry: taşıma kapasitesi; upkeep: saatlik tahıl tüketimi (oyun hızıyla çarpılır); cost: birim başına maliyet; train_time_sec: birim başına eğitim süresi (eğitildiği binanın etkisi ve oyun hızı uygulanır); requires: eğitim için gereken bina seviyeleri — İLK bina birliğin eğitildiği binadır, her binanın kendi eğitim sırası vardır; cavalry: atlı mı (savaşta atlı payına sayılır); scout: keşifçi mi (yalnızca keşif seferine çıkar). npc_units: eşkıya ve hayvanlar (Faz 4'te obalar, vahalar ve baskınlar için).",
   "player_units": {
     "mizrakci": {
       "name": "Mızrakçı",
@@ -38,7 +38,7 @@
       "speed": 15, "carry": 90, "upkeep": 2,
       "cost": { "wood": 300, "clay": 260, "iron": 340, "crop": 90 },
       "train_time_sec": 2300,
-      "requires": { "kisla": 5 },
+      "requires": { "ahir": 1 },
       "cavalry": true, "scout": false
     }
   },

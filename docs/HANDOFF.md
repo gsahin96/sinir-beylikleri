@@ -1,7 +1,7 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-09-29 · Durum: **Faz 1–5 tamamlandı; yol haritası 6'dan temalı binalar sürüyor** (Adım 1 üretim binaları ✅, Adım 2 Hamam ✅).
-Sıradaki: Adım 3 Ahır, sonra Silahhane. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
+Son güncelleme: 2026-09-29 · Durum: **Faz 1–5 tamamlandı; yol haritası 6'dan temalı binalar sürüyor** (Adım 1 üretim binaları ✅, Adım 2 Hamam ✅, Adım 3 Ahır ✅).
+Sıradaki: Adım 4 Silahhane (önce tasarım turu). Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
 
 > Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
 > **`CLAUDE.md`**'dir (her oturumun başında okunur). Burası onu özetler, bağlamı ve açık konuların
@@ -16,7 +16,7 @@ Sıradaki: Adım 3 Ahır, sonra Silahhane. Kararlar ve sayılar CLAUDE.md §4.16
 | Godot (console) | `C:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe` (dikkat: `…win64.exe` bir **klasör**) |
 | Yeni dosya sonrası içe aktarma | `godot --headless --path . --import` |
 | Betik hatası kontrolü | `godot --headless --path . --quit` |
-| Testler (153 test) | `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1) |
+| Testler (156 test) | `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1) |
 | Görsel kontrol | `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 10` (kısa bir pencere açar; kenarlar kırpılmış görünebilir) |
 | Prototip harita verisi | `node tests/fixtures/prototype_world.js > tests/fixtures/prototype_world.json` |
 | Onur'un kaydı | `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\save.json` (Onur gerçekten oynuyor, **koru**) |
@@ -66,7 +66,7 @@ Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.bo
 | `game_state_data.gd` | Tüm durum: kaynaklar, alan/bina seviyeleri, inşaat kuyruğu, birlikler, eğitim kuyruğu, harita yerleri, seferler, raporlar, işaretler, baskın zamanlayıcısı, açlık sayacı, alınan görevler, `next_id` |
 | `economy.gd` | Kapasite, üretim (vaha bonusu dahil), nüfus, tüketim (nüfus + köy + sefer ordusu), biriktirme + açlık |
 | `construction.gd`, `construction_job.gd` | Maliyet, süre, gereksinim, 1 arazi + 1 köy paralel kuyruk, iptal/iade |
-| `training.gd`, `training_batch.gd` | Birlik kilidi, maliyet, süre, sıralı kuyruk, birer birer teslim, eğitim binası veriden |
+| `training.gd`, `training_batch.gd` | Birlik kilidi, maliyet, süre (eğitim binasının çarpanı), her eğitim binası için paralel sıra (tek dizide), birer birer teslim, eğitim binası veriden |
 | `world.gd`, `map_site.gd`, `seeded_random.gd` | Tohumdan arazi, oba/vaha üretimi (**prototiple birebir**), ganimet büyümesi, yeniden dolma, ilhak, bonus |
 | `combat.gd` | Savaş formülü, kayıplar, orantılı ganimet, taşıma |
 | `expeditions.gd`, `expedition.gd` | Sefer gönderme, yol süresi, keşif/yağma varışı, dönüş, raporlar |
@@ -78,7 +78,7 @@ Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.bo
 
 ### 2.4 Veri dosyaları (`data/`)
 `resources` · `fields` · `buildings` (etkiler anahtarla: `construction_time_factor, storage, training_time_factor, defense,
-trade_rate, hide_by_level, annex_levels_per_slot, production_bonus, heal_per_level`; isteğe bağlı `requires_fields` arazi gereksinimi) · `balance` (başlangıç, hızlar, yuvarlama, tüketim kaynağı, kayıp üssü,
+trade_rate, hide_by_level, annex_levels_per_slot, production_bonus, heal_per_level, cavalry_upkeep_reduction`; isteğe bağlı `requires_fields` arazi gereksinimi) · `balance` (başlangıç, hızlar, yuvarlama, tüketim kaynağı, kayıp üssü,
 açlık eşiği, köy adı uzunluğu, zamanlama) · `units` (oyuncu + NPC) · `world` (harita, oba/vaha kuralları) · `raids` ·
 `quests` · `visuals` (sahne + `params`) · `village_layout` · `fields_layout`.
 Her dosyada `_aciklama` alanı var; bilinmeyen anahtar hata verir; hatalı veri oyunu açmaz, hataları ekranda listeler.
@@ -183,7 +183,7 @@ Her seçenek için mevcut mimaride nereye oturduğu ve olası ilk adımlar:
 7. **Çok oyunculu sunucu** — core zaten saf; `GameState.request_*` → ağ komutuna, `Simulation.advance` → sunucuda.
    Önce yetkili sunucu modeli, zaman/hile, kayıt yerine veritabanı kararları. **Tasarım oturumu gerekir, High effort.**
 
-**Seçilen (2026-09-29):** 4 temalı binalar — Değirmen + 3 zanaat ocağı ✅, Hamam ✅, Ahır, Silahhane (CLAUDE.md §4.16).
+**Seçilen (2026-09-29):** 4 temalı binalar — Değirmen + 3 zanaat ocağı ✅, Hamam ✅, Ahır ✅, Silahhane (CLAUDE.md §4.16).
 
 **İlk öneri:** Onur'a 6.2'den önceliğini ve oyundaki izlenimlerini (denge, eksik hissettiren yerler) sor.
 Düşük riskli, oynanışı hemen zenginleştiren seçenekler 4 (temalı binalar) ve 1 (kahraman); mimariyi en çok etkileyen 2 ve 7.

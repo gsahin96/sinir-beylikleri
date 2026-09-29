@@ -53,26 +53,38 @@ static func production_per_hour(db: GameDb, s: GameStateData) -> Dictionary[Stri
 	return result
 
 
+## Bir birimin saatlik tüketimi, oyun hızı hariç. Atlılar için
+## × (1 − Σ cavalry_upkeep_reduction × seviye), en az 0 (Ahır).
+static func unit_upkeep(db: GameDb, s: GameStateData, unit_id: String) -> float:
+	var unit := db.units[unit_id]
+	if not unit.cavalry:
+		return float(unit.upkeep)
+	var reduction := 0.0
+	for b in db.buildings_with_effect("cavalry_upkeep_reduction"):
+		reduction += float(b.effects["cavalry_upkeep_reduction"]) * s.building_level(b.id)
+	return unit.upkeep * maxf(0.0, 1.0 - reduction)
+
+
 ## Ordunun saatlik tüketimi, oyun hızı hariç: Σ adet × birim tüketimi.
 ## Köydeki ve seferdeki birlikler sayılır; eğitimdekiler sayılmaz.
-static func army_upkeep(db: GameDb, s: GameStateData) -> int:
-	var total := _troops_upkeep(db, s.troops)
+static func army_upkeep(db: GameDb, s: GameStateData) -> float:
+	var total := _troops_upkeep(db, s, s.troops)
 	for move in s.moves:
-		total += _troops_upkeep(db, move.troops)
+		total += _troops_upkeep(db, s, move.troops)
 	return total
 
 
-static func _troops_upkeep(db: GameDb, troops: Dictionary[String, int]) -> int:
-	var total := 0
+static func _troops_upkeep(db: GameDb, s: GameStateData, troops: Dictionary[String, int]) -> float:
+	var total := 0.0
 	for unit_id: String in troops:
 		if db.units.has(unit_id):
-			total += troops[unit_id] * db.units[unit_id].upkeep
+			total += troops[unit_id] * unit_upkeep(db, s, unit_id)
 	return total
 
 
 ## Saatlik toplam tüketim: (nüfus + ordu) × oyun hızı.
 static func upkeep_per_hour(db: GameDb, s: GameStateData) -> float:
-	return float(population(db, s) + army_upkeep(db, s)) * s.speed
+	return (population(db, s) + army_upkeep(db, s)) * s.speed
 
 
 ## Saatlik net değişim: üretim − tüketim (tüketim yalnızca upkeep_resource'tan düşer).
@@ -114,7 +126,7 @@ static func accumulate(db: GameDb, s: GameStateData, dt: float) -> Array[String]
 static func _hungriest_unit(db: GameDb, s: GameStateData) -> String:
 	var best := ""
 	for unit_id in db.unit_ids:
-		if s.troops.get(unit_id, 0) > 0 and (best.is_empty() or db.units[unit_id].upkeep > db.units[best].upkeep):
+		if s.troops.get(unit_id, 0) > 0 and (best.is_empty() or unit_upkeep(db, s, unit_id) > unit_upkeep(db, s, best)):
 			best = unit_id
 	return best
 
