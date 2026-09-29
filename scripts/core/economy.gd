@@ -136,6 +136,16 @@ static func _hungriest_unit(db: GameDb, s: GameStateData) -> String:
 	return best
 
 
+## Test aracı: her kaynağı kapasitesine kadar doldurur. Eklenen toplamı döndürür.
+static func fill_to_capacity(db: GameDb, s: GameStateData) -> float:
+	var added := 0.0
+	for res_id in db.resource_ids:
+		var cap := float(capacity(db, s, res_id))
+		added += maxf(0.0, cap - s.resources[res_id])
+		s.resources[res_id] = maxf(s.resources[res_id], cap)
+	return added
+
+
 static func can_afford(s: GameStateData, cost: Dictionary[String, int]) -> bool:
 	for res_id: String in cost:
 		if s.resources.get(res_id, 0.0) < cost[res_id]:

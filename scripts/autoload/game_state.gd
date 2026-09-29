@@ -332,6 +332,18 @@ func request_cancel_construction(slot: String) -> bool:
 	return true
 
 
+## Test aracı (balance.test_tools): tüm hammaddeleri depo kapasitesine kadar doldurur.
+func request_fill_resources() -> bool:
+	if data == null or not db.balance.test_tools:
+		return false
+	advance(GameClock.now())
+	var added := Economy.fill_to_capacity(db, data)
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("Test: hammaddeler dolduruldu (+%s)" % UiText.number(added), "info")
+	advance(GameClock.now())  # Vali sırası kaynak bekliyorsa hemen başlasın.
+	return true
+
+
 func request_set_speed(speed: int) -> bool:
 	if data == null or speed not in db.balance.speed_options or speed == data.speed:
 		return false

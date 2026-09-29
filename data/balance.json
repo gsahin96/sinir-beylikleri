@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Genel denge ayarları. start: yeni oyunun başlangıç durumu. game_speed: seçilebilir oyun hızları ve varsayılanı. cost_rounding: maliyetler bu sayının katına yuvarlanır. population_per_level: her alan/bina seviyesinin nüfusa katkısı. upkeep_resource: nüfus ve ordunun saatlik tükettiği kaynak. combat_loss_exponent: savaşta kayıp oranı = (zayıf güç / güçlü güç) ^ bu üs. village_name_max_length: köy adının en fazla karakter sayısı. starvation_deficit_per_desertion: tahıl eksiye düşünce her bu kadar birim açıkta köydeki en çok tüketen birlikten biri köyü terk eder. simulation: teknik zamanlama (saniye).",
+  "_aciklama": "Genel denge ayarları. start: yeni oyunun başlangıç durumu. game_speed: seçilebilir oyun hızları ve varsayılanı. cost_rounding: maliyetler bu sayının katına yuvarlanır. population_per_level: her alan/bina seviyesinin nüfusa katkısı. upkeep_resource: nüfus ve ordunun saatlik tükettiği kaynak. combat_loss_exponent: savaşta kayıp oranı = (zayıf güç / güçlü güç) ^ bu üs. village_name_max_length: köy adının en fazla karakter sayısı. test_tools: Ayarlar sayfasında test araçları (tüm hammaddeleri doldur) görünsün mü; oyunu başkalarına verirken false yap. starvation_deficit_per_desertion: tahıl eksiye düşünce her bu kadar birim açıkta köydeki en çok tüketen birlikten biri köyü terk eder. simulation: teknik zamanlama (saniye).",
   "start": {
     "village_name": "Kızılöz",
     "resources": { "wood": 750, "clay": 750, "iron": 750, "crop": 750 },
@@ -16,6 +16,7 @@
   "combat_loss_exponent": 1.5,
   "starvation_deficit_per_desertion": 60,
   "village_name_max_length": 24,
+  "test_tools": true,
   "simulation": {
     "tick_interval_sec": 0.25,
     "autosave_interval_sec": 3

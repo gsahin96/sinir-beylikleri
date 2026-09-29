@@ -1,6 +1,7 @@
 extends PanelContainer
 ## Ayarlar sayfası (üst çubuktaki "Ayarlar" düğmesiyle açılır): köy adı, oyun hızı,
-## eşkıya baskınları aç/kapa, yeni oyun (onay ister; eski kayıt silinmez, kenara alınır).
+## eşkıya baskınları aç/kapa, test araçları (balance.test_tools açıksa: tüm hammaddeleri doldur),
+## yeni oyun (onay ister; eski kayıt silinmez, kenara alınır).
 
 const PAGE_ID := "settings"
 
@@ -9,6 +10,7 @@ var _speed := OptionButton.new()
 var _raids := CheckButton.new()
 var _new_game := Button.new()
 var _confirm_row := HBoxContainer.new()
+var _test_row: HBoxContainer
 
 
 func _ready() -> void:
@@ -87,6 +89,16 @@ func _build() -> void:
 	column.add_child(note)
 	column.add_child(HSeparator.new())
 
+	_test_row = _row("Test araçları")
+	var fill := Button.new()
+	fill.text = "Tüm hammaddeleri doldur"
+	fill.theme_type_variation = &"GhostButton"
+	fill.focus_mode = Control.FOCUS_NONE
+	fill.tooltip_text = "Kereste, kil, demir ve tahılı depo kapasitesine kadar doldurur (yalnızca test için)."
+	fill.pressed.connect(func() -> void: GameState.request_fill_resources())
+	_test_row.add_child(fill)
+	column.add_child(_test_row)
+
 	_new_game.text = "Yeni oyuna başla"
 	_new_game.theme_type_variation = &"GhostButton"
 	_new_game.focus_mode = Control.FOCUS_NONE
@@ -146,6 +158,7 @@ func _refresh() -> void:
 			_speed.add_item("×%d" % option, option)
 	_speed.select(_speed.get_item_index(s.speed))
 	_raids.set_pressed_no_signal(s.raid_enabled)
+	_test_row.visible = db.balance.test_tools
 
 
 func _save_name() -> void:

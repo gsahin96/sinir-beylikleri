@@ -127,3 +127,16 @@ func test_production_building_bonus_adds_to_oasis_bonus() -> void:
 	s.building_levels["dokumhane"] = 2
 	check_approx(Economy.production_bonus(db, s)["iron"], 0.35, 0.0001, "vaha %25 + Dökümhane %10")
 	check_approx(Economy.production_per_hour(db, s)["iron"], 8.0 * 1.35, 0.0001, "bonuslar toplanır, çarpılmaz")
+
+
+func test_fill_to_capacity() -> void:
+	var db := real_db()
+	var s := new_state()
+	s.resources["wood"] = 100.0
+	s.building_levels["depo"] = 2  # 1.700
+	var added := Economy.fill_to_capacity(db, s)
+	check_approx(s.resources["wood"], 1700.0)
+	check_approx(s.resources["iron"], 1700.0)
+	check_approx(s.resources["crop"], 800.0, 0.0001, "tahıl ambarı kapasitesi")
+	check_approx(added, 1600.0 + 950.0 * 2 + 50.0)
+	check(db.balance.test_tools, "test araçları geliştirme sürecinde açık")

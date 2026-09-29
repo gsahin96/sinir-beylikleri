@@ -17,7 +17,7 @@ Ardından **Kahraman** eklendi (CLAUDE.md §4.18): çekirdek, maceralar ve aray�
 | Godot (console) | `C:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe` (dikkat: `…win64.exe` bir **klasör**) |
 | Yeni dosya sonrası içe aktarma | `godot --headless --path . --import` |
 | Betik hatası kontrolü | `godot --headless --path . --quit` |
-| Testler (204 test) | `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1) |
+| Testler (205 test) | `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1) |
 | Görsel kontrol | `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 10` (kısa bir pencere açar; kenarlar kırpılmış görünebilir) |
 | Prototip harita verisi | `node tests/fixtures/prototype_world.js > tests/fixtures/prototype_world.json` |
 | Onur'un kaydı | `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\save.json` (Onur gerçekten oynuyor, **koru**) |
@@ -164,6 +164,7 @@ karşılaştırılıyor. Her fazda gerçek girdi olaylarıyla uçtan uca akış 
 | Ordu sayfası / seçim paneli kaydırma | İkisi de içerik kadar uzuyor. Silahhane paneli (4 birlik) ve kahraman kartlı Ordu sayfası 1080'e ancak sığıyor; birlik sayısı artarsa `ScrollContainer` gerekir |
 | `UiText.with_locative` | İsim tamlamasında "n" kaynaştırmasını bilmez ("Tahıl Ambarıda"); yalnızca eğitim binası adında kullanılıyor |
 | Harita etiketleri | Komşu karelerde üst üste binebiliyor; yakınlığa göre gizleme veya yalnızca seçili/yakın etiketler düşünülebilir |
+| Test araçları | `balance.json › test_tools: true` Ayarlar'da "Tüm hammaddeleri doldur" gösterir; dağıtım öncesi false yapılmalı |
 | Denge | Sayılar prototiple aynı. Onur oynadıkça gözlem toplanıp **öneri** olarak sunulmalı (kendiliğinden değiştirme) |
 
 ### 6.2 Yol haritası 6 — "Sonrası" (Onur seçecek; başlamadan önce öncelik ve kapsam sorulmalı)
