@@ -18,7 +18,8 @@ extends RefCounted
 ##   4: Faz 5 (baskın zamanlayıcısı, açlık sayacı, alınan görev ödülleri)
 ##   5: Silahhane (birlik donanım seviyeleri, süren araştırma)
 ##   6: Vali (atandı mı, inşaat sırası)
-const CURRENT_VERSION := 6
+##   7: Kahraman (ad, deneyim, puanlar, can, ölüm/diriltme; seferlerde kahraman bayrağı)
+const CURRENT_VERSION := 7
 
 
 static func encode(s: GameStateData) -> Dictionary:
@@ -115,7 +116,9 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 
 	_decode_research(db, s, d, warnings)
 	_decode_governor(db, s, d, warnings)
+	_decode_hero(db, s, d, warnings)
 	_decode_world(db, s, d, now, warnings)
+	_fix_hero_moves(s, warnings)
 	return s
 
 
@@ -155,6 +158,51 @@ static func _decode_governor(db: GameDb, s: GameStateData, d: Dictionary, warnin
 		s.plan.append(item)
 
 
+## Kahraman. Eksik alanlar yeni oyunun varsayılanlarıyla kalır (create_new). Seferlerdeki kahraman
+## bayrağı _decode_world'de okunur; burada tutarlılık sağlanır (ölüyse veya birden çok seferdeyse).
+static func _decode_hero(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+	var src: Dictionary = d.get("hero") if d.get("hero") is Dictionary else {}
+	if src.get("name") is String and not str(src["name"]).strip_edges().is_empty():
+		s.hero_name = src["name"]
+	if _is_number(src.get("xp")):
+		s.hero_xp = maxf(0.0, float(src["xp"]))
+	var points: Dictionary = src.get("points") if src.get("points") is Dictionary else {}
+	for key in HeroDef.POINT_KEYS:
+		if _is_number(points.get(key)) and int(points[key]) > 0:
+			s.hero_points[key] = int(points[key])
+	if Hero.spent_points(s) > Hero.total_points(db, s):
+		warnings.append("Kahramanın dağıtılmış puanları seviyesini aşıyordu, puanlar sıfırlandı.")
+		s.hero_points.clear()
+	if _is_number(src.get("health")):
+		s.hero_health = clampf(float(src["health"]), 0.0, db.hero.max_health)
+	if src.get("defends") is bool:
+		s.hero_defends = src["defends"]
+	s.hero_dead = src.get("dead") is bool and src["dead"]
+	if s.hero_dead:
+		s.hero_health = 0.0
+		if _is_number(src.get("revive_end")) and float(src["revive_end"]) > 0.0:
+			s.hero_revive_end = float(src["revive_end"])
+			s.hero_revive_start = float(src.get("revive_start", 0.0)) if _is_number(src.get("revive_start")) else 0.0
+			var cost_src: Dictionary = src.get("revive_cost") if src.get("revive_cost") is Dictionary else {}
+			for res_id: Variant in cost_src:
+				if str(res_id) in db.resource_ids and _is_number(cost_src[res_id]):
+					s.hero_revive_cost[str(res_id)] = int(cost_src[res_id])
+	elif s.hero_health <= Hero.DEATH_EPSILON:
+		s.hero_health = db.hero.max_health
+
+
+## Seferlerdeki kahraman bayrağını tutarlı kılar: kahraman ölüyse hiçbirinde, değilse en fazla birinde.
+static func _fix_hero_moves(s: GameStateData, warnings: PackedStringArray) -> void:
+	var seen := false
+	for move in s.moves:
+		if not move.hero:
+			continue
+		if s.hero_dead or seen:
+			move.hero = false
+			warnings.append("Kahraman bir seferde tutarsız görünüyordu, seferden çıkarıldı.")
+		seen = true
+
+
 ## Harita yerleri, seferler, raporlar, işaretler ve kimlik sayacı.
 ## Kayıtta yer yoksa (eski kayıt) tohumdan üretilir.
 static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: float, warnings: PackedStringArray) -> void:
@@ -180,7 +228,7 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 			continue
 		move.troops = _known_units(db, move.troops)
 		move.loot = _known_amounts(db, move.loot)
-		if Combat.total(move.troops) > 0:
+		if Combat.total(move.troops) > 0 or move.hero:
 			s.moves.append(move)
 
 	var reports: Array = d.get("reports") if d.get("reports") is Array else []
@@ -272,6 +320,10 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 			# v5 → v6: vali. Eski kayıtlarda vali atanmamış, sıra boş.
 			if not d.has("governor"):
 				d["governor"] = {"appointed": false, "plan": []}
+		6:
+			# v6 → v7: kahraman. Eski kayıtlarda yeni oyundaki gibi (seviye 1, tam can) köyde başlar.
+			if not d.has("hero"):
+				d["hero"] = {}
 	return d
 
 

@@ -34,12 +34,17 @@ static func field_production_per_hour(db: GameDb, s: GameStateData, index: int, 
 	return table[clampi(lvl, 0, table.size() - 1)] * s.speed * (1.0 + bonus)
 
 
-## Kaynak başına toplam üretim bonusu: ilhaklı vahalar + production_bonus etkili binalar (toplanır).
+## Kaynak başına toplam üretim bonusu: ilhaklı vahalar + production_bonus etkili binalar
+## + kahramanın üretim puanları (yaşıyorsa; tüm kaynaklara). Hepsi toplanır.
 static func production_bonus(db: GameDb, s: GameStateData) -> Dictionary[String, float]:
 	var bonus := World.production_bonus(db, s)
 	for b in db.buildings_with_effect("production_bonus"):
 		var fx: Dictionary = b.effects["production_bonus"]
 		bonus[fx["resource"]] = bonus.get(fx["resource"], 0.0) + fx["per_level"] * s.building_level(b.id)
+	var hero_bonus := Hero.production_bonus(db, s)
+	if hero_bonus > 0.0:
+		for res_id in db.resource_ids:
+			bonus[res_id] = bonus.get(res_id, 0.0) + hero_bonus
 	return bonus
 
 
@@ -65,10 +70,10 @@ static func unit_upkeep(db: GameDb, s: GameStateData, unit_id: String) -> float:
 	return unit.upkeep * maxf(0.0, 1.0 - reduction)
 
 
-## Ordunun saatlik tüketimi, oyun hızı hariç: Σ adet × birim tüketimi.
+## Ordunun saatlik tüketimi, oyun hızı hariç: Σ adet × birim tüketimi + kahraman (yaşıyorsa).
 ## Köydeki ve seferdeki birlikler sayılır; eğitimdekiler sayılmaz.
 static func army_upkeep(db: GameDb, s: GameStateData) -> float:
-	var total := _troops_upkeep(db, s, s.troops)
+	var total := _troops_upkeep(db, s, s.troops) + Hero.upkeep(db, s)
 	for move in s.moves:
 		total += _troops_upkeep(db, s, move.troops)
 	return total

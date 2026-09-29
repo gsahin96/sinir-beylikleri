@@ -16,11 +16,19 @@ static func real_db() -> GameDb:
 
 
 ## Test için yeni oyun durumu: hız ×1, zaman 1000, eşkıya baskınları kapalı
-## (uzun ilerletmelerde araya baskın girmesin; baskın testleri kendileri açar).
+## (uzun ilerletmelerde araya baskın girmesin; baskın testleri kendileri açar) ve kahraman yok
+## (tüketimi ve bonusları eski testlerin sayılarını değiştirmesin; kahraman testleri with_hero kullanır).
 static func new_state(now: float = 1000.0) -> GameStateData:
 	var s := GameStateData.create_new(real_db(), now, 42)
 	s.speed = 1
 	s.raid_enabled = false
+	Hero.die(s)
+	return s
+
+
+## Durumdaki kahramanı canlandırır: köyde, tam can.
+static func with_hero(s: GameStateData) -> GameStateData:
+	Hero.complete_revive(real_db(), s)
 	return s
 
 

@@ -1,0 +1,231 @@
+class_name Hero
+extends RefCounted
+## Kahraman kuralları. Saf fonksiyonlar. Sayılar data/hero.json'dan (HeroDef).
+##   Seviye toplam deneyimden hesaplanır: L seviyesine ulaşmak için xp_per_level × L × (L − 1) / 2.
+##   Toplam puan = points_per_level × seviye; dağıtılan puanlar s.hero_points'te.
+##   Köyde: yaşıyor ve bir seferde değil. Seferdeyken Expedition.hero true.
+##   Savaşta kahraman piyade gibi saldırı/savunma gücü ekler; saldırıda ordunun saldırısını,
+##   köydeyken köyün savunma bonusunu artırır. Kahramanın tarafının kayıp oranı kadar can kaybı;
+##   can 0'a inerse ölür. Diriltme bedelli ve süreli; seviye ve puanlar korunur.
+
+const RESULT_OK := ""
+const FAIL_INVALID := "invalid"
+const FAIL_NO_POINTS := "no_points"
+const FAIL_NOT_DEAD := "not_dead"
+const FAIL_BUSY := "busy"
+const FAIL_CAPACITY := "capacity"
+const FAIL_RESOURCES := "resources"
+
+## Can bunun altına inerse kahraman ölmüş sayılır (kayan nokta payı).
+const DEATH_EPSILON := 0.0001
+
+
+# --- Seviye, deneyim, puanlar ---
+
+## L seviyesine ulaşmak için gereken toplam deneyim (seviye 1: 0).
+static func xp_for_level(db: GameDb, level: int) -> float:
+	return db.hero.xp_per_level * level * (level - 1) / 2.0
+
+
+static func level(db: GameDb, s: GameStateData) -> int:
+	var lvl := 1
+	while lvl < db.hero.max_level and s.hero_xp >= xp_for_level(db, lvl + 1):
+		lvl += 1
+	return lvl
+
+
+static func total_points(db: GameDb, s: GameStateData) -> int:
+	return db.hero.points_per_level * level(db, s)
+
+
+static func spent_points(s: GameStateData) -> int:
+	var n := 0
+	for key: String in s.hero_points:
+		n += s.hero_points[key]
+	return n
+
+
+static func free_points(db: GameDb, s: GameStateData) -> int:
+	return maxi(0, total_points(db, s) - spent_points(s))
+
+
+static func points(s: GameStateData, key: String) -> int:
+	return s.hero_points.get(key, 0)
+
+
+static func assign_point(db: GameDb, s: GameStateData, key: String) -> String:
+	if key not in HeroDef.POINT_KEYS:
+		return FAIL_INVALID
+	if free_points(db, s) <= 0:
+		return FAIL_NO_POINTS
+	s.hero_points[key] = points(s, key) + 1
+	return RESULT_OK
+
+
+## Deneyim ekler. Kazanılan seviye sayısını döndürür.
+static func gain_xp(db: GameDb, s: GameStateData, amount: float) -> int:
+	if amount <= 0.0:
+		return 0
+	var before := level(db, s)
+	s.hero_xp += amount
+	return level(db, s) - before
+
+
+## Öldürülen düşmanlardan deneyim: Σ adet × (saldırı + piyade savunması) / xp_divisor.
+static func xp_from_kills(db: GameDb, killed: Dictionary[String, int]) -> float:
+	var xp := 0.0
+	for unit_id: String in killed:
+		if db.units.has(unit_id):
+			var u := db.units[unit_id]
+			xp += killed[unit_id] * (u.attack + u.defense_infantry)
+	return xp / db.hero.xp_divisor
+
+
+# --- Savaş değerleri ---
+
+static func attack(db: GameDb, s: GameStateData) -> float:
+	return db.hero.attack + db.hero.point_values[HeroDef.POINT_STRENGTH] * points(s, HeroDef.POINT_STRENGTH)
+
+
+static func defense(db: GameDb, s: GameStateData) -> float:
+	return db.hero.defense + db.hero.point_values[HeroDef.POINT_STRENGTH] * points(s, HeroDef.POINT_STRENGTH)
+
+
+## Katıldığı seferde ordunun saldırısına eklenen oran (0.05 = +%5).
+static func attack_bonus(db: GameDb, s: GameStateData) -> float:
+	return db.hero.point_values[HeroDef.POINT_ATTACK_BONUS] * points(s, HeroDef.POINT_ATTACK_BONUS)
+
+
+## Köydeyken köyün savunma bonusuna eklenen oran.
+static func defense_bonus(db: GameDb, s: GameStateData) -> float:
+	return db.hero.point_values[HeroDef.POINT_DEFENSE_BONUS] * points(s, HeroDef.POINT_DEFENSE_BONUS)
+
+
+## Yaşıyorken tüm kaynak üretimine eklenen oran.
+static func production_bonus(db: GameDb, s: GameStateData) -> float:
+	if not is_alive(s):
+		return 0.0
+	return db.hero.point_values[HeroDef.POINT_PRODUCTION] * points(s, HeroDef.POINT_PRODUCTION)
+
+
+## Yaşıyorsa saatlik tahıl tüketimi (oyun hızı hariç).
+static func upkeep(db: GameDb, s: GameStateData) -> float:
+	return db.hero.upkeep if is_alive(s) else 0.0
+
+
+# --- Durum ---
+
+static func is_alive(s: GameStateData) -> bool:
+	return not s.hero_dead
+
+
+static func is_away(s: GameStateData) -> bool:
+	for move in s.moves:
+		if move.hero:
+			return true
+	return false
+
+
+## Köyde mi (yaşıyor ve seferde değil): sefere gönderilebilir.
+static func is_home(s: GameStateData) -> bool:
+	return is_alive(s) and not is_away(s)
+
+
+## Baskını savunur mu: köyde ve oyuncu "baskınlarda savunsun" seçeneğini açmış.
+static func defends_raid(s: GameStateData) -> bool:
+	return is_home(s) and s.hero_defends
+
+
+## Kahramanın tarafı `loss_ratio` (0..1) kayıp verdi: o oranda can kaybı. Öldüyse true.
+static func take_damage(db: GameDb, s: GameStateData, loss_ratio: float) -> bool:
+	return lose_health(s, clampf(loss_ratio, 0.0, 1.0) * db.hero.max_health)
+
+
+## Doğrudan can kaybı (macera). Öldüyse true.
+static func lose_health(s: GameStateData, amount: float) -> bool:
+	s.hero_health = maxf(0.0, s.hero_health - maxf(0.0, amount))
+	if s.hero_health <= DEATH_EPSILON:
+		die(s)
+		return true
+	return false
+
+
+static func die(s: GameStateData) -> void:
+	s.hero_dead = true
+	s.hero_health = 0.0
+
+
+## `dt` saniye boyunca iyileşir (yaşıyorsa; seferde de).
+static func regenerate(db: GameDb, s: GameStateData, dt: float) -> void:
+	if s.hero_dead or dt <= 0.0:
+		return
+	s.hero_health = minf(db.hero.max_health, s.hero_health + db.hero.regen_per_hour * s.speed * dt / 3600.0)
+
+
+# --- Diriltme ---
+
+static func revive_cost(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	for res_id in db.resource_ids:
+		result[res_id] = db.hero.revive_cost_per_level * (level(db, s) + 1)
+	return result
+
+
+static func revive_time(db: GameDb, s: GameStateData) -> float:
+	return db.hero.revive_time_sec * (1.0 + db.hero.revive_time_per_level * level(db, s)) / s.speed
+
+
+static func is_reviving(s: GameStateData) -> bool:
+	return s.hero_revive_end > 0.0
+
+
+static func check_revive(db: GameDb, s: GameStateData) -> String:
+	if not s.hero_dead:
+		return FAIL_NOT_DEAD
+	if is_reviving(s):
+		return FAIL_BUSY
+	var cost := revive_cost(db, s)
+	if not Economy.fits_capacity(db, s, cost):
+		return FAIL_CAPACITY
+	if not Economy.can_afford(s, cost):
+		return FAIL_RESOURCES
+	return RESULT_OK
+
+
+static func start_revive(db: GameDb, s: GameStateData, now: float) -> String:
+	var result := check_revive(db, s)
+	if result != RESULT_OK:
+		return result
+	var cost := revive_cost(db, s)
+	Economy.pay(s, cost)
+	s.hero_revive_cost = cost
+	s.hero_revive_start = now
+	s.hero_revive_end = now + revive_time(db, s)
+	return RESULT_OK
+
+
+## Süren diriltmenin bitiş anı; yoksa INF.
+static func revive_due_time(s: GameStateData) -> float:
+	return s.hero_revive_end if is_reviving(s) else INF
+
+
+## Diriltmeyi tamamlar: kahraman tam canla köyde.
+static func complete_revive(db: GameDb, s: GameStateData) -> void:
+	s.hero_dead = false
+	s.hero_health = db.hero.max_health
+	s.hero_revive_start = 0.0
+	s.hero_revive_end = 0.0
+	s.hero_revive_cost = {}
+
+
+# --- Savaş sonrası ---
+
+## Kahramanın katıldığı savaştan sonra: deneyim ve can kaybı. Rapora yazılacak özeti döndürür:
+## {present: true, xp: float, health_lost: float, died: bool, levels: int, level: int}
+static func after_battle(db: GameDb, s: GameStateData, killed: Dictionary[String, int], loss_ratio: float) -> Dictionary:
+	var xp := xp_from_kills(db, killed)
+	var levels := gain_xp(db, s, xp)
+	var before := s.hero_health
+	var died := take_damage(db, s, loss_ratio)
+	return {"present": true, "xp": xp, "health_lost": before - s.hero_health, "died": died,
+			"levels": levels, "level": level(db, s)}

@@ -4,6 +4,8 @@ extends RefCounted
 ##   Saldıranlar: data/raids.json › attackers (baskın sayısı ve nüfusa göre).
 ##   Savunma: köydeki birlikler; sabit = köy taban savunması + Σ defense.flat_per_level × seviye;
 ##            bonus = 1 + Σ defense.bonus_per_level × seviye (Sur).
+##   Kahraman köydeyse ve oyuncu seçeneği açtıysa (Hero.defends_raid) savunmaya katılır: savunması eklenir, savunma bonusu Sur bonusuyla toplanır;
+##   deneyim kazanır ve köyün kayıp oranı kadar can kaybeder (köy yenilirse ölür).
 ##   Köy kazanırsa düşen savunucuların bir kısmı iyileşip köyde kalır (Combat.heal_ratio, Hamam).
 ##   Eşkıyalar kazanırsa: gizlenen miktarın (Σ hide_by_level, Sığınak) üstündeki kaynaklardan
 ##   taşıyabildikleri kadarını orantılı çalarlar.
@@ -61,8 +63,10 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 		if s.troops[unit_id] > 0:
 			home[unit_id] = s.troops[unit_id]
 	var defense := village_defense(db, s)
-	var fight := Combat.fight(db, attacking, home, defense["bonus"], defense["flat"], {},
-			Research.factors(db, s, home))
+	var hero_home := Hero.defends_raid(s)
+	var bonus: float = defense["bonus"] + (Hero.defense_bonus(db, s) if hero_home else 0.0)
+	var fight := Combat.fight(db, attacking, home, bonus, defense["flat"], {},
+			Research.factors(db, s, home), 1.0, 0.0, Hero.defense(db, s) if hero_home else 0.0)
 	var defender_losses: Dictionary[String, int] = fight["defender_losses"]
 	var healed: Dictionary[String, int] = {}
 	if not fight["attacker_won"]:
@@ -82,6 +86,8 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 			s.resources[res_id] -= stolen[res_id]
 
 	var report := Expeditions.make_report(Expeditions.REPORT_DEFENSE, t, null)
+	if hero_home:
+		report["hero"] = Hero.after_battle(db, s, fight["attacker_losses"], fight["defender_ratio"])
 	report["win"] = not fight["attacker_won"]
 	report["sent"] = attacking
 	report["lost"] = fight["attacker_losses"]

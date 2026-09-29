@@ -270,6 +270,23 @@ static func plan_failure(db: GameDb, s: GameStateData, code: String) -> String:
 			return "Sıraya eklenemez"
 
 
+## Hero.FAIL_* kodunun oyuncuya gösterilecek açıklaması.
+static func hero_failure(code: String) -> String:
+	match code:
+		Hero.FAIL_NO_POINTS:
+			return "Dağıtılacak puan yok"
+		Hero.FAIL_NOT_DEAD:
+			return "Kahraman yaşıyor"
+		Hero.FAIL_BUSY:
+			return "Kahraman zaten diriltiliyor"
+		Hero.FAIL_CAPACITY:
+			return "Diriltme bedeli depo kapasitesini aşıyor"
+		Hero.FAIL_RESOURCES:
+			return "Diriltmek için yeterli kaynak yok"
+		_:
+			return "Bu işlem yapılamaz"
+
+
 ## Research.FAIL_* kodunun oyuncuya gösterilecek açıklaması.
 static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code: String) -> String:
 	match code:
@@ -369,6 +386,8 @@ static func send_failure(code: String) -> String:
 			return "Köyde o kadar birlik yok"
 		Expeditions.FAIL_SCOUT_ONLY:
 			return "Keşfe yalnızca keşifçi birlikler gidebilir"
+		Expeditions.FAIL_HERO_UNAVAILABLE:
+			return "Kahraman köyde değil (seferde, ölü veya diriltiliyor)"
 		_:
 			return "Sefer gönderilemedi"
 

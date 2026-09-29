@@ -14,6 +14,8 @@ var y: int = 0
 var troops: Dictionary[String, int] = {}
 ## Dönüşte taşınan ganimet.
 var loot: Dictionary[String, int] = {}
+## Kahraman bu seferde mi.
+var hero: bool = false
 var start_time: float = 0.0
 var end_time: float = 0.0
 
@@ -31,7 +33,7 @@ func progress(now: float) -> float:
 func to_dict() -> Dictionary:
 	return {
 		"id": id, "type": type, "x": x, "y": y,
-		"troops": troops.duplicate(), "loot": loot.duplicate(),
+		"troops": troops.duplicate(), "loot": loot.duplicate(), "hero": hero,
 		"start_time": start_time, "end_time": end_time,
 	}
 
@@ -50,6 +52,7 @@ static func from_dict(d: Dictionary) -> Expedition:
 	move.y = int(d["y"])
 	move.troops = MapSite._int_map(d["troops"])
 	move.loot = MapSite._int_map(d["loot"]) if d.get("loot") is Dictionary else {} as Dictionary[String, int]
+	move.hero = d.get("hero") is bool and d["hero"]
 	move.start_time = float(d["start_time"])
 	move.end_time = float(d["end_time"])
 	return move

@@ -14,6 +14,7 @@ const EVENT_RAID := "raid"
 const EVENT_DESERTION := "desertion"
 const EVENT_RESEARCH_FINISHED := "research_finished"
 const EVENT_GOVERNOR := "governor"
+const EVENT_HERO_REVIVED := "hero_revived"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -25,6 +26,7 @@ const EVENT_GOVERNOR := "governor"
 ##   {"type": EVENT_DESERTION, "time": float, "unit_id": String}        açlıktan bir birlik köyü terk etti
 ##   {"type": EVENT_RESEARCH_FINISHED, "time": float, "job": ResearchJob} donanım araştırması bitti
 ##   {"type": EVENT_GOVERNOR, "time": float, "result": Dictionary}     vali bir işi başlattı/düşürdü (bkz. Governor.act)
+##   {"type": EVENT_HERO_REVIVED, "time": float}                       kahraman dirildi
 static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if now <= s.last:
@@ -45,8 +47,11 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var governor_time := Governor.next_action_time(db, s)
 		if governor_time > now:
 			governor_time = INF
+		var revive_time := Hero.revive_due_time(s)
+		if revive_time > now:
+			revive_time = INF
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
-				minf(research_time, governor_time))
+				minf(minf(research_time, governor_time), revive_time))
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -58,6 +63,9 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			events.append({"type": EVENT_CONSTRUCTION_FINISHED, "time": event_time, "job": job})
 		elif research_time == first:
 			events.append({"type": EVENT_RESEARCH_FINISHED, "time": event_time, "job": Research.complete(s)})
+		elif revive_time == first:
+			Hero.complete_revive(db, s)
+			events.append({"type": EVENT_HERO_REVIVED, "time": event_time})
 		elif governor_time == first:
 			for result in Governor.act(db, s, event_time):
 				events.append({"type": EVENT_GOVERNOR, "time": event_time, "result": result})
@@ -79,4 +87,5 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 static func _accumulate(db: GameDb, s: GameStateData, t: float, events: Array[Dictionary]) -> void:
 	for unit_id in Economy.accumulate(db, s, t - s.last):
 		events.append({"type": EVENT_DESERTION, "time": t, "unit_id": unit_id})
+	Hero.regenerate(db, s, t - s.last)
 	s.last = t

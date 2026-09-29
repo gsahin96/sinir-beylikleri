@@ -8,22 +8,30 @@ extends RefCounted
 ##   Kayıplar adet × oran, en yakın tam sayıya yuvarlanır. Üs: balance.json › combat_loss_exponent.
 ##   Güç çarpanları (isteğe bağlı, birim → çarpan; Silahhane donanımı): birliğin saldırısı ve
 ##   savunmaları bu çarpanla büyür. Listede olmayan birim için 1.
+##   Kahraman: saldıran tarafta birliklerin saldırısı × attacker_multiplier, üstüne kahramanın saldırısı
+##   (piyade); savunan tarafta kahramanın savunması birliklerinkine eklenir (bonus öncesi).
+##   Sonuçta tarafların kayıp oranları da döner (kahramanın can kaybı için).
 
 
 ## Sonuç: {attack: float, defense: float, attacker_won: bool,
-##         attacker_losses: {birim: adet}, defender_losses: {birim: adet}}
+##         attacker_losses: {birim: adet}, defender_losses: {birim: adet},
+##         attacker_ratio: float, defender_ratio: float}   (kayıp oranları, 0..1)
 static func fight(db: GameDb, attackers: Dictionary[String, int], defenders: Dictionary[String, int],
 		defense_bonus: float = 1.0, flat_defense: float = 0.0,
-		attacker_factors: Dictionary[String, float] = {}, defender_factors: Dictionary[String, float] = {}) -> Dictionary:
+		attacker_factors: Dictionary[String, float] = {}, defender_factors: Dictionary[String, float] = {},
+		attacker_multiplier: float = 1.0, attacker_hero_attack: float = 0.0,
+		defender_hero_defense: float = 0.0) -> Dictionary:
 	var attack := 0.0
 	var cavalry := 0.0
 	for unit_id: String in attackers:
-		var power: float = db.units[unit_id].attack * attackers[unit_id] * attacker_factors.get(unit_id, 1.0)
+		var power: float = db.units[unit_id].attack * attackers[unit_id] * attacker_factors.get(unit_id, 1.0) \
+				* attacker_multiplier
 		attack += power
 		if db.units[unit_id].cavalry:
 			cavalry += power
+	attack += attacker_hero_attack
 	var cavalry_share := cavalry / attack if attack > 0.0 else 0.0
-	var defense := flat_defense
+	var defense := flat_defense + defender_hero_defense
 	for unit_id: String in defenders:
 		var u := db.units[unit_id]
 		defense += defenders[unit_id] * defender_factors.get(unit_id, 1.0) \
@@ -49,6 +57,8 @@ static func fight(db: GameDb, attackers: Dictionary[String, int], defenders: Dic
 		"attacker_won": won,
 		"attacker_losses": attacker_losses,
 		"defender_losses": defender_losses,
+		"attacker_ratio": ratio if won else 1.0,
+		"defender_ratio": 1.0 if won else ratio,
 	}
 
 

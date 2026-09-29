@@ -30,6 +30,18 @@ var training_queue: Array[TrainingBatch] = []
 var unit_levels: Dictionary[String, int] = {}
 ## Süren donanım araştırması (yoksa null).
 var research: ResearchJob = null
+## Kahraman (bkz. Hero): ad, toplam deneyim, dağıtılan puanlar (puan türü → adet), can, ölü mü,
+## diriltme (bitiş 0 ise diriltme yok) ve diriltme için ödenen bedel. Seferdeyken Expedition.hero true.
+var hero_name: String = ""
+var hero_xp: float = 0.0
+var hero_points: Dictionary[String, int] = {}
+var hero_health: float = 0.0
+var hero_dead: bool = false
+var hero_revive_start: float = 0.0
+var hero_revive_end: float = 0.0
+var hero_revive_cost: Dictionary[String, int] = {}
+## Kahraman baskınlarda köyü savunsun mu (kapalıyken saklanır).
+var hero_defends: bool = false
 ## Vali atandı mı; valinin sırası (her yuvanın sırası dizideki sırasıdır; bkz. Governor).
 var governor: bool = false
 var plan: Array[PlanItem] = []
@@ -80,6 +92,9 @@ static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData
 		s.troops[unit_id] = 0
 		s.unit_levels[unit_id] = 0
 	s.sites = World.generate_sites(db, p_map_seed, now)
+	s.hero_name = db.hero.name
+	s.hero_health = db.hero.max_health
+	s.hero_defends = db.hero.defends_raids_by_default
 	s.raid_enabled = db.raids.enabled_by_default
 	s.raid_next = now + db.raids.first_after_minutes * 60.0
 	s.raid_rng = (p_map_seed * 7919 + 17) & SeededRandom.MASK
@@ -125,6 +140,11 @@ func to_dict() -> Dictionary:
 		"unit_levels": unit_levels.duplicate(),
 		"research": research.to_dict() if research != null else null,
 		"governor": {"appointed": governor, "plan": plan_list},
+		"hero": {
+			"name": hero_name, "xp": hero_xp, "points": hero_points.duplicate(), "health": hero_health,
+			"dead": hero_dead, "revive_start": hero_revive_start, "revive_end": hero_revive_end,
+			"revive_cost": hero_revive_cost.duplicate(), "defends": hero_defends,
+		},
 		"sites": sites_dict,
 		"moves": moves_list,
 		"reports": reports.duplicate(true),

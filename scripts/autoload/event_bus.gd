@@ -32,6 +32,9 @@ signal training_changed
 ## Donanım araştırması başladı, bitti veya iptal edildi (birlik seviyeleri değişmiş olabilir).
 signal research_changed
 
+## Kahraman değişti (deneyim, puan, can, ölüm, diriltme, ad, sefere çıkma/dönme).
+signal hero_changed
+
 ## Vali atandı/görevden alındı veya sırası değişti.
 signal governor_changed
 

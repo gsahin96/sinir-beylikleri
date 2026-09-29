@@ -88,6 +88,58 @@ func request_upgrade_building(building_id: String) -> bool:
 			PlanItem.for_building(building_id))
 
 
+## Kahramanın bir puanını dağıtır (HeroDef.POINT_*).
+func request_hero_point(key: String) -> bool:
+	if data == null:
+		return false
+	advance(GameClock.now())
+	var result := Hero.assign_point(db, data, key)
+	if result != Hero.RESULT_OK:
+		return false
+	EventBus.hero_changed.emit()
+	EventBus.resources_changed.emit()
+	return true
+
+
+## Ölmüş kahramanı diriltmeye başlar (bedelli, süreli).
+func request_revive_hero() -> bool:
+	if data == null:
+		return false
+	var now := GameClock.now()
+	advance(now)
+	var result := Hero.start_revive(db, data, now)
+	if result != Hero.RESULT_OK:
+		EventBus.notification_posted.emit(UiText.hero_failure(result), "error")
+		return false
+	EventBus.hero_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("%s diriltiliyor" % data.hero_name, "info")
+	return true
+
+
+## Kahraman baskınlarda köyü savunsun mu.
+func request_set_hero_defends(enabled: bool) -> void:
+	if data == null or data.hero_defends == enabled:
+		return
+	advance(GameClock.now())
+	data.hero_defends = enabled
+	EventBus.hero_changed.emit()
+	EventBus.notification_posted.emit("%s baskınlarda %s" % [data.hero_name,
+			"köyü savunacak" if enabled else "saklanacak"], "info")
+
+
+## Kahramanın adını değiştirir (boşluklar kırpılır, köy adıyla aynı uzunluk sınırı).
+func request_rename_hero(new_name: String) -> bool:
+	if data == null:
+		return false
+	var clean := new_name.strip_edges().left(db.balance.village_name_max_length)
+	if clean.is_empty() or clean == data.hero_name:
+		return false
+	data.hero_name = clean
+	EventBus.hero_changed.emit()
+	return true
+
+
 ## Vali ata (ücretsiz).
 func request_appoint_governor() -> bool:
 	if data == null:
@@ -164,19 +216,21 @@ func request_cancel_research() -> bool:
 	return true
 
 
-## Sefer gönderir. `type`: Expedition.TYPE_ATTACK veya TYPE_SCOUT.
-func request_send(type: String, x: int, y: int, troops: Dictionary[String, int]) -> bool:
+## Sefer gönderir. `type`: Expedition.TYPE_ATTACK veya TYPE_SCOUT. `with_hero`: kahraman da katılır.
+func request_send(type: String, x: int, y: int, troops: Dictionary[String, int], with_hero: bool = false) -> bool:
 	if data == null:
 		return false
 	var now := GameClock.now()
 	advance(now)
-	var result := Expeditions.send(db, data, type, x, y, troops, now)
+	var result := Expeditions.send(db, data, type, x, y, troops, now, with_hero)
 	if result != Expeditions.RESULT_OK:
 		EventBus.notification_posted.emit(UiText.send_failure(result), "error")
 		return false
 	var move: Expedition = data.moves.back()
 	EventBus.moves_changed.emit()
 	EventBus.troops_changed.emit()
+	if with_hero:
+		EventBus.hero_changed.emit()
 	EventBus.notification_posted.emit("Gözcüler yola çıktı" if move.type == Expedition.TYPE_SCOUT
 			else "Birlikler yola çıktı", "info")
 	return true
@@ -343,6 +397,7 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.resources_changed.emit()
 			EventBus.reports_changed.emit()
 			EventBus.raid_changed.emit()
+			_notify_hero(report)
 			if report["win"]:
 				EventBus.notification_posted.emit("Eşkıya baskını püskürtüldü!%s" % UiText.healed_suffix(report), "success")
 			else:
@@ -353,6 +408,10 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.research_changed.emit()
 			EventBus.notification_posted.emit("%s donanımı seviye %d oldu" % [
 					db.units[job.unit_id].name, job.to_level], "success")
+		Simulation.EVENT_HERO_REVIVED:
+			EventBus.hero_changed.emit()
+			EventBus.resources_changed.emit()
+			EventBus.notification_posted.emit("%s dirildi ve köye döndü" % data.hero_name, "success")
 		Simulation.EVENT_GOVERNOR:
 			var result: Dictionary = event["result"]
 			EventBus.governor_changed.emit()
@@ -369,12 +428,27 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.notification_posted.emit("Açlık! Bir %s köyü terk etti." % db.units[event["unit_id"]].name, "error")
 
 
+## Raporda kahraman varsa: seviye atladıysa veya öldüyse bildirim.
+func _notify_hero(report: Dictionary) -> void:
+	var hero: Dictionary = report.get("hero", {})
+	if hero.is_empty():
+		return
+	EventBus.hero_changed.emit()
+	if hero.get("died", false):
+		EventBus.notification_posted.emit("%s savaşta öldü. Merkez Konak'tan diriltebilirsin." % data.hero_name, "error")
+	elif int(hero.get("levels", 0)) > 0:
+		EventBus.notification_posted.emit("%s seviye %d oldu (+%d puan)" % [data.hero_name, int(hero["level"]),
+				int(hero["levels"]) * db.hero.points_per_level], "success")
+
+
 func _handle_expedition(result: Dictionary) -> void:
 	var move: Expedition = result["move"]
 	EventBus.moves_changed.emit()
 	match result["kind"]:
 		"returned":
 			EventBus.troops_changed.emit()
+			if move.hero:
+				EventBus.hero_changed.emit()
 			EventBus.resources_changed.emit()
 			var total := Combat.total(move.loot)
 			if total > 0:
@@ -391,6 +465,7 @@ func _handle_expedition(result: Dictionary) -> void:
 			EventBus.sites_changed.emit()
 			EventBus.reports_changed.emit()
 			EventBus.troops_changed.emit()
+			_notify_hero(report)
 			if report["kind"] == Expeditions.REPORT_SCOUT:
 				EventBus.notification_posted.emit("Keşif raporu geldi: %s" % name, "info")
 			elif report["win"]:
