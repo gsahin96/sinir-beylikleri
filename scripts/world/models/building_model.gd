@@ -27,6 +27,14 @@ extends Node3D
 	"flag": "#B8332E",
 	"awning": "#C79E23",
 	"goods": "#3F7D4E",
+	"earth": "#8F7A55",
+	"grass": "#7FA673",
+	"hay": "#D9B95B",
+	"brick": "#B4643C",
+	"iron": "#687690",
+	"water": "#5E8FB0",
+	"horse": "#7A4E2D",
+	"ember": "#E07A2C",
 }
 
 const PLOT_THICKNESS := 0.12
@@ -41,6 +49,8 @@ var _built_stage := -1
 ## Modelin en yüksek noktası (etiket ve çarpışma kutusu için); _build_stage ayarlar.
 var _top := 0.0
 var _pulse_time := 0.0
+## Dönen parçalar (değirmen kanadı, su çarkı): [Node3D, eksen, rad/sn].
+var _spinners: Array[Array] = []
 
 @onready var _plot: MeshInstance3D = $Plot
 @onready var _model: Node3D = $Model
@@ -72,6 +82,7 @@ func apply_visual(info: Dictionary) -> void:
 		for child in _model.get_children():
 			child.queue_free()
 		_top = 0.0
+		_spinners.clear()
 		if stage > 0:
 			_build_stage(stage, PLOT_THICKNESS)
 
@@ -85,7 +96,7 @@ func apply_visual(info: Dictionary) -> void:
 	_scaffold.visible = constructing
 	if constructing:
 		_build_scaffold(maxf(_top, MIN_SCAFFOLD_HEIGHT))
-	set_process(constructing)
+	set_process(constructing or not _spinners.is_empty())
 
 	var top := maxf(_top, MIN_SCAFFOLD_HEIGHT if constructing else 0.0)
 	(_shape.shape as BoxShape3D).size = Vector3(plot_size, PLOT_THICKNESS + top, plot_size)
@@ -100,9 +111,14 @@ func apply_visual(info: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
-	# İnşaat sürerken iskele hafifçe "nefes alır".
+	# İnşaat sürerken iskele hafifçe "nefes alır"; dönen parçalar döner.
 	_pulse_time += delta
-	_scaffold.scale = Vector3.ONE * (1.0 + 0.015 * sin(_pulse_time * 3.0))
+	if _scaffold.visible:
+		_scaffold.scale = Vector3.ONE * (1.0 + 0.015 * sin(_pulse_time * 3.0))
+	for spinner in _spinners:
+		var node: Node3D = spinner[0]
+		if is_instance_valid(node):
+			node.rotate(spinner[1], float(spinner[2]) * delta)
 
 
 ## Alt sınıf uygular: `stage` aşamasının modelini `y` yüksekliğinden başlayarak kurar, _top'u ayarlar.
@@ -219,6 +235,96 @@ func _merlons(from: Vector3, to: Vector3, y: float, material: String, size: floa
 		var p := from.lerp(to, (i + 0.5) / count)
 		var instance := _part(_model, Vector3(size, size, size), Vector3(p.x, y, p.z), _material(material))
 		instance.rotation.y = yaw
+
+
+## Dönen bir göbek düğümü kurar (`center`'da); parçaları bu düğüme `_part(pivot, ...)` ile eklenir.
+func _spinner(center: Vector3, axis: Vector3, speed: float) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = center
+	_model.add_child(pivot)
+	_spinners.append([pivot, axis.normalized(), speed])
+	return pivot
+
+
+## Yel değirmeni kanatları: `hub`'da, +z'ye bakan, `count` kanat, uzunluk `length`.
+func _sails(hub: Vector3, length: float, count: int = 4) -> void:
+	var pivot := _spinner(hub, Vector3.BACK, 0.6)
+	for i in count:
+		var arm := Node3D.new()
+		arm.rotation.z = TAU * i / count
+		pivot.add_child(arm)
+		_part(arm, Vector3(0.08, length, 0.05), Vector3(0, 0, 0), _material("timber"))
+		_part(arm, Vector3(0.3, length * 0.75, 0.02), Vector3(0.19, length * 0.22, 0.02), _material("plaster"))
+	_mesh(pivot, _box_mesh_of(Vector3(0.2, 0.2, 0.2)), Vector3.ZERO, _material("timber"))
+
+
+## Su çarkı: `hub`'da, x ekseni etrafında döner; yarıçap `radius`, genişlik `width`.
+func _water_wheel(hub: Vector3, radius: float, width: float) -> void:
+	var pivot := _spinner(hub, Vector3.RIGHT, -0.8)
+	for i in 8:
+		var spoke := Node3D.new()
+		spoke.rotation.x = TAU * i / 8.0
+		pivot.add_child(spoke)
+		_part(spoke, Vector3(0.05, radius, 0.05), Vector3(0, 0, 0), _material("timber"))
+		_part(spoke, Vector3(width, 0.08, 0.28), Vector3(0, radius - 0.04, 0), _material("timber"))
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.12
+	hub_mesh.bottom_radius = 0.12
+	hub_mesh.height = width + 0.2
+	hub_mesh.radial_segments = 6
+	var hub_instance := _mesh(pivot, hub_mesh, Vector3.ZERO, _material("timber"))
+	hub_instance.rotation.z = PI / 2.0
+
+
+## Basit at (low-poly): gövde, bacaklar, boyun, baş. `facing` +1 (+x'e bakar) veya −1.
+func _horse(ground: Vector3, facing: float = 1.0) -> void:
+	_box(Vector3(0.8, 0.32, 0.26), ground + Vector3(0, 0.42, 0), "horse")
+	for sx: float in [-0.3, 0.3]:
+		for sz: float in [-0.08, 0.08]:
+			_box(Vector3(0.07, 0.42, 0.07), ground + Vector3(sx, 0, sz), "horse")
+	var neck := _part(_model, Vector3(0.16, 0.4, 0.14), ground + Vector3(facing * 0.4, 0.6, 0), _material("horse"))
+	neck.rotation.z = -facing * 0.5
+	_box(Vector3(0.3, 0.14, 0.13), ground + Vector3(facing * 0.58, 0.88, 0), "horse")
+	_box(Vector3(0.05, 0.3, 0.05), ground + Vector3(-facing * 0.43, 0.3, 0), "timber")  # kuyruk
+
+
+## Kütük yığını: `count` sıra, x boyunca uzanan kütükler.
+func _log_pile(ground: Vector3, length: float, rows: int = 2) -> void:
+	var r := 0.13
+	for row in rows:
+		for i in rows - row + 1:
+			var p := ground + Vector3(0, r + row * r * 1.7, (i - (rows - row) / 2.0) * r * 2.05)
+			var mesh := CylinderMesh.new()
+			mesh.top_radius = r
+			mesh.bottom_radius = r
+			mesh.height = length
+			mesh.radial_segments = 6
+			var instance := _mesh(_model, mesh, p, _material("timber"))
+			instance.rotation.z = PI / 2.0
+
+
+## Çuval/sandık yığını: `items` konumları (zemin), renk.
+func _crates(ground_points: Array, size: float, material: String) -> void:
+	for p: Vector3 in ground_points:
+		_box(Vector3(size, size * 0.8, size), p, material)
+
+
+## Toprak höyük (yassı kubbe).
+func _mound(center: Vector3, radius: float, height: float, material: String = "earth") -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius
+	mesh.is_hemisphere = true
+	mesh.radial_segments = 10
+	mesh.rings = 3
+	var instance := _mesh(_model, mesh, center, _material(material))
+	instance.scale.y = height / radius
+
+
+static func _box_mesh_of(size: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return mesh
 
 
 ## Kırma çatı (dört yana eğimli): taban w × d, sırt yüksekliği `rise`. Taban `y` yüksekliğinde.

@@ -62,7 +62,10 @@ func test_balance_match_prototype() -> void:
 
 func test_visual_lookup() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
-	check_eq(db.visuals.scene_for("depo", 3), "res://scenes/placeholders/building_block.tscn")
+	check_eq(db.visuals.scene_for("depo", 3), "res://scenes/models/depo_model.tscn")
+	check_eq(db.visuals.params_for("degirmen", 2).get("stage"), 2, "en fazla seviye 5 olan binalarda eşikler 0/2/4")
+	for building_id in db.building_ids:
+		check(db.visuals.scene_for(building_id, 1).begins_with("res://scenes/models/"), "%s modelli" % building_id)
 	check_eq(db.visuals.scene_for("konak", 3), "res://scenes/models/konak_model.tscn", "stil denemesi")
 	check_eq(db.visuals.params_for("konak", 3).get("stage"), 1)
 	check_eq(db.visuals.params_for("konak", 4).get("stage"), 2)
@@ -208,7 +211,6 @@ func test_bad_plot_coordinate_is_reported() -> void:
 
 func test_visual_params() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
-	check_eq(db.visuals.params_for("depo", 1).get("color"), "#8C6B4A")
 	check_eq(db.visuals.scene_for("sur", 0), "res://scenes/models/wall_model.tscn")
 	check_eq(db.visuals.params_for("sur", 9).get("stage"), 3)
 	check_eq(db.visuals.params_for("pazar", 5).get("stage"), 2)
