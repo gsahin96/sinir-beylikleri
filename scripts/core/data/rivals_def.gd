@@ -25,13 +25,24 @@ var defense_bonus_per_level: float = 0.0
 var loot_start_per_level: float = 0.0
 var loot_growth_per_level_hour: float = 0.0
 var loot_cap_per_level: float = 0.0
+## Saldırılar (rivals.json › attacks).
+var attacks_enabled_by_default: bool = true
+var attack_min_level: int = 1
+var attack_first_after_hours: float = 0.0
+var attack_interval_hours: float = 0.0
+var attack_interval_random_hours: float = 0.0
+var attack_army_share: float = 0.0
+var attack_min_warning_seconds: float = 0.0
+var attack_max_armies_marching: int = 1
+var attack_min_gap_minutes: float = 0.0
 
 
 static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String]) -> RivalsDef:
 	var numbers: Array[String] = ["min_distance", "min_spacing", "level_up_hours", "level_up_growth", "regen_hours",
 			"defense_flat_per_level", "defense_bonus_per_level", "loot_start_per_level",
 			"loot_growth_per_level_hour", "loot_cap_per_level"]
-	var keys: Array[String] = ["count", "seed_offset", "max_attempts", "names", "colors", "level", "max_level", "troops"]
+	var keys: Array[String] = ["count", "seed_offset", "max_attempts", "names", "colors", "level", "max_level", "troops",
+			"attacks"]
 	keys.append_array(numbers)
 	check.check_keys(d, "", keys)
 	var def := RivalsDef.new()
@@ -85,4 +96,19 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 			"min_level": check.get_int(src, "min_level", tp, 0) if src.has("min_level") else 1,
 			"max_level": check.get_int(src, "max_level", tp, 0) if src.has("max_level") else def.max_level,
 		})
+
+	var attacks := check.get_dict(d, "attacks", "")
+	check.check_keys(attacks, "attacks", ["enabled_by_default", "min_level", "first_after_hours", "interval_hours",
+			"interval_random_hours", "army_share", "min_warning_seconds", "max_armies_marching", "min_gap_minutes"])
+	def.attacks_enabled_by_default = check.get_bool(attacks, "enabled_by_default", "attacks")
+	def.attack_min_level = check.get_int(attacks, "min_level", "attacks", 1)
+	def.attack_first_after_hours = check.get_number(attacks, "first_after_hours", "attacks", 0.0)
+	def.attack_interval_hours = check.get_number(attacks, "interval_hours", "attacks", 0.0)
+	def.attack_interval_random_hours = check.get_number(attacks, "interval_random_hours", "attacks", 0.0)
+	def.attack_army_share = check.get_number(attacks, "army_share", "attacks", 0.0, 1.0)
+	def.attack_min_warning_seconds = check.get_number(attacks, "min_warning_seconds", "attacks", 0.0)
+	def.attack_max_armies_marching = check.get_int(attacks, "max_armies_marching", "attacks", 1)
+	def.attack_min_gap_minutes = check.get_number(attacks, "min_gap_minutes", "attacks", 0.0)
+	if def.attack_interval_hours + def.attack_interval_random_hours <= 0.0:
+		check.error("attacks.interval_hours", "saldırı aralığı 0'dan büyük olmalı")
 	return def

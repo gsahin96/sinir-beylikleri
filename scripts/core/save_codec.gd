@@ -21,7 +21,8 @@ extends RefCounted
 ##   7: Kahraman (ad, deneyim, puanlar, can, ölüm/diriltme; seferlerde kahraman bayrağı)
 ##   8: Maceralar (harita maceraları, sonraki çıkış, üreteç; macera seferinin hedef kimliği)
 ##   9: Rakip beylikler (yerlerde "rival" türü: ad, renk, sonraki seviye anı, toparlanma)
-const CURRENT_VERSION := 9
+##   10: Rakip saldırıları (rakipte sıradaki saldırı anı; açık mı, yoldaki rakip orduları, üreteç)
+const CURRENT_VERSION := 10
 
 
 static func encode(s: GameStateData) -> Dictionary:
@@ -289,6 +290,26 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 		s.raid_count = maxi(0, int(raid["count"]))
 	if _is_number(raid.get("rng")):
 		s.raid_rng = int(raid["rng"]) & SeededRandom.MASK
+
+	# Rakip saldırıları: kayıtta yoksa (v10 öncesi) yeni oyundaki gibi (create_new).
+	var rival_src: Dictionary = d.get("rival_attacks") if d.get("rival_attacks") is Dictionary else {}
+	if rival_src.get("enabled") is bool:
+		s.rival_attacks_enabled = rival_src["enabled"]
+	if _is_number(rival_src.get("rng")):
+		s.rival_rng = int(rival_src["rng"]) & SeededRandom.MASK
+	var armies: Array = rival_src.get("armies") if rival_src.get("armies") is Array else []
+	for entry: Variant in armies:
+		var army: Expedition = Expedition.from_dict(entry) if entry is Dictionary else null
+		if army == null or army.type != Expedition.TYPE_RIVAL_ATTACK or Rivals.site_of(s, army) == null:
+			warnings.append("Kayıttaki bir rakip ordusu geçersizdi, kaldırıldı.")
+			continue
+		army.troops = _known_units(db, army.troops)
+		if Combat.total(army.troops) > 0:
+			s.rival_attacks.append(army)
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival() and site.next_attack_at <= 0.0:
+			site.next_attack_at = now + Rivals.first_attack_seconds(db, s)
 	if _is_number(d.get("starvation")):
 		s.starvation = maxf(0.0, float(d["starvation"]))
 	var claimed: Dictionary = d.get("quests_claimed") if d.get("quests_claimed") is Dictionary else {}
@@ -361,6 +382,8 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 				d["adventures"] = {}
 		8:
 			pass  # v8 → v9: rakip beylikler; okumada tohumdan eklenir (decode, Rivals.ensure).
+		9:
+			pass  # v9 → v10: rakip saldırıları; okumada açık (varsayılan), ilk deneme şimdiden first_after sonra.
 	return d
 
 

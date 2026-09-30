@@ -57,7 +57,21 @@ static func warning_active(db: GameDb, s: GameStateData, now: float) -> bool:
 ## Baskını `t` anında sonuçlandırır (köy o ana ilerletilmiş olmalı). Savunma raporunu döndürür.
 ## `now`: gerçek şimdiki an (sonraki baskının en erken zamanı buna göre).
 static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dictionary:
-	var attacking := attackers(db, s)
+	var report: Dictionary = defend(db, s, t, attackers(db, s), null)["report"]
+	s.raid_count += 1
+	var rng := SeededRandom.new(s.raid_rng)
+	var interval := (db.raids.interval_minutes + rng.next_float() * db.raids.interval_random_minutes) * 60.0
+	s.raid_rng = rng.state()
+	s.raid_next = maxf(t + interval, now + db.raids.min_gap_minutes * 60.0)
+	return report
+
+
+## Köyün `attacking` birliklere karşı savunması (eşkıya baskını ve rakip saldırısı ortak): köydeki birlikler,
+## Sur, isteğe bağlı kahraman, Hamam iyileşmesi; saldıran kazanırsa Sığınak'ın üstündeki kaynaklardan
+## taşıyabildiği kadarı çalınır. Savunma raporu yazılır (`site`: saldıranın yeri, eşkıyada null).
+## Dönen: {"report": Dictionary, "survivors": {birim: adet}, "stolen": {kaynak: adet}}
+static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary[String, int],
+		site: MapSite) -> Dictionary:
 	var home: Dictionary[String, int] = {}
 	for unit_id: String in s.troops:
 		if s.troops[unit_id] > 0:
@@ -75,8 +89,8 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 		s.troops[unit_id] = maxi(0, s.troops.get(unit_id, 0) - defender_losses[unit_id] + healed.get(unit_id, 0))
 
 	var stolen: Dictionary[String, int] = {}
+	var survivors := Combat.minus(attacking, fight["attacker_losses"])
 	if fight["attacker_won"]:
-		var survivors := Combat.minus(attacking, fight["attacker_losses"])
 		var hidden := hidden_per_resource(db, s)
 		var available: Dictionary[String, float] = {}
 		for res_id in db.resource_ids:
@@ -85,7 +99,7 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 		for res_id: String in stolen:
 			s.resources[res_id] -= stolen[res_id]
 
-	var report := Expeditions.make_report(Expeditions.REPORT_DEFENSE, t, null)
+	var report := Expeditions.make_report(Expeditions.REPORT_DEFENSE, t, site)
 	if hero_home:
 		report["hero"] = Hero.after_battle(db, s, fight["attacker_losses"], fight["defender_ratio"])
 	report["win"] = not fight["attacker_won"]
@@ -98,13 +112,7 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
 	Expeditions.add_report(db, s, report)
-
-	s.raid_count += 1
-	var rng := SeededRandom.new(s.raid_rng)
-	var interval := (db.raids.interval_minutes + rng.next_float() * db.raids.interval_random_minutes) * 60.0
-	s.raid_rng = rng.state()
-	s.raid_next = maxf(t + interval, now + db.raids.min_gap_minutes * 60.0)
-	return report
+	return {"report": report, "survivors": survivors, "stolen": stolen}
 
 
 ## Baskınlar kapalıyken zamanlayıcıyı ileri kaydırır (yeniden açılınca hemen baskın olmasın).

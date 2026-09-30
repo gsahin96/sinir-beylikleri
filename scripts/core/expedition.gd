@@ -7,6 +7,8 @@ const TYPE_SCOUT := "scout"
 const TYPE_RETURN := "return"
 ## Yalnızca kahraman; hedef bir macera (target_id).
 const TYPE_ADVENTURE := "adventure"
+## Rakip beyliğin köye yürüyen ordusu (s.rival_attacks'te; x, y = rakibin yeri).
+const TYPE_RIVAL_ATTACK := "rival_attack"
 
 var id: int = 0
 var type: String = ""

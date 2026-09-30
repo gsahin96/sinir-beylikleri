@@ -65,6 +65,11 @@ var raid_enabled: bool = true
 var raid_next: float = 0.0
 var raid_count: int = 0
 var raid_rng: int = 0
+## Rakip saldırıları: açık mı, köye yürüyen rakip orduları (Expedition.TYPE_RIVAL_ATTACK), aralıklar için
+## rastgele üreteç durumu.
+var rival_attacks_enabled: bool = true
+var rival_attacks: Array[Expedition] = []
+var rival_rng: int = 0
 ## Açlık sayacı: karşılanamayan tahıl açığı (bkz. balance.starvation_deficit_per_desertion).
 var starvation: float = 0.0
 ## Ödülü alınmış görevler: görev kimliği → true.
@@ -96,6 +101,8 @@ static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData
 		s.troops[unit_id] = 0
 		s.unit_levels[unit_id] = 0
 	s.sites = World.generate_sites(db, p_map_seed, now)
+	s.rival_attacks_enabled = db.rivals.attacks_enabled_by_default
+	s.rival_rng = (p_map_seed * 6007 + 29) & SeededRandom.MASK
 	Rivals.ensure(db, s, now)
 	s.hero_name = db.hero.name
 	s.hero_health = db.hero.max_health
@@ -141,6 +148,9 @@ func to_dict() -> Dictionary:
 	var adventure_list := []
 	for a in adventures:
 		adventure_list.append(a.to_dict())
+	var armies := []
+	for army in rival_attacks:
+		armies.append(army.to_dict())
 	return {
 		"map_seed": map_seed,
 		"speed": speed,
@@ -167,6 +177,7 @@ func to_dict() -> Dictionary:
 		"flags": flags.duplicate(),
 		"next_id": next_id,
 		"raid": {"enabled": raid_enabled, "next": raid_next, "count": raid_count, "rng": raid_rng},
+		"rival_attacks": {"enabled": rival_attacks_enabled, "armies": armies, "rng": rival_rng},
 		"starvation": starvation,
 		"quests_claimed": quests_claimed.duplicate(),
 	}

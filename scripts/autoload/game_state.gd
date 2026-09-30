@@ -262,6 +262,16 @@ func request_set_raids_enabled(enabled: bool) -> void:
 	EventBus.notification_posted.emit("Eşkıya baskınları %s" % ("açıldı" if enabled else "kapatıldı"), "info")
 
 
+func request_set_rival_attacks_enabled(enabled: bool) -> void:
+	if data == null or data.rival_attacks_enabled == enabled:
+		return
+	advance(GameClock.now())
+	Rivals.set_attacks_enabled(db, data, enabled, GameClock.now())
+	EventBus.raid_changed.emit()
+	EventBus.sites_changed.emit()
+	EventBus.notification_posted.emit("Rakip saldırıları %s" % ("açıldı" if enabled else "kapatıldı (yoldaki ordular geri çekildi)"), "info")
+
+
 func request_trade(give: String, get_res: String, amount: int) -> bool:
 	if data == null:
 		return false
@@ -426,6 +436,27 @@ func _handle_event(event: Dictionary) -> void:
 			if result["kind"] == "spawned":
 				var a: Adventure = result["adventure"]
 				EventBus.notification_posted.emit("Yeni macera: %s" % UiText.coord(a.x, a.y), "info")
+		Simulation.EVENT_RIVAL_ATTACK:
+			var result: Dictionary = event["result"]
+			var attacker: MapSite = result["site"]
+			var attacker_name: String = attacker.name if attacker != null else "Rakip beylik"
+			EventBus.raid_changed.emit()
+			EventBus.sites_changed.emit()
+			if result["kind"] == "launched":
+				EventBus.notification_posted.emit("%s ordusu köyüne yürüyor! (%s)" % [UiText.with_genitive(attacker_name),
+						UiText.duration(result["army"].end_time - GameClock.now())], "error")
+			else:
+				var report: Dictionary = result["report"]
+				EventBus.troops_changed.emit()
+				EventBus.resources_changed.emit()
+				EventBus.reports_changed.emit()
+				_notify_hero(report)
+				if report["win"]:
+					EventBus.notification_posted.emit("%s saldırısı püskürtüldü!%s" % [attacker_name,
+							UiText.healed_suffix(report)], "success")
+				else:
+					EventBus.notification_posted.emit("%s köyü yağmaladı: −%s kaynak" % [attacker_name,
+							UiText.number(Combat.total(report["loot"]))], "error")
 		Simulation.EVENT_RIVAL:
 			var rival: MapSite = event["site"]
 			EventBus.sites_changed.emit()

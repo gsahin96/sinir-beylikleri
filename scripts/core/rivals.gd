@@ -9,6 +9,13 @@ extends RefCounted
 ##   - Suru var: sabit savunma ve savunma çarpanı seviyeyle artar.
 ## Seviye atlamaları simülasyon olayıdır (Simulation.EVENT_RIVAL); ganimet ve toparlanma yer her
 ## güncellendiğinde (World.update_site) o ana kadar hesaplanır.
+##
+## Saldırılar (Adım 2; rivals.json › attacks): seviyesi attack_min_level'a ulaşan rakip kendi zamanlayıcısıyla
+## (next_attack_at, oyun saati ÷ hız) birliklerinin army_share'ini köye yollar. Ordu s.rival_attacks'te
+## yürür (yürüyüş süresinin tamamı uyarıdır); varınca köy Raids.defend ile savunur. Rakip kazanırsa çaldığı
+## kendi ganimetine eklenir; sağ kalanlar beyliğe döner. Yoldaki birlikler toparlanmada "var" sayılır.
+## Aynı anda en fazla attack_max_armies_marching ordu yolda; bir saldırı sonuçlanınca tüm rakiplerin
+## sıradaki denemesi en az attack_min_gap_minutes gerçek dakika sonraya kayar. Olay Simulation.EVENT_RIVAL_ATTACK.
 
 ## Toparlanma kesirleri toplanırken kayan nokta payı (0,2 × 5 = 0,9999… olmasın).
 const REGEN_EPSILON := 0.000001
@@ -66,6 +73,7 @@ static func ensure(db: GameDb, s: GameStateData, now: float) -> void:
 	for adventure in s.adventures:
 		occupied[MapSite.key_of(adventure.x, adventure.y)] = true
 	for site in generate(db, s.map_seed, occupied, now, s.speed):
+		site.next_attack_at = now + first_attack_seconds(db, s)
 		s.sites[site.key()] = site
 
 
@@ -109,16 +117,18 @@ static func _grow(db: GameDb, s: GameStateData, site: MapSite, hours: float) -> 
 	var growth := site.level * r.loot_growth_per_level_hour * s.speed * hours
 	for res_id in db.resource_ids:
 		site.stash[res_id] = minf(cap, site.stash.get(res_id, 0.0) + growth)
+	var marching := marching_troops(s, site)
 	for unit_id: String in site.base_troops:
 		var full: int = site.base_troops[unit_id]
+		var away: int = marching.get(unit_id, 0)
 		var have: int = site.troops.get(unit_id, 0)
-		if have >= full:
+		if have + away >= full:
 			site.regen.erase(unit_id)
 			continue
 		var carry: float = site.regen.get(unit_id, 0.0) + full * s.speed * hours / r.regen_hours
 		var whole := floori(carry + REGEN_EPSILON)
-		if have + whole >= full:
-			site.troops[unit_id] = full
+		if have + away + whole >= full:
+			site.troops[unit_id] = full - away
 			site.regen.erase(unit_id)
 		else:
 			site.troops[unit_id] = have + whole
@@ -159,3 +169,153 @@ static func tick(db: GameDb, s: GameStateData, t: float) -> Array[Dictionary]:
 			if site.level > before:
 				results.append({"site": site, "level": site.level})
 	return results
+
+
+# --- Saldırılar ---
+
+## Rakibin köye yürüyen birlikleri (toparlanmada eksik sayılmaz).
+static func marching_troops(s: GameStateData, site: MapSite) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	for army in s.rival_attacks:
+		if army.x == site.x and army.y == site.y:
+			result = Combat.plus(result, army.troops)
+	return result
+
+
+## İlk saldırı denemesine kadar (gerçek saniye): first_after_hours + rastgele(0..interval_random_hours).
+static func first_attack_seconds(db: GameDb, s: GameStateData) -> float:
+	return (db.rivals.attack_first_after_hours + _roll(s) * db.rivals.attack_interval_random_hours) \
+			* 3600.0 / maxf(s.speed, 0.001)
+
+
+## İki saldırı denemesi arası (gerçek saniye): interval_hours + rastgele(0..interval_random_hours).
+static func attack_interval_seconds(db: GameDb, s: GameStateData) -> float:
+	return (db.rivals.attack_interval_hours + _roll(s) * db.rivals.attack_interval_random_hours) \
+			* 3600.0 / maxf(s.speed, 0.001)
+
+
+## Tohumlu 0..1 sayı (durumdaki üreteç ilerler).
+static func _roll(s: GameStateData) -> float:
+	var rng := SeededRandom.new(s.rival_rng)
+	var value := rng.next_float()
+	s.rival_rng = rng.state()
+	return value
+
+
+## Rakibin yollayacağı ordu: her türden taban(army_share × adet).
+static func army_for(db: GameDb, site: MapSite) -> Dictionary[String, int]:
+	var army: Dictionary[String, int] = {}
+	for unit_id: String in site.troops:
+		var n := floori(site.troops[unit_id] * db.rivals.attack_army_share)
+		if n > 0:
+			army[unit_id] = n
+	return army
+
+
+## Ordunun rakipten köye yürüyüşü (gerçek saniye), en az min_warning_seconds.
+static func march_seconds(db: GameDb, s: GameStateData, site: MapSite, army: Dictionary[String, int]) -> float:
+	var speed := Expeditions.slowest_speed(db, army)
+	var travel := World.distance(site.x, site.y) / speed * 3600.0 / maxf(s.speed, 0.001) \
+			if speed != INF and speed > 0.0 else 0.0
+	return maxf(travel, db.rivals.attack_min_warning_seconds)
+
+
+## Köye yürüyen ordunun rakibi (yoksa null).
+static func site_of(s: GameStateData, army: Expedition) -> MapSite:
+	var site := s.site_at(army.x, army.y)
+	return site if site != null and site.is_rival() else null
+
+
+## En erken saldırı olayı (ordu varışı veya saldırı denemesi); yoksa INF.
+static func next_attack_event_time(s: GameStateData) -> float:
+	var best := INF
+	for army in s.rival_attacks:
+		best = minf(best, army.end_time)
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival() and site.next_attack_at > 0.0:
+			best = minf(best, site.next_attack_at)
+	return best
+
+
+## `t` anındaki saldırı olayları: önce varan ordular, sonra süresi gelen denemeler. `now`: gerçek şimdiki an.
+## Dönen: [{"kind": "arrived", "site": MapSite, "army": Expedition, "report": Dictionary}
+##         {"kind": "launched", "site": MapSite, "army": Expedition}]
+static func attack_tick(db: GameDb, s: GameStateData, t: float, now: float) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	for army in s.rival_attacks.duplicate():
+		if army.end_time <= t:
+			results.append(_arrive(db, s, army, t, now))
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival() and site.next_attack_at > 0.0 and site.next_attack_at <= t:
+			var army := _try_launch(db, s, site, t)
+			if army != null:
+				results.append({"kind": "launched", "site": site, "army": army})
+	return results
+
+
+## Saldırı denemesi: kapalıysa, seviye yetmiyorsa, ordu boşsa veya yolda yeterince ordu varsa bu tur geçer
+## (bir sonraki deneme aralık sonra; yoldaki ordu yüzünden geçtiyse o ordunun varışından sonra).
+static func _try_launch(db: GameDb, s: GameStateData, site: MapSite, t: float) -> Expedition:
+	update(db, s, site, t)
+	var army := army_for(db, site)
+	if s.rival_attacks.size() >= db.rivals.attack_max_armies_marching:
+		var first_arrival := INF
+		for other in s.rival_attacks:
+			first_arrival = minf(first_arrival, other.end_time)
+		site.next_attack_at = maxf(first_arrival, t) + db.rivals.attack_min_gap_minutes * 60.0
+		return null
+	site.next_attack_at = t + attack_interval_seconds(db, s)
+	if not s.rival_attacks_enabled or site.level < db.rivals.attack_min_level or Combat.total(army) <= 0:
+		return null
+	site.troops = Combat.minus(site.troops, army)
+	var move := Expedition.new()
+	move.id = s.take_id()
+	move.type = Expedition.TYPE_RIVAL_ATTACK
+	move.x = site.x
+	move.y = site.y
+	move.troops = army
+	move.start_time = t
+	move.end_time = t + march_seconds(db, s, site, army)
+	s.rival_attacks.append(move)
+	return move
+
+
+static func _arrive(db: GameDb, s: GameStateData, army: Expedition, t: float, now: float) -> Dictionary:
+	var site := site_of(s, army)
+	if site != null:
+		update(db, s, site, t)   # ordu hâlâ yolda sayılır (yürüyüş süresince onlar toparlanmaz)
+	s.rival_attacks.erase(army)
+	var result := Raids.defend(db, s, t, army.troops, site)
+	if site != null:
+		# Sağ kalanlar döner (tam gücü aşmadan); çalınan ganimete eklenir (üst sınıra kadar).
+		var survivors: Dictionary[String, int] = result["survivors"]
+		for unit_id: String in survivors:
+			var room: int = maxi(0, site.base_troops.get(unit_id, 0) - site.troops.get(unit_id, 0)
+					- marching_troops(s, site).get(unit_id, 0))
+			site.troops[unit_id] = site.troops.get(unit_id, 0) + mini(survivors[unit_id], room)
+		var cap := db.rivals.loot_cap_per_level * site.level
+		var stolen: Dictionary[String, int] = result["stolen"]
+		for res_id: String in stolen:
+			site.stash[res_id] = minf(cap, site.stash.get(res_id, 0.0) + stolen[res_id])
+	# Tüm rakiplerin (bu dahil) sıradaki denemesi en az min_gap sonra: çevrimdışı dönüşte en fazla bir
+	# saldırı sonuçlanır, canlı oyunda saldırılar art arda gelmez.
+	var earliest := maxf(t, now) + db.rivals.attack_min_gap_minutes * 60.0
+	for k: String in s.sites:
+		var other: MapSite = s.sites[k]
+		if other.is_rival() and other.next_attack_at > 0.0:
+			other.next_attack_at = maxf(other.next_attack_at, earliest)
+	return {"kind": "arrived", "site": site, "army": army, "report": result["report"]}
+
+
+## Saldırıları aç/kapat. Kapatınca yoldaki ordular geri çekilir (birlikler beyliğe döner).
+static func set_attacks_enabled(db: GameDb, s: GameStateData, enabled: bool, now: float) -> void:
+	if not enabled:
+		for army in s.rival_attacks:
+			var site := site_of(s, army)
+			if site != null:
+				update(db, s, site, now)
+				site.troops = Combat.plus(site.troops, army.troops)
+		s.rival_attacks.clear()
+	s.rival_attacks_enabled = enabled

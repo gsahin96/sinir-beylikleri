@@ -21,5 +21,17 @@
   "defense_bonus_per_level": 0.04,
   "loot_start_per_level": 400,
   "loot_growth_per_level_hour": 25,
-  "loot_cap_per_level": 1000
+  "loot_cap_per_level": 1000,
+  "attacks": {
+    "_aciklama": "Rakiplerin oyuncu köyüne saldırıları. Rakip seviyesi min_level'dan itibaren saldırır. İlk saldırı rakip ortaya çıktıktan first_after_hours + rastgele(0..interval_random_hours) oyun saati sonra, sonrakiler her seferden interval_hours + rastgele(0..interval_random_hours) oyun saati sonra (÷ hız). Ordu: rakibin o anki birliklerinin her türünden taban(army_share × adet). Yürüyüş süresi oyuncu seferleriyle aynı formül (uzaklık ÷ en yavaş birlik × 3600 ÷ hız), en az min_warning_seconds gerçek saniye; bu sürenin tamamı uyarıdır. Aynı anda en fazla max_armies_marching rakip ordusu yolda olur. Bir saldırı sonuçlanınca tüm rakiplerin (saldıran dahil) sıradaki saldırısı en az min_gap_minutes gerçek dakika sonraya kayar (çevrimdışı dönüşte art arda saldırı olmasın). enabled_by_default: yeni oyunda açık mı (Ayarlar'dan kapatılabilir). Savunma eşkıya baskınıyla aynı kurallarla (raids.json › village_base_defense, Sur, Sığınak, Hamam, kahraman). Rakip kazanırsa çaldığı kaynak kendi ganimetine eklenir; sağ kalanlar beyliğe döner.",
+    "enabled_by_default": true,
+    "min_level": 3,
+    "first_after_hours": 48,
+    "interval_hours": 36,
+    "interval_random_hours": 24,
+    "army_share": 0.5,
+    "min_warning_seconds": 60,
+    "max_armies_marching": 1,
+    "min_gap_minutes": 3
+  }
 }

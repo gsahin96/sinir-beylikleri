@@ -31,6 +31,8 @@ var name: String = ""
 var color: String = ""
 var next_level_at: float = 0.0
 var regen: Dictionary[String, float] = {}
+## Rakibin sıradaki saldırı denemesinin anı (0 = kurulmadı).
+var next_attack_at: float = 0.0
 
 
 func key() -> String:
@@ -66,6 +68,7 @@ func to_dict() -> Dictionary:
 		"base_troops": base_troops.duplicate(), "troops": troops.duplicate(), "stash": stash.duplicate(),
 		"last": last, "respawn_at": respawn_at, "intel": intel.duplicate(true), "annexed": annexed,
 		"name": name, "color": color, "next_level_at": next_level_at, "regen": regen.duplicate(),
+		"next_attack_at": next_attack_at,
 	}
 
 
@@ -94,6 +97,7 @@ static func from_dict(d: Dictionary) -> MapSite:
 	site.name = str(d.get("name", ""))
 	site.color = str(d.get("color", ""))
 	site.next_level_at = float(d.get("next_level_at", 0.0))
+	site.next_attack_at = float(d.get("next_attack_at", 0.0))
 	var regen_src: Dictionary = d.get("regen", {}) if d.get("regen") is Dictionary else {}
 	for unit_id: Variant in regen_src:
 		site.regen[str(unit_id)] = clampf(float(regen_src[unit_id]), 0.0, 0.999)

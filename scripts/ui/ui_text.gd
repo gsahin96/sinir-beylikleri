@@ -384,6 +384,28 @@ static func coord(x: int, y: int) -> String:
 	return "(%d|%d)" % [x, -y]
 
 
+## Tamlayan eki: "Karaca Beyliği" → "Karaca Beyliği'nin" (özel ad; son ünlüye göre ek, ünlüden sonra "n").
+static func with_genitive(name: String) -> String:
+	if name.is_empty():
+		return name
+	var vowels := "aıoueiöüAIOUEİÖÜ"
+	var last_vowel := ""
+	for i in range(name.length() - 1, -1, -1):
+		if vowels.contains(name[i]):
+			last_vowel = name[i].to_lower()
+			break
+	var suffix := "in"
+	match last_vowel:
+		"a", "ı", "A", "I":
+			suffix = "ın"
+		"o", "u", "O", "U":
+			suffix = "un"
+		"ö", "ü", "Ö", "Ü":
+			suffix = "ün"
+	var ends_with_vowel := vowels.contains(name[name.length() - 1])
+	return "%s'%s%s" % [name, "n" if ends_with_vowel else "", suffix]
+
+
 ## Harita yerinin adı: "Eşkıya Obası", "Demir Vahası", rakipte beyliğin adı ("Karaca Beyliği").
 static func site_name(db: GameDb, site: MapSite) -> String:
 	if site == null:
@@ -415,6 +437,8 @@ static func _site_name(db: GameDb, kind: String, resource: String) -> String:
 ## Rapor başlığı: "Keşif: Eşkıya Obası (3|-2)", "Eşkıya baskını: köyün"
 static func report_title(db: GameDb, report: Dictionary) -> String:
 	if report.get("kind") == Expeditions.REPORT_DEFENSE:
+		if not str(report.get("site_name", "")).is_empty():
+			return "%s saldırısı: köyün" % report["site_name"]
 		return "Eşkıya baskını: köyün"
 	if report.get("kind") == Expeditions.REPORT_ADVENTURE:
 		return "Macera %s" % coord(int(report.get("x", 0)), int(report.get("y", 0)))
