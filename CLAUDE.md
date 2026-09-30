@@ -204,14 +204,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Tüm sayılar/hızlar/süreler/renkler `visuals.json › village_life.params`.
 - Yerleşim: kapıya giden yol artık Sığınak höyüğünün yanından kıvrılır (`[[0,0],[0,6.6],[2.7,7.4],[2.7,10.6],[0,11.4],[0,18]]`).
 
-### 4.21 Rakip beylikler (Adım 1 çekirdek uygulandı)
+### 4.21 Rakip beylikler (Adım 1 uygulandı)
 - **Kararlar (Onur, 2026-09-30):** hafif model (seviyeyle büyüyen güç; tam köy simülasyonu yok); Adım 2'de uyarılı saldırılar (baskın gibi şerit + haritada yaklaşan ordu, Ayarlar'dan kapatılabilir); Adım 3'te savunması kırılan rakip **tabi olur ve haraç öder**; diplomasi şimdilik yok. Adım 1 sayıları Onur onayladı.
 - Veri `data/rivals.json` → `RivalsDef` (sayı 3, köye ≥ 4 ve birbirine ≥ 4 kare, adlar/renkler, başlangıç seviyesi uzaklıktan 1–3, seviye S→S+1: 12 × 1,5^S oyun saati, en fazla 10; birlikler oyuncu birimleri: Mızrakçı 10 + 6·S, Kılıç 4·S (S ≥ 2), Akıncı 2·S (S ≥ 4); toparlanma 8 oyun saati doğrusal; sur sabit 12·S, çarpan 1 + 0,04·S; ganimet 400·S başlangıç, 25·S/sa, üst sınır 1000·S).
 - Rakip `s.sites` içinde `MapSite.KIND_RIVAL` (ek alanlar `name, color, next_level_at, regen`); keşif/yağma/rapor obalardaki akışla. Üretim `Rivals.generate` ayrı tohumlu üreteçle (`map_seed + seed_offset`), obalardan/vahalardan sonra ve onlara dokunmadan (prototip harita testi aynı kalır); `Rivals.ensure` rakip yoksa ekler (yeni oyun; v9 öncesi kayıtta okumada).
 - `core/Rivals`: `update` (World.update_site rakipte buna gider: seviye atlamaları kendi anlarında, aralarda ganimet ve toparlanma o anki seviyeyle), `base_troops` (`World.troops_for`, ortak birlik tablosu fonksiyonu), `defense` (Vector2: x sabit, y çarpan; `Expeditions.arrive` rakipte uygular), `level_up_seconds`, `next_event_time`, `tick`. Rakip yenilince yeniden dolma zamanlayıcısı kurulmaz (toparlanır).
 - Seviye atlama `Simulation.EVENT_RIVAL` (`site`, `level`); GameState `sites_changed` + "X güçlendi: seviye N" bildirimi. Raporlarda `site_name` (UiText.report_site_name onu kullanır).
 - Kayıt **v9**; `_fix_rival` seviyeyi sınırlar, tam gücü veriden yeniden hesaplar, fazla birliği kırpar, eksik zamanlayıcıyı kurar; adsız rakip atılır. Onur'un kaydı kopyada uyarısız taşındı (16 yer korundu, 3 rakip eklendi).
-- Arayüz (şimdilik en az): seçim panelinde `_fill_rival` (güç, sur, "… sonra seviye N"), harita etiketi "Ad / Sv N". Harita modeli ve cila Adım 1'in ikinci commit'inde.
+- Arayüz: seçim panelinde `_fill_rival` (güç, sur, "… sonra seviye N"), harita etiketi "Ad / Sv N", raporlarda ve yan panelde rakibin adı, seviye atlama bildirimi. Harita karesi `map_tile_model._rival` (`site_kind "rival"`, `site_color` = beyliğin rengi): 1–3 ahşap çit + ahşap kuleler, 4+ mazgallı taş sur + külahlı burçlar, burç sayısı ve evler seviyeyle artar, 5+ kubbeli cami ve minare, 8+ iki katlı konak; burçlarda beyliğin renginde bayraklar.
 - Testlerde `TestCase.new_state()` rakipleri çıkarır; rakip testleri `with_rivals(s)` veya elle kurulmuş yer kullanır (`tests/test_rivals.gd`).
 
 ### 4.12 Arayüz (uygulandı)
@@ -374,7 +374,7 @@ Son yedi bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
 - **Köy yaşamı (Onur'un isteği):** yürüyen köylüler (nüfusa göre) ve surda nöbetçiler (köydeki birliklere göre). Ayrıntı §4.20.
 - **Test aracı:** Ayarlar › "Tüm hammaddeleri doldur" (`balance.test_tools`; dağıtımda false).
 - **Sıradaki iş (Onur seçti, 2026-09-30): görsel temizlik turu** — (1) ✅ animasyon hataları (köy yaşamı, §4.20; Onur'un Godot'da gördüğü başka hata varsa eklenecek), (2) ✅ Araziler'in ortasındaki köy altıgenine low-poly minyatür köy (§4.19), (3) ✅ harita karelerine low-poly stil (§4.19), (4) ✅ küçük arayüz pürüzleri (Ayarlar'da baskın düğmesi `GhostButton` + "Açık/Kapalı" yazısı duruma göre; harita etiketleri iki satır "Ad / Sv N", biraz küçük; arazi/harita tıklama alanı levha + çekirdek; Sur panelinde "Sonraki baskın" canlı geri sayım). **Görsel temizlik turu tamamlandı.**
-- **Rakip beylikler (Onur seçti, 2026-09-30):** Adım 1 (haritada var olur, büyür; keşif/yağma) çekirdek ✅ (kayıt v9, §4.21) → Adım 1 arayüz (harita modeli, cila) → Adım 2 uyarılı saldırılar → Adım 3 tabi etme + haraç.
+- **Rakip beylikler (Onur seçti, 2026-09-30):** Adım 1 (haritada var olur, büyür; keşif/yağma) ✅ çekirdek (kayıt v9) + arayüz (§4.21) → Adım 2 uyarılı saldırılar → Adım 3 tabi etme + haraç.
 - Sonrasında yol haritası 6'dan kalanlar Onur'la seçilecek: birden fazla köy, mobil, çok oyunculu, denge turu.
 - Açık notlar:
   - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.

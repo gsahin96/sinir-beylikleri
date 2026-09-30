@@ -8,6 +8,8 @@ extends FieldModel
 ##   oasis      vaha: seviyeye göre gölet ve hurmalar, kaynağın renginde (site_color) yığın; ilhaklıysa
 ##              annexed_color bayrak ve kulübe
 ##   adventure  macera: sandık (adventure_color), işaret direği, meşale
+##   rival      rakip beylik: surlu kasaba, seviyeyle büyür (çit → taş sur, ev sayısı, burçlar; seviye 5+
+##              kubbeli cami ve minare, 8+ büyük konak), kulelerde beyliğin renginde (site_color) bayraklar
 ## FieldModel'den türer (tohumlu yerleşim `_rand/_spot`, ağaç/kaya/kulübe parçaları); taban altıgen değil
 ## kare. Görsel sözleşme BuildingModel ile aynı; info'da ek olarak: x, y, terrain, tile_size, site_kind,
 ## site_level, site_color, annexed, label (map_view.gd).
@@ -62,6 +64,8 @@ func apply_visual(info: Dictionary) -> void:
 	var flag_key: String = {"home": "home_flag", "camp": "canvas_dark", "adventure": "chest"}.get(kind, "annexed")
 	colors["flag"] = colors[flag_key]
 	colors["goods"] = Color.from_string(str(info.get("site_color", "")), Color("#178A8A")).to_html(false)
+	if kind == "rival":
+		colors["flag"] = colors["goods"]  # beyliğin rengi
 	var key := "%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
 			info.get("annexed", false), info.get("site_color", "")]
 	_info = info
@@ -196,7 +200,7 @@ func _build_stage(_stage: int, y: float) -> void:
 	var kind := str(_info.get("site_kind", ""))
 	var half := _size / 2.0 - 0.25
 	# Yer varsa arazi süsü ortadan (yerin durduğu daireden) kaçınır.
-	var clear := 0.0 if kind.is_empty() else 1.35
+	var clear := 0.0 if kind.is_empty() else (1.85 if kind == "rival" else 1.35)
 	_top = 0.2
 	match str(_info.get("terrain", "")):
 		"forest":
@@ -217,6 +221,8 @@ func _build_stage(_stage: int, y: float) -> void:
 			_oasis(y, level, bool(_info.get("annexed", false)))
 		"adventure":
 			_adventure(y)
+		"rival":
+			_rival(y, level)
 
 
 ## Karenin içinde tohumlu nokta (kenardan `half` kadar), ortadaki `clear` yarıçaplı daireden kaçınır.
@@ -283,6 +289,81 @@ func _water(y: float, half: float) -> void:
 # --- Yerler ---
 
 ## Oyuncu köyü: alçak taş sur halkası (kapı +z), ortada Konak, çevresinde evler, mavi bayrak.
+## Rakip beylik: seviyeyle büyüyen surlu kasaba. 1–3 ahşap çit, 4+ taş sur ve burçlar; evler 2 + seviye/2;
+## 5+ kubbeli cami ve minare; 8+ iki katlı büyük konak. Burçlarda beyliğin renginde bayraklar.
+func _rival(y: float, level: int) -> void:
+	var r := 1.6
+	var stone := level >= 4
+	var segments := 22
+	for i in segments:
+		var a0 := TAU * i / segments
+		var a1 := TAU * (i + 1) / segments
+		if absf(wrapf((a0 + a1) / 2.0 - PI / 2.0, -PI, PI)) < 0.28:
+			continue  # kapı (+z)
+		var p0 := Vector3(cos(a0) * r, y, sin(a0) * r)
+		var p1 := Vector3(cos(a1) * r, y, sin(a1) * r)
+		if stone:
+			var h := 0.32 + 0.03 * (level - 4)
+			var piece := _part(_model, Vector3(p0.distance_to(p1) + 0.04, h, 0.16), (p0 + p1) / 2.0, _material("stone"))
+			piece.rotation.y = atan2(-(p1.z - p0.z), p1.x - p0.x)
+			_merlons(p0, p1, y + h, "stone", 0.07, 0.16)
+		else:
+			for k in 2:
+				var p := p0.lerp(p1, (k + 0.5) / 2.0)
+				_cylinder(p, 0.05, 0.36, "timber", 5)
+				_cone(p + Vector3(0, 0.36, 0), 0.05, 0.08, "timber", 5)
+	# Burçlar (seviyeyle çoğalır), her birinde bayrak.
+	var towers := 2 + floori(mini(level, 8) / 2.0)
+	for i in towers:
+		var a := PI / 2.0 + 0.4 + (TAU - 0.8) * i / maxf(1.0, towers - 1.0)
+		var p := Vector3(cos(a) * r, y, sin(a) * r)
+		var th := 0.55 + 0.04 * level
+		if stone:
+			_cylinder(p, 0.15, th, "stone", 8)
+			_cone(p + Vector3(0, th, 0), 0.18, 0.22, "roof", 8)
+		else:
+			for sx: float in [-1.0, 1.0]:
+				for sz: float in [-1.0, 1.0]:
+					_box(Vector3(0.04, th, 0.04), p + Vector3(sx * 0.09, 0, sz * 0.09), "timber")
+			_box(Vector3(0.24, 0.06, 0.24), p + Vector3(0, th - 0.06, 0), "timber")
+			_cone(p + Vector3(0, th, 0), 0.18, 0.16, "roof_dark", 4)
+		_flag(p + Vector3(0, th + (0.22 if stone else 0.16), 0), 0.4, Vector2(0.26, 0.17))
+	# Merkez: bey konağı (seviye 8+ iki katlı).
+	var keep_h := 0.4 if level < 8 else 0.7
+	_box(Vector3(0.8, keep_h, 0.7), Vector3(-0.15, y, -0.25), "stone" if stone else "plaster")
+	if level >= 8:
+		_box(Vector3(0.86, 0.04, 0.76), Vector3(-0.15, y + 0.4, -0.25), "timber")
+	_box(Vector3(0.14, 0.22, 0.02), Vector3(-0.15, y, 0.11), "door")
+	_box(Vector3(0.1, 0.1, 0.02), Vector3(-0.4, y + keep_h - 0.18, 0.11), "glass")
+	_box(Vector3(0.1, 0.1, 0.02), Vector3(0.1, y + keep_h - 0.18, 0.11), "glass")
+	_roof(0.98, 0.88, 0.3, y + keep_h, Vector3(-0.15, 0, -0.25))
+	_top = 1.4 + 0.04 * level
+	# Cami: kubbe + minare (seviye 5+).
+	if level >= 5:
+		var m := Vector3(0.75, y, -0.45)
+		_box(Vector3(0.5, 0.3, 0.5), m, "plaster")
+		_dome(m + Vector3(0, 0.3, 0), 0.26, "lead")
+		var minaret := m + Vector3(0.36, 0, 0.3)
+		_cylinder(minaret, 0.06, 0.95, "plaster", 8)
+		_cylinder(minaret + Vector3(0, 0.7, 0), 0.09, 0.05, "plaster", 8)
+		_cone(minaret + Vector3(0, 0.95, 0), 0.07, 0.25, "lead", 8)
+		_top = maxf(_top, 1.6)
+	# Evler.
+	var houses := 2 + floori(level / 2.0)
+	for i in houses:
+		var a := TAU * (i + 0.5) / houses + 0.35
+		var p := Vector3(cos(a) * 1.05, y, sin(a) * 1.05)
+		if absf(p.x) < 0.25 and p.z > 0.0:
+			p.x += 0.35  # kapı yolunu açık bırak
+		if level >= 5 and Vector2(p.x - 0.75, p.z + 0.45).length() < 0.55:
+			continue  # caminin yeri
+		if Vector2(p.x + 0.15, p.z + 0.25).length() < 0.62:
+			continue  # konağın yeri
+		_box(Vector3(0.3, 0.22, 0.26), p, "plaster")
+		_box(Vector3(0.07, 0.12, 0.02), p + Vector3(0.05, 0, 0.135), "door")
+		_roof(0.38, 0.34, 0.15, p.y + 0.22, Vector3(p.x, 0, p.z), "roof" if i % 2 == 0 else "roof_dark")
+
+
 func _home(y: float) -> void:
 	var r := 1.45
 	var segments := 20
