@@ -185,13 +185,14 @@ Sırayla, her biri ayrı küçük adım + commit:
    görürse eklenecek. Düzeltilen adaylar: köylüler Konak çevresinde yol değiştirirken (daire) ve yol köşelerinde yana
    kayma (`_pose_on` segment normali köşede sıçrar); nöbetçiler burçların içinden geçiyor; sohbette iki köylü yine de
    bazen hafif iç içe; binaya "girip" kaybolma anlık (solma yok); aynı yolda aynı yöne yürüyen köylüler üst üste binebiliyor.
-2. **Araziler'in ortasındaki köy altıgeni** (`fields_view._build_static` › `VillageHex`, mavi "Köye gir"): köyü temsil eden
+2. ✅ **Araziler'in ortasındaki köy altıgeni** (2026-09-30, `village_hex_model`; CLAUDE.md §4.19) (`fields_view._build_static` › `VillageHex`, mavi "Köye gir"): köyü temsil eden
    küçük bir low-poly minyatür (Konak, birkaç ev, sur halkası; Konak/Sur seviyesine göre değişebilir), tıklanınca Köy'e geçme korunmalı.
 3. **Harita kareleri** (`map_tile.tscn` / `map_tile.gd`, yer tutucu): low-poly stil — çayır, orman (zaten ağaçlı), tepe,
    göl; köy, oba (çadırlar/ateş), vaha (su + hurma/ağaç), ilhaklı vaha işareti, macera sandığı. Sözleşme `apply_visual(info)`
    ve `info` alanları (`terrain, site_kind, site_level, site_color, annexed, label`) korunmalı.
 4. Fırsat olursa küçük arayüz pürüzleri: Ayarlar'daki baskın `CheckButton`'u mavi dolu görünüyor (`GhostButton` varyasyonu);
-   harita/arazi etiketleri üst üste binebiliyor.
+   harita/arazi etiketleri üst üste binebiliyor; arazi modellerinin tıklama prizması tüm altıgeni modelin en yüksek
+   noktası kadar kaplıyor (ör. köy altıgeninin öne bakan kenarına tıklayınca öndeki Tarla'nın prizmasına çarpılabiliyor).
 
 ### 6.2 Diğer küçük açık konular
 | Konu | Durum / öneri |

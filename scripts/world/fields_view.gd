@@ -1,21 +1,24 @@
 extends EntityView
 ## Araziler görünümü: köy altıgeninin çevresinde halka halinde kaynak alanları.
 ## Alanların sahneleri visuals.json'dan (alan türü kimliğiyle), yerleşim fields_layout.json'dan gelir.
-## Ortadaki köy altıgenine tıklamak Köy görünümüne geçer. Varlık kimliği alan sırasıdır ("0".."17").
+## Ortadaki köy altıgeni köyün minyatürüdür (visuals.json › village_hex; Konak ve Sur aşamasına, inşa
+## edilmiş bina sayısına göre değişir); tıklamak Köy görünümüne geçer. Varlık kimliği alan sırasıdır ("0".."17").
 
 const VILLAGE_HEX_ID := "village"
+## visuals.json'daki görsel varlık kimliği (GameDb.VIEW_ENTITY_IDS).
+const VILLAGE_HEX_ID_VISUAL := "village_hex"
 
 @export var ground_color: Color = Color("#6E8B4E")
 @export var ground_border_color: Color = Color("#4E6638")
-@export var village_hex_color: Color = Color("#1F4E9C")
 
-var _village_label: Label3D
+var _village_model: Node3D
 
 
 func _ready() -> void:
 	super()
 	EventBus.field_level_changed.connect(func(index: int, _level: int) -> void: _refresh(str(index)))
-	EventBus.village_renamed.connect(_update_village_label)
+	EventBus.village_renamed.connect(_update_village_hex)
+	EventBus.building_level_changed.connect(func(_id: String, _level: int) -> void: _update_village_hex())
 
 
 func _selection_kind() -> String:
@@ -73,12 +76,48 @@ func _on_entity_clicked(id: String) -> void:
 
 func _rebuild() -> void:
 	super()
-	_update_village_label()
+	_update_village_hex()
 
 
-func _update_village_label() -> void:
-	if _village_label != null and GameState.is_running():
-		_village_label.text = "%s\nKöye gir" % GameState.data.village_name
+## Köy minyatürünü durumdan günceller: köy adı, Konak aşaması (inşaat süresi etkili bina), Sur aşaması
+## (savunma etkili bina; inşa edilmediyse 0), inşa edilmiş bina sayısı. Bina kimlikleri kodda yazılmaz.
+func _update_village_hex() -> void:
+	if _village_model == null or not GameState.is_running() or not _village_model.has_method("apply_visual"):
+		return
+	var db := GameState.db
+	var s := GameState.data
+	var built := 0
+	for building in db.buildings.values():
+		if s.building_level(building.id) > 0:
+			built += 1
+	_village_model.apply_visual({
+		"id": VILLAGE_HEX_ID,
+		"name": s.village_name,
+		"level": _effect_building_level("construction_time_factor"),
+		"params": db.visuals.params_for(VILLAGE_HEX_ID_VISUAL, 0),
+		"selected": false,
+		"under_construction": false,
+		"hex_radius": db.fields_layout.hex_radius(),
+		"konak_stage": _effect_building_stage("construction_time_factor"),
+		"wall_stage": _effect_building_stage("defense"),
+		"buildings_built": built,
+	})
+
+
+func _effect_building_level(effect: String) -> int:
+	var found := GameState.db.buildings_with_effect(effect)
+	return GameState.data.building_level(found[0].id) if not found.is_empty() else 0
+
+
+## Etkiyi taşıyan binanın modelindeki aşama (visuals.json › params.stage); inşa edilmediyse 0.
+func _effect_building_stage(effect: String) -> int:
+	var found := GameState.db.buildings_with_effect(effect)
+	if found.is_empty():
+		return 0
+	var level := GameState.data.building_level(found[0].id)
+	if level <= 0:
+		return 0
+	return int(GameState.db.visuals.params_for(found[0].id, level).get("stage", 1))
 
 
 func _build_static() -> void:
@@ -96,26 +135,11 @@ func _build_static() -> void:
 	village.name = "VillageHex"
 	village.set_meta(META_ENTITY_ID, VILLAGE_HEX_ID)
 	_static_root.add_child(village)
-	var hex := _add_hex(Vector3.ZERO, radius, 0.6, village_hex_color, 0.6)
-	hex.reparent(village)
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	shape.shape = (hex.mesh as CylinderMesh).create_convex_shape()
-	shape.position = hex.position
-	body.add_child(shape)
-	village.add_child(body)
-	_village_label = Label3D.new()
-	_village_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_village_label.no_depth_test = true
-	_village_label.pixel_size = 0.008
-	_village_label.font_size = 56
-	_village_label.outline_size = 14
-	_village_label.render_priority = 10
-	_village_label.outline_render_priority = 9
-	_village_label.outline_modulate = Color(0.08, 0.1, 0.16, 0.9)
-	_village_label.position.y = 1.4
-	_village_label.text = "Köy"
-	village.add_child(_village_label)
+	var scene := GameData.db.visuals.scene_for(VILLAGE_HEX_ID_VISUAL, 0)
+	if not scene.is_empty():
+		_village_model = (load(scene) as PackedScene).instantiate()
+		village.add_child(_village_model)
+	_update_village_hex()
 
 
 ## Sivri tepeli bir altıgen prizma ekler (tepe yüzeyi y = top_y).
