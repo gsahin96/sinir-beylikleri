@@ -48,13 +48,17 @@ static func production_bonus(db: GameDb, s: GameStateData) -> Dictionary[String,
 	return bonus
 
 
-## Saatlik brüt üretim (oyun hızı dahil).
+## Saatlik brüt üretim (oyun hızı dahil): alanlar + tabi beyliklerin haracı (Rivals.tribute_per_hour).
 static func production_per_hour(db: GameDb, s: GameStateData) -> Dictionary[String, float]:
 	var result: Dictionary[String, float] = {}
 	for res_id in db.resource_ids:
 		result[res_id] = 0.0
 	for i in s.field_levels.size():
 		result[db.fields.types[db.fields.layout[i]].resource] += field_production_per_hour(db, s, i)
+	var tribute := Rivals.tribute_per_hour(db, s)
+	if tribute > 0.0:
+		for res_id in db.resource_ids:
+			result[res_id] += tribute
 	return result
 
 

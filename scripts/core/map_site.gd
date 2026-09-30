@@ -33,6 +33,10 @@ var next_level_at: float = 0.0
 var regen: Dictionary[String, float] = {}
 ## Rakibin sıradaki saldırı denemesinin anı (0 = kurulmadı).
 var next_attack_at: float = 0.0
+## Tabi mi; sıradaki isyan kontrolünün anı; bu kontrol için "huzursuz" uyarısı verildi mi.
+var vassal: bool = false
+var rebellion_check_at: float = 0.0
+var rebellion_warned: bool = false
 
 
 func key() -> String:
@@ -68,7 +72,8 @@ func to_dict() -> Dictionary:
 		"base_troops": base_troops.duplicate(), "troops": troops.duplicate(), "stash": stash.duplicate(),
 		"last": last, "respawn_at": respawn_at, "intel": intel.duplicate(true), "annexed": annexed,
 		"name": name, "color": color, "next_level_at": next_level_at, "regen": regen.duplicate(),
-		"next_attack_at": next_attack_at,
+		"next_attack_at": next_attack_at, "vassal": vassal, "rebellion_check_at": rebellion_check_at,
+		"rebellion_warned": rebellion_warned,
 	}
 
 
@@ -98,6 +103,9 @@ static func from_dict(d: Dictionary) -> MapSite:
 	site.color = str(d.get("color", ""))
 	site.next_level_at = float(d.get("next_level_at", 0.0))
 	site.next_attack_at = float(d.get("next_attack_at", 0.0))
+	site.vassal = d.get("vassal") is bool and d["vassal"]
+	site.rebellion_check_at = float(d.get("rebellion_check_at", 0.0))
+	site.rebellion_warned = d.get("rebellion_warned") is bool and d["rebellion_warned"]
 	var regen_src: Dictionary = d.get("regen", {}) if d.get("regen") is Dictionary else {}
 	for unit_id: Variant in regen_src:
 		site.regen[str(unit_id)] = clampf(float(regen_src[unit_id]), 0.0, 0.999)

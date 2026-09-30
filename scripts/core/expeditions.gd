@@ -15,6 +15,7 @@ const FAIL_NOT_ENOUGH := "not_enough"
 const FAIL_SCOUT_ONLY := "scout_only"
 const FAIL_HERO_UNAVAILABLE := "hero_unavailable"
 const FAIL_HERO_ONLY := "hero_only"
+const FAIL_VASSAL := "vassal"
 
 const REPORT_SCOUT := "scout"
 const REPORT_ATTACK := "attack"
@@ -22,6 +23,8 @@ const REPORT_ATTACK := "attack"
 const REPORT_DEFENSE := "defense"
 ## Kahramanın macerası.
 const REPORT_ADVENTURE := "adventure"
+## Tabi beyliğin isyanı.
+const REPORT_REBELLION := "rebellion"
 
 
 static func slowest_speed(db: GameDb, troops: Dictionary[String, int]) -> float:
@@ -69,6 +72,8 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 		return FAIL_INVALID_TARGET
 	if site.annexed:
 		return FAIL_ANNEXED
+	if site.vassal:
+		return FAIL_VASSAL
 	if with_hero and not Hero.is_home(s):
 		return FAIL_HERO_UNAVAILABLE
 	if Combat.total(troops) <= 0 and not with_hero:
@@ -168,7 +173,7 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dict
 		return results
 
 	var site := s.site_at(move.x, move.y)
-	if site == null or site.annexed:
+	if site == null or site.annexed or site.vassal:
 		_send_back(s, move, move.troops, {}, move.hero)
 		results.append({"kind": "bounced", "move": move})
 		return results
@@ -203,6 +208,10 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dict
 		if site.is_camp():
 			s.flags["camp_won"] = true
 		site.intel = _intel(db, site, t)
+	# Rakip beylik: zaferde (savunanların tamamı düşer) boş hak varsa tabi olur.
+	var vassal_result := ""
+	if site.is_rival() and fight["attacker_won"] and site.troop_count() == 0:
+		vassal_result = "vassal" if Rivals.subjugate(db, s, site, t) else "no_slot"
 	var hero_alive := move.hero
 	var report := make_report(REPORT_ATTACK, t, site)
 	if move.hero:
@@ -217,6 +226,8 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dict
 	report["loot"] = loot
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
+	if not vassal_result.is_empty():
+		report["vassal"] = vassal_result
 	add_report(db, s, report)
 	var returning := Combat.plus(survivors, healed)
 	if Combat.total(returning) > 0 or hero_alive:

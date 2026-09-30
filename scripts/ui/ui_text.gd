@@ -442,6 +442,8 @@ static func report_title(db: GameDb, report: Dictionary) -> String:
 		return "Eşkıya baskını: köyün"
 	if report.get("kind") == Expeditions.REPORT_ADVENTURE:
 		return "Macera %s" % coord(int(report.get("x", 0)), int(report.get("y", 0)))
+	if report.get("kind") == Expeditions.REPORT_REBELLION:
+		return "İsyan: %s %s" % [report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
 	var prefix := "Keşif" if report.get("kind") == Expeditions.REPORT_SCOUT else "Yağma"
 	return "%s: %s %s" % [prefix, report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
 
@@ -451,6 +453,8 @@ static func send_failure(code: String) -> String:
 	match code:
 		Expeditions.FAIL_INVALID_TARGET:
 			return "Bu kareye sefer gönderilemez"
+		Expeditions.FAIL_VASSAL:
+			return "Bu beylik sana tabi; saldırılamaz."
 		Expeditions.FAIL_ANNEXED:
 			return "Bu vaha zaten köyüne bağlı"
 		Expeditions.FAIL_NO_TROOPS:

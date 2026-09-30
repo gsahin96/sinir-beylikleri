@@ -18,6 +18,7 @@ const EVENT_HERO_REVIVED := "hero_revived"
 const EVENT_ADVENTURE := "adventure"
 const EVENT_RIVAL := "rival"
 const EVENT_RIVAL_ATTACK := "rival_attack"
+const EVENT_VASSAL := "vassal"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -33,6 +34,7 @@ const EVENT_RIVAL_ATTACK := "rival_attack"
 ##   {"type": EVENT_ADVENTURE, "time": float, "result": Dictionary}     macera çıktı/kayboldu (bkz. Adventures.tick)
 ##   {"type": EVENT_RIVAL, "time": float, "site": MapSite, "level": int} rakip beylik seviye atladı
 ##   {"type": EVENT_RIVAL_ATTACK, "time": float, "result": Dictionary} rakip ordusu yola çıktı/vardı (bkz. Rivals.attack_tick)
+##   {"type": EVENT_VASSAL, "time": float, "result": Dictionary}  tabi beylik huzursuz / isyan etti / sadık kaldı (bkz. Rivals.vassal_tick)
 static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if now <= s.last:
@@ -65,9 +67,12 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var rival_attack_time := Rivals.next_attack_event_time(s)
 		if rival_attack_time > now:
 			rival_attack_time = INF
+		var vassal_time := Rivals.next_vassal_event_time(db, s)
+		if vassal_time > now:
+			vassal_time = INF
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
-				minf(rival_time, rival_attack_time)))
+				minf(minf(rival_time, rival_attack_time), vassal_time)))
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -85,6 +90,9 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		elif rival_time == first:
 			for result in Rivals.tick(db, s, event_time):
 				events.append({"type": EVENT_RIVAL, "time": event_time, "site": result["site"], "level": result["level"]})
+		elif vassal_time == first:
+			for result in Rivals.vassal_tick(db, s, event_time):
+				events.append({"type": EVENT_VASSAL, "time": event_time, "result": result})
 		elif rival_attack_time == first:
 			for result in Rivals.attack_tick(db, s, event_time, now):
 				events.append({"type": EVENT_RIVAL_ATTACK, "time": event_time, "result": result})

@@ -262,6 +262,20 @@ func request_set_raids_enabled(enabled: bool) -> void:
 	EventBus.notification_posted.emit("Eşkıya baskınları %s" % ("açıldı" if enabled else "kapatıldı"), "info")
 
 
+func request_release_vassal(x: int, y: int) -> void:
+	if data == null:
+		return
+	var site := data.site_at(x, y)
+	if site == null or not site.is_rival() or not site.vassal:
+		return
+	advance(GameClock.now())
+	Rivals.release(db, data, site, GameClock.now())
+	EventBus.sites_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.raid_changed.emit()
+	EventBus.notification_posted.emit("%s serbest bırakıldı; yeniden rakibin" % site.name, "info")
+
+
 func request_set_rival_attacks_enabled(enabled: bool) -> void:
 	if data == null or data.rival_attacks_enabled == enabled:
 		return
@@ -436,6 +450,17 @@ func _handle_event(event: Dictionary) -> void:
 			if result["kind"] == "spawned":
 				var a: Adventure = result["adventure"]
 				EventBus.notification_posted.emit("Yeni macera: %s" % UiText.coord(a.x, a.y), "info")
+		Simulation.EVENT_VASSAL:
+			var vassal_result: Dictionary = event["result"]
+			var vassal: MapSite = vassal_result["site"]
+			EventBus.sites_changed.emit()
+			if vassal_result["kind"] == "unrest":
+				EventBus.notification_posted.emit("%s huzursuz: ordun zayıf kalırsa isyan edecek" % vassal.name, "warning")
+			else:
+				EventBus.resources_changed.emit()
+				EventBus.reports_changed.emit()
+				EventBus.raid_changed.emit()
+				EventBus.notification_posted.emit("%s isyan etti! Haraç kesildi, yeniden rakibin" % vassal.name, "error")
 		Simulation.EVENT_RIVAL_ATTACK:
 			var result: Dictionary = event["result"]
 			var attacker: MapSite = result["site"]
@@ -526,7 +551,14 @@ func _handle_expedition(result: Dictionary) -> void:
 							UiText.number(Combat.total(report["loot"])), UiText.number(report["hero"]["xp"])], "success")
 			elif report["kind"] == Expeditions.REPORT_SCOUT:
 				EventBus.notification_posted.emit("Keşif raporu geldi: %s" % name, "info")
+			elif report["win"] and report.get("vassal", "") == "vassal":
+				EventBus.resources_changed.emit()
+				EventBus.raid_changed.emit()
+				EventBus.notification_posted.emit("Zafer! %s tabi oldu, haraç ödeyecek%s" % [name,
+						UiText.healed_suffix(report)], "success")
 			elif report["win"]:
-				EventBus.notification_posted.emit("Zafer! %s yağmalandı%s" % [name, UiText.healed_suffix(report)], "success")
+				var no_slot := " (tabi etmek için hak yok: Konak'ı yükselt)" if report.get("vassal", "") == "no_slot" else ""
+				EventBus.notification_posted.emit("Zafer! %s yağmalandı%s%s" % [name, UiText.healed_suffix(report), no_slot],
+						"success")
 			else:
 				EventBus.notification_posted.emit("Yenilgi: %s savunmayı tuttu" % name, "error")

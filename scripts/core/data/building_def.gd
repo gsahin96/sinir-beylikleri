@@ -10,6 +10,7 @@ extends RefCounted
 ##   trade_rate: {base: float, per_level: float}
 ##   hide_by_level: [int]                         Baskında kaynak başına gizlenen
 ##   annex_levels_per_slot: int                   Her bu kadar seviye bir vaha ilhak hakkı verir
+##   vassal_levels_per_slot: int                  Her bu kadar seviye bir rakip beyliği tabi etme hakkı verir
 ##   production_bonus: {resource: kaynak, per_level: float}   O kaynağın alan üretimine + per_level·seviye
 ##   heal_per_level: float                        Kazanılan savaşta düşenlerin bu oran × seviye kadarı iyileşir
 ##   cavalry_upkeep_reduction: float              Atlıların tahıl tüketimi × (1 − değer × seviye)
@@ -19,7 +20,7 @@ extends RefCounted
 ##                                                = base + taban(seviye / levels_per_slot) (bkz. Governor)
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
-		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "production_bonus",
+		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "vassal_levels_per_slot", "production_bonus",
 		"heal_per_level", "cavalry_upkeep_reduction", "unit_upgrades",
 		"governor_plan"]
 
@@ -105,6 +106,9 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 
 	if d.has("annex_levels_per_slot"):
 		result["annex_levels_per_slot"] = check.get_int(d, "annex_levels_per_slot", path, 1)
+
+	if d.has("vassal_levels_per_slot"):
+		result["vassal_levels_per_slot"] = check.get_int(d, "vassal_levels_per_slot", path, 1)
 
 	if d.has("production_bonus"):
 		var p := DataCheck.join(path, "production_bonus")

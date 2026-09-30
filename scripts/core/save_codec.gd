@@ -22,7 +22,8 @@ extends RefCounted
 ##   8: Maceralar (harita maceraları, sonraki çıkış, üreteç; macera seferinin hedef kimliği)
 ##   9: Rakip beylikler (yerlerde "rival" türü: ad, renk, sonraki seviye anı, toparlanma)
 ##   10: Rakip saldırıları (rakipte sıradaki saldırı anı; açık mı, yoldaki rakip orduları, üreteç)
-const CURRENT_VERSION := 10
+##   11: Tabi etme (rakipte tabi mi, sıradaki isyan kontrolü, uyarı verildi mi)
+const CURRENT_VERSION := 11
 
 
 static func encode(s: GameStateData) -> Dictionary:
@@ -384,6 +385,8 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 			pass  # v8 → v9: rakip beylikler; okumada tohumdan eklenir (decode, Rivals.ensure).
 		9:
 			pass  # v9 → v10: rakip saldırıları; okumada açık (varsayılan), ilk deneme şimdiden first_after sonra.
+		10:
+			pass  # v10 → v11: tabi etme; eski kayıtlarda tabi beylik yok (alanlar varsayılanla okunur).
 	return d
 
 
@@ -396,6 +399,8 @@ static func _fix_rival(db: GameDb, s: GameStateData, site: MapSite, now: float) 
 		site.troops[unit_id] = mini(site.troops[unit_id], site.base_troops.get(unit_id, 0))
 		if site.troops[unit_id] <= 0:
 			site.troops.erase(unit_id)
+	if site.vassal and site.rebellion_check_at <= 0.0:
+		site.rebellion_check_at = now + Rivals.rebellion_check_seconds(db, s)
 	if site.level >= db.rivals.max_level:
 		site.next_level_at = 0.0
 	elif site.next_level_at <= 0.0:

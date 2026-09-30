@@ -33,5 +33,12 @@
     "min_warning_seconds": 60,
     "max_armies_marching": 1,
     "min_gap_minutes": 3
+  },
+  "vassals": {
+    "_aciklama": "Tabi etme (Adım 3). Rakibe yağma seferi kazanılınca (savunanların tamamı düşer) ve boş tabiiyet hakkı varsa (buildings.json › vassal_levels_per_slot; Konak her 3 seviyede 1) beylik kendiliğinden tabi olur: seviyesi donar, büyümez, saldırmaz, yağmalanamaz; her kaynaktan saatte tribute_per_level_hour × seviye (× hız) haraç üretime eklenir. İsyan: her rebellion_check_hours oyun saatinde bir kontrol; oyuncu ordusunun toplam saldırı gücü (köyde + seferde, donanım dahil) tabi beyliğin ordusunun saldırı gücünün rebellion_power_ratio katından azsa beylik isyan eder (yeniden rakip olur). Kontrolden rebellion_warning_hours oyun saati önce, o an zayıfsa 'huzursuz' uyarısı verilir.",
+    "tribute_per_level_hour": 8,
+    "rebellion_check_hours": 72,
+    "rebellion_warning_hours": 12,
+    "rebellion_power_ratio": 1.0
   }
 }

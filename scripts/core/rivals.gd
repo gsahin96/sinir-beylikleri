@@ -16,6 +16,12 @@ extends RefCounted
 ## kendi ganimetine eklenir; sağ kalanlar beyliğe döner. Yoldaki birlikler toparlanmada "var" sayılır.
 ## Aynı anda en fazla attack_max_armies_marching ordu yolda; bir saldırı sonuçlanınca tüm rakiplerin
 ## sıradaki denemesi en az attack_min_gap_minutes gerçek dakika sonraya kayar. Olay Simulation.EVENT_RIVAL_ATTACK.
+##
+## Tabi etme (Adım 3; rivals.json › vassals): yağma zaferinde (savunanların tamamı düşer) boş hak varsa
+## (vassal_levels_per_slot, Konak) rakip tabi olur: seviyesi donar, büyümez, saldırmaz, hedef olamaz; haracı
+## (tribute_per_level_hour × seviye × hız, her kaynaktan) üretime eklenir. İsyan: her rebellion_check_hours'da
+## oyuncunun ordu gücü < beyliğin ordu gücü × rebellion_power_ratio ise yeniden rakip olur; kontrolden
+## rebellion_warning_hours önce o an zayıfsa "huzursuz" uyarısı. Olay Simulation.EVENT_VASSAL.
 
 ## Toparlanma kesirleri toplanırken kayan nokta payı (0,2 × 5 = 0,9999… olmasın).
 const REGEN_EPSILON := 0.000001
@@ -97,7 +103,8 @@ static func defense(db: GameDb, site: MapSite) -> Vector2:
 static func update(db: GameDb, s: GameStateData, site: MapSite, t: float) -> void:
 	var r := db.rivals
 	while site.last < t:
-		var level_due := site.next_level_at > 0.0 and site.level < r.max_level and site.next_level_at <= t
+		var level_due := not site.vassal and site.next_level_at > 0.0 and site.level < r.max_level \
+				and site.next_level_at <= t
 		var seg_end := maxf(site.last, site.next_level_at) if level_due else t
 		_grow(db, s, site, (seg_end - site.last) / 3600.0)
 		site.last = seg_end
@@ -153,7 +160,7 @@ static func next_event_time(db: GameDb, s: GameStateData) -> float:
 	var best := INF
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		if site.is_rival() and site.next_level_at > 0.0 and site.level < db.rivals.max_level:
+		if site.is_rival() and not site.vassal and site.next_level_at > 0.0 and site.level < db.rivals.max_level:
 			best = minf(best, site.next_level_at)
 	return best
 
@@ -163,7 +170,7 @@ static func tick(db: GameDb, s: GameStateData, t: float) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		if site.is_rival() and site.next_level_at > 0.0 and site.next_level_at <= t:
+		if site.is_rival() and not site.vassal and site.next_level_at > 0.0 and site.next_level_at <= t:
 			var before := site.level
 			update(db, s, site, t)
 			if site.level > before:
@@ -233,7 +240,7 @@ static func next_attack_event_time(s: GameStateData) -> float:
 		best = minf(best, army.end_time)
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		if site.is_rival() and site.next_attack_at > 0.0:
+		if site.is_rival() and not site.vassal and site.next_attack_at > 0.0:
 			best = minf(best, site.next_attack_at)
 	return best
 
@@ -248,7 +255,7 @@ static func attack_tick(db: GameDb, s: GameStateData, t: float, now: float) -> A
 			results.append(_arrive(db, s, army, t, now))
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		if site.is_rival() and site.next_attack_at > 0.0 and site.next_attack_at <= t:
+		if site.is_rival() and not site.vassal and site.next_attack_at > 0.0 and site.next_attack_at <= t:
 			var army := _try_launch(db, s, site, t)
 			if army != null:
 				results.append({"kind": "launched", "site": site, "army": army})
@@ -319,3 +326,132 @@ static func set_attacks_enabled(db: GameDb, s: GameStateData, enabled: bool, now
 				site.troops = Combat.plus(site.troops, army.troops)
 		s.rival_attacks.clear()
 	s.rival_attacks_enabled = enabled
+
+
+# --- Tabi etme ---
+
+## Tabiiyet hakkı: vassal_levels_per_slot etkili binalar için taban(seviye / değer) toplamı.
+static func vassal_slots(db: GameDb, s: GameStateData) -> int:
+	var slots := 0
+	for b in db.buildings_with_effect("vassal_levels_per_slot"):
+		slots += floori(s.building_level(b.id) / float(b.effects["vassal_levels_per_slot"]))
+	return slots
+
+
+static func vassal_count(s: GameStateData) -> int:
+	var n := 0
+	for k: String in s.sites:
+		if s.sites[k].is_rival() and s.sites[k].vassal:
+			n += 1
+	return n
+
+
+## Zaferden sonra: boş hak varsa rakibi tabi eder (yoldaki ordusu geri çekilir). Hak yoksa false.
+static func subjugate(db: GameDb, s: GameStateData, site: MapSite, t: float) -> bool:
+	if site.vassal or vassal_count(s) >= vassal_slots(db, s):
+		return false
+	for army in s.rival_attacks.duplicate():
+		if site_of(s, army) == site:
+			site.troops = Combat.plus(site.troops, army.troops)
+			s.rival_attacks.erase(army)
+	site.vassal = true
+	site.rebellion_check_at = t + rebellion_check_seconds(db, s)
+	site.rebellion_warned = false
+	return true
+
+
+## Tabi beyliği serbest bırakır: yeniden rakip olur (büyüme ve saldırılar kaldığı yerden).
+static func release(db: GameDb, s: GameStateData, site: MapSite, t: float) -> void:
+	if site == null or not site.vassal:
+		return
+	update(db, s, site, t)
+	_resume(db, s, site, t)
+
+
+static func _resume(db: GameDb, s: GameStateData, site: MapSite, t: float) -> void:
+	site.vassal = false
+	site.rebellion_check_at = 0.0
+	site.rebellion_warned = false
+	site.next_level_at = t + level_up_seconds(db, site.level, s.speed) if site.level < db.rivals.max_level else 0.0
+	site.next_attack_at = t + attack_interval_seconds(db, s)
+
+
+## Her kaynaktan saatlik haraç (oyun hızı dahil): Σ tabi beylik tribute_per_level_hour × seviye × hız.
+static func tribute_per_hour(db: GameDb, s: GameStateData) -> float:
+	var total := 0.0
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival() and site.vassal:
+			total += db.rivals.tribute_per_level_hour * site.level
+	return total * s.speed
+
+
+## Oyuncu ordusunun saldırı gücü: köydeki ve seferdeki birlikler × saldırı × donanım çarpanı.
+static func player_power(db: GameDb, s: GameStateData) -> float:
+	var troops: Dictionary[String, int] = {}
+	for unit_id: String in s.troops:
+		if s.troops[unit_id] > 0:
+			troops[unit_id] = s.troops[unit_id]
+	for move in s.moves:
+		troops = Combat.plus(troops, move.troops)
+	var factors := Research.factors(db, s, troops)
+	var power := 0.0
+	for unit_id: String in troops:
+		power += db.units[unit_id].attack * troops[unit_id] * factors.get(unit_id, 1.0)
+	return power
+
+
+## Beyliğin ordusunun saldırı gücü (o anki birlikler).
+static func site_power(db: GameDb, site: MapSite) -> float:
+	var power := 0.0
+	for unit_id: String in site.troops:
+		power += db.units[unit_id].attack * site.troops[unit_id]
+	return power
+
+
+## Oyuncu tabi beyliğe göre zayıf mı (isyan koşulu).
+static func is_restless(db: GameDb, s: GameStateData, site: MapSite) -> bool:
+	return player_power(db, s) < site_power(db, site) * db.rivals.rebellion_power_ratio
+
+
+static func rebellion_check_seconds(db: GameDb, s: GameStateData) -> float:
+	return db.rivals.rebellion_check_hours * 3600.0 / maxf(s.speed, 0.001)
+
+
+static func _warning_at(db: GameDb, s: GameStateData, site: MapSite) -> float:
+	return site.rebellion_check_at - db.rivals.rebellion_warning_hours * 3600.0 / maxf(s.speed, 0.001)
+
+
+## En erken tabiiyet olayı (uyarı veya isyan kontrolü); yoksa INF.
+static func next_vassal_event_time(db: GameDb, s: GameStateData) -> float:
+	var best := INF
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival() and site.vassal and site.rebellion_check_at > 0.0:
+			best = minf(best, site.rebellion_check_at if site.rebellion_warned else _warning_at(db, s, site))
+	return best
+
+
+## `t` anındaki tabiiyet olayları. Dönen: [{"kind": "unrest" | "rebelled", "site": MapSite}]
+## (sadık kalan beylik için olay yok; kontrol ileri kayar).
+static func vassal_tick(db: GameDb, s: GameStateData, t: float) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if not (site.is_rival() and site.vassal and site.rebellion_check_at > 0.0):
+			continue
+		update(db, s, site, t)
+		if t >= site.rebellion_check_at:
+			if is_restless(db, s, site):
+				_resume(db, s, site, t)
+				var report := Expeditions.make_report(Expeditions.REPORT_REBELLION, t, site)
+				Expeditions.add_report(db, s, report)
+				results.append({"kind": "rebelled", "site": site, "report": report})
+			else:
+				site.rebellion_check_at = maxf(site.rebellion_check_at, t) + rebellion_check_seconds(db, s)
+				site.rebellion_warned = false
+		elif not site.rebellion_warned and t >= _warning_at(db, s, site):
+			site.rebellion_warned = true
+			if is_restless(db, s, site):
+				results.append({"kind": "unrest", "site": site})
+	return results

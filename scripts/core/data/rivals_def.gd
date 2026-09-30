@@ -35,6 +35,11 @@ var attack_army_share: float = 0.0
 var attack_min_warning_seconds: float = 0.0
 var attack_max_armies_marching: int = 1
 var attack_min_gap_minutes: float = 0.0
+## Tabi etme (rivals.json › vassals).
+var tribute_per_level_hour: float = 0.0
+var rebellion_check_hours: float = 0.0
+var rebellion_warning_hours: float = 0.0
+var rebellion_power_ratio: float = 1.0
 
 
 static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String]) -> RivalsDef:
@@ -42,7 +47,7 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 			"defense_flat_per_level", "defense_bonus_per_level", "loot_start_per_level",
 			"loot_growth_per_level_hour", "loot_cap_per_level"]
 	var keys: Array[String] = ["count", "seed_offset", "max_attempts", "names", "colors", "level", "max_level", "troops",
-			"attacks"]
+			"attacks", "vassals"]
 	keys.append_array(numbers)
 	check.check_keys(d, "", keys)
 	var def := RivalsDef.new()
@@ -111,4 +116,16 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 	def.attack_min_gap_minutes = check.get_number(attacks, "min_gap_minutes", "attacks", 0.0)
 	if def.attack_interval_hours + def.attack_interval_random_hours <= 0.0:
 		check.error("attacks.interval_hours", "saldırı aralığı 0'dan büyük olmalı")
+
+	var vassals := check.get_dict(d, "vassals", "")
+	check.check_keys(vassals, "vassals", ["tribute_per_level_hour", "rebellion_check_hours", "rebellion_warning_hours",
+			"rebellion_power_ratio"])
+	def.tribute_per_level_hour = check.get_number(vassals, "tribute_per_level_hour", "vassals", 0.0)
+	def.rebellion_check_hours = check.get_number(vassals, "rebellion_check_hours", "vassals", 0.0)
+	def.rebellion_warning_hours = check.get_number(vassals, "rebellion_warning_hours", "vassals", 0.0)
+	def.rebellion_power_ratio = check.get_number(vassals, "rebellion_power_ratio", "vassals", 0.0)
+	if def.rebellion_check_hours <= 0.0:
+		check.error("vassals.rebellion_check_hours", "0'dan büyük olmalı")
+	if def.rebellion_warning_hours >= def.rebellion_check_hours:
+		check.error("vassals.rebellion_warning_hours", "kontrol aralığından küçük olmalı")
 	return def

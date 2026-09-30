@@ -375,7 +375,7 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	_add_detail("Güç", "Seviye %d / %d" % [site.level, db.rivals.max_level])
 	var wall := Rivals.defense(db, site)
 	_add_detail("Sur", "+%d savunma, savunma +%%%d" % [roundi(wall.x), roundi((wall.y - 1.0) * 100.0)])
-	if site.next_level_at > 0.0:
+	if site.next_level_at > 0.0 and not site.vassal:
 		_add_detail("Güçlenme", "%s sonra seviye %d" % [UiText.duration(maxf(0.0, site.next_level_at - GameClock.now())),
 				site.level + 1])
 	_rival_site = site
@@ -384,6 +384,9 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 
 ## Rakibin köye saldırı durumu: yolda, sonraki deneme, seviye yetmiyor veya kapalı.
 static func _rival_attack_text(db: GameDb, s: GameStateData, site: MapSite) -> String:
+	if site.vassal:
+		return "Sana tabi: her kaynaktan saatte %s haraç öder" % UiText.number(
+				roundi(db.rivals.tribute_per_level_hour * site.level * s.speed))
 	for army in s.rival_attacks:
 		if Rivals.site_of(s, army) == site:
 			return "Ordusu köyüne yürüyor: %s kaldı" % UiText.duration(maxf(0.0, army.end_time - GameClock.now()))
