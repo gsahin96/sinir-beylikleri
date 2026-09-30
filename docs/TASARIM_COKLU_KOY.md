@@ -1,6 +1,6 @@
 # Teknik tasarım: birden çok köy + fetih (oyun planı adım 1)
 
-Durum: **öneri** (2026-09-30). Onur'un onayı bekleniyor; işaretli kararlar (❓) ona sorulur.
+Durum: **onaylandı** (Onur, 2026-09-30). Kararlar §7'de. Sayılar öneridir, uygulanırken Onur'a sunulur.
 Denge sayıları öneridir, `data/`'ya taşınır.
 
 ## 1. Bugünkü durum (neden büyük iş)
@@ -75,13 +75,13 @@ biriktirme her köy için ayrı yapılır.
 - Sefer gönderme etkin köyden; Takviye için hedef kendi köyün.
 - Kısa "Köylerim" özeti (her köyün kaynak doluluğu, kuyrukları, saldırı uyarısı) sağ panelde.
 
-## 7. Açık kararlar (❓)
+## 7. Kararlar (Onur, 2026-09-30)
 
-1. Yeni köy: Göçer birimi mi (öneri), başka bir yol mu (ör. Konak'tan "Köy kur" komutu, bedel + süre)?
-2. Fethedilen köyün binaları korunsun mu (öneri: korunur, Konak ve Sur 1 seviye düşer)?
-3. Başkent fethedilemesin mi (öneri: evet)?
-4. Kaynak aktarımı (Pazar'dan kendi köylerine kervan) bu adımda mı, sonra mı (öneri: bu adımın sonunda)?
-5. Silahhane donanımı oyuncuya mı (öneri: oyuncuya — her köyde ayrı araştırma zahmetli), köye mi?
+1. Yeni köy: **Göçer birimi** (§4).
+2. Fethedilen köy: **binalar korunur, Konak ve Sur 1 seviye düşer.**
+3. **Başkent fethedilemez.**
+4. Köyler arası kaynak aktarımı (kervan): **sonra** (bu işte yok).
+5. Silahhane donanımı: **oyuncuya ait** (varsayılan; Onur itiraz etmedi).
 
 ## 8. Uygulama adımları (her biri çalışır halde, ayrı commit)
 
@@ -92,4 +92,4 @@ biriktirme her köy için ayrı yapılır.
    ordularının hedef köyü; vaha/tabi bağlantısı köye.
 3. **Yeni köy + arayüz:** Göçer, köy kurma, köy hakkı; köy seçici, etkin köy, haritada kendi köyler.
 4. **Fetih:** Subaşı, sadakat, köy devri, rakip → köy şablonu.
-5. (Onaylanırsa) **Kervan:** kendi köyler arası kaynak aktarımı.
+(Kervan bu işte yok; sonra değerlendirilecek.)
