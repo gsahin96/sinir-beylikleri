@@ -81,7 +81,7 @@ Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.bo
 | `raids.gd` | Eşkıya baskınları (gerçek zaman), köy savunması (+ isteğe bağlı kahraman), sığınak, savunma raporu |
 | `market.gd`, `quests.gd` | Pazar takası; görev koşulları ve ödül |
 | `simulation.gd` | Zamanı ilerleten tek yer, olay listesi döndürür |
-| `save_codec.gd` | Kayıt biçimi (şu an **v8**), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
+| `save_codec.gd` | Kayıt biçimi (şu an **v9**), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
 | `data/*.gd` | `GameDb` + `DataCheck` + tipli tanımlar (`*Def`) |
 
 ### 2.4 Veri dosyaları (`data/`)
@@ -205,7 +205,7 @@ Sırayla, her biri ayrı küçük adım + commit:
 | Denge | Onur oynadıkça gözlem toplanıp **öneri** olarak sunulmalı (kendiliğinden değiştirme) |
 
 ### 6.3 Yol haritası 6'dan kalanlar (Onur seçecek; başlamadan önce öncelik ve kapsam sorulmalı)
-1. **Yapay zekâ rakip beylikler** — haritada yeni yer türü (`MapSite.kind = "rival"`), zamanla büyüyen durum, kendi baskınları
+1. **Yapay zekâ rakip beylikler** — ✅ Adım 1 çekirdek (2026-09-30, CLAUDE.md §4.21; kayıt v9). Sırada Adım 1 arayüz, sonra Adım 2 saldırılar, Adım 3 tabi etme + haraç. Eski not: haritada yeni yer türü (`MapSite.kind = "rival"`), zamanla büyüyen durum, kendi baskınları
    (`Raids` genellemesi), diplomasi? Veri `data/rivals.json`. Tasarım turu + High effort.
 2. **Birden fazla köy** — köye ait durum ayrı bir `VillageState`'e; `GameStateData.villages[]` + etkin köy; core fonksiyonları köy
    alır; vali/kahraman/araştırma köy mü oyuncu mu kararı. Kayıt göçü: mevcut durum → tek köy. **Önce tasarım oturumu, High effort.**

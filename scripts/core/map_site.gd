@@ -1,10 +1,11 @@
 class_name MapSite
 extends RefCounted
-## Haritadaki bir yer: eşkıya obası veya vaha. Birlikleri, ganimeti, yeniden dolma zamanı,
-## oyuncunun son keşif bilgisi ve (vahalar için) ilhak durumu.
+## Haritadaki bir yer: eşkıya obası, vaha veya rakip beylik. Birlikleri, ganimeti, yeniden dolma zamanı,
+## oyuncunun son keşif bilgisi, (vahalar için) ilhak durumu, (rakipler için) ad, renk, büyüme ve toparlanma.
 
 const KIND_CAMP := "camp"
 const KIND_OASIS := "oasis"
+const KIND_RIVAL := "rival"
 
 var x: int = 0
 var y: int = 0
@@ -24,6 +25,12 @@ var respawn_at: float = 0.0
 ## Oyuncunun son bilgisi: {} veya {"time": float, "troops": {birim: adet}, "stash": {kaynak: int}}
 var intel: Dictionary = {}
 var annexed: bool = false
+## Rakip beylik: adı, bayrak rengi ("#rrggbb"), bir sonraki seviyeye geçeceği an (0 = en yüksek seviyede),
+## toparlanmadaki kesirli birlikler (birim → 0..1).
+var name: String = ""
+var color: String = ""
+var next_level_at: float = 0.0
+var regen: Dictionary[String, float] = {}
 
 
 func key() -> String:
@@ -42,6 +49,10 @@ func is_oasis() -> bool:
 	return kind == KIND_OASIS
 
 
+func is_rival() -> bool:
+	return kind == KIND_RIVAL
+
+
 func troop_count() -> int:
 	var total := 0
 	for unit_id: String in troops:
@@ -54,6 +65,7 @@ func to_dict() -> Dictionary:
 		"x": x, "y": y, "kind": kind, "level": level, "resource": resource,
 		"base_troops": base_troops.duplicate(), "troops": troops.duplicate(), "stash": stash.duplicate(),
 		"last": last, "respawn_at": respawn_at, "intel": intel.duplicate(true), "annexed": annexed,
+		"name": name, "color": color, "next_level_at": next_level_at, "regen": regen.duplicate(),
 	}
 
 
@@ -79,6 +91,12 @@ static func from_dict(d: Dictionary) -> MapSite:
 	site.respawn_at = float(d.get("respawn_at", 0.0))
 	site.intel = d.get("intel", {}) if d.get("intel") is Dictionary else {}
 	site.annexed = bool(d.get("annexed", false))
+	site.name = str(d.get("name", ""))
+	site.color = str(d.get("color", ""))
+	site.next_level_at = float(d.get("next_level_at", 0.0))
+	var regen_src: Dictionary = d.get("regen", {}) if d.get("regen") is Dictionary else {}
+	for unit_id: Variant in regen_src:
+		site.regen[str(unit_id)] = clampf(float(regen_src[unit_id]), 0.0, 0.999)
 	return site
 
 

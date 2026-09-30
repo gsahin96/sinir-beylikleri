@@ -16,6 +16,7 @@ const EVENT_RESEARCH_FINISHED := "research_finished"
 const EVENT_GOVERNOR := "governor"
 const EVENT_HERO_REVIVED := "hero_revived"
 const EVENT_ADVENTURE := "adventure"
+const EVENT_RIVAL := "rival"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -29,6 +30,7 @@ const EVENT_ADVENTURE := "adventure"
 ##   {"type": EVENT_GOVERNOR, "time": float, "result": Dictionary}     vali bir işi başlattı/düşürdü (bkz. Governor.act)
 ##   {"type": EVENT_HERO_REVIVED, "time": float}                       kahraman dirildi
 ##   {"type": EVENT_ADVENTURE, "time": float, "result": Dictionary}     macera çıktı/kayboldu (bkz. Adventures.tick)
+##   {"type": EVENT_RIVAL, "time": float, "site": MapSite, "level": int} rakip beylik seviye atladı
 static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if now <= s.last:
@@ -55,8 +57,11 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var adventure_time := Adventures.next_event_time(s)
 		if adventure_time > now:
 			adventure_time = INF
+		var rival_time := Rivals.next_event_time(db, s)
+		if rival_time > now:
+			rival_time = INF
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
-				minf(minf(research_time, governor_time), minf(revive_time, adventure_time)))
+				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)), rival_time))
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -71,6 +76,9 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		elif adventure_time == first:
 			for result in Adventures.tick(db, s, event_time):
 				events.append({"type": EVENT_ADVENTURE, "time": event_time, "result": result})
+		elif rival_time == first:
+			for result in Rivals.tick(db, s, event_time):
+				events.append({"type": EVENT_RIVAL, "time": event_time, "site": result["site"], "level": result["level"]})
 		elif revive_time == first:
 			Hero.complete_revive(db, s)
 			events.append({"type": EVENT_HERO_REVIVED, "time": event_time})

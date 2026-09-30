@@ -96,6 +96,7 @@ static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData
 		s.troops[unit_id] = 0
 		s.unit_levels[unit_id] = 0
 	s.sites = World.generate_sites(db, p_map_seed, now)
+	Rivals.ensure(db, s, now)
 	s.hero_name = db.hero.name
 	s.hero_health = db.hero.max_health
 	s.hero_defends = db.hero.defends_raids_by_default

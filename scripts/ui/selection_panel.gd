@@ -332,12 +332,15 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 		_title.text = db.world.terrain_names.get(terrain, "Arazi")
 		_description.text = "Boş arazi. Şimdilik burada yapılacak bir şey yok; ileride yeni köy kurulabilecek."
 	else:
-		var rules := World.rules_for(db, site)
 		_title.text = UiText.site_name(db, site)
-		if site.is_camp():
+		if site.is_rival():
+			_fill_rival(db, s, site)
+		elif site.is_camp():
+			var rules := World.rules_for(db, site)
 			_description.text = "Eşkıyaların barındığı oba. Yağmalayınca ganimet kazanırsın; savunanları yeniden toplanır."
 			_add_detail("Tehlike", "Seviye %d / %d" % [site.level, rules.level_max])
 		else:
+			var rules := World.rules_for(db, site)
 			var res_name := db.resources[site.resource].name
 			_description.text = "Vahşi hayvanların koruduğu vaha. Temizleyip ilhak edersen %s üretimin artar." % res_name.to_lower()
 			_add_detail("Vaha gücü", "Seviye %d / %d" % [site.level, rules.level_max])
@@ -359,6 +362,17 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 		lines.append("%s yolda: %s kaldı" % [UiText.move_type_name(move.type), UiText.duration(move.end_time - GameClock.now())])
 	_tile_moves.visible = not lines.is_empty()
 	_tile_moves.text = "\n".join(lines)
+
+
+## Rakip beylik: güç, sur, büyüme.
+func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
+	_description.text = "Komşu bir beylik. Zamanla güçlenir; yağmalayınca ganimet kazanırsın, kayıpları yavaş yavaş toparlanır."
+	_add_detail("Güç", "Seviye %d / %d" % [site.level, db.rivals.max_level])
+	var wall := Rivals.defense(db, site)
+	_add_detail("Sur", "+%d savunma, savunma +%%%d" % [roundi(wall.x), roundi((wall.y - 1.0) * 100.0)])
+	if site.next_level_at > 0.0:
+		_add_detail("Güçlenme", "%s sonra seviye %d" % [UiText.duration(maxf(0.0, site.next_level_at - GameClock.now())),
+				site.level + 1])
 
 
 func _fill_intel(db: GameDb, s: GameStateData, site: MapSite) -> void:

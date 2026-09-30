@@ -1,7 +1,7 @@
 class_name World
 extends RefCounted
 ## Dünya haritası kuralları: tohumdan arazi, oba ve vaha üretimi, ganimet büyümesi,
-## yeniden dolma, yol süresi ve vaha ilhakı. Saf fonksiyonlar.
+## yeniden dolma, yol süresi ve vaha ilhakı. Saf fonksiyonlar. Rakip beylikler: Rivals.
 ## Koordinatlar: köy (0,0); x ve y −radius..radius. y dünyada z eksenidir.
 
 const RESULT_OK := ""
@@ -89,14 +89,21 @@ static func _roll_level(rules: SiteRulesDef, d: float, rng: SeededRandom) -> int
 
 
 static func _roll_troops(rules: SiteRulesDef, level: int, rng: SeededRandom) -> Dictionary[String, int]:
+	return troops_for(rules.troops, level, rng)
+
+
+## Birlik tablosundan seviyedeki adetler: base + per_level × seviye (+ rastgele(0..random−1), `rng` varsa),
+## yalnızca min_level..max_level seviyelerinde.
+static func troops_for(entries: Array[Dictionary], level: int, rng: SeededRandom) -> Dictionary[String, int]:
 	var troops: Dictionary[String, int] = {}
-	for entry in rules.troops:
+	for entry in entries:
 		if level < int(entry["min_level"]) or level > int(entry["max_level"]):
 			continue
 		var n: int = entry["base"] + entry["per_level"] * level
-		if int(entry["random"]) > 0:
+		if rng != null and int(entry["random"]) > 0:
 			n += rng.next_int(entry["random"])
-		troops[entry["unit"]] = troops.get(entry["unit"], 0) + n
+		if n > 0:
+			troops[entry["unit"]] = troops.get(entry["unit"], 0) + n
 	return troops
 
 
@@ -105,8 +112,11 @@ static func rules_for(db: GameDb, site: MapSite) -> SiteRulesDef:
 
 
 ## Yeri `t` anına getirir: ganimet büyür (üst sınıra kadar), süresi dolmuşsa savunanlar yeniden dolar.
-## İlhak edilmiş vahalar değişmez.
+## İlhak edilmiş vahalar değişmez. Rakipler kendi kurallarıyla (Rivals.update).
 static func update_site(db: GameDb, s: GameStateData, site: MapSite, t: float) -> void:
+	if site.is_rival():
+		Rivals.update(db, s, site, t)
+		return
 	var hours := maxf(0.0, (t - site.last) / 3600.0)
 	site.last = maxf(site.last, t)
 	if site.annexed:
@@ -124,7 +134,7 @@ static func update_site(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 
 ## Savunanları sıfırlanan yerin yeniden dolma zamanını kurar (zaten kurulduysa dokunmaz).
 static func schedule_respawn(db: GameDb, s: GameStateData, site: MapSite, t: float) -> void:
-	if site.troop_count() == 0 and site.respawn_at <= 0.0 and not site.annexed:
+	if site.troop_count() == 0 and site.respawn_at <= 0.0 and not site.annexed and not site.is_rival():
 		site.respawn_at = t + db.world.respawn_hours * 3600.0 / s.speed
 
 

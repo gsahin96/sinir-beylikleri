@@ -194,7 +194,7 @@ func test_v2_save_gets_generated_world() -> void:
 	var s := SaveCodec.decode(db, d, 2000.0, warnings)
 	check(s != null)
 	check(warnings.is_empty(), str(warnings))
-	check_eq(s.sites.size(), 16, "yerler kayıttaki tohumdan üretilir")
+	check_eq(s.sites.size(), 16 + real_db().rivals.count, "yerler (ve v9 öncesi olduğu için rakipler) tohumdan üretilir")
 	check(s.sites.has("2,-1"), "tohum 42'nin ilk obası (prototiple aynı)")
 
 

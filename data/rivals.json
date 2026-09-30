@@ -1,0 +1,25 @@
+{
+  "_aciklama": "Rakip beylikler (yapay zekâ; hafif model). Haritada count kadar rakip, köye en az min_distance, birbirine en az min_spacing kare uzakta, blocked_terrain'de değil (world.json › sites). Yerleşim map_seed + seed_offset tohumlu ayrı üreteçle, obalardan ve vahalardan sonra yapılır (onların yerine dokunmaz). Adlar names listesinden, bayrak renkleri colors listesinden sırayla/tohumla seçilir. Başlangıç seviyesi = sınırla(yuvarla(uzaklık / level.distance_divisor + rastgele × level.random), level.min, level.max). Büyüme: seviye S'den S+1'e geçiş level_up_hours × level_up_growth^S oyun saati sürer (÷ hız), en fazla max_level. Birlikler (oyuncu birimleri): adet = base + per_level × seviye, yalnızca min_level..max_level seviyelerinde; seviye atlayınca fark kadar yeni birlik katılır. Kayıplar regen_hours oyun saatinde doğrusal toparlanır. Sur: sabit savunma defense_flat_per_level × seviye, savunma çarpanı 1 + defense_bonus_per_level × seviye. Ganimet her kaynaktan: başlangıç loot_start_per_level × seviye, saatte loot_growth_per_level_hour × seviye × hız artar, üst sınır loot_cap_per_level × seviye.",
+  "count": 3,
+  "min_distance": 4,
+  "min_spacing": 4,
+  "seed_offset": 101,
+  "max_attempts": 2000,
+  "names": ["Karaca Beyliği", "Aksu Beyliği", "Demirtaş Beyliği", "Kızılkaya Beyliği", "Sarıyar Beyliği", "Yeşilova Beyliği"],
+  "colors": ["#7A3E9D", "#C0662B", "#2E7D7A", "#8C2F39", "#4A5A8C", "#6B8E23"],
+  "level": { "distance_divisor": 3.5, "random": 0.8, "min": 1, "max": 3 },
+  "max_level": 10,
+  "level_up_hours": 12,
+  "level_up_growth": 1.5,
+  "troops": [
+    { "unit": "mizrakci", "base": 10, "per_level": 6 },
+    { "unit": "kilic", "base": 0, "per_level": 4, "min_level": 2 },
+    { "unit": "akinci", "base": 0, "per_level": 2, "min_level": 4 }
+  ],
+  "regen_hours": 8,
+  "defense_flat_per_level": 12,
+  "defense_bonus_per_level": 0.04,
+  "loot_start_per_level": 400,
+  "loot_growth_per_level_hour": 25,
+  "loot_cap_per_level": 1000
+}

@@ -384,15 +384,19 @@ static func coord(x: int, y: int) -> String:
 	return "(%d|%d)" % [x, -y]
 
 
-## Harita yerinin adı: "Eşkıya Obası", "Demir Vahası".
+## Harita yerinin adı: "Eşkıya Obası", "Demir Vahası", rakipte beyliğin adı ("Karaca Beyliği").
 static func site_name(db: GameDb, site: MapSite) -> String:
 	if site == null:
 		return "Boş arazi"
+	if site.is_rival() and not site.name.is_empty():
+		return site.name
 	return _site_name(db, site.kind, site.resource)
 
 
 ## Rapordaki yerin adı (yer sonradan değişmiş olsa da rapordaki bilgiden).
 static func report_site_name(db: GameDb, report: Dictionary) -> String:
+	if not str(report.get("site_name", "")).is_empty():
+		return str(report["site_name"])
 	return _site_name(db, str(report.get("site_kind", "")), str(report.get("site_resource", "")))
 
 
@@ -402,6 +406,8 @@ static func _site_name(db: GameDb, kind: String, resource: String) -> String:
 			return "Eşkıya Obası"
 		MapSite.KIND_OASIS:
 			return "%s Vahası" % (db.resources[resource].name if db.resources.has(resource) else "")
+		MapSite.KIND_RIVAL:
+			return "Rakip beylik"
 		_:
 			return "Bilinmeyen yer"
 

@@ -20,7 +20,8 @@ extends RefCounted
 ##   6: Vali (atandı mı, inşaat sırası)
 ##   7: Kahraman (ad, deneyim, puanlar, can, ölüm/diriltme; seferlerde kahraman bayrağı)
 ##   8: Maceralar (harita maceraları, sonraki çıkış, üreteç; macera seferinin hedef kimliği)
-const CURRENT_VERSION := 8
+##   9: Rakip beylikler (yerlerde "rival" türü: ad, renk, sonraki seviye anı, toparlanma)
+const CURRENT_VERSION := 9
 
 
 static func encode(s: GameStateData) -> Dictionary:
@@ -119,6 +120,9 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	_decode_governor(db, s, d, warnings)
 	_decode_hero(db, s, d, warnings)
 	_decode_world(db, s, d, now, warnings)
+	# v9 öncesi kayıtlarda rakip yok: tohumdan eklenir (obalara, vahalara, maceralara dokunmadan).
+	if version < 9:
+		Rivals.ensure(db, s, now)
 	_fix_hero_moves(s, warnings)
 	return s
 
@@ -230,12 +234,14 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 	s.sites.clear()
 	for k: Variant in sites:
 		var site: MapSite = MapSite.from_dict(sites[k]) if sites[k] is Dictionary else null
-		if site == null or site.kind not in [MapSite.KIND_CAMP, MapSite.KIND_OASIS] \
-				or not World.in_bounds(db, site.x, site.y):
+		if site == null or site.kind not in [MapSite.KIND_CAMP, MapSite.KIND_OASIS, MapSite.KIND_RIVAL] \
+				or not World.in_bounds(db, site.x, site.y) or (site.is_rival() and site.name.is_empty()):
 			warnings.append("Kayıttaki '%s' harita yeri geçersizdi, kaldırıldı." % k)
 			continue
 		site.base_troops = _known_units(db, site.base_troops)
 		site.troops = _known_units(db, site.troops)
+		if site.is_rival():
+			_fix_rival(db, s, site, now)
 		s.sites[site.key()] = site
 	if s.sites.is_empty():
 		s.sites = World.generate_sites(db, s.map_seed, now)
@@ -353,7 +359,24 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 			# v7 → v8: maceralar. Eski kayıtlarda macera yok; ilk macera okumada şimdiden bir aralık sonra kurulur.
 			if not d.has("adventures"):
 				d["adventures"] = {}
+		8:
+			pass  # v8 → v9: rakip beylikler; okumada tohumdan eklenir (decode, Rivals.ensure).
 	return d
+
+
+## Rakibin seviyesi ve birlikleri veriye uydurulur (veri değişmiş olabilir): tam güç seviyeden yeniden
+## hesaplanır, fazla birlik kırpılır, seviye atlama zamanı eksikse kurulur.
+static func _fix_rival(db: GameDb, s: GameStateData, site: MapSite, now: float) -> void:
+	site.level = clampi(site.level, 1, db.rivals.max_level)
+	site.base_troops = Rivals.base_troops(db, site.level)
+	for unit_id: String in site.troops.keys():
+		site.troops[unit_id] = mini(site.troops[unit_id], site.base_troops.get(unit_id, 0))
+		if site.troops[unit_id] <= 0:
+			site.troops.erase(unit_id)
+	if site.level >= db.rivals.max_level:
+		site.next_level_at = 0.0
+	elif site.next_level_at <= 0.0:
+		site.next_level_at = now + Rivals.level_up_seconds(db, site.level, s.speed)
 
 
 static func _is_batch_valid(db: GameDb, batch: TrainingBatch) -> bool:

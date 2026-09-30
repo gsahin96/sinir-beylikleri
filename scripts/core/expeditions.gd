@@ -188,7 +188,9 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dict
 		return results
 
 	var defenders := site.troops.duplicate()
-	var fight := Combat.fight(db, move.troops, site.troops, 1.0, 0.0, Research.factors(db, s, move.troops), {},
+	# Rakip beyliğin suru var (Rivals.defense); obalar ve vahalar surusuz.
+	var wall := Rivals.defense(db, site) if site.is_rival() else Vector2(0.0, 1.0)
+	var fight := Combat.fight(db, move.troops, site.troops, wall.y, wall.x, Research.factors(db, s, move.troops), {},
 			1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0), Hero.attack(db, s) if move.hero else 0.0)
 	site.troops = Combat.minus(site.troops, fight["defender_losses"])
 	var survivors := Combat.minus(move.troops, fight["attacker_losses"])
@@ -229,6 +231,7 @@ static func make_report(kind: String, t: float, site: MapSite) -> Dictionary:
 		"id": 0, "time": t, "kind": kind, "read": false,
 		"x": site.x if site else 0, "y": site.y if site else 0,
 		"site_kind": site.kind if site else "", "site_resource": site.resource if site else "",
+		"site_name": site.name if site else "",
 		"win": false, "sent": {}, "lost": {}, "healed": {}, "defenders": {}, "defender_losses": {},
 		"loot": {}, "stash": {}, "attack": 0, "defense": 0, "hero": {},
 	}

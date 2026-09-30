@@ -18,13 +18,23 @@ static func real_db() -> GameDb:
 ## Test için yeni oyun durumu: hız ×1, zaman 1000, eşkıya baskınları kapalı
 ## (uzun ilerletmelerde araya baskın girmesin; baskın testleri kendileri açar) ve kahraman yok
 ## (tüketimi ve bonusları eski testlerin sayılarını değiştirmesin; kahraman testleri with_hero kullanır)
-## ve maceralar kapalı (adventure_next 0; macera testleri kendileri kurar).
+## ve maceralar kapalı (adventure_next 0; macera testleri kendileri kurar) ve rakip beylik yok
+## (seviye atlama olayları eski testlerin olay sayılarını değiştirmesin; rakip testleri with_rivals kullanır).
 static func new_state(now: float = 1000.0) -> GameStateData:
 	var s := GameStateData.create_new(real_db(), now, 42)
 	s.speed = 1
 	s.raid_enabled = false
 	Hero.die(s)
 	s.adventure_next = 0.0
+	for k: String in s.sites.keys():
+		if s.sites[k].is_rival():
+			s.sites.erase(k)
+	return s
+
+
+## Duruma tohumdan rakip beylikleri ekler (şu anki hız ve s.last ile).
+static func with_rivals(s: GameStateData) -> GameStateData:
+	Rivals.ensure(real_db(), s, s.last)
 	return s
 
 

@@ -426,6 +426,10 @@ func _handle_event(event: Dictionary) -> void:
 			if result["kind"] == "spawned":
 				var a: Adventure = result["adventure"]
 				EventBus.notification_posted.emit("Yeni macera: %s" % UiText.coord(a.x, a.y), "info")
+		Simulation.EVENT_RIVAL:
+			var rival: MapSite = event["site"]
+			EventBus.sites_changed.emit()
+			EventBus.notification_posted.emit("%s güçlendi: seviye %d" % [rival.name, int(event["level"])], "warning")
 		Simulation.EVENT_HERO_REVIVED:
 			EventBus.hero_changed.emit()
 			EventBus.resources_changed.emit()
