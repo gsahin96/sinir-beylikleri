@@ -1,7 +1,12 @@
 class_name GameStateData
 extends RefCounted
-## Oyunun tüm durumu (tek köy). Saf veridir: kurallar Economy, Construction, Training ve Simulation'da,
+## Oyunun tüm durumu. Saf veridir: kurallar Economy, Construction, Training ve Simulation'da,
 ## kayda çevirme SaveCodec'te durur. Tüm zamanlar Unix zaman damgasıdır (saniye).
+## Birden çok köy: köye ait durum `villages`'taki VillageState'lerdedir. Kurallar "bağlam köyü" (`village`)
+## üzerinde çalışır: village_name, resources, field_levels, building_levels, queue, troops, training_queue,
+## governor, plan, starvation erişimleri bağlam köyüne yönlenir. Bağlamı yalnızca Simulation (her köyün
+## olaylarını işlerken) ve komut katmanı (GameState, etkin köy) değiştirir; birden çok köyü ilgilendiren
+## kurallar `villages` üzerinde açıkça döner.
 
 const SLOT_FIELD := "field"
 const SLOT_VILLAGE := "village"
@@ -13,19 +18,61 @@ var map_seed: int = 0
 var speed: int = 1
 ## Simülasyonun en son ilerletildiği an.
 var last: float = 0.0
-var village_name: String = ""
-## Kaynak kimliği → miktar (üretim kesirli biriktiği için float).
-var resources: Dictionary[String, float] = {}
-## Alan sırası → seviye (data/fields.json › layout ile aynı uzunlukta).
-var field_levels: Array[int] = []
-## Bina kimliği → seviye (tüm binalar, inşa edilmemişler 0).
-var building_levels: Dictionary[String, int] = {}
-## Kuyruk yuvası (SLOT_FIELD / SLOT_VILLAGE) → iş. Boş yuva sözlükte bulunmaz.
-var queue: Dictionary[String, ConstructionJob] = {}
-## Köydeki birlikler: oyuncu birimi → adet (tüm oyuncu birimleri, olmayanlar 0).
-var troops: Dictionary[String, int] = {}
-## Eğitim siparişleri (her eğitim binasının sırası dizideki sırasıdır; bkz. Training).
-var training_queue: Array[TrainingBatch] = []
+## Oyuncunun köyleri (en az bir; biri başkent) ve kuralların üzerinde çalıştığı köy (bağlam).
+var villages: Array[VillageState] = []
+var village: VillageState = null
+
+# --- Bağlam köyüne yönlenen alanlar (ayrıntı VillageState'te) ---
+var village_name: String:
+	get:
+		return village.name
+	set(value):
+		village.name = value
+var resources: Dictionary[String, float]:
+	get:
+		return village.resources
+	set(value):
+		village.resources = value
+var field_levels: Array[int]:
+	get:
+		return village.field_levels
+	set(value):
+		village.field_levels = value
+var building_levels: Dictionary[String, int]:
+	get:
+		return village.building_levels
+	set(value):
+		village.building_levels = value
+var queue: Dictionary[String, ConstructionJob]:
+	get:
+		return village.queue
+	set(value):
+		village.queue = value
+var troops: Dictionary[String, int]:
+	get:
+		return village.troops
+	set(value):
+		village.troops = value
+var training_queue: Array[TrainingBatch]:
+	get:
+		return village.training_queue
+	set(value):
+		village.training_queue = value
+var governor: bool:
+	get:
+		return village.governor
+	set(value):
+		village.governor = value
+var plan: Array[PlanItem]:
+	get:
+		return village.plan
+	set(value):
+		village.plan = value
+var starvation: float:
+	get:
+		return village.starvation
+	set(value):
+		village.starvation = value
 ## Birlik donanım seviyeleri: oyuncu birimi → seviye (tüm oyuncu birimleri, 0 başlar).
 var unit_levels: Dictionary[String, int] = {}
 ## Süren donanım araştırması (yoksa null).
@@ -46,9 +93,6 @@ var hero_defends: bool = false
 var adventures: Array[Adventure] = []
 var adventure_next: float = 0.0
 var adventure_rng: int = 0
-## Vali atandı mı; valinin sırası (her yuvanın sırası dizideki sırasıdır; bkz. Governor).
-var governor: bool = false
-var plan: Array[PlanItem] = []
 ## Haritadaki obalar ve vahalar: "x,y" → yer.
 var sites: Dictionary[String, MapSite] = {}
 ## Yoldaki seferler (gidiş ve dönüş).
@@ -70,10 +114,35 @@ var raid_rng: int = 0
 var rival_attacks_enabled: bool = true
 var rival_attacks: Array[Expedition] = []
 var rival_rng: int = 0
-## Açlık sayacı: karşılanamayan tahıl açığı (bkz. balance.starvation_deficit_per_desertion).
-var starvation: float = 0.0
 ## Ödülü alınmış görevler: görev kimliği → true.
 var quests_claimed: Dictionary[String, bool] = {}
+
+
+## Bağlam köyünü `v` yapar; öncekini döndürür (geri koymak için).
+func use_village(v: VillageState) -> VillageState:
+	var previous := village
+	village = v
+	return previous
+
+
+## Başkent (her zaman vardır).
+func capital() -> VillageState:
+	for v in villages:
+		if v.capital:
+			return v
+	return villages[0]
+
+
+## Bağlam köyü başkent mi (adım 2'ye kadar seferler, kahraman, ilhaklı vahalar ve haraç başkente bağlı).
+func in_capital() -> bool:
+	return village == null or village.capital
+
+
+func village_by_id(village_id: int) -> VillageState:
+	for v in villages:
+		if v.id == village_id:
+			return v
+	return null
 
 
 func building_level(building_id: String) -> int:
@@ -90,15 +159,10 @@ static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData
 	s.map_seed = p_map_seed
 	s.speed = db.balance.default_speed
 	s.last = now
-	s.village_name = db.balance.start_village_name
-	for res_id in db.resource_ids:
-		s.resources[res_id] = float(db.balance.start_resources[res_id])
-	for i in db.fields.layout.size():
-		s.field_levels.append(db.balance.start_field_level)
-	for building_id in db.building_ids:
-		s.building_levels[building_id] = db.balance.start_building_levels.get(building_id, 0)
+	var first := VillageState.create(db, 1, 0, 0, true)
+	s.villages = [first]
+	s.village = first
 	for unit_id in db.unit_ids:
-		s.troops[unit_id] = 0
 		s.unit_levels[unit_id] = 0
 	s.sites = World.generate_sites(db, p_map_seed, now)
 	s.rival_attacks_enabled = db.rivals.attacks_enabled_by_default
@@ -130,21 +194,15 @@ func take_id() -> int:
 
 
 func to_dict() -> Dictionary:
-	var queue_dict := {}
-	for slot: String in queue:
-		queue_dict[slot] = queue[slot].to_dict()
-	var training := []
-	for batch in training_queue:
-		training.append(batch.to_dict())
+	var village_list := []
+	for v in villages:
+		village_list.append(v.to_dict())
 	var sites_dict := {}
 	for k: String in sites:
 		sites_dict[k] = sites[k].to_dict()
 	var moves_list := []
 	for move in moves:
 		moves_list.append(move.to_dict())
-	var plan_list := []
-	for item in plan:
-		plan_list.append(item.to_dict())
 	var adventure_list := []
 	for a in adventures:
 		adventure_list.append(a.to_dict())
@@ -155,16 +213,9 @@ func to_dict() -> Dictionary:
 		"map_seed": map_seed,
 		"speed": speed,
 		"last": last,
-		"village_name": village_name,
-		"resources": resources.duplicate(),
-		"field_levels": field_levels.duplicate(),
-		"building_levels": building_levels.duplicate(),
-		"queue": queue_dict,
-		"troops": troops.duplicate(),
-		"training_queue": training,
+		"villages": village_list,
 		"unit_levels": unit_levels.duplicate(),
 		"research": research.to_dict() if research != null else null,
-		"governor": {"appointed": governor, "plan": plan_list},
 		"hero": {
 			"name": hero_name, "xp": hero_xp, "points": hero_points.duplicate(), "health": hero_health,
 			"dead": hero_dead, "revive_start": hero_revive_start, "revive_end": hero_revive_end,
@@ -178,6 +229,5 @@ func to_dict() -> Dictionary:
 		"next_id": next_id,
 		"raid": {"enabled": raid_enabled, "next": raid_next, "count": raid_count, "rng": raid_rng},
 		"rival_attacks": {"enabled": rival_attacks_enabled, "armies": armies, "rng": rival_rng},
-		"starvation": starvation,
 		"quests_claimed": quests_claimed.duplicate(),
 	}

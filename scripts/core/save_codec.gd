@@ -23,7 +23,15 @@ extends RefCounted
 ##   9: Rakip beylikler (yerlerde "rival" türü: ad, renk, sonraki seviye anı, toparlanma)
 ##   10: Rakip saldırıları (rakipte sıradaki saldırı anı; açık mı, yoldaki rakip orduları, üreteç)
 ##   11: Tabi etme (rakipte tabi mi, sıradaki isyan kontrolü, uyarı verildi mi)
-const CURRENT_VERSION := 11
+##   12: Birden çok köy (köye ait alanlar "villages" listesinde; her köyün kimliği, adı, konumu, başkent mi)
+const CURRENT_VERSION := 12
+
+## v12'de köye taşınan üst düzey alanlar (eski ad → köydeki ad).
+const VILLAGE_KEYS := {
+	"village_name": "name", "resources": "resources", "field_levels": "field_levels",
+	"building_levels": "building_levels", "queue": "queue", "troops": "troops",
+	"training_queue": "training_queue", "governor": "governor", "starvation": "starvation",
+}
 
 
 static func encode(s: GameStateData) -> Dictionary:
@@ -59,8 +67,59 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	else:
 		warnings.append("Son kayıt zamanı eksikti; çevrimdışı ilerleme hesaplanmayacak.")
 
-	if d.get("village_name") is String and not str(d["village_name"]).strip_edges().is_empty():
-		s.village_name = d["village_name"]
+	_decode_villages(db, s, d, warnings)
+	s.use_village(s.capital())
+	_decode_research(db, s, d, warnings)
+	_decode_hero(db, s, d, warnings)
+	_decode_world(db, s, d, now, warnings)
+	# v9 öncesi kayıtlarda rakip yok: tohumdan eklenir (obalara, vahalara, maceralara dokunmadan).
+	if version < 9:
+		Rivals.ensure(db, s, now)
+	_fix_hero_moves(s, warnings)
+	return s
+
+
+## Köyler. Her köy yeni köy varsayılanlarıyla kurulur, kayıttakiyle doldurulur (bağlam o köy). Hiç geçerli köy
+## yoksa başlangıç köyü kurulur; tam olarak bir başkent olur (yoksa ilk köy).
+static func _decode_villages(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+	var list: Array = d.get("villages") if d.get("villages") is Array else []
+	var villages: Array[VillageState] = []
+	var used_ids := {}
+	var used_tiles := {}
+	for entry: Variant in list:
+		if not entry is Dictionary:
+			warnings.append("Kayıttaki bir köy okunamadı, kaldırıldı.")
+			continue
+		var vd: Dictionary = entry
+		var v_id := int(vd["id"]) if _is_number(vd.get("id")) else 0
+		var x := int(vd["x"]) if _is_number(vd.get("x")) else 0
+		var y := int(vd["y"]) if _is_number(vd.get("y")) else 0
+		if v_id <= 0 or used_ids.has(v_id) or used_tiles.has(MapSite.key_of(x, y)) or not World.in_bounds(db, x, y):
+			warnings.append("Kayıttaki bir köyün kimliği veya konumu geçersizdi, köy kaldırıldı.")
+			continue
+		used_ids[v_id] = true
+		used_tiles[MapSite.key_of(x, y)] = true
+		var v := VillageState.create(db, v_id, x, y, vd.get("capital") is bool and vd["capital"])
+		s.use_village(v)
+		_decode_village(db, s, vd, warnings)
+		villages.append(v)
+	if villages.is_empty():
+		warnings.append("Kayıtta köy yoktu, başlangıç köyü kuruldu.")
+		villages.append(VillageState.create(db, 1, 0, 0, true))
+	var capitals := villages.filter(func(v: VillageState) -> bool: return v.capital)
+	if capitals.size() != 1:
+		if not capitals.is_empty():
+			warnings.append("Kayıtta birden çok başkent vardı, ilki başkent sayıldı.")
+		for v in villages:
+			v.capital = false
+		(capitals[0] if not capitals.is_empty() else villages[0]).capital = true
+	s.villages = villages
+
+
+## Tek köyün alanları (bağlam köyü `s.village`; `d` köyün kaydı).
+static func _decode_village(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+	if d.get("name") is String and not str(d["name"]).strip_edges().is_empty():
+		s.village_name = d["name"]
 
 	var resources: Dictionary = d.get("resources") if d.get("resources") is Dictionary else {}
 	for res_id in db.resource_ids:
@@ -118,15 +177,9 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 			continue
 		s.training_queue.append(batch)
 
-	_decode_research(db, s, d, warnings)
 	_decode_governor(db, s, d, warnings)
-	_decode_hero(db, s, d, warnings)
-	_decode_world(db, s, d, now, warnings)
-	# v9 öncesi kayıtlarda rakip yok: tohumdan eklenir (obalara, vahalara, maceralara dokunmadan).
-	if version < 9:
-		Rivals.ensure(db, s, now)
-	_fix_hero_moves(s, warnings)
-	return s
+	if _is_number(d.get("starvation")):
+		s.starvation = maxf(0.0, float(d["starvation"]))
 
 
 ## Birlik donanım seviyeleri ve süren araştırma. Geçersiz araştırmanın bedeli iade edilir.
@@ -311,8 +364,6 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 		var site: MapSite = s.sites[k]
 		if site.is_rival() and site.next_attack_at <= 0.0:
 			site.next_attack_at = now + Rivals.first_attack_seconds(db, s)
-	if _is_number(d.get("starvation")):
-		s.starvation = maxf(0.0, float(d["starvation"]))
 	var claimed: Dictionary = d.get("quests_claimed") if d.get("quests_claimed") is Dictionary else {}
 	for k: Variant in claimed:
 		if bool(claimed[k]):
@@ -387,6 +438,15 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 			pass  # v9 → v10: rakip saldırıları; okumada açık (varsayılan), ilk deneme şimdiden first_after sonra.
 		10:
 			pass  # v10 → v11: tabi etme; eski kayıtlarda tabi beylik yok (alanlar varsayılanla okunur).
+		11:
+			# v11 → v12: birden çok köy. Köye ait üst düzey alanlar tek köye (başkent, 0,0) taşınır.
+			if not d.has("villages"):
+				var v := {"id": 1, "x": 0, "y": 0, "capital": true}
+				for old_key: String in VILLAGE_KEYS:
+					if d.has(old_key):
+						v[VILLAGE_KEYS[old_key]] = d[old_key]
+						d.erase(old_key)
+				d["villages"] = [v]
 	return d
 
 

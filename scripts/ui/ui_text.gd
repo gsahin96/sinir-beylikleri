@@ -111,6 +111,8 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 			lines.append("Takas kapalı")
 	if fx.has("annex_levels_per_slot"):
 		lines.append("Vaha ilhak hakkı %d" % floori(level / float(fx["annex_levels_per_slot"])))
+	if fx.has("vassal_levels_per_slot"):
+		lines.append("Tabiiyet hakkı %d" % floori(level / float(fx["vassal_levels_per_slot"])))
 	if fx.has("hide_by_level"):
 		var hide: Array[int] = fx["hide_by_level"]
 		lines.append("Kaynak başına %s gizli" % number(hide[clampi(level, 0, hide.size() - 1)]))

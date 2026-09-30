@@ -67,6 +67,7 @@ func test_missing_fields_use_defaults() -> void:
 
 func test_save_without_version_is_migrated() -> void:
 	var d := SaveCodec.encode(new_state())
+	d = flatten_villages(d)
 	d.erase("version")
 	var warnings := PackedStringArray()
 	var s := SaveCodec.decode(real_db(), d, 2000.0, warnings)
@@ -76,7 +77,7 @@ func test_save_without_version_is_migrated() -> void:
 
 func test_field_count_mismatch_is_tolerated() -> void:
 	var d := SaveCodec.encode(new_state())
-	d["field_levels"] = [3, 2, 1]
+	d["villages"][0]["field_levels"] = [3, 2, 1]
 	var warnings := PackedStringArray()
 	var s := SaveCodec.decode(real_db(), d, 2000.0, warnings)
 	check_eq(s.field_levels.size(), 18)
@@ -87,8 +88,8 @@ func test_field_count_mismatch_is_tolerated() -> void:
 
 func test_levels_are_clamped() -> void:
 	var d := SaveCodec.encode(new_state())
-	d["building_levels"]["depo"] = 99
-	d["field_levels"][0] = -4
+	d["villages"][0]["building_levels"]["depo"] = 99
+	d["villages"][0]["field_levels"][0] = -4
 	var s := SaveCodec.decode(real_db(), d, 2000.0, PackedStringArray())
 	check_eq(s.building_level("depo"), 10)
 	check_eq(s.field_levels[0], 0)
@@ -99,7 +100,7 @@ func test_invalid_job_is_dropped_and_refunded() -> void:
 	var st := new_state()
 	Construction.start_building_upgrade(db, st, "depo", 1000.0)
 	var d := SaveCodec.encode(st)
-	d["queue"]["village"]["building_id"] = "kale"  # artık tanımlı olmayan bina
+	d["villages"][0]["queue"]["village"]["building_id"] = "kale"  # artık tanımlı olmayan bina
 	var warnings := PackedStringArray()
 	var s := SaveCodec.decode(db, d, 2000.0, warnings)
 	check(s.queue.is_empty(), "geçersiz iş kaldırılmalı")

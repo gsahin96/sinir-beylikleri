@@ -173,6 +173,7 @@ func test_save_v6_round_trip_and_v5_migration() -> void:
 	check_eq(loaded.plan[1].field_index, 4)
 
 	var old := SaveCodec.encode(new_state())
+	old = flatten_villages(old)
 	old["version"] = 5
 	old.erase("governor")
 	warnings.clear()
@@ -187,7 +188,7 @@ func test_invalid_plan_item_is_dropped_on_load() -> void:
 	var s := _state()
 	Governor.add(db, s, PlanItem.for_building("depo"))
 	var d := SaveCodec.encode(s)
-	d["governor"]["plan"].append({"slot": "village", "building_id": "kale", "field_index": -1})
+	d["villages"][0]["governor"]["plan"].append({"slot": "village", "building_id": "kale", "field_index": -1})
 	var warnings := PackedStringArray()
 	var loaded := SaveCodec.decode(db, d, 1500.0, warnings)
 	check_eq(loaded.plan.size(), 1)

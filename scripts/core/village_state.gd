@@ -1,0 +1,74 @@
+class_name VillageState
+extends RefCounted
+## Bir köyün durumu (birden çok köy; bkz. docs/TASARIM_COKLU_KOY.md): ad, harita konumu, kaynaklar, alanlar,
+## binalar, inşaat kuyruğu, köydeki birlikler, eğitim siparişleri, vali ve sırası, açlık sayacı.
+## Kurallar köyü GameStateData'nın "bağlam köyü" (s.village) üzerinden okur; s.resources, s.troops gibi
+## erişimler bağlam köyüne yönlenir. Bağlamı yalnızca Simulation ve komut katmanı (GameState) değiştirir.
+
+## Kalıcı kimlik (1'den başlar; köy sırası değişse de aynı kalır).
+var id: int = 1
+var name: String = ""
+## Harita karesi (ilk köy 0,0).
+var x: int = 0
+var y: int = 0
+## Başkent mi (fethedilemez; adım 2'ye kadar seferler, kahraman, ilhaklı vahalar ve haraç başkente bağlı).
+var capital: bool = false
+## Kaynak kimliği → miktar (üretim kesirli biriktiği için float).
+var resources: Dictionary[String, float] = {}
+## Alan sırası → seviye (data/fields.json › layout ile aynı uzunlukta).
+var field_levels: Array[int] = []
+## Bina kimliği → seviye (tüm binalar, inşa edilmemişler 0).
+var building_levels: Dictionary[String, int] = {}
+## Kuyruk yuvası (GameStateData.SLOT_FIELD / SLOT_VILLAGE) → iş. Boş yuva sözlükte bulunmaz.
+var queue: Dictionary[String, ConstructionJob] = {}
+## Köydeki birlikler: oyuncu birimi → adet (tüm oyuncu birimleri, olmayanlar 0).
+var troops: Dictionary[String, int] = {}
+## Eğitim siparişleri (her eğitim binasının sırası dizideki sırasıdır; bkz. Training).
+var training_queue: Array[TrainingBatch] = []
+## Vali atandı mı; valinin sırası (her yuvanın sırası dizideki sırasıdır; bkz. Governor).
+var governor: bool = false
+var plan: Array[PlanItem] = []
+## Açlık sayacı: karşılanamayan tahıl açığı (bkz. balance.starvation_deficit_per_desertion).
+var starvation: float = 0.0
+
+
+## Verideki başlangıç ayarlarıyla yeni bir köy.
+static func create(db: GameDb, p_id: int, p_x: int, p_y: int, p_capital: bool) -> VillageState:
+	var v := VillageState.new()
+	v.id = p_id
+	v.x = p_x
+	v.y = p_y
+	v.capital = p_capital
+	v.name = db.balance.start_village_name
+	for res_id in db.resource_ids:
+		v.resources[res_id] = float(db.balance.start_resources[res_id])
+	for i in db.fields.layout.size():
+		v.field_levels.append(db.balance.start_field_level)
+	for building_id in db.building_ids:
+		v.building_levels[building_id] = db.balance.start_building_levels.get(building_id, 0)
+	for unit_id in db.unit_ids:
+		v.troops[unit_id] = 0
+	return v
+
+
+func to_dict() -> Dictionary:
+	var queue_dict := {}
+	for slot: String in queue:
+		queue_dict[slot] = queue[slot].to_dict()
+	var training := []
+	for batch in training_queue:
+		training.append(batch.to_dict())
+	var plan_list := []
+	for item in plan:
+		plan_list.append(item.to_dict())
+	return {
+		"id": id, "name": name, "x": x, "y": y, "capital": capital,
+		"resources": resources.duplicate(),
+		"field_levels": field_levels.duplicate(),
+		"building_levels": building_levels.duplicate(),
+		"queue": queue_dict,
+		"troops": troops.duplicate(),
+		"training_queue": training,
+		"governor": {"appointed": governor, "plan": plan_list},
+		"starvation": starvation,
+	}

@@ -155,6 +155,7 @@ func test_save_v4_round_trip_and_v3_migration() -> void:
 	check(loaded.quests_claimed.get("q1", false))
 
 	var old := SaveCodec.encode(new_state())
+	old = flatten_villages(old)
 	old["version"] = 3
 	for key: String in ["raid", "starvation", "quests_claimed"]:
 		old.erase(key)

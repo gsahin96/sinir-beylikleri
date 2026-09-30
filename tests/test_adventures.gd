@@ -168,6 +168,7 @@ func test_save_v8_round_trip_and_v7_migration() -> void:
 	check(loaded.next_id > a.id, "kimlik sayacı maceraları da sayar")
 
 	var old := SaveCodec.encode(new_state())
+	old = flatten_villages(old)
 	old["version"] = 7
 	old.erase("adventures")
 	warnings.clear()

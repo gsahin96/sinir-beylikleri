@@ -13,8 +13,15 @@ Denge sayıları öneridir, `data/`'ya taşınır.
 ## 2. Yapı: köy durumu + oyuncu durumu
 
 Yeni sınıf **`VillageState`** (`scripts/core/village_state.gd`); `GameStateData.villages: Array[VillageState]`,
-her köyün kalıcı kimliği (`id`) ve harita konumu (`x, y`). Arayüzde **etkin köy** (`GameState.active_village`)
-vardır; çekirdek hiçbir zaman "etkin köy"e bakmaz, köyü açıkça parametre alır.
+her köyün kalıcı kimliği (`id`) ve harita konumu (`x, y`).
+
+**Uygulamada seçilen yol (adım 1, 2026-09-30): "bağlam köyü".** Köyü her fonksiyona parametre olarak
+geçirmek ~500 kullanımın ve 245 testin elle değiştirilmesi demekti (yüksek hata riski). Bunun yerine
+`GameStateData.village` bağlam köyüdür; `s.resources`, `s.troops`, `s.building_levels` … bağlam köyüne yönlenen
+özelliklerdir (çekirdek ve arayüz kodu değişmedi). **Bağlamı yalnızca `Simulation` (her köyün olayını o köyün
+bağlamında işler, sonunda çağıranınkini geri koyar) ve komut katmanı (`GameState`, etkin köy) değiştirir**
+(`s.use_village(v)` öncekini döndürür). Birden çok köyü ilgilendiren kurallar `s.villages` üzerinde açıkça döner
+(ör. `Rivals.player_power`). Çok oyunculu sunucuda her istek köyünü söyleyip bağlamı kurar.
 
 | Köye ait (`VillageState`) | Oyuncuya / dünyaya ait (`GameStateData`) |
 |---|---|
@@ -27,10 +34,10 @@ vardır; çekirdek hiçbir zaman "etkin köy"e bakmaz, köyü açıkça parametr
 | sadakat (fetih için), ZP birikimi (adım 2) | yoldaki seferler (her biri çıkış köyünü bilir) |
 | ilhak ettiği vahalar, tabi ettiği beylikler | sıralama/unvan bilgileri (adım 3–4) |
 
-Çekirdek imzaları: köye ait kurallar `(db, s, v)` alır — ör. `Economy.production_per_hour(db, s, v)`,
-`Construction.start_building(db, s, v, id, now)`, `Training.train(db, s, v, unit, n, now)`.
-`Simulation.advance` her köyün olaylarını (inşaat bitişi, eğitim, vali, açlık) tek zaman çizgisinde işler;
-biriktirme her köy için ayrı yapılır.
+`Simulation.advance` her köyün olaylarını (inşaat bitişi, eğitim, vali, açlık) tek zaman çizgisinde ve
+eski öncelik sırasıyla işler; biriktirme her köy için ayrı yapılır; köy olaylarında `village` (kimlik) alanı var.
+Küresel olaylar (seferler, baskınlar, araştırma, kahraman, maceralar, rakipler) adım 2'ye kadar başkent
+bağlamında; seferler, kahraman, ilhaklı vahalar ve haraç başkente bağlı (`s.in_capital()`).
 
 ## 3. Harita ve seferler
 
@@ -85,7 +92,7 @@ biriktirme her köy için ayrı yapılır.
 
 ## 8. Uygulama adımları (her biri çalışır halde, ayrı commit)
 
-1. **Çekirdek ayrımı:** `VillageState`, çekirdek fonksiyonları köy parametresiyle, `Simulation` tüm köyler,
+1. ✅ **Çekirdek ayrımı** (2026-09-30): `VillageState`, bağlam köyü, `Simulation` tüm köyler,
    kayıt **v12** (mevcut durum → tek köy, başkent (0,0); uyarısız göç Onur'un kaydında denenir). Arayüz tek
    köyle aynı çalışır. Testler köy parametresine taşınır. (En büyük adım.)
 2. **Konumlu seferler:** çıkış köyü, iki kare arası yol süresi, dönüş, tüketim; Takviye; baskın ve rakip

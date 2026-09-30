@@ -35,13 +35,16 @@ static func field_production_per_hour(db: GameDb, s: GameStateData, index: int, 
 
 
 ## Kaynak başına toplam üretim bonusu: ilhaklı vahalar + production_bonus etkili binalar
-## + kahramanın üretim puanları (yaşıyorsa; tüm kaynaklara). Hepsi toplanır.
+## + kahramanın üretim puanları (yaşıyorsa; tüm kaynaklara). Hepsi toplanır. Vahalar ve kahraman
+## başkente bağlıdır (adım 2'de vahayı ilhak eden köye ve kahramanın bulunduğu köye).
 static func production_bonus(db: GameDb, s: GameStateData) -> Dictionary[String, float]:
-	var bonus := World.production_bonus(db, s)
+	var bonus: Dictionary[String, float] = {}
+	if s.in_capital():
+		bonus = World.production_bonus(db, s)
 	for b in db.buildings_with_effect("production_bonus"):
 		var fx: Dictionary = b.effects["production_bonus"]
 		bonus[fx["resource"]] = bonus.get(fx["resource"], 0.0) + fx["per_level"] * s.building_level(b.id)
-	var hero_bonus := Hero.production_bonus(db, s)
+	var hero_bonus := Hero.production_bonus(db, s) if s.in_capital() else 0.0
 	if hero_bonus > 0.0:
 		for res_id in db.resource_ids:
 			bonus[res_id] = bonus.get(res_id, 0.0) + hero_bonus
@@ -55,7 +58,7 @@ static func production_per_hour(db: GameDb, s: GameStateData) -> Dictionary[Stri
 		result[res_id] = 0.0
 	for i in s.field_levels.size():
 		result[db.fields.types[db.fields.layout[i]].resource] += field_production_per_hour(db, s, i)
-	var tribute := Rivals.tribute_per_hour(db, s)
+	var tribute := Rivals.tribute_per_hour(db, s) if s.in_capital() else 0.0
 	if tribute > 0.0:
 		for res_id in db.resource_ids:
 			result[res_id] += tribute
@@ -75,11 +78,14 @@ static func unit_upkeep(db: GameDb, s: GameStateData, unit_id: String) -> float:
 
 
 ## Ordunun saatlik tüketimi, oyun hızı hariç: Σ adet × birim tüketimi + kahraman (yaşıyorsa).
-## Köydeki ve seferdeki birlikler sayılır; eğitimdekiler sayılmaz.
+## Köydeki ve seferdeki birlikler sayılır; eğitimdekiler sayılmaz. Seferler ve kahraman başkentten
+## beslenir (adım 2'de seferin çıktığı köyden).
 static func army_upkeep(db: GameDb, s: GameStateData) -> float:
-	var total := _troops_upkeep(db, s, s.troops) + Hero.upkeep(db, s)
-	for move in s.moves:
-		total += _troops_upkeep(db, s, move.troops)
+	var total := _troops_upkeep(db, s, s.troops)
+	if s.in_capital():
+		total += Hero.upkeep(db, s)
+		for move in s.moves:
+			total += _troops_upkeep(db, s, move.troops)
 	return total
 
 

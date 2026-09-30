@@ -164,6 +164,7 @@ func test_save_v5_round_trip_and_v4_migration() -> void:
 	check_approx(loaded.research.end_time, s.research.end_time)
 
 	var old := SaveCodec.encode(new_state())
+	old = flatten_villages(old)
 	old["version"] = 4
 	old.erase("unit_levels")
 	old.erase("research")

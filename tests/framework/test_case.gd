@@ -32,6 +32,20 @@ static func new_state(now: float = 1000.0) -> GameStateData:
 	return s
 
 
+## Güncel kaydı v12 öncesi biçime çevirir (tek köyün alanları üst düzeyde): eski sürüm göç testleri için.
+static func flatten_villages(d: Dictionary) -> Dictionary:
+	var list: Array = d.get("villages", [])
+	if list.is_empty():
+		return d
+	var v: Dictionary = list[0]
+	for old_key: String in SaveCodec.VILLAGE_KEYS:
+		var new_key: String = SaveCodec.VILLAGE_KEYS[old_key]
+		if v.has(new_key):
+			d[old_key] = v[new_key]
+	d.erase("villages")
+	return d
+
+
 ## Duruma tohumdan rakip beylikleri ekler (şu anki hız ve s.last ile).
 static func with_rivals(s: GameStateData) -> GameStateData:
 	Rivals.ensure(real_db(), s, s.last)

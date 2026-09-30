@@ -227,6 +227,7 @@ func test_save_v7_round_trip_and_v6_migration() -> void:
 	check(Hero.is_away(loaded), "seferdeki kahraman korunur")
 
 	var old := SaveCodec.encode(new_state())
+	old = flatten_villages(old)
 	old["version"] = 6
 	old.erase("hero")
 	warnings.clear()

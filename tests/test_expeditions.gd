@@ -186,6 +186,7 @@ func test_save_round_trip_with_world() -> void:
 func test_v2_save_gets_generated_world() -> void:
 	var db := real_db()
 	var d := SaveCodec.encode(new_state())
+	d = flatten_villages(d)
 	d["version"] = 2
 	for key: String in ["sites", "moves", "reports", "flags", "next_id"]:
 		d.erase(key)

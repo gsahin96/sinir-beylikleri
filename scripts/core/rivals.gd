@@ -386,12 +386,13 @@ static func tribute_per_hour(db: GameDb, s: GameStateData) -> float:
 	return total * s.speed
 
 
-## Oyuncu ordusunun saldırı gücü: köydeki ve seferdeki birlikler × saldırı × donanım çarpanı.
+## Oyuncu ordusunun saldırı gücü: tüm köylerdeki ve seferdeki birlikler × saldırı × donanım çarpanı.
 static func player_power(db: GameDb, s: GameStateData) -> float:
 	var troops: Dictionary[String, int] = {}
-	for unit_id: String in s.troops:
-		if s.troops[unit_id] > 0:
-			troops[unit_id] = s.troops[unit_id]
+	for v in s.villages:
+		for unit_id: String in v.troops:
+			if v.troops[unit_id] > 0:
+				troops[unit_id] = troops.get(unit_id, 0) + v.troops[unit_id]
 	for move in s.moves:
 		troops = Combat.plus(troops, move.troops)
 	var factors := Research.factors(db, s, troops)

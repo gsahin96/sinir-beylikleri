@@ -214,6 +214,7 @@ func test_v9_save_gets_attack_schedule() -> void:
 	var db := real_db()
 	var s := with_rivals(new_state(1000.0))
 	var d := SaveCodec.encode(s)
+	d = flatten_villages(d)
 	d["version"] = 9
 	d.erase("rival_attacks")
 	for k: String in d["sites"]:

@@ -225,6 +225,7 @@ func test_v8_save_gets_rivals_without_touching_sites() -> void:
 	var s := new_state(1000.0)   # rakipsiz
 	var camp_keys := s.sites.keys()
 	var d := SaveCodec.encode(s)
+	d = flatten_villages(d)
 	d["version"] = 8
 	var warnings := PackedStringArray()
 	var loaded := SaveCodec.decode(db, d, 2000.0, warnings)
