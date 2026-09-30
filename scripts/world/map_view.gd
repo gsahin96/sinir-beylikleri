@@ -76,7 +76,7 @@ func _entity_info(id: String) -> Dictionary:
 	info["annexed"] = site.annexed
 	if site.is_oasis():
 		info["site_color"] = db.resources[site.resource].color.to_html(false)
-	info["label"] = "%s · Sv %d" % ["Oba" if site.is_camp() else UiText.site_name(db, site), site.level]
+	info["label"] = "%s\nSv %d" % ["Oba" if site.is_camp() else UiText.site_name(db, site), site.level]
 	return info
 
 

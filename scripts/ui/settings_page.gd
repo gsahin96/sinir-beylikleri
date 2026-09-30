@@ -78,6 +78,7 @@ func _build() -> void:
 	var raid_row := _row("Eşkıya baskınları")
 	_raids.text = "Açık"
 	_raids.focus_mode = Control.FOCUS_NONE
+	_raids.theme_type_variation = &"GhostButton"  # aksi halde temanın mavi düğme stilini alır
 	_raids.toggled.connect(func(on: bool) -> void: GameState.request_set_raids_enabled(on))
 	raid_row.add_child(_raids)
 	column.add_child(raid_row)
@@ -158,6 +159,7 @@ func _refresh() -> void:
 			_speed.add_item("×%d" % option, option)
 	_speed.select(_speed.get_item_index(s.speed))
 	_raids.set_pressed_no_signal(s.raid_enabled)
+	_raids.text = "Açık" if s.raid_enabled else "Kapalı"
 	_test_row.visible = db.balance.test_tools
 
 

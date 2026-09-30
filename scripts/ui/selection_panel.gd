@@ -42,6 +42,8 @@ var _intel_chips := CostChips.new()
 var _tile_moves := Label.new()
 var _send := SendTroops.new()
 var _trade := TradeBox.new()
+## Sur panelindeki "Sonraki baskın" değeri (her adımda güncellenir; yoksa null).
+var _raid_value: Label = null
 
 
 func _ready() -> void:
@@ -241,6 +243,7 @@ func _build_research_rows() -> void:
 func _refresh() -> void:
 	if _kind.is_empty() or not GameState.is_running():
 		return
+	_raid_value = null
 	for child in _details.get_children():
 		child.queue_free()
 	_tile_box.visible = _kind == KIND_TILE
@@ -278,8 +281,7 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 		_fill_governor(db, s)
 	# Savunma binası (Sur): sıradaki baskın. Takas binası (Pazar): takas bölümü.
 	if building.has_effect("defense"):
-		_add_detail("Sonraki baskın", ("%s sonra" % UiText.duration(s.raid_next - GameClock.now()))
-				if s.raid_enabled else "Baskınlar kapalı")
+		_raid_value = _add_detail("Sonraki baskın", _raid_text(s))
 	if building.has_effect("trade_rate"):
 		_trade.visible = true
 		_trade.refresh(db)
@@ -529,9 +531,17 @@ func _refresh_live() -> void:
 		row.refresh_live(db, s)
 	if _trade.visible:
 		_trade.refresh(db)
+	if _raid_value != null:
+		_raid_value.text = _raid_text(s)
 
 
-func _add_detail(label_text: String, value_text: String) -> void:
+static func _raid_text(s: GameStateData) -> String:
+	if not s.raid_enabled:
+		return "Baskınlar kapalı"
+	return "%s sonra" % UiText.duration(maxf(0.0, s.raid_next - GameClock.now()))
+
+
+func _add_detail(label_text: String, value_text: String) -> Label:
 	var label := Label.new()
 	label.text = label_text
 	label.theme_type_variation = &"MutedLabel"
@@ -542,3 +552,4 @@ func _add_detail(label_text: String, value_text: String) -> void:
 	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_details.add_child(label)
 	_details.add_child(value)
+	return value

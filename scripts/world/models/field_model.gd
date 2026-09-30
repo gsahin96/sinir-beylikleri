@@ -7,6 +7,11 @@ extends BuildingModel
 
 ## Modelin yerleşebileceği güvenli yarıçap (altıgenin iç çemberinin bu oranı).
 const SAFE_RATIO := 0.85
+## Tıklama alanı: tüm tabanı kaplayan alçak levha (zeminden bu kadar yüksek) + ortada modelin tam
+## yüksekliğinde çekirdek (yarıçapın bu oranı). Tam yükseklikte tek prizma, öndeki alanın havadaki boş
+## kısmıyla arkadaki alana yapılan tıklamayı yutuyordu.
+const CLICK_LOW_HEIGHT := 0.35
+const CLICK_CORE_RATIO := 0.6
 
 var _radius := 2.0
 var _seed := 0
@@ -59,8 +64,23 @@ func _rebuild_plot() -> void:
 
 
 func _fit_shape(height: float) -> void:
-	_shape.shape = _hex_mesh(_radius, height).create_convex_shape()
-	_shape.position.y = height / 2.0
+	var low := minf(height, ground_height + CLICK_LOW_HEIGHT)
+	_shape.shape = _hex_mesh(_radius, low).create_convex_shape()
+	_shape.position.y = low / 2.0
+	var core := _core_shape()
+	core.shape = _hex_mesh(_radius * CLICK_CORE_RATIO, height).create_convex_shape()
+	core.position.y = height / 2.0
+
+
+## Tıklama çekirdeği: Body altında ikinci şekil (ilk çağrıda kurulur).
+func _core_shape() -> CollisionShape3D:
+	var body := _shape.get_parent()
+	var core := body.get_node_or_null(^"CoreShape") as CollisionShape3D
+	if core == null:
+		core = CollisionShape3D.new()
+		core.name = "CoreShape"
+		body.add_child(core)
+	return core
 
 
 static func _hex_mesh(radius: float, height: float) -> CylinderMesh:

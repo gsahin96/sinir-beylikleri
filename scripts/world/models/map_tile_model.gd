@@ -171,8 +171,15 @@ func _rebuild_plot() -> void:
 
 
 func _fit_shape(height: float) -> void:
-	(_shape.shape as BoxShape3D).size = Vector3(_size, height + 0.2, _size)
-	_shape.position.y = (height + 0.2) / 2.0
+	# Alçak levha tüm kareyi, çekirdek ortadaki yeri kaplar (FieldModel._fit_shape ile aynı neden).
+	var low := minf(height, ground_height + CLICK_LOW_HEIGHT)
+	(_shape.shape as BoxShape3D).size = Vector3(_size, low, _size)
+	_shape.position.y = low / 2.0
+	var core := _core_shape()
+	var box := BoxShape3D.new()
+	box.size = Vector3(_size * CLICK_CORE_RATIO, height + 0.2, _size * CLICK_CORE_RATIO)
+	core.shape = box
+	core.position.y = (height + 0.2) / 2.0
 
 
 func _plot_color(_level: int) -> Color:

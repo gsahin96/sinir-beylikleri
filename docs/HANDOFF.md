@@ -2,7 +2,7 @@
 
 Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
-**Sıradaki iş (Onur seçti): görsel temizlik turu** — bkz. §6.1.
+**Görsel temizlik turu (§6.1) tamamlandı (2026-09-30).** Sıradaki iş Onur'la seçilecek (§6.3).
 
 > Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
 > **`CLAUDE.md`**'dir (her oturumun başında okunur). Burası onu özetler, bağlamı ve açık konuların
@@ -190,7 +190,7 @@ Sırayla, her biri ayrı küçük adım + commit:
 3. ✅ **Harita kareleri** (2026-09-30, `map_tile_model`; CLAUDE.md §4.19). Eski not:: low-poly stil — çayır, orman (zaten ağaçlı), tepe,
    göl; köy, oba (çadırlar/ateş), vaha (su + hurma/ağaç), ilhaklı vaha işareti, macera sandığı. Sözleşme `apply_visual(info)`
    ve `info` alanları (`terrain, site_kind, site_level, site_color, annexed, label`) korunmalı.
-4. Fırsat olursa küçük arayüz pürüzleri: Ayarlar'daki baskın `CheckButton`'u mavi dolu görünüyor (`GhostButton` varyasyonu);
+4. ✅ Küçük arayüz pürüzleri (2026-09-30; ayrıntı CLAUDE.md §8). Eski not: Ayarlar'daki baskın `CheckButton`'u mavi dolu görünüyor (`GhostButton` varyasyonu);
    harita/arazi etiketleri üst üste binebiliyor; arazi modellerinin tıklama prizması tüm altıgeni modelin en yüksek
    noktası kadar kaplıyor (ör. köy altıgeninin öne bakan kenarına tıklayınca öndeki Tarla'nın prizmasına çarpılabiliyor).
 
@@ -199,7 +199,6 @@ Sırayla, her biri ayrı küçük adım + commit:
 |---|---|
 | Tahıl açığı | Onur'un köyünde net tahıl −900/sa (nüfus + kahraman tüketimi > tarla üretimi, hız ×100). Denge önerisi olarak konuşulabilir; istenirse "tahılı dolu tut" test aracı |
 | Prototip fontları | Eklenmedi (indirme izin ister) |
-| Sur panelindeki "Sonraki baskın" | Yalnızca panel yenilenince güncellenir |
 | Kaydırma | Ordu sayfası (kahraman kartıyla) ve Silahhane paneli 1080'e ancak sığıyor; birlik artarsa `ScrollContainer` |
 | `UiText.with_locative` | İsim tamlamasında "n" kaynaştırmasını bilmez ("Tahıl Ambarıda") |
 | Test araçları | Dağıtım öncesi `balance.json › test_tools: false` |
