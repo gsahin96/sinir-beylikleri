@@ -181,7 +181,7 @@ func _on_button_pressed() -> void:
 			GameState.request_upgrade_field(int(_id))
 		KIND_TILE:
 			var xy := _tile_xy()
-			if xy == Vector2i.ZERO:
+			if GameState.data.village_at(xy.x, xy.y) == GameState.data.village:
 				EventBus.view_requested.emit("village")
 			elif Adventures.at(GameState.data, xy.x, xy.y) != null:
 				GameState.request_send(Expedition.TYPE_ADVENTURE, xy.x, xy.y, {} as Dictionary[String, int], true)
@@ -320,9 +320,9 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 	var xy := _tile_xy()
 	var terrain := World.terrain(db, s.map_seed, xy.x, xy.y)
 	var site := s.site_at(xy.x, xy.y)
-	var home := xy == Vector2i.ZERO
+	var home := s.village_at(xy.x, xy.y) == s.village
 	_eyebrow.text = "%s  ·  %s kare uzakta  ·  %s" % [UiText.coord(xy.x, xy.y),
-			String.num(World.distance(xy.x, xy.y), 1).replace(".", ","), db.world.terrain_names.get(terrain, terrain)]
+			String.num(World.village_distance(s, xy.x, xy.y), 1).replace(".", ","), db.world.terrain_names.get(terrain, terrain)]
 	_cost_title.visible = false
 	_chips.visible = false
 	_button.visible = false
@@ -448,7 +448,7 @@ func _fill_intel(db: GameDb, s: GameStateData, site: MapSite) -> void:
 ## Macera karesi: süre, tahmini tehlike ve kazanç, "Kahramanı gönder".
 func _fill_adventure(db: GameDb, s: GameStateData, a: Adventure) -> void:
 	var rules := db.hero.adventures
-	var d := World.distance(a.x, a.y)
+	var d := World.village_distance(s, a.x, a.y)
 	_title.text = "Macera"
 	_description.text = "Yalnızca kahraman gidebilir. Tehlikelidir; sağ dönerse deneyim ve kaynak kazanır."
 	_add_detail("Kaybolma", "%s sonra" % UiText.duration(a.expires_at - GameClock.now()))

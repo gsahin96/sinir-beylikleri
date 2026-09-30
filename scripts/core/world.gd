@@ -11,8 +11,23 @@ const FAIL_DEFENDED := "defended"
 const FAIL_NO_SLOT := "no_slot"
 
 
+## (0,0)'a uzaklık (harita üretimi: obalar/vahalar/rakipler ilk köye göre yerleşir).
 static func distance(x: int, y: int) -> float:
 	return Vector2(x, y).length()
+
+
+static func distance_between(ax: int, ay: int, bx: int, by: int) -> float:
+	return Vector2(bx - ax, by - ay).length()
+
+
+## Bağlam köyünden (x, y) karesine uzaklık.
+static func village_distance(s: GameStateData, x: int, y: int) -> float:
+	return distance_between(s.village.x, s.village.y, x, y)
+
+
+## Yerin bağlı olduğu köyün kimliği (ilhaklı vaha / tabi beylik; 0 ise başkent).
+static func owner_id(s: GameStateData, site: MapSite) -> int:
+	return s.village_or_capital(site.owner_village).id
 
 
 static func in_bounds(db: GameDb, x: int, y: int) -> bool:
@@ -148,7 +163,17 @@ static func annex_slots(db: GameDb, s: GameStateData) -> int:
 	return slots
 
 
+## Bağlam köyüne bağlı ilhaklı vaha sayısı (hak köyün Konak'ından).
 static func annexed_count(s: GameStateData) -> int:
+	var n := 0
+	for k: String in s.sites:
+		if s.sites[k].annexed and owner_id(s, s.sites[k]) == s.village.id:
+			n += 1
+	return n
+
+
+## Tüm köylerin ilhaklı vahaları (görevler).
+static func annexed_total(s: GameStateData) -> int:
 	var n := 0
 	for k: String in s.sites:
 		if s.sites[k].annexed:
@@ -177,18 +202,19 @@ static func annex(db: GameDb, s: GameStateData, site_key: String, now: float) ->
 	if result != RESULT_OK:
 		return result
 	site.annexed = true
+	site.owner_village = s.village.id
 	site.troops.clear()
 	site.respawn_at = 0.0
 	return RESULT_OK
 
 
-## Kaynak kimliği → ilhak edilmiş vahaların üretim bonusu toplamı (0.25, 0.5 ...).
+## Kaynak kimliği → bağlam köyüne bağlı ilhaklı vahaların üretim bonusu toplamı (0.25, 0.5 ...).
 static func production_bonus(db: GameDb, s: GameStateData) -> Dictionary[String, float]:
 	var bonus: Dictionary[String, float] = {}
 	for res_id in db.resource_ids:
 		bonus[res_id] = 0.0
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		if site.annexed and bonus.has(site.resource):
+		if site.annexed and bonus.has(site.resource) and owner_id(s, site) == s.village.id:
 			bonus[site.resource] += db.world.oases.production_bonus
 	return bonus

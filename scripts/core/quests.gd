@@ -15,8 +15,19 @@ static func find(db: GameDb, quest_id: String) -> QuestDef:
 	return null
 
 
+## Bina/arazi koşulları herhangi bir köyde sağlanınca tamamdır; birlikler tüm köylerden ve seferlerden sayılır.
 static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 	var c := quest.condition
+	if str(c.get("type", "")) in ["field_level", "building_level"]:
+		var previous := s.village
+		var done := false
+		for v in s.villages:
+			s.use_village(v)
+			if _village_condition(db, s, c):
+				done = true
+				break
+		s.use_village(previous)
+		return done
 	match str(c.get("type", "")):
 		"field_level":
 			var matching := 0
@@ -34,13 +45,32 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 		"flag":
 			return s.flags.get(c["flag"], false)
 		"annexed":
-			return World.annexed_count(s) >= int(c["count"])
+			return World.annexed_total(s) >= int(c["count"])
 	return false
 
 
-## Köydeki ve seferdeki toplam birlik.
+## Bağlam köyünde bina/arazi koşulu.
+static func _village_condition(db: GameDb, s: GameStateData, c: Dictionary) -> bool:
+	match str(c.get("type", "")):
+		"field_level":
+			var matching := 0
+			var reached := 0
+			for i in s.field_levels.size():
+				if db.fields.layout[i] == c["field_type"]:
+					matching += 1
+					if s.field_levels[i] >= int(c["level"]):
+						reached += 1
+			return reached > 0 if c["count"] == "any" else (matching > 0 and reached == matching)
+		"building_level":
+			return s.building_level(c["building"]) >= int(c["level"])
+	return false
+
+
+## Tüm köylerdeki ve seferdeki toplam birlik.
 static func unit_total(s: GameStateData, unit_id: String) -> int:
-	var total: int = s.troops.get(unit_id, 0)
+	var total := 0
+	for v in s.villages:
+		total += v.troops.get(unit_id, 0)
 	for move in s.moves:
 		total += move.troops.get(unit_id, 0)
 	return total

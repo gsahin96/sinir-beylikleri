@@ -1,14 +1,16 @@
 class_name Expedition
 extends RefCounted
-## Yoldaki bir sefer: köyden bir yere (yağma veya keşif) ya da oradan köye dönüş.
+## Yoldaki bir sefer: bir köyden bir yere (yağma, keşif, macera, takviye) ya da oradan çıkış köyüne dönüş.
 
 const TYPE_ATTACK := "attack"
 const TYPE_SCOUT := "scout"
 const TYPE_RETURN := "return"
 ## Yalnızca kahraman; hedef bir macera (target_id).
 const TYPE_ADVENTURE := "adventure"
-## Rakip beyliğin köye yürüyen ordusu (s.rival_attacks'te; x, y = rakibin yeri).
+## Rakip beyliğin köye yürüyen ordusu (s.rival_attacks'te; x, y = rakibin yeri, target_id = hedef köy).
 const TYPE_RIVAL_ATTACK := "rival_attack"
+## Takviye: birlikler (ve isteğe bağlı kahraman) başka bir kendi köyüne kalıcı taşınır (x, y = hedef köy).
+const TYPE_REINFORCE := "reinforce"
 
 var id: int = 0
 var type: String = ""
@@ -20,8 +22,10 @@ var troops: Dictionary[String, int] = {}
 var loot: Dictionary[String, int] = {}
 ## Kahraman bu seferde mi.
 var hero: bool = false
-## Macera seferinde hedef maceranın kimliği (diğerlerinde 0).
+## Macera seferinde hedef maceranın kimliği; rakip ordusunda hedef köyün kimliği (diğerlerinde 0).
 var target_id: int = 0
+## Seferin çıktığı (dönüşte döneceği) köyün kimliği; 0 = başkent (eski kayıtlar).
+var from_village: int = 0
 var start_time: float = 0.0
 var end_time: float = 0.0
 
@@ -40,6 +44,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "type": type, "x": x, "y": y,
 		"troops": troops.duplicate(), "loot": loot.duplicate(), "hero": hero, "target_id": target_id,
+		"from": from_village,
 		"start_time": start_time, "end_time": end_time,
 	}
 
@@ -60,6 +65,7 @@ static func from_dict(d: Dictionary) -> Expedition:
 	move.loot = MapSite._int_map(d["loot"]) if d.get("loot") is Dictionary else {} as Dictionary[String, int]
 	move.hero = d.get("hero") is bool and d["hero"]
 	move.target_id = int(d.get("target_id", 0)) if typeof(d.get("target_id")) in [TYPE_INT, TYPE_FLOAT] else 0
+	move.from_village = int(d.get("from", 0)) if typeof(d.get("from")) in [TYPE_INT, TYPE_FLOAT] else 0
 	move.start_time = float(d["start_time"])
 	move.end_time = float(d["end_time"])
 	return move

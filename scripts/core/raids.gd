@@ -12,10 +12,17 @@ extends RefCounted
 ##   Sonraki baskın: en erken (baskın anı + aralık + rastgele), ama şimdiden en az min_gap sonra.
 
 
-## Sıradaki baskının saldıranları.
+## Sıradaki baskının hedef köyü (raid_target; yoksa başkent).
+static func target(s: GameStateData) -> VillageState:
+	return s.village_or_capital(s.raid_target)
+
+
+## Sıradaki baskının saldıranları (hedef köyün nüfusuna göre).
 static func attackers(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
+	var previous := s.use_village(target(s))
 	var population := Economy.population(db, s)
+	s.use_village(previous)
 	for entry in db.raids.attackers:
 		if s.raid_count < int(entry["min_raid"]):
 			continue
@@ -56,14 +63,40 @@ static func warning_active(db: GameDb, s: GameStateData, now: float) -> bool:
 
 ## Baskını `t` anında sonuçlandırır (köy o ana ilerletilmiş olmalı). Savunma raporunu döndürür.
 ## `now`: gerçek şimdiki an (sonraki baskının en erken zamanı buna göre).
+## Hedef köy (raid_target) savunur; sonraki baskının hedefi nüfusla ağırlıklı seçilir.
 static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dictionary:
-	var report: Dictionary = defend(db, s, t, attackers(db, s), null)["report"]
+	var attacking := attackers(db, s)
+	var previous := s.use_village(target(s))
+	var report: Dictionary = defend(db, s, t, attacking, null)["report"]
+	report["village"] = s.village.id
+	report["village_name"] = s.village.name
+	s.use_village(previous)
 	s.raid_count += 1
 	var rng := SeededRandom.new(s.raid_rng)
 	var interval := (db.raids.interval_minutes + rng.next_float() * db.raids.interval_random_minutes) * 60.0
+	s.raid_target = _pick_target(db, s, rng.next_float())
 	s.raid_rng = rng.state()
 	s.raid_next = maxf(t + interval, now + db.raids.min_gap_minutes * 60.0)
 	return report
+
+
+## Nüfusla ağırlıklı köy seçimi (`roll` 0..1). Tek köyde her zaman o köy.
+static func _pick_target(db: GameDb, s: GameStateData, roll: float) -> int:
+	var weights: Array[float] = []
+	var total := 0.0
+	var previous := s.village
+	for v in s.villages:
+		s.use_village(v)
+		var w := float(maxi(1, Economy.population(db, s)))
+		weights.append(w)
+		total += w
+	s.use_village(previous)
+	var pick := roll * total
+	for i in s.villages.size():
+		pick -= weights[i]
+		if pick <= 0.0:
+			return s.villages[i].id
+	return s.villages[s.villages.size() - 1].id
 
 
 ## Köyün `attacking` birliklere karşı savunması (eşkıya baskını ve rakip saldırısı ortak): köydeki birlikler,

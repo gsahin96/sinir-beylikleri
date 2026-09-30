@@ -25,6 +25,8 @@ var respawn_at: float = 0.0
 ## Oyuncunun son bilgisi: {} veya {"time": float, "troops": {birim: adet}, "stash": {kaynak: int}}
 var intel: Dictionary = {}
 var annexed: bool = false
+## İlhaklı vahanın veya tabi beyliğin bağlı olduğu köyün kimliği (0 = başkent; eski kayıtlar).
+var owner_village: int = 0
 ## Rakip beylik: adı, bayrak rengi ("#rrggbb"), bir sonraki seviyeye geçeceği an (0 = en yüksek seviyede),
 ## toparlanmadaki kesirli birlikler (birim → 0..1).
 var name: String = ""
@@ -73,7 +75,7 @@ func to_dict() -> Dictionary:
 		"last": last, "respawn_at": respawn_at, "intel": intel.duplicate(true), "annexed": annexed,
 		"name": name, "color": color, "next_level_at": next_level_at, "regen": regen.duplicate(),
 		"next_attack_at": next_attack_at, "vassal": vassal, "rebellion_check_at": rebellion_check_at,
-		"rebellion_warned": rebellion_warned,
+		"rebellion_warned": rebellion_warned, "owner": owner_village,
 	}
 
 
@@ -99,6 +101,7 @@ static func from_dict(d: Dictionary) -> MapSite:
 	site.respawn_at = float(d.get("respawn_at", 0.0))
 	site.intel = d.get("intel", {}) if d.get("intel") is Dictionary else {}
 	site.annexed = bool(d.get("annexed", false))
+	site.owner_village = int(d.get("owner", 0)) if typeof(d.get("owner")) in [TYPE_INT, TYPE_FLOAT] else 0
 	site.name = str(d.get("name", ""))
 	site.color = str(d.get("color", ""))
 	site.next_level_at = float(d.get("next_level_at", 0.0))

@@ -76,6 +76,8 @@ static func ensure(db: GameDb, s: GameStateData, now: float) -> void:
 	var occupied := {}
 	for k: String in s.sites:
 		occupied[k] = true
+	for v in s.villages:
+		occupied[MapSite.key_of(v.x, v.y)] = true
 	for adventure in s.adventures:
 		occupied[MapSite.key_of(adventure.x, adventure.y)] = true
 	for site in generate(db, s.map_seed, occupied, now, s.speed):
@@ -219,12 +221,25 @@ static func army_for(db: GameDb, site: MapSite) -> Dictionary[String, int]:
 	return army
 
 
-## Ordunun rakipten köye yürüyüşü (gerçek saniye), en az min_warning_seconds.
-static func march_seconds(db: GameDb, s: GameStateData, site: MapSite, army: Dictionary[String, int]) -> float:
+## Rakibin `target` köyüne yürüyüşü (gerçek saniye), en az min_warning_seconds.
+static func march_seconds(db: GameDb, s: GameStateData, site: MapSite, army: Dictionary[String, int],
+		target: VillageState) -> float:
 	var speed := Expeditions.slowest_speed(db, army)
-	var travel := World.distance(site.x, site.y) / speed * 3600.0 / maxf(s.speed, 0.001) \
-			if speed != INF and speed > 0.0 else 0.0
+	var d := World.distance_between(site.x, site.y, target.x, target.y)
+	var travel := d / speed * 3600.0 / maxf(s.speed, 0.001) if speed != INF and speed > 0.0 else 0.0
 	return maxf(travel, db.rivals.attack_min_warning_seconds)
+
+
+## Rakibin saldıracağı köy: oyuncunun en yakın köyü (eşitlikte köy sırası).
+static func target_village(s: GameStateData, site: MapSite) -> VillageState:
+	var best: VillageState = null
+	var best_d := INF
+	for v in s.villages:
+		var d := World.distance_between(site.x, site.y, v.x, v.y)
+		if d < best_d:
+			best = v
+			best_d = d
+	return best
 
 
 ## Köye yürüyen ordunun rakibi (yoksa null).
@@ -277,14 +292,16 @@ static func _try_launch(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 	if not s.rival_attacks_enabled or site.level < db.rivals.attack_min_level or Combat.total(army) <= 0:
 		return null
 	site.troops = Combat.minus(site.troops, army)
+	var target := target_village(s, site)
 	var move := Expedition.new()
 	move.id = s.take_id()
 	move.type = Expedition.TYPE_RIVAL_ATTACK
 	move.x = site.x
 	move.y = site.y
+	move.target_id = target.id
 	move.troops = army
 	move.start_time = t
-	move.end_time = t + march_seconds(db, s, site, army)
+	move.end_time = t + march_seconds(db, s, site, army, target)
 	s.rival_attacks.append(move)
 	return move
 
@@ -294,7 +311,10 @@ static func _arrive(db: GameDb, s: GameStateData, army: Expedition, t: float, no
 	if site != null:
 		update(db, s, site, t)   # ordu hâlâ yolda sayılır (yürüyüş süresince onlar toparlanmaz)
 	s.rival_attacks.erase(army)
+	# Hedef köy savunur (bağlam o köy; sonra geri konur).
+	var previous := s.use_village(s.village_or_capital(army.target_id))
 	var result := Raids.defend(db, s, t, army.troops, site)
+	s.use_village(previous)
 	if site != null:
 		# Sağ kalanlar döner (tam gücü aşmadan); çalınan ganimete eklenir (üst sınıra kadar).
 		var survivors: Dictionary[String, int] = result["survivors"]
@@ -338,7 +358,17 @@ static func vassal_slots(db: GameDb, s: GameStateData) -> int:
 	return slots
 
 
+## Bağlam köyüne bağlı tabi beylik sayısı (hak o köyün Konak'ından).
 static func vassal_count(s: GameStateData) -> int:
+	var n := 0
+	for k: String in s.sites:
+		if s.sites[k].is_rival() and s.sites[k].vassal and World.owner_id(s, s.sites[k]) == s.village.id:
+			n += 1
+	return n
+
+
+## Tüm köylerin tabi beylikleri.
+static func vassal_total(s: GameStateData) -> int:
 	var n := 0
 	for k: String in s.sites:
 		if s.sites[k].is_rival() and s.sites[k].vassal:
@@ -355,6 +385,7 @@ static func subjugate(db: GameDb, s: GameStateData, site: MapSite, t: float) -> 
 			site.troops = Combat.plus(site.troops, army.troops)
 			s.rival_attacks.erase(army)
 	site.vassal = true
+	site.owner_village = s.village.id
 	site.rebellion_check_at = t + rebellion_check_seconds(db, s)
 	site.rebellion_warned = false
 	return true
@@ -370,18 +401,20 @@ static func release(db: GameDb, s: GameStateData, site: MapSite, t: float) -> vo
 
 static func _resume(db: GameDb, s: GameStateData, site: MapSite, t: float) -> void:
 	site.vassal = false
+	site.owner_village = 0
 	site.rebellion_check_at = 0.0
 	site.rebellion_warned = false
 	site.next_level_at = t + level_up_seconds(db, site.level, s.speed) if site.level < db.rivals.max_level else 0.0
 	site.next_attack_at = t + attack_interval_seconds(db, s)
 
 
-## Her kaynaktan saatlik haraç (oyun hızı dahil): Σ tabi beylik tribute_per_level_hour × seviye × hız.
+## Bağlam köyüne her kaynaktan saatlik haraç (oyun hızı dahil): Σ o köye bağlı tabi beylik
+## tribute_per_level_hour × seviye × hız.
 static func tribute_per_hour(db: GameDb, s: GameStateData) -> float:
 	var total := 0.0
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		if site.is_rival() and site.vassal:
+		if site.is_rival() and site.vassal and World.owner_id(s, site) == s.village.id:
 			total += db.rivals.tribute_per_level_hour * site.level
 	return total * s.speed
 

@@ -126,9 +126,14 @@ static func is_away(s: GameStateData) -> bool:
 	return false
 
 
-## Köyde mi (yaşıyor ve seferde değil): sefere gönderilebilir.
+## Bağlam köyünde mi (yaşıyor, seferde değil, köyü bu köy): buradan sefere gönderilebilir, baskında savunur.
 static func is_home(s: GameStateData) -> bool:
-	return is_alive(s) and not is_away(s)
+	return is_alive(s) and not is_away(s) and s.hero_home_village() == s.village
+
+
+## Kahramanın köyü bağlam köyü mü (tüketim ve üretim bonusu o köye; seferdeyken de).
+static func belongs_here(s: GameStateData) -> bool:
+	return s.hero_home_village() == s.village
 
 
 ## Baskını savunur mu: köyde ve oyuncu "baskınlarda savunsun" seçeneğini açmış.
@@ -198,6 +203,7 @@ static func start_revive(db: GameDb, s: GameStateData, now: float) -> String:
 		return result
 	var cost := revive_cost(db, s)
 	Economy.pay(s, cost)
+	s.hero_village = s.village.id   # bedeli ödenen köyde dirilir
 	s.hero_revive_cost = cost
 	s.hero_revive_start = now
 	s.hero_revive_end = now + revive_time(db, s)

@@ -41,7 +41,7 @@ static func free_tiles(db: GameDb, s: GameStateData) -> Array[Vector2i]:
 		for x in range(-r, r + 1):
 			if x == 0 and y == 0:
 				continue
-			if s.site_at(x, y) != null or at(s, x, y) != null:
+			if s.site_at(x, y) != null or at(s, x, y) != null or s.village_at(x, y) != null:
 				continue
 			if World.terrain(db, s.map_seed, x, y) not in db.hero.adventures.terrains:
 				continue
@@ -88,7 +88,7 @@ static func tick(db: GameDb, s: GameStateData, t: float) -> Array[Dictionary]:
 ## (Expeditions.REPORT_ADVENTURE; hero özeti ve loot içinde).
 static func resolve(db: GameDb, s: GameStateData, a: Adventure, t: float) -> Dictionary:
 	var rules := db.hero.adventures
-	var distance := World.distance(a.x, a.y)
+	var distance := World.village_distance(s, a.x, a.y)   # bağlam: kahramanın çıktığı köy
 	var rng := SeededRandom.new(s.adventure_rng)
 	var damage := rules.health_base + rng.next_int(rules.health_random + 1) + rules.health_per_distance * distance
 	var reward_res: String = db.resource_ids[rng.next_int(db.resource_ids.size())]

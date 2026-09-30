@@ -537,6 +537,12 @@ func _handle_expedition(result: Dictionary) -> void:
 				EventBus.notification_posted.emit("Birlikler köye döndü", "info")
 		"bounced":
 			EventBus.notification_posted.emit("Hedefte savaşacak kimse yok, birlikler dönüyor", "info")
+		"reinforced":
+			var target: VillageState = result["village"]
+			EventBus.troops_changed.emit()
+			if move.hero:
+				EventBus.hero_changed.emit()
+			EventBus.notification_posted.emit("Takviye %s köyüne ulaştı" % target.name, "success")
 		"report":
 			var report: Dictionary = result["report"]
 			var name := UiText.report_site_name(db, report)

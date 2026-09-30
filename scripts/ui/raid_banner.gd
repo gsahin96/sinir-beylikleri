@@ -22,17 +22,26 @@ func _on_tick(now: float) -> void:
 	var db := GameState.db
 	var s := GameState.data
 	var lines: PackedStringArray = []
-	var home := 0
-	for unit_id: String in s.troops:
-		home += s.troops[unit_id]
-	var defense := "%d birlik" % home if home > 0 else "birlik yok"
+	var many := s.villages.size() > 1
 	for army in s.rival_attacks:
 		var site := Rivals.site_of(s, army)
-		lines.append("%s ordusu geliyor!  %s  ·  %s  ·  Köydeki savunma: %s" % [
+		var target := s.village_or_capital(army.target_id)
+		lines.append("%s ordusu %s!  %s  ·  %s  ·  Köydeki savunma: %s" % [
 				UiText.with_genitive(site.name if site != null else "Rakip beylik"),
-				UiText.duration(maxf(0.0, army.end_time - now)), UiText.troops_text(db, army.troops), defense])
+				"%s köyüne geliyor" % target.name if many else "geliyor",
+				UiText.duration(maxf(0.0, army.end_time - now)), UiText.troops_text(db, army.troops),
+				_defense_text(target)])
 	if Raids.warning_active(db, s, now):
-		lines.append("Eşkıya baskını yaklaşıyor!  %s  ·  %s geliyor  ·  Köydeki savunma: %s" % [
-				UiText.duration(s.raid_next - now), UiText.troops_text(db, Raids.attackers(db, s)), defense])
+		var raid_target := Raids.target(s)
+		lines.append("Eşkıya baskını yaklaşıyor%s!  %s  ·  %s geliyor  ·  Köydeki savunma: %s" % [
+				": %s" % raid_target.name if many else "", UiText.duration(s.raid_next - now),
+				UiText.troops_text(db, Raids.attackers(db, s)), _defense_text(raid_target)])
 	visible = not lines.is_empty()
 	_label.text = "\n".join(lines)
+
+
+static func _defense_text(v: VillageState) -> String:
+	var home := 0
+	for unit_id: String in v.troops:
+		home += v.troops[unit_id]
+	return "%d birlik" % home if home > 0 else "birlik yok"

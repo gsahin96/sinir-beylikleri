@@ -28,8 +28,8 @@ func _ready() -> void:
 	EventBus.moves_changed.connect(_rebuild_markers)
 	EventBus.raid_changed.connect(_rebuild_markers)
 	EventBus.state_loaded.connect(_rebuild_markers)
-	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh(HOME_ID))
-	EventBus.village_renamed.connect(func() -> void: _refresh(HOME_ID))
+	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh_villages())
+	EventBus.village_renamed.connect(_refresh_villages)
 	if GameState.is_running():
 		_rebuild_markers()
 
@@ -64,9 +64,10 @@ func _entity_info(id: String) -> Dictionary:
 	var y := int(xy[1])
 	var info := {"x": x, "y": y, "terrain": World.terrain(db, s.map_seed, x, y), "tile_size": _tile_size,
 			"site_kind": "", "label": ""}
-	if id == HOME_ID:
+	var own := s.village_at(x, y)
+	if own != null:
 		info["site_kind"] = "home"
-		info["label"] = s.village_name
+		info["label"] = own.name
 		return info
 	var site := s.site_at(x, y)
 	if site == null:
@@ -89,6 +90,18 @@ func _entity_info(id: String) -> Dictionary:
 
 func _on_entity_clicked(id: String) -> void:
 	select(id)
+
+
+## Oyuncu köylerinin karelerini yeniler (ad, bina değişince).
+func _refresh_villages() -> void:
+	if not GameState.is_running():
+		return
+	for v in GameState.data.villages:
+		_refresh(MapSite.key_of(v.x, v.y))
+
+
+func _village_position(v: VillageState) -> Vector3:
+	return Vector3(v.x * _tile_size, 0.0, v.y * _tile_size)
 
 
 func _build_static() -> void:
@@ -156,7 +169,8 @@ func _update_raid_marker(now: float) -> void:
 	var angle := SeededRandom.hash2(s.raid_count, 0, s.map_seed) * TAU
 	var edge := Vector3(cos(angle), 0.0, sin(angle)) * (db.world.radius + 0.5) * _tile_size
 	var t := 1.0 - clampf((s.raid_next - now) / db.raids.warning_seconds, 0.0, 1.0)
-	_raid_marker.position = edge.lerp(Vector3.ZERO, t) + Vector3(0, 0.35, 0)
+	var home := _village_position(Raids.target(s))
+	_raid_marker.position = (home + edge).lerp(home, t) + Vector3(0, 0.35, 0)
 
 
 func _update_markers(now: float) -> void:
@@ -166,15 +180,17 @@ func _update_markers(now: float) -> void:
 			continue
 		var target := Vector3(move.x * _tile_size, 0.0, move.y * _tile_size)
 		var t := move.progress(now)
-		var from := target if move.is_return() else Vector3.ZERO
-		var to := Vector3.ZERO if move.is_return() else target
+		var home := _village_position(GameState.data.village_or_capital(move.from_village))
+		var from := target if move.is_return() else home
+		var to := home if move.is_return() else target
 		marker.position = from.lerp(to, t) + Vector3(0, 0.35, 0)
 	# Rakip orduları: rakibin karesinden köye.
 	for army in GameState.data.rival_attacks:
 		var rival_marker: Node3D = _rival_markers.get(army.id)
 		if rival_marker != null:
 			var start := Vector3(army.x * _tile_size, 0.0, army.y * _tile_size)
-			rival_marker.position = start.lerp(Vector3.ZERO, army.progress(now)) + Vector3(0, 0.35, 0)
+			var goal := _village_position(GameState.data.village_or_capital(army.target_id))
+			rival_marker.position = start.lerp(goal, army.progress(now)) + Vector3(0, 0.35, 0)
 
 
 ## Sefer sancağı; renk `move_colors[type]`'tan, `color` verilirse (a > 0) o renk.

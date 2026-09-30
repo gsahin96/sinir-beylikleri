@@ -24,7 +24,8 @@ extends RefCounted
 ##   10: Rakip saldırıları (rakipte sıradaki saldırı anı; açık mı, yoldaki rakip orduları, üreteç)
 ##   11: Tabi etme (rakipte tabi mi, sıradaki isyan kontrolü, uyarı verildi mi)
 ##   12: Birden çok köy (köye ait alanlar "villages" listesinde; her köyün kimliği, adı, konumu, başkent mi)
-const CURRENT_VERSION := 12
+##   13: Konumlu seferler (seferin çıkış köyü, kahramanın köyü, baskın hedefi, vaha/tabi beyliğin bağlı köyü)
+const CURRENT_VERSION := 13
 
 ## v12'de köye taşınan üst düzey alanlar (eski ad → köydeki ad).
 const VILLAGE_KEYS := {
@@ -237,6 +238,7 @@ static func _decode_hero(db: GameDb, s: GameStateData, d: Dictionary, warnings: 
 		s.hero_health = clampf(float(src["health"]), 0.0, db.hero.max_health)
 	if src.get("defends") is bool:
 		s.hero_defends = src["defends"]
+	s.hero_village = s.village_or_capital(int(src["village"]) if _is_number(src.get("village")) else 0).id
 	s.hero_dead = src.get("dead") is bool and src["dead"]
 	if s.hero_dead:
 		s.hero_health = 0.0
@@ -295,6 +297,7 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 			continue
 		site.base_troops = _known_units(db, site.base_troops)
 		site.troops = _known_units(db, site.troops)
+		site.owner_village = s.village_or_capital(site.owner_village).id if site.annexed or site.vassal else 0
 		if site.is_rival():
 			_fix_rival(db, s, site, now)
 		s.sites[site.key()] = site
@@ -305,11 +308,12 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 	for entry: Variant in moves:
 		var move: Expedition = Expedition.from_dict(entry) if entry is Dictionary else null
 		if move == null or move.type not in [Expedition.TYPE_ATTACK, Expedition.TYPE_SCOUT, Expedition.TYPE_RETURN,
-				Expedition.TYPE_ADVENTURE] or (move.type == Expedition.TYPE_ADVENTURE and not move.hero):
+				Expedition.TYPE_ADVENTURE, Expedition.TYPE_REINFORCE] or (move.type == Expedition.TYPE_ADVENTURE and not move.hero):
 			warnings.append("Kayıttaki bir sefer geçersizdi, kaldırıldı.")
 			continue
 		move.troops = _known_units(db, move.troops)
 		move.loot = _known_amounts(db, move.loot)
+		move.from_village = s.village_or_capital(move.from_village).id
 		if Combat.total(move.troops) > 0 or move.hero:
 			s.moves.append(move)
 
@@ -344,6 +348,7 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 		s.raid_count = maxi(0, int(raid["count"]))
 	if _is_number(raid.get("rng")):
 		s.raid_rng = int(raid["rng"]) & SeededRandom.MASK
+	s.raid_target = s.village_or_capital(int(raid["target"]) if _is_number(raid.get("target")) else 0).id
 
 	# Rakip saldırıları: kayıtta yoksa (v10 öncesi) yeni oyundaki gibi (create_new).
 	var rival_src: Dictionary = d.get("rival_attacks") if d.get("rival_attacks") is Dictionary else {}
@@ -358,6 +363,7 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 			warnings.append("Kayıttaki bir rakip ordusu geçersizdi, kaldırıldı.")
 			continue
 		army.troops = _known_units(db, army.troops)
+		army.target_id = s.village_or_capital(army.target_id).id
 		if Combat.total(army.troops) > 0:
 			s.rival_attacks.append(army)
 	for k: String in s.sites:
@@ -438,6 +444,8 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 			pass  # v9 → v10: rakip saldırıları; okumada açık (varsayılan), ilk deneme şimdiden first_after sonra.
 		10:
 			pass  # v10 → v11: tabi etme; eski kayıtlarda tabi beylik yok (alanlar varsayılanla okunur).
+		12:
+			pass  # v12 → v13: konumlu seferler; eksik köy bağlantıları (0) okumada/kurallarda başkent sayılır.
 		11:
 			# v11 → v12: birden çok köy. Köye ait üst düzey alanlar tek köye (başkent, 0,0) taşınır.
 			if not d.has("villages"):

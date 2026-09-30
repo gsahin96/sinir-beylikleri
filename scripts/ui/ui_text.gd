@@ -469,6 +469,8 @@ static func send_failure(code: String) -> String:
 			return "Kahraman köyde değil (seferde, ölü veya diriltiliyor)"
 		Expeditions.FAIL_HERO_ONLY:
 			return "Maceraya yalnızca kahraman gidebilir"
+		Expeditions.FAIL_NOT_OWN_VILLAGE:
+			return "Takviye başka bir kendi köyüne gönderilir"
 		_:
 			return "Sefer gönderilemedi"
 
@@ -526,6 +528,8 @@ static func move_type_name(type: String) -> String:
 			return "Dönüş"
 		Expedition.TYPE_ADVENTURE:
 			return "Macera"
+		Expedition.TYPE_REINFORCE:
+			return "Takviye"
 		_:
 			return "Sefer"
 

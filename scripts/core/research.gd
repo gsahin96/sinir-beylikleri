@@ -39,10 +39,15 @@ static func level(s: GameStateData, unit_id: String) -> int:
 	return s.unit_levels.get(unit_id, 0)
 
 
-## Şu an ulaşılabilecek en yüksek donanım seviyesi: min(max_level, bina seviyesi).
+## Şu an ulaşılabilecek en yüksek donanım seviyesi: min(max_level, köylerdeki en yüksek bina seviyesi).
 static func level_cap(db: GameDb, s: GameStateData) -> int:
 	var b := building(db)
-	return mini(max_level(db), s.building_level(b.id)) if b != null else 0
+	if b == null:
+		return 0
+	var best := 0
+	for v in s.villages:
+		best = maxi(best, v.building_levels.get(b.id, 0))
+	return mini(max_level(db), best)
 
 
 ## Birliğin savaş gücü çarpanı (oyuncu birimi değilse 1).

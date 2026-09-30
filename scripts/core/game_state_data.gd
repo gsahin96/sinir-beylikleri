@@ -89,6 +89,8 @@ var hero_revive_end: float = 0.0
 var hero_revive_cost: Dictionary[String, int] = {}
 ## Kahraman baskınlarda köyü savunsun mu (kapalıyken saklanır).
 var hero_defends: bool = false
+## Kahramanın bulunduğu köyün kimliği (0 = başkent). Seferdeyken de "evi" bu köydür.
+var hero_village: int = 0
 ## Haritadaki maceralar, bir sonrakinin çıkış anı (0: kapalı, yalnızca testlerde) ve rastgele üreteç durumu.
 var adventures: Array[Adventure] = []
 var adventure_next: float = 0.0
@@ -109,6 +111,8 @@ var raid_enabled: bool = true
 var raid_next: float = 0.0
 var raid_count: int = 0
 var raid_rng: int = 0
+## Sıradaki baskının hedef köyü (kimlik; 0 = başkent). Baskın zamanlanırken nüfusla ağırlıklı seçilir.
+var raid_target: int = 0
 ## Rakip saldırıları: açık mı, köye yürüyen rakip orduları (Expedition.TYPE_RIVAL_ATTACK), aralıklar için
 ## rastgele üreteç durumu.
 var rival_attacks_enabled: bool = true
@@ -133,16 +137,30 @@ func capital() -> VillageState:
 	return villages[0]
 
 
-## Bağlam köyü başkent mi (adım 2'ye kadar seferler, kahraman, ilhaklı vahalar ve haraç başkente bağlı).
-func in_capital() -> bool:
-	return village == null or village.capital
-
-
 func village_by_id(village_id: int) -> VillageState:
 	for v in villages:
 		if v.id == village_id:
 			return v
 	return null
+
+
+## Kimliğe göre köy; 0 veya bilinmeyen kimlik başkent (eski kayıtlar, silinmiş köy).
+func village_or_capital(village_id: int) -> VillageState:
+	var v := village_by_id(village_id)
+	return v if v != null else capital()
+
+
+## Karedeki oyuncu köyü (yoksa null).
+func village_at(x: int, y: int) -> VillageState:
+	for v in villages:
+		if v.x == x and v.y == y:
+			return v
+	return null
+
+
+## Kahramanın köyü.
+func hero_home_village() -> VillageState:
+	return village_or_capital(hero_village)
 
 
 func building_level(building_id: String) -> int:
@@ -162,6 +180,8 @@ static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData
 	var first := VillageState.create(db, 1, 0, 0, true)
 	s.villages = [first]
 	s.village = first
+	s.hero_village = first.id
+	s.raid_target = first.id
 	for unit_id in db.unit_ids:
 		s.unit_levels[unit_id] = 0
 	s.sites = World.generate_sites(db, p_map_seed, now)
@@ -219,7 +239,7 @@ func to_dict() -> Dictionary:
 		"hero": {
 			"name": hero_name, "xp": hero_xp, "points": hero_points.duplicate(), "health": hero_health,
 			"dead": hero_dead, "revive_start": hero_revive_start, "revive_end": hero_revive_end,
-			"revive_cost": hero_revive_cost.duplicate(), "defends": hero_defends,
+			"revive_cost": hero_revive_cost.duplicate(), "defends": hero_defends, "village": hero_village,
 		},
 		"adventures": {"list": adventure_list, "next": adventure_next, "rng": adventure_rng},
 		"sites": sites_dict,
@@ -227,7 +247,7 @@ func to_dict() -> Dictionary:
 		"reports": reports.duplicate(true),
 		"flags": flags.duplicate(),
 		"next_id": next_id,
-		"raid": {"enabled": raid_enabled, "next": raid_next, "count": raid_count, "rng": raid_rng},
+		"raid": {"enabled": raid_enabled, "next": raid_next, "count": raid_count, "rng": raid_rng, "target": raid_target},
 		"rival_attacks": {"enabled": rival_attacks_enabled, "armies": armies, "rng": rival_rng},
 		"quests_claimed": quests_claimed.duplicate(),
 	}

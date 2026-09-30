@@ -286,6 +286,8 @@ func _refresh_moves() -> void:
 		var site := s.site_at(move.x, move.y)
 		var title := Label.new()
 		var place := UiText.site_name(db, site) if move.type != Expedition.TYPE_ADVENTURE else "Macera"
+		if move.type == Expedition.TYPE_REINFORCE and s.village_at(move.x, move.y) != null:
+			place = s.village_at(move.x, move.y).name
 		title.text = "%s %s %s %s" % [UiText.move_type_name(move.type), "←" if move.is_return() else "→",
 				place, UiText.coord(move.x, move.y)]
 		title.clip_text = true

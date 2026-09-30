@@ -16,6 +16,7 @@ const FAIL_SCOUT_ONLY := "scout_only"
 const FAIL_HERO_UNAVAILABLE := "hero_unavailable"
 const FAIL_HERO_ONLY := "hero_only"
 const FAIL_VASSAL := "vassal"
+const FAIL_NOT_OWN_VILLAGE := "not_own_village"
 
 const REPORT_SCOUT := "scout"
 const REPORT_ATTACK := "attack"
@@ -35,7 +36,7 @@ static func slowest_speed(db: GameDb, troops: Dictionary[String, int]) -> float:
 	return slowest
 
 
-## Köyden (x, y) karesine gidiş süresi (saniye). Birlik ve kahraman yoksa 0.
+## Bağlam köyünden (x, y) karesine gidiş süresi (saniye). Birlik ve kahraman yoksa 0.
 static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String, int], x: int, y: int,
 		with_hero: bool = false) -> float:
 	var speed := slowest_speed(db, troops)
@@ -43,7 +44,7 @@ static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String,
 		speed = minf(speed, db.hero.speed)
 	if speed == INF or speed <= 0.0:
 		return 0.0
-	return World.distance(x, y) / speed * 3600.0 / s.speed
+	return World.village_distance(s, x, y) / speed * 3600.0 / s.speed
 
 
 static func only_scouts(db: GameDb, troops: Dictionary[String, int]) -> bool:
@@ -65,6 +66,8 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 		troops: Dictionary[String, int], with_hero: bool = false) -> String:
 	if type == Expedition.TYPE_ADVENTURE:
 		return _check_adventure(s, x, y, troops, with_hero)
+	if type == Expedition.TYPE_REINFORCE:
+		return _check_reinforce(db, s, x, y, troops, with_hero)
 	if type != Expedition.TYPE_ATTACK and type != Expedition.TYPE_SCOUT:
 		return FAIL_INVALID_TARGET
 	var site := s.site_at(x, y)
@@ -86,6 +89,24 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 	if resolve_type(db, type, troops, with_hero) == Expedition.TYPE_SCOUT \
 			and (with_hero or not only_scouts(db, troops)):
 		return FAIL_SCOUT_ONLY
+	return RESULT_OK
+
+
+## Takviye: hedef başka bir kendi köyün; birlikler bu köyde bulunmalı; kahraman bu köydeyse katılabilir.
+static func _check_reinforce(db: GameDb, s: GameStateData, x: int, y: int, troops: Dictionary[String, int],
+		with_hero: bool) -> String:
+	var target := s.village_at(x, y)
+	if target == null or target == s.village:
+		return FAIL_NOT_OWN_VILLAGE
+	if with_hero and not Hero.is_home(s):
+		return FAIL_HERO_UNAVAILABLE
+	if Combat.total(troops) <= 0 and not with_hero:
+		return FAIL_NO_TROOPS
+	for unit_id: String in troops:
+		if not db.units.has(unit_id) or not db.units[unit_id].trainable or troops[unit_id] < 0:
+			return FAIL_NO_TROOPS
+		if troops[unit_id] > s.troops.get(unit_id, 0):
+			return FAIL_NOT_ENOUGH
 	return RESULT_OK
 
 
@@ -119,6 +140,7 @@ static func send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
 	move.y = y
 	move.troops = clean
 	move.hero = with_hero
+	move.from_village = s.village.id
 	if type == Expedition.TYPE_ADVENTURE:
 		move.target_id = Adventures.at(s, x, y).id
 	move.start_time = now
@@ -148,10 +170,31 @@ static func next_arrival(s: GameStateData) -> Expedition:
 ##   {"kind": "returned", "move": Expedition, "lost": float}           köye dönüş (lost: depoya sığmayan)
 ##   {"kind": "report", "move": Expedition, "report": Dictionary}      keşif veya yağma
 ##   {"kind": "bounced", "move": Expedition}                            hedef yok/ilhaklı, geri dönüyor
+##   {"kind": "reinforced", "move": Expedition, "village": VillageState} takviye hedef köye katıldı
+## Seferin çıkış köyünün bağlamında işler (takviyede hedef köyün); çağıranın bağlamı geri konur.
 static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dictionary]:
+	var previous := s.use_village(s.village_or_capital(move.from_village))
+	var results := _arrive(db, s, move)
+	s.use_village(previous)
+	return results
+
+
+static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dictionary]:
 	s.moves.erase(move)
 	var t := move.end_time
 	var results: Array[Dictionary] = []
+	if move.type == Expedition.TYPE_REINFORCE:
+		var target := s.village_at(move.x, move.y)
+		if target == null:
+			_send_back(s, move, move.troops, {}, move.hero)
+			results.append({"kind": "bounced", "move": move})
+			return results
+		for unit_id: String in move.troops:
+			target.troops[unit_id] = target.troops.get(unit_id, 0) + move.troops[unit_id]
+		if move.hero:
+			s.hero_village = target.id
+		results.append({"kind": "reinforced", "move": move, "village": target})
+		return results
 	if move.is_return():
 		for unit_id: String in move.troops:
 			s.troops[unit_id] = s.troops.get(unit_id, 0) + move.troops[unit_id]
@@ -295,6 +338,7 @@ static func _send_back(s: GameStateData, move: Expedition, troops: Dictionary[St
 	back.troops = troops.duplicate()
 	back.loot = loot.duplicate()
 	back.hero = hero
+	back.from_village = move.from_village
 	back.start_time = move.end_time
 	back.end_time = move.end_time + (move.end_time - move.start_time)
 	s.moves.append(back)
