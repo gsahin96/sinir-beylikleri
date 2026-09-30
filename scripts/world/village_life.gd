@@ -11,12 +11,31 @@ extends Node3D
 ## Nöbetçiler surun üstünde kendi bölümlerinde (kuleler ve kapı arasında) ileri geri yürür, dururken surun
 ## dışına bakar (ahşap çitte çitin iç tarafında, zeminde).
 ## Figürler hedef konuma ve yöne yumuşakça yaklaşır (köşelerde, sohbete girerken sıçramasınlar).
+## Yerinde yaşam (3. tur, Onur'un isteği):
+##   - Banklarda oturup sohbet eden gruplar (bench_groups): biri konuşur (el kol), ötekiler ona döner, başını
+##     sallar; arada grup güler.
+##   - Yük taşıyanlar: üretim binalarından (production_bonus) ve köy kapısından (işlenen arazilerin ürünü) o kaynağı
+##     saklayan depoya (storage) yük götürür, eli boş döner; yük kaynağa göre (carry_props: omuzda kütük/çuval,
+##     önde kerpiç/demir). Yalnızca inşa edilmiş binalar; sayı nüfusla (population_per_carrier, carriers_max).
+##   - Pazar (trade_rate etkili bina inşa edildiyse): aşamaya göre tezgâhlarda tüccarlar (market_merchants) el
+##     sallar, müşteriye döner; Pazar yolunun sonuna gelen köylü boş bir müşteri yeri (market_customers) varsa
+##     ara noktalardan (market_path) tezgâha yürür, bakınır, ürüne uzanır, çıkınca elinde bohçayla döner.
 ## Ayarlar visuals.json › village_life.params'ta.
 
 var _params: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _roads: Array[PackedVector3Array] = []     # Konak'tan çıkan, kırpılmış yol çizgileri
 var _road_ends_outside: Array[bool] = []
+var _road_plot: Array[String] = []            # yolun bittiği arsanın bina kimliği ("" = köyün dışı)
+var _carriers: Array[Dictionary] = []
+var _routes: Array[Dictionary] = []            # {source: yol, dest: yol, resource: kaynak}
+var _routes_key := ""
+var _groups: Array[Dictionary] = []            # bank grupları
+var _merchants: Array[Dictionary] = []
+var _market_key := ""
+var _market_origin := Vector3.ZERO
+var _market_road := -1
+var _market_spots: Array[Dictionary] = []      # {pos: Vector3, yaw: float, taken: bool}
 var _villagers: Array[Dictionary] = []
 var _leaving: Array[Dictionary] = []           # sayı azalınca solup kaybolanlar
 var _guards: Array[Dictionary] = []
@@ -28,6 +47,7 @@ func _ready() -> void:
 	_rng.seed = 20260929
 	_params = GameData.db.visuals.params_for("village_life", 0)
 	_build_roads()
+	_build_benches()
 	EventBus.state_loaded.connect(_refresh_counts)
 	EventBus.troops_changed.connect(_refresh_counts)
 	EventBus.building_level_changed.connect(func(_id: String, _level: int) -> void: _refresh_counts())
@@ -57,21 +77,22 @@ func _build_roads() -> void:
 	var layout := GameData.db.village_layout
 	var start_offset := float(_p("road_start_offset", 2.4))
 	var end_offset := float(_p("road_end_offset", 2.1))
-	var plots: Array = layout.plots.values()
 	for road in layout.roads:
 		if road.is_empty() or road[0].length() > 0.01:
 			continue
 		var points := PackedVector3Array()
 		for p in road:
 			points.append(Vector3(p.x, 0.0, p.y))
-		var ends_at_plot := false
-		for plot: Vector2 in plots:
-			if plot.distance_to(road[road.size() - 1]) < 0.5:
-				ends_at_plot = true
+		var end_id := ""
+		for plot_id: String in layout.plots:
+			if (layout.plots[plot_id] as Vector2).distance_to(road[road.size() - 1]) < 0.5 and plot_id != _wall_id(GameData.db):
+				end_id = plot_id
+		var ends_at_plot := not end_id.is_empty()
 		points = _trim(points, start_offset, end_offset if ends_at_plot else 0.0)
 		if points.size() >= 2:
 			_roads.append(points)
 			_road_ends_outside.append(not ends_at_plot)
+			_road_plot.append(end_id)
 
 
 static func _trim(points: PackedVector3Array, from_start: float, from_end: float) -> PackedVector3Array:
@@ -147,8 +168,11 @@ func _refresh_counts() -> void:
 		for v in _villagers:
 			if v.get("partner") == gone:
 				_end_chat(v)
+		_release_spot(gone)
 		gone["fade"] = maxf(float(gone["alpha"]), 0.0)
 		_leaving.append(gone)
+	_refresh_market(db, s)
+	_refresh_carriers(db, s)
 
 	var wall_level := _wall_level(db, s)
 	var guards := 0
@@ -180,11 +204,8 @@ static func _wall_level(db: GameDb, s: GameStateData) -> int:
 # --- Köylüler ---
 
 func _new_villager() -> Dictionary:
-	var colors: Array = _p("clothes_colors", ["#1F4E9C", "#B8332E", "#3F7D4E", "#C79E23", "#EFE7D6"])
-	var head_colors: Array = _p("headwear_colors", ["#EFE7D6", "#B4543A", "#5A3A24"])
-	var node := _figure(Color.from_string(str(colors[_rng.randi() % colors.size()]), Color.WHITE),
-			Color.from_string(str(head_colors[_rng.randi() % head_colors.size()]), Color.WHITE), false)
-	add_child(node)
+	var node := _random_figure()
+	var bag := _add_prop(node, "bag", Color.from_string(str(_p("bag_color", "#C79E23")), Color.GOLDENROD))
 	var road := _rng.randi() % _roads.size()
 	var lateral := _rng.randf_range(-1.0, 1.0) * float(_p("lateral", 0.35))
 	var speed := float(_p("walk_speed", 0.55)) * _rng.randf_range(0.8, 1.2)
@@ -207,11 +228,29 @@ func _new_villager() -> Dictionary:
 		"fade": 0.0,             # belirme / kaybolma (0..1)
 		"alpha": -1.0,           # uygulanan görünürlük
 		"forward": Vector3.FORWARD, "normal": Vector3.RIGHT,
+		"bag": false, "bag_node": bag,   # pazardan dönerken elde bohça
+		"spot": -1, "path": PackedVector3Array(), "path_s": 0.0, "shop": 0.0, "reach": 0.0,
 	}
+
+
+## Rastgele giysili, başlıklı köylü figürü (sahneye eklenmiş).
+func _random_figure() -> Node3D:
+	var colors: Array = _p("clothes_colors", ["#1F4E9C", "#B8332E", "#3F7D4E", "#C79E23", "#EFE7D6"])
+	var head_colors: Array = _p("headwear_colors", ["#EFE7D6", "#B4543A", "#5A3A24"])
+	var node := _figure(Color.from_string(str(colors[_rng.randi() % colors.size()]), Color.WHITE),
+			Color.from_string(str(head_colors[_rng.randi() % head_colors.size()]), Color.WHITE), false)
+	add_child(node)
+	return node
 
 
 func _update_villager(v: Dictionary, delta: float) -> void:
 	var node: Node3D = v["node"]
+	(v["bag_node"] as Node3D).visible = v["bag"]
+	if v.has("prop"):
+		(v["prop"] as Node3D).visible = v["carrying"]
+	if v["mode"] in ["shop_in", "shop", "shop_out"]:
+		_update_shopper(v, delta)
+		return
 	v["cooldown"] = maxf(0.0, v["cooldown"] - delta)
 	v["fade"] = minf(1.0, v["fade"] + delta / float(_p("fade_time", 0.6)))
 	if v["wait"] > 0.0:
@@ -236,7 +275,8 @@ func _update_villager(v: Dictionary, delta: float) -> void:
 		_apply_alpha(v, v["fade"] * _end_fade(v))
 		return
 	# Arada bir tek başına dur ve etrafına bak (yalnızca yolda, görünürken).
-	if v["mode"] == "road" and _end_fade(v) >= 1.0 and _rng.randf() < float(_p("idle_chance", 0.02)) * delta:
+	if v["mode"] == "road" and not v.has("route") and _end_fade(v) >= 1.0 \
+			and _rng.randf() < float(_p("idle_chance", 0.02)) * delta:
 		v["idle"] = _range("idle_min", "idle_max", 2.0, 5.0)
 		v["look"] = v["yaw"] + _rng.randf_range(-1.4, 1.4)
 		return
@@ -248,7 +288,8 @@ func _update_villager(v: Dictionary, delta: float) -> void:
 			v["s"] += v["dir"] * v["cur_speed"] * delta
 			if v["s"] >= total:
 				v["s"] = total
-				_pause(v)
+				if not _try_shop(v):
+					_pause(v)
 				return
 			elif v["s"] <= 0.0:
 				v["s"] = 0.0
@@ -314,7 +355,7 @@ func _avoid(v: Dictionary, delta: float, forward: Vector3, normal: Vector3, base
 	var speed: float = v["speed"]
 	var shift_target := 0.0
 	var nearest := INF
-	for o in _villagers:
+	for o in _villagers + _carriers:
 		if o == v or o["wait"] > 0.0 or not (o["node"] as Node3D).visible:
 			continue
 		var rel := (o["node"] as Node3D).position - node.position
@@ -353,7 +394,10 @@ func _avoid(v: Dictionary, delta: float, forward: Vector3, normal: Vector3, base
 ## yeni yolun şerit noktasına gider (geçişte sıçrama olmasın).
 func _start_circle(v: Dictionary) -> void:
 	var from := _road_target(v)
-	var next := _rng.randi() % _roads.size()
+	var next := _pick_road()
+	if v.has("route"):
+		var route: Dictionary = v["route"]
+		next = route["dest"] if v["carrying"] else route["source"]
 	v["road"] = next
 	v["dir"] = 1.0
 	v["lane"] = v["lateral"]
@@ -369,6 +413,18 @@ func _start_circle(v: Dictionary) -> void:
 	v["radius_from"] = Vector2(from.x, from.z).length()
 	v["radius_to"] = Vector2(to.x, to.z).length()
 	v["mode"] = "circle"
+
+
+## Sonraki yol: rastgele; Pazar yolu (müşteri yeri varsa) market_weight kat daha olası.
+func _pick_road() -> int:
+	var weight := float(_p("market_weight", 4.0)) if _market_road >= 0 and not _market_spots.is_empty() else 1.0
+	var total := _roads.size() - 1 + weight
+	var roll := _rng.randf() * total
+	for i in _roads.size():
+		roll -= weight if i == _market_road else 1.0
+		if roll <= 0.0:
+			return i
+	return _roads.size() - 1
 
 
 ## Sohbete uygun mu: tam görünür, yolda yürüyor, beklemiyor, bekleme süresi dolmuş.
@@ -422,6 +478,9 @@ func _end_chat(v: Dictionary) -> void:
 ## Dönüşte yolun öbür yanından yürür.
 func _pause(v: Dictionary) -> void:
 	v["wait"] = _range("pause_min", "pause_max", 2.0, 6.0)
+	v["bag"] = false
+	if v.has("route"):
+		v["carrying"] = v["road"] == v["route"]["source"]
 	v["dir"] = -1.0
 	v["lane"] = v["lateral"] * v["dir"]
 	v["shift"] = 0.0
@@ -537,12 +596,389 @@ func _update_guard(g: Dictionary, delta: float) -> void:
 	_animate(node, g, delta, false, delta)
 
 
+# --- Banklarda oturup sohbet edenler ---
+
+func _build_benches() -> void:
+	var spacing := float(_p("bench_spacing", 1.25))
+	var seat := float(_p("seat_height", 0.3))
+	var scale := float(_p("figure_height", 0.85)) / 0.85
+	var bench_mat := _mat(Color.from_string(str(_p("bench_color", "#7A5236")), Color.SADDLE_BROWN))
+	for entry: Variant in _p("bench_groups", []):
+		var e: Array = entry
+		var center := Vector3(float(e[0]), 0, float(e[1]))
+		var axis_yaw := float(e[2])
+		var axis := Vector3(sin(axis_yaw), 0, cos(axis_yaw))
+		var side := Vector3(axis.z, 0, -axis.x)
+		var sitters: Array[Dictionary] = []
+		for b in 2:
+			var sgn := -1.0 if b == 0 else 1.0
+			var bench_pos := center + axis * sgn * spacing / 2.0
+			_add_bench(bench_pos, side, seat, bench_mat)
+			var facing := -axis * sgn   # iki bank birbirine bakar
+			var count := int(e[3 + b])
+			for i in count:
+				var node := _random_figure()
+				var pos := bench_pos + side * ((i - (count - 1) / 2.0) * 0.42)
+				node.position = Vector3(pos.x, seat - (0.36 - 0.04) * scale, pos.z)
+				var yaw := atan2(facing.x, facing.z)
+				node.rotation.y = yaw
+				var parts: Dictionary = node.get_meta("parts")
+				for leg: String in ["leg_l", "leg_r"]:
+					(parts[leg] as Node3D).rotation.x = -1.45   # bacaklar öne, oturur
+				sitters.append({"node": node, "yaw": yaw, "gesture": _rng.randf() * TAU, "nod": _rng.randf() * TAU})
+		_groups.append({"sitters": sitters, "speaker": 0, "talk": _range("talk_min", "talk_max", 3.0, 6.0),
+				"laugh": 0.0})
+
+
+## Bank: oturak ve iki ayak; `side` bankın uzandığı yön.
+func _add_bench(pos: Vector3, side: Vector3, seat: float, material: Material) -> void:
+	var yaw := atan2(side.x, side.z)
+	var seat_mesh := MeshInstance3D.new()
+	seat_mesh.mesh = _box(Vector3(0.3, 0.06, 1.0))
+	seat_mesh.material_override = material
+	seat_mesh.position = pos + Vector3(0, seat - 0.03, 0)
+	seat_mesh.rotation.y = yaw
+	add_child(seat_mesh)
+	for sgn: float in [-1.0, 1.0]:
+		var leg := MeshInstance3D.new()
+		leg.mesh = _box(Vector3(0.26, seat - 0.06, 0.06))
+		leg.material_override = material
+		leg.position = pos + side * sgn * 0.42 + Vector3(0, (seat - 0.06) / 2.0, 0)
+		leg.rotation.y = yaw
+		add_child(leg)
+
+
+## Konuşan sıra ile değişir; o el kol hareketi yapar, ötekiler başını ona çevirip arada sallar; arada
+## grup güler (gövdeler sarsılır, başlar geriye).
+func _update_groups(delta: float) -> void:
+	for group in _groups:
+		var sitters: Array[Dictionary] = group["sitters"]
+		if sitters.is_empty():
+			continue
+		group["talk"] -= delta
+		if group["talk"] <= 0.0:
+			group["speaker"] = _rng.randi() % sitters.size()
+			group["talk"] = _range("talk_min", "talk_max", 3.0, 6.0)
+		if group["laugh"] > 0.0:
+			group["laugh"] -= delta
+		elif _rng.randf() < float(_p("laugh_chance", 0.08)) * delta:
+			group["laugh"] = float(_p("laugh_time", 1.2))
+		var laughing: bool = group["laugh"] > 0.0
+		var speaker: Dictionary = sitters[group["speaker"]]
+		var k := _ease(6.0, delta)
+		for st in sitters:
+			var node: Node3D = st["node"]
+			var parts: Dictionary = node.get_meta("parts")
+			st["gesture"] += delta
+			var g: float = st["gesture"]
+			var upper := parts["upper"] as Node3D
+			upper.position.y = 0.36 + (absf(sin(g * 16.0)) * 0.025 if laughing else 0.0)
+			var arm_l := parts["arm_l"] as Node3D
+			var arm_r := parts["arm_r"] as Node3D
+			var head := parts["head"] as Node3D
+			var look := 0.0
+			if st != speaker:
+				var to := (speaker["node"] as Node3D).position - node.position
+				look = clampf(wrapf(atan2(to.x, to.z) - float(st["yaw"]), -PI, PI), -1.1, 1.1)
+			if st == speaker and not laughing:
+				arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.9 - 0.4 * sin(g * 2.6), 0, -0.3 * absf(sin(g * 1.1))), k)
+				arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.7 - 0.2 * absf(sin(g * 1.7)), 0, 0.15), k)
+				head.rotation = head.rotation.lerp(Vector3(0.1 * sin(g * 3.3), 0.3 * sin(g * 0.8), 0), k)
+			else:
+				# Eller dizlerde; dinleyen konuşana bakar, arada başını sallar.
+				arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.85, 0, -0.1), k)
+				arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.85, 0, 0.1), k)
+				var nod := 0.15 * maxf(0.0, sin(g * 2.2 + float(st["nod"])))
+				head.rotation = head.rotation.lerp(Vector3(-0.35 if laughing else nod, look, 0), k)
+
+
+# --- Yük taşıyanlar ---
+
+## Rotalar: üretim binası (production_bonus) → o kaynağı saklayan depo (storage), kapı (işlenen arazilerin
+## ürünü) → depo. Yalnızca inşa edilmiş binalar ve yük görünümü tanımlı kaynaklar.
+func _refresh_carriers(db: GameDb, s: GameStateData) -> void:
+	var props: Dictionary = _p("carry_props", {})
+	var dest_for := {}
+	for b in db.buildings_with_effect("storage"):
+		var road := _road_plot.find(b.id)
+		if s.building_level(b.id) <= 0 or road < 0:
+			continue
+		for res_id: Variant in b.effects["storage"]["resources"]:
+			if not dest_for.has(str(res_id)):
+				dest_for[str(res_id)] = road
+	var routes: Array[Dictionary] = []
+	for b in db.buildings_with_effect("production_bonus"):
+		var res_id := str(b.effects["production_bonus"]["resource"])
+		var road := _road_plot.find(b.id)
+		if s.building_level(b.id) > 0 and road >= 0 and dest_for.has(res_id) and props.has(res_id):
+			routes.append({"source": road, "dest": dest_for[res_id], "resource": res_id})
+	var gate := _road_ends_outside.find(true)
+	if bool(_p("gate_carries_field_resources", true)) and gate >= 0:
+		var worked := {}
+		for i in s.field_levels.size():
+			if s.field_levels[i] > 0:
+				worked[db.fields.types[db.fields.layout[i]].resource] = true
+		for res_id in db.resource_ids:
+			if worked.has(res_id) and dest_for.has(res_id) and props.has(res_id):
+				routes.append({"source": gate, "dest": dest_for[res_id], "resource": res_id})
+	var count := 0
+	if not routes.is_empty():
+		count = clampi(floori(Economy.population(db, s) / float(_p("population_per_carrier", 15))), 1,
+				int(_p("carriers_max", 4)))
+	var key := "%d|%s" % [count, str(routes)]
+	if key == _routes_key:
+		return
+	_routes_key = key
+	_routes = routes
+	for c in _carriers:
+		(c["node"] as Node3D).queue_free()
+	_carriers.clear()
+	for i in count:
+		_carriers.append(_new_carrier(routes[i % routes.size()]))
+
+
+func _new_carrier(route: Dictionary) -> Dictionary:
+	var c := _new_villager()
+	var look: Dictionary = (_p("carry_props", {}) as Dictionary).get(route["resource"], {})
+	c["route"] = route
+	c["style"] = str(look.get("style", "shoulder"))
+	c["prop"] = _add_prop(c["node"], str(look.get("shape", "log")),
+			Color.from_string(str(look.get("color", "#8B5A2B")), Color.SADDLE_BROWN))
+	c["speed"] = float(_p("carry_speed", 0.45)) * _rng.randf_range(0.9, 1.1)
+	c["cur_speed"] = c["speed"]
+	# Kaynaktan yüklü çıkmış, Konak'a doğru yürüyor.
+	c["road"] = route["source"]
+	c["s"] = _rng.randf() * _length(_roads[route["source"]])
+	c["dir"] = -1.0
+	c["carrying"] = true
+	c["lane"] = c["lateral"] * c["dir"]
+	c["lat"] = c["lane"]
+	return c
+
+
+## Figüre yük ekler (başta görünmez): log/sack omuzda, crate önde, bag sol elde. Meshler solma listesine girer.
+func _add_prop(node: Node3D, shape: String, color: Color) -> Node3D:
+	var parts: Dictionary = node.get_meta("parts")
+	var meshes: Array[MeshInstance3D] = parts["meshes"]
+	var root := Node3D.new()
+	var mat := _mat(color)
+	match shape:
+		"log":
+			(parts["upper"] as Node3D).add_child(root)
+			var log_mesh := CylinderMesh.new()
+			log_mesh.top_radius = 0.055
+			log_mesh.bottom_radius = 0.06
+			log_mesh.height = 0.7
+			log_mesh.radial_segments = 6
+			var inst := MeshInstance3D.new()
+			inst.mesh = log_mesh
+			inst.material_override = mat
+			inst.position = Vector3(0.13, 0.38, 0.0)
+			inst.rotation.x = PI / 2.0
+			root.add_child(inst)
+			meshes.append(inst)
+		"sack":
+			(parts["upper"] as Node3D).add_child(root)
+			meshes.append(_add(root, _box(Vector3(0.2, 0.17, 0.3)), Vector3(0.12, 0.4, 0.0), mat))
+		"crate":
+			(parts["upper"] as Node3D).add_child(root)
+			meshes.append(_add(root, _box(Vector3(0.24, 0.14, 0.16)), Vector3(0.0, 0.12, 0.2), mat))
+		_:
+			(parts["arm_l"] as Node3D).add_child(root)
+			meshes.append(_add(root, _box(Vector3(0.1, 0.11, 0.1)), Vector3(0.0, -0.39, 0.0), mat))
+	root.visible = false
+	return root
+
+
+# --- Pazar ---
+
+## Pazar (trade_rate etkili bina) inşa edildiyse aşamasına göre tüccarlar ve müşteri yerleri.
+func _refresh_market(db: GameDb, s: GameStateData) -> void:
+	var markets := db.buildings_with_effect("trade_rate")
+	var id := markets[0].id if not markets.is_empty() else ""
+	var level := s.building_level(id) if not id.is_empty() else 0
+	var stage := int(db.visuals.params_for(id, level).get("stage", 1)) if level > 0 else 0
+	var key := "%s|%d" % [id, stage]
+	if key == _market_key:
+		return
+	_market_key = key
+	for m in _merchants:
+		(m["node"] as Node3D).queue_free()
+	_merchants.clear()
+	for v in _villagers:
+		if v["mode"] in ["shop_in", "shop", "shop_out"]:
+			_leave_market(v)
+	_market_spots.clear()
+	_market_road = -1
+	if stage == 0 or not db.village_layout.plots.has(id):
+		return
+	var plot: Vector2 = db.village_layout.plots[id]
+	_market_origin = Vector3(plot.x, 0, plot.y)
+	_market_road = _road_plot.find(id)
+	for entry: Variant in (_p("market_merchants", {}) as Dictionary).get(str(stage), []):
+		var e: Array = entry
+		var node := _random_figure()
+		node.position = _market_origin + Vector3(float(e[0]), 0, float(e[1]))
+		node.rotation.y = float(e[2])
+		_merchants.append({"node": node, "yaw": float(e[2]), "beckon": _range("beckon_min", "beckon_max", 4.0, 9.0),
+				"wave": 0.0, "gesture": _rng.randf() * TAU})
+	for entry: Variant in (_p("market_customers", {}) as Dictionary).get(str(stage), []):
+		var e: Array = entry
+		_market_spots.append({"pos": _market_origin + Vector3(float(e[0]), 0, float(e[1])), "yaw": float(e[2]),
+				"taken": false})
+
+
+## Pazar yolunun sonuna gelen köylü boş bir müşteri yeri varsa tezgâha yürür (yoksa her zamanki gibi girer).
+func _try_shop(v: Dictionary) -> bool:
+	if v["road"] != _market_road or _market_road < 0 or v.has("route"):
+		return false
+	var free: Array[int] = []
+	for i in _market_spots.size():
+		if not _market_spots[i]["taken"]:
+			free.append(i)
+	if free.is_empty():
+		return false
+	var index: int = free[_rng.randi() % free.size()]
+	var spot: Dictionary = _market_spots[index]
+	spot["taken"] = true
+	v["spot"] = index
+	v["path"] = _market_path((v["node"] as Node3D).position, spot["pos"])
+	v["path_s"] = 0.0
+	v["mode"] = "shop_in"
+	return true
+
+
+## Yol sonundan tezgâha: market_path ara noktalarının en kısa yolu veren başlangıç kısmı üzerinden.
+func _market_path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var waypoints: Array[Vector3] = []
+	for w: Variant in _p("market_path", []):
+		var p: Array = w
+		waypoints.append(_market_origin + Vector3(float(p[0]), 0, float(p[1])))
+	var best := PackedVector3Array([from, to])
+	var best_length := _length(best)
+	for k in range(1, waypoints.size() + 1):
+		var path := PackedVector3Array([from])
+		for i in k:
+			path.append(waypoints[i])
+		path.append(to)
+		var length := _length(path)
+		if length < best_length:
+			best = path
+			best_length = length
+	return best
+
+
+func _update_shopper(v: Dictionary, delta: float) -> void:
+	var node: Node3D = v["node"]
+	_apply_alpha(v, v["fade"])
+	match v["mode"]:
+		"shop_in", "shop_out":
+			var path: PackedVector3Array = v["path"]
+			v["path_s"] += v["speed"] * delta
+			var total := _length(path)
+			var pose := _pose_on(path, minf(v["path_s"], total), 0.0, 0.3)
+			var facing: Vector3 = pose[1]
+			_steer(v, pose[0], atan2(facing.x, facing.z), delta)
+			v["cur_speed"] = v["speed"]
+			_animate(node, v, delta, false, delta)
+			if v["path_s"] >= total:
+				if v["mode"] == "shop_in":
+					v["mode"] = "shop"
+					v["shop"] = _range("shop_min", "shop_max", 5.0, 10.0)
+					v["reach"] = _rng.randf_range(1.0, 2.5)
+				else:
+					_leave_market(v)
+		"shop":
+			v["shop"] -= delta
+			var spot: Dictionary = _market_spots[v["spot"]]
+			_steer(v, spot["pos"], spot["yaw"], delta)
+			v["cur_speed"] = 0.0
+			_animate(node, v, 0.0, false, delta)
+			# Bakınır, arada ürüne uzanır.
+			v["reach"] -= delta
+			var parts: Dictionary = node.get_meta("parts")
+			var k := _ease(6.0, delta)
+			if v["reach"] < 0.0:
+				(parts["arm_r"] as Node3D).rotation = (parts["arm_r"] as Node3D).rotation.lerp(Vector3(-1.3, 0, -0.1), k)
+				(parts["head"] as Node3D).rotation = (parts["head"] as Node3D).rotation.lerp(Vector3(0.3, 0, 0), k)
+				if v["reach"] < -0.9:
+					v["reach"] = _rng.randf_range(1.5, 3.0)
+			else:
+				var look := 0.35 * sin(float(v["gesture"]) + v["shop"] * 0.9)
+				(parts["head"] as Node3D).rotation = (parts["head"] as Node3D).rotation.lerp(Vector3(0.15, look, 0), k)
+			if v["shop"] <= 0.0:
+				var back := _market_path(spot["pos"], _roads[v["road"]][_roads[v["road"]].size() - 1])
+				v["path"] = back
+				v["path_s"] = 0.0
+				v["mode"] = "shop_out"
+				v["bag"] = true
+
+
+## Pazardan ayrılır: yeri boşalır, yolun sonundan Konak'a doğru yürümeye devam eder.
+func _leave_market(v: Dictionary) -> void:
+	_release_spot(v)
+	v["mode"] = "road"
+	v["s"] = _length(_roads[v["road"]])
+	v["dir"] = -1.0
+	v["lane"] = v["lateral"] * v["dir"]
+	v["shift"] = 0.0
+	v["lat"] = v["lane"]
+
+
+func _release_spot(v: Dictionary) -> void:
+	var index: int = v.get("spot", -1)
+	if index >= 0 and index < _market_spots.size():
+		_market_spots[index]["taken"] = false
+	v["spot"] = -1
+
+
+## Tüccarlar: yakındaki müşteriye döner, arada el sallar (müşteri çağırır), gövde hafifçe salınır.
+func _update_merchants(delta: float) -> void:
+	for m in _merchants:
+		var node: Node3D = m["node"]
+		var parts: Dictionary = node.get_meta("parts")
+		m["gesture"] += delta
+		var g: float = m["gesture"]
+		var k := _ease(5.0, delta)
+		var target_yaw: float = m["yaw"]
+		var nearest := 2.6
+		for v in _villagers:
+			if v["mode"] == "shop":
+				var to := (v["node"] as Node3D).position - node.position
+				if to.length() < nearest:
+					nearest = to.length()
+					target_yaw = atan2(to.x, to.z)
+		node.rotation.y = lerp_angle(node.rotation.y, target_yaw, k)
+		var talking := nearest < 2.6
+		m["beckon"] -= delta
+		if m["beckon"] <= 0.0 and m["wave"] <= 0.0:
+			m["wave"] = 1.6
+			m["beckon"] = _range("beckon_min", "beckon_max", 4.0, 9.0)
+		var arm_r := parts["arm_r"] as Node3D
+		var arm_l := parts["arm_l"] as Node3D
+		var head := parts["head"] as Node3D
+		(parts["upper"] as Node3D).position.y = 0.36 + 0.008 * sin(g * 1.3)
+		if m["wave"] > 0.0:
+			m["wave"] -= delta
+			arm_r.rotation = arm_r.rotation.lerp(Vector3(0, 0, PI - 0.5 + 0.35 * sin(g * 9.0)), k * 2.0)
+		elif talking:
+			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.9 - 0.35 * sin(g * 2.4), 0, -0.2), k)
+		else:
+			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.25, 0, -0.08), k)
+		arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.3 - (0.3 * absf(sin(g * 1.9)) if talking else 0.0), 0, 0.1), k)
+		head.rotation = head.rotation.lerp(Vector3(0.08 * sin(g * 2.7) if talking else 0.0, 0.2 * sin(g * 0.6), 0), k)
+
+
 # --- Figür ---
 
 func _process(delta: float) -> void:
 	_match_chats()
 	for v in _villagers:
 		_update_villager(v, delta)
+	for c in _carriers:
+		_update_villager(c, delta)
+	_update_groups(delta)
+	_update_merchants(delta)
 	for g in _guards:
 		_update_guard(g, delta)
 	for i in range(_leaving.size() - 1, -1, -1):
@@ -617,6 +1053,14 @@ static func _animate(node: Node3D, state: Dictionary, walk_delta: float, chattin
 		arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.35, 0, -0.1), k)
 	else:
 		arm_r.rotation = arm_r.rotation.lerp(Vector3(swing * 0.8, 0, -0.08), k)
+	# Yük: omuzda (bir kol yukarıda tutar) veya önde (iki kol öne uzanır).
+	if state.get("carrying", false):
+		match str(state.get("style", "")):
+			"shoulder":
+				arm_r.rotation = arm_r.rotation.lerp(Vector3(0, 0, PI - 0.45), k)
+			"front":
+				arm_l.rotation = arm_l.rotation.lerp(Vector3(-1.15, 0, 0.12), k)
+				arm_r.rotation = arm_r.rotation.lerp(Vector3(-1.15, 0, -0.12), k)
 
 
 ## Low-poly insan: iki bacak (kalçadan döner), gövde; omuzdan dönen iki kol ve eller; baş ve başlık;
