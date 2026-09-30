@@ -355,6 +355,10 @@ Son yedi bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
 5. **Faz 5: Baskınlar, pazar, görevler, ayarlar, açlık.** Bu fazın sonunda prototipin birebir karşılığı tamamlanmış olur.
 6. **Sonrası (Onur ile karar verilir):** ✅ Anadolu/Osmanlı temalı yeni binalar, ✅ vali (Onur'un eklediği), ✅ kahraman sistemi (+ maceralar), ✅ stil (low-poly binalar + araziler), ✅ köy yaşamı. ✅ yapay zekâ rakip beylikler (§4.21). Kalanlar: birden fazla köy, mobil uyarlama, çok oyunculu sunucu, denge turu.
 
+## 7.1 Oyun planı (Onur, 2026-09-30)
+
+**`docs/OYUN_PLANI.md`** (yeni oturumda HANDOFF'tan sonra okunur): oyun modu **Zafer Puanı** (bölgeler, bölge merkezinin sahibi günlük ZP toplar, ZP köyde birikir, köyü alan ZP'yi alır, tur sonunda en çok ZP kazanır); tur ×1'de ~1 ay, arkadaşlarla ×2 sunucuda ~2 hafta; zevk unsurları unvanlar + kilitler ve sıralama; önce tek oyunculu oyun biter, sonra sürekli açık sunucuda çok oyunculu deneme. Sıra: (1) birden çok köy + fetih → (2) bölgeler + ZP → (3) unvanlar → (4) sıralama → (5) tempo/denge → (6) bitmiş oyun hissi → (7) çok oyunculu sunucu.
+
 ## 8. Şu anki durum
 
 - Web prototipi tamamlandı ve Onur tarafından beğenildi.
@@ -379,7 +383,7 @@ Son yedi bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
 - **Sıradaki iş (Onur seçti, 2026-09-30): görsel temizlik turu** — (1) ✅ animasyon hataları (köy yaşamı, §4.20; Onur'un Godot'da gördüğü başka hata varsa eklenecek), (2) ✅ Araziler'in ortasındaki köy altıgenine low-poly minyatür köy (§4.19), (3) ✅ harita karelerine low-poly stil (§4.19), (4) ✅ küçük arayüz pürüzleri (Ayarlar'da baskın düğmesi `GhostButton` + "Açık/Kapalı" yazısı duruma göre; harita etiketleri iki satır "Ad / Sv N", biraz küçük; arazi/harita tıklama alanı levha + çekirdek; Sur panelinde "Sonraki baskın" canlı geri sayım). **Görsel temizlik turu tamamlandı.**
 - **Rakip beylikler (Onur seçti, 2026-09-30):** Adım 1 (haritada var olur, büyür; keşif/yağma) ✅ çekirdek (kayıt v9) + arayüz (§4.21) → Adım 2 uyarılı saldırılar ✅ (kayıt v10) → Adım 3 tabi etme + haraç ✅ (kayıt v11). Rakip beylikler tamamlandı.
 - **Köy yaşamı 3. tur ✅** (oturanlar, yük taşıyanlar, pazar; §4.20). Ardından Onur animasyon işini iptal etti; köy yaşamı veriden kapatıldı.
-- **Sıradaki iş: denge turu, öncelik tempo (Onur, 2026-09-30).** Hedef: ×1 hızda köyün büyük ölçüde tamamlanması (binalar ve araziler üst seviyelere yakın, rakipler tabi edilebilir) **~1 ay**; Onur gerçek oyunda **×10** oynamayı düşünüyor. Analizde bulunan kesin sorunlar: Silahhane 8'de, Hamam ve Ahır 9'da takılıyor (tek kaynak maliyeti en büyük depo kapasitesi 11.800'ü aşıyor); eşkıya baskınları sınırsız büyüyor (her baskın +3 eşkıya). Onur'un kaydında: tüm kaynaklar depoda dolu, 18 alanın 11'i seviye 0 (fark etmemiş), ordu 10 Mızrakçı. Sayılar Onur'a önerilecek, kendiliğinden değiştirilmeyecek.
-- Sonrasında yol haritası 6'dan kalanlar Onur'la seçilecek: birden fazla köy, mobil, çok oyunculu.
+- **Sıradaki iş: oyun planı §7.1, adım 1 — birden çok köy + fetih (önce teknik tasarım Onur'la).** Tempo/denge planın 5. adımı. Eski not — **denge turu, öncelik tempo (Onur, 2026-09-30).** Hedef: ×1 hızda köyün büyük ölçüde tamamlanması (binalar ve araziler üst seviyelere yakın, rakipler tabi edilebilir) **~1 ay**; Onur gerçek oyunda **×10** oynamayı düşünüyor. Analizde bulunan kesin sorunlar: Silahhane 8'de, Hamam ve Ahır 9'da takılıyor (tek kaynak maliyeti en büyük depo kapasitesi 11.800'ü aşıyor); eşkıya baskınları sınırsız büyüyor (her baskın +3 eşkıya). Onur'un kaydında: tüm kaynaklar depoda dolu, 18 alanın 11'i seviye 0 (fark etmemiş), ordu 10 Mızrakçı. Sayılar Onur'a önerilecek, kendiliğinden değiştirilmeyecek.
+- Mobil uyarlama şimdilik planda yok.
 - Açık notlar:
   - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.

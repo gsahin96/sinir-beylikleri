@@ -2,7 +2,7 @@
 
 Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
-**Görsel temizlik turu (§6.1) tamamlandı (2026-09-30).** Sıradaki iş Onur'la seçilecek (§6.3).
+**Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).** Sıradaki iş: birden çok köy + fetih.
 
 > Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
 > **`CLAUDE.md`**'dir (her oturumun başında okunur). Burası onu özetler, bağlamı ve açık konuların
