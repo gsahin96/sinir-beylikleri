@@ -97,6 +97,6 @@ bağlamında; seferler, kahraman, ilhaklı vahalar ve haraç başkente bağlı (
    köyle aynı çalışır. Testler köy parametresine taşınır. (En büyük adım.)
 2. ✅ **Konumlu seferler** (2026-09-30): çıkış köyü, iki kare arası yol süresi, dönüş, tüketim; Takviye; baskın ve rakip
    ordularının hedef köyü; vaha/tabi bağlantısı köye.
-3. **Yeni köy + arayüz:** Göçer, köy kurma, köy hakkı; köy seçici, etkin köy, haritada kendi köyler.
+3. ✅ **Yeni köy + arayüz** (2026-09-30): Göçer, köy kurma, köy hakkı; köy seçici, etkin köy, haritada kendi köyler.
 4. **Fetih:** Subaşı, sadakat, köy devri, rakip → köy şablonu.
 (Kervan bu işte yok; sonra değerlendirilecek.)

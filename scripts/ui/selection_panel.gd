@@ -181,14 +181,27 @@ func _on_button_pressed() -> void:
 			GameState.request_upgrade_field(int(_id))
 		KIND_TILE:
 			var xy := _tile_xy()
-			if GameState.data.village_at(xy.x, xy.y) == GameState.data.village:
+			var own := GameState.data.village_at(xy.x, xy.y)
+			if own == GameState.data.village:
 				EventBus.view_requested.emit("village")
+			elif own != null:
+				GameState.request_switch_village(own.id)
+			elif GameState.data.site_at(xy.x, xy.y) == null and Adventures.at(GameState.data, xy.x, xy.y) == null:
+				GameState.request_send(Expedition.TYPE_SETTLE, xy.x, xy.y, _settler_party(GameState.db, GameState.data))
 			elif Adventures.at(GameState.data, xy.x, xy.y) != null:
 				GameState.request_send(Expedition.TYPE_ADVENTURE, xy.x, xy.y, {} as Dictionary[String, int], true)
 			elif GameState.data.site_at(xy.x, xy.y) != null and GameState.data.site_at(xy.x, xy.y).vassal:
 				GameState.request_release_vassal(xy.x, xy.y)
 			else:
 				GameState.request_annex(xy.x, xy.y)
+
+
+## Etkin köyde gönderilebilecek tek Göçer (yoksa boş).
+static func _settler_party(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
+	for unit_id in Villages.settler_units(db):
+		if s.troops.get(unit_id, 0) > 0:
+			return {unit_id: 1} as Dictionary[String, int]
+	return {} as Dictionary[String, int]
 
 
 func _tile_xy() -> Vector2i:
@@ -331,16 +344,36 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 	_intel_chips.visible = false
 	_send.visible = false
 
+	var own := s.village_at(xy.x, xy.y)
 	if home:
 		_title.text = s.village_name
 		_description.text = "Senin köyün. Nüfus %d." % Economy.population(db, s)
 		_button.visible = true
 		_button.text = "Köye git"
+	elif own != null:
+		_title.text = own.name
+		_description.text = "Senin köyün%s. Şu an %s köyündesin; geçince tüm ekranlar bu köyü gösterir." % [
+				" (başkent)" if own.capital else "", s.village_name]
+		_button.visible = true
+		_button.text = "Bu köye geç  ·  PageUp / PageDown"
+		_send.visible = true
+		_send.set_reinforce(true)
+		_send.set_target(xy.x, xy.y)
+		_send.refresh(db, s)
 	elif Adventures.at(s, xy.x, xy.y) != null:
 		_fill_adventure(db, s, Adventures.at(s, xy.x, xy.y))
 	elif site == null:
 		_title.text = db.world.terrain_names.get(terrain, "Arazi")
-		_description.text = "Boş arazi. Şimdilik burada yapılacak bir şey yok; ileride yeni köy kurulabilecek."
+		if Villages.is_free_tile(db, s, xy.x, xy.y):
+			_description.text = "Boş arazi. Bir Göçer gönderip buraya yeni köy kurabilirsin."
+			_add_detail("Köy hakkı", "%d / %d kullanılıyor" % [s.villages.size() + Villages.pending(s), Villages.slots(db, s)])
+			var party := _settler_party(db, s)
+			if not party.is_empty():
+				_add_detail("Yol süresi", UiText.duration(Expeditions.travel_time(db, s, party, xy.x, xy.y)))
+			_button.visible = true
+			_button.text = "Köy kur (Göçer gönder)"
+		else:
+			_description.text = "Bu kareye köy kurulamaz."
 	else:
 		_title.text = UiText.site_name(db, site)
 		if site.is_rival():
@@ -363,6 +396,7 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 		else:
 			_fill_intel(db, s, site)
 			_send.visible = true
+			_send.set_reinforce(false)
 			_send.set_target(xy.x, xy.y)
 			_send.refresh(db, s)
 			# Vaha ilhakı: bilinen savunması yoksa düğme görünür.
@@ -562,7 +596,17 @@ func _refresh_live() -> void:
 		KIND_TILE:
 			var xy := _tile_xy()
 			var site := s.site_at(xy.x, xy.y)
-			if Adventures.at(s, xy.x, xy.y) != null and _button.visible:
+			var own := s.village_at(xy.x, xy.y)
+			if own != null:
+				reason = ""
+			elif site == null and Adventures.at(s, xy.x, xy.y) == null and _button.visible:
+				var party := _settler_party(db, s)
+				if party.is_empty():
+					reason = "Köyde Göçer yok. Göçer, Konak'ı 10 olan köyde eğitilir."
+				else:
+					var settle := Expeditions.check_send(db, s, Expedition.TYPE_SETTLE, xy.x, xy.y, party)
+					reason = "" if settle == Expeditions.RESULT_OK else UiText.send_failure(settle)
+			elif Adventures.at(s, xy.x, xy.y) != null and _button.visible:
 				var send_result := Expeditions.check_send(db, s, Expedition.TYPE_ADVENTURE, xy.x, xy.y,
 						{} as Dictionary[String, int], true)
 				reason = "" if send_result == Expeditions.RESULT_OK else UiText.send_failure(send_result)

@@ -4,6 +4,7 @@ extends VBoxContainer
 ## ve "Tümü", yol süresi ve taşıma kapasitesi, "Yağmaya gönder" ve "Keşfe gönder".
 ## Keşif yalnızca keşifçi (scout) birlikleri gönderir (prototipteki gibi).
 ## Kahraman köydeyse "Kahraman katılsın" seçeneği çıkar (yağmaya; tek başına da gidebilir).
+## Takviye kipinde (hedef başka bir kendi köy) tek düğme "Takviye gönder"; Göçer yalnızca takviyeyle gönderilir.
 
 var _x: int = 0
 var _y: int = 0
@@ -18,6 +19,7 @@ var _buttons := HBoxContainer.new()
 var _hero := CheckBox.new()
 ## Satırları yeniden kurmak gerekip gerekmediğini anlamak için köydeki birlik türleri.
 var _row_key := ""
+var _reinforce := false
 
 
 func _init() -> void:
@@ -54,6 +56,13 @@ func _init() -> void:
 	add_child(_buttons)
 
 
+## Takviye kipi (hedef kendi köyün) veya yağma/keşif kipi.
+func set_reinforce(on: bool) -> void:
+	_reinforce = on
+	_attack.text = "Takviye gönder" if on else "Yağmaya gönder"
+	_row_key = "?"   # satırlar yeniden kurulsun (birlik yokken de; boş anahtar "" ile karışmasın)
+
+
 func set_target(x: int, y: int) -> void:
 	if x != _x or y != _y:
 		_x = x
@@ -66,7 +75,7 @@ func set_target(x: int, y: int) -> void:
 func refresh(db: GameDb, s: GameStateData) -> void:
 	var available: Array[String] = []
 	for unit_id in db.unit_ids:
-		if s.troops.get(unit_id, 0) > 0:
+		if s.troops.get(unit_id, 0) > 0 and (_reinforce or not db.units[unit_id].settler):
 			available.append(unit_id)
 	var key := ",".join(PackedStringArray(available))
 	if key != _row_key:
@@ -91,7 +100,7 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	var has_scouts := false
 	for unit_id in available:
 		has_scouts = has_scouts or db.units[unit_id].scout
-	_scout.visible = has_scouts
+	_scout.visible = has_scouts and not _reinforce
 	_update_info()
 
 
@@ -166,8 +175,10 @@ func _update_info() -> void:
 
 func _send(type: String) -> void:
 	release_input_focus()
+	if _reinforce and type == Expedition.TYPE_ATTACK:
+		type = Expedition.TYPE_REINFORCE
 	var troops := _selected(type == Expedition.TYPE_SCOUT)
-	var with_hero := type == Expedition.TYPE_ATTACK and _hero.visible and _hero.button_pressed
+	var with_hero := type != Expedition.TYPE_SCOUT and _hero.visible and _hero.button_pressed
 	if GameState.request_send(type, _x, _y, troops, with_hero):
 		for spin: SpinBox in _spins.values():
 			spin.set_value_no_signal(0)

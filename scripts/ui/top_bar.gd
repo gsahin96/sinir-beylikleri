@@ -1,8 +1,10 @@
 extends PanelContainer
 ## Üst çubuk: oyun ve köy adı, dört kaynak (miktar / kapasite, doluluk, saatlik net),
-## nüfus, oyun hızı seçimi ve ayarlar düğmesi.
+## nüfus, oyun hızı seçimi ve ayarlar düğmesi. Birden çok köy varsa köy adının yerine köy seçici
+## (ad + koordinat); PageUp / PageDown ile köyler arasında geçilir.
 
 var _displays: Array[ResourceDisplay] = []
+var _village_select := OptionButton.new()
 
 @onready var _village_name: Label = %VillageName
 @onready var _resources_row: HBoxContainer = %Resources
@@ -17,6 +19,13 @@ func _ready() -> void:
 	_settings.focus_mode = Control.FOCUS_NONE
 	_settings.tooltip_text = "Köy adı, oyun hızı, baskınlar, yeni oyun"
 	_settings.pressed.connect(func() -> void: EventBus.view_requested.emit("settings"))
+	_village_select.focus_mode = Control.FOCUS_NONE
+	_village_select.tooltip_text = "Köylerin arasında geç (PageUp / PageDown)"
+	_village_select.item_selected.connect(func(index: int) -> void:
+		GameState.request_switch_village(_village_select.get_item_id(index)))
+	_village_name.add_sibling(_village_select)
+	EventBus.villages_changed.connect(_refresh_villages)
+	EventBus.village_renamed.connect(_refresh_villages)
 	EventBus.state_loaded.connect(_rebuild)
 	EventBus.resources_changed.connect(_refresh)
 	EventBus.game_speed_changed.connect(func(_speed_value: int) -> void: _refresh_speed())
@@ -36,7 +45,28 @@ func _rebuild() -> void:
 	for option in db.balance.speed_options:
 		_speed.add_item("Hız ×%d" % option, option)
 	_refresh_speed()
+	_refresh_villages()
 	_refresh()
+
+
+func _refresh_villages() -> void:
+	if not GameState.is_running():
+		return
+	var s := GameState.data
+	var many := s.villages.size() > 1
+	_village_select.visible = many
+	_village_name.visible = not many
+	_village_select.clear()
+	for v in s.villages:
+		_village_select.add_item("%s %s%s" % [v.name, UiText.coord(v.x, v.y), "  ★" if v.capital else ""], v.id)
+	_village_select.select(_village_select.get_item_index(s.village.id))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and (key.keycode == KEY_PAGEUP or key.keycode == KEY_PAGEDOWN):
+		GameState.request_cycle_village(-1 if key.keycode == KEY_PAGEUP else 1)
+		get_viewport().set_input_as_handled()
 
 
 func _refresh() -> void:

@@ -30,6 +30,7 @@ func _ready() -> void:
 	EventBus.state_loaded.connect(_rebuild_markers)
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh_villages())
 	EventBus.village_renamed.connect(_refresh_villages)
+	EventBus.villages_changed.connect(_refresh_all)
 	if GameState.is_running():
 		_rebuild_markers()
 

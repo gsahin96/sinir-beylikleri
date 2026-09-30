@@ -263,6 +263,28 @@ func request_set_raids_enabled(enabled: bool) -> void:
 	EventBus.notification_posted.emit("Eşkıya baskınları %s" % ("açıldı" if enabled else "kapatıldı"), "info")
 
 
+## Etkin köyü değiştirir: komutlar ve görünümler bu köye geçer (tüm arayüz yeniden kurulur).
+func request_switch_village(village_id: int) -> void:
+	if data == null:
+		return
+	var v := data.village_by_id(village_id)
+	if v == null or v == data.village:
+		return
+	advance(GameClock.now())
+	data.active_village = v.id
+	data.use_village(v)
+	EventBus.active_village_changed.emit()
+	EventBus.state_loaded.emit()
+
+
+## Etkin köyden bir sonraki / önceki köye geçer (köy sırasıyla, döngüsel).
+func request_cycle_village(step: int) -> void:
+	if data == null or data.villages.size() < 2:
+		return
+	var index := data.villages.find(data.village)
+	request_switch_village(data.villages[posmod(index + step, data.villages.size())].id)
+
+
 func request_release_vassal(x: int, y: int) -> void:
 	if data == null:
 		return
