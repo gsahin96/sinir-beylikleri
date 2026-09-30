@@ -1,0 +1,389 @@
+extends FieldModel
+## Harita karesi — low-poly, düz renk. Kare arazi levhası (türüne göre renk ve yükseklik: visuals.json ›
+## map_tile.params.terrain_colors / terrain_heights) ve üstünde arazi süsü: çayırda ot öbekleri ve çalı,
+## ormanda sık ağaçlar, tepede höyükler ve kayalar, gölde saz ve nilüfer. Kare bir yer taşıyorsa arazi süsü
+## kenara çekilir ve yer kurulur:
+##   home       oyuncu köyü: taş sur halkası, Konak, evler, mavi bayrak
+##   camp       eşkıya obası: seviyeye göre çadırlar (camp_color), ateş, bayrak; seviye 3+ ahşap çit, gözcü kulesi
+##   oasis      vaha: seviyeye göre gölet ve hurmalar, kaynağın renginde (site_color) yığın; ilhaklıysa
+##              annexed_color bayrak ve kulübe
+##   adventure  macera: sandık (adventure_color), işaret direği, meşale
+## FieldModel'den türer (tohumlu yerleşim `_rand/_spot`, ağaç/kaya/kulübe parçaları); taban altıgen değil
+## kare. Görsel sözleşme BuildingModel ile aynı; info'da ek olarak: x, y, terrain, tile_size, site_kind,
+## site_level, site_color, annexed, label (map_view.gd).
+
+## Kareler arası boşluk (m).
+const GAP := 0.12
+
+var _key := ""
+var _size := 4.0
+var _info: Dictionary = {}
+var _terrain_color := Color("#A9C28A")
+
+
+func _init() -> void:
+	ground_height = 0.3
+	for key: String in MAP_COLORS:
+		if not colors.has(key):
+			colors[key] = MAP_COLORS[key]
+
+
+const MAP_COLORS := {
+	"canvas": "#E8DCC0",
+	"canvas_dark": "#B8332E",
+	"reed": "#6E8F4A",
+	"lily": "#5E9A55",
+	"flower": "#E8C14A",
+	"palm": "#3F7D4E",
+	"sand": "#D9C48F",
+	"annexed": "#2F7D4E",
+	"home_flag": "#1F4E9C",
+	"chest": "#D98E04",
+	"vertex": "#FFFFFF",  # birleştirilmiş mesh (renkler köşe renginde)
+}
+
+
+func apply_visual(info: Dictionary) -> void:
+	var params: Dictionary = info.get("params", {})
+	var terrain := str(info.get("terrain", ""))
+	var size := float(info.get("tile_size", 4.0))
+	var terrain_colors: Dictionary = params.get("terrain_colors", {})
+	var heights: Dictionary = params.get("terrain_heights", {})
+	_terrain_color = Color.from_string(str(terrain_colors.get(terrain, "")), Color("#A9C28A"))
+	# Tepe höyükleri arazinin kendi renginin koyusu.
+	colors["hill_mound"] = _terrain_color.darkened(0.14).to_html(false)
+	# Yerlerin renkleri visuals.json'dan (yer tutucuyla aynı anahtarlar).
+	for pair: Array in [["camp_color", "canvas_dark"], ["home_color", "home_flag"], ["annexed_color", "annexed"],
+			["adventure_color", "chest"], ["tree_color", "leaf_dark"]]:
+		if params.has(pair[0]):
+			colors[pair[1]] = str(params[pair[0]])
+	# Bayrak ve yığın rengi yerin türünden (malzemeler apply_visual başında renklenir).
+	var kind := str(info.get("site_kind", ""))
+	var flag_key: String = {"home": "home_flag", "camp": "canvas_dark", "adventure": "chest"}.get(kind, "annexed")
+	colors["flag"] = colors[flag_key]
+	colors["goods"] = Color.from_string(str(info.get("site_color", "")), Color("#178A8A")).to_html(false)
+	var key := "%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
+			info.get("annexed", false), info.get("site_color", "")]
+	_info = info
+	var rebuilt := key != _key
+	if rebuilt:
+		_key = key
+		_size = size
+		ground_height = float(heights.get(terrain, 0.3))
+		_built_stage = -1
+		_rebuild_plot()
+	var full := info.duplicate()
+	full["hex_radius"] = size / 2.0
+	super.apply_visual(full)
+	if rebuilt:
+		_merge_model(bool(info.get("selected", false)))
+	_label.visible = not str(info.get("label", "")).is_empty()
+
+
+## 225 kare × onlarca parça çok çizim çağrısı demek: karenin tüm parçaları tek meshte birleşir, renkler
+## köşe rengine taşınır, tek malzeme ("vertex") kalır (seçim ışıması bu malzemede).
+func _merge_model(selected: bool) -> void:
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var cols := PackedColorArray()
+	var indices := PackedInt32Array()
+	var parts: Array[Node] = []
+	for child in _model.get_children():
+		if child.is_queued_for_deletion():
+			continue
+		parts.append(child)
+		var instances: Array[Node] = [child]
+		instances.append_array(child.find_children("*", "MeshInstance3D", true, false))
+		for node in instances:
+			var mi := node as MeshInstance3D
+			if mi == null or mi.mesh == null:
+				continue
+			var xf := _relative_transform(mi)
+			var normal_xf := Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO)
+			var scaled := not xf.basis.get_scale().is_equal_approx(Vector3.ONE)
+			var color := (mi.material_override as StandardMaterial3D).albedo_color
+			for surface in mi.mesh.get_surface_count():
+				var arrays := mi.mesh.surface_get_arrays(surface)
+				var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+				if n.size() != v.size():
+					n.resize(v.size())
+					n.fill(Vector3.UP)
+				var base := verts.size()
+				verts.append_array(xf * v)
+				var nt := normal_xf * n
+				if scaled:
+					for i in nt.size():
+						nt[i] = nt[i].normalized()
+				normals.append_array(nt)
+				var c := PackedColorArray()
+				c.resize(v.size())
+				c.fill(color)
+				cols.append_array(c)
+				var idx: Variant = arrays[Mesh.ARRAY_INDEX]
+				if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
+					for i: int in idx:
+						indices.append(base + i)
+				else:
+					for i in v.size():
+						indices.append(base + i)
+	for part in parts:
+		part.queue_free()
+	if verts.is_empty():
+		return
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mat := _material("vertex")
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.emission_enabled = selected
+	mat.emission = selected_color
+	mat.emission_energy_multiplier = EMISSION_ENERGY
+	var merged := MeshInstance3D.new()
+	merged.mesh = mesh
+	merged.material_override = mat
+	_model.add_child(merged)
+
+
+## Düğümün _model'e göre dönüşümü.
+func _relative_transform(node: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != _model:
+		xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	return xf
+
+
+func _rebuild_plot() -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(_size - GAP, ground_height, _size - GAP)
+	_plot.mesh = mesh
+	_plot.position.y = ground_height / 2.0
+	_shape.shape = BoxShape3D.new()
+
+
+func _fit_shape(height: float) -> void:
+	(_shape.shape as BoxShape3D).size = Vector3(_size, height + 0.2, _size)
+	_shape.position.y = (height + 0.2) / 2.0
+
+
+func _plot_color(_level: int) -> Color:
+	return _terrain_color
+
+
+func _label_text(info: Dictionary, _level: int, _constructing: bool) -> String:
+	return str(info.get("label", ""))
+
+
+# --- Kurulum ---
+
+func _build_stage(_stage: int, y: float) -> void:
+	var kind := str(_info.get("site_kind", ""))
+	var half := _size / 2.0 - 0.25
+	# Yer varsa arazi süsü ortadan (yerin durduğu daireden) kaçınır.
+	var clear := 0.0 if kind.is_empty() else 1.35
+	_top = 0.2
+	match str(_info.get("terrain", "")):
+		"forest":
+			_forest(y, half, clear)
+		"hill":
+			_hill(y, half, clear)
+		"water":
+			_water(y, half)
+		_:
+			_grass(y, half, clear)
+	var level := int(_info.get("site_level", 1))
+	match kind:
+		"home":
+			_home(y)
+		"camp":
+			_camp(y, level)
+		"oasis":
+			_oasis(y, level, bool(_info.get("annexed", false)))
+		"adventure":
+			_adventure(y)
+
+
+## Karenin içinde tohumlu nokta (kenardan `half` kadar), ortadaki `clear` yarıçaplı daireden kaçınır.
+func _square_spot(i: int, y: float, half: float, clear: float) -> Vector3:
+	for attempt in 8:
+		var p := Vector3((_rand(i, 31 + attempt * 5) * 2.0 - 1.0) * half, y,
+				(_rand(i, 32 + attempt * 5) * 2.0 - 1.0) * half)
+		if Vector2(p.x, p.z).length() >= clear:
+			return p
+	return Vector3(half * signf(_rand(i, 99) - 0.5), y, half * signf(_rand(i, 98) - 0.5))
+
+
+# --- Arazi ---
+
+func _grass(y: float, half: float, clear: float) -> void:
+	for i in 5:
+		var p := _square_spot(i, y, half, clear)
+		_box(Vector3(0.18, 0.1, 0.16), p, "sprout")
+		if i % 2 == 0:
+			_box(Vector3(0.06, 0.12, 0.06), p + Vector3(0.12, 0, 0.05), "flower")
+	# Bir iki çalı ya da tek ağaç.
+	if _rand(0, 40) < 0.55:
+		var p := _square_spot(7, y, half, clear)
+		_mound(p, 0.3, 0.28, "leaf")
+	if _rand(0, 41) < 0.35:
+		_tree(_square_spot(8, y, half, maxf(clear, 0.8)), 0.8)
+		_top = 1.2
+
+
+func _forest(y: float, half: float, clear: float) -> void:
+	var count := 7 if clear <= 0.0 else 5
+	for i in count:
+		var scale := 0.85 + _rand(i, 42) * 0.55
+		_tree(_square_spot(i, y, half, clear), scale, _rand(i, 43) < 0.5)
+		_top = maxf(_top, 1.15 * scale)
+	if clear <= 0.0:
+		_stump(_square_spot(9, y, half, 0.0))
+
+
+func _hill(y: float, half: float, clear: float) -> void:
+	if clear <= 0.0:
+		_mound(Vector3(-0.3, y, -0.2), 1.35, 0.75, "hill_mound")
+		_mound(Vector3(0.9, y, 0.8), 0.8, 0.45, "hill_mound")
+		_rock(Vector3(0.35, y + 0.5, -0.5), 0.35, 1)
+		_top = 0.8
+	else:
+		# Yer ortada: höyükler köşelerde.
+		_mound(Vector3(-1.2, y, -1.1), 0.7, 0.45, "hill_mound")
+		_mound(Vector3(1.25, y, -1.15), 0.5, 0.3, "hill_mound")
+	for i in 3:
+		_rock(_square_spot(20 + i, y, half, maxf(clear, 0.6)), 0.22 + _rand(i, 44) * 0.15, i)
+
+
+func _water(y: float, half: float) -> void:
+	# Kıyıda saz öbekleri, suda nilüferler.
+	for i in 3:
+		var p := Vector3((_rand(i, 45) * 2.0 - 1.0) * half, y, (-half if _rand(i, 46) < 0.5 else half) * 0.95)
+		for k in 3:
+			_box(Vector3(0.04, 0.35 + 0.1 * k, 0.04), p + Vector3(0.08 * k, 0, 0.05 * (k % 2)), "reed")
+	for i in 3:
+		_cylinder(_square_spot(30 + i, y, half * 0.8, 0.0), 0.16, 0.02, "lily", 6)
+
+
+# --- Yerler ---
+
+## Oyuncu köyü: alçak taş sur halkası (kapı +z), ortada Konak, çevresinde evler, mavi bayrak.
+func _home(y: float) -> void:
+	var r := 1.45
+	var segments := 20
+	for i in segments:
+		var a0 := TAU * i / segments
+		var a1 := TAU * (i + 1) / segments
+		if absf(wrapf((a0 + a1) / 2.0 - PI / 2.0, -PI, PI)) < 0.3:
+			continue  # kapı
+		var p0 := Vector3(cos(a0) * r, y, sin(a0) * r)
+		var p1 := Vector3(cos(a1) * r, y, sin(a1) * r)
+		var piece := _part(_model, Vector3(p0.distance_to(p1) + 0.04, 0.3, 0.14), (p0 + p1) / 2.0, _material("stone"))
+		piece.rotation.y = atan2(-(p1.z - p0.z), p1.x - p0.x)
+	for a: float in [PI / 2.0 - 0.38, PI / 2.0 + 0.38, -PI / 4.0, PI + PI / 4.0]:
+		var p := Vector3(cos(a) * r, y, sin(a) * r)
+		_box(Vector3(0.26, 0.5, 0.26), p, "stone")
+		_cone(p + Vector3(0, 0.5, 0), 0.2, 0.25, "roof", 4)
+	# Konak.
+	_box(Vector3(0.9, 0.35, 0.8), Vector3(0, y, -0.1), "stone")
+	_box(Vector3(0.96, 0.32, 0.86), Vector3(0, y + 0.35, -0.1), "plaster")
+	_box(Vector3(0.1, 0.12, 0.02), Vector3(-0.2, y + 0.45, 0.34), "glass")
+	_box(Vector3(0.1, 0.12, 0.02), Vector3(0.2, y + 0.45, 0.34), "glass")
+	_box(Vector3(0.14, 0.22, 0.02), Vector3(0, y, 0.31), "door")
+	_roof(1.14, 1.04, 0.32, y + 0.67, Vector3(0, 0, -0.1))
+	# Evler.
+	for p: Vector3 in [Vector3(-0.8, y, 0.6), Vector3(0.85, y, 0.5), Vector3(0.75, y, -0.85), Vector3(-0.85, y, -0.75)]:
+		_box(Vector3(0.36, 0.26, 0.32), p, "plaster")
+		_box(Vector3(0.08, 0.14, 0.02), p + Vector3(0.06, 0, 0.165), "door")
+		_roof(0.46, 0.42, 0.18, p.y + 0.26, Vector3(p.x, 0, p.z), "roof_dark")
+	_flag(Vector3(0.3, y + 0.99, -0.2), 0.7, Vector2(0.38, 0.24))
+	_top = 1.75
+
+
+## Eşkıya obası: seviye kadar (1–4) çadır, ortada ateş, kırmızı bayrak; seviye 3+ ahşap çit ve gözcü kulesi.
+func _camp(y: float, level: int) -> void:
+	var tents := clampi(level + 1, 2, 5)
+	for i in tents:
+		var a := TAU * i / tents + 0.6
+		var p := Vector3(cos(a) * 0.95, y, sin(a) * 0.95)
+		var r := 0.42 + 0.05 * level
+		_cone(p, r, 0.75 + 0.06 * level, "canvas" if i % 2 == 0 else "canvas_dark", 6)
+		_box(Vector3(0.14, 0.26, 0.02), p + Vector3(-cos(a) * r * 0.75, 0, -sin(a) * r * 0.75), "door")
+	# Ateş: taş halka, kor, küçük alev.
+	for i in 6:
+		var a := TAU * i / 6.0
+		_box(Vector3(0.1, 0.07, 0.1), Vector3(cos(a) * 0.2, y, sin(a) * 0.2), "stone_dark")
+	_cone(Vector3(0, y, 0), 0.14, 0.3, "ember", 5)
+	_log_pile(Vector3(0.1, y, 0.45), 0.5, 1)
+	_flag(Vector3(-0.4, y, -0.3), 1.3, Vector2(0.45, 0.3))
+	_top = 1.3
+	if level >= 3:
+		for i in 14:
+			var a := TAU * i / 14.0
+			if absf(wrapf(a - PI / 2.0, -PI, PI)) < 0.35:
+				continue
+			var p := Vector3(cos(a) * 1.65, y, sin(a) * 1.65)
+			_cylinder(p, 0.07, 0.45, "timber", 5)
+			_cone(p + Vector3(0, 0.45, 0), 0.07, 0.12, "timber", 5)
+		var t := Vector3(1.2, y, -1.2)
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				_box(Vector3(0.06, 1.4, 0.06), t + Vector3(sx * 0.18, 0, sz * 0.18), "timber")
+		_box(Vector3(0.5, 0.18, 0.5), t + Vector3(0, 1.2, 0), "timber")
+		_cone(t + Vector3(0, 1.38, 0), 0.36, 0.3, "roof_dark", 4)
+		_top = 1.8
+
+
+## Vaha: kumlu kıyılı gölet (seviyeyle büyür), hurmalar, kaynağın renginde yığın; ilhaklıysa bayrak ve kulübe.
+func _oasis(y: float, level: int, annexed: bool) -> void:
+	var pond := 0.7 + 0.15 * level
+	_cylinder(Vector3(0, y, 0), pond + 0.2, 0.03, "sand", 10)
+	_cylinder(Vector3(0, y + 0.03, 0), pond, 0.03, "water", 10)
+	var palms := level + 1
+	for i in palms:
+		var a := TAU * i / palms + 0.3
+		_palm(Vector3(cos(a) * (pond + 0.4), y, sin(a) * (pond + 0.4)), 0.9 + 0.15 * (i % 2), i)
+	# Kaynağın rengi: küçük yığın (çuval/sandık).
+	_crates([Vector3(-1.35, y, 1.2), Vector3(-1.05, y, 1.35)], 0.24, "goods")
+	_top = 1.5
+	if annexed:
+		_hut(Vector3(1.25, y, 1.2), 0.5, 0.45, 0.4)
+		_flag(Vector3(1.45, y, -1.3), 1.5, Vector2(0.5, 0.32))
+		_top = 1.6
+
+
+## Hurma: hafif eğik ince gövde, tepede yıldız gibi dağılan yapraklar.
+func _palm(ground: Vector3, height: float, i: int) -> void:
+	var lean := (_rand(i, 61) - 0.5) * 0.3
+	var trunk := _part(_model, Vector3(0.08, height, 0.08), ground, _material("timber"))
+	trunk.rotation.z = lean
+	var top := ground + Vector3(-sin(lean) * height, height * cos(lean), 0)
+	for k in 5:
+		var a := TAU * k / 5.0 + _rand(i, 62)
+		var leaf := _part(_model, Vector3(0.5, 0.04, 0.14), top, _material("palm"))
+		leaf.rotation = Vector3(0, a, -0.35)
+		leaf.position = top + Vector3(cos(a) * 0.2, 0, -sin(a) * 0.2)
+
+
+## Macera: altın kaplamalı sandık, işaret direği ve bayrak, meşale.
+func _adventure(y: float) -> void:
+	_box(Vector3(0.7, 0.4, 0.5), Vector3(0, y, 0), "chest")
+	_box(Vector3(0.74, 0.14, 0.54), Vector3(0, y + 0.4, 0), "timber")
+	for x: float in [-0.25, 0.25]:
+		_box(Vector3(0.06, 0.56, 0.56), Vector3(x, y, 0), "iron")
+	_box(Vector3(0.1, 0.12, 0.04), Vector3(0, y + 0.3, 0.26), "iron")
+	# Etrafta saçılmış altınlar.
+	for i in 4:
+		_cylinder(Vector3(0.45 + 0.12 * i, y, 0.3 - 0.1 * i), 0.06, 0.03, "chest", 6)
+	_flag(Vector3(0.9, y, -0.7), 1.4, Vector2(0.45, 0.3))
+	_box(Vector3(0.05, 0.6, 0.05), Vector3(-0.7, y, 0.5), "timber")
+	_cone(Vector3(-0.7, y + 0.6, 0.5), 0.07, 0.18, "ember", 5)
+	_top = 1.4

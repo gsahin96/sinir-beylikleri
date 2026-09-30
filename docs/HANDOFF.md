@@ -98,7 +98,7 @@ Her dosyada `_aciklama` alanı var; bilinmeyen anahtar hata verir; hatalı veri 
 - **Modeller** (`scripts/world/models/`, sahneler `scenes/models/`): `BuildingModel` ortak temel (sözleşme, palet, parçalar,
   dönen parçalar, kancalar `_rebuild_plot/_fit_shape/_label_text/_plot_color/_builds_at_level_zero`); her bina `<id>_model`;
   `WallModel` (sur halkası, ayrı); `FieldModel` (altıgen arazi temeli) + `wood/clay/iron/crop_field_model`. Aşamalar
-  `visuals.json › params.stage`. Yer tutucular yalnızca `default` kuralı ve `map_tile` için kullanılıyor.
+  `visuals.json › params.stage`. Harita kareleri `map_tile_model` (parçalar tek meshte birleşir). Yer tutucular yalnızca `default` kuralı/geri dönüş.
 - **Köy yaşamı** (`scripts/world/village_life.gd`, `scenes/views/village_life.tscn`): köylüler ve nöbetçiler (CLAUDE.md §4.20).
 - **Sayfa sekmeleri** (`army` [kahraman kartı + birlik kartları], `reports`, `quests`, `settings`): arkadaki 3B görünüm
   duraklatılır, `PageBackdrop` karartır.
@@ -187,7 +187,7 @@ Sırayla, her biri ayrı küçük adım + commit:
    bazen hafif iç içe; binaya "girip" kaybolma anlık (solma yok); aynı yolda aynı yöne yürüyen köylüler üst üste binebiliyor.
 2. ✅ **Araziler'in ortasındaki köy altıgeni** (2026-09-30, `village_hex_model`; CLAUDE.md §4.19) (`fields_view._build_static` › `VillageHex`, mavi "Köye gir"): köyü temsil eden
    küçük bir low-poly minyatür (Konak, birkaç ev, sur halkası; Konak/Sur seviyesine göre değişebilir), tıklanınca Köy'e geçme korunmalı.
-3. **Harita kareleri** (`map_tile.tscn` / `map_tile.gd`, yer tutucu): low-poly stil — çayır, orman (zaten ağaçlı), tepe,
+3. ✅ **Harita kareleri** (2026-09-30, `map_tile_model`; CLAUDE.md §4.19). Eski not:: low-poly stil — çayır, orman (zaten ağaçlı), tepe,
    göl; köy, oba (çadırlar/ateş), vaha (su + hurma/ağaç), ilhaklı vaha işareti, macera sandığı. Sözleşme `apply_visual(info)`
    ve `info` alanları (`terrain, site_kind, site_level, site_color, annexed, label`) korunmalı.
 4. Fırsat olursa küçük arayüz pürüzleri: Ayarlar'daki baskın `CheckButton`'u mavi dolu görünüyor (`GhostButton` varyasyonu);

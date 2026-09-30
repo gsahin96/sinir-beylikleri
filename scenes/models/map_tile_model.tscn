@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/models/map_tile_model.gd" id="1_tile"]
+
+[node name="MapTileModel" type="Node3D"]
+script = ExtResource("1_tile")
+
+[node name="Plot" type="MeshInstance3D" parent="."]
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Scaffold" type="Node3D" parent="."]
+visible = false
+
+[node name="Label" type="Label3D" parent="."]
+pixel_size = 0.016
+billboard = 1
+no_depth_test = true
+render_priority = 10
+outline_render_priority = 9
+font_size = 56
+outline_size = 14
+outline_modulate = Color(0.08, 0.1, 0.16, 0.9)
+text = "Yer"
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Body"]
