@@ -25,7 +25,8 @@ extends RefCounted
 ##   11: Tabi etme (rakipte tabi mi, sıradaki isyan kontrolü, uyarı verildi mi)
 ##   12: Birden çok köy (köye ait alanlar "villages" listesinde; her köyün kimliği, adı, konumu, başkent mi)
 ##   13: Konumlu seferler (seferin çıkış köyü, kahramanın köyü, baskın hedefi, vaha/tabi beyliğin bağlı köyü)
-const CURRENT_VERSION := 13
+##   14: Yeni köy (etkin köy; göç seferleri)
+const CURRENT_VERSION := 14
 
 ## v12'de köye taşınan üst düzey alanlar (eski ad → köydeki ad).
 const VILLAGE_KEYS := {
@@ -69,6 +70,7 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 		warnings.append("Son kayıt zamanı eksikti; çevrimdışı ilerleme hesaplanmayacak.")
 
 	_decode_villages(db, s, d, warnings)
+	s.active_village = s.village_or_capital(int(d["active_village"]) if _is_number(d.get("active_village")) else 0).id
 	s.use_village(s.capital())
 	_decode_research(db, s, d, warnings)
 	_decode_hero(db, s, d, warnings)
@@ -308,7 +310,7 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 	for entry: Variant in moves:
 		var move: Expedition = Expedition.from_dict(entry) if entry is Dictionary else null
 		if move == null or move.type not in [Expedition.TYPE_ATTACK, Expedition.TYPE_SCOUT, Expedition.TYPE_RETURN,
-				Expedition.TYPE_ADVENTURE, Expedition.TYPE_REINFORCE] or (move.type == Expedition.TYPE_ADVENTURE and not move.hero):
+				Expedition.TYPE_ADVENTURE, Expedition.TYPE_REINFORCE, Expedition.TYPE_SETTLE] or (move.type == Expedition.TYPE_ADVENTURE and not move.hero):
 			warnings.append("Kayıttaki bir sefer geçersizdi, kaldırıldı.")
 			continue
 		move.troops = _known_units(db, move.troops)
@@ -444,6 +446,8 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 			pass  # v9 → v10: rakip saldırıları; okumada açık (varsayılan), ilk deneme şimdiden first_after sonra.
 		10:
 			pass  # v10 → v11: tabi etme; eski kayıtlarda tabi beylik yok (alanlar varsayılanla okunur).
+		13:
+			pass  # v13 → v14: yeni köy; etkin köy yoksa başkent.
 		12:
 			pass  # v12 → v13: konumlu seferler; eksik köy bağlantıları (0) okumada/kurallarda başkent sayılır.
 		11:

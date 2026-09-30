@@ -11,6 +11,8 @@ const TYPE_ADVENTURE := "adventure"
 const TYPE_RIVAL_ATTACK := "rival_attack"
 ## Takviye: birlikler (ve isteğe bağlı kahraman) başka bir kendi köyüne kalıcı taşınır (x, y = hedef köy).
 const TYPE_REINFORCE := "reinforce"
+## Göç: tek bir Göçer boş bir kareye gidip yeni köy kurar (bkz. Villages).
+const TYPE_SETTLE := "settle"
 
 var id: int = 0
 var type: String = ""

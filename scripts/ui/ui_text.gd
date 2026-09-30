@@ -471,6 +471,12 @@ static func send_failure(code: String) -> String:
 			return "Maceraya yalnızca kahraman gidebilir"
 		Expeditions.FAIL_NOT_OWN_VILLAGE:
 			return "Takviye başka bir kendi köyüne gönderilir"
+		Expeditions.FAIL_SETTLER_ONLY:
+			return "Köy kurmaya yalnızca bir Göçer gider"
+		Villages.FAIL_TILE_OCCUPIED:
+			return "Bu kareye köy kurulamaz (dolu veya göl)"
+		Villages.FAIL_NO_SLOT:
+			return "Köy hakkın dolu (Konak seviyelerini yükselt)"
 		_:
 			return "Sefer gönderilemedi"
 
@@ -530,6 +536,8 @@ static func move_type_name(type: String) -> String:
 			return "Macera"
 		Expedition.TYPE_REINFORCE:
 			return "Takviye"
+		Expedition.TYPE_SETTLE:
+			return "Göç"
 		_:
 			return "Sefer"
 

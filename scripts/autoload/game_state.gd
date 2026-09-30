@@ -28,6 +28,7 @@ func boot(loaded: GameStateData, now: float) -> void:
 		return
 
 	data = loaded
+	data.use_village(data.village_or_capital(data.active_village))   # komutların ve görünümlerin köyü
 	var away := now - data.last
 	var events := Simulation.advance(db, data, now)
 	var built := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_CONSTRUCTION_FINISHED).size()
@@ -537,6 +538,13 @@ func _handle_expedition(result: Dictionary) -> void:
 				EventBus.notification_posted.emit("Birlikler köye döndü", "info")
 		"bounced":
 			EventBus.notification_posted.emit("Hedefte savaşacak kimse yok, birlikler dönüyor", "info")
+		"founded":
+			var founded: VillageState = result["village"]
+			EventBus.villages_changed.emit()
+			EventBus.troops_changed.emit()
+			EventBus.sites_changed.emit()
+			EventBus.notification_posted.emit("Yeni köy kuruldu: %s %s" % [founded.name, UiText.coord(founded.x, founded.y)],
+					"success")
 		"reinforced":
 			var target: VillageState = result["village"]
 			EventBus.troops_changed.emit()

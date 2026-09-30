@@ -11,7 +11,7 @@ func _state_with_barracks(level: int = 1) -> GameStateData:
 
 func test_units_match_prototype() -> void:
 	var db := real_db()
-	check_eq(db.unit_ids, ["mizrakci", "gozcu", "kilic", "akinci"] as Array[String])
+	check_eq(db.unit_ids, ["mizrakci", "gozcu", "kilic", "akinci", "gocer"] as Array[String], "prototipin dört birliği + Göçer (birden çok köy)")
 	var m := db.units["mizrakci"]
 	check_eq([m.attack, m.defense_infantry, m.defense_cavalry, m.carry, m.upkeep], [10, 35, 50, 40, 1])
 	check_eq(m.cost, {"wood": 95, "clay": 75, "iron": 40, "crop": 40} as Dictionary[String, int])

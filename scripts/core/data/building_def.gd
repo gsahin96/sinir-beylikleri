@@ -16,13 +16,15 @@ extends RefCounted
 ##   cavalry_upkeep_reduction: float              Atlıların tahıl tüketimi × (1 − değer × seviye)
 ##   unit_upgrades: {per_level, max_level, cost_multiplier, cost_growth, time_multiplier, time_growth}
 ##                                                Birlik donanımı araştırması (bkz. Research)
+##   village_slots: {base: int, levels_per_slot: int}   En fazla köy = base + taban(tüm köylerdeki seviyeler
+##                                                toplamı / levels_per_slot) (bkz. Villages)
 ##   governor_plan: {base: int, levels_per_slot: int}   Vali buradan atanır; yuva başına sıra uzunluğu
 ##                                                = base + taban(seviye / levels_per_slot) (bkz. Governor)
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
 		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "vassal_levels_per_slot", "production_bonus",
 		"heal_per_level", "cavalry_upkeep_reduction", "unit_upgrades",
-		"governor_plan"]
+		"governor_plan", "village_slots"]
 
 var id: String = ""
 var name: String = ""
@@ -141,6 +143,15 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 			"cost_growth": check.get_number(src, "cost_growth", p, 0.001),
 			"time_multiplier": check.get_number(src, "time_multiplier", p, 0.001),
 			"time_growth": check.get_number(src, "time_growth", p, 0.001),
+		}
+
+	if d.has("village_slots"):
+		var vp := DataCheck.join(path, "village_slots")
+		var vsrc := check.get_dict(d, "village_slots", path)
+		check.check_keys(vsrc, vp, ["base", "levels_per_slot"])
+		result["village_slots"] = {
+			"base": check.get_int(vsrc, "base", vp, 1),
+			"levels_per_slot": check.get_int(vsrc, "levels_per_slot", vp, 1),
 		}
 
 	if d.has("governor_plan"):

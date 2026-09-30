@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Birlikler. player_units: oyuncunun eğitebildiği birlikler. attack: saldırı; defense_infantry / defense_cavalry: piyadeye / atlıya karşı savunma; speed: kare/saat (oyun hızıyla çarpılır); carry: taşıma kapasitesi; upkeep: saatlik tahıl tüketimi (oyun hızıyla çarpılır); cost: birim başına maliyet; train_time_sec: birim başına eğitim süresi (eğitildiği binanın etkisi ve oyun hızı uygulanır); requires: eğitim için gereken bina seviyeleri — İLK bina birliğin eğitildiği binadır, her binanın kendi eğitim sırası vardır; cavalry: atlı mı (savaşta atlı payına sayılır); scout: keşifçi mi (yalnızca keşif seferine çıkar). npc_units: eşkıya ve hayvanlar (Faz 4'te obalar, vahalar ve baskınlar için).",
+  "_aciklama": "Birlikler. player_units: oyuncunun eğitebildiği birlikler. attack: saldırı; defense_infantry / defense_cavalry: piyadeye / atlıya karşı savunma; speed: kare/saat (oyun hızıyla çarpılır); carry: taşıma kapasitesi; upkeep: saatlik tahıl tüketimi (oyun hızıyla çarpılır); cost: birim başına maliyet; train_time_sec: birim başına eğitim süresi (eğitildiği binanın etkisi ve oyun hızı uygulanır); requires: eğitim için gereken bina seviyeleri — İLK bina birliğin eğitildiği binadır, her binanın kendi eğitim sırası vardır; cavalry: atlı mı (savaşta atlı payına sayılır); scout: keşifçi mi (yalnızca keşif seferine çıkar); settler (isteğe bağlı): göçer mi (boş kareye tek başına gidip yeni köy kurar; donanım araştırılmaz). npc_units: eşkıya ve hayvanlar (Faz 4'te obalar, vahalar ve baskınlar için).",
   "player_units": {
     "mizrakci": {
       "name": "Mızrakçı",
@@ -40,6 +40,16 @@
       "train_time_sec": 2300,
       "requires": { "ahir": 1 },
       "cavalry": true, "scout": false
+    },
+    "gocer": {
+      "name": "Göçer",
+      "description": "Boş bir kareye gidip yeni köy kurar. Köy hakkı gerekir.",
+      "attack": 0, "defense_infantry": 20, "defense_cavalry": 20,
+      "speed": 5, "carry": 0, "upkeep": 1,
+      "cost": { "wood": 1500, "clay": 1500, "iron": 1500, "crop": 1500 },
+      "train_time_sec": 10800,
+      "requires": { "konak": 10 },
+      "cavalry": false, "scout": false, "settler": true
     }
   },
   "npc_units": {

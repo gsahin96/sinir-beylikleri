@@ -21,6 +21,8 @@ var last: float = 0.0
 ## Oyuncunun köyleri (en az bir; biri başkent) ve kuralların üzerinde çalıştığı köy (bağlam).
 var villages: Array[VillageState] = []
 var village: VillageState = null
+## Oyuncunun baktığı köyün kimliği (arayüz; kayıtta tutulur, açılışta bağlam bu köy olur; 0 = başkent).
+var active_village: int = 0
 
 # --- Bağlam köyüne yönlenen alanlar (ayrıntı VillageState'te) ---
 var village_name: String:
@@ -234,6 +236,7 @@ func to_dict() -> Dictionary:
 		"speed": speed,
 		"last": last,
 		"villages": village_list,
+		"active_village": active_village,
 		"unit_levels": unit_levels.duplicate(),
 		"research": research.to_dict() if research != null else null,
 		"hero": {

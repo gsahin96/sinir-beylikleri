@@ -17,6 +17,7 @@ const FAIL_HERO_UNAVAILABLE := "hero_unavailable"
 const FAIL_HERO_ONLY := "hero_only"
 const FAIL_VASSAL := "vassal"
 const FAIL_NOT_OWN_VILLAGE := "not_own_village"
+const FAIL_SETTLER_ONLY := "settler_only"
 
 const REPORT_SCOUT := "scout"
 const REPORT_ATTACK := "attack"
@@ -68,6 +69,8 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 		return _check_adventure(s, x, y, troops, with_hero)
 	if type == Expedition.TYPE_REINFORCE:
 		return _check_reinforce(db, s, x, y, troops, with_hero)
+	if type == Expedition.TYPE_SETTLE:
+		return _check_settle(db, s, x, y, troops, with_hero)
 	if type != Expedition.TYPE_ATTACK and type != Expedition.TYPE_SCOUT:
 		return FAIL_INVALID_TARGET
 	var site := s.site_at(x, y)
@@ -90,6 +93,17 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 			and (with_hero or not only_scouts(db, troops)):
 		return FAIL_SCOUT_ONLY
 	return RESULT_OK
+
+
+## Göç: yalnızca bir Göçer (kahramansız), bu köyde bulunmalı; kare boş ve köy hakkı olmalı.
+static func _check_settle(db: GameDb, s: GameStateData, x: int, y: int, troops: Dictionary[String, int],
+		with_hero: bool) -> String:
+	if with_hero or not Villages.is_settler_party(db, troops):
+		return FAIL_SETTLER_ONLY
+	for unit_id: String in troops:
+		if troops[unit_id] > s.troops.get(unit_id, 0):
+			return FAIL_NOT_ENOUGH
+	return Villages.check_found(db, s, x, y)
 
 
 ## Takviye: hedef başka bir kendi köyün; birlikler bu köyde bulunmalı; kahraman bu köydeyse katılabilir.
@@ -171,6 +185,7 @@ static func next_arrival(s: GameStateData) -> Expedition:
 ##   {"kind": "report", "move": Expedition, "report": Dictionary}      keşif veya yağma
 ##   {"kind": "bounced", "move": Expedition}                            hedef yok/ilhaklı, geri dönüyor
 ##   {"kind": "reinforced", "move": Expedition, "village": VillageState} takviye hedef köye katıldı
+##   {"kind": "founded", "move": Expedition, "village": VillageState}    Göçer yeni köyü kurdu
 ## Seferin çıkış köyünün bağlamında işler (takviyede hedef köyün); çağıranın bağlamı geri konur.
 static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dictionary]:
 	var previous := s.use_village(s.village_or_capital(move.from_village))
@@ -194,6 +209,13 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		if move.hero:
 			s.hero_village = target.id
 		results.append({"kind": "reinforced", "move": move, "village": target})
+		return results
+	if move.type == Expedition.TYPE_SETTLE:
+		if Villages.check_found(db, s, move.x, move.y) != Villages.RESULT_OK:
+			_send_back(s, move, move.troops, {}, false)
+			results.append({"kind": "bounced", "move": move})
+			return results
+		results.append({"kind": "founded", "move": move, "village": Villages.found(db, s, move.x, move.y)})
 		return results
 	if move.is_return():
 		for unit_id: String in move.troops:

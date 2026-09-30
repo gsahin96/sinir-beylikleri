@@ -58,6 +58,10 @@ signal quests_changed
 
 ## Köyün adı değişti.
 signal village_renamed
+## Köy kuruldu/fethedildi/kaybedildi (köy listesi değişti).
+signal villages_changed
+## Etkin köy değişti (arayüz ve görünümler yeniden kurulur).
+signal active_village_changed
 
 ## Oyun hızı değişti.
 signal game_speed_changed(speed: int)
