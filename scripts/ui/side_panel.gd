@@ -75,6 +75,7 @@ func _ready() -> void:
 		_refresh_plan())
 	EventBus.troops_changed.connect(_refresh_troops)
 	EventBus.moves_changed.connect(_refresh_moves)
+	EventBus.raid_changed.connect(_refresh_moves)   # rakip orduları yola çıkınca / varınca
 	EventBus.simulation_advanced.connect(_on_tick)
 	EventBus.resources_changed.connect(_refresh_production)
 	if GameState.is_running():
@@ -256,8 +257,23 @@ func _refresh_moves() -> void:
 	var s := GameState.data
 	_clear(_moves_box)
 	_move_rows.clear()
-	_moves_box.visible = not s.moves.is_empty()
+	_moves_box.visible = not s.moves.is_empty() or not s.rival_attacks.is_empty()
+	if not s.rival_attacks.is_empty():
+		_moves_box.add_child(_eyebrow("YAKLAŞAN ORDULAR"))
+		for army in s.rival_attacks:
+			var rival := Rivals.site_of(s, army)
+			var danger := Label.new()
+			danger.theme_type_variation = &"DangerLabel"
+			danger.text = "%s → köy" % (rival.name if rival != null else "Rakip beylik")
+			danger.clip_text = true
+			danger.tooltip_text = UiText.troops_text(db, army.troops)
+			danger.mouse_filter = Control.MOUSE_FILTER_PASS
+			var eta := Label.new()
+			eta.theme_type_variation = &"DangerLabel"
+			_moves_box.add_child(_row_with(danger, eta))
+			_move_rows.append({"move": army, "countdown": eta})
 	if s.moves.is_empty():
+		_on_tick(GameClock.now())
 		return
 	_moves_box.add_child(_eyebrow("YOLDAKİ SEFERLER"))
 	var moves := s.moves.duplicate()

@@ -13,6 +13,8 @@ const MARKER_HEIGHT := 1.6
 var _markers: Dictionary[int, Node3D] = {}
 var _markers_root := Node3D.new()
 var _raid_marker: Node3D = null
+## Köye yürüyen rakip orduları: ordu kimliği → sancak (beyliğin renginde).
+var _rival_markers: Dictionary[int, Node3D] = {}
 var _tile_size := 4.0
 
 
@@ -24,6 +26,7 @@ func _ready() -> void:
 	EventBus.sites_changed.connect(_refresh_all)
 	EventBus.adventures_changed.connect(_refresh_all)
 	EventBus.moves_changed.connect(_rebuild_markers)
+	EventBus.raid_changed.connect(_rebuild_markers)
 	EventBus.state_loaded.connect(_rebuild_markers)
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh(HOME_ID))
 	EventBus.village_renamed.connect(func() -> void: _refresh(HOME_ID))
@@ -109,12 +112,25 @@ func _rebuild_markers() -> void:
 		if not live.has(id):
 			_markers[id].queue_free()
 			_markers.erase(id)
+	var rival_live := {}
+	for army in GameState.data.rival_attacks:
+		rival_live[army.id] = true
+		if not _rival_markers.has(army.id):
+			var site := Rivals.site_of(GameState.data, army)
+			var marker := _make_marker("raid", Color.from_string(site.color if site != null else "", Color.BLACK))
+			marker.scale = Vector3.ONE * 1.3
+			_markers_root.add_child(marker)
+			_rival_markers[army.id] = marker
+	for id: int in _rival_markers.keys():
+		if not rival_live.has(id):
+			_rival_markers[id].queue_free()
+			_rival_markers.erase(id)
 	_update_markers(GameClock.now())
 
 
 func _process(_delta: float) -> void:
 	var now := GameClock.now()
-	if not _markers.is_empty():
+	if not _markers.is_empty() or not _rival_markers.is_empty():
 		_update_markers(now)
 	_update_raid_marker(now)
 
@@ -151,12 +167,19 @@ func _update_markers(now: float) -> void:
 		var from := target if move.is_return() else Vector3.ZERO
 		var to := Vector3.ZERO if move.is_return() else target
 		marker.position = from.lerp(to, t) + Vector3(0, 0.35, 0)
+	# Rakip orduları: rakibin karesinden köye.
+	for army in GameState.data.rival_attacks:
+		var rival_marker: Node3D = _rival_markers.get(army.id)
+		if rival_marker != null:
+			var start := Vector3(army.x * _tile_size, 0.0, army.y * _tile_size)
+			rival_marker.position = start.lerp(Vector3.ZERO, army.progress(now)) + Vector3(0, 0.35, 0)
 
 
-func _make_marker(type: String) -> Node3D:
+## Sefer sancağı; renk `move_colors[type]`'tan, `color` verilirse (a > 0) o renk.
+func _make_marker(type: String, color: Color = Color(0, 0, 0, 0)) -> Node3D:
 	var colors: Dictionary = GameData.db.visuals.params_for(VISUAL_ID, 0).get("move_colors", {})
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color.from_string(str(colors.get(type, "")), Color.WHITE)
+	material.albedo_color = color if color.a > 0.0 else Color.from_string(str(colors.get(type, "")), Color.WHITE)
 	var root := Node3D.new()
 	var pole := BoxMesh.new()
 	pole.size = Vector3(0.1, MARKER_HEIGHT, 0.1)

@@ -44,6 +44,9 @@ var _send := SendTroops.new()
 var _trade := TradeBox.new()
 ## Sur panelindeki "Sonraki baskın" değeri (her adımda güncellenir; yoksa null).
 var _raid_value: Label = null
+## Rakip panelindeki saldırı durumu (canlı; yoksa null) ve o rakip.
+var _rival_attack_value: Label = null
+var _rival_site: MapSite = null
 
 
 func _ready() -> void:
@@ -244,6 +247,8 @@ func _refresh() -> void:
 	if _kind.is_empty() or not GameState.is_running():
 		return
 	_raid_value = null
+	_rival_attack_value = null
+	_rival_site = null
 	for child in _details.get_children():
 		child.queue_free()
 	_tile_box.visible = _kind == KIND_TILE
@@ -373,6 +378,20 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	if site.next_level_at > 0.0:
 		_add_detail("Güçlenme", "%s sonra seviye %d" % [UiText.duration(maxf(0.0, site.next_level_at - GameClock.now())),
 				site.level + 1])
+	_rival_site = site
+	_rival_attack_value = _add_detail("Saldırı", _rival_attack_text(db, s, site))
+
+
+## Rakibin köye saldırı durumu: yolda, sonraki deneme, seviye yetmiyor veya kapalı.
+static func _rival_attack_text(db: GameDb, s: GameStateData, site: MapSite) -> String:
+	for army in s.rival_attacks:
+		if Rivals.site_of(s, army) == site:
+			return "Ordusu köyüne yürüyor: %s kaldı" % UiText.duration(maxf(0.0, army.end_time - GameClock.now()))
+	if not s.rival_attacks_enabled:
+		return "Rakip saldırıları kapalı"
+	if site.level < db.rivals.attack_min_level:
+		return "Seviye %d olunca saldırmaya başlar" % db.rivals.attack_min_level
+	return "Sıradaki deneme ~%s sonra" % UiText.duration(maxf(0.0, site.next_attack_at - GameClock.now()))
 
 
 func _fill_intel(db: GameDb, s: GameStateData, site: MapSite) -> void:
@@ -547,6 +566,8 @@ func _refresh_live() -> void:
 		_trade.refresh(db)
 	if _raid_value != null:
 		_raid_value.text = _raid_text(s)
+	if _rival_attack_value != null and _rival_site != null:
+		_rival_attack_value.text = _rival_attack_text(db, s, _rival_site)
 
 
 static func _raid_text(s: GameStateData) -> String:

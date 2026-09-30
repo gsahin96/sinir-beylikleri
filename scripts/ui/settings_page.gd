@@ -8,6 +8,7 @@ const PAGE_ID := "settings"
 var _name := LineEdit.new()
 var _speed := OptionButton.new()
 var _raids := CheckButton.new()
+var _rival_attacks := CheckButton.new()
 var _new_game := Button.new()
 var _confirm_row := HBoxContainer.new()
 var _test_row: HBoxContainer
@@ -82,6 +83,15 @@ func _build() -> void:
 	_raids.toggled.connect(func(on: bool) -> void: GameState.request_set_raids_enabled(on))
 	raid_row.add_child(_raids)
 	column.add_child(raid_row)
+
+	var rival_row := _row("Rakip saldırıları")
+	_rival_attacks.text = "Açık"
+	_rival_attacks.focus_mode = Control.FOCUS_NONE
+	_rival_attacks.theme_type_variation = &"GhostButton"
+	_rival_attacks.tooltip_text = "Kapatınca yoldaki rakip orduları geri çekilir; rakipler büyümeye devam eder."
+	_rival_attacks.toggled.connect(func(on: bool) -> void: GameState.request_set_rival_attacks_enabled(on))
+	rival_row.add_child(_rival_attacks)
+	column.add_child(rival_row)
 
 	var note := Label.new()
 	note.theme_type_variation = &"MutedLabel"
@@ -160,6 +170,8 @@ func _refresh() -> void:
 	_speed.select(_speed.get_item_index(s.speed))
 	_raids.set_pressed_no_signal(s.raid_enabled)
 	_raids.text = "Açık" if s.raid_enabled else "Kapalı"
+	_rival_attacks.set_pressed_no_signal(s.rival_attacks_enabled)
+	_rival_attacks.text = "Açık" if s.rival_attacks_enabled else "Kapalı"
 	_test_row.visible = db.balance.test_tools
 
 
