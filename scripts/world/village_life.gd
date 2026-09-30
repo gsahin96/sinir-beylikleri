@@ -4,11 +4,13 @@ extends Node3D
 ##   köylü = sınırla(villagers_base + nüfus / population_per_villager, villagers_min, villagers_max)
 ##   nöbetçi = min(köydeki toplam birlik, guards_max); Sur inşa edilmemişse 0.
 ## Köylüler Merkez Konak'tan çıkan yollarda (village_layout.json › roads) ağır ağır yürür, yolun sonunda
-## binaya "girer" (kısa süre görünmez), döner; Konak'ın çevresinden dolanarak başka bir yola geçer. Kapıdan
-## çıkan yolun sonu köyün dışıdır (gelen giden köylüler). Yolda yakınlaşan iki köylü durup birbirine döner ve
-## el kol hareketleriyle sohbet eder; arada biri tek başına durup etrafına bakar.
-## Nöbetçiler surun üstünde kendi bölümlerinde ileri geri yürür, dururken surun dışına bakar (ahşap çitte
-## çitin iç tarafında, zeminde).
+## binaya "girer" (son adımlarda solar, kısa süre görünmez), döner; Konak'ın çevresinden dolanarak başka bir
+## yola geçer. Kapıdan çıkan yolun sonu köyün dışıdır (gelen giden köylüler). Yolda yakınlaşan iki köylü
+## durup birbirine döner ve el kol hareketleriyle sohbet eder; arada biri tek başına durup etrafına bakar.
+## Önündeki köylüye yetişen arkasında yavaşlar ya da yanından geçer; duranın yanından dolanır.
+## Nöbetçiler surun üstünde kendi bölümlerinde (kuleler ve kapı arasında) ileri geri yürür, dururken surun
+## dışına bakar (ahşap çitte çitin iç tarafında, zeminde).
+## Figürler hedef konuma ve yöne yumuşakça yaklaşır (köşelerde, sohbete girerken sıçramasınlar).
 ## Ayarlar visuals.json › village_life.params'ta.
 
 var _params: Dictionary = {}
@@ -16,6 +18,7 @@ var _rng := RandomNumberGenerator.new()
 var _roads: Array[PackedVector3Array] = []     # Konak'tan çıkan, kırpılmış yol çizgileri
 var _road_ends_outside: Array[bool] = []
 var _villagers: Array[Dictionary] = []
+var _leaving: Array[Dictionary] = []           # sayı azalınca solup kaybolanlar
 var _guards: Array[Dictionary] = []
 var _wall_key := ""
 var _material_cache: Dictionary[String, StandardMaterial3D] = {}
@@ -39,6 +42,11 @@ func _p(key: String, fallback: Variant) -> Variant:
 
 func _range(min_key: String, max_key: String, min_default: float, max_default: float) -> float:
 	return _rng.randf_range(float(_p(min_key, min_default)), float(_p(max_key, max_default)))
+
+
+## Kare hızından bağımsız yumuşatma katsayısı (hız 1/sn).
+static func _ease(rate: float, delta: float) -> float:
+	return 1.0 - exp(-rate * delta)
 
 
 # --- Yollar ---
@@ -96,16 +104,31 @@ static func _point_at(points: PackedVector3Array, s: float) -> Vector3:
 	return points[points.size() - 1]
 
 
-## Yol üzerindeki `s` noktası, yola dik `lateral` kaydırılmış; ve yürüme yönü.
-static func _pose_on(points: PackedVector3Array, s: float, lateral: float) -> Array:
-	for i in range(1, points.size()):
+static func _normal(dir: Vector3) -> Vector3:
+	return Vector3(-dir.z, 0, dir.x)
+
+
+## Yol üzerindeki `s` noktası, yola dik `lateral` kaydırılmış; yolun ileri yönü ve normali. Köşelerin
+## `blend` metre çevresinde normal iki parçanın ortasına doğru kayar (kaydırılmış çizgi köşede kopmasın).
+static func _pose_on(points: PackedVector3Array, s: float, lateral: float, blend: float) -> Array:
+	var n := points.size()
+	for i in range(1, n):
 		var seg := points[i - 1].distance_to(points[i])
-		if s <= seg or i == points.size() - 1:
+		if s <= seg or i == n - 1:
 			var dir := (points[i] - points[i - 1]).normalized()
-			var pos := points[i - 1].lerp(points[i], clampf(s / seg, 0.0, 1.0) if seg > 0.0 else 0.0)
-			return [pos + Vector3(-dir.z, 0, dir.x) * lateral, dir]
+			var local := clampf(s, 0.0, seg)
+			var pos := points[i - 1].lerp(points[i], local / seg if seg > 0.0 else 0.0)
+			var normal := _normal(dir)
+			var b := minf(blend, seg / 2.0)
+			if b > 0.0 and i > 1 and local < b:
+				var prev := _normal((points[i - 1] - points[i - 2]).normalized())
+				normal = (prev + normal).normalized().lerp(normal, local / b)
+			elif b > 0.0 and i < n - 1 and seg - local < b:
+				var next := _normal((points[i + 1] - points[i]).normalized())
+				normal = (normal + next).normalized().lerp(normal, (seg - local) / b)
+			return [pos + normal * lateral, dir, normal]
 		s -= seg
-	return [points[points.size() - 1], Vector3.BACK]
+	return [points[n - 1], Vector3.BACK, Vector3.RIGHT]
 
 
 # --- Sayılar ---
@@ -121,24 +144,26 @@ func _refresh_counts() -> void:
 		_villagers.append(_new_villager())
 	while _villagers.size() > villagers:
 		var gone: Dictionary = _villagers.pop_back()
-		(gone["node"] as Node3D).queue_free()
 		for v in _villagers:
 			if v.get("partner") == gone:
 				_end_chat(v)
+		gone["fade"] = maxf(float(gone["alpha"]), 0.0)
+		_leaving.append(gone)
 
 	var wall_level := _wall_level(db, s)
 	var guards := 0
 	if wall_level > 0:
 		guards = mini(Combat.total(s.troops), int(_p("guards_max", 12)))
 	var wall_params := db.visuals.params_for(_wall_id(db), wall_level) if wall_level > 0 else {}
-	var key := "%d|%s|%d" % [guards, wall_params.get("stage", 0), wall_params.get("radius_x", 0)]
+	var key := "%d|%s|%s|%s|%s" % [guards, wall_params.get("stage", 0), wall_params.get("radius_x", 0),
+			wall_params.get("radius_z", 0), wall_params.get("towers", 0)]
 	if key != _wall_key:
 		_wall_key = key
 		for g in _guards:
 			(g["node"] as Node3D).queue_free()
 		_guards.clear()
-		for i in guards:
-			_guards.append(_new_guard(i, guards, wall_params))
+		for arc in _guard_arcs(guards, wall_params):
+			_guards.append(_new_guard(arc, _guards.size(), wall_params))
 
 
 ## Sur binası: savunma (defense) etkili bina (kimlik kodda yazılmaz).
@@ -161,90 +186,198 @@ func _new_villager() -> Dictionary:
 			Color.from_string(str(head_colors[_rng.randi() % head_colors.size()]), Color.WHITE), false)
 	add_child(node)
 	var road := _rng.randi() % _roads.size()
-	var lateral := float(_p("lateral", 0.35))
+	var lateral := _rng.randf_range(-1.0, 1.0) * float(_p("lateral", 0.35))
+	var speed := float(_p("walk_speed", 0.55)) * _rng.randf_range(0.8, 1.2)
 	return {
 		"node": node, "mode": "road", "road": road, "s": _rng.randf() * _length(_roads[road]), "dir": 1.0,
-		"lateral": _rng.randf_range(-lateral, lateral),
-		"speed": float(_p("walk_speed", 0.55)) * _rng.randf_range(0.8, 1.2), "phase": _rng.randf() * TAU,
+		"lateral": lateral,      # yürüme yönüne göre yandaki yeri (yön dönünce yol üstünde karşıya geçer)
+		"lane": lateral,         # yolun normaline göre şu anki yan konum (yumuşak)
+		"shift": 0.0,            # başkasının yanından geçmek için ek yan kayma (yumuşak)
+		"lat": lateral,          # lane + shift (kaçınma hesabı için)
+		"speed": speed, "cur_speed": speed, "phase": _rng.randf() * TAU,
 		"wait": 0.0,             # binada / yol sonunda bekleme (görünmez)
 		"idle": 0.0,             # yolda tek başına durma
 		"chat": 0.0,             # sohbet süresi
 		"partner": null,         # sohbet eşi (Dictionary)
+		"hold": Vector3.ZERO,    # sohbette durulan yer
 		"cooldown": _range("chat_cooldown_min", "chat_cooldown_max", 10.0, 20.0) * _rng.randf(),
-		"gesture": _rng.randf() * TAU, "angle": 0.0, "angle_to": 0.0,
+		"gesture": _rng.randf() * TAU,
+		"angle": 0.0, "angle_to": 0.0, "angle_span": 0.0, "radius_from": 0.0, "radius_to": 0.0,
+		"yaw": 0.0, "look": 0.0, "fresh": true,
+		"fade": 0.0,             # belirme / kaybolma (0..1)
+		"alpha": -1.0,           # uygulanan görünürlük
+		"forward": Vector3.FORWARD, "normal": Vector3.RIGHT,
 	}
 
 
 func _update_villager(v: Dictionary, delta: float) -> void:
 	var node: Node3D = v["node"]
 	v["cooldown"] = maxf(0.0, v["cooldown"] - delta)
+	v["fade"] = minf(1.0, v["fade"] + delta / float(_p("fade_time", 0.6)))
 	if v["wait"] > 0.0:
 		v["wait"] -= delta
-		if v["wait"] <= 0.0:
-			node.visible = true
+		_apply_alpha(v, 0.0)
 		return
 	if v["chat"] > 0.0:
 		v["chat"] -= delta
 		var partner: Variant = v["partner"]
-		if partner is Dictionary:
-			_face(node, (partner["node"] as Node3D).position - node.position)
+		var facing: Vector3 = (partner["node"] as Node3D).position - node.position if partner is Dictionary \
+				else v["forward"]
+		_steer(v, v["hold"], atan2(facing.x, facing.z), delta)
 		_animate(node, v, 0.0, true, delta)
+		_apply_alpha(v, v["fade"])
 		if v["chat"] <= 0.0:
 			_end_chat(v)
 		return
 	if v["idle"] > 0.0:
 		v["idle"] -= delta
+		_steer(v, _road_target(v), v["look"], delta)
 		_animate(node, v, 0.0, false, delta)
+		_apply_alpha(v, v["fade"] * _end_fade(v))
 		return
-	# Arada bir tek başına dur ve etrafına bak (yalnızca yolda).
-	if v["mode"] == "road" and _rng.randf() < float(_p("idle_chance", 0.02)) * delta:
+	# Arada bir tek başına dur ve etrafına bak (yalnızca yolda, görünürken).
+	if v["mode"] == "road" and _end_fade(v) >= 1.0 and _rng.randf() < float(_p("idle_chance", 0.02)) * delta:
 		v["idle"] = _range("idle_min", "idle_max", 2.0, 5.0)
-		node.rotation.y += _rng.randf_range(-1.2, 1.2)
+		v["look"] = v["yaw"] + _rng.randf_range(-1.4, 1.4)
 		return
 	match v["mode"]:
 		"road":
-			var points := _roads[v["road"]]
-			var total := _length(points)
-			v["s"] += v["dir"] * v["speed"] * delta
+			var half := float(_p("road_half_width", 0.6))
+			_avoid(v, delta, v["forward"] * v["dir"], v["normal"], v["lateral"] * v["dir"], -half, half)
+			var total := _length(_roads[v["road"]])
+			v["s"] += v["dir"] * v["cur_speed"] * delta
 			if v["s"] >= total:
 				v["s"] = total
-				v["dir"] = -1.0
 				_pause(v)
-			elif v["s"] <= 0.0:
-				# Konak'a döndü: çevresinden başka bir yola geç.
-				v["s"] = 0.0
-				var next := _rng.randi() % _roads.size()
-				v["angle"] = _start_angle(v["road"])
-				v["angle_to"] = _start_angle(next)
-				v["road"] = next
-				v["dir"] = 1.0
-				v["mode"] = "circle"
 				return
-			var pose := _pose_on(points, v["s"], v["lateral"] * v["dir"])
-			_place(node, pose[0], pose[1] * v["dir"])
+			elif v["s"] <= 0.0:
+				v["s"] = 0.0
+				_start_circle(v)
+				return
+			var target := _road_target(v)
+			var facing: Vector3 = v["forward"] * v["dir"]
+			_steer(v, target, atan2(facing.x, facing.z), delta)
 			_animate(node, v, delta, false, delta)
+			_apply_alpha(v, v["fade"] * _end_fade(v))
 		"circle":
-			var radius := float(_p("road_start_offset", 2.4))
 			var diff := wrapf(v["angle_to"] - v["angle"], -PI, PI)
-			var step: float = v["speed"] * delta / radius
+			var outward := Vector3(cos(v["angle"]), 0, sin(v["angle"]))
+			var tangent := Vector3(-outward.z, 0, outward.x) * signf(diff)
+			# Konak çevresinde yan kayma yarıçap yönündedir (içeri az, dışarı daha çok açılabilir).
+			v["forward"] = tangent
+			_avoid(v, delta, tangent, outward, 0.0, -0.2, float(_p("road_half_width", 0.6)) + 0.2)
+			var radius: float = v["radius_from"]
+			var step: float = v["cur_speed"] * delta / maxf(radius, 0.5)
 			if absf(diff) <= step:
 				v["angle"] = v["angle_to"]
 				v["mode"] = "road"
 			else:
 				v["angle"] += signf(diff) * step
-			var pos := Vector3(cos(v["angle"]), 0, sin(v["angle"])) * radius
-			var tangent: Vector3 = Vector3(-sin(v["angle"]), 0, cos(v["angle"])) * signf(diff)
-			_place(node, pos, tangent)
+			var progress := 1.0 - absf(wrapf(v["angle_to"] - v["angle"], -PI, PI)) / maxf(v["angle_span"], 0.001)
+			radius = lerpf(v["radius_from"], v["radius_to"], clampf(progress, 0.0, 1.0))
+			var a: float = v["angle"]
+			var pos: Vector3 = Vector3(cos(a), 0, sin(a)) * (radius + float(v["lat"]))
+			if v["mode"] == "road":
+				v["lane"] = v["lateral"]
+				v["shift"] = 0.0
+				v["lat"] = v["lateral"]
+			_steer(v, pos, atan2(tangent.x, tangent.z), delta)
 			_animate(node, v, delta, false, delta)
+			_apply_alpha(v, v["fade"])
 
 
-## Sohbete uygun mu: görünür, yolda yürüyor, beklemiyor, bekleme süresi dolmuş.
-static func _can_chat(v: Dictionary) -> bool:
+## Yol üzerindeki hedef konum (şerit ve kaçınma kayması dahil); ileri yönü ve normali de saklar.
+func _road_target(v: Dictionary) -> Vector3:
+	var pose := _pose_on(_roads[v["road"]], v["s"], v["lat"], float(_p("corner_blend", 0.8)))
+	v["forward"] = pose[1]
+	v["normal"] = pose[2]
+	return pose[0]
+
+
+## Yolun sonuna yaklaşırken (binaya girerken / köyden çıkarken) son fade_distance metrede solar.
+func _end_fade(v: Dictionary) -> float:
+	if v["mode"] != "road":
+		return 1.0
+	var left: float = _length(_roads[v["road"]]) - v["s"]
+	return clampf(left / float(_p("fade_distance", 0.6)), 0.0, 1.0)
+
+
+## Önündekilere göre hız ve yan kayma: aynı yöne yürüyen yavaşsa arkasında yavaşlar (çok yavaşsa
+## yanından geçer); duran ya da karşıdan gelen biri varsa yanından dolanır. `normal` yan kaymanın yönü,
+## `base_lane` şeridin olması gereken yeri; toplam yan konum (lat) [min_lat, max_lat] içinde kalır.
+func _avoid(v: Dictionary, delta: float, forward: Vector3, normal: Vector3, base_lane: float,
+		min_lat: float, max_lat: float) -> void:
+	var look := float(_p("avoid_look", 1.0))
+	var clearance := float(_p("avoid_clearance", 0.4))
+	var gap := float(_p("follow_gap", 0.6))
+	var node: Node3D = v["node"]
+	var speed: float = v["speed"]
+	var shift_target := 0.0
+	var nearest := INF
+	for o in _villagers:
+		if o == v or o["wait"] > 0.0 or not (o["node"] as Node3D).visible:
+			continue
+		var rel := (o["node"] as Node3D).position - node.position
+		rel.y = 0.0
+		var ahead := rel.dot(forward)
+		if ahead <= 0.0 or ahead > look or ahead > nearest:
+			continue
+		var side := rel.dot(normal)   # o'nun benim konumuma göre yol normali yönündeki yeri
+		if absf(side) >= clearance:
+			continue
+		var moving: bool = o["chat"] <= 0.0 and o["idle"] <= 0.0
+		var o_forward: Vector3 = o["forward"] * (o["dir"] if o["mode"] == "road" else 1.0)
+		var same_way := moving and o_forward.dot(forward) > 0.5
+		nearest = ahead
+		if same_way and o["cur_speed"] > speed * 0.8:
+			# Yetişiyor: arkasında kal.
+			speed = minf(speed, float(o["cur_speed"]) * clampf((ahead - gap * 0.6) / (gap * 0.4), 0.0, 1.0))
+			shift_target = 0.0
+		else:
+			# Duran, karşıdan gelen ya da çok yavaş: yanından geç (daha geniş taraftan).
+			var o_lat: float = v["lat"] + side
+			var away := -signf(side) if absf(side) > 0.02 else (1.0 if v["lat"] <= (min_lat + max_lat) / 2.0 else -1.0)
+			var goal := o_lat + away * clearance * 1.2
+			if goal > max_lat or goal < min_lat:
+				goal = o_lat - away * clearance * 1.2
+			shift_target = clampf(goal, min_lat, max_lat) - v["lane"]
+			speed = v["speed"] * (0.7 if not moving else 1.0)
+	v["cur_speed"] = lerpf(v["cur_speed"], speed, _ease(6.0, delta))
+	var rate := float(_p("sidestep_rate", 3.0))
+	v["lane"] = lerpf(v["lane"], base_lane, _ease(rate * 0.5, delta))
+	v["shift"] = lerpf(v["shift"], shift_target, _ease(rate, delta))
+	v["lat"] = clampf(v["lane"] + v["shift"], min_lat, max_lat)
+
+
+## Konak'a döndü: çevresinden başka bir yolun başına dolanır. Yay, bu yolun şu anki şerit noktasından
+## yeni yolun şerit noktasına gider (geçişte sıçrama olmasın).
+func _start_circle(v: Dictionary) -> void:
+	var from := _road_target(v)
+	var next := _rng.randi() % _roads.size()
+	v["road"] = next
+	v["dir"] = 1.0
+	v["lane"] = v["lateral"]
+	v["shift"] = 0.0
+	v["lat"] = v["lateral"]
+	var to := _road_target(v)
+	v["lane"] = 0.0
+	v["shift"] = 0.0
+	v["lat"] = 0.0
+	v["angle"] = atan2(from.z, from.x)
+	v["angle_to"] = atan2(to.z, to.x)
+	v["angle_span"] = absf(wrapf(v["angle_to"] - v["angle"], -PI, PI))
+	v["radius_from"] = Vector2(from.x, from.z).length()
+	v["radius_to"] = Vector2(to.x, to.z).length()
+	v["mode"] = "circle"
+
+
+## Sohbete uygun mu: tam görünür, yolda yürüyor, beklemiyor, bekleme süresi dolmuş.
+func _can_chat(v: Dictionary) -> bool:
 	return v["mode"] == "road" and v["wait"] <= 0.0 and v["chat"] <= 0.0 and v["idle"] <= 0.0 \
-			and v["cooldown"] <= 0.0 and (v["node"] as Node3D).visible
+			and v["cooldown"] <= 0.0 and v["fade"] >= 1.0 and _end_fade(v) >= 1.0
 
 
-## Yolda yakınlaşan iki köylüyü sohbete başlatır.
+## Yolda yakınlaşan iki köylüyü sohbete başlatır; ikisi aralarında boşlukla karşılıklı yerlerine süzülür.
 func _match_chats() -> void:
 	var distance := float(_p("chat_distance", 1.3))
 	for i in _villagers.size():
@@ -258,15 +391,14 @@ func _match_chats() -> void:
 			var node_a: Node3D = a["node"]
 			var node_b: Node3D = b["node"]
 			if node_a.position.distance_to(node_b.position) < distance:
-				# Aralarında boşlukla karşılıklı dursunlar (üst üste kalmasınlar).
 				var mid := (node_a.position + node_b.position) / 2.0
 				var across := node_b.position - node_a.position
 				across.y = 0.0
 				if across.length() < 0.05:
-					across = Vector3(1, 0, 0).rotated(Vector3.UP, node_a.rotation.y)
-				across = across.normalized() * float(_p("chat_spacing", 0.55)) / 2.0
-				node_a.position = mid - across
-				node_b.position = mid + across
+					across = a["forward"]
+				across = across.normalized() * float(_p("chat_spacing", 0.8)) / 2.0
+				a["hold"] = mid - across
+				b["hold"] = mid + across
 				var duration := _range("chat_min", "chat_max", 4.0, 10.0)
 				for pair: Array in [[a, b], [b, a]]:
 					var v: Dictionary = pair[0]
@@ -276,6 +408,7 @@ func _match_chats() -> void:
 
 
 ## Sohbet biter: yeni bir hızla ve yarı olasılıkla geri dönerek yoluna devam eder (eşinden ayrılsın).
+## Yol üstündeki yerine yumuşakça döner.
 func _end_chat(v: Dictionary) -> void:
 	v["chat"] = 0.0
 	v["partner"] = null
@@ -285,60 +418,122 @@ func _end_chat(v: Dictionary) -> void:
 		v["dir"] = -v["dir"]
 
 
-func _start_angle(road: int) -> float:
-	var p := _roads[road][0]
-	return atan2(p.z, p.x)
-
-
-## Yolun sonunda bekle; binaya "girer" (görünmez). Köyün dışına çıkan yolda da görünmez (uzaklaştı).
+## Yolun sonunda bekle; binaya "girdi" (görünmez). Köyün dışına çıkan yolda da görünmez (uzaklaştı).
+## Dönüşte yolun öbür yanından yürür.
 func _pause(v: Dictionary) -> void:
 	v["wait"] = _range("pause_min", "pause_max", 2.0, 6.0)
-	(v["node"] as Node3D).visible = false
+	v["dir"] = -1.0
+	v["lane"] = v["lateral"] * v["dir"]
+	v["shift"] = 0.0
+	v["lat"] = v["lane"]
+	v["fresh"] = true
+	_apply_alpha(v, 0.0)
 
 
 # --- Nöbetçiler ---
 
-func _new_guard(index: int, count: int, wall: Dictionary) -> Dictionary:
+## Nöbet bölümleri: kapı ve kulelerin çevresi (tower_clearance payıyla) dışarıda kalır; boş yaylar
+## nöbetçilere uzunluklarına göre paylaştırılır, her yay kendi nöbetçileri arasında eşit bölünür.
+## Dönen: [a0, a1] açı çiftleri (elips açısı; nokta = (rx·cos a, rz·sin a)).
+func _guard_arcs(count: int, wall: Dictionary) -> Array:
+	if count <= 0:
+		return []
+	var stage := int(wall.get("stage", 1))
+	var rx := float(wall.get("radius_x", 21.0))
+	var rz := float(wall.get("radius_z", 14.5))
+	var gap := float(_p("gate_gap_radians", 0.25))
+	var clearance := WallModel.tower_radius(stage) + float(_p("guard_tower_clearance", 0.45))
+	var start := PI / 2.0 + gap
+	var finish := PI / 2.0 - gap + TAU
+	var blocked: Array = []
+	for a in WallModel.tower_angles(rx, rz, int(wall.get("towers", 0))):
+		var half := clearance / _ellipse_speed(rx, rz, a)
+		var c := wrapf(a, start, start + TAU)
+		blocked.append([c - half, c + half])
+	blocked.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var free: Array = []
+	var cursor := start
+	for b: Array in blocked:
+		if b[0] > cursor:
+			free.append([cursor, minf(b[0], finish)])
+		cursor = maxf(cursor, b[1])
+	if cursor < finish:
+		free.append([cursor, finish])
+	var min_length := float(_p("guard_min_arc", 1.2))
+	var arcs: Array = []
+	for f: Array in free:
+		var length := _arc_length(rx, rz, f[0], f[1])
+		if length >= min_length:
+			arcs.append([f[0], f[1], length, 0])
+	if arcs.is_empty():
+		return []
+	for i in count:
+		var best: Array = arcs[0]
+		for arc: Array in arcs:
+			if arc[2] / (arc[3] + 1) > best[2] / (best[3] + 1):
+				best = arc
+		best[3] += 1
+	var result: Array = []
+	for arc: Array in arcs:
+		var n: int = arc[3]
+		for k in n:
+			var a0 := lerpf(arc[0], arc[1], float(k) / n)
+			var a1 := lerpf(arc[0], arc[1], float(k + 1) / n)
+			var pad := (a1 - a0) * 0.1
+			result.append([a0 + pad, a1 - pad])
+	return result
+
+
+## Elips üzerinde açıya göre yol hızı |dp/da| (m/radyan).
+static func _ellipse_speed(rx: float, rz: float, a: float) -> float:
+	return maxf(Vector2(rx * sin(a), rz * cos(a)).length(), 0.01)
+
+
+static func _arc_length(rx: float, rz: float, a0: float, a1: float) -> float:
+	var steps := 8
+	var total := 0.0
+	for i in steps:
+		total += _ellipse_speed(rx, rz, lerpf(a0, a1, (i + 0.5) / steps)) * (a1 - a0) / steps
+	return total
+
+
+func _new_guard(arc: Array, index: int, wall: Dictionary) -> Dictionary:
 	var node := _figure(Color.from_string(str(_p("guard_color", "#B8332E")), Color.RED),
 			Color.from_string(str(_p("guard_cap_color", "#F2EEE4")), Color.WHITE), true)
 	add_child(node)
 	var stage := int(wall.get("stage", 1))
 	var shape: Array = WallModel.STAGE_SHAPES.get(stage, [1.5, 0.3])
-	# Kapı çevresi (+z, açı π/2) hariç tutulur; kalan çevre eşit bölümlere ayrılır.
-	var gap := float(_p("gate_gap_radians", 0.25))
-	var span := (TAU - 2.0 * gap) / count
-	var a0 := PI / 2.0 + gap + span * index
 	var inset := float(_p("guard_inset", 0.25)) + (0.5 if stage == 1 else 0.0)
+	var speed := float(_p("guard_speed", 0.3))
 	return {
-		"node": node, "a0": a0 + span * 0.1, "a1": a0 + span * 0.9, "t": _rng.randf(),
+		"node": node, "a0": arc[0], "a1": arc[1], "a": lerpf(arc[0], arc[1], _rng.randf()),
 		"dir": 1.0 if index % 2 == 0 else -1.0,
 		"rx": float(wall.get("radius_x", 21.0)) - inset, "rz": float(wall.get("radius_z", 14.5)) - inset,
-		"y": 0.0 if stage == 1 else float(shape[0]), "speed": float(_p("guard_speed", 0.3)), "wait": 0.0,
-		"phase": _rng.randf() * TAU, "gesture": 0.0,
+		"y": 0.0 if stage == 1 else float(shape[0]), "speed": speed, "cur_speed": speed, "wait": 0.0,
+		"phase": _rng.randf() * TAU, "gesture": 0.0, "yaw": 0.0, "fresh": true,
 	}
 
 
 func _update_guard(g: Dictionary, delta: float) -> void:
 	var node: Node3D = g["node"]
+	var rx: float = g["rx"]
+	var rz: float = g["rz"]
 	if g["wait"] > 0.0:
 		g["wait"] -= delta
+		var out := Vector3(cos(g["a"]) / rx, 0, sin(g["a"]) / rz)
+		_steer(g, node.position, atan2(out.x, out.z), delta)
 		_animate(node, g, 0.0, false, delta)
 		return
-	var a0: float = g["a0"]
-	var a1: float = g["a1"]
-	var arc := (a1 - a0) * (float(g["rx"]) + float(g["rz"])) / 2.0
-	g["t"] += g["dir"] * g["speed"] * delta / maxf(arc, 0.1)
-	var a := lerpf(a0, a1, clampf(g["t"], 0.0, 1.0))
-	var pos := Vector3(g["rx"] * cos(a), g["y"], g["rz"] * sin(a))
-	if g["t"] >= 1.0 or g["t"] <= 0.0:
+	var a: float = g["a"] + g["dir"] * g["speed"] * delta / _ellipse_speed(rx, rz, g["a"])
+	if a >= g["a1"] or a <= g["a0"]:
 		# Bölümün ucunda dur, surun dışına (ufka) bak.
-		g["t"] = clampf(g["t"], 0.0, 1.0)
+		a = clampf(a, g["a0"], g["a1"])
 		g["dir"] = -g["dir"]
 		g["wait"] = _range("guard_pause_min", "guard_pause_max", 3.0, 7.0)
-		_place(node, pos, Vector3(cos(a) / float(g["rx"]), 0, sin(a) / float(g["rz"])))
-		return
-	var tangent: Vector3 = Vector3(-g["rx"] * sin(a), 0, g["rz"] * cos(a)).normalized() * g["dir"]
-	_place(node, pos, tangent)
+	g["a"] = a
+	var pos := Vector3(rx * cos(a), g["y"], rz * sin(a))
+	var tangent: Vector3 = Vector3(-rx * sin(a), 0, rz * cos(a)).normalized() * g["dir"]
+	_steer(g, pos, atan2(tangent.x, tangent.z), delta)
 	_animate(node, g, delta, false, delta)
 
 
@@ -350,29 +545,59 @@ func _process(delta: float) -> void:
 		_update_villager(v, delta)
 	for g in _guards:
 		_update_guard(g, delta)
+	for i in range(_leaving.size() - 1, -1, -1):
+		var v := _leaving[i]
+		v["fade"] -= delta / float(_p("fade_time", 0.6))
+		_animate(v["node"], v, 0.0, false, delta)
+		if v["fade"] <= 0.0:
+			(v["node"] as Node3D).queue_free()
+			_leaving.remove_at(i)
+		else:
+			_apply_alpha(v, v["fade"])
 
 
-static func _place(node: Node3D, pos: Vector3, facing: Vector3) -> void:
-	node.position = pos
-	_face(node, facing)
+## Figür hedef konuma ve yöne yumuşakça yaklaşır (ilk karede ve görünmezken doğrudan yerleşir).
+func _steer(state: Dictionary, target: Vector3, yaw: float, delta: float) -> void:
+	var node: Node3D = state["node"]
+	if state["fresh"]:
+		state["fresh"] = false
+		node.position = target
+		state["yaw"] = yaw
+	else:
+		node.position = node.position.lerp(target, _ease(float(_p("follow_rate", 10.0)), delta))
+		state["yaw"] = lerp_angle(state["yaw"], yaw, _ease(float(_p("turn_rate", 7.0)), delta))
+	node.rotation.y = state["yaw"]
 
 
-static func _face(node: Node3D, facing: Vector3) -> void:
-	if Vector2(facing.x, facing.z).length_squared() > 0.0001:
-		node.rotation.y = atan2(facing.x, facing.z)
+## Görünürlük (0 görünmez, 1 tam): figürün tüm parçalarına saydamlık olarak uygulanır.
+static func _apply_alpha(state: Dictionary, alpha: float) -> void:
+	alpha = clampf(alpha, 0.0, 1.0)
+	if is_equal_approx(alpha, state.get("alpha", -1.0)):
+		return
+	state["alpha"] = alpha
+	var node: Node3D = state["node"]
+	node.visible = alpha > 0.0
+	for mesh: MeshInstance3D in (node.get_meta("parts") as Dictionary)["meshes"]:
+		mesh.transparency = 1.0 - alpha
 
 
-## Yürürken bacaklar ve kollar ters sallanır, gövde seker (`walk_delta` 0 ise durur). Sohbette
-## kollar ara ara açılır, baş hafifçe sallanır. Nöbetçinin sağ eli mızrağı tutar.
+## Yürürken bacaklar ve kollar ters sallanır, gövde seker (`walk_delta` 0 ise ya da figür neredeyse
+## duruyorsa adım yarıda kalmadan toparlanır). Sohbette kollar ara ara açılır, baş hafifçe sallanır.
+## Nöbetçinin sağ eli mızrağı tutar.
 static func _animate(node: Node3D, state: Dictionary, walk_delta: float, chatting: bool, delta: float) -> void:
 	var parts: Dictionary = node.get_meta("parts")
-	var walking := walk_delta > 0.0
+	var speed: float = state.get("cur_speed", state["speed"])
+	var walking := walk_delta > 0.0 and speed > 0.05
 	if walking:
-		state["phase"] += walk_delta * float(state["speed"]) * 9.0
-	var swing := sin(state["phase"]) * 0.5 if walking else 0.0
+		state["phase"] += walk_delta * speed * 9.0
+		state["stride"] = minf(1.0, state.get("stride", 0.0) + delta * 4.0)
+	else:
+		state["stride"] = maxf(0.0, state.get("stride", 0.0) - delta * 4.0)
+	var stride: float = state["stride"]
+	var swing := sin(state["phase"]) * 0.5 * stride
 	(parts["leg_l"] as Node3D).rotation.x = swing
 	(parts["leg_r"] as Node3D).rotation.x = -swing
-	(parts["upper"] as Node3D).position.y = 0.36 + (absf(cos(state["phase"])) * 0.02 if walking else 0.0)
+	(parts["upper"] as Node3D).position.y = 0.36 + absf(cos(state["phase"])) * 0.02 * stride
 	var arm_l := parts["arm_l"] as Node3D
 	var arm_r := parts["arm_r"] as Node3D
 	var head := parts["head"] as Node3D
@@ -380,20 +605,22 @@ static func _animate(node: Node3D, state: Dictionary, walk_delta: float, chattin
 		state["gesture"] += delta
 		var g: float = state["gesture"]
 		# Konuşurken bir kol öne kalkıp iner, öteki yanda; baş hafifçe sallanır.
-		arm_r.rotation = Vector3(-0.9 - 0.35 * sin(g * 2.3), 0, -0.25 * absf(sin(g * 0.9)))
-		arm_l.rotation = Vector3(-0.2 * absf(sin(g * 1.3)), 0, 0.15)
-		head.rotation = Vector3(0.12 * sin(g * 3.1), 0.25 * sin(g * 0.7), 0)
+		var k := _ease(8.0, delta)
+		arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.9 - 0.35 * sin(g * 2.3), 0, -0.25 * absf(sin(g * 0.9))), k)
+		arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.2 * absf(sin(g * 1.3)), 0, 0.15), k)
+		head.rotation = head.rotation.lerp(Vector3(0.12 * sin(g * 3.1), 0.25 * sin(g * 0.7), 0), k)
 		return
-	head.rotation = Vector3.ZERO
-	arm_l.rotation = Vector3(-swing * 0.8, 0, 0.08)
+	var k := _ease(8.0, delta)
+	head.rotation = head.rotation.lerp(Vector3.ZERO, k)
+	arm_l.rotation = arm_l.rotation.lerp(Vector3(-swing * 0.8, 0, 0.08), k)
 	if parts.get("soldier", false):
-		arm_r.rotation = Vector3(-0.35, 0, -0.1)
+		arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.35, 0, -0.1), k)
 	else:
-		arm_r.rotation = Vector3(swing * 0.8, 0, -0.08)
+		arm_r.rotation = arm_r.rotation.lerp(Vector3(swing * 0.8, 0, -0.08), k)
 
 
 ## Low-poly insan: iki bacak (kalçadan döner), gövde; omuzdan dönen iki kol ve eller; baş ve başlık;
-## askerde sağ elde mızrak. Parçalar meta "parts"ta.
+## askerde sağ elde mızrak. Parçalar meta "parts"ta (tüm meshler "meshes"te; solma için).
 func _figure(clothes: Color, headwear: Color, soldier: bool) -> Node3D:
 	var height := float(_p("figure_height", 0.85))
 	var root := Node3D.new()
@@ -401,23 +628,24 @@ func _figure(clothes: Color, headwear: Color, soldier: bool) -> Node3D:
 	var skin := _mat(Color.from_string(str(_p("skin_color", "#D9A87A")), Color.BISQUE))
 	var clothes_mat := _mat(clothes)
 	var leg_mat := _mat(Color("#4A3A2C") if not soldier else Color.from_string(str(_p("guard_trousers", "#1F4E9C")), Color.BLUE))
-	var parts := {"soldier": soldier}
+	var meshes: Array[MeshInstance3D] = []
+	var parts := {"soldier": soldier, "meshes": meshes}
 	for side: Array in [["leg_l", -0.06], ["leg_r", 0.06]]:
 		var hip := Node3D.new()
 		hip.position = Vector3(float(side[1]), 0.36, 0)
-		_add(hip, _box(Vector3(0.08, 0.36, 0.09)), Vector3(0, -0.18, 0), leg_mat)
+		meshes.append(_add(hip, _box(Vector3(0.08, 0.36, 0.09)), Vector3(0, -0.18, 0), leg_mat))
 		root.add_child(hip)
 		parts[side[0]] = hip
 	var upper := Node3D.new()
 	upper.position.y = 0.36
 	root.add_child(upper)
 	parts["upper"] = upper
-	_add(upper, _box(Vector3(0.24, 0.32, 0.15)), Vector3(0, 0.16, 0), clothes_mat)
+	meshes.append(_add(upper, _box(Vector3(0.24, 0.32, 0.15)), Vector3(0, 0.16, 0), clothes_mat))
 	for side: Array in [["arm_l", -0.155], ["arm_r", 0.155]]:
 		var shoulder := Node3D.new()
 		shoulder.position = Vector3(float(side[1]), 0.29, 0)
-		_add(shoulder, _box(Vector3(0.065, 0.26, 0.075)), Vector3(0, -0.13, 0), clothes_mat)
-		_add(shoulder, _box(Vector3(0.06, 0.06, 0.065)), Vector3(0, -0.29, 0), skin)
+		meshes.append(_add(shoulder, _box(Vector3(0.065, 0.26, 0.075)), Vector3(0, -0.13, 0), clothes_mat))
+		meshes.append(_add(shoulder, _box(Vector3(0.06, 0.06, 0.065)), Vector3(0, -0.29, 0), skin))
 		upper.add_child(shoulder)
 		parts[side[0]] = shoulder
 	var head := Node3D.new()
@@ -429,29 +657,30 @@ func _figure(clothes: Color, headwear: Color, soldier: bool) -> Node3D:
 	head_mesh.height = 0.16
 	head_mesh.radial_segments = 6
 	head_mesh.rings = 3
-	_add(head, head_mesh, Vector3(0, 0.08, 0), skin)
+	meshes.append(_add(head, head_mesh, Vector3(0, 0.08, 0), skin))
 	var cap_mesh := CylinderMesh.new()
 	cap_mesh.top_radius = 0.06 if soldier else 0.085
 	cap_mesh.bottom_radius = 0.085
 	cap_mesh.height = 0.2 if soldier else 0.06
 	cap_mesh.radial_segments = 6
-	_add(head, cap_mesh, Vector3(0, 0.14 + cap_mesh.height / 2.0, 0), _mat(headwear))
+	meshes.append(_add(head, cap_mesh, Vector3(0, 0.14 + cap_mesh.height / 2.0, 0), _mat(headwear)))
 	if soldier:
 		# Mızrak sağ eldedir (kolla birlikte döner).
 		var arm_r: Node3D = parts["arm_r"]
 		var spear := _mat(Color.from_string(str(_p("spear_color", "#6B4A32")), Color.BROWN))
-		_add(arm_r, _box(Vector3(0.03, 1.0, 0.03)), Vector3(0, -0.05, 0.05), spear)
-		_add(arm_r, _box(Vector3(0.05, 0.1, 0.03)), Vector3(0, 0.49, 0.05), _mat(Color("#687690")))
+		meshes.append(_add(arm_r, _box(Vector3(0.03, 1.0, 0.03)), Vector3(0, -0.05, 0.05), spear))
+		meshes.append(_add(arm_r, _box(Vector3(0.05, 0.1, 0.03)), Vector3(0, 0.49, 0.05), _mat(Color("#687690"))))
 	root.set_meta("parts", parts)
 	return root
 
 
-static func _add(parent: Node3D, mesh: Mesh, at: Vector3, material: Material) -> void:
+static func _add(parent: Node3D, mesh: Mesh, at: Vector3, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.position = at
 	instance.material_override = material
 	parent.add_child(instance)
+	return instance
 
 
 static func _box(size: Vector3) -> BoxMesh:

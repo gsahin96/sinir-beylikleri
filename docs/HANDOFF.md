@@ -181,8 +181,8 @@ Her görsel adımda Movie Maker ile gerçek görüntü kontrol edildi.
 
 ### 6.1 Sıradaki iş: görsel temizlik turu (Onur seçti, 2026-09-30)
 Sırayla, her biri ayrı küçük adım + commit:
-1. **Animasyon hataları:** Onur "bazı animasyon hataları var" dedi ama ayrıntı vermedi — **önce ona sor, tarif etsin.**
-   Claude'un kendi gördüğü olası adaylar: köylüler Konak çevresinde yol değiştirirken (daire) ve yol köşelerinde yana
+1. ✅ **Animasyon hataları** (2026-09-30; Onur "hepsini düzelt" dedi, ayrıntı CLAUDE.md §4.20). Onur Godot'da başka bir hata
+   görürse eklenecek. Düzeltilen adaylar: köylüler Konak çevresinde yol değiştirirken (daire) ve yol köşelerinde yana
    kayma (`_pose_on` segment normali köşede sıçrar); nöbetçiler burçların içinden geçiyor; sohbette iki köylü yine de
    bazen hafif iç içe; binaya "girip" kaybolma anlık (solma yok); aynı yolda aynı yöne yürüyen köylüler üst üste binebiliyor.
 2. **Araziler'in ortasındaki köy altıgeni** (`fields_view._build_static` › `VillageHex`, mavi "Köye gir"): köyü temsil eden

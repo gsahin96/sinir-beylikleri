@@ -126,13 +126,32 @@ func _build(stage: int, rx: float, rz: float, segments: int, towers: int) -> voi
 
 	if stage == 0:
 		return
+	for a in tower_angles(rx, rz, towers):
+		_tower(stage, Vector3(rx * cos(a), 0.0, rz * sin(a)), tower_w, tower_h)
+	_gate(stage, Vector3(0, 0, rz), h, t, tower_w, tower_h)
+
+
+## Kulelerin elips açıları (nokta = (rx·cos a, 0, rz·sin a)). Kapının yanına kule konmaz; kapının kendi
+## burçları var. Köy yaşamı nöbetçileri kulelerin içinden geçmesin diye de kullanılır.
+static func tower_angles(rx: float, rz: float, towers: int) -> Array[float]:
+	var angles: Array[float] = []
 	for i in towers:
 		var a := TAU * (i + 0.5) / towers
-		var p := Vector3(rx * cos(a), 0.0, rz * sin(a))
-		if p.z > 0.0 and absf(p.x) < GATE_HALF + 3.0:
-			continue  # Kapının yanına kule konmaz; kapının kendi burçları var.
-		_tower(stage, p, tower_w, tower_h)
-	_gate(stage, Vector3(0, 0, rz), h, t, tower_w, tower_h)
+		if rz * sin(a) > 0.0 and absf(rx * cos(a)) < GATE_HALF + 3.0:
+			continue
+		angles.append(a)
+	return angles
+
+
+## Bir kulenin yataydaki yarı genişliği (merkezden en uzak kenarı, m).
+static func tower_radius(stage: int) -> float:
+	var w: float = STAGE_SHAPES.get(stage, STAGE_SHAPES[1])[3]
+	match stage:
+		2:
+			return w * 0.71  # kare burç, köşegen
+		3:
+			return w * 0.8   # yuvarlak burç
+	return w * 0.55          # ahşap kule, platform
 
 
 ## Elips üzerindeki duvar parçaları; kapı açıklığı (+z, |x| < GATE_HALF) kırpılır.
