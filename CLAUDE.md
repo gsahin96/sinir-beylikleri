@@ -13,7 +13,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 
 1. **Dil:** Onur'la Türkçe konuş. Kod içi isimler İngilizce, oyuncuya görünen metinler Türkçe.
 2. **Effort uyarısı:** Onur varsayılan olarak Medium effort kullanır. Bir görev zorluysa (mimari değişiklik, birbirine bağlı sistemler, çok dosyalı taşıma, inatçı hata, sunucu/çok oyunculu tasarım), işe başlamadan önce **"Bu görev için High effort önerilir"** diye kısa bir uyarı ver ve devam edip etmeyeceğini sor. Hangi ayarda olduğunu göremezsin; uyarı işin türüne göre verilir. Basit işlerde uyarı verme.
-3. **Önce oynanış, sonra grafik (greybox):** Görseller şimdilik basit 3B bloklar ve renkli şekiller olarak kalır. Onur istemedikçe sanat/model işine geçme.
+3. **Önce oynanış, sonra grafik:** Başta greybox'tı. Onur'un isteğiyle (2026-09-29) Godot içinde kodla kurulan **low-poly, düz renkli** modellere geçildi (§4.19); köy yaşamı eklendi (§4.20). Yeni görsel/sanat işine yine Onur istemeden başlama; istenirse aynı stil ve kalıpla devam et.
 4. **Küçük adımlar:** Her adım çalışır halde bitsin. Adım sonunda neyin değiştiğini ve Onur'un Godot'da neyi test etmesi gerektiğini kısaca yaz.
 5. **Git:** Her anlamlı adımdan sonra açıklayıcı bir commit at (Onur aksini söylemedikçe). Commit mesajları Türkçe olabilir.
 6. **Emin olmadığın tasarım kararlarında** tahmin etme; seçenekleri sun ve Onur'a sor. Denge sayılarını kendi başına değiştirme, öner.
@@ -40,7 +40,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 
 ### 4.3 Görseller değiştirilebilir
 - `data/visuals.json`: her varlık kimliği ve seviye aralığı için hangi sahnenin (`.tscn`) kullanılacağını söyler. Örnek: `"barracks": [{"min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn"}]`.
-- Şimdilik tüm binalar ortak bir yer tutucu sahne kullanır (seviyeye göre yüksekliği ve rengi değişen blok + etiket). Gerçek modeller geldiğinde sadece bu dosya ve model sahneleri değişir, oyun kodu değişmez.
+- Tüm binalar ve araziler low-poly model sahneleri kullanır (`scenes/models/`, aşamalar `params.stage`; §4.19). Harita kareleri hâlâ yer tutucu (`map_tile.tscn`). Görsel değişince yalnızca bu dosya ve model sahneleri değişir, oyun kodu değişmez.
 
 ### 4.4 Sabit ölçek ve kamera (ileride gerçek modeller buna oturacak)
 - 1 Godot birimi = 1 metre.
@@ -70,12 +70,14 @@ scripts/
   autoload/           EventBus, GameData, GameState, GameClock, SaveSystem
   core/               saf oyun kuralları: economy, construction, training, combat, world, raids, quests, market
   ui/                 panel ve bileşen betikleri
-  world/              3B sahne betikleri: kamera, köy, araziler, harita
+  world/              3B sahne betikleri: kamera, köy, araziler, harita, köy yaşamı
+    models/           BuildingModel, FieldModel, WallModel ve alt sınıfları
 scenes/
   main.tscn
   ui/                 HUD, paneller, raporlar, görevler, ayarlar
-  views/              village_view, fields_view, map_view
-  placeholders/       yer tutucu bloklar
+  views/              village_view, fields_view, map_view, village_life
+  models/             low-poly bina ve arazi modelleri (<id>_model, <tür>_field_model, wall_model)
+  placeholders/       yer tutucular (map_tile; building_block/field_hex/wall_ring yalnızca geri dönüş)
 tests/                basit mantık testleri (headless çalıştırılabilir)
 ```
 Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`.
@@ -103,11 +105,11 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 ### 4.11 3B görünümler (uygulandı)
 - **`EntityView`** (`scripts/world/entity_view.gd`): tüm varlık görünümlerinin temeli. visuals.json'a göre sahneleri yerleştirir, `apply_visual` ile günceller, tıklamayla seçer, Space/Esc'yi işler. Alt sınıflar `_selection_kind, _entity_ids, _entity_position, _visual_entity, _entity_level, _entity_info, _request_upgrade, _build_static, _on_entity_clicked` uygular.
 - **Sekme geçişi:** İki tür sekme var. (1) 3B görünümler (`Main._views`: `fields`, `village`, `map`): her birinin kendi `IsoCamera`'sı var (kaydırma/yakınlık konumunu hatırlar); etkin olmayan `visible = false` + `PROCESS_MODE_DISABLED` (çarpışma kutuları fizikten çıkar). (2) Arayüz sayfaları (`Main.PAGE_TABS`: `army`, `reports`, `quests`, `settings` — `settings` sekme değil, üst çubuktaki Ayarlar düğmesiyle açılır): son 3B görünüm arkada görünür kalır ama `EntityView.set_paused(true)` ile girdiye kapanır, `PageBackdrop` karartır ve boş alan tıklamalarını keser. `main.gd` `EventBus.view_requested` ile geçer (`""` = son 3B görünüme dön), `view_changed` yayınlar; geçişte seçim kaldırılır. Sayfalar Esc/× ile kapanır. Açılış görünümü `fields` (prototip gibi).
-- **Araziler** (`fields_view.gd/tscn`): kimlikler alan sırası (`"0".."17"`), yerleşim `data/fields_layout.json` + `HexLayout` (sivri tepeli, prototipteki halka sırası). Ortadaki köy altıgeni tıklanınca Köy'e geçer. Yer tutucu: `field_hex.tscn`.
+- **Araziler** (`fields_view.gd/tscn`): kimlikler alan sırası (`"0".."17"`), yerleşim `data/fields_layout.json` + `HexLayout` (sivri tepeli, prototipteki halka sırası). Ortadaki köy altıgeni tıklanınca Köy'e geçer. Model: `<tür>_field_model` (§4.19; eski yer tutucu `field_hex.tscn`).
 - **Köy** (`village_view.gd/tscn`): zemin, yollar, binalar. Konumlar `data/village_layout.json`'dan (her binanın arsası; Sur'un arsası surun merkezi).
 - **Harita** (`map_view.gd/tscn`): 15×15 kare, kimlik `"x,y"`, dünyada `(x × kare, 0, y × kare)`. Tüm kareler tek görsel varlık `map_tile` (visuals.json; yer tutucu `map_tile.tscn`: arazi rengi/yüksekliği, ormanda ağaçlar, köy/oba/vaha/ilhak işaretleri). Yoldaki seferler ilerleyen sancaklar (kodda çizilir, seçilemez). `GameDb.VIEW_ENTITY_IDS` visuals.json'daki bina/arazi dışı varlıkları listeler.
 - **Görsel sözleşme:** Her bina sahnesi `apply_visual(info: Dictionary)` uygular. `info`: `id, name, level, max_level, params, selected, under_construction, target_level`. Seçilebilmek için sahnede bir `CollisionObject3D` bulunur. `params` `visuals.json`'dan gelir (ör. `color`, sur için `radius_x/radius_z/segments/towers`). Seviye farklı bir sahne gerektirirse görünüm sahneyi kendisi değiştirir.
-- Yer tutucular: `scenes/placeholders/building_block.tscn` (arsa + blok + etiket + inşaat hayaleti), `wall_ring.tscn` (elips sur + kuleler).
+- Yer tutucular: `scenes/placeholders/building_block.tscn` (arsa + blok + etiket + inşaat hayaleti), `wall_ring.tscn` (elips sur + kuleler), `field_hex.tscn`; artık yalnızca `default` kuralı/geri dönüş. Modeller §4.19.
 - `scripts/world/iso_camera.gd` (`IsoCamera`): ortografik −30°/45°, sürükleyince zemin imleçle kayar, tekerlek imlece doğru yakınlaştırır, touchpad hareketleri desteklenir, hedef zemin sınırında tutulur. Tıklama `clicked` sinyaliyle görünüme gider; fizik ışını `_physics_process` içinde atılır.
 - Seçim: `EventBus.selection_changed(kind, id)`; kind `building` (id bina kimliği), `field` (id alan sırası) veya `tile` (id `"x,y"`). Input Map: `upgrade_selected` (Space), `clear_selection` (Esc). Dünya girdileri `_unhandled_input`'ta işlenir (arayüz önce yakalar).
 - Görsel kontrol için Movie Maker kullanılabilir: `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 12` (kısa süre bir pencere açar; görüntü ortadan 1920×1080 kırpıldığı için kenarlar kesik görünebilir, bu gerçek pencerede olmaz).
@@ -116,7 +118,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - `data/units.json`: `player_units` (eğitilebilir) + `npc_units` (Faz 4: eşkıya, hayvanlar). `UnitDef`; `db.unit_ids` oyuncu, `db.npc_unit_ids` NPC, `db.units` hepsi.
 - `core/Training` + `TrainingBatch`: kilit = `requires` (bina seviyeleri; ilk bina eğitim binası), süre = `train_time_sec × (eğitim binasının training_time_factor)^(seviye−1) ÷ hız`, her eğitim binası için ayrı sıralı kuyruk (§4.16), birer birer teslim. Eğitim iptali yok (prototipte de yok).
 - Birlik teslimleri `Simulation` olayıdır (`EVENT_UNIT_TRAINED`, `EVENT_TRAINING_FINISHED`); tüketim her teslimde değişir.
-- Tüketim = (nüfus + `Economy.army_upkeep`) × hız. Ordu tüketimi köydeki birlikleri sayar (Faz 4'te seferdekiler de eklenecek).
+- Tüketim = (nüfus + `Economy.army_upkeep`) × hız. Ordu tüketimi köydeki ve seferdeki birlikleri ve yaşıyorsa kahramanı sayar; atlılar Ahır indirimiyle (`Economy.unit_upkeep`).
 - Kayıt v2: `troops`, `training_queue`; `SaveCodec._migrate_step(1)` eski kayıtlara boş ordu ekler.
 - Sinyaller: `troops_changed`, `training_changed`. Komut: `GameState.request_train(unit_id, count)`.
 - **Eğitim arayüzü (Onur'un kararı):** eğitim, eğitim binası (Kışla) seçilince seçim panelindeki "BİRLİK EĞİT" bölümünden yapılır: her birlik bir `TrainingRow` (köydeki/eğitimdeki adet, maliyet, birim süresi, adet alanı, "En fazla", "Eğit"; kilitliyse gereksinim). Hangi binanın eğittiği veriden çıkar: `Training.units_trained_at(db, building_id)` (birliğin `requires`'ında geçen bina), `Training.training_building(db, unit_id)`.
@@ -315,7 +317,7 @@ Son yedi bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
 10. Bir vaha ilhak et → 800
 
 ### 5.11 Raporlar
-- Türler: Keşif, Yağma (zafer/yenilgi), Savunma (baskın). En fazla 40 rapor, yeniler üstte, okunmamış sayısı sekmede rozet olarak görünür.
+- Türler: Keşif, Yağma (zafer/yenilgi), Savunma (baskın), Macera (kahraman). En fazla 40 rapor, yeniler üstte, okunmamış sayısı sekmede rozet olarak görünür. Hamam iyileşmesi ("İyileşen" sütunu) ve kahraman satırı raporda görünür.
 - İçerik: gönderilen/kaybedilen birlikler, savunan birlikler ve kayıpları, ganimet veya çalınan kaynak, saldırı ve savunma gücü.
 
 ## 6. Arayüz (PC greybox)
@@ -335,7 +337,7 @@ Son yedi bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
 3. **Faz 3: Ordu.** Kışla, eğitim kuyruğu, birlik kartları.
 4. **Faz 4: Harita.** 15×15 harita, obalar, vahalar, keşif, yağma, dönüş, ilhak, raporlar.
 5. **Faz 5: Baskınlar, pazar, görevler, ayarlar, açlık.** Bu fazın sonunda prototipin birebir karşılığı tamamlanmış olur.
-6. **Sonrası (Onur ile karar verilecek):** Kahraman sistemi, birden fazla köy, yapay zekâ rakip beylikler, Anadolu/Osmanlı temalı yeni binalar, stil denemesi (tek bir gerçek 3B model), mobil uyarlama, çok oyunculu sunucu.
+6. **Sonrası (Onur ile karar verilir):** ✅ Anadolu/Osmanlı temalı yeni binalar, ✅ vali (Onur'un eklediği), ✅ kahraman sistemi (+ maceralar), ✅ stil (low-poly binalar + araziler), ✅ köy yaşamı. Kalanlar: birden fazla köy, yapay zekâ rakip beylikler, mobil uyarlama, çok oyunculu sunucu, denge turu.
 
 ## 8. Şu anki durum
 
@@ -357,7 +359,9 @@ Son yedi bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
 - **Kahraman tamamlandı (yol haritası 6, Onur seçti):** çekirdek (kayıt v7), maceralar (kayıt v8), arayüz. Ayrıntı §4.18.
 - **Stil (Onur'un isteği):** önce Merkez Konak denendi, beğenildi; ardından tüm köy binaları low-poly model, 3 aşama, ortak temel `BuildingModel`. Ayrıntı §4.19. Araziler de low-poly (4 aşama, §4.19); harita kareleri ve ortadaki köy altıgeni hâlâ yer tutucu.
 - **Köy yaşamı (Onur'un isteği):** yürüyen köylüler (nüfusa göre) ve surda nöbetçiler (köydeki birliklere göre). Ayrıntı §4.20.
-- **Sonrası:** Onur temalı binaları, valiyi ve kahramanı oynayıp izlenimlerini paylaşacak; ardından yol haritası 6'dan bir sonraki konu (kahraman, birden fazla köy, rakip beylikler, stil denemesi, mobil, çok oyunculu) Onur'la seçilecek.
+- **Test aracı:** Ayarlar › "Tüm hammaddeleri doldur" (`balance.test_tools`; dağıtımda false).
+- **Sıradaki iş (Onur seçti, 2026-09-30): görsel temizlik turu** — (1) animasyon hataları (önce Onur'a hangilerini gördüğünü sor), (2) Araziler'in ortasındaki köy altıgenine low-poly minyatür köy, (3) harita karelerine low-poly stil, (4) küçük arayüz pürüzleri. Ayrıntılı plan ve olası hata adayları `docs/HANDOFF.md` §6.1'de.
+- Sonrasında yol haritası 6'dan kalanlar Onur'la seçilecek: rakip beylikler, birden fazla köy, mobil, çok oyunculu, denge turu.
 - Açık notlar:
   - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.
   - Sur panelindeki "Sonraki baskın" süresi panel yenilendiğinde güncellenir (her saniye değil).

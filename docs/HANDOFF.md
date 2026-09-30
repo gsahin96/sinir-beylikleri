@@ -1,8 +1,8 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-09-29 · Durum: **Faz 1–5 tamamlandı; yol haritası 6'dan temalı binalar tamamlandı** (Değirmen, Hızarhane, Kiremithane, Dökümhane, Hamam, Ahır, Silahhane).
-Ardından **Vali** eklendi (p2w karşıtı otomatik inşaat sırası, kayıt v6; CLAUDE.md §4.17).
-Ardından **Kahraman** eklendi (CLAUDE.md §4.18): çekirdek, maceralar ve arayüz tamamlandı. Ardından **stil**: tüm köy binaları low-poly modeller, 3 aşama, ortak temel `BuildingModel` (CLAUDE.md §4.19); araziler de modellendi (4 aşama); harita kareleri hâlâ yer tutucu. Köyde yürüyen köylüler ve surda nöbetçiler (§4.20). Sıradaki: Onur'un izlenimleri. Kararlar ve sayılar CLAUDE.md §4.16 ve §5.4'te.
+Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
+temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
+**Sıradaki iş (Onur seçti): görsel temizlik turu** — bkz. §6.1.
 
 > Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
 > **`CLAUDE.md`**'dir (her oturumun başında okunur). Burası onu özetler, bağlamı ve açık konuların
@@ -16,15 +16,17 @@ Ardından **Kahraman** eklendi (CLAUDE.md §4.18): çekirdek, maceralar ve aray�
 |---|---|
 | Godot (console) | `C:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe` (dikkat: `…win64.exe` bir **klasör**) |
 | Yeni dosya sonrası içe aktarma | `godot --headless --path . --import` |
-| Betik hatası kontrolü | `godot --headless --path . --quit` |
+| Betik hatası kontrolü | `godot --headless --path . --quit` (çıktıda `error`/`warn`/`leaked` olmamalı) |
 | Testler (205 test) | `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1) |
-| Görsel kontrol | `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 10` (kısa bir pencere açar; kenarlar kırpılmış görünebilir) |
+| Görsel kontrol | `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 12` (kısa bir pencere açar; kenarlar kırpılmış görünebilir) |
 | Prototip harita verisi | `node tests/fixtures/prototype_world.js > tests/fixtures/prototype_world.json` |
-| Onur'un kaydı | `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\save.json` (Onur gerçekten oynuyor, **koru**) |
+| Onur'un kaydı | `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\save.json` (Onur gerçekten oynuyor, **koru**; şu an hız ×100) |
+| Test aracı | Ayarlar › "Tüm hammaddeleri doldur" (`balance.json › test_tools: true`; dağıtımda false) |
 | Git | `main` dalı, her anlamlı adımda Türkçe commit, sonunda `Co-Authored-By` satırı |
 
 Okuma sırası önerisi: `CLAUDE.md` → bu dosya → `scripts/autoload/game_state.gd` (komutlar ve olaylar) →
-`scripts/core/simulation.gd` (zaman akışı) → ilgili sistemin `core/` dosyası.
+`scripts/core/simulation.gd` (zaman akışı) → ilgili sistemin `core/` dosyası. Görsel iş için:
+`scripts/world/models/building_model.gd` → `field_model.gd` → `scripts/world/village_life.gd`.
 
 ---
 
@@ -50,10 +52,11 @@ data/*.json ──► GameDb (core/data, doğrulanmış tipli tanımlar) ──�
   alan `static` fonksiyonlardır. İleride sunucuya taşınabilir, headless test edilir.
 - **Komutlar** (`GameState.request_*`) önce `advance(now)` çağırır, sonra core komutunu uygular. Core komutu
   sonuç kodu döndürür (`RESULT_OK = ""` / `FAIL_*`). Türkçe metin yalnızca `scripts/ui/ui_text.gd` (`UiText`) içinde üretilir.
-- **Arayüz durumu asla doğrudan değiştirmez.** (Faz 4'te bir panelin `World.update_site` çağırması yakalanıp kaldırıldı.)
-- **Olay adımlı simülasyon:** `Simulation.advance` araya giren en erken olaya (inşaat bitişi, birlik teslimi,
-  sefer varışı, baskın) kadar kaynakları biriktirir, olayı uygular, devam eder. Canlı oyun ve çevrimdışı ilerleme
-  aynı fonksiyondur. Açlıktan terk etmeler de olay olarak döner.
+- **Arayüz durumu asla doğrudan değiştirmez.** Görsel katman (modeller, köy yaşamı) da yalnızca okur.
+- **Olay adımlı simülasyon:** `Simulation.advance` araya giren en erken olaya kadar kaynakları biriktirir, olayı uygular,
+  devam eder. Olaylar: inşaat bitişi, birlik teslimi, sefer varışı, baskın, araştırma bitişi, **vali başlatma/düşürme**
+  (kaynağın yeteceği an net üretimden hesaplanır), **kahraman dirilişi**, **macera çıkma/kaybolma**, açlıktan terk.
+  Canlı oyun ve çevrimdışı ilerleme aynı fonksiyondur. Kahramanın iyileşmesi `_accumulate` içinde.
 
 ### 2.2 Autoload'lar (yükleme sırası)
 `EventBus` (yalnızca sinyaller) · `GameData` (`db`) · `GameState` (`data` + `request_*` + olay→sinyal/bildirim) ·
@@ -64,39 +67,44 @@ Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.bo
 
 | Dosya | Sorumluluk |
 |---|---|
-| `game_state_data.gd` | Tüm durum: kaynaklar, alan/bina seviyeleri, inşaat kuyruğu, birlikler, eğitim kuyruğu, harita yerleri, seferler, raporlar, işaretler, baskın zamanlayıcısı, açlık sayacı, alınan görevler, `next_id` |
-| `economy.gd` | Kapasite, üretim (vaha bonusu dahil), nüfus, tüketim (nüfus + köy + sefer ordusu), biriktirme + açlık |
-| `construction.gd`, `construction_job.gd` | Maliyet, süre, gereksinim, 1 arazi + 1 köy paralel kuyruk, iptal/iade |
-| `training.gd`, `training_batch.gd` | Birlik kilidi, maliyet, süre (eğitim binasının çarpanı), her eğitim binası için paralel sıra (tek dizide), birer birer teslim, eğitim binası veriden |
-| `world.gd`, `map_site.gd`, `seeded_random.gd` | Tohumdan arazi, oba/vaha üretimi (**prototiple birebir**), ganimet büyümesi, yeniden dolma, ilhak, bonus |
-| `combat.gd` | Savaş formülü, kayıplar, orantılı ganimet, taşıma |
-| `expeditions.gd`, `expedition.gd` | Sefer gönderme, yol süresi, keşif/yağma varışı, dönüş, raporlar |
+| `game_state_data.gd` | Tüm durum: kaynaklar, alan/bina seviyeleri, kuyruk, birlikler, eğitim siparişleri, donanım seviyeleri + araştırma, vali + sıra, kahraman (`hero_*`), maceralar, harita yerleri, seferler, raporlar, işaretler, baskın, açlık, görevler, `next_id` |
+| `economy.gd` | Kapasite, üretim (vaha + bina + kahraman bonusu, toplanır), nüfus, tüketim (nüfus + ordu + kahraman; atlı indirimi `unit_upkeep`), biriktirme + açlık, `fill_to_capacity` (test aracı) |
+| `construction.gd`, `construction_job.gd` | Maliyet/süre (`*_cost_at`, `*_time_at`: belirli seviyeden), bina + **arazi** gereksinimi, 1 arazi + 1 köy paralel kuyruk, iptal/iade |
+| `training.gd`, `training_batch.gd` | Birlik kilidi, maliyet, süre (eğitim binasının çarpanı), her eğitim binası için paralel sıra (tek dizide), birer birer teslim |
 | `research.gd`, `research_job.gd` | Silahhane donanım araştırması: maliyet, süre, sınır, tek iş, iptal, güç çarpanları |
-| `governor.gd`, `plan_item.gd` | Vali: sıralar, öngörülen seviyeler, kaynak yetme anı, otomatik başlatma/düşürme |
+| `governor.gd`, `plan_item.gd` | Vali: yuva başına sıra, öngörülen seviyeler/gereksinimler, kaynak yetme anı, otomatik başlatma/düşürme |
 | `hero.gd` (+ `data/hero_def.gd`) | Kahraman: seviye/deneyim/puanlar, savaş değerleri, can, ölüm, diriltme, savaş sonrası özet |
-| `adventures.gd`, `adventure.gd` (+ `data/adventures_def.gd`) | Maceralar: çıkma/kaybolma (tohumlu), macera sonucu |
-| `raids.gd` | Eşkıya baskınları (gerçek zaman), köy savunması, sığınak, savunma raporu |
+| `adventures.gd`, `adventure.gd` (+ `data/adventures_def.gd`) | Maceralar: tohumlu çıkma/kaybolma, macera sonucu |
+| `world.gd`, `map_site.gd`, `seeded_random.gd` | Tohumdan arazi, oba/vaha üretimi (**prototiple birebir**), ganimet büyümesi, yeniden dolma, ilhak, vaha bonusu |
+| `combat.gd` | Savaş formülü (+ birim güç çarpanları, kahraman gücü ve saldırı çarpanı, kayıp oranları), iyileşme (Hamam), ganimet, taşıma |
+| `expeditions.gd`, `expedition.gd` | Sefer türleri attack/scout/return/**adventure**, kahraman bayrağı, yol süresi, varış, dönüş, raporlar |
+| `raids.gd` | Eşkıya baskınları (gerçek zaman), köy savunması (+ isteğe bağlı kahraman), sığınak, savunma raporu |
 | `market.gd`, `quests.gd` | Pazar takası; görev koşulları ve ödül |
 | `simulation.gd` | Zamanı ilerleten tek yer, olay listesi döndürür |
-| `save_codec.gd` | Kayıt biçimi (şu an **v8**), hoşgörülü okuma, sürüm göçü |
+| `save_codec.gd` | Kayıt biçimi (şu an **v8**), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
 | `data/*.gd` | `GameDb` + `DataCheck` + tipli tanımlar (`*Def`) |
 
 ### 2.4 Veri dosyaları (`data/`)
 `resources` · `fields` · `buildings` (etkiler anahtarla: `construction_time_factor, storage, training_time_factor, defense,
-trade_rate, hide_by_level, annex_levels_per_slot, production_bonus, heal_per_level, cavalry_upkeep_reduction, unit_upgrades, governor_plan`; isteğe bağlı `requires_fields` arazi gereksinimi) · `balance` (başlangıç, hızlar, yuvarlama, tüketim kaynağı, kayıp üssü,
-açlık eşiği, köy adı uzunluğu, zamanlama) · `units` (oyuncu + NPC) · `world` (harita, oba/vaha kuralları) · `raids` ·
-`quests` · `visuals` (sahne + `params`) · `village_layout` · `fields_layout`.
+trade_rate, hide_by_level, annex_levels_per_slot, production_bonus, heal_per_level, cavalry_upkeep_reduction,
+unit_upgrades, governor_plan`; isteğe bağlı `requires_fields`) · `balance` (başlangıç, hızlar, yuvarlama, tüketim kaynağı,
+kayıp üssü, açlık eşiği, köy adı uzunluğu, `test_tools`, zamanlama) · `units` (oyuncu + NPC) · `world` · `raids` ·
+`quests` · `hero` (kahraman + `adventures`) · `visuals` (sahne + `params`; ayrıca `village_life`) · `village_layout` · `fields_layout`.
 Her dosyada `_aciklama` alanı var; bilinmeyen anahtar hata verir; hatalı veri oyunu açmaz, hataları ekranda listeler.
 
-### 2.5 Görünümler ve arayüz
-- **3B görünümler** (`scripts/world/`, hepsi `EntityView`'dan türer): `fields` (18 altıgen), `village` (binalar, sur),
-  `map` (15×15, sefer ve eşkıya sancakları). Her birinin kendi `IsoCamera`'sı var. Görseller `visuals.json` üzerinden
-  yer tutucu sahnelerden gelir (`building_block`, `wall_ring`, `field_hex`, `map_tile`); ortak sözleşme `apply_visual(info)`.
-- **Sayfa sekmeleri** (`Main.PAGE_TABS`: `army`, `reports`, `quests`, `settings`): arkadaki 3B görünüm duraklatılır,
-  `PageBackdrop` karartır. `EventBus.view_requested("")` son 3B görünüme döner.
-- **HUD** (`scenes/ui/hud.tscn`): üst çubuk, baskın şeridi, sekmeler (rozetli), seçim paneli (bina/alan/kare; Kışla'da
-  eğitim, Pazar'da takas, Sur'da sonraki baskın, karede sefer gönderme), sayfalar, sağ panel (inşaat, eğitim, seferler,
-  ordu, üretim), bildirimler. Tema `scenes/ui/main_theme.tres` (artık elle düzenlenen kaynak).
+### 2.5 Görünümler, modeller ve arayüz
+- **3B görünümler** (`scripts/world/`, hepsi `EntityView`'dan türer): `fields` (18 altıgen), `village` (binalar, sur, köy yaşamı),
+  `map` (15×15, sefer/eşkıya sancakları, maceralar). Her birinin kendi `IsoCamera`'sı var (`focus_on(point)` ile odaklanır).
+- **Modeller** (`scripts/world/models/`, sahneler `scenes/models/`): `BuildingModel` ortak temel (sözleşme, palet, parçalar,
+  dönen parçalar, kancalar `_rebuild_plot/_fit_shape/_label_text/_plot_color/_builds_at_level_zero`); her bina `<id>_model`;
+  `WallModel` (sur halkası, ayrı); `FieldModel` (altıgen arazi temeli) + `wood/clay/iron/crop_field_model`. Aşamalar
+  `visuals.json › params.stage`. Yer tutucular yalnızca `default` kuralı ve `map_tile` için kullanılıyor.
+- **Köy yaşamı** (`scripts/world/village_life.gd`, `scenes/views/village_life.tscn`): köylüler ve nöbetçiler (CLAUDE.md §4.20).
+- **Sayfa sekmeleri** (`army` [kahraman kartı + birlik kartları], `reports`, `quests`, `settings`): arkadaki 3B görünüm
+  duraklatılır, `PageBackdrop` karartır.
+- **HUD** (`scenes/ui/hud.tscn`): üst çubuk, baskın şeridi, sekmeler (rozetli), seçim paneli (bina/alan/kare; Konak'ta vali,
+  Kışla/Ahır'da eğitim, Silahhane'de güçlendirme, Pazar'da takas, karede sefer/macera), sayfalar, sağ panel (inşaat + vali
+  sıraları, araştırma, eğitim, seferler, ordu, üretim), bildirimler. Tema `scenes/ui/main_theme.tres`.
 
 ---
 
@@ -105,92 +113,102 @@ Her dosyada `_aciklama` alanı var; bilinmeyen anahtar hata verir; hatalı veri 
 1. Mantık ile görüntü ayrı; core saf ve test edilebilir.
 2. Arayüz okur, `request_*` ile ister; değişiklikler `EventBus` ile yayılır.
 3. **Kodda sabit denge sayısı yok** (formül çarpanları dahil); her şey `data/`'da. Bina/birlik kimliği kodda sabit yazılmaz:
-   etkiler `db.buildings_with_effect(key)`, eğitim binası `Training.training_building/units_trained_at` ile bulunur.
-4. Görseller `visuals.json` ile değiştirilebilir; gerçek model gelince yalnızca veri ve sahne değişir.
-5. Sabit ölçek: 1 birim = 1 m; kamera ortografik −30°/45°.
+   etkiler `db.buildings_with_effect(key)`, eğitim binası `Training.training_building/units_trained_at` ile bulunur
+   (köy yaşamı da Sur'u `defense` etkisinden bulur). Model geometrisi (ölçüler) sanattır, kodda durabilir; görsel
+   ayarlanabilir sayılar (köy yaşamı hızları, aşama eşikleri, renkler) `visuals.json`'da.
+4. Görseller `visuals.json` ile değiştirilebilir; oyun kodu değişmez.
+5. Sabit ölçek: 1 birim = 1 m; kamera ortografik −30°/45°; kapı/pencereler kameranın gördüğü +x ve +z yüzlerinde.
 6. Zamanlar Unix saniye; oyun hızı üretim/süre/NPC büyümesine uygulanır; **baskın aralığı gerçek zaman**.
 7. Kayıt biçimi değişince `SaveCodec.CURRENT_VERSION` artar + `_migrate_step` dalı eklenir; eski kayıt silinmez.
 8. GDScript statik tipli; oyuncu metinleri Türkçe, kod adları İngilizce.
 9. Denge sayılarını Claude kendi başına değiştirmez, önerir. Emin olunmayan tasarım kararı Onur'a sorulur.
+10. **Oyun p2w olmayacak (Onur):** hiçbir şey parayla hızlandırılmaz.
 
 ---
 
-## 4. Tamamlanan fazlar ve Onur'un kararları
+## 4. Tamamlananlar ve Onur'un kararları
 
-| Faz | İçerik | Onur'un kararları |
+| İş | İçerik | Onur'un kararları |
 |---|---|---|
-| 1 İskelet | Proje, autoload'lar, JSON + doğrulama, durum/zaman/kayıt, köy görünümü, HUD, Theme | — |
-| 2 Araziler | `EntityView` + görünüm geçişi, 18 altıgen alan, üretim özeti | Ayrı 3B görünüm; her görünüm kendi kamerası; seçim solda, özet sağda |
-| 3 Ordu | Birlik verisi, eğitim kuralları, ordu tüketimi, kayıt v2 | **3B ordu sahnesi denendi, beğenilmedi, kaldırıldı.** Ordu sekmesi yalnızca arayüz sayfası (birlik kartları); eğitim **Kışla seçilince panelden**, her birlik bir satır |
-| 4 Harita | Prototiple birebir harita üretimi, savaş, keşif/yağma/dönüş, ilhak + bonus, raporlar, kayıt v3 | 3B kare ızgara; seferler haritada sancak + sağ panel; Raporlar sayfa sekmesi; gönderme seçim panelinden |
-| 5 Kalanlar | Baskınlar, açlık, pazar, görevler, ayarlar, kayıt v4 | Görevler sayfa + rozet; Ayarlar üst çubuktan sayfa; takas Pazar panelinden; baskın için şerit + haritada eşkıya |
+| Faz 1 İskelet | Proje, autoload'lar, JSON + doğrulama, durum/zaman/kayıt, köy, HUD, Theme | — |
+| Faz 2 Araziler | `EntityView`, 18 altıgen alan, üretim özeti | Ayrı 3B görünüm; her görünüm kendi kamerası; seçim solda, özet sağda |
+| Faz 3 Ordu | Birlikler, eğitim, ordu tüketimi (v2) | 3B ordu sahnesi denendi, kaldırıldı; eğitim bina panelinden |
+| Faz 4 Harita | Harita üretimi (prototiple birebir), savaş, seferler, ilhak, raporlar (v3) | 3B kare ızgara; seferler sancak + sağ panel |
+| Faz 5 Kalanlar | Baskınlar, açlık, pazar, görevler, ayarlar (v4) | Görevler sayfa + rozet; ayarlar üst çubuktan |
+| Temalı binalar | Değirmen, Hızarhane, Kiremithane, Dökümhane (+ arazi gereksinimi), Hamam, Ahır, Silahhane (v5) | Sayılar CLAUDE.md §5.4; Ahır ayrı paralel eğitim kuyruğu, eğitim çarpanı binaya özel; Silahhane tek donanım seviyesi %2 |
+| Vali | Ücretsiz, köy + arazi sıraları, katı sıra, kaynak yetince otomatik başlatma (v6) | p2w karşıtı; sıra 2 + taban(Konak/2) |
+| Kahraman | Çekirdek (v7), maceralar (v8), arayüz (Ordu sayfası kartı, sefer seçeneği, harita maceraları, rapor satırı) | Güçlü birlik + ordu bonusu; can + diriltme; puan dağıtımı; baskın savunması seçmeli (varsayılan kapalı); tüketim 4/sa |
+| Stil | Tüm köy binaları low-poly, 3 aşama; araziler 4 aşama | Godot içinde, düz renk, aşamalı |
+| Köy yaşamı | Köylüler (nüfusa göre), nöbetçiler (birliklere göre), kollar/eller, yavaş yürüyüş, sohbet | Görsel; ayarlar `visuals.json` |
+| Test aracı | Ayarlar › "Tüm hammaddeleri doldur" | `test_tools` ile kapatılabilir |
 
-**Kayıt sürümleri:** v1 (Faz 1) → v2 ordu → v3 harita/sefer/rapor (yerler tohumdan üretilir) → v4 baskın/açlık/görev
-(baskın zamanlayıcısı şimdiden 12 dk sonra kurulur). Onur'un kaydı her geçişte sorunsuz taşındı.
+**Kayıt sürümleri:** v1 → v2 ordu → v3 harita/sefer/rapor → v4 baskın/açlık/görev → v5 donanım/araştırma →
+v6 vali → v7 kahraman → v8 maceralar. Onur'un kaydı her geçişte uyarısız taşındı (her sürümde gerçek kayıtla denendi).
 
-**Doğrulama güvenceleri:** 138 headless test. Harita üretimi 4 tohumda prototipin JavaScript koduyla (Node) birebir
-karşılaştırılıyor. Her fazda gerçek girdi olaylarıyla uçtan uca akış ve Movie Maker görüntüsü kontrol edildi.
+**Doğrulama güvenceleri:** 205 headless test. Harita üretimi prototipin JavaScript koduyla (Node) birebir karşılaştırılıyor.
+Her görsel adımda Movie Maker ile gerçek görüntü kontrol edildi.
 
 ---
 
 ## 5. Çalışma yöntemi ve öğrenilen tuzaklar
 
 - **Onur'un kaydını koru.** Kayda dokunabilecek her headless/Movie Maker çalıştırmasından önce `save.json`'ı oturumun
-  scratchpad'ine kopyala, sonra geri koy ve hash karşılaştır. "Yeni oyun" testi `save.old-<zaman>.json` üretir; ancak
-  yedekle aynı olduğu doğrulanırsa sil.
-- **Geçici test kodu:** `scripts/main.gd`'ye `# GECICI` işaretli satırlar enjekte edilir (scratchpad'deki bir .py ile),
-  test sonrası dosya **kendi yedeğinden** geri konur. `git checkout` kullanma; commit edilmemiş işi de siler (bir kez oldu).
-- **Satır içi betiklerde ters eğik çizgi kayboluyor:** Bash heredoc içindeki Python'da `\` + satır sonu (GDScript satır devamı) tek satıra birleşti veya harf olarak `n` oldu (bir kez `save_codec.gd`'ye bile girmişti). Ters eğik çizgi içeren düzenlemeleri Write ile scratchpad'e yazılmış bir .py dosyasından yap (`chr(92)`).
-- **Uzun satır içi Python** (Bash heredoc / PowerShell here-string) bu ortamda bozuluyor. Betiği scratchpad'e yaz,
-  `python <yol>` ile çalıştır; bağımlı adımları `&&` ile zincirle (başarısız düzenleme commit'e gitmesin).
-- **Headless girdi testi:** `get_viewport().push_input(event, true)` (headless pencere ölçeği yanlış; `Input.parse_input_event` iletmez).
-  Fizik ışını tıklamadan sonra birkaç `physics_frame` bekler.
-- **Godot/GDScript notları:** `Variant`'tan tür çıkarımı hata verir (`var x: float = d["k"]` yaz); tamsayı bölmesi uyarısı için
-  `floori(a / 2.0)`; `set_pressed_no_signal` düğme grubunu güncellemez; `String.to_upper` Türkçe i'yi bilmez (`UiText.upper_tr`);
-  JSON hata satırı sıfırdan sayılır (+1); düğmeler `focus_mode = NONE` (Space'i yutmasın); dünyaya tıklanınca
-  `gui_release_focus()` (SpinBox kısayolları yutmasın).
-- **Testlerde** `TestCase.new_state()` baskınları ve maceraları kapalı, kahramanı ölü kurar; baskın testleri baskını, kahraman testleri `with_hero(s)` ile kahramanı açar.
+  scratchpad'ine kopyala, sonra geri koy ve hash karşılaştır. Kayıttaki `save.old-…json` dosyaları Onur'un "Yeni oyun"undan; silme.
+- **Geçici test kodu:** `scripts/main.gd`'ye `# GECICI` işaretli satırlar enjekte edilir (scratchpad'deki bir .py ile;
+  `EventBus.view_requested.connect(show_view)` satırının arkasına), test sonrası dosya **kendi yedeğinden** geri konur
+  ve `grep -c GECICI` 0 olmalı. `git checkout` kullanma. Kullanışlı enjeksiyonlar: seviyeleri ayarla, `show_view.call_deferred("village")`,
+  `var cam: IsoCamera = $World/VillageView/Camera` + `cam.focus_on(...)`, `cam.size = …`, `EventBus.selection_requested.emit.call_deferred(...)`.
+  Görüntüleri PIL ile kırpıp birleştirerek karşılaştır.
+- **Satır içi betiklerde ters eğik çizgi kayboluyor:** Bash heredoc içindeki Python'da `\` + satır sonu (GDScript satır devamı)
+  tek satıra birleşiyor veya harf olarak `n` oluyor. Ters eğik çizgi içeren düzenlemeleri Write ile scratchpad'e yazılmış
+  bir .py dosyasından yap (`chr(92)`); sonra `git grep -nP '[^\t\n]\t{2,}(and|or|\+|\*)'` ile birleşmiş satır ara.
+- **Uzun satır içi Python** bu ortamda bozuluyor. Betiği scratchpad'e yaz, `python <yol>` ile çalıştır; her değişiklikte
+  `assert a in t` ile eşleşmeyi doğrula; bağımlı adımları `&&` ile zincirle. Bir betik yarıda kalırsa önceki dosyaların
+  yazılmış olabileceğini unutma (yeniden çalıştırmadan önce hangi düzenlemenin uygulandığını kontrol et).
+- **Headless girdi testi:** `get_viewport().push_input(event, true)`; fizik ışını tıklamadan sonra birkaç `physics_frame` bekler.
+- **Godot/GDScript notları:** `Variant`'tan tür çıkarımı hata verir (`var x: float = d["k"]`, `var v: Vector3 = … * d["k"]`,
+  `var n: int = [..][i]`); tamsayı bölmesi uyarısı için `floori(a / 2.0)`; `set_pressed_no_signal` düğme grubunu güncellemez;
+  `String.to_upper` Türkçe i'yi bilmez (`UiText.upper_tr`); düğmeler `focus_mode = NONE`; üye değişkene `Node.new()` verip
+  sonra üzerine yazmak sızıntı uyarısı üretir (tip ver, sonra ata); düğüm özellik adıyla (`position`) parametre adı kullanma;
+  `CheckBox`/`CheckButton` temanın mavi düğme stilini alır → `theme_type_variation = &"GhostButton"`.
+- **Testlerde** `TestCase.new_state()` baskınları ve maceraları kapalı, kahramanı ölü kurar; ilgili testler açıkça açar
+  (`with_hero(s)`). Sürüm testlerinde `CURRENT_VERSION >= N` kullan (tam eşitlik bir sonraki sürümde kırılır).
 - Her adım sonunda Onur'a: ne değişti + Godot'da ne test etmeli (Türkçe, kısa). Zor işlerde önce "Bu görev için High effort önerilir".
 
 ---
 
 ## 6. Açık konular ve plan
 
-### 6.1 Küçük açık konular (hazır, istenirse hemen yapılabilir)
+### 6.1 Sıradaki iş: görsel temizlik turu (Onur seçti, 2026-09-30)
+Sırayla, her biri ayrı küçük adım + commit:
+1. **Animasyon hataları:** Onur "bazı animasyon hataları var" dedi ama ayrıntı vermedi — **önce ona sor, tarif etsin.**
+   Claude'un kendi gördüğü olası adaylar: köylüler Konak çevresinde yol değiştirirken (daire) ve yol köşelerinde yana
+   kayma (`_pose_on` segment normali köşede sıçrar); nöbetçiler burçların içinden geçiyor; sohbette iki köylü yine de
+   bazen hafif iç içe; binaya "girip" kaybolma anlık (solma yok); aynı yolda aynı yöne yürüyen köylüler üst üste binebiliyor.
+2. **Araziler'in ortasındaki köy altıgeni** (`fields_view._build_static` › `VillageHex`, mavi "Köye gir"): köyü temsil eden
+   küçük bir low-poly minyatür (Konak, birkaç ev, sur halkası; Konak/Sur seviyesine göre değişebilir), tıklanınca Köy'e geçme korunmalı.
+3. **Harita kareleri** (`map_tile.tscn` / `map_tile.gd`, yer tutucu): low-poly stil — çayır, orman (zaten ağaçlı), tepe,
+   göl; köy, oba (çadırlar/ateş), vaha (su + hurma/ağaç), ilhaklı vaha işareti, macera sandığı. Sözleşme `apply_visual(info)`
+   ve `info` alanları (`terrain, site_kind, site_level, site_color, annexed, label`) korunmalı.
+4. Fırsat olursa küçük arayüz pürüzleri: Ayarlar'daki baskın `CheckButton`'u mavi dolu görünüyor (`GhostButton` varyasyonu);
+   harita/arazi etiketleri üst üste binebiliyor.
+
+### 6.2 Diğer küçük açık konular
 | Konu | Durum / öneri |
 |---|---|
-| Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) | Eklenmedi; indirme izin ister. Onur isterse `scenes/ui/main_theme.tres`'e font kaynağı olarak eklenir |
-| Sur panelindeki "Sonraki baskın" | Yalnızca panel yenilenince güncellenir; `_refresh_live`'a taşınabilir |
-| Ordu sayfası / seçim paneli kaydırma | İkisi de içerik kadar uzuyor. Silahhane paneli (4 birlik) ve kahraman kartlı Ordu sayfası 1080'e ancak sığıyor; birlik sayısı artarsa `ScrollContainer` gerekir |
-| `UiText.with_locative` | İsim tamlamasında "n" kaynaştırmasını bilmez ("Tahıl Ambarıda"); yalnızca eğitim binası adında kullanılıyor |
-| Harita etiketleri | Komşu karelerde üst üste binebiliyor; yakınlığa göre gizleme veya yalnızca seçili/yakın etiketler düşünülebilir |
-| Test araçları | `balance.json › test_tools: true` Ayarlar'da "Tüm hammaddeleri doldur" gösterir; dağıtım öncesi false yapılmalı |
-| Denge | Sayılar prototiple aynı. Onur oynadıkça gözlem toplanıp **öneri** olarak sunulmalı (kendiliğinden değiştirme) |
+| Tahıl açığı | Onur'un köyünde net tahıl −900/sa (nüfus + kahraman tüketimi > tarla üretimi, hız ×100). Denge önerisi olarak konuşulabilir; istenirse "tahılı dolu tut" test aracı |
+| Prototip fontları | Eklenmedi (indirme izin ister) |
+| Sur panelindeki "Sonraki baskın" | Yalnızca panel yenilenince güncellenir |
+| Kaydırma | Ordu sayfası (kahraman kartıyla) ve Silahhane paneli 1080'e ancak sığıyor; birlik artarsa `ScrollContainer` |
+| `UiText.with_locative` | İsim tamlamasında "n" kaynaştırmasını bilmez ("Tahıl Ambarıda") |
+| Test araçları | Dağıtım öncesi `balance.json › test_tools: false` |
+| Denge | Onur oynadıkça gözlem toplanıp **öneri** olarak sunulmalı (kendiliğinden değiştirme) |
 
-### 6.2 Yol haritası 6 — "Sonrası" (Onur seçecek; başlamadan önce öncelik ve kapsam sorulmalı)
-Her seçenek için mevcut mimaride nereye oturduğu ve olası ilk adımlar:
-
-1. **Kahraman sistemi** — `GameStateData.hero` + `core/hero.gd` (seviye, deneyim, can, ekipman?); seferlere katılım
-   `Expeditions.send`/`Combat.fight`'a bonus olarak; veri `data/heroes.json`; kayıt v5. Sorulacaklar: kahraman öldürülebilir mi,
-   deneyim kaynakları, macera (NPC olmayan görev) olacak mı?
-2. **Birden fazla köy** — en büyük mimari değişiklik: köye ait alanlar (`resources, field_levels, building_levels, queue,
-   troops, training_queue, raid…`) ayrı bir `VillageState`'e taşınır; `GameStateData.villages[]` + etkin köy; core
-   fonksiyonları köy alır; sefer kaynağı köy; harita yerine "yeni köy kur" (Boş arazi metni zaten ipucu veriyor). Kayıt göçü:
-   mevcut durum → tek köy. **High effort, önce tasarım oturumu.**
-3. **Yapay zekâ rakip beylikler** — haritada yeni yer türü (`MapSite.kind = "rival"`), zamanla büyüyen durum
-   (`World.update_site` benzeri), kendi baskınları (`Raids` genellemesi), diplomasi yok/var? Veri `data/rivals.json`.
-4. **Anadolu/Osmanlı temalı yeni binalar** (kervansaray, bedesten, hamam, cami…) — veri odaklı olduğu için çoğu yalnızca
-   `buildings.json` + yeni etki anahtarı (`BuildingDef.EFFECT_KEYS`) + `UiText.building_effects` metni + `village_layout`
-   arsası + `visuals.json`. En düşük riskli genişleme; önce Onur'dan her binanın etkisi alınmalı.
-5. **Stil denemesi (tek gerçek 3B model)** — ✅ Tüm köy binaları modellendi (§4.19); sırada istenirse araziler ve harita kareleri. Sözleşme: yeni `.tscn` `apply_visual(info)` uygular ve bir
-   `CollisionObject3D` içerir, `visuals.json`'da ilgili varlık için `min_level` kuralı eklenir. Ölçek 1 m, arsa 4×4 m.
-   Kod değişmez. (CLAUDE.md §2.3: Onur istemedikçe sanat işine geçilmez.)
-6. **Mobil uyarlama** — `canvas_items` ölçekleme ve dokunma girişi (touchpad hareketleri, fareden bağımsız etkileşim) hazır;
-   eksikler: büyük dokunma hedefleri, dar ekran yerleşimi (sağ/sol paneller çekmece olmalı), Space/1–6 kısayollarının dokunmatik karşılıkları.
-7. **Çok oyunculu sunucu** — core zaten saf; `GameState.request_*` → ağ komutuna, `Simulation.advance` → sunucuda.
-   Önce yetkili sunucu modeli, zaman/hile, kayıt yerine veritabanı kararları. **Tasarım oturumu gerekir, High effort.**
-
-**Seçilen (2026-09-29):** 4 temalı binalar — Değirmen + 3 zanaat ocağı ✅, Hamam ✅, Ahır ✅, Silahhane ✅ (CLAUDE.md §4.16).
-
-**İlk öneri:** Onur'a 6.2'den önceliğini ve oyundaki izlenimlerini (denge, eksik hissettiren yerler) sor.
-Düşük riskli, oynanışı hemen zenginleştiren seçenekler 4 (temalı binalar) ve 1 (kahraman); mimariyi en çok etkileyen 2 ve 7.
+### 6.3 Yol haritası 6'dan kalanlar (Onur seçecek; başlamadan önce öncelik ve kapsam sorulmalı)
+1. **Yapay zekâ rakip beylikler** — haritada yeni yer türü (`MapSite.kind = "rival"`), zamanla büyüyen durum, kendi baskınları
+   (`Raids` genellemesi), diplomasi? Veri `data/rivals.json`. Tasarım turu + High effort.
+2. **Birden fazla köy** — köye ait durum ayrı bir `VillageState`'e; `GameStateData.villages[]` + etkin köy; core fonksiyonları köy
+   alır; vali/kahraman/araştırma köy mü oyuncu mu kararı. Kayıt göçü: mevcut durum → tek köy. **Önce tasarım oturumu, High effort.**
+3. **Mobil uyarlama** — büyük dokunma hedefleri, dar ekran yerleşimi (paneller çekmece), kısayolların dokunmatik karşılıkları.
+4. **Çok oyunculu sunucu** — core saf; yetkili sunucu, zaman/hile, veritabanı kararları. **Tasarım oturumu, High effort.**
+5. **Denge turu** — Onur'un gözlemleri üzerine öneriler.
