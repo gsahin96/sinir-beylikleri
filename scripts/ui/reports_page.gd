@@ -167,13 +167,22 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			_add_resources(db, "GÖRÜLEN GANİMET", report.get("stash", {}))
 		Expeditions.REPORT_ADVENTURE:
 			_add_resources(db, "ÖDÜL", report.get("loot", {}))
+		Expeditions.REPORT_REBELLION:
+			_add_note("Beylik isyan etti: haraç kesildi, yeniden rakibin. Tekrar tabi etmek için savunmasını kır.", &"DangerLabel")
 		Expeditions.REPORT_DEFENSE:
-			_add_troop_table(db, "SALDIRAN: EŞKIYALAR", report.get("sent", {}), report.get("lost", {}))
+			var attacker_name := str(report.get("site_name", ""))
+			_add_troop_table(db, "SALDIRAN: %s" % (UiText.upper_tr(attacker_name) if not attacker_name.is_empty() else "EŞKIYALAR"),
+					report.get("sent", {}), report.get("lost", {}))
 			_add_troop_table(db, "SAVUNAN: KÖYÜN", report.get("defenders", {}), report.get("defender_losses", {}),
 					report.get("healed", {}))
 			_add_resources(db, "ÇALINAN", report.get("loot", {}))
 			_add_power(report)
 		_:
+			match str(report.get("vassal", "")):
+				"vassal":
+					_add_note("Beylik sana tabi oldu: haraç ödeyecek, saldırmayacak.", &"SuccessLabel")
+				"no_slot":
+					_add_note("Tabi etmek için boş hakkın yoktu (Konak her 3 seviyede 1 hak verir).", &"WarningLabel")
 			_add_troop_table(db, "SALDIRAN: SEN", report.get("sent", {}), report.get("lost", {}), report.get("healed", {}))
 			_add_troop_table(db, "SAVUNAN", report.get("defenders", {}), report.get("defender_losses", {}))
 			_add_resources(db, "GANİMET", report.get("loot", {}))
@@ -257,7 +266,17 @@ func _add_power(report: Dictionary) -> void:
 	_detail.add_child(power)
 
 
+func _add_note(text: String, variation: StringName) -> void:
+	var note := Label.new()
+	note.text = text
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.theme_type_variation = variation
+	_detail.add_child(note)
+
+
 static func _outcome(report: Dictionary) -> String:
+	if report.get("kind") == Expeditions.REPORT_REBELLION:
+		return "İsyan"
 	if report.get("kind") == Expeditions.REPORT_SCOUT:
 		return "Keşif"
 	if report.get("kind") == Expeditions.REPORT_DEFENSE:

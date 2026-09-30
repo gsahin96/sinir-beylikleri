@@ -9,7 +9,8 @@ extends FieldModel
 ##              annexed_color bayrak ve kulübe
 ##   adventure  macera: sandık (adventure_color), işaret direği, meşale
 ##   rival      rakip beylik: surlu kasaba, seviyeyle büyür (çit → taş sur, ev sayısı, burçlar; seviye 5+
-##              kubbeli cami ve minare, 8+ büyük konak), kulelerde beyliğin renginde (site_color) bayraklar
+##              kubbeli cami ve minare, 8+ büyük konak), kulelerde beyliğin renginde (site_color) bayraklar;
+##              tabi beylikte (annexed) oyuncunun bayrağı (home_color)
 ## FieldModel'den türer (tohumlu yerleşim `_rand/_spot`, ağaç/kaya/kulübe parçaları); taban altıgen değil
 ## kare. Görsel sözleşme BuildingModel ile aynı; info'da ek olarak: x, y, terrain, tile_size, site_kind,
 ## site_level, site_color, annexed, label (map_view.gd).
@@ -65,7 +66,8 @@ func apply_visual(info: Dictionary) -> void:
 	colors["flag"] = colors[flag_key]
 	colors["goods"] = Color.from_string(str(info.get("site_color", "")), Color("#178A8A")).to_html(false)
 	if kind == "rival":
-		colors["flag"] = colors["goods"]  # beyliğin rengi
+		# Beyliğin rengi; tabi beylikte (annexed) oyuncunun mavi bayrağı.
+		colors["flag"] = colors["home_flag"] if info.get("annexed", false) else colors["goods"]
 	var key := "%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
 			info.get("annexed", false), info.get("site_color", "")]
 	_info = info
