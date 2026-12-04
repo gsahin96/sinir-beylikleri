@@ -16,15 +16,13 @@ extends RefCounted
 ##   cavalry_upkeep_reduction: float              Atlıların tahıl tüketimi × (1 − değer × seviye)
 ##   unit_upgrades: {per_level, max_level, cost_multiplier, cost_growth, time_multiplier, time_growth}
 ##                                                Birlik donanımı araştırması (bkz. Research)
-##   village_slots: {base: int, levels_per_slot: int}   En fazla köy = base + taban(tüm köylerdeki seviyeler
-##                                                toplamı / levels_per_slot) (bkz. Villages)
 ##   governor_plan: {base: int, levels_per_slot: int}   Vali buradan atanır; yuva başına sıra uzunluğu
 ##                                                = base + taban(seviye / levels_per_slot) (bkz. Governor)
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
 		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "vassal_levels_per_slot", "production_bonus",
 		"heal_per_level", "cavalry_upkeep_reduction", "unit_upgrades",
-		"governor_plan", "village_slots"]
+		"governor_plan"]
 
 var id: String = ""
 var name: String = ""
@@ -36,6 +34,8 @@ var base_time_sec: float = 0.0
 var requires: Dictionary[String, int] = {}
 ## Arazi türü → o türden en az bir alanın ulaşması gereken seviye (isteğe bağlı).
 var requires_fields: Dictionary[String, int] = {}
+## Gereken unvan (titles.json; "" = yok). GameDb doğrular.
+var requires_title: String = ""
 var effects: Dictionary = {}
 
 
@@ -46,7 +46,7 @@ func has_effect(key: String) -> bool:
 static func parse(p_id: String, d: Dictionary, path: String, check: DataCheck,
 		resource_ids: Array[String], building_ids: Array[String], field_type_ids: Array[String]) -> BuildingDef:
 	check.check_keys(d, path, ["name", "description", "max_level", "base_cost", "base_time_sec",
-			"requires", "requires_fields", "effects"])
+			"requires", "requires_fields", "requires_title", "effects"])
 	var def := BuildingDef.new()
 	def.id = p_id
 	def.name = check.get_string(d, "name", path)
@@ -59,6 +59,8 @@ static func parse(p_id: String, d: Dictionary, path: String, check: DataCheck,
 		check.error(DataCheck.join(path, "requires"), "bina kendisini gereksinim olarak gösteremez")
 	if d.has("requires_fields"):
 		def.requires_fields = check.get_id_int_map(d, "requires_fields", path, field_type_ids, 1)
+	if d.has("requires_title"):
+		def.requires_title = check.get_string(d, "requires_title", path)
 	var effects_src := check.get_dict(d, "effects", path)
 	def.effects = _parse_effects(effects_src, DataCheck.join(path, "effects"), check, resource_ids, def.max_level)
 	return def
@@ -143,15 +145,6 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 			"cost_growth": check.get_number(src, "cost_growth", p, 0.001),
 			"time_multiplier": check.get_number(src, "time_multiplier", p, 0.001),
 			"time_growth": check.get_number(src, "time_growth", p, 0.001),
-		}
-
-	if d.has("village_slots"):
-		var vp := DataCheck.join(path, "village_slots")
-		var vsrc := check.get_dict(d, "village_slots", path)
-		check.check_keys(vsrc, vp, ["base", "levels_per_slot"])
-		result["village_slots"] = {
-			"base": check.get_int(vsrc, "base", vp, 1),
-			"levels_per_slot": check.get_int(vsrc, "levels_per_slot", vp, 1),
 		}
 
 	if d.has("governor_plan"):

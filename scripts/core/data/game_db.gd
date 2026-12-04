@@ -11,7 +11,7 @@ extends RefCounted
 const VIEW_ENTITY_IDS: Array[String] = ["map_tile", "village_life", "village_hex"]
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles"]
 
 var errors: PackedStringArray = []
 
@@ -37,6 +37,7 @@ var raids: RaidsDef = RaidsDef.new()
 var hero: HeroDef = HeroDef.new()
 var rivals: RivalsDef = RivalsDef.new()
 var victory: VictoryDef = VictoryDef.new()
+var titles: TitlesDef = TitlesDef.new()
 ## Görevler (verideki sırayla).
 var quests: Array[QuestDef] = []
 
@@ -109,8 +110,16 @@ func _parse_all(files: Dictionary) -> void:
 	fields = FieldsDef.parse(files["fields"], fields_check, resource_ids)
 	_collect(fields_check)
 
+	# Unvanlar binalardan ve birimlerden önce: requires_title onlara başvurur.
+	var titles_check := _check_for("titles")
+	titles = TitlesDef.parse(files["titles"], titles_check)
+	_collect(titles_check)
+
 	var buildings_check := _check_for("buildings")
 	_parse_buildings(buildings_check, files["buildings"])
+	for id in building_ids:
+		_check_title(buildings_check, DataCheck.join(DataCheck.join("buildings", id), "requires_title"),
+				buildings[id].requires_title)
 
 	var balance_check := _check_for("balance")
 	balance = BalanceDef.parse(files["balance"], balance_check, resource_ids, building_ids)
@@ -245,6 +254,11 @@ func _parse_quests(check: DataCheck, d: Dictionary) -> void:
 		quests.append(quest)
 
 
+func _check_title(check: DataCheck, path: String, title_id: String) -> void:
+	if not title_id.is_empty() and title_id not in titles.ids:
+		check.error(path, "'%s' tanımlı bir unvan değil (titles.json). Geçerli: %s" % [title_id, ", ".join(titles.ids)])
+
+
 func _parse_units(check: DataCheck, d: Dictionary) -> void:
 	check.check_keys(d, "", ["player_units", "npc_units"])
 	var player := check.get_dict(d, "player_units", "")
@@ -256,6 +270,7 @@ func _parse_units(check: DataCheck, d: Dictionary) -> void:
 	for id in unit_ids:
 		var path := DataCheck.join("player_units", id)
 		units[id] = UnitDef.parse_player(id, check.as_dict(player[id], path), path, check, resource_ids, building_ids)
+		_check_title(check, DataCheck.join(path, "requires_title"), units[id].requires_title)
 	for id in npc_unit_ids:
 		var path := DataCheck.join("npc_units", id)
 		if units.has(id):

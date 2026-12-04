@@ -129,6 +129,12 @@ static func unmet_field_requirements(db: GameDb, s: GameStateData, building_id: 
 	return result
 
 
+## Binanın gerektirdiği ama oyuncunun henüz almadığı unvan ("" = yok).
+static func missing_title(db: GameDb, s: GameStateData, building_id: String) -> String:
+	var title_id := db.buildings[building_id].requires_title
+	return "" if Titles.has(db, s, title_id) else title_id
+
+
 ## Bu türdeki alanların en yüksek seviyesi (türde alan yoksa 0).
 static func highest_field_level(db: GameDb, s: GameStateData, type_id: String) -> int:
 	var best := 0
@@ -146,7 +152,8 @@ static func check_building_upgrade(db: GameDb, s: GameStateData, building_id: St
 	if s.building_level(building_id) >= db.buildings[building_id].max_level:
 		return FAIL_MAX_LEVEL
 	if not unmet_requirements(db, s, building_id).is_empty() \
-			or not unmet_field_requirements(db, s, building_id).is_empty():
+			or not unmet_field_requirements(db, s, building_id).is_empty() \
+			or not missing_title(db, s, building_id).is_empty():
 		return FAIL_REQUIREMENTS
 	return _check_cost(db, s, building_cost(db, s, building_id))
 

@@ -30,11 +30,12 @@ func _rival(s: GameStateData, x: int, y: int, level: int) -> MapSite:
 	return site
 
 
-## Konak 10 (iki köy hakkı), güçlü atlı ordu ve Subaşılar.
+## Konak 10, Zaim unvanı (iki köy hakkı), güçlü atlı ordu ve Subaşılar.
 func _state() -> GameStateData:
 	var s := new_state(1000.0)
 	s.sites.clear()
 	s.building_levels["konak"] = 10
+	s.title_rank = real_db().titles.rank_of("zaim")
 	s.troops["akinci"] = 60
 	s.troops["subasi"] = 3
 	return s
@@ -78,6 +79,9 @@ func test_subasi_is_trained_at_konak_10_and_kisla_5() -> void:
 	s.building_levels["kisla"] = 4
 	check(not Training.is_unlocked(db, s, "subasi"), "Kışla 4 yetmez")
 	s.building_levels["kisla"] = 5
+	check(not Training.is_unlocked(db, s, "subasi"), "Alaybeyi unvanı gerekir")
+	check_eq(Training.missing_title(db, s, "subasi"), "alaybeyi")
+	s.title_rank = db.titles.rank_of("alaybeyi")
 	check(Training.is_unlocked(db, s, "subasi"))
 	check_eq(Research.check(db, s, "subasi"), Research.FAIL_INVALID, "Subaşı'nın donanımı yok")
 
@@ -86,11 +90,11 @@ func test_sending_subasi_to_rival_needs_village_slot() -> void:
 	var db := real_db()
 	var s := _state()
 	var site := _rival(s, 5, 0, 1)
-	s.building_levels["konak"] = 9
+	s.title_rank = 0
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, 5, 0, _army(1)), Villages.FAIL_NO_SLOT)
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, 5, 0, _troops({"akinci": 5})), Expeditions.RESULT_OK,
 			"Subaşı'sız yağma hak istemez")
-	s.building_levels["konak"] = 10
+	s.title_rank = db.titles.rank_of("zaim")
 	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 5, 0, _army(1), 1000.0), Expeditions.RESULT_OK)
 	check(Rivals.pending_conquests(db, s).has(site.key()))
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, 5, 0, _troops({"akinci": 5, "subasi": 1})),

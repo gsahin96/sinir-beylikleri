@@ -26,7 +26,7 @@ extends RefCounted
 ##   12: Birden çok köy (köye ait alanlar "villages" listesinde; her köyün kimliği, adı, konumu, başkent mi)
 ##   13: Konumlu seferler (seferin çıkış köyü, kahramanın köyü, baskın hedefi, vaha/tabi beyliğin bağlı köyü)
 ##   14: Yeni köy (etkin köy; göç seferleri)
-const CURRENT_VERSION := 16
+const CURRENT_VERSION := 17
 
 ## v12'de köye taşınan üst düzey alanlar (eski ad → köydeki ad).
 const VILLAGE_KEYS := {
@@ -82,6 +82,10 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	if version < 16:
 		Rivals.top_up(db, s, now)
 	_decode_victory(db, s, d, warnings)
+	# Unvan: kayıttaki (veri değiştiyse sınırlanır) ile şu an hak edilenin büyüğü.
+	s.title_rank = clampi(int(d["title_rank"]), 0, db.titles.titles.size() - 1) \
+			if _is_number(d.get("title_rank")) else 0
+	Titles.update(db, s)
 	_fix_hero_moves(s, warnings)
 	return s
 
@@ -477,6 +481,8 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 			pass  # v9 → v10: rakip saldırıları; okumada açık (varsayılan), ilk deneme şimdiden first_after sonra.
 		10:
 			pass  # v10 → v11: tabi etme; eski kayıtlarda tabi beylik yok (alanlar varsayılanla okunur).
+		16:
+			pass  # v16 → v17: unvanlar; okumada o anki nüfus ve bölgelerden hesaplanır (kazanılan düşmez).
 		15:
 			pass  # v15 → v16: bölgeler + ZP; okumada eksik rakipler tamamlanır, bölgeler kurulur, tur şimdi başlar.
 		14:

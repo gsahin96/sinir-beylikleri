@@ -19,6 +19,8 @@ var cost: Dictionary[String, int] = {}
 var train_time_sec: float = 0.0
 ## Bina kimliği → gereken en düşük seviye.
 var requires: Dictionary[String, int] = {}
+## Gereken unvan (titles.json; "" = yok). GameDb doğrular.
+var requires_title: String = ""
 var cavalry: bool = false
 var scout: bool = false
 ## Göçer mi: boş kareye tek başına gidip yeni köy kurar (bkz. Villages).
@@ -30,7 +32,7 @@ var conqueror: bool = false
 static func parse_player(p_id: String, d: Dictionary, path: String, check: DataCheck,
 		resource_ids: Array[String], building_ids: Array[String]) -> UnitDef:
 	check.check_keys(d, path, ["name", "description", "attack", "defense_infantry", "defense_cavalry",
-			"speed", "carry", "upkeep", "cost", "train_time_sec", "requires", "cavalry", "scout", "settler", "conqueror"])
+			"speed", "carry", "upkeep", "cost", "train_time_sec", "requires", "cavalry", "scout", "settler", "conqueror", "requires_title"])
 	var def := _parse_common(p_id, d, path, check)
 	def.trainable = true
 	def.description = check.get_string(d, "description", path, true)
@@ -39,6 +41,7 @@ static func parse_player(p_id: String, d: Dictionary, path: String, check: DataC
 	def.cost = check.get_amounts(d, "cost", path, resource_ids)
 	def.train_time_sec = check.get_number(d, "train_time_sec", path, 0.001)
 	def.requires = check.get_id_int_map(d, "requires", path, building_ids, 1)
+	def.requires_title = check.get_string(d, "requires_title", path) if d.has("requires_title") else ""
 	def.cavalry = check.get_bool(d, "cavalry", path)
 	def.scout = check.get_bool(d, "scout", path)
 	def.settler = check.get_bool(d, "settler", path) if d.has("settler") else false

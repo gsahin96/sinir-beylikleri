@@ -24,6 +24,7 @@ const EVENT_RIVAL := "rival"
 const EVENT_RIVAL_ATTACK := "rival_attack"
 const EVENT_VASSAL := "vassal"
 const EVENT_ROUND_END := "round_end"
+const EVENT_TITLE := "title"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -41,6 +42,7 @@ const EVENT_ROUND_END := "round_end"
 ##   {"type": EVENT_RIVAL_ATTACK, "time": float, "result": Dictionary} rakip ordusu yola çıktı/vardı (bkz. Rivals.attack_tick)
 ##   {"type": EVENT_VASSAL, "time": float, "result": Dictionary}  tabi beylik huzursuz / isyan etti / sadık kaldı (bkz. Rivals.vassal_tick)
 ##   {"type": EVENT_ROUND_END, "time": float, "standings": Array[Dictionary]} tur bitti (bkz. Victory.finish)
+##   {"type": EVENT_TITLE, "time": float, "rank": int}  oyuncu yeni unvan aldı (her olaydan sonra denetlenir)
 static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if now <= s.last:
@@ -143,6 +145,9 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			if finished != null:
 				events.append({"type": EVENT_TRAINING_FINISHED, "time": event_time, "batch": finished,
 						"village": delivery_village.id})
+		var promoted := Titles.update(db, s)
+		if promoted >= 0:
+			events.append({"type": EVENT_TITLE, "time": event_time, "rank": promoted})
 	_accumulate(db, s, now, events)
 	Raids.postpone_if_disabled(db, s, now)
 	s.village = context if context != null and s.villages.has(context) else s.capital()

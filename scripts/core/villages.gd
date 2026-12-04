@@ -1,8 +1,7 @@
 class_name Villages
 extends RefCounted
 ## Yeni köy kurma (birden çok köy, adım 3). Saf fonksiyonlar.
-##   Köy hakkı: village_slots etkili binalar için base + taban(tüm köylerdeki seviyeler toplamı / levels_per_slot)
-##   (Konak: 1 + taban(Σ Konak / 10)); yoldaki göç seferleri de hakkı kullanır. Unvanlar gelince onlara bağlanacak.
+##   Köy hakkı: unvandan (Titles.village_slots; titles.json); yoldaki göç seferleri de hakkı kullanır.
 ##   Göçer (settler birimi) boş bir kareye (harita içinde, engelli arazi değil, yer/macera/köy yok) tek başına
 ##   gider (Expedition.TYPE_SETTLE); vardığında kare hâlâ boş ve hak varsa yeni köy kurulur (Göçer köye dönüşür),
 ##   yoksa geri döner. Yeni köy yeni oyunun başlangıcı gibidir (VillageState.create), adı "Yeni Köy N".
@@ -13,16 +12,9 @@ const FAIL_TILE_OCCUPIED := "tile_occupied"
 const FAIL_NO_SLOT := "no_village_slot"
 
 
-## En fazla köy sayısı (en az 1).
+## En fazla köy sayısı (unvandan, en az 1).
 static func slots(db: GameDb, s: GameStateData) -> int:
-	var total := 0
-	for b in db.buildings_with_effect("village_slots"):
-		var fx: Dictionary = b.effects["village_slots"]
-		var levels := 0
-		for v in s.villages:
-			levels += v.building_levels.get(b.id, 0)
-		total += int(fx["base"]) + floori(levels / float(fx["levels_per_slot"]))
-	return maxi(1, total)
+	return maxi(1, Titles.village_slots(db, s))
 
 
 ## Yoldaki göç seferleri (kurulacak köyler).

@@ -23,6 +23,7 @@ func _free_tile(s: GameStateData) -> Vector2i:
 func _state() -> GameStateData:
 	var s := new_state(1000.0)
 	s.building_levels["konak"] = 10
+	s.title_rank = real_db().titles.rank_of("zaim")
 	s.troops["gocer"] = 2
 	return s
 
@@ -41,17 +42,14 @@ func test_settler_is_trained_at_konak_10() -> void:
 	check_eq(Research.check(db, s, unit.id), Research.FAIL_INVALID, "göçerin donanımı yok")
 
 
-func test_slots_from_konak_levels() -> void:
+func test_slots_from_title() -> void:
 	var db := real_db()
 	var s := new_state()
-	s.building_levels["konak"] = 9
-	check_eq(Villages.slots(db, s), 1)
 	s.building_levels["konak"] = 10
-	check_eq(Villages.slots(db, s), 2)
-	var second := VillageState.create(db, 2, 4, 4, false)
-	second.building_levels["konak"] = 10
-	s.villages.append(second)
-	check_eq(Villages.slots(db, s), 3, "tüm köylerin Konak'ları toplanır")
+	check_eq(Villages.slots(db, s), 1, "Konak artık hak vermez")
+	for rank in db.titles.titles.size():
+		s.title_rank = rank
+		check_eq(Villages.slots(db, s), int(db.titles.titles[rank]["village_slots"]))
 
 
 func test_settle_founds_a_new_village() -> void:
@@ -109,10 +107,10 @@ func test_cannot_settle_on_blocked_or_own_tiles() -> void:
 		break
 
 
-func test_no_slot_without_konak_10() -> void:
+func test_no_slot_as_sipahi() -> void:
 	var db := real_db()
 	var s := _state()
-	s.building_levels["konak"] = 9
+	s.title_rank = 0
 	var tile := _free_tile(s)
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_SETTLE, tile.x, tile.y, _troops({"gocer": 1})),
 			Villages.FAIL_NO_SLOT)

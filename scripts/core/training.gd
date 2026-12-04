@@ -52,7 +52,13 @@ static func training_building(db: GameDb, unit_id: String) -> String:
 
 
 static func is_unlocked(db: GameDb, s: GameStateData, unit_id: String) -> bool:
-	return unmet_requirements(db, s, unit_id).is_empty()
+	return unmet_requirements(db, s, unit_id).is_empty() and missing_title(db, s, unit_id).is_empty()
+
+
+## Birimin gerektirdiği ama oyuncunun henüz almadığı unvan ("" = yok).
+static func missing_title(db: GameDb, s: GameStateData, unit_id: String) -> String:
+	var title_id := db.units[unit_id].requires_title
+	return "" if Titles.has(db, s, title_id) else title_id
 
 
 ## `count` birliğin toplam maliyeti.

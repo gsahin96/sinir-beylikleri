@@ -1,0 +1,10 @@
+{
+  "_aciklama": "Unvanlar (oyun planı adım 3), düşükten yükseğe. Oyuncu, şartlarını karşıladığı en yüksek unvanı alır; kazanılan unvan düşmez. min_population: tüm köylerin toplam nüfusu (arazi + bina seviyeleri); min_regions: tutulan bölge merkezi sayısı (victory.json). village_slots: bu unvanla en fazla köy sayısı (yoldaki göçler ve fetih hedefleri dahil). İlk unvanın şartları 0 olmalı; şartlar ve köy hakkı sırayla azalmamalı. Kilitler binaların ve birimlerin isteğe bağlı requires_title alanındadır (buildings.json, units.json).",
+  "titles": [
+    { "id": "sipahi", "name": "Sipahi", "min_population": 0, "min_regions": 0, "village_slots": 1 },
+    { "id": "zaim", "name": "Zaim", "min_population": 100, "min_regions": 0, "village_slots": 2 },
+    { "id": "alaybeyi", "name": "Alaybeyi", "min_population": 200, "min_regions": 0, "village_slots": 3 },
+    { "id": "sancakbeyi", "name": "Sancakbeyi", "min_population": 350, "min_regions": 1, "village_slots": 4 },
+    { "id": "beylerbeyi", "name": "Beylerbeyi", "min_population": 600, "min_regions": 3, "village_slots": 6 }
+  ]
+}

@@ -127,6 +127,8 @@ var regions: Array[Region] = []
 var round_elapsed_days: float = 0.0
 var round_over: bool = false
 var round_result: Array[Dictionary] = []
+## Unvanın sırası (titles.json; yalnızca yükselir, bkz. Titles).
+var title_rank: int = 0
 
 
 ## Bağlam köyünü `v` yapar; öncekini döndürür (geri koymak için).
@@ -264,4 +266,5 @@ func to_dict() -> Dictionary:
 		"quests_claimed": quests_claimed.duplicate(),
 		"regions": region_list,
 		"round": {"elapsed_days": round_elapsed_days, "over": round_over, "result": round_result.duplicate(true)},
+		"title_rank": title_rank,
 	}

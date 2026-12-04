@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Birlikler. player_units: oyuncunun eğitebildiği birlikler. attack: saldırı; defense_infantry / defense_cavalry: piyadeye / atlıya karşı savunma; speed: kare/saat (oyun hızıyla çarpılır); carry: taşıma kapasitesi; upkeep: saatlik tahıl tüketimi (oyun hızıyla çarpılır); cost: birim başına maliyet; train_time_sec: birim başına eğitim süresi (eğitildiği binanın etkisi ve oyun hızı uygulanır); requires: eğitim için gereken bina seviyeleri — İLK bina birliğin eğitildiği binadır, her binanın kendi eğitim sırası vardır; cavalry: atlı mı (savaşta atlı payına sayılır); scout: keşifçi mi (yalnızca keşif seferine çıkar); settler (isteğe bağlı): göçer mi (boş kareye tek başına gidip yeni köy kurar; donanım araştırılmaz). conqueror (isteğe bağlı): fetih birimi mi (Subaşı; rakip beyliğe yağma zaferinde hayatta kalan her biri sadakati düşürür, bkz. rivals.json › conquest; donanım araştırılmaz). npc_units: eşkıya ve hayvanlar (Faz 4'te obalar, vahalar ve baskınlar için).",
+  "_aciklama": "Birlikler. player_units: oyuncunun eğitebildiği birlikler. attack: saldırı; defense_infantry / defense_cavalry: piyadeye / atlıya karşı savunma; speed: kare/saat (oyun hızıyla çarpılır); carry: taşıma kapasitesi; upkeep: saatlik tahıl tüketimi (oyun hızıyla çarpılır); cost: birim başına maliyet; train_time_sec: birim başına eğitim süresi (eğitildiği binanın etkisi ve oyun hızı uygulanır); requires: eğitim için gereken bina seviyeleri — İLK bina birliğin eğitildiği binadır, her binanın kendi eğitim sırası vardır; requires_title (isteğe bağlı): gereken unvan (titles.json); cavalry: atlı mı (savaşta atlı payına sayılır); scout: keşifçi mi (yalnızca keşif seferine çıkar); settler (isteğe bağlı): göçer mi (boş kareye tek başına gidip yeni köy kurar; donanım araştırılmaz). conqueror (isteğe bağlı): fetih birimi mi (Subaşı; rakip beyliğe yağma zaferinde hayatta kalan her biri sadakati düşürür, bkz. rivals.json › conquest; donanım araştırılmaz). npc_units: eşkıya ve hayvanlar (Faz 4'te obalar, vahalar ve baskınlar için).",
   "player_units": {
     "mizrakci": {
       "name": "Mızrakçı",
@@ -59,6 +59,7 @@
       "cost": { "wood": 1800, "clay": 1600, "iron": 1400, "crop": 1800 },
       "train_time_sec": 14400,
       "requires": { "konak": 10, "kisla": 5 },
+      "requires_title": "alaybeyi",
       "cavalry": false, "scout": false, "conqueror": true
     }
   },
