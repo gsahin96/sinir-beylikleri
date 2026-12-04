@@ -14,7 +14,7 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 - **Kayıt klasörü paylaşılıyor:** Documents altındaki başka proje kopyaları (`beylikler_claude_yaptii`, `beylikler_gemini_orchestra`,
   `beylikler_neon_orchestra` …) aynı oyun adıyla aynı `user://` klasörünü kullanıyor; 2026-12-04'te biri eşzamanlı çalışıp kendi
   v1/v2 kayıtlarını yazdı, klasörde başka kopyaların v15/v16 kayıtları var. `save.json` artık "Onur'un kaydı" olmayabilir.
-  Her Godot çalıştırmasında yine yedekle/geri koy; kalıcı çözüm (projeye özel `user://` klasörü) Onur'a soruldu.
+  Her Godot çalıştırmasında yine yedekle/geri koy; projeye özel `user://` klasörü önerildi, Onur "şimdilik kalsın" dedi.
 - Tuzak: zincirlenmiş düzenleme betiklerinde (`a && b && c`) biri başarısız olursa arkadakiler sessizce çalışmaz; her betiği ayrı
   çalıştırıp `echo $?` ile doğrula. Python kalıplarında sekme sayısını dosyayla birebir eşleştir. Ters eğik çizgi içeren
   düzenlemeleri scratchpad'e yazılmış .py dosyasından yap.
