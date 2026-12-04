@@ -7,6 +7,8 @@ extends RefCounted
 ##   böylece fetihte kendiliğinden el değiştirir. Oyuncunun ZP'si = köylerinin tuttuğu merkezlerin toplamı.
 ##   Tur round_days oyun günü sürer (s.round_elapsed_days; hız değişse de oyun günüyle sayılır). Bitişi
 ##   Simulation olayıdır (EVENT_ROUND_END): ZP donar, sonuç (sıralama) s.round_result'ta saklanır.
+##   Sıralama (standings): oyuncu + rakip beylikler; ZP, nüfus (beylikte köy şablonu), saldırı ve savunma puanı
+##   (battle_points; puanları Expeditions.arrive ve Raids.defend biriktirir).
 
 const HOLDER_PLAYER := "player"
 const HOLDER_RIVAL := "rival"
@@ -120,34 +122,72 @@ static func accumulate(db: GameDb, s: GameStateData, dt: float) -> void:
 			region.vp += region.vp_per_day * days
 
 
-## Güncel sıralama (ZP'ye göre azalan). Her eleman:
+## Sıralama ölçütleri (standings satırlarındaki anahtarlar).
+const RANK_KEYS: Array[String] = ["vp", "population", "attack", "defense"]
+
+
+## Öldürülen birliklerin savaş puanı: Σ adet × (saldırı + piyade savunması) / battle_points_divisor.
+static func battle_points(db: GameDb, killed: Dictionary[String, int]) -> float:
+	var total := 0.0
+	for unit_id: String in killed:
+		if db.units.has(unit_id):
+			var u := db.units[unit_id]
+			total += killed[unit_id] * (u.attack + u.defense_infantry)
+	return total / db.victory.battle_points_divisor
+
+
+## Güncel sıralama, `sort_key`e (RANK_KEYS) göre azalan; eşitlikte oyuncu önde. Satırlar oyuncu ve haritadaki
+## rakip beylikler (tabi olanlar dahil). Her eleman:
 ## {"kind": HOLDER_PLAYER | HOLDER_RIVAL, "name": String, "color": String, "vp": float, "vp_per_day": float,
-##  "regions": int}
-static func standings(s: GameStateData) -> Array[Dictionary]:
+##  "regions": int, "population": int, "attack": float, "defense": float}
+static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> Array[Dictionary]:
 	var player := {"kind": HOLDER_PLAYER, "name": s.capital().name, "color": "", "vp": 0.0, "vp_per_day": 0.0,
-			"regions": 0}
+			"regions": 0, "population": Titles.total_population(db, s), "attack": s.attack_points,
+			"defense": s.defense_points}
 	var result: Array[Dictionary] = [player]
+	var rows := {}
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival():
+			var row := {"kind": HOLDER_RIVAL, "name": site.name, "color": site.color, "vp": 0.0, "vp_per_day": 0.0,
+					"regions": 0, "population": Rivals.template_population(db, site.level),
+					"attack": site.attack_points, "defense": site.defense_points}
+			rows[site.key()] = row
+			result.append(row)
 	for region in s.regions:
 		var h := holder(s, region)
-		if h is VillageState:
-			player["vp"] += region.vp
-			player["vp_per_day"] += region.vp_per_day
-			player["regions"] += 1
-		elif h is MapSite:
-			var site: MapSite = h
-			result.append({"kind": HOLDER_RIVAL, "name": site.name, "color": site.color, "vp": region.vp,
-					"vp_per_day": region.vp_per_day, "regions": 1})
-	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if floorf(a["vp"]) != floorf(b["vp"]):
-			return a["vp"] > b["vp"]
-		return a["kind"] == HOLDER_PLAYER and b["kind"] != HOLDER_PLAYER)
+		var row: Dictionary = player if h is VillageState else rows.get(region.key(), {})
+		if row.is_empty():
+			continue
+		row["vp"] += region.vp
+		row["vp_per_day"] += region.vp_per_day
+		row["regions"] += 1
+	sort_standings(result, sort_key)
 	return result
 
 
-## Turu bitirir: ZP donar, sıralama saklanır. Dönen: sıralama.
-static func finish(s: GameStateData) -> Array[Dictionary]:
+## Satırları `sort_key`e göre azalan dizer (tam sayı kısmı eşitse oyuncu önde).
+static func sort_standings(rows: Array[Dictionary], sort_key: String) -> void:
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if floorf(float(a.get(sort_key, 0.0))) != floorf(float(b.get(sort_key, 0.0))):
+			return float(a.get(sort_key, 0.0)) > float(b.get(sort_key, 0.0))
+		return a["kind"] == HOLDER_PLAYER and b["kind"] != HOLDER_PLAYER)
+
+
+## Oyuncunun `sort_key` sıralamasındaki yeri (1'den başlar).
+static func player_rank(rows: Array[Dictionary], sort_key: String) -> int:
+	var sorted := rows.duplicate()
+	sort_standings(sorted, sort_key)
+	for i in sorted.size():
+		if sorted[i]["kind"] == HOLDER_PLAYER:
+			return i + 1
+	return sorted.size()
+
+
+## Turu bitirir: ZP donar, sıralama saklanır. Dönen: sıralama (ZP'ye göre).
+static func finish(db: GameDb, s: GameStateData) -> Array[Dictionary]:
 	s.round_over = true
-	s.round_result = standings(s)
+	s.round_result = standings(db, s)
 	return s.round_result
 
 

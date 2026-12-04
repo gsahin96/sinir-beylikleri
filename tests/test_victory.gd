@@ -76,7 +76,7 @@ func test_rivals_accumulate_vp_per_game_day() -> void:
 	check_approx(Victory.region_with_center(s, -5, 0).vp, 30.0, 0.001)
 	check_approx(Victory.player_vp(s), 0.0)
 	check_approx(s.round_elapsed_days, 10.0, 0.001)
-	var standings := Victory.standings(s)
+	var standings := Victory.standings(db, s)
 	check_eq(standings[0]["name"], "Batı Beyliği")
 	check_eq(standings[2]["kind"], Victory.HOLDER_PLAYER)
 
@@ -147,7 +147,7 @@ func test_save_round_trip() -> void:
 	check_approx(loaded.regions[1].vp, 6.0, 0.001)
 	check_approx(loaded.round_elapsed_days, 2.0, 0.001)
 	check(not loaded.round_over)
-	Victory.finish(s)
+	Victory.finish(db, s)
 	loaded = SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), s.last, warnings)
 	check(loaded.round_over)
 	check_eq(loaded.round_result.size(), 3)

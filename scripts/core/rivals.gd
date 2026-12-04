@@ -595,6 +595,25 @@ static func reduce_loyalty(db: GameDb, s: GameStateData, site: MapSite, survivor
 	return result
 
 
+## Seviye `level` beyliğin köy şablonu (sadakat düşüşünden önce): {"field": arazi seviyesi,
+## "buildings": {bina: seviye}} (rivals.json › conquest: village_field_ratio, village_buildings).
+static func template_levels(db: GameDb, level: int) -> Dictionary:
+	var r := db.rivals
+	var buildings := {}
+	for building_id: String in r.village_buildings:
+		buildings[building_id] = mini(db.buildings[building_id].max_level, ceili(r.village_buildings[building_id] * level))
+	return {"field": mini(db.fields.max_level, ceili(r.village_field_ratio * level)), "buildings": buildings}
+
+
+## Beyliğin sıralamadaki nüfusu: köy şablonunun nüfusu (arazi + bina seviyeleri × population_per_level).
+static func template_population(db: GameDb, level: int) -> int:
+	var tpl := template_levels(db, level)
+	var total: int = int(tpl["field"]) * db.fields.layout.size()
+	for building_id: String in tpl["buildings"]:
+		total += int(tpl["buildings"][building_id])
+	return total * db.balance.population_per_level
+
+
 ## Beyliği oyuncunun köyüne çevirir: yer haritadan kalkar, yoldaki ordusu dağılır, aynı karede köy kurulur
 ## (şablon: arazi tavan(village_field_ratio × S), village_buildings tavan(oran × S); sonra level_loss), ad
 ## beyliğin adı, kaynaklar kalan ganimet (depoya sığdığı kadar), birlik yok.
@@ -606,12 +625,12 @@ static func conquer(db: GameDb, s: GameStateData, site: MapSite) -> VillageState
 	s.sites.erase(site.key())
 	var village := Villages.add_village(db, s, site.x, site.y)
 	village.name = site.name
-	var field_level := mini(db.fields.max_level, ceili(r.village_field_ratio * site.level))
+	var tpl := template_levels(db, site.level)
 	for i in village.field_levels.size():
-		village.field_levels[i] = maxi(village.field_levels[i], field_level)
-	for building_id: String in r.village_buildings:
-		var level := mini(db.buildings[building_id].max_level, ceili(r.village_buildings[building_id] * site.level))
-		village.building_levels[building_id] = maxi(village.building_levels.get(building_id, 0), level)
+		village.field_levels[i] = maxi(village.field_levels[i], int(tpl["field"]))
+	for building_id: String in tpl["buildings"]:
+		village.building_levels[building_id] = maxi(village.building_levels.get(building_id, 0),
+				int(tpl["buildings"][building_id]))
 	for building_id: String in r.level_loss:
 		var floor_level: int = db.balance.start_building_levels.get(building_id, 0)
 		village.building_levels[building_id] = maxi(floor_level,

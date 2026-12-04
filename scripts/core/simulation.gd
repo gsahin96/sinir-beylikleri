@@ -106,7 +106,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var event_time := maxf(first, s.last)
 		_accumulate(db, s, event_time, events)
 		if round_time == first:
-			events.append({"type": EVENT_ROUND_END, "time": event_time, "standings": Victory.finish(s)})
+			events.append({"type": EVENT_ROUND_END, "time": event_time, "standings": Victory.finish(db, s)})
 		elif raid_time == first:
 			events.append({"type": EVENT_RAID, "time": event_time, "report": Raids.resolve(db, s, event_time, now)})
 		elif job_time == first:

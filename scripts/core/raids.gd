@@ -121,6 +121,12 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	for unit_id: String in defender_losses:
 		s.troops[unit_id] = maxi(0, s.troops.get(unit_id, 0) - defender_losses[unit_id] + healed.get(unit_id, 0))
 
+	# Sıralama: oyuncu öldürdüklerinden savunma puanı; beylik öldürdüklerinden saldırı puanı.
+	var gained := Victory.battle_points(db, fight["attacker_losses"])
+	s.defense_points += gained
+	if site != null and site.is_rival():
+		site.attack_points += Victory.battle_points(db, defender_losses)
+
 	var stolen: Dictionary[String, int] = {}
 	var survivors := Combat.minus(attacking, fight["attacker_losses"])
 	if fight["attacker_won"]:
@@ -144,6 +150,7 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	report["loot"] = stolen
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
+	report["points"] = {"defense": gained}
 	Expeditions.add_report(db, s, report)
 	return {"report": report, "survivors": survivors, "stolen": stolen}
 

@@ -88,7 +88,7 @@ func _refresh() -> void:
 		return
 	var db := GameState.db
 	var s := GameState.data
-	var rows: Array[Dictionary] = s.round_result if s.round_over else Victory.standings(s)
+	var rows: Array[Dictionary] = s.round_result if s.round_over else Victory.standings(db, s)
 	if s.round_over:
 		_status.text = "Tur bitti (%s oyun günü)." % UiText.number(roundi(db.victory.round_days))
 		_result.visible = true

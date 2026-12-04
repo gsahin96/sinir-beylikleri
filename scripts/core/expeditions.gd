@@ -270,6 +270,11 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 			1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0), Hero.attack(db, s) if move.hero else 0.0)
 	site.troops = Combat.minus(site.troops, fight["defender_losses"])
 	var survivors := Combat.minus(move.troops, fight["attacker_losses"])
+	# Sıralama: oyuncu öldürdüklerinden saldırı puanı; beylik öldürdüklerinden savunma puanı.
+	var gained := Victory.battle_points(db, fight["defender_losses"])
+	s.attack_points += gained
+	if site.is_rival():
+		site.defense_points += Victory.battle_points(db, fight["attacker_losses"])
 	World.schedule_respawn(db, s, site, t)
 	var loot: Dictionary[String, int] = {}
 	var healed: Dictionary[String, int] = {}
@@ -302,6 +307,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	report["loot"] = loot
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
+	report["points"] = {"attack": gained}
 	if not vassal_result.is_empty():
 		report["vassal"] = vassal_result
 	if not conquest.is_empty():
