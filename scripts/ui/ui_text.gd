@@ -179,6 +179,9 @@ static func building_block_reason(db: GameDb, s: GameStateData, building_id: Str
 			var unmet := Construction.unmet_requirements(db, s, building_id)
 			for req_id: String in unmet:
 				parts.append("%s %d" % [db.buildings[req_id].name, unmet[req_id]])
+			var title := Construction.missing_title(db, s, building_id)
+			if not title.is_empty():
+				parts.append("%s unvanı" % Titles.title_name(db, title))
 			return "Gerekli: %s" % ", ".join(parts)
 		Construction.FAIL_CAPACITY:
 			return "Maliyet depo kapasitesini aşıyor. Önce depolama binalarını yükselt."
@@ -238,7 +241,7 @@ static func field_block_reason(db: GameDb, s: GameStateData, index: int) -> Stri
 static func training_failure(db: GameDb, s: GameStateData, unit_id: String, code: String) -> String:
 	match code:
 		Training.FAIL_LOCKED:
-			return "Gerekli: %s" % requirements_text(db, Training.unmet_requirements(db, s, unit_id))
+			return "Gerekli: %s" % unit_lock_text(db, s, unit_id)
 		Training.FAIL_COUNT:
 			return "Kaç birlik eğitileceğini gir"
 		Training.FAIL_RESOURCES:
@@ -353,7 +356,7 @@ static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code
 		Research.FAIL_BUSY:
 			return "Silahhanede zaten bir araştırma sürüyor"
 		Research.FAIL_LOCKED:
-			return "Gerekli: %s" % requirements_text(db, Training.unmet_requirements(db, s, unit_id))
+			return "Gerekli: %s" % unit_lock_text(db, s, unit_id)
 		Research.FAIL_MAX_LEVEL:
 			return "En yüksek donanım seviyesinde"
 		Research.FAIL_BUILDING_LEVEL:
@@ -369,6 +372,18 @@ static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code
 
 
 ## Bina gereksinimlerini yazar: {"kisla": 3} → "Kışla 3"
+## Birimin karşılanmamış şartları (bina seviyeleri + unvan), "" = kilit yok.
+static func unit_lock_text(db: GameDb, s: GameStateData, unit_id: String) -> String:
+	var parts: PackedStringArray = []
+	var unmet := Training.unmet_requirements(db, s, unit_id)
+	if not unmet.is_empty():
+		parts.append(requirements_text(db, unmet))
+	var title := Training.missing_title(db, s, unit_id)
+	if not title.is_empty():
+		parts.append("%s unvanı" % Titles.title_name(db, title))
+	return ", ".join(parts)
+
+
 static func requirements_text(db: GameDb, requirements: Dictionary[String, int]) -> String:
 	var parts: PackedStringArray = []
 	for building_id: String in requirements:

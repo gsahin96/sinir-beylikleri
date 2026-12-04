@@ -46,7 +46,8 @@ Travian'ın fetih sunucularındaki yapıya benzer.
 2. ✅ **Bölgeler + Zafer Puanı** (2026-12-04; CLAUDE.md §4.23: merkezler rakip beylikler, 6 bölge, günlük ZP =
    beyliğin başlangıç seviyesi, tabi beylik kendine biriktirir, tur 30 oyun günü): bölge haritası, bölge merkezleri (rakip beylikler), günlük ZP, köyde birikme,
    fetihte devir, tur sonu ve sonuç ekranı.
-3. **Unvanlar ve kilitler.**
+3. ✅ **Unvanlar ve kilitler** (2026-12-04; CLAUDE.md §4.24: Sipahi → Zaim → Alaybeyi → Sancakbeyi → Beylerbeyi, toplam
+   nüfus + bölge şartı, köy hakkı unvandan, Subaşı Alaybeyi ister).
 4. **Sıralama ve rekabet.**
 5. **Tempo ve denge turu** (hedef §3; kesin sorunlar dahil).
 6. **Bitmiş oyun hissi:** kısa başlangıç rehberi, tur sonu ekranı, test araçları kapalı (`balance.test_tools: false`).

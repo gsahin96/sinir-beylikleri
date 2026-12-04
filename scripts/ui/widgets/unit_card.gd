@@ -70,9 +70,8 @@ func setup(db: GameDb, p_unit_id: String) -> void:
 
 func refresh(db: GameDb, s: GameStateData) -> void:
 	var unit := db.units[unit_id]
-	var unmet := Training.unmet_requirements(db, s, unit_id)
 	var queued := Training.queued_count(s, unit_id)
-	if unmet.is_empty():
+	if Training.is_unlocked(db, s, unit_id):
 		_status.text = "Köyde %s" % UiText.number(s.troops.get(unit_id, 0))
 		_status.theme_type_variation = &"AccentLabel"
 		_footer.text = "Eğitimde %d" % queued if queued > 0 else ""
@@ -80,7 +79,7 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	else:
 		_status.text = "Kilitli"
 		_status.theme_type_variation = &"MutedLabel"
-		_footer.text = "Gerekli: %s" % UiText.requirements_text(db, unmet)
+		_footer.text = "Gerekli: %s" % UiText.unit_lock_text(db, s, unit_id)
 		_footer.theme_type_variation = &"DangerLabel"
 
 	var factor := Research.stat_factor(db, s, unit_id)

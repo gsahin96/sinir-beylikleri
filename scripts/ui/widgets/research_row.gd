@@ -70,8 +70,7 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	if researching:
 		_set_note("Araştırılıyor → seviye %d" % s.research.to_level, &"AccentLabel")
 	elif locked:
-		_set_note("Gerekli: %s" % UiText.requirements_text(db, Training.unmet_requirements(db, s, unit_id)),
-				&"DangerLabel")
+		_set_note("Gerekli: %s" % UiText.unit_lock_text(db, s, unit_id), &"DangerLabel")
 	elif finished:
 		_set_note("En yüksek donanım seviyesinde", &"SuccessLabel")
 	elif busy:

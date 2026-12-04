@@ -473,6 +473,12 @@ func _handle_event(event: Dictionary) -> void:
 			if result["kind"] == "spawned":
 				var a: Adventure = result["adventure"]
 				EventBus.notification_posted.emit("Yeni macera: %s" % UiText.coord(a.x, a.y), "info")
+		Simulation.EVENT_TITLE:
+			var title: Dictionary = db.titles.titles[int(event["rank"])]
+			EventBus.title_changed.emit()
+			EventBus.troops_changed.emit()   # kilitli birim satırları yenilensin
+			EventBus.notification_posted.emit("Yeni unvan: %s! Köy hakkın %d oldu" % [title["name"],
+					int(title["village_slots"])], "success")
 		Simulation.EVENT_ROUND_END:
 			EventBus.round_ended.emit()
 			var standings: Array[Dictionary] = event["standings"]

@@ -1,12 +1,15 @@
 extends PanelContainer
 ## Zafer Puanı sayfası (üst çubuktaki ZP düğmesiyle açılır; tur bitince kendiliğinden): turun kalan süresi
-## veya sonucu, sıralama (sen + rakip beylikler: ZP, günlük ZP, bölge), kısa kural özeti. Yalnızca okur.
+## veya sonucu, sıralama (sen + rakip beylikler: ZP, günlük ZP, bölge), kısa kural özeti ve unvanlar (şartlar,
+## köy hakkı, açtıkları, sıradakine ilerleme). Yalnızca okur.
 
 const PAGE_ID := "standings"
 
 var _status := Label.new()
 var _result := Label.new()
 var _grid := GridContainer.new()
+var _titles := GridContainer.new()
+var _title_progress := Label.new()
 
 
 func _ready() -> void:
@@ -17,6 +20,7 @@ func _ready() -> void:
 		_refresh())
 	EventBus.state_loaded.connect(_refresh)
 	EventBus.round_ended.connect(_refresh)
+	EventBus.title_changed.connect(_refresh)
 	EventBus.simulation_advanced.connect(func(_now: float) -> void:
 		if visible:
 			_refresh())
@@ -66,6 +70,17 @@ func _build() -> void:
 	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rules.theme_type_variation = &"MutedLabel"
 	column.add_child(rules)
+	column.add_child(HSeparator.new())
+	var titles_title := Label.new()
+	titles_title.text = "UNVANLAR"
+	titles_title.theme_type_variation = &"EyebrowLabel"
+	column.add_child(titles_title)
+	_title_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_title_progress)
+	_titles.columns = 4
+	_titles.add_theme_constant_override("h_separation", 28)
+	_titles.add_theme_constant_override("v_separation", 8)
+	column.add_child(_titles)
 
 
 func _refresh() -> void:
@@ -90,20 +105,61 @@ func _refresh() -> void:
 		_grid.remove_child(child)
 		child.queue_free()
 	for heading: String in ["", "Beylik", "ZP", "Günde", "Bölge"]:
-		_cell(heading, &"EyebrowLabel")
+		_cell(_grid, heading, &"EyebrowLabel")
 	for i in rows.size():
 		var row: Dictionary = rows[i]
 		var mine: bool = row["kind"] == Victory.HOLDER_PLAYER
 		var variation := &"AccentLabel" if mine else &""
-		_cell("%d." % (i + 1), variation)
-		_cell("Sen · %s" % row["name"] if mine else str(row["name"]), variation)
-		_cell(UiText.number(floori(float(row["vp"]))), variation)
-		_cell("+%s" % UiText.decimal(float(row["vp_per_day"])), variation)
-		_cell(str(int(row["regions"])), variation)
+		_cell(_grid, "%d." % (i + 1), variation)
+		_cell(_grid, "Sen · %s" % row["name"] if mine else str(row["name"]), variation)
+		_cell(_grid, UiText.number(floori(float(row["vp"]))), variation)
+		_cell(_grid, "+%s" % UiText.decimal(float(row["vp_per_day"])), variation)
+		_cell(_grid, str(int(row["regions"])), variation)
 
 
-func _cell(text: String, variation: StringName) -> void:
+	_refresh_titles(db, s)
+
+
+## Unvan tablosu: unvan, şartlar, köy hakkı, açtıkları; alınanlar yeşil, şu anki vurgulu.
+func _refresh_titles(db: GameDb, s: GameStateData) -> void:
+	var population := Titles.total_population(db, s)
+	var regions := Titles.regions_held(s)
+	var next := Titles.next(db, s)
+	if next.is_empty():
+		_title_progress.text = "En yüksek unvandasın: %s." % Titles.current(db, s)["name"]
+	else:
+		var need: PackedStringArray = ["nüfus %s / %s" % [UiText.number(population), UiText.number(int(next["min_population"]))]]
+		if int(next["min_regions"]) > 0:
+			need.append("bölge %d / %d" % [regions, int(next["min_regions"])])
+		_title_progress.text = "Unvanın %s. Sıradaki %s: %s." % [Titles.current(db, s)["name"], next["name"], ", ".join(need)]
+	for child in _titles.get_children():
+		_titles.remove_child(child)
+		child.queue_free()
+	for heading: String in ["Unvan", "Şart", "Köy hakkı", "Açtıkları"]:
+		_cell(_titles, heading, &"EyebrowLabel")
+	for rank in db.titles.titles.size():
+		var title: Dictionary = db.titles.titles[rank]
+		var variation := &"AccentLabel" if rank == s.title_rank else (&"SuccessLabel" if rank < s.title_rank else &"")
+		var needs: PackedStringArray = []
+		if int(title["min_population"]) > 0:
+			needs.append("nüfus %s" % UiText.number(int(title["min_population"])))
+		if int(title["min_regions"]) > 0:
+			needs.append("%d bölge" % int(title["min_regions"]))
+		var unlocks: PackedStringArray = []
+		for unit_id in db.unit_ids:
+			if db.units[unit_id].requires_title == title["id"]:
+				unlocks.append(db.units[unit_id].name)
+		for building_id in db.building_ids:
+			if db.buildings[building_id].requires_title == title["id"]:
+				unlocks.append(db.buildings[building_id].name)
+		_cell(_titles, ("✓ " if rank <= s.title_rank else "") + str(title["name"]), variation)
+		_cell(_titles, ", ".join(needs) if not needs.is_empty() else "başlangıç", variation)
+		_cell(_titles, str(int(title["village_slots"])), variation)
+		_cell(_titles, ", ".join(unlocks) if not unlocks.is_empty() else "—", variation)
+
+
+func _cell(grid: GridContainer, text: String, variation: StringName) -> void:
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = variation
-	_grid.add_child(label)
+	grid.add_child(label)

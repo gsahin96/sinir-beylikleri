@@ -66,6 +66,9 @@ signal active_village_changed
 ## Tur bitti (Zafer Puanı donar, sonuç s.round_result'ta).
 signal round_ended
 
+## Oyuncu yeni bir unvan aldı (köy hakkı ve kilitler değişmiş olabilir).
+signal title_changed
+
 ## Oyun hızı değişti.
 signal game_speed_changed(speed: int)
 

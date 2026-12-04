@@ -29,12 +29,13 @@ func _ready() -> void:
 	_vp.focus_mode = Control.FOCUS_NONE
 	_vp.theme_type_variation = &"GhostButton"
 	_vp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_vp.tooltip_text = "Zafer Puanı: bölge merkezlerinde birikir; tur bitince en çok ZP'si olan kazanır"
+	_vp.tooltip_text = "Unvanın ve Zafer Puanı: ZP bölge merkezlerinde birikir; tur bitince en çok ZP'si olan kazanır"
 	_vp.pressed.connect(func() -> void: EventBus.view_requested.emit("standings"))
 	_population.get_parent().add_child(_vp)
 	_population.get_parent().move_child(_vp, _population.get_index())
 	EventBus.simulation_advanced.connect(func(_now: float) -> void: _refresh_vp())
 	EventBus.round_ended.connect(_refresh_vp)
+	EventBus.title_changed.connect(_refresh_vp)
 	EventBus.villages_changed.connect(_refresh_villages)
 	EventBus.village_renamed.connect(_refresh_villages)
 	EventBus.state_loaded.connect(_rebuild)
@@ -102,10 +103,11 @@ func _refresh_vp() -> void:
 	var db := GameState.db
 	var s := GameState.data
 	var vp := floori(Victory.player_vp(s))
+	var title := str(Titles.current(db, s)["name"])
 	if s.round_over:
-		_vp.text = "ZP %s · tur bitti" % UiText.number(vp)
+		_vp.text = "%s · ZP %s · tur bitti" % [title, UiText.number(vp)]
 	else:
-		_vp.text = "ZP %s · %s gün" % [UiText.number(vp), UiText.number(ceili(Victory.days_left(db, s)))]
+		_vp.text = "%s · ZP %s · %s gün" % [title, UiText.number(vp), UiText.number(ceili(Victory.days_left(db, s)))]
 
 
 func _refresh_speed() -> void:

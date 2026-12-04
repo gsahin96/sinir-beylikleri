@@ -71,13 +71,12 @@ func setup(p_unit_id: String, unit_name: String) -> void:
 
 ## Adetler, kilit ve süre (ordu, bina seviyesi veya hız değişince).
 func refresh(db: GameDb, s: GameStateData) -> void:
-	var unmet := Training.unmet_requirements(db, s, unit_id)
-	var locked := not unmet.is_empty()
+	var locked := not Training.is_unlocked(db, s, unit_id)
 	var queued := Training.queued_count(s, unit_id)
 	_counts.text = "Köyde %s%s" % [UiText.number(s.troops.get(unit_id, 0)),
 			"  (+%d eğitimde)" % queued if queued > 0 else ""]
 	_locked.visible = locked
-	_locked.text = "Gerekli: %s" % UiText.requirements_text(db, unmet)
+	_locked.text = "Gerekli: %s" % UiText.unit_lock_text(db, s, unit_id)
 	_cost_row.visible = not locked
 	_controls.visible = not locked
 	_name.theme_type_variation = &"MutedLabel" if locked else &""
