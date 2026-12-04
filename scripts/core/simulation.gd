@@ -23,6 +23,7 @@ const EVENT_ADVENTURE := "adventure"
 const EVENT_RIVAL := "rival"
 const EVENT_RIVAL_ATTACK := "rival_attack"
 const EVENT_VASSAL := "vassal"
+const EVENT_ROUND_END := "round_end"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -39,6 +40,7 @@ const EVENT_VASSAL := "vassal"
 ##   {"type": EVENT_RIVAL, "time": float, "site": MapSite, "level": int} rakip beylik seviye atladı
 ##   {"type": EVENT_RIVAL_ATTACK, "time": float, "result": Dictionary} rakip ordusu yola çıktı/vardı (bkz. Rivals.attack_tick)
 ##   {"type": EVENT_VASSAL, "time": float, "result": Dictionary}  tabi beylik huzursuz / isyan etti / sadık kaldı (bkz. Rivals.vassal_tick)
+##   {"type": EVENT_ROUND_END, "time": float, "standings": Array[Dictionary]} tur bitti (bkz. Victory.finish)
 static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if now <= s.last:
@@ -91,14 +93,19 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var vassal_time := Rivals.next_vassal_event_time(db, s)
 		if vassal_time > now:
 			vassal_time = INF
+		var round_time := Victory.end_time(db, s)
+		if round_time > now:
+			round_time = INF
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
-				minf(minf(rival_time, rival_attack_time), vassal_time)))
+				minf(minf(rival_time, rival_attack_time), minf(vassal_time, round_time))))
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
 		_accumulate(db, s, event_time, events)
-		if raid_time == first:
+		if round_time == first:
+			events.append({"type": EVENT_ROUND_END, "time": event_time, "standings": Victory.finish(s)})
+		elif raid_time == first:
 			events.append({"type": EVENT_RAID, "time": event_time, "report": Raids.resolve(db, s, event_time, now)})
 		elif job_time == first:
 			s.village = job_village
@@ -151,4 +158,5 @@ static func _accumulate(db: GameDb, s: GameStateData, t: float, events: Array[Di
 			events.append({"type": EVENT_DESERTION, "time": t, "unit_id": unit_id, "village": v.id})
 	s.village = context
 	Hero.regenerate(db, s, t - s.last)
+	Victory.accumulate(db, s, t - s.last)
 	s.last = t

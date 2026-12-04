@@ -122,6 +122,11 @@ var rival_attacks: Array[Expedition] = []
 var rival_rng: int = 0
 ## Ödülü alınmış görevler: görev kimliği → true.
 var quests_claimed: Dictionary[String, bool] = {}
+## Bölgeler ve tur (bkz. Victory): bölgeler, turun geçen oyun günü, bitti mi, bitişteki sıralama.
+var regions: Array[Region] = []
+var round_elapsed_days: float = 0.0
+var round_over: bool = false
+var round_result: Array[Dictionary] = []
 
 
 ## Bağlam köyünü `v` yapar; öncekini döndürür (geri koymak için).
@@ -190,6 +195,7 @@ static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData
 	s.rival_attacks_enabled = db.rivals.attacks_enabled_by_default
 	s.rival_rng = (p_map_seed * 6007 + 29) & SeededRandom.MASK
 	Rivals.ensure(db, s, now)
+	Victory.ensure_regions(db, s)
 	s.hero_name = db.hero.name
 	s.hero_health = db.hero.max_health
 	s.hero_defends = db.hero.defends_raids_by_default
@@ -231,6 +237,9 @@ func to_dict() -> Dictionary:
 	var armies := []
 	for army in rival_attacks:
 		armies.append(army.to_dict())
+	var region_list := []
+	for region in regions:
+		region_list.append(region.to_dict())
 	return {
 		"map_seed": map_seed,
 		"speed": speed,
@@ -253,4 +262,6 @@ func to_dict() -> Dictionary:
 		"raid": {"enabled": raid_enabled, "next": raid_next, "count": raid_count, "rng": raid_rng, "target": raid_target},
 		"rival_attacks": {"enabled": rival_attacks_enabled, "armies": armies, "rng": rival_rng},
 		"quests_claimed": quests_claimed.duplicate(),
+		"regions": region_list,
+		"round": {"elapsed_days": round_elapsed_days, "over": round_over, "result": round_result.duplicate(true)},
 	}

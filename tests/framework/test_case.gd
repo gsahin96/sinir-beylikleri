@@ -19,7 +19,8 @@ static func real_db() -> GameDb:
 ## (uzun ilerletmelerde araya baskın girmesin; baskın testleri kendileri açar) ve kahraman yok
 ## (tüketimi ve bonusları eski testlerin sayılarını değiştirmesin; kahraman testleri with_hero kullanır)
 ## ve maceralar kapalı (adventure_next 0; macera testleri kendileri kurar) ve rakip beylik yok
-## (seviye atlama olayları eski testlerin olay sayılarını değiştirmesin; rakip testleri with_rivals kullanır).
+## (seviye atlama olayları eski testlerin olay sayılarını değiştirmesin; rakip testleri with_rivals kullanır), bölge yok
+## ve tur kapalı (round_over; ZP birikmez, tur bitişi olay eklemez; ZP testleri açar).
 static func new_state(now: float = 1000.0) -> GameStateData:
 	var s := GameStateData.create_new(real_db(), now, 42)
 	s.speed = 1
@@ -29,6 +30,8 @@ static func new_state(now: float = 1000.0) -> GameStateData:
 	for k: String in s.sites.keys():
 		if s.sites[k].is_rival():
 			s.sites.erase(k)
+	s.regions.clear()
+	s.round_over = true   # tur bitişi uzun ilerletmelere olay eklemesin; tur testleri açar
 	return s
 
 
@@ -49,6 +52,7 @@ static func flatten_villages(d: Dictionary) -> Dictionary:
 ## Duruma tohumdan rakip beylikleri ekler (şu anki hız ve s.last ile).
 static func with_rivals(s: GameStateData) -> GameStateData:
 	Rivals.ensure(real_db(), s, s.last)
+	Victory.ensure_regions(real_db(), s)
 	return s
 
 

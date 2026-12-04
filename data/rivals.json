@@ -1,6 +1,6 @@
 {
   "_aciklama": "Rakip beylikler (yapay zekâ; hafif model). Haritada count kadar rakip, köye en az min_distance, birbirine en az min_spacing kare uzakta, blocked_terrain'de değil (world.json › sites). Yerleşim map_seed + seed_offset tohumlu ayrı üreteçle, obalardan ve vahalardan sonra yapılır (onların yerine dokunmaz). Adlar names listesinden, bayrak renkleri colors listesinden sırayla/tohumla seçilir. Başlangıç seviyesi = sınırla(yuvarla(uzaklık / level.distance_divisor + rastgele × level.random), level.min, level.max). Büyüme: seviye S'den S+1'e geçiş level_up_hours × level_up_growth^S oyun saati sürer (÷ hız), en fazla max_level. Birlikler (oyuncu birimleri): adet = base + per_level × seviye, yalnızca min_level..max_level seviyelerinde; seviye atlayınca fark kadar yeni birlik katılır. Kayıplar regen_hours oyun saatinde doğrusal toparlanır. Sur: sabit savunma defense_flat_per_level × seviye, savunma çarpanı 1 + defense_bonus_per_level × seviye. Ganimet her kaynaktan: başlangıç loot_start_per_level × seviye, saatte loot_growth_per_level_hour × seviye × hız artar, üst sınır loot_cap_per_level × seviye.",
-  "count": 3,
+  "count": 6,
   "min_distance": 4,
   "min_spacing": 4,
   "seed_offset": 101,

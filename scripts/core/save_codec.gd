@@ -26,7 +26,7 @@ extends RefCounted
 ##   12: Birden çok köy (köye ait alanlar "villages" listesinde; her köyün kimliği, adı, konumu, başkent mi)
 ##   13: Konumlu seferler (seferin çıkış köyü, kahramanın köyü, baskın hedefi, vaha/tabi beyliğin bağlı köyü)
 ##   14: Yeni köy (etkin köy; göç seferleri)
-const CURRENT_VERSION := 15
+const CURRENT_VERSION := 16
 
 ## v12'de köye taşınan üst düzey alanlar (eski ad → köydeki ad).
 const VILLAGE_KEYS := {
@@ -78,8 +78,39 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	# v9 öncesi kayıtlarda rakip yok: tohumdan eklenir (obalara, vahalara, maceralara dokunmadan).
 	if version < 9:
 		Rivals.ensure(db, s, now)
+	# v16 öncesi kayıtlarda rakip sayısı veriden az olabilir (3 → 6): eksikler eklenir.
+	if version < 16:
+		Rivals.top_up(db, s, now)
+	_decode_victory(db, s, d, warnings)
 	_fix_hero_moves(s, warnings)
 	return s
+
+
+## Bölgeler ve tur. Merkezinde ne beylik ne oyuncu köyü olan bölge atılır; bölgesi olmayan beyliklere bölge kurulur.
+static func _decode_victory(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+	s.regions.clear()
+	var used := {}
+	var list: Array = d.get("regions") if d.get("regions") is Array else []
+	for entry: Variant in list:
+		var region: Region = Region.from_dict(entry) if entry is Dictionary else null
+		if region == null or used.has(region.key()) or used.has(region.id) or Victory.holder(s, region) == null:
+			warnings.append("Kayıttaki bir bölge geçersizdi, kaldırıldı.")
+			continue
+		used[region.key()] = true
+		used[region.id] = true
+		s.regions.append(region)
+	Victory.ensure_regions(db, s)
+	var round_src: Dictionary = d.get("round") if d.get("round") is Dictionary else {}
+	s.round_elapsed_days = clampf(float(round_src["elapsed_days"]), 0.0, db.victory.round_days) \
+			if _is_number(round_src.get("elapsed_days")) else 0.0
+	s.round_over = round_src.get("over") is bool and round_src["over"]
+	s.round_result.clear()
+	var result: Array = round_src.get("result") if round_src.get("result") is Array else []
+	for entry: Variant in result:
+		if entry is Dictionary and _is_number(entry.get("vp")) and entry.get("kind") is String:
+			s.round_result.append(entry)
+	if s.round_over and s.round_result.is_empty():
+		s.round_result = Victory.standings(s)
 
 
 ## Köyler. Her köy yeni köy varsayılanlarıyla kurulur, kayıttakiyle doldurulur (bağlam o köy). Hiç geçerli köy
@@ -446,6 +477,8 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 			pass  # v9 → v10: rakip saldırıları; okumada açık (varsayılan), ilk deneme şimdiden first_after sonra.
 		10:
 			pass  # v10 → v11: tabi etme; eski kayıtlarda tabi beylik yok (alanlar varsayılanla okunur).
+		15:
+			pass  # v15 → v16: bölgeler + ZP; okumada eksik rakipler tamamlanır, bölgeler kurulur, tur şimdi başlar.
 		14:
 			pass  # v14 → v15: fetih; rakiplerde sadakat (eksikse okumada tam).
 		13:

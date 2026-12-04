@@ -35,14 +35,18 @@ const REGEN_EPSILON := 0.000001
 
 ## Tohumdan rakipleri üretir. `occupied`: dolu karelerin anahtarları ("x,y"; obalar, vahalar, maceralar).
 ## Obaların ve vahaların yerleşiminden bağımsız bir üreteç kullanır (map_seed + seed_offset).
-static func generate(db: GameDb, map_seed: int, occupied: Dictionary, now: float, speed: float) -> Array[MapSite]:
+## `existing`: zaten var olan rakipler (eksikleri tamamlarken): sayıya, aralığa, adlara ve renklere katılır.
+static func generate(db: GameDb, map_seed: int, occupied: Dictionary, now: float, speed: float,
+		existing: Array[MapSite] = []) -> Array[MapSite]:
 	var r := db.rivals
 	var w := db.world
 	var rng := SeededRandom.new((map_seed + r.seed_offset) & SeededRandom.MASK)
 	var result: Array[MapSite] = []
 	var names := r.names.duplicate()
+	for other in existing:
+		names.erase(other.name)
 	var attempts := 0
-	while result.size() < r.count and attempts < r.max_attempts and not names.is_empty():
+	while existing.size() + result.size() < r.count and attempts < r.max_attempts and not names.is_empty():
 		attempts += 1
 		var x := rng.next_int(2 * w.radius + 1) - w.radius
 		var y := rng.next_int(2 * w.radius + 1) - w.radius
@@ -51,7 +55,7 @@ static func generate(db: GameDb, map_seed: int, occupied: Dictionary, now: float
 				or occupied.has(MapSite.key_of(x, y)):
 			continue
 		var too_close := false
-		for other in result:
+		for other in result + existing:
 			if Vector2(x - other.x, y - other.y).length() < r.min_spacing:
 				too_close = true
 		if too_close:
@@ -62,7 +66,7 @@ static func generate(db: GameDb, map_seed: int, occupied: Dictionary, now: float
 		site.y = y
 		site.last = now
 		site.name = names.pop_at(rng.next_int(names.size()))
-		site.color = r.colors[result.size() % r.colors.size()]
+		site.color = r.colors[(existing.size() + result.size()) % r.colors.size()]
 		site.level = clampi(roundi(d / r.level_distance_divisor + rng.next_float() * r.level_random),
 				r.level_min, r.level_max)
 		site.base_troops = base_troops(db, site.level)
@@ -88,6 +92,26 @@ static func ensure(db: GameDb, s: GameStateData, now: float) -> void:
 	for adventure in s.adventures:
 		occupied[MapSite.key_of(adventure.x, adventure.y)] = true
 	for site in generate(db, s.map_seed, occupied, now, s.speed):
+		site.next_attack_at = now + first_attack_seconds(db, s)
+		s.sites[site.key()] = site
+
+
+## Rakip sayısı veriden azsa (eski kayıt, sayı artırıldı) eksikleri ekler. Yalnızca kayıt göçünde çağrılır
+## (fethedilen beylikler yeniden çıkmasın).
+static func top_up(db: GameDb, s: GameStateData, now: float) -> void:
+	var existing: Array[MapSite] = []
+	var occupied := {}
+	for k: String in s.sites:
+		occupied[k] = true
+		if s.sites[k].is_rival():
+			existing.append(s.sites[k])
+	if existing.size() >= db.rivals.count:
+		return
+	for v in s.villages:
+		occupied[MapSite.key_of(v.x, v.y)] = true
+	for adventure in s.adventures:
+		occupied[MapSite.key_of(adventure.x, adventure.y)] = true
+	for site in generate(db, s.map_seed, occupied, now, s.speed, existing):
 		site.next_attack_at = now + first_attack_seconds(db, s)
 		s.sites[site.key()] = site
 
