@@ -49,6 +49,7 @@ var _rival_attack_value: Label = null
 var _rival_site: MapSite = null
 ## Tabi beylikte isyan durumu (canlı; yoksa null).
 var _rival_power_value: Label = null
+var _rival_conquest_value: Label = null
 
 
 func _ready() -> void:
@@ -253,6 +254,8 @@ func _build_research_rows() -> void:
 	title.theme_type_variation = &"EyebrowLabel"
 	_research_box.add_child(title)
 	for unit_id in db.unit_ids:
+		if not db.units[unit_id].upgradable():
+			continue
 		var row := ResearchRow.new()
 		row.setup(unit_id, db.units[unit_id].name)
 		_research_box.add_child(row)
@@ -266,6 +269,7 @@ func _refresh() -> void:
 	_raid_value = null
 	_rival_attack_value = null
 	_rival_power_value = null
+	_rival_conquest_value = null
 	_rival_site = null
 	for child in _details.get_children():
 		child.queue_free()
@@ -421,7 +425,7 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 		_rival_power_value = _add_detail("İsyan", _rival_loyalty_text(db, s, site))
 		_add_detail("Tabiiyet", "%d / %d hak" % [Rivals.vassal_count(s), Rivals.vassal_slots(db, s)])
 		return
-	_description.text = "Komşu bir beylik. Zamanla güçlenir; yağmalayınca ganimet kazanırsın, kayıpları yavaş yavaş toparlanır. Savunmasını kırarsan (boş hakkın varsa) sana tabi olur."
+	_description.text = "Komşu bir beylik. Zamanla güçlenir; yağmalayınca ganimet kazanırsın, kayıpları yavaş yavaş toparlanır. Savunmasını kırarsan (boş hakkın varsa) sana tabi olur. Ordunda Subaşı varsa tabi etmek yerine sadakatini düşürür; sadakat 0'a inince beylik köyün olur."
 	_add_detail("Güç", "Seviye %d / %d" % [site.level, db.rivals.max_level])
 	var wall := Rivals.defense(db, site)
 	_add_detail("Sur", "+%d savunma, savunma +%%%d" % [roundi(wall.x), roundi((wall.y - 1.0) * 100.0)])
@@ -433,6 +437,19 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	var slots := Rivals.vassal_slots(db, s)
 	_add_detail("Tabiiyet", "%d / %d hak kullanılıyor" % [Rivals.vassal_count(s), slots] if slots > 0
 			else "Hakkın yok (Konak her 3 seviyede 1 hak)")
+	_rival_conquest_value = _add_detail("Sadakat", _rival_conquest_text(db, s, site))
+	var free := Rivals.has_conquest_slot(db, s, site)
+	_add_detail("Fetih", "Köy hakkı %d / %d%s" % [Villages.used(db, s), Villages.slots(db, s),
+			"" if free else " · dolu (Konak seviyelerini yükselt)"])
+
+
+## Rakibin sadakati (canlı; toparlanma dahil).
+static func _rival_conquest_text(db: GameDb, s: GameStateData, site: MapSite) -> String:
+	var loyalty := Rivals.loyalty_at(db, s, site, GameClock.now())
+	var text := "%d / %d" % [ceili(loyalty), roundi(db.rivals.loyalty_max)]
+	if loyalty < db.rivals.loyalty_max:
+		text += " · saatte +%s toparlanır" % UiText.decimal(db.rivals.loyalty_regen_per_hour * s.speed)
+	return text
 
 
 ## Tabi beylikte isyan durumu: sıradaki kontrol ve iki tarafın ordu gücü.
@@ -645,6 +662,8 @@ func _refresh_live() -> void:
 		_raid_value.text = _raid_text(s)
 	if _rival_attack_value != null and _rival_site != null:
 		_rival_attack_value.text = _rival_attack_text(db, s, _rival_site)
+	if _rival_conquest_value != null and _rival_site != null:
+		_rival_conquest_value.text = _rival_conquest_text(db, s, _rival_site)
 	if _rival_power_value != null and _rival_site != null:
 		_rival_power_value.text = _rival_loyalty_text(db, s, _rival_site)
 		_rival_power_value.theme_type_variation = &"DangerLabel" if Rivals.is_restless(db, s, _rival_site) else &""

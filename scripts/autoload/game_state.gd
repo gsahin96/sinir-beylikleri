@@ -594,6 +594,12 @@ func _handle_expedition(result: Dictionary) -> void:
 							UiText.number(Combat.total(report["loot"])), UiText.number(report["hero"]["xp"])], "success")
 			elif report["kind"] == Expeditions.REPORT_SCOUT:
 				EventBus.notification_posted.emit("Keşif raporu geldi: %s" % name, "info")
+			elif report["win"] and report.has("conquest") and report["conquest"].get("result", "") != "conquered":
+				EventBus.notification_posted.emit("Zafer! %s: sadakat %d → %d%s" % [name, int(report["conquest"]["before"]),
+						int(report["conquest"]["after"]), UiText.healed_suffix(report)],
+						"warning" if report["conquest"]["result"] == "no_slot" else "success")
+			elif report["win"] and report.has("conquest"):
+				pass  # fetih bildirimi "conquered" olayında
 			elif report["win"] and report.get("vassal", "") == "vassal":
 				EventBus.resources_changed.emit()
 				EventBus.raid_changed.emit()

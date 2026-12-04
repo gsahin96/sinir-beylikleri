@@ -501,6 +501,12 @@ static func vassal_tick(db: GameDb, s: GameStateData, t: float) -> Array[Diction
 
 # --- Fetih ---
 
+## `t` anındaki sadakat (durumu değiştirmeden; arayüz için). Tabi beylikte değişmez.
+static func loyalty_at(db: GameDb, s: GameStateData, site: MapSite, t: float) -> float:
+	var hours := maxf(0.0, t - site.last) / 3600.0
+	return minf(db.rivals.loyalty_max, site.loyalty + db.rivals.loyalty_regen_per_hour * s.speed * hours)
+
+
 ## Fetih birimleri (conqueror).
 static func conqueror_units(db: GameDb) -> Array[String]:
 	var result: Array[String] = []

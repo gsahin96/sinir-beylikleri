@@ -98,5 +98,7 @@ bağlamında; seferler, kahraman, ilhaklı vahalar ve haraç başkente bağlı (
 2. ✅ **Konumlu seferler** (2026-09-30): çıkış köyü, iki kare arası yol süresi, dönüş, tüketim; Takviye; baskın ve rakip
    ordularının hedef köyü; vaha/tabi bağlantısı köye.
 3. ✅ **Yeni köy + arayüz** (2026-09-30): Göçer, köy kurma, köy hakkı; köy seçici, etkin köy, haritada kendi köyler.
-4. **Fetih:** Subaşı, sadakat, köy devri, rakip → köy şablonu.
+4. ✅ **Fetih** (2026-12-04, kayıt v15): Subaşı, rakipte sadakat, rakip → köy şablonu (Konak ve Sur 1 düşer), köy hakkı
+   fetihte de geçerli, Subaşı'lı zaferde tabi etme yok, fetheden Subaşı'lar harcanır. Oyuncu köylerinde sadakat çok
+   oyunculu adıma kaldı. Ayrıntı CLAUDE.md §4.22.
 (Kervan bu işte yok; sonra değerlendirilecek.)

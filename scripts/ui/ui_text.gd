@@ -133,6 +133,23 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 
 
 ## Rapordaki iyileşenler için bildirim eki: " · 3 asker iyileşti"; iyileşen yoksa "".
+## Raporun fetih notu (Subaşı'lı zafer): sadakat düşüşü, fetih veya hak yok; yoksa "".
+static func conquest_note(report: Dictionary) -> String:
+	var c: Dictionary = report.get("conquest", {})
+	if c.is_empty():
+		return ""
+	match str(c.get("result", "")):
+		"conquered":
+			return "Sadakat %d → 0: beylik artık senin köyün. Subaşıların köyün yönetimine geçti (dönmezler)." % int(c["before"])
+		"no_slot":
+			return "Sadakat %d → %d. Köy hakkın dolu olduğu için fethedilemedi (Konak seviyelerini yükselt)." % [
+					int(c["before"]), int(c["after"])]
+		"dropped":
+			return "Sadakat %d → %d. Sıfıra inince beylik köyün olur." % [int(c["before"]), int(c["after"])]
+		_:
+			return "Subaşıların düştü; sadakat değişmedi (%d)." % int(c["before"])
+
+
 static func healed_suffix(report: Dictionary) -> String:
 	var n := 0
 	var healed: Dictionary = report.get("healed", {})

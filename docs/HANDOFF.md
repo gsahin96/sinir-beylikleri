@@ -4,20 +4,20 @@ Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılı
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-04)
-- **Sürüyor: oyun planı adım 1 — birden çok köy + fetih** (`docs/TASARIM_COKLU_KOY.md`, onaylı). Adım 1 ✅ çekirdek ayrımı
-  (v12), adım 2 ✅ konumlu seferler + Takviye (v13), adım 3 ✅ Göçer + köy kurma + köy seçici (v14). Ayrıntı CLAUDE.md §4.22.
-- **Sıradaki: adım 4 fetih.** Önce Onur'a sayı önerisi sunulacak (henüz sunulmadı): Subaşı birimi (bedel, güç, eğitim yeri/süresi,
-  hız), sadakat düşüşü (öneri 20–30 rastgele, hayatta kalan Subaşı başına, yalnızca yağma zaferinde), sadakat toparlanması
-  (öneri oyun saatinde +1, Konak'la hızlanır), fethedilen köyde Konak ve Sur 1 düşer, **başkent fethedilemez**, rakip beylik
-  fethedilince seviye şablonundan gerçek köy olur (tabi etme ikinci yol olarak kalır), köy hakkı (`Villages.slots`) fetih için
-  de geçerli olmalı mı → Onur'a sor. Kayıt v15 (köyde `loyalty`). Sonra oyun planı adım 2: bölgeler + Zafer Puanı.
+### ▶ Yeni oturum buradan başlar (2026-12-04, fetihten sonra)
+- **Oyun planı adım 1 — birden çok köy + fetih tamamlandı** (`docs/TASARIM_COKLU_KOY.md`): çekirdek ayrımı (v12), konumlu
+  seferler + Takviye (v13), Göçer + köy kurma + köy seçici (v14), **fetih: Subaşı + sadakat, rakip beylik köye dönüşür (v15)**.
+  Ayrıntı CLAUDE.md §4.22. Testler 288, hepsi geçiyor.
+- **Sıradaki: oyun planı adım 2 — bölgeler + Zafer Puanı** (`docs/OYUN_PLANI.md`). Önce tasarım/sayı önerisi Onur'a sunulur.
 - Mimari not: **bağlam köyü** (`s.village`; `s.resources` vb. ona yönlenir; bağlamı yalnızca Simulation, GameState ve bir olayı
-  belirli köyde çözen çekirdek yardımcılar değiştirip geri koyar). Testler 277, hepsi geçiyor.
-- Onur'un kaydı hâlâ v8 (son oynadığı sürüm); her yeni sürüm kopyada uyarısız taşındı. **Her turun başında yedeği yeniden al**
-  (Onur turlar arasında oynayabiliyor).
+  belirli köyde çözen çekirdek yardımcılar değiştirip geri koyar).
+- **Kayıt klasörü paylaşılıyor:** Documents altındaki başka proje kopyaları (`beylikler_claude_yaptii`, `beylikler_gemini_orchestra`,
+  `beylikler_neon_orchestra` …) aynı oyun adıyla aynı `user://` klasörünü kullanıyor; 2026-12-04'te biri eşzamanlı çalışıp kendi
+  v1/v2 kayıtlarını yazdı, klasörde başka kopyaların v15/v16 kayıtları var. `save.json` artık "Onur'un kaydı" olmayabilir.
+  Her Godot çalıştırmasında yine yedekle/geri koy; kalıcı çözüm (projeye özel `user://` klasörü) Onur'a soruldu.
 - Tuzak: zincirlenmiş düzenleme betiklerinde (`a && b && c`) biri başarısız olursa arkadakiler sessizce çalışmaz; her betiği ayrı
-  çalıştırıp `echo $?` ile doğrula. Python kalıplarında sekme sayısını dosyayla birebir eşleştir.
+  çalıştırıp `echo $?` ile doğrula. Python kalıplarında sekme sayısını dosyayla birebir eşleştir. Ters eğik çizgi içeren
+  düzenlemeleri scratchpad'e yazılmış .py dosyasından yap.
 
 > Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
 > **`CLAUDE.md`**'dir (her oturumun başında okunur). Burası onu özetler, bağlamı ve açık konuların
@@ -96,7 +96,7 @@ Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.bo
 | `raids.gd` | Eşkıya baskınları (gerçek zaman), köy savunması (+ isteğe bağlı kahraman), sığınak, savunma raporu |
 | `market.gd`, `quests.gd` | Pazar takası; görev koşulları ve ödül |
 | `simulation.gd` | Zamanı ilerleten tek yer, olay listesi döndürür |
-| `save_codec.gd` | Kayıt biçimi (şu an **v14**; köyler `villages` listesinde, seferler çıkış köyünü bilir), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
+| `save_codec.gd` | Kayıt biçimi (şu an **v15**; köyler `villages` listesinde, seferler çıkış köyünü bilir), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
 | `data/*.gd` | `GameDb` + `DataCheck` + tipli tanımlar (`*Def`) |
 
 ### 2.4 Veri dosyaları (`data/`)

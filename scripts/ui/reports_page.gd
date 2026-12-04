@@ -178,6 +178,11 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			_add_resources(db, "ÇALINAN", report.get("loot", {}))
 			_add_power(report)
 		_:
+			var conquest_note := UiText.conquest_note(report)
+			if not conquest_note.is_empty():
+				var conquered := str(report["conquest"].get("result", "")) == "conquered"
+				var warn := str(report["conquest"].get("result", "")) in ["no_slot", "no_conqueror"]
+				_add_note(conquest_note, &"SuccessLabel" if conquered else (&"WarningLabel" if warn else &""))
 			match str(report.get("vassal", "")):
 				"vassal":
 					_add_note("Beylik sana tabi oldu: haraç ödeyecek, saldırmayacak.", &"SuccessLabel")
