@@ -567,6 +567,13 @@ func _handle_expedition(result: Dictionary) -> void:
 			EventBus.sites_changed.emit()
 			EventBus.notification_posted.emit("Yeni köy kuruldu: %s %s" % [founded.name, UiText.coord(founded.x, founded.y)],
 					"success")
+		"conquered":
+			var conquered: VillageState = result["village"]
+			EventBus.villages_changed.emit()
+			EventBus.sites_changed.emit()
+			EventBus.raid_changed.emit()
+			EventBus.notification_posted.emit("Fetih! %s artık senin köyün %s" % [conquered.name,
+					UiText.coord(conquered.x, conquered.y)], "success")
 		"reinforced":
 			var target: VillageState = result["village"]
 			EventBus.troops_changed.emit()

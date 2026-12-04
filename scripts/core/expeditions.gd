@@ -6,6 +6,9 @@ extends RefCounted
 ##   Yağma: savaş; zaferde hayatta kalanlar taşıyabildiği kadar ganimeti orantılı alır.
 ##          Zaferde düşenlerin bir kısmı iyileşir (Combat.heal_ratio, Hamam) ve orduyla döner;
 ##          iyileşenler ganimet taşımaz.
+##   Fetih: orduda Subaşı olan yağma zaferinde rakip tabi edilmez, sadakati düşer (Rivals.reduce_loyalty);
+##          beylik fethedilirse seferin Subaşı'ları harcanır, diğer sağ kalanlar döner. Subaşı'lı saldırı
+##          rakibe ancak köy hakkı varken gönderilir (Villages.FAIL_NO_SLOT).
 
 const RESULT_OK := ""
 const FAIL_INVALID_TARGET := "invalid_target"
@@ -92,6 +95,8 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 	if resolve_type(db, type, troops, with_hero) == Expedition.TYPE_SCOUT \
 			and (with_hero or not only_scouts(db, troops)):
 		return FAIL_SCOUT_ONLY
+	if site.is_rival() and Rivals.conqueror_count(db, troops) > 0 and not Rivals.has_conquest_slot(db, s, site):
+		return Villages.FAIL_NO_SLOT
 	return RESULT_OK
 
 
@@ -186,6 +191,7 @@ static func next_arrival(s: GameStateData) -> Expedition:
 ##   {"kind": "bounced", "move": Expedition}                            hedef yok/ilhaklı, geri dönüyor
 ##   {"kind": "reinforced", "move": Expedition, "village": VillageState} takviye hedef köye katıldı
 ##   {"kind": "founded", "move": Expedition, "village": VillageState}    Göçer yeni köyü kurdu
+##   {"kind": "conquered", "move": Expedition, "village": VillageState}  beylik fethedildi (raporun ardından)
 ## Seferin çıkış köyünün bağlamında işler (takviyede hedef köyün); çağıranın bağlamı geri konur.
 static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dictionary]:
 	var previous := s.use_village(s.village_or_capital(move.from_village))
@@ -273,10 +279,15 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		if site.is_camp():
 			s.flags["camp_won"] = true
 		site.intel = _intel(db, site, t)
-	# Rakip beylik: zaferde (savunanların tamamı düşer) boş hak varsa tabi olur.
+	# Rakip beylik: zaferde (savunanların tamamı düşer) orduda Subaşı varsa sadakat düşer (fetih), yoksa boş
+	# hak varsa tabi olur.
 	var vassal_result := ""
+	var conquest := {}
 	if site.is_rival() and fight["attacker_won"] and site.troop_count() == 0:
-		vassal_result = "vassal" if Rivals.subjugate(db, s, site, t) else "no_slot"
+		if Rivals.conqueror_count(db, move.troops) > 0:
+			conquest = Rivals.reduce_loyalty(db, s, site, survivors, t)
+		else:
+			vassal_result = "vassal" if Rivals.subjugate(db, s, site, t) else "no_slot"
 	var hero_alive := move.hero
 	var report := make_report(REPORT_ATTACK, t, site)
 	if move.hero:
@@ -293,11 +304,20 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	report["defense"] = roundi(fight["defense"])
 	if not vassal_result.is_empty():
 		report["vassal"] = vassal_result
+	if not conquest.is_empty():
+		report["conquest"] = {"before": conquest["before"], "after": conquest["after"], "result": conquest["result"]}
+		if conquest.has("village"):
+			report["conquest"]["village"] = conquest["village"].id
 	add_report(db, s, report)
 	var returning := Combat.plus(survivors, healed)
+	if conquest.get("result", "") == "conquered":
+		for unit_id in Rivals.conqueror_units(db):
+			returning.erase(unit_id)
 	if Combat.total(returning) > 0 or hero_alive:
 		_send_back(s, move, returning, loot, hero_alive)
 	results.append({"kind": "report", "move": move, "report": report})
+	if conquest.has("village"):
+		results.append({"kind": "conquered", "move": move, "village": conquest["village"]})
 	return results
 
 

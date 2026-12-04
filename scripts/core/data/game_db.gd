@@ -131,7 +131,7 @@ func _parse_all(files: Dictionary) -> void:
 	_collect(hero_check)
 
 	var rivals_check := _check_for("rivals")
-	rivals = RivalsDef.parse(files["rivals"], rivals_check, unit_ids)
+	rivals = RivalsDef.parse(files["rivals"], rivals_check, unit_ids, building_ids)
 	_collect(rivals_check)
 
 	var quests_check := _check_for("quests")

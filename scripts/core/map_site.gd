@@ -39,6 +39,9 @@ var next_attack_at: float = 0.0
 var vassal: bool = false
 var rebellion_check_at: float = 0.0
 var rebellion_warned: bool = false
+## Rakibin sadakati (0..loyalty_max; Subaşı düşürür, saatte toparlanır; 0'da fethedilir). Okumada eksikse -1
+## (SaveCodec tam sadakate çevirir).
+var loyalty: float = 0.0
 
 
 func key() -> String:
@@ -75,7 +78,7 @@ func to_dict() -> Dictionary:
 		"last": last, "respawn_at": respawn_at, "intel": intel.duplicate(true), "annexed": annexed,
 		"name": name, "color": color, "next_level_at": next_level_at, "regen": regen.duplicate(),
 		"next_attack_at": next_attack_at, "vassal": vassal, "rebellion_check_at": rebellion_check_at,
-		"rebellion_warned": rebellion_warned, "owner": owner_village,
+		"rebellion_warned": rebellion_warned, "owner": owner_village, "loyalty": loyalty,
 	}
 
 
@@ -109,6 +112,7 @@ static func from_dict(d: Dictionary) -> MapSite:
 	site.vassal = d.get("vassal") is bool and d["vassal"]
 	site.rebellion_check_at = float(d.get("rebellion_check_at", 0.0))
 	site.rebellion_warned = d.get("rebellion_warned") is bool and d["rebellion_warned"]
+	site.loyalty = float(d["loyalty"]) if typeof(d.get("loyalty")) in [TYPE_INT, TYPE_FLOAT] else -1.0
 	var regen_src: Dictionary = d.get("regen", {}) if d.get("regen") is Dictionary else {}
 	for unit_id: Variant in regen_src:
 		site.regen[str(unit_id)] = clampf(float(regen_src[unit_id]), 0.0, 0.999)

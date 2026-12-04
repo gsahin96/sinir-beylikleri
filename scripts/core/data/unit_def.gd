@@ -23,12 +23,14 @@ var cavalry: bool = false
 var scout: bool = false
 ## Göçer mi: boş kareye tek başına gidip yeni köy kurar (bkz. Villages).
 var settler: bool = false
+## Fetih birimi mi (Subaşı): rakip beyliğin sadakatini düşürür (bkz. Rivals, rivals.json › conquest).
+var conqueror: bool = false
 
 
 static func parse_player(p_id: String, d: Dictionary, path: String, check: DataCheck,
 		resource_ids: Array[String], building_ids: Array[String]) -> UnitDef:
 	check.check_keys(d, path, ["name", "description", "attack", "defense_infantry", "defense_cavalry",
-			"speed", "carry", "upkeep", "cost", "train_time_sec", "requires", "cavalry", "scout", "settler"])
+			"speed", "carry", "upkeep", "cost", "train_time_sec", "requires", "cavalry", "scout", "settler", "conqueror"])
 	var def := _parse_common(p_id, d, path, check)
 	def.trainable = true
 	def.description = check.get_string(d, "description", path, true)
@@ -40,7 +42,15 @@ static func parse_player(p_id: String, d: Dictionary, path: String, check: DataC
 	def.cavalry = check.get_bool(d, "cavalry", path)
 	def.scout = check.get_bool(d, "scout", path)
 	def.settler = check.get_bool(d, "settler", path) if d.has("settler") else false
+	def.conqueror = check.get_bool(d, "conqueror", path) if d.has("conqueror") else false
+	if def.settler and def.conqueror:
+		check.error(path, "bir birim hem settler hem conqueror olamaz")
 	return def
+
+
+## Donanım (Silahhane) araştırılabilir mi: göçer ve fetih birimleri araştırılmaz.
+func upgradable() -> bool:
+	return trainable and not settler and not conqueror
 
 
 static func parse_npc(p_id: String, d: Dictionary, path: String, check: DataCheck) -> UnitDef:

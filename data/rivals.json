@@ -40,5 +40,15 @@
     "rebellion_check_hours": 72,
     "rebellion_warning_hours": 12,
     "rebellion_power_ratio": 1.0
+  },
+  "conquest": {
+    "_aciklama": "Fetih (birden çok köy, adım 4). Her rakibin sadakati loyalty_max'tan başlar, saatte loyalty_regen_per_hour (× hız) toparlanır. Orduda fetih birimi (units.json › conqueror: Subaşı) bulunan yağma seferi rakibe karşı kazanılırsa (savunanların tamamı düşer) tabi etme yerine hayatta kalan her Subaşı sadakati loyalty_drop_min..loyalty_drop_max (rastgele) düşürür. Subaşı'lı sefer ancak boş köy hakkı varsa gönderilir (buildings.json › village_slots; yoldaki göçler ve fetih hedefleri hakkı tutar); varışta hak yoksa sadakat en fazla 1'e iner. Sadakat 0'a inince beylik saldıran oyuncunun köyü olur: adı beyliğin adı, birliği yok, kaynakları beyliğin kalan ganimeti (depoya sığdığı kadar). Fetheden seferin Subaşı'ları harcanır (dönmez), diğer sağ kalanlar döner. Köy şablonu (beylik seviyesi S): her arazi tavan(village_field_ratio × S), village_buildings'teki her bina tavan(oran × S) (en yüksek seviyeyle sınırlı); sonra level_loss kadar seviye düşer (başlangıç seviyesinin altına inmez).",
+    "loyalty_max": 100,
+    "loyalty_drop_min": 20,
+    "loyalty_drop_max": 30,
+    "loyalty_regen_per_hour": 1,
+    "village_field_ratio": 1.0,
+    "village_buildings": { "konak": 1.0, "sur": 1.0, "depo": 1.0, "ambar": 1.0, "kisla": 0.5 },
+    "level_loss": { "konak": 1, "sur": 1 }
   }
 }

@@ -6,6 +6,7 @@ extends RefCounted
 ##   Göçer (settler birimi) boş bir kareye (harita içinde, engelli arazi değil, yer/macera/köy yok) tek başına
 ##   gider (Expedition.TYPE_SETTLE); vardığında kare hâlâ boş ve hak varsa yeni köy kurulur (Göçer köye dönüşür),
 ##   yoksa geri döner. Yeni köy yeni oyunun başlangıcı gibidir (VillageState.create), adı "Yeni Köy N".
+##   Fetih (Rivals.conquer) de köy hakkı kullanır: yoldaki Subaşı'lı saldırıların hedefleri hakkı tutar.
 
 const RESULT_OK := ""
 const FAIL_TILE_OCCUPIED := "tile_occupied"
@@ -39,10 +40,17 @@ static func is_free_tile(db: GameDb, s: GameStateData, x: int, y: int) -> bool:
 			and s.site_at(x, y) == null and Adventures.at(s, x, y) == null and s.village_at(x, y) == null
 
 
+## Kullanılan köy hakkı: köyler + yoldaki göçler + fetih hedefleri (`except_key` karesi sayılmaz).
+static func used(db: GameDb, s: GameStateData, except_key: String = "") -> int:
+	var conquests := Rivals.pending_conquests(db, s)
+	conquests.erase(except_key)
+	return s.villages.size() + pending(s) + conquests.size()
+
+
 static func check_found(db: GameDb, s: GameStateData, x: int, y: int) -> String:
 	if not is_free_tile(db, s, x, y):
 		return FAIL_TILE_OCCUPIED
-	if s.villages.size() + pending(s) >= slots(db, s):
+	if used(db, s) >= slots(db, s):
 		return FAIL_NO_SLOT
 	return RESULT_OK
 
@@ -63,10 +71,16 @@ static func is_settler_party(db: GameDb, troops: Dictionary[String, int]) -> boo
 
 ## Yeni köyü kurar (kontrol çağıranda). Kimlik = en büyük + 1.
 static func found(db: GameDb, s: GameStateData, x: int, y: int) -> VillageState:
+	var village := add_village(db, s, x, y)
+	village.name = "Yeni Köy %d" % village.id
+	return village
+
+
+## Yeni (başkent olmayan) köyü başlangıç değerleriyle ekler. Kimlik = en büyük + 1.
+static func add_village(db: GameDb, s: GameStateData, x: int, y: int) -> VillageState:
 	var next_id := 1
 	for v in s.villages:
 		next_id = maxi(next_id, v.id + 1)
 	var village := VillageState.create(db, next_id, x, y, false)
-	village.name = "Yeni Köy %d" % next_id
 	s.villages.append(village)
 	return village

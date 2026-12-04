@@ -40,7 +40,7 @@ static func unmet_requirements(db: GameDb, s: GameStateData, unit_id: String) ->
 static func units_trained_at(db: GameDb, building_id: String) -> Array[String]:
 	var result: Array[String] = []
 	for unit_id in db.unit_ids:
-		if db.units[unit_id].requires.has(building_id):
+		if training_building(db, unit_id) == building_id:
 			result.append(unit_id)
 	return result
 

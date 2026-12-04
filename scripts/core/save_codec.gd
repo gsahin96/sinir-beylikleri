@@ -26,7 +26,7 @@ extends RefCounted
 ##   12: Birden çok köy (köye ait alanlar "villages" listesinde; her köyün kimliği, adı, konumu, başkent mi)
 ##   13: Konumlu seferler (seferin çıkış köyü, kahramanın köyü, baskın hedefi, vaha/tabi beyliğin bağlı köyü)
 ##   14: Yeni köy (etkin köy; göç seferleri)
-const CURRENT_VERSION := 14
+const CURRENT_VERSION := 15
 
 ## v12'de köye taşınan üst düzey alanlar (eski ad → köydeki ad).
 const VILLAGE_KEYS := {
@@ -446,6 +446,8 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 			pass  # v9 → v10: rakip saldırıları; okumada açık (varsayılan), ilk deneme şimdiden first_after sonra.
 		10:
 			pass  # v10 → v11: tabi etme; eski kayıtlarda tabi beylik yok (alanlar varsayılanla okunur).
+		14:
+			pass  # v14 → v15: fetih; rakiplerde sadakat (eksikse okumada tam).
 		13:
 			pass  # v13 → v14: yeni köy; etkin köy yoksa başkent.
 		12:
@@ -471,6 +473,8 @@ static func _fix_rival(db: GameDb, s: GameStateData, site: MapSite, now: float) 
 		site.troops[unit_id] = mini(site.troops[unit_id], site.base_troops.get(unit_id, 0))
 		if site.troops[unit_id] <= 0:
 			site.troops.erase(unit_id)
+	if site.loyalty < 0.0 or site.loyalty > db.rivals.loyalty_max:
+		site.loyalty = db.rivals.loyalty_max
 	if site.vassal and site.rebellion_check_at <= 0.0:
 		site.rebellion_check_at = now + Rivals.rebellion_check_seconds(db, s)
 	if site.level >= db.rivals.max_level:

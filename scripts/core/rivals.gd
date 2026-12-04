@@ -22,6 +22,12 @@ extends RefCounted
 ## (tribute_per_level_hour × seviye × hız, her kaynaktan) üretime eklenir. İsyan: her rebellion_check_hours'da
 ## oyuncunun ordu gücü < beyliğin ordu gücü × rebellion_power_ratio ise yeniden rakip olur; kontrolden
 ## rebellion_warning_hours önce o an zayıfsa "huzursuz" uyarısı. Olay Simulation.EVENT_VASSAL.
+##
+## Fetih (birden çok köy, adım 4; rivals.json › conquest): sadakat loyalty_max'tan başlar, saatte toparlanır.
+## Orduda fetih birimi (Subaşı) olan yağma zaferinde tabi etme olmaz; hayatta kalan her Subaşı sadakati
+## rastgele düşürür (reduce_loyalty). 0'a inince ve köy hakkı varsa beylik köy şablonuyla oyuncunun köyü olur
+## (conquer); hak yoksa sadakat 1'de kalır. Subaşı'lı sefer yalnızca hak varken gönderilir (yoldaki fetih
+## hedefleri hakkı tutar; aynı hedefe giden dalgalar tek hak).
 
 ## Toparlanma kesirleri toplanırken kayan nokta payı (0,2 × 5 = 0,9999… olmasın).
 const REGEN_EPSILON := 0.000001
@@ -64,6 +70,7 @@ static func generate(db: GameDb, map_seed: int, occupied: Dictionary, now: float
 		for res_id in db.resource_ids:
 			site.stash[res_id] = r.loot_start_per_level * site.level
 		site.next_level_at = now + level_up_seconds(db, site.level, speed) if site.level < r.max_level else 0.0
+		site.loyalty = r.loyalty_max
 		result.append(site)
 	return result
 
@@ -126,6 +133,7 @@ static func _grow(db: GameDb, s: GameStateData, site: MapSite, hours: float) -> 
 	var growth := site.level * r.loot_growth_per_level_hour * s.speed * hours
 	for res_id in db.resource_ids:
 		site.stash[res_id] = minf(cap, site.stash.get(res_id, 0.0) + growth)
+	site.loyalty = minf(r.loyalty_max, site.loyalty + r.loyalty_regen_per_hour * s.speed * hours)
 	var marching := marching_troops(s, site)
 	for unit_id: String in site.base_troops:
 		var full: int = site.base_troops[unit_id]
@@ -489,3 +497,97 @@ static func vassal_tick(db: GameDb, s: GameStateData, t: float) -> Array[Diction
 			if is_restless(db, s, site):
 				results.append({"kind": "unrest", "site": site})
 	return results
+
+
+# --- Fetih ---
+
+## Fetih birimleri (conqueror).
+static func conqueror_units(db: GameDb) -> Array[String]:
+	var result: Array[String] = []
+	for unit_id in db.unit_ids:
+		if db.units[unit_id].conqueror:
+			result.append(unit_id)
+	return result
+
+
+## Birliklerdeki fetih birimi sayısı.
+static func conqueror_count(db: GameDb, troops: Dictionary[String, int]) -> int:
+	var n := 0
+	for unit_id in conqueror_units(db):
+		n += troops.get(unit_id, 0)
+	return n
+
+
+## Yoldaki Subaşı'lı saldırıların hedeflediği rakiplerin kareleri ("x,y" → true).
+static func pending_conquests(db: GameDb, s: GameStateData) -> Dictionary:
+	var keys := {}
+	for move in s.moves:
+		if move.type != Expedition.TYPE_ATTACK or conqueror_count(db, move.troops) <= 0:
+			continue
+		var site := s.site_at(move.x, move.y)
+		if site != null and site.is_rival():
+			keys[site.key()] = true
+	return keys
+
+
+## Bu rakibi fethetmek için köy hakkı var mı (bu hedefe giden dalgalar zaten bir hak tutuyorsa evet).
+static func has_conquest_slot(db: GameDb, s: GameStateData, site: MapSite) -> bool:
+	return Villages.used(db, s, site.key()) < Villages.slots(db, s)
+
+
+## Yağma zaferinden sonra (savunanlar sıfır): hayatta kalan her fetih birimi sadakati loyalty_drop_min..max
+## düşürür. 0'a inerse ve köy hakkı varsa beylik fethedilir (bağlam köyü = seferin çıktığı köy). Dönen:
+## {"before": int, "after": int, "result": "dropped" | "conquered" | "no_slot" | "no_conqueror",
+##  "village": VillageState (yalnızca conquered)}
+static func reduce_loyalty(db: GameDb, s: GameStateData, site: MapSite, survivors: Dictionary[String, int],
+		t: float) -> Dictionary:
+	var r := db.rivals
+	update(db, s, site, t)
+	var before := site.loyalty
+	var result := {"before": ceili(before), "after": ceili(before), "result": "no_conqueror"}
+	var n := conqueror_count(db, survivors)
+	if n <= 0:
+		return result
+	var drop := 0
+	for i in n:
+		drop += r.loyalty_drop_min + mini(floori(_roll(s) * (r.loyalty_drop_max - r.loyalty_drop_min + 1)),
+				r.loyalty_drop_max - r.loyalty_drop_min)
+	site.loyalty = maxf(0.0, before - drop)
+	result["result"] = "dropped"
+	if site.loyalty <= 0.0:
+		if has_conquest_slot(db, s, site):
+			result["result"] = "conquered"
+			result["village"] = conquer(db, s, site)
+		else:
+			site.loyalty = 1.0
+			result["result"] = "no_slot"
+	result["after"] = ceili(site.loyalty)
+	return result
+
+
+## Beyliği oyuncunun köyüne çevirir: yer haritadan kalkar, yoldaki ordusu dağılır, aynı karede köy kurulur
+## (şablon: arazi tavan(village_field_ratio × S), village_buildings tavan(oran × S); sonra level_loss), ad
+## beyliğin adı, kaynaklar kalan ganimet (depoya sığdığı kadar), birlik yok.
+static func conquer(db: GameDb, s: GameStateData, site: MapSite) -> VillageState:
+	var r := db.rivals
+	for army in s.rival_attacks.duplicate():
+		if site_of(s, army) == site:
+			s.rival_attacks.erase(army)
+	s.sites.erase(site.key())
+	var village := Villages.add_village(db, s, site.x, site.y)
+	village.name = site.name
+	var field_level := mini(db.fields.max_level, ceili(r.village_field_ratio * site.level))
+	for i in village.field_levels.size():
+		village.field_levels[i] = maxi(village.field_levels[i], field_level)
+	for building_id: String in r.village_buildings:
+		var level := mini(db.buildings[building_id].max_level, ceili(r.village_buildings[building_id] * site.level))
+		village.building_levels[building_id] = maxi(village.building_levels.get(building_id, 0), level)
+	for building_id: String in r.level_loss:
+		var floor_level: int = db.balance.start_building_levels.get(building_id, 0)
+		village.building_levels[building_id] = maxi(floor_level,
+				village.building_levels.get(building_id, 0) - r.level_loss[building_id])
+	var previous := s.use_village(village)
+	for res_id in db.resource_ids:
+		village.resources[res_id] = minf(float(Economy.capacity(db, s, res_id)), floorf(site.stash.get(res_id, 0.0)))
+	s.use_village(previous)
+	return village

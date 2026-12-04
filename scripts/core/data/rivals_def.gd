@@ -40,14 +40,25 @@ var tribute_per_level_hour: float = 0.0
 var rebellion_check_hours: float = 0.0
 var rebellion_warning_hours: float = 0.0
 var rebellion_power_ratio: float = 1.0
+## Fetih (rivals.json › conquest).
+var loyalty_max: float = 100.0
+var loyalty_drop_min: int = 0
+var loyalty_drop_max: int = 0
+var loyalty_regen_per_hour: float = 0.0
+var village_field_ratio: float = 1.0
+## Bina kimliği → oran (seviye = tavan(oran × beylik seviyesi)).
+var village_buildings: Dictionary[String, float] = {}
+## Bina kimliği → fetihte düşen seviye.
+var level_loss: Dictionary[String, int] = {}
 
 
-static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String]) -> RivalsDef:
+static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String],
+		building_ids: Array[String]) -> RivalsDef:
 	var numbers: Array[String] = ["min_distance", "min_spacing", "level_up_hours", "level_up_growth", "regen_hours",
 			"defense_flat_per_level", "defense_bonus_per_level", "loot_start_per_level",
 			"loot_growth_per_level_hour", "loot_cap_per_level"]
 	var keys: Array[String] = ["count", "seed_offset", "max_attempts", "names", "colors", "level", "max_level", "troops",
-			"attacks", "vassals"]
+			"attacks", "vassals", "conquest"]
 	keys.append_array(numbers)
 	check.check_keys(d, "", keys)
 	var def := RivalsDef.new()
@@ -128,4 +139,22 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 		check.error("vassals.rebellion_check_hours", "0'dan büyük olmalı")
 	if def.rebellion_warning_hours >= def.rebellion_check_hours:
 		check.error("vassals.rebellion_warning_hours", "kontrol aralığından küçük olmalı")
+
+	var conquest := check.get_dict(d, "conquest", "")
+	check.check_keys(conquest, "conquest", ["loyalty_max", "loyalty_drop_min", "loyalty_drop_max",
+			"loyalty_regen_per_hour", "village_field_ratio", "village_buildings", "level_loss"])
+	def.loyalty_max = check.get_number(conquest, "loyalty_max", "conquest", 1.0)
+	def.loyalty_drop_min = check.get_int(conquest, "loyalty_drop_min", "conquest", 1)
+	def.loyalty_drop_max = check.get_int(conquest, "loyalty_drop_max", "conquest", 1)
+	if def.loyalty_drop_max < def.loyalty_drop_min:
+		check.error("conquest.loyalty_drop_max", "loyalty_drop_min'den küçük olamaz")
+	def.loyalty_regen_per_hour = check.get_number(conquest, "loyalty_regen_per_hour", "conquest", 0.0)
+	def.village_field_ratio = check.get_number(conquest, "village_field_ratio", "conquest", 0.0)
+	var ratios := check.get_dict(conquest, "village_buildings", "conquest")
+	for id in DataCheck.data_keys(ratios):
+		if id not in building_ids:
+			check.error("conquest.village_buildings.%s" % id, "'%s' tanımlı bir bina değil" % id)
+			continue
+		def.village_buildings[id] = check.get_number(ratios, id, "conquest.village_buildings", 0.0)
+	def.level_loss = check.get_id_int_map(conquest, "level_loss", "conquest", building_ids, 0)
 	return def
