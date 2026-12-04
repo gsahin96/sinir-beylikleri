@@ -48,7 +48,7 @@ Travian'ın fetih sunucularındaki yapıya benzer.
    fetihte devir, tur sonu ve sonuç ekranı.
 3. ✅ **Unvanlar ve kilitler** (2026-12-04; CLAUDE.md §4.24: Sipahi → Zaim → Alaybeyi → Sancakbeyi → Beylerbeyi, toplam
    nüfus + bölge şartı, köy hakkı unvandan, Subaşı Alaybeyi ister).
-4. **Sıralama ve rekabet.**
+4. ✅ **Sıralama ve rekabet** (2026-12-04; CLAUDE.md §4.25: ZP, nüfus, saldırı, savunma; savaş puanı öldürülenlerden).
 5. **Tempo ve denge turu** (hedef §3; kesin sorunlar dahil).
 6. **Bitmiş oyun hissi:** kısa başlangıç rehberi, tur sonu ekranı, test araçları kapalı (`balance.test_tools: false`).
 7. **Çok oyunculu sunucu** (tasarım oturumu, High effort): sürekli açık yetkili sunucu (çekirdek `scripts/core/`

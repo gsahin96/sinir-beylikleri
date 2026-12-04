@@ -268,6 +268,10 @@ func _add_power(report: Dictionary) -> void:
 	power.theme_type_variation = &"MutedLabel"
 	power.text = "Saldırı gücü %s  ·  Savunma gücü %s" % [UiText.number(float(report.get("attack", 0))),
 			UiText.number(float(report.get("defense", 0)))]
+	var points: Dictionary = report.get("points", {})
+	for key: String in points:
+		if float(points[key]) > 0.0:
+			power.text += "  ·  +%s %s puanı" % [UiText.decimal(float(points[key])), "saldırı" if key == "attack" else "savunma"]
 	_detail.add_child(power)
 
 

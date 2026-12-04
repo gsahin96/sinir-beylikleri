@@ -29,7 +29,7 @@ func _ready() -> void:
 	_vp.focus_mode = Control.FOCUS_NONE
 	_vp.theme_type_variation = &"GhostButton"
 	_vp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_vp.tooltip_text = "Unvanın ve Zafer Puanı: ZP bölge merkezlerinde birikir; tur bitince en çok ZP'si olan kazanır"
+	_vp.tooltip_text = "Unvanın ve Zafer Puanı (sıralama sayfasını açar): ZP bölge merkezlerinde birikir; tur bitince en çok ZP'si olan kazanır"
 	_vp.pressed.connect(func() -> void: EventBus.view_requested.emit("standings"))
 	_population.get_parent().add_child(_vp)
 	_population.get_parent().move_child(_vp, _population.get_index())

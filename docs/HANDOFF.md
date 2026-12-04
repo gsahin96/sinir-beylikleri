@@ -4,12 +4,14 @@ Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılı
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-04, unvanlardan sonra)
-- **Oyun planı adım 1 (birden çok köy + fetih, v12–v15), adım 2 (bölgeler + Zafer Puanı, v16) ve adım 3 (unvanlar ve
-  kilitler, v17) tamamlandı.** Ayrıntı CLAUDE.md §4.22–§4.24. Testler 308, hepsi geçiyor.
-- **Sıradaki: oyun planı adım 4 — sıralama ve rekabet** (`docs/OYUN_PLANI.md` §4: ZP, nüfus, saldırı, savunma sıralamaları;
-  rakip beylikler dahil). Zafer Puanı sayfası (`standings_page.gd`) genişletilebilir; rakiplerin nüfusu/saldırı/savunma puanı
-  hafif modelden türetilmeli (tasarım Onur'la). Sonra adım 5 tempo/denge (bilinen sorunlar OYUN_PLANI §3; 6 rakip saldırıları sıklaştırdı).
+### ▶ Yeni oturum buradan başlar (2026-12-04, sıralamadan sonra)
+- **Oyun planı adım 1–4 tamamlandı:** birden çok köy + fetih (v12–v15), bölgeler + Zafer Puanı (v16), unvanlar ve kilitler
+  (v17), sıralama ve rekabet (v18). Ayrıntı CLAUDE.md §4.22–§4.25. Testler 316, hepsi geçiyor.
+- **Sıradaki: oyun planı adım 5 — tempo ve denge turu** (`docs/OYUN_PLANI.md` §3). Hedef: tur ×1'de ~1 ay (×10'da ~3 gün).
+  Önce analiz + sayı önerisi Onur'a sunulur, kendiliğinden değiştirilmez. Bilinen sorunlar: Silahhane 8'de, Hamam ve Ahır
+  9'da takılıyor (tek kaynak maliyeti en büyük depo kapasitesi 11.800'ü aşıyor); eşkıya baskınları sınırsız büyüyor;
+  6 rakip saldırıları sıklaştırdı; unvan eşikleri ve Subaşı/Göçer zamanlaması (Konak 10 + Alaybeyi) tur süresine oturmalı.
+  İyi bir yöntem: headless bir "oyuncu benzetimi" ile ilerleme eğrisini ölçmek (vali benzeri açgözlü bir yapay oyuncu).
 - Mimari not: **bağlam köyü** (`s.village`; `s.resources` vb. ona yönlenir; bağlamı yalnızca Simulation, GameState ve bir olayı
   belirli köyde çözen çekirdek yardımcılar değiştirip geri koyar).
 - **Kayıt klasörü paylaşılıyor:** Documents altındaki başka proje kopyaları (`beylikler_claude_yaptii`, `beylikler_gemini_orchestra`,
@@ -97,7 +99,7 @@ Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.bo
 | `raids.gd` | Eşkıya baskınları (gerçek zaman), köy savunması (+ isteğe bağlı kahraman), sığınak, savunma raporu |
 | `market.gd`, `quests.gd` | Pazar takası; görev koşulları ve ödül |
 | `simulation.gd` | Zamanı ilerleten tek yer, olay listesi döndürür |
-| `save_codec.gd` | Kayıt biçimi (şu an **v17**; köyler `villages` listesinde, seferler çıkış köyünü bilir), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
+| `save_codec.gd` | Kayıt biçimi (şu an **v18**; köyler `villages` listesinde, seferler çıkış köyünü bilir), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
 | `data/*.gd` | `GameDb` + `DataCheck` + tipli tanımlar (`*Def`) |
 
 ### 2.4 Veri dosyaları (`data/`)

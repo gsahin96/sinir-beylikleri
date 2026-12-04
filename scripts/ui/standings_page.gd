@@ -1,12 +1,18 @@
 extends PanelContainer
-## Zafer Puanı sayfası (üst çubuktaki ZP düğmesiyle açılır; tur bitince kendiliğinden): turun kalan süresi
-## veya sonucu, sıralama (sen + rakip beylikler: ZP, günlük ZP, bölge), kısa kural özeti ve unvanlar (şartlar,
-## köy hakkı, açtıkları, sıradakine ilerleme). Yalnızca okur.
+## Sıralama sayfası (üst çubuktaki unvan/ZP düğmesiyle açılır; tur bitince kendiliğinden): turun kalan süresi
+## veya sonucu, dört sıralama (ZP, nüfus, saldırı, savunma; sen + rakip beylikler) ve oyuncunun yerleri, kısa
+## kural özeti ve unvanlar (şartlar, köy hakkı, açtıkları, sıradakine ilerleme). Yalnızca okur.
 
 const PAGE_ID := "standings"
+const CATEGORY_NAMES := {"vp": "ZP", "population": "Nüfus", "attack": "Saldırı", "defense": "Savunma"}
+## Özet satırında kategori adı bulunma ekiyle.
+const CATEGORY_LOCATIVE := {"vp": "ZP'de", "population": "nüfusta", "attack": "saldırıda", "defense": "savunmada"}
 
 var _status := Label.new()
 var _result := Label.new()
+var _summary := Label.new()
+var _sort_key := "vp"
+var _category_buttons: Dictionary[String, Button] = {}
 var _grid := GridContainer.new()
 var _titles := GridContainer.new()
 var _title_progress := Label.new()
@@ -40,7 +46,7 @@ func _build() -> void:
 	var header := HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var title := Label.new()
-	title.text = "Zafer Puanı"
+	title.text = "Sıralama"
 	title.theme_type_variation = &"TitleLabel"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var close := Button.new()
@@ -58,7 +64,22 @@ func _build() -> void:
 	_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_result.visible = false
 	column.add_child(_result)
-	_grid.columns = 5
+	var categories := HBoxContainer.new()
+	categories.add_theme_constant_override("separation", 8)
+	for key in Victory.RANK_KEYS:
+		var button := Button.new()
+		button.text = CATEGORY_NAMES[key]
+		button.toggle_mode = true
+		button.theme_type_variation = &"TabButton"
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func() -> void:
+			_sort_key = key
+			_refresh())
+		categories.add_child(button)
+		_category_buttons[key] = button
+	column.add_child(categories)
+	column.add_child(_summary)
+	_grid.columns = 8
 	_grid.add_theme_constant_override("h_separation", 28)
 	_grid.add_theme_constant_override("v_separation", 8)
 	column.add_child(_grid)
@@ -66,7 +87,8 @@ func _build() -> void:
 	var rules := Label.new()
 	rules.text = "Haritadaki her rakip beylik bir bölgenin merkezidir. Merkezi tutan her gün ZP biriktirir; ZP merkezde " \
 			+ "durur. Bir beyliği Subaşı ile fethedersen birikmiş ZP'siyle birlikte senin olur. Tabi beylik ZP'sini " \
-			+ "kendine biriktirmeye devam eder. Başkentin ve kurduğun köyler ZP vermez. Tur bitince en çok ZP'si olan kazanır."
+			+ "kendine biriktirmeye devam eder. Başkentin ve kurduğun köyler ZP vermez. Tur bitince en çok ZP'si olan kazanır. " \
+			+ "Saldırı ve savunma puanı savaşta öldürülen düşmanlardan gelir; beyliklerin nüfusu, fethedilince dönüşecekleri köyün nüfusudur."
 	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rules.theme_type_variation = &"MutedLabel"
 	column.add_child(rules)
@@ -88,13 +110,21 @@ func _refresh() -> void:
 		return
 	var db := GameState.db
 	var s := GameState.data
-	var rows: Array[Dictionary] = s.round_result if s.round_over else Victory.standings(db, s)
+	var rows: Array[Dictionary] = s.round_result.duplicate() if s.round_over else Victory.standings(db, s)
+	var won_rows := rows.duplicate()   # kazanan her zaman ZP'ye göre
+	Victory.sort_standings(rows, _sort_key)
+	for key in _category_buttons:
+		_category_buttons[key].set_pressed_no_signal(key == _sort_key)
+	var places: PackedStringArray = []
+	for key in Victory.RANK_KEYS:
+		places.append("%s %d." % [CATEGORY_LOCATIVE[key], Victory.player_rank(rows, key)])
+	_summary.text = "Yerin: %s" % ", ".join(places)
 	if s.round_over:
 		_status.text = "Tur bitti (%s oyun günü)." % UiText.number(roundi(db.victory.round_days))
 		_result.visible = true
 		var won := Victory.player_won(s)
 		_result.text = "Kazandın! En çok Zafer Puanı senin." if won \
-				else "Turu %s kazandı." % str(rows[0]["name"]) if not rows.is_empty() else "Tur bitti."
+				else "Turu %s kazandı." % str(won_rows[0]["name"]) if not won_rows.is_empty() else "Tur bitti."
 		_result.theme_type_variation = &"SuccessLabel" if won else &"WarningLabel"
 	else:
 		_result.visible = false
@@ -104,7 +134,7 @@ func _refresh() -> void:
 	for child in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
-	for heading: String in ["", "Beylik", "ZP", "Günde", "Bölge"]:
+	for heading: String in ["", "Beylik", "ZP", "Günde", "Nüfus", "Saldırı", "Savunma", "Bölge"]:
 		_cell(_grid, heading, &"EyebrowLabel")
 	for i in rows.size():
 		var row: Dictionary = rows[i]
@@ -112,11 +142,12 @@ func _refresh() -> void:
 		var variation := &"AccentLabel" if mine else &""
 		_cell(_grid, "%d." % (i + 1), variation)
 		_cell(_grid, "Sen · %s" % row["name"] if mine else str(row["name"]), variation)
-		_cell(_grid, UiText.number(floori(float(row["vp"]))), variation)
-		_cell(_grid, "+%s" % UiText.decimal(float(row["vp_per_day"])), variation)
-		_cell(_grid, str(int(row["regions"])), variation)
-
-
+		_cell(_grid, UiText.number(floori(float(row.get("vp", 0.0)))), variation)
+		_cell(_grid, "+%s" % UiText.decimal(float(row.get("vp_per_day", 0.0))), variation)
+		_cell(_grid, UiText.number(int(row.get("population", 0))), variation)
+		_cell(_grid, UiText.number(floori(float(row.get("attack", 0.0)))), variation)
+		_cell(_grid, UiText.number(floori(float(row.get("defense", 0.0)))), variation)
+		_cell(_grid, str(int(row.get("regions", 0))), variation)
 	_refresh_titles(db, s)
 
 
