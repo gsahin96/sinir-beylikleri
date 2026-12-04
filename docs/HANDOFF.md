@@ -4,11 +4,12 @@ Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılı
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-04, fetihten sonra)
-- **Oyun planı adım 1 — birden çok köy + fetih tamamlandı** (`docs/TASARIM_COKLU_KOY.md`): çekirdek ayrımı (v12), konumlu
-  seferler + Takviye (v13), Göçer + köy kurma + köy seçici (v14), **fetih: Subaşı + sadakat, rakip beylik köye dönüşür (v15)**.
-  Ayrıntı CLAUDE.md §4.22. Testler 288, hepsi geçiyor.
-- **Sıradaki: oyun planı adım 2 — bölgeler + Zafer Puanı** (`docs/OYUN_PLANI.md`). Önce tasarım/sayı önerisi Onur'a sunulur.
+### ▶ Yeni oturum buradan başlar (2026-12-04, bölgeler + ZP'den sonra)
+- **Oyun planı adım 1 (birden çok köy + fetih, v12–v15) ve adım 2 (bölgeler + Zafer Puanı, v16) tamamlandı.**
+  Ayrıntı CLAUDE.md §4.22 ve §4.23. Testler 298, hepsi geçiyor.
+- **Sıradaki: oyun planı adım 3 — unvanlar ve kilitler** (`docs/OYUN_PLANI.md` §4: ör. Sipahi → Subaşı → Bey → Beylerbeyi;
+  nüfus/ZP eşikleri; her unvanla açılanlar: köy hakkı, fetih birimi, yeni binalar). `Villages.slots` (köy hakkı) unvanlara
+  bağlanacak. Önce tasarım/sayı önerisi Onur'a sunulur. Sonra adım 4 sıralama (Zafer Puanı sayfası genişler).
 - Mimari not: **bağlam köyü** (`s.village`; `s.resources` vb. ona yönlenir; bağlamı yalnızca Simulation, GameState ve bir olayı
   belirli köyde çözen çekirdek yardımcılar değiştirip geri koyar).
 - **Kayıt klasörü paylaşılıyor:** Documents altındaki başka proje kopyaları (`beylikler_claude_yaptii`, `beylikler_gemini_orchestra`,
@@ -96,7 +97,7 @@ Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.bo
 | `raids.gd` | Eşkıya baskınları (gerçek zaman), köy savunması (+ isteğe bağlı kahraman), sığınak, savunma raporu |
 | `market.gd`, `quests.gd` | Pazar takası; görev koşulları ve ödül |
 | `simulation.gd` | Zamanı ilerleten tek yer, olay listesi döndürür |
-| `save_codec.gd` | Kayıt biçimi (şu an **v15**; köyler `villages` listesinde, seferler çıkış köyünü bilir), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
+| `save_codec.gd` | Kayıt biçimi (şu an **v16**; köyler `villages` listesinde, seferler çıkış köyünü bilir), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
 | `data/*.gd` | `GameDb` + `DataCheck` + tipli tanımlar (`*Def`) |
 
 ### 2.4 Veri dosyaları (`data/`)

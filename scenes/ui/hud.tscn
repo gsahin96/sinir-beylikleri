@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/ui/raid_banner.gd" id="9_raid"]
 [ext_resource type="Script" path="res://scripts/ui/quests_page.gd" id="10_quests"]
 [ext_resource type="Script" path="res://scripts/ui/settings_page.gd" id="11_settings"]
+[ext_resource type="Script" path="res://scripts/ui/standings_page.gd" id="12_standings"]
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -166,6 +167,14 @@ layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
 script = ExtResource("11_settings")
+
+[node name="StandingsPage" type="PanelContainer" parent="Layout/Body/Columns/Left"]
+visible = false
+custom_minimum_size = Vector2(820, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+script = ExtResource("12_standings")
 
 [node name="Spacer" type="Control" parent="Layout/Body/Columns"]
 layout_mode = 2

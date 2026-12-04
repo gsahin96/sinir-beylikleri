@@ -16,6 +16,8 @@ var _raid_marker: Node3D = null
 ## Köye yürüyen rakip orduları: ordu kimliği → sancak (beyliğin renginde).
 var _rival_markers: Dictionary[int, Node3D] = {}
 var _tile_size := 4.0
+## Bölge sınırları (tek mesh; merkezi tutanın renginde).
+var _regions_mesh := MeshInstance3D.new()
 
 
 func _ready() -> void:
@@ -31,8 +33,14 @@ func _ready() -> void:
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh_villages())
 	EventBus.village_renamed.connect(_refresh_villages)
 	EventBus.villages_changed.connect(_refresh_all)
+	_regions_mesh.name = "RegionBorders"
+	add_child(_regions_mesh)
+	EventBus.sites_changed.connect(_rebuild_regions)
+	EventBus.villages_changed.connect(_rebuild_regions)
+	EventBus.state_loaded.connect(_rebuild_regions)
 	if GameState.is_running():
 		_rebuild_markers()
+		_rebuild_regions()
 
 
 func _selection_kind() -> String:
@@ -110,6 +118,64 @@ func _build_static() -> void:
 	var extent := (2 * r + 1) * _tile_size
 	_add_slab(Vector3.ZERO, Vector3(extent + 4.0, 0.2, extent + 4.0), ground_color, -0.05)
 	camera.pan_bounds = Rect2(-extent / 2.0, -extent / 2.0, extent, extent)
+
+
+# --- Bölge sınırları ---
+
+## Komşusu başka bölgede olan her kare kenarına, karenin içinde, merkezi tutanın renginde ince bir şerit
+## çizer (oyuncu: home_color, beylik: kendi rengi). Tüm şeritler tek mesh (köşe renkleri).
+func _rebuild_regions() -> void:
+	if not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	var params := db.visuals.params_for(VISUAL_ID, 0)
+	var width := float(params.get("region_border_width", 0.24))
+	var lift := float(params.get("region_border_lift", 0.04))
+	var heights: Dictionary = params.get("terrain_heights", {})
+	var home_color := Color(str(params.get("home_color", "#1F4E9C")))
+	var r := db.world.radius
+	var half := _tile_size / 2.0
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count := 0
+	for y in range(-r, r + 1):
+		for x in range(-r, r + 1):
+			var region := Victory.region_at(s, x, y)
+			if region == null:
+				continue
+			var holder := Victory.holder(s, region)
+			if holder == null:
+				continue
+			var color := home_color if holder is VillageState else Color((holder as MapSite).color)
+			var h := float(heights.get(World.terrain(db, s.map_seed, x, y), 0.3)) + lift
+			var c := Vector3(x * _tile_size, h, y * _tile_size)
+			for dir: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nx := x + dir.x
+				var ny := y + dir.y
+				if absi(nx) > r or absi(ny) > r or Victory.region_at(s, nx, ny) == region:
+					continue
+				# Kenar boyunca şerit: dış kenar half, iç kenar half - width.
+				var along := Vector3(dir.y, 0.0, dir.x) * half
+				var out := Vector3(dir.x, 0.0, dir.y)
+				var a := c + out * half - along
+				var b := c + out * half + along
+				var a_in := c + out * (half - width) - along
+				var b_in := c + out * (half - width) + along
+				st.set_color(color)
+				for p: Vector3 in [a, b, b_in, a, b_in, a_in]:
+					st.add_vertex(p)
+				count += 1
+	if count == 0:
+		_regions_mesh.mesh = null
+		return
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(material)
+	_regions_mesh.mesh = st.commit()
 
 
 # --- Sefer işaretleri ---

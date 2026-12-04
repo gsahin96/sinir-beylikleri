@@ -473,6 +473,15 @@ func _handle_event(event: Dictionary) -> void:
 			if result["kind"] == "spawned":
 				var a: Adventure = result["adventure"]
 				EventBus.notification_posted.emit("Yeni macera: %s" % UiText.coord(a.x, a.y), "info")
+		Simulation.EVENT_ROUND_END:
+			EventBus.round_ended.emit()
+			var standings: Array[Dictionary] = event["standings"]
+			if Victory.player_won(data):
+				EventBus.notification_posted.emit("Tur bitti: kazandın! %s ZP" % UiText.number(
+						floori(float(standings[0]["vp"]))), "success")
+			else:
+				EventBus.notification_posted.emit("Tur bitti: %s kazandı" % str(standings[0]["name"]), "warning")
+			EventBus.view_requested.emit("standings")
 		Simulation.EVENT_VASSAL:
 			var vassal_result: Dictionary = event["result"]
 			var vassal: MapSite = vassal_result["site"]

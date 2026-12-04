@@ -370,7 +370,7 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 		_title.text = db.world.terrain_names.get(terrain, "Arazi")
 		if Villages.is_free_tile(db, s, xy.x, xy.y):
 			_description.text = "Boş arazi. Bir Göçer gönderip buraya yeni köy kurabilirsin."
-			_add_detail("Köy hakkı", "%d / %d kullanılıyor" % [s.villages.size() + Villages.pending(s), Villages.slots(db, s)])
+			_add_detail("Köy hakkı", "%d / %d kullanılıyor" % [Villages.used(db, s), Villages.slots(db, s)])
 			var party := _settler_party(db, s)
 			if not party.is_empty():
 				_add_detail("Yol süresi", UiText.duration(Expeditions.travel_time(db, s, party, xy.x, xy.y)))
@@ -407,12 +407,32 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 			if site.is_oasis() and not site.intel.is_empty() and Combat.total(_as_troops(site.intel["troops"])) == 0:
 				_button.visible = true
 				_button.text = "Vahayı ilhak et (hak %d / %d)" % [World.annexed_count(s), World.annex_slots(db, s)]
+	_add_region_details(s, xy)
 
 	var lines: PackedStringArray = []
 	for move in Expeditions.moves_at(s, xy.x, xy.y):
 		lines.append("%s yolda: %s kaldı" % [UiText.move_type_name(move.type), UiText.duration(move.end_time - GameClock.now())])
 	_tile_moves.visible = not lines.is_empty()
 	_tile_moves.text = "\n".join(lines)
+
+
+## Karenin bölgesi; merkezse biriken ZP ve günlük kazancı.
+func _add_region_details(s: GameStateData, xy: Vector2i) -> void:
+	var region := Victory.region_at(s, xy.x, xy.y)
+	if region == null:
+		return
+	var holder := Victory.holder(s, region)
+	var holder_name := ""
+	if holder is VillageState:
+		holder_name = "senin (%s)" % (holder as VillageState).name
+	elif holder is MapSite:
+		holder_name = (holder as MapSite).name
+	if region.x == xy.x and region.y == xy.y:
+		_add_detail("Zafer Puanı", "%s biriken · günde +%s%s" % [UiText.number(floori(region.vp)),
+				UiText.decimal(region.vp_per_day), " (tur bitti)" if s.round_over else ""])
+	else:
+		_add_detail("Bölge", "%s bölgesi · merkezi %s %s" % [region.name, holder_name if not holder_name.is_empty()
+				else "boş", UiText.coord(region.x, region.y)])
 
 
 ## Rakip beylik: güç, sur, büyüme, saldırı durumu, tabiiyet; tabi beylikte haraç ve isyan durumu.

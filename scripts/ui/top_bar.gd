@@ -1,10 +1,12 @@
 extends PanelContainer
 ## Üst çubuk: oyun ve köy adı, dört kaynak (miktar / kapasite, doluluk, saatlik net),
 ## nüfus, oyun hızı seçimi ve ayarlar düğmesi. Birden çok köy varsa köy adının yerine köy seçici
-## (ad + koordinat); PageUp / PageDown ile köyler arasında geçilir.
+## (ad + koordinat); PageUp / PageDown ile köyler arasında geçilir. Zafer Puanı düğmesi (ZP, günlük kazanç,
+## turun kalanı) Zafer Puanı sayfasını açar.
 
 var _displays: Array[ResourceDisplay] = []
 var _village_select := OptionButton.new()
+var _vp := Button.new()
 
 @onready var _village_name: Label = %VillageName
 @onready var _resources_row: HBoxContainer = %Resources
@@ -24,6 +26,15 @@ func _ready() -> void:
 	_village_select.item_selected.connect(func(index: int) -> void:
 		GameState.request_switch_village(_village_select.get_item_id(index)))
 	_village_name.add_sibling(_village_select)
+	_vp.focus_mode = Control.FOCUS_NONE
+	_vp.theme_type_variation = &"GhostButton"
+	_vp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_vp.tooltip_text = "Zafer Puanı: bölge merkezlerinde birikir; tur bitince en çok ZP'si olan kazanır"
+	_vp.pressed.connect(func() -> void: EventBus.view_requested.emit("standings"))
+	_population.get_parent().add_child(_vp)
+	_population.get_parent().move_child(_vp, _population.get_index())
+	EventBus.simulation_advanced.connect(func(_now: float) -> void: _refresh_vp())
+	EventBus.round_ended.connect(_refresh_vp)
 	EventBus.villages_changed.connect(_refresh_villages)
 	EventBus.village_renamed.connect(_refresh_villages)
 	EventBus.state_loaded.connect(_rebuild)
@@ -47,6 +58,7 @@ func _rebuild() -> void:
 	_refresh_speed()
 	_refresh_villages()
 	_refresh()
+	_refresh_vp()
 
 
 func _refresh_villages() -> void:
@@ -82,6 +94,18 @@ func _refresh() -> void:
 	_population.text = "Nüfus %d" % Economy.population(db, s)
 	_population.tooltip_text = "Saatlik tüketim: %s %s" % [
 			UiText.number(Economy.upkeep_per_hour(db, s)), db.resources[db.balance.upkeep_resource].name]
+
+
+func _refresh_vp() -> void:
+	if not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	var vp := floori(Victory.player_vp(s))
+	if s.round_over:
+		_vp.text = "ZP %s · tur bitti" % UiText.number(vp)
+	else:
+		_vp.text = "ZP %s · %s gün" % [UiText.number(vp), UiText.number(ceili(Victory.days_left(db, s)))]
 
 
 func _refresh_speed() -> void:

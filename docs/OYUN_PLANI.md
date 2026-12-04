@@ -39,11 +39,12 @@ Travian'ın fetih sunucularındaki yapıya benzer.
 
 ## 5. Uygulama sırası
 
-1. **Birden çok köy + fetih** (omurga; High effort, önce teknik tasarım Onur'la):
+1. ✅ **Birden çok köy + fetih** (2026-12-04) (omurga; High effort, önce teknik tasarım Onur'la):
    köy başına durum (binalar, araziler, kaynaklar, kuyruklar, ordu), köyler arası geçiş, yeni köy kurma,
    köy fethi (fetih birimi + sadakat), hangi sistemlerin köye hangilerinin oyuncuya ait olduğu, kayıt göçü
    (mevcut durum → tek köy).
-2. **Bölgeler + Zafer Puanı:** bölge haritası, bölge merkezleri (rakip beylikler), günlük ZP, köyde birikme,
+2. ✅ **Bölgeler + Zafer Puanı** (2026-12-04; CLAUDE.md §4.23: merkezler rakip beylikler, 6 bölge, günlük ZP =
+   beyliğin başlangıç seviyesi, tabi beylik kendine biriktirir, tur 30 oyun günü): bölge haritası, bölge merkezleri (rakip beylikler), günlük ZP, köyde birikme,
    fetihte devir, tur sonu ve sonuç ekranı.
 3. **Unvanlar ve kilitler.**
 4. **Sıralama ve rekabet.**
