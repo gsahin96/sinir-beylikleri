@@ -13,8 +13,9 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   (kayıt v21, `GameStateData.mode`), 4b ✅ haritada diğer oyuncular (`PlayerColors`), 4c ✅ oyuncu keşfi/yağması
   + başlangıç koruması (`core/Pvp`, kayıt v22). 4d ✅ sadakat + başkent dışı fetih (kayıt v23), 4e ✅ uçtan uca deneme
   (`tools/net_pvp_smoke.gd`, gerçek sunucuda geçti). **Adım 4 tamamlandı.** Adım 5 hazırlığı ✅ (oyun `--server` ile sunucu,
-  `export_presets.cfg`, `--players`/`--reset-password`, `docs/SUNUCU.md` yapılacaklar listesi). **Kalan (Onur):**
-  dışa aktarma şablonlarını indir (≈1 GB) → exe üret → `test_tools: false` → Tailscale ile arkadaşlarla deneme.
+  `export_presets.cfg`, `--players`/`--reset-password`, `docs/SUNUCU.md` yapılacaklar listesi). Şablonlar kuruldu, exe üretildi ve
+  denendi (`build/windows/`, zip `build/SinirBeylikleri-<sürüm>.zip`). **Kalan (Onur):** `test_tools: false` →
+  yeniden dışa aktar (SUNUCU.md §1) → Tailscale ile arkadaşlarla deneme.
   Açık soru: savunana yaklaşan oyuncu saldırısı uyarısı. Açık soru: savunana yaklaşan oyuncu
   saldırısı uyarısı (şimdi yok; görüntü başkalarının seferlerini gizliyor).
   Test çalıştırıcı artık betik hatalarını yakalıyor (önceden sessizce geçiyordu).

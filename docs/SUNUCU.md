@@ -22,11 +22,16 @@ Proje bir dışa aktarma ön ayarı içerir (`export_presets.cfg` › "Windows D
 prototip pakete girmez; `data/*.json` girer; çıktı `build/windows/SinirBeylikleri.exe` (+ `.pck` ve konsol sürümü
 `SinirBeylikleri.console.exe`; `build/` git'e girmez).
 
-1. Godot editöründe bir kez: **Editor › Manage Export Templates › Download and Install** (4.7.2 şablonları, yaklaşık
-   1 GB indirme; yalnızca ilk sefer).
+1. Şablonlar bu bilgisayarda kurulu (4.7.2, `%APPDATA%\Godot\export_templates.7.2.stable`; 2026-12-05'te resmi
+   sürümden indirildi, SHA-512 doğrulandı). Başka bir bilgisayarda: **Editor › Manage Export Templates › Download and
+   Install** (≈1,3 GB, yalnızca ilk sefer).
 2. **Project › Export… › Windows Desktop › Export Project…** (Debug işaretini kaldır) → `build/windows/`.
    Komut satırından: `godot --headless --path . --export-release "Windows Desktop" build/windows/SinirBeylikleri.exe`
-3. `build/windows/` klasörünü zip'le ve arkadaşlarına gönder. Açınca `SinirBeylikleri.exe` ile oynanır.
+3. `build/windows/` klasörünü `docs/OKUBENI_OYUNCU.txt` ile birlikte (adı `OKUBENI.txt`) zip'le ve arkadaşlarına
+   gönder; açınca `SinirBeylikleri.exe` ile oynanır. Klasörde `SinirBeylikleri.console.exe` de var (aynı oyun, konsol
+   penceresiyle; sunucu için bunu kullan).
+4. `data/` değişince (ör. `test_tools: false`) veri parmak izi değişir: yeniden dışa aktar, sunucuyu da yeni exe'yle
+   aç, herkese yeni zip'i ver.
 
 Not: şablonsuz yalnızca paket (`.pck`) üretilebilir; geliştirme denemesi için:
 `godot --headless --path . --export-pack "Windows Desktop" <klasör>/SinirBeylikleri.pck` ve
