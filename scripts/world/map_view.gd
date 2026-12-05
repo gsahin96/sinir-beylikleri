@@ -87,6 +87,13 @@ func _entity_info(id: String) -> Dictionary:
 		info["site_kind"] = "home"
 		info["label"] = own.name
 		return info
+	var other := s.any_village_at(x, y)
+	if other != null:
+		var owner := s.owner_of(other)
+		info["site_kind"] = "player"
+		info["site_color"] = PlayerColors.of(db, s, owner.id).to_html(false)
+		info["label"] = "%s\n%s" % [other.name, PlayerColors.display_name(owner)]
+		return info
 	var site := s.site_at(x, y)
 	if site == null:
 		if Adventures.at(s, x, y) != null:
@@ -144,7 +151,7 @@ func _rebuild_static_if_resized() -> void:
 # --- Bölge sınırları ---
 
 ## Komşusu başka bölgede olan her kare kenarına, karenin içinde, merkezi tutanın renginde ince bir şerit
-## çizer (oyuncu: home_color, beylik: kendi rengi). Tüm şeritler tek mesh (köşe renkleri).
+## çizer (kendi köyün: home_color, başka oyuncu: player_colors, beylik: kendi rengi). Tüm şeritler tek mesh (köşe renkleri).
 func _rebuild_regions() -> void:
 	if not GameState.is_running():
 		return
@@ -154,7 +161,6 @@ func _rebuild_regions() -> void:
 	var width := float(params.get("region_border_width", 0.24))
 	var lift := float(params.get("region_border_lift", 0.04))
 	var heights: Dictionary = params.get("terrain_heights", {})
-	var home_color := Color(str(params.get("home_color", "#1F4E9C")))
 	var r := World.radius(db, s)
 	var half := _tile_size / 2.0
 	var st := SurfaceTool.new()
@@ -168,7 +174,8 @@ func _rebuild_regions() -> void:
 			var holder := Victory.holder(s, region)
 			if holder == null:
 				continue
-			var color := home_color if holder is VillageState else Color((holder as MapSite).color)
+			var color := PlayerColors.of(db, s, s.owner_of(holder as VillageState).id) if holder is VillageState \
+					else Color((holder as MapSite).color)
 			var h := float(heights.get(World.terrain(db, s.map_seed, x, y), 0.3)) + lift
 			var c := Vector3(x * _tile_size, h, y * _tile_size)
 			for dir: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:

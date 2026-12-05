@@ -364,6 +364,8 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 		_send.set_reinforce(true)
 		_send.set_target(xy.x, xy.y)
 		_send.refresh(db, s)
+	elif s.any_village_at(xy.x, xy.y) != null:
+		_fill_other_village(db, s, s.any_village_at(xy.x, xy.y))
 	elif Adventures.at(s, xy.x, xy.y) != null:
 		_fill_adventure(db, s, Adventures.at(s, xy.x, xy.y))
 	elif site == null:
@@ -414,6 +416,17 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 		lines.append("%s yolda: %s kaldı" % [UiText.move_type_name(move.type), UiText.duration(move.end_time - GameClock.now())])
 	_tile_moves.visible = not lines.is_empty()
 	_tile_moves.text = "\n".join(lines)
+
+
+## Başka bir oyuncunun köyü (çok oyunculu): herkese açık bilgi (oyuncu, nüfus).
+func _fill_other_village(db: GameDb, s: GameStateData, v: VillageState) -> void:
+	var owner := s.owner_of(v)
+	_title.text = v.name
+	_description.text = "%s adlı oyuncunun %s." % [PlayerColors.display_name(owner),
+			"başkenti" if v.capital else "köyü"]
+	_add_detail("Oyuncu", PlayerColors.display_name(owner))
+	_add_detail("Nüfus", UiText.number(Economy.village_population(db, v)))
+	_add_detail("Köy sayısı", str(owner.villages.size()))
 
 
 ## Karenin bölgesi; merkezse biriken ZP ve günlük kazancı.

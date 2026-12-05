@@ -16,11 +16,16 @@ static func capacity(db: GameDb, s: GameStateData, res_id: String) -> int:
 
 ## Nüfus = tüm alan ve bina seviyelerinin toplamı × seviye başına nüfus.
 static func population(db: GameDb, s: GameStateData) -> int:
+	return village_population(db, s.village)
+
+
+## Bir köyün nüfusu (bağlamdan bağımsız; başka oyuncuların köyleri için de).
+static func village_population(db: GameDb, v: VillageState) -> int:
 	var total := 0
-	for level in s.field_levels:
+	for level in v.field_levels:
 		total += level
-	for building_id: String in s.building_levels:
-		total += s.building_levels[building_id]
+	for building_id: String in v.building_levels:
+		total += v.building_levels[building_id]
 	return total * db.balance.population_per_level
 
 

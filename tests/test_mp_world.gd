@@ -136,3 +136,29 @@ func test_migration_v20_is_single() -> void:
 	var back := SaveCodec.decode(db, d, 1000.0, warnings)
 	check_eq(back.mode, GameStateData.MODE_SINGLE)
 	check(SaveCodec.CURRENT_VERSION >= 21)
+
+
+func test_village_population_without_context() -> void:
+	var db := real_db()
+	var s := _mp_world()
+	s.village.field_levels[0] = 3
+	s.village.building_levels["depo"] = 2
+	check_eq(Economy.village_population(db, s.village), Economy.population(db, s))
+
+
+func test_player_colors() -> void:
+	var db := real_db()
+	var s := _mp_world()
+	for i in 3:
+		var tile := World.spawn_tile(db, s)
+		GameStateData.add_player(db, s, tile.x, tile.y, 1000.0)
+	var params := db.visuals.params_for("map_tile", 0)
+	check_eq(PlayerColors.of(db, s, s.player.id), Color(str(params["home_color"])), "kendi köyün mavi")
+	var seen := {}
+	for p in s.players.slice(1):
+		var c := PlayerColors.of(db, s, p.id)
+		check(c != Color(str(params["home_color"])), "başka oyuncu mavi değil")
+		check(not seen.has(c), "renkler farklı")
+		seen[c] = true
+	s.players[1].name = ""
+	check_eq(PlayerColors.display_name(s.players[1]), s.players[1].villages[0].name, "adsız oyuncu: başkentinin adı")

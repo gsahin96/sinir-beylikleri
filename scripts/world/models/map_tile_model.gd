@@ -4,6 +4,7 @@ extends FieldModel
 ## ormanda sık ağaçlar, tepede höyükler ve kayalar, gölde saz ve nilüfer. Kare bir yer taşıyorsa arazi süsü
 ## kenara çekilir ve yer kurulur:
 ##   home       oyuncu köyü: taş sur halkası, Konak, evler, mavi bayrak
+##   player     başka bir oyuncunun köyü (çok oyunculu): aynı köy, bayrak o oyuncunun renginde (site_color)
 ##   camp       eşkıya obası: seviyeye göre çadırlar (camp_color), ateş, bayrak; seviye 3+ ahşap çit, gözcü kulesi
 ##   oasis      vaha: seviyeye göre gölet ve hurmalar, kaynağın renginde (site_color) yığın; ilhaklıysa
 ##              annexed_color bayrak ve kulübe
@@ -65,6 +66,8 @@ func apply_visual(info: Dictionary) -> void:
 	var flag_key: String = {"home": "home_flag", "camp": "canvas_dark", "adventure": "chest"}.get(kind, "annexed")
 	colors["flag"] = colors[flag_key]
 	colors["goods"] = Color.from_string(str(info.get("site_color", "")), Color("#178A8A")).to_html(false)
+	if kind == "player":
+		colors["flag"] = colors["goods"]
 	if kind == "rival":
 		# Beyliğin rengi; tabi beylikte (annexed) oyuncunun mavi bayrağı.
 		colors["flag"] = colors["home_flag"] if info.get("annexed", false) else colors["goods"]
@@ -215,7 +218,7 @@ func _build_stage(_stage: int, y: float) -> void:
 			_grass(y, half, clear)
 	var level := int(_info.get("site_level", 1))
 	match kind:
-		"home":
+		"home", "player":
 			_home(y)
 		"camp":
 			_camp(y, level)
