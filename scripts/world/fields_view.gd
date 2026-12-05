@@ -7,6 +7,10 @@ extends EntityView
 const VILLAGE_HEX_ID := "village"
 ## visuals.json'daki görsel varlık kimliği (GameDb.VIEW_ENTITY_IDS).
 const VILLAGE_HEX_ID_VISUAL := "village_hex"
+## Çevre ormanı (visuals.json › fields_scenery).
+const SCENERY_ID := "fields_scenery"
+## Zemin altıgeninin üst yüzeyi (y).
+const GROUND_TOP := -0.18
 
 @export var ground_color: Color = Color("#6E8B4E")
 @export var ground_border_color: Color = Color("#4E6638")
@@ -127,8 +131,18 @@ func _build_static() -> void:
 	# Zemin: tüm halkaları ve payı kapsayan büyük altıgen.
 	var ground_radius := cell * sqrt(3.0) * layout.rings + radius + layout.ground_margin
 	_add_hex(Vector3.ZERO, ground_radius + 2.0, 0.2, ground_border_color, -0.2)
-	_add_hex(Vector3.ZERO, ground_radius, 0.2, ground_color, -0.18)
+	_add_hex(Vector3.ZERO, ground_radius, 0.2, ground_color, GROUND_TOP)
 	camera.pan_bounds = Rect2(-ground_radius, -ground_radius, ground_radius * 2.0, ground_radius * 2.0)
+
+	# Çevre ormanı (visuals.json › fields_scenery; yalnızca görsel).
+	var scenery_scene := GameData.db.visuals.scene_for(SCENERY_ID, 0)
+	if not scenery_scene.is_empty():
+		var scenery := (load(scenery_scene) as PackedScene).instantiate() as FieldsScenery
+		_static_root.add_child(scenery)
+		var centers: Array[Vector3] = [Vector3.ZERO]
+		for id in _entity_ids():
+			centers.append(_entity_position(id))
+		scenery.build(GameData.db.visuals.params_for(SCENERY_ID, 0), ground_radius, GROUND_TOP, centers, radius)
 
 	# Ortadaki köy altıgeni (tıklanınca Köy görünümüne geçer).
 	var village := Node3D.new()

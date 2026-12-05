@@ -99,6 +99,17 @@
       { "min_level": 8, "scene": "res://scenes/models/crop_field_model.tscn", "params": { "stage": 3 } }
     ],
     "village_hex": [{ "min_level": 0, "scene": "res://scenes/models/village_hex_model.tscn", "params": { "houses_min": 2, "houses_max": 8, "buildings_per_house": 2 } }],
+    "fields_scenery": [{ "min_level": 0, "scene": "res://scenes/views/fields_scenery.tscn", "params": {
+      "_aciklama": "Araziler görünümünde alanların dışındaki zemine orman (yalnızca görsel). Zemin spacing m aralıklı ızgarada, jitter (aralığın oranı) kadar kaydırılmış noktalar taranır; alanların field_clearance m yakınına konmaz, field_fade m içinde seyrekleşir. Bir noktaya süs konma olasılığı = density_base + density_noise × gürültü(−1..1; noise_scale m kümeler) + density_edge × kenara yakınlık (zemin kenarından edge_band m içinde artar). Tür payları: rock_share kaya, bush_share çalı, kalanın pine_share'i iğne yapraklı, gerisi yaprak döken. Ağaç boyu tree_scale_min..max. Ağaç konmayan noktalar (alanların meadow_clearance m dışı dahil) tuft_share olasılıkla ot öbeği, flower_share olasılıkla çiçek (renkleri flower_colors) alır. seed yerleşimi değiştirir. enabled false ise hiç kurulmaz.",
+      "enabled": true, "seed": 7,
+      "spacing": 1.1, "jitter": 0.45, "field_clearance": 0.5, "field_fade": 2.5, "edge_margin": 0.4,
+      "noise_scale": 5.0, "density_base": 0.35, "density_noise": 0.55, "density_edge": 0.7, "edge_band": 7.0,
+      "rock_share": 0.05, "bush_share": 0.14, "pine_share": 0.55,
+      "meadow_clearance": 0.2, "tuft_share": 0.35, "flower_share": 0.12,
+      "flower_colors": ["#E8D25A", "#F2F0E6", "#C9578A", "#7D6FC4"],
+      "tree_scale_min": 0.85, "tree_scale_max": 1.6,
+      "colors": { "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F" }
+    } }],
     "village_life": [{ "min_level": 0, "scene": "res://scenes/views/village_life.tscn", "params": {
       "enabled": false,
       "villagers_base": 2, "population_per_villager": 3, "villagers_min": 3, "villagers_max": 20,

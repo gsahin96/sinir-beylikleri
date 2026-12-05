@@ -2,5 +2,5 @@
   "_aciklama": "Araziler görünümünün yerleşimi (metre). Alanlar ortadaki köy altıgeninin çevresine halka halinde, prototipteki sırayla dizilir (sivri tepeli altıgen). Alan sayısı (fields.json › layout) tam halka oluşturmalıdır: 6 (1 halka), 18 (2 halka), 36 (3 halka)... hex_corner_to_corner: altıgenin köşeden köşeye genişliği. spacing: merkezler arası mesafe çarpanı (1 = bitişik, 1.1 = aralarında ince boşluk). ground_margin: dış halkanın ötesindeki zemin payı. Görsel ayarlardır, oyun dengesini etkilemez.",
   "hex_corner_to_corner": 4,
   "spacing": 1.1,
-  "ground_margin": 4
+  "ground_margin": 11
 }
