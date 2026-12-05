@@ -28,8 +28,13 @@ static func xp_for_level(db: GameDb, level: int) -> float:
 
 
 static func level(db: GameDb, s: GameStateData) -> int:
+	return level_for_xp(db, s.hero_xp)
+
+
+## Toplam deneyimden seviye (herhangi bir oyuncunun kahramanı için; istatistikler).
+static func level_for_xp(db: GameDb, xp: float) -> int:
 	var lvl := 1
-	while lvl < db.hero.max_level and s.hero_xp >= xp_for_level(db, lvl + 1):
+	while lvl < db.hero.max_level and xp >= xp_for_level(db, lvl + 1):
 		lvl += 1
 	return lvl
 

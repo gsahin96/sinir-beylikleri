@@ -2,7 +2,7 @@ class_name ViewBuilder
 extends RefCounted
 ## Oyuncuya özel görüntü (çok oyunculu tasarım §7): dünyanın kayıt biçimi (SaveCodec), ama diğer oyuncuların
 ## yalnızca herkese açık bilgisi kalır (ad; köylerin kimliği, adı, konumu, başkent mi, arazi ve bina seviyeleri —
-## nüfus sıralamada görünür; başlangıç korumasının bitişi). Kaynaklar, birlikler, kuyruklar, seferler, raporlar, kahraman, araştırma gizlidir.
+## nüfus sıralamada görünür; başlangıç korumasının bitişi; unvan; kahramanın adı ve deneyimi — istatistikler). Kaynaklar, birlikler, kuyruklar, seferler, raporlar, kahraman, araştırma gizlidir.
 ## Görüntüyü alan oyuncu listenin ilk sırasındadır (istemcide okununca bağlam oyuncusu odur).
 
 ## `player_id` oyuncusunun görüntüsü (kayıt sözlüğü; istemcide SaveCodec.decode ile okunur).
@@ -37,6 +37,9 @@ static func public_player(pd: Dictionary) -> Dictionary:
 		var vd: Dictionary = entry
 		villages.append({"id": vd["id"], "name": vd["name"], "x": vd["x"], "y": vd["y"], "capital": vd["capital"],
 				"field_levels": vd["field_levels"], "building_levels": vd["building_levels"]})
+	var hero: Dictionary = pd.get("hero", {})
 	return {"id": pd["id"], "name": pd.get("name", ""), "villages": villages,
-			"protected_until": pd.get("protected_until", 0.0),
-			"raid": {"enabled": false}, "hero": {"dead": true}, "guide": {"hidden": true, "help_seen": true}}
+			"protected_until": pd.get("protected_until", 0.0), "title_rank": pd.get("title_rank", 0),
+			"raid": {"enabled": false},
+			"hero": {"dead": true, "name": hero.get("name", ""), "xp": hero.get("xp", 0.0)},
+			"guide": {"hidden": true, "help_seen": true}}

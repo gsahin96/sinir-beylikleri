@@ -1,21 +1,34 @@
 extends PanelContainer
-## Sıralama sayfası (üst çubuktaki unvan/ZP düğmesiyle açılır; tur bitince kendiliğinden): turun kalan süresi
-## veya sonucu, dört sıralama (ZP, nüfus, saldırı, savunma; sen + rakip beylikler) ve oyuncunun yerleri, kısa
-## kural özeti ve unvanlar (şartlar, köy hakkı, açtıkları, sıradakine ilerleme). Yalnızca okur.
+## İstatistikler sayfası (7. sekme; üst çubuktaki unvan/ZP düğmesiyle de açılır; tur bitince sonuç): turun kalan
+## süresi veya sonucu, alt sekmeler:
+##   Oyuncular   — oyuncular + rakip beylikler; ZP / nüfus / saldırı / savunma sıralaması, unvan, köy sayısı, bölge
+##   Köyler      — dünyadaki en kalabalık köyler (oyuncu köyleri ve beylik merkezleri)
+##   Kahramanlar — oyuncuların kahramanları: seviye ve deneyim
+##   Unvanlar    — unvan tablosu ve sıradakine ilerleme
+##   Genel       — dünya özeti (oyuncu, köy, nüfus, beylikler, harita, tur)
+## Yalnızca okur. Diğer oyuncuların bilgisi sunucu görüntüsündeki herkese açık kısımdan (ViewBuilder.public_player).
 
 const PAGE_ID := "standings"
 const CATEGORY_NAMES := {"vp": "ZP", "population": "Nüfus", "attack": "Saldırı", "defense": "Savunma"}
 ## Özet satırında kategori adı bulunma ekiyle.
 const CATEGORY_LOCATIVE := {"vp": "ZP'de", "population": "nüfusta", "attack": "saldırıda", "defense": "savunmada"}
+const SECTIONS: Array = [["players", "Oyuncular"], ["villages", "Köyler"], ["heroes", "Kahramanlar"],
+		["titles", "Unvanlar"], ["general", "Genel"]]
+## Köyler listesinde en fazla satır.
+const VILLAGE_ROWS := 40
+## Kaydırılan alanın yüksekliği (piksel).
+const SCROLL_HEIGHT := 700
+## Açıkken en sık yenileme (gerçek saniye).
+const REFRESH_SEC := 1.0
+const HERO_PORTRAIT_SIZE := 36
 
 var _status := Label.new()
 var _result := Label.new()
-var _summary := Label.new()
+var _section := "players"
+var _section_buttons: Dictionary[String, Button] = {}
 var _sort_key := "vp"
-var _category_buttons: Dictionary[String, Button] = {}
-var _grid := GridContainer.new()
-var _titles := GridContainer.new()
-var _title_progress := Label.new()
+var _content := VBoxContainer.new()
+var _next_refresh := 0.0
 
 
 func _ready() -> void:
@@ -27,8 +40,9 @@ func _ready() -> void:
 	EventBus.state_loaded.connect(_refresh)
 	EventBus.round_ended.connect(_refresh)
 	EventBus.title_changed.connect(_refresh)
-	EventBus.simulation_advanced.connect(func(_now: float) -> void:
-		if visible:
+	EventBus.villages_changed.connect(_refresh)
+	EventBus.simulation_advanced.connect(func(now: float) -> void:
+		if visible and now >= _next_refresh:
 			_refresh())
 
 
@@ -40,13 +54,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _build() -> void:
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", 12)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)
 	var header := HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var title := Label.new()
-	title.text = "Sıralama"
+	title.text = "İstatistikler"
 	title.theme_type_variation = &"TitleLabel"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var close := Button.new()
@@ -60,69 +74,48 @@ func _build() -> void:
 	column.add_child(header)
 	_status.theme_type_variation = &"MutedLabel"
 	column.add_child(_status)
-	column.add_child(HSeparator.new())
 	_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_result.visible = false
 	column.add_child(_result)
-	var categories := HBoxContainer.new()
-	categories.add_theme_constant_override("separation", 8)
-	for key in Victory.RANK_KEYS:
+	var sections := HBoxContainer.new()
+	sections.add_theme_constant_override("separation", 8)
+	for entry: Array in SECTIONS:
+		var key: String = entry[0]
 		var button := Button.new()
-		button.text = CATEGORY_NAMES[key]
+		button.text = entry[1]
 		button.toggle_mode = true
 		button.theme_type_variation = &"TabButton"
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(func() -> void:
-			_sort_key = key
+			_section = key
 			_refresh())
-		categories.add_child(button)
-		_category_buttons[key] = button
-	column.add_child(categories)
-	column.add_child(_summary)
-	_grid.columns = 8
-	_grid.add_theme_constant_override("h_separation", 28)
-	_grid.add_theme_constant_override("v_separation", 8)
-	column.add_child(_grid)
+		sections.add_child(button)
+		_section_buttons[key] = button
+	column.add_child(sections)
 	column.add_child(HSeparator.new())
-	var rules := Label.new()
-	rules.text = "Haritadaki her rakip beylik bir bölgenin merkezidir. Merkezi tutan her gün ZP biriktirir; ZP merkezde " \
-			+ "durur. Bir beyliği Subaşı ile fethedersen birikmiş ZP'siyle birlikte senin olur. Tabi beylik ZP'sini " \
-			+ "kendine biriktirmeye devam eder. Başkentin ve kurduğun köyler ZP vermez. Tur bitince en çok ZP'si olan kazanır. " \
-			+ "Saldırı ve savunma puanı savaşta öldürülen düşmanlardan gelir; beyliklerin nüfusu, fethedilince dönüşecekleri köyün nüfusudur."
-	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rules.theme_type_variation = &"MutedLabel"
-	column.add_child(rules)
-	column.add_child(HSeparator.new())
-	var titles_title := Label.new()
-	titles_title.text = "UNVANLAR"
-	titles_title.theme_type_variation = &"EyebrowLabel"
-	column.add_child(titles_title)
-	_title_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_title_progress)
-	_titles.columns = 4
-	_titles.add_theme_constant_override("h_separation", 28)
-	_titles.add_theme_constant_override("v_separation", 8)
-	column.add_child(_titles)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, SCROLL_HEIGHT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_content.add_theme_constant_override("separation", 12)
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scroll.add_child(_content)
+	column.add_child(scroll)
 
 
 func _refresh() -> void:
 	if not visible or not GameState.is_running():
 		return
+	_next_refresh = GameClock.now() + REFRESH_SEC
 	var db := GameState.db
 	var s := GameState.data
-	var rows: Array[Dictionary] = s.round_result.duplicate() if s.round_over else Victory.standings(db, s)
-	var won_rows := rows.duplicate()   # kazanan her zaman ZP'ye göre
-	Victory.sort_standings(rows, _sort_key)
-	for key in _category_buttons:
-		_category_buttons[key].set_pressed_no_signal(key == _sort_key)
-	var places: PackedStringArray = []
-	for key in Victory.RANK_KEYS:
-		places.append("%s %d." % [CATEGORY_LOCATIVE[key], Victory.player_rank(rows, key, s.player.id)])
-	_summary.text = "Yerin: %s" % ", ".join(places)
+	for key in _section_buttons:
+		_section_buttons[key].set_pressed_no_signal(key == _section)
 	if s.round_over:
 		_status.text = "Tur bitti (%s oyun günü)." % UiText.number(roundi(db.victory.round_days))
 		_result.visible = true
 		var won := Victory.player_won(s)
+		var won_rows := s.round_result.duplicate()
 		_result.text = "Kazandın! En çok Zafer Puanı senin." if won \
 				else "Turu %s kazandı." % str(won_rows[0]["name"]) if not won_rows.is_empty() else "Tur bitti."
 		_result.theme_type_variation = &"SuccessLabel" if won else &"WarningLabel"
@@ -131,43 +124,155 @@ func _refresh() -> void:
 		_status.text = "Tur: %s kaldı (%s / %s oyun günü)" % [UiText.duration(
 				Victory.days_left(db, s) * Victory.SECONDS_PER_DAY / maxf(s.speed, 0.001)),
 				UiText.number(floori(s.round_elapsed_days)), UiText.number(roundi(db.victory.round_days))]
-	for child in _grid.get_children():
-		_grid.remove_child(child)
+	for child in _content.get_children():
+		_content.remove_child(child)
 		child.queue_free()
-	for heading: String in ["", "Beylik", "ZP", "Günde", "Nüfus", "Saldırı", "Savunma", "Bölge"]:
-		_cell(_grid, heading, &"EyebrowLabel")
+	match _section:
+		"players":
+			_fill_players(db, s)
+		"villages":
+			_fill_villages(db, s)
+		"heroes":
+			_fill_heroes(db, s)
+		"titles":
+			_fill_titles(db, s)
+		_:
+			_fill_general(db, s)
+
+
+# --- Oyuncular ---
+
+func _fill_players(db: GameDb, s: GameStateData) -> void:
+	var rows: Array[Dictionary] = s.round_result.duplicate() if s.round_over else Victory.standings(db, s)
+	Victory.sort_standings(rows, _sort_key)
+	var categories := HBoxContainer.new()
+	categories.add_theme_constant_override("separation", 8)
+	var sort_label := Label.new()
+	sort_label.text = "Sırala:"
+	sort_label.theme_type_variation = &"MutedLabel"
+	categories.add_child(sort_label)
+	for key in Victory.RANK_KEYS:
+		var button := Button.new()
+		button.text = CATEGORY_NAMES[key]
+		button.toggle_mode = true
+		button.button_pressed = key == _sort_key
+		button.theme_type_variation = &"TabButton"
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func() -> void:
+			_sort_key = key
+			_refresh())
+		categories.add_child(button)
+	_content.add_child(categories)
+	var places: PackedStringArray = []
+	for key in Victory.RANK_KEYS:
+		places.append("%s %d." % [CATEGORY_LOCATIVE[key], Victory.player_rank(rows, key, s.player.id)])
+	_content.add_child(_label("Yerin: %s" % ", ".join(places), &""))
+
+	var grid := _grid(10)
+	for heading: String in ["", "Oyuncu / beylik", "Unvan", "Köy", "Nüfus", "ZP", "Günde", "Saldırı", "Savunma", "Bölge"]:
+		_cell(grid, heading, &"EyebrowLabel")
 	for i in rows.size():
 		var row: Dictionary = rows[i]
 		var mine := Victory.is_own_row(s, row)
 		var variation := &"AccentLabel" if mine else &""
-		_cell(_grid, "%d." % (i + 1), variation)
-		_cell(_grid, "Sen · %s" % row["name"] if mine else str(row["name"]), variation)
-		_cell(_grid, UiText.number(floori(float(row.get("vp", 0.0)))), variation)
-		_cell(_grid, "+%s" % UiText.decimal(float(row.get("vp_per_day", 0.0))), variation)
-		_cell(_grid, UiText.number(int(row.get("population", 0))), variation)
-		_cell(_grid, UiText.number(floori(float(row.get("attack", 0.0)))), variation)
-		_cell(_grid, UiText.number(floori(float(row.get("defense", 0.0)))), variation)
-		_cell(_grid, str(int(row.get("regions", 0))), variation)
-	_refresh_titles(db, s)
+		var player := s.player_by_id(int(row.get("player_id", 0))) if row.get("kind") == Victory.HOLDER_PLAYER else null
+		_cell(grid, "%d." % (i + 1), variation)
+		_cell(grid, "Sen · %s" % row["name"] if mine else str(row["name"]), variation)
+		_cell(grid, _title_of(db, player.title_rank) if player != null else "Beylik", variation)
+		_cell(grid, str(player.villages.size()) if player != null else "1", variation)
+		_cell(grid, UiText.number(int(row.get("population", 0))), variation)
+		_cell(grid, UiText.number(floori(float(row.get("vp", 0.0)))), variation)
+		_cell(grid, "+%s" % UiText.decimal(float(row.get("vp_per_day", 0.0))), variation)
+		_cell(grid, UiText.number(floori(float(row.get("attack", 0.0)))), variation)
+		_cell(grid, UiText.number(floori(float(row.get("defense", 0.0)))), variation)
+		_cell(grid, str(int(row.get("regions", 0))), variation)
+	_content.add_child(grid)
+	_content.add_child(HSeparator.new())
+	var rules := _label("Haritadaki her rakip beylik bir bölgenin merkezidir. Merkezi tutan her gün ZP biriktirir; ZP " \
+			+ "merkezde durur. Bir beyliği Subaşı ile fethedersen birikmiş ZP'siyle birlikte senin olur. Tabi beylik ZP'sini " \
+			+ "kendine biriktirmeye devam eder. Başkentin ve kurduğun köyler ZP vermez. Tur bitince en çok ZP'si olan " \
+			+ "kazanır. Saldırı ve savunma puanı savaşta öldürülen düşmanlardan gelir; beyliklerin nüfusu, fethedilince " \
+			+ "dönüşecekleri köyün nüfusudur.", &"MutedLabel")
+	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_content.add_child(rules)
 
+
+# --- Köyler ---
+
+## Tüm oyuncu köyleri ve beylik merkezleri, nüfusa göre (ilk VILLAGE_ROWS).
+func _fill_villages(db: GameDb, s: GameStateData) -> void:
+	var rows: Array[Dictionary] = []
+	for p in s.players:
+		for v in p.villages:
+			rows.append({"name": v.name, "owner": Pvp.display_name(p), "mine": p == s.player,
+					"population": Economy.village_population(db, v), "x": v.x, "y": v.y,
+					"kind": "Başkent" if v.capital else "Köy"})
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival():
+			rows.append({"name": site.name, "owner": "Tabi beylik" if site.vassal else "Bağımsız beylik", "mine": false,
+					"population": Rivals.template_population(db, site.level), "x": site.x, "y": site.y,
+					"kind": "Beylik · Sv %d" % site.level})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["population"]) > int(b["population"]))
+	_content.add_child(_label("Dünyadaki en kalabalık köyler (%d köy ve beylik)." % rows.size(), &"MutedLabel"))
+	var grid := _grid(6)
+	for heading: String in ["", "Köy", "Sahibi", "Tür", "Nüfus", "Konum"]:
+		_cell(grid, heading, &"EyebrowLabel")
+	for i in mini(rows.size(), VILLAGE_ROWS):
+		var row: Dictionary = rows[i]
+		var variation := &"AccentLabel" if row["mine"] else &""
+		_cell(grid, "%d." % (i + 1), variation)
+		_cell(grid, str(row["name"]), variation)
+		_cell(grid, "Sen" if row["mine"] else str(row["owner"]), variation)
+		_cell(grid, str(row["kind"]), variation)
+		_cell(grid, UiText.number(int(row["population"])), variation)
+		_cell(grid, UiText.coord(int(row["x"]), int(row["y"])), variation)
+	_content.add_child(grid)
+
+
+# --- Kahramanlar ---
+
+func _fill_heroes(db: GameDb, s: GameStateData) -> void:
+	var players := s.players.duplicate()
+	players.sort_custom(func(a: PlayerState, b: PlayerState) -> bool: return a.hero_xp > b.hero_xp)
+	_content.add_child(_label("Oyuncuların kahramanları, deneyime göre. Kahraman öldürdüğü düşmanlardan ve "
+			+ "maceralardan deneyim kazanır.", &"MutedLabel"))
+	var grid := _grid(6)
+	for heading: String in ["", "", "Kahraman", "Oyuncu", "Seviye", "Deneyim"]:
+		_cell(grid, heading, &"EyebrowLabel")
+	for i in players.size():
+		var p: PlayerState = players[i]
+		var mine := p == s.player
+		var variation := &"AccentLabel" if mine else &""
+		_cell(grid, "%d." % (i + 1), variation)
+		grid.add_child(Portraits.rect(db, Portraits.HERO, HERO_PORTRAIT_SIZE))
+		_cell(grid, p.hero_name if not p.hero_name.is_empty() else db.hero.name, variation)
+		_cell(grid, "Sen" if mine else Pvp.display_name(p), variation)
+		_cell(grid, str(Hero.level_for_xp(db, p.hero_xp)), variation)
+		_cell(grid, UiText.number(floori(p.hero_xp)), variation)
+	_content.add_child(grid)
+
+
+# --- Unvanlar ---
 
 ## Unvan tablosu: unvan, şartlar, köy hakkı, açtıkları; alınanlar yeşil, şu anki vurgulu.
-func _refresh_titles(db: GameDb, s: GameStateData) -> void:
+func _fill_titles(db: GameDb, s: GameStateData) -> void:
 	var population := Titles.total_population(db, s)
 	var regions := Titles.regions_held(s)
 	var next := Titles.next(db, s)
+	var progress := Label.new()
+	progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if next.is_empty():
-		_title_progress.text = "En yüksek unvandasın: %s." % Titles.current(db, s)["name"]
+		progress.text = "En yüksek unvandasın: %s." % Titles.current(db, s)["name"]
 	else:
 		var need: PackedStringArray = ["nüfus %s / %s" % [UiText.number(population), UiText.number(int(next["min_population"]))]]
 		if int(next["min_regions"]) > 0:
 			need.append("bölge %d / %d" % [regions, int(next["min_regions"])])
-		_title_progress.text = "Unvanın %s. Sıradaki %s: %s." % [Titles.current(db, s)["name"], next["name"], ", ".join(need)]
-	for child in _titles.get_children():
-		_titles.remove_child(child)
-		child.queue_free()
+		progress.text = "Unvanın %s. Sıradaki %s: %s." % [Titles.current(db, s)["name"], next["name"], ", ".join(need)]
+	_content.add_child(progress)
+	var grid := _grid(4)
 	for heading: String in ["Unvan", "Şart", "Köy hakkı", "Açtıkları"]:
-		_cell(_titles, heading, &"EyebrowLabel")
+		_cell(grid, heading, &"EyebrowLabel")
 	for rank in db.titles.titles.size():
 		var title: Dictionary = db.titles.titles[rank]
 		var variation := &"AccentLabel" if rank == s.title_rank else (&"SuccessLabel" if rank < s.title_rank else &"")
@@ -183,14 +288,109 @@ func _refresh_titles(db: GameDb, s: GameStateData) -> void:
 		for building_id in db.building_ids:
 			if db.buildings[building_id].requires_title == title["id"]:
 				unlocks.append(db.buildings[building_id].name)
-		_cell(_titles, ("✓ " if rank <= s.title_rank else "") + str(title["name"]), variation)
-		_cell(_titles, ", ".join(needs) if not needs.is_empty() else "başlangıç", variation)
-		_cell(_titles, str(int(title["village_slots"])), variation)
-		_cell(_titles, ", ".join(unlocks) if not unlocks.is_empty() else "—", variation)
+		_cell(grid, ("✓ " if rank <= s.title_rank else "") + str(title["name"]), variation)
+		_cell(grid, ", ".join(needs) if not needs.is_empty() else "başlangıç", variation)
+		_cell(grid, str(int(title["village_slots"])), variation)
+		_cell(grid, ", ".join(unlocks) if not unlocks.is_empty() else "—", variation)
+	_content.add_child(grid)
+	if s.players.size() > 1:
+		_content.add_child(HSeparator.new())
+		var others := _grid(2)
+		_cell(others, "Oyuncu", &"EyebrowLabel")
+		_cell(others, "Unvan", &"EyebrowLabel")
+		for p in s.players:
+			var variation := &"AccentLabel" if p == s.player else &""
+			_cell(others, "Sen" if p == s.player else Pvp.display_name(p), variation)
+			_cell(others, _title_of(db, p.title_rank), variation)
+		_content.add_child(others)
 
 
-func _cell(grid: GridContainer, text: String, variation: StringName) -> void:
+# --- Genel ---
+
+func _fill_general(db: GameDb, s: GameStateData) -> void:
+	var villages := 0
+	var population := 0
+	var biggest := ""
+	var biggest_pop := -1
+	for p in s.players:
+		for v in p.villages:
+			villages += 1
+			var pop := Economy.village_population(db, v)
+			population += pop
+			if pop > biggest_pop:
+				biggest_pop = pop
+				biggest = "%s (%s, %s)" % [v.name, Pvp.display_name(p), UiText.number(pop)]
+	var rivals := 0
+	var vassals := 0
+	var camps := 0
+	var oases := 0
+	var annexed := 0
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival():
+			rivals += 1
+			vassals += 1 if site.vassal else 0
+		elif site.is_camp():
+			camps += 1
+		elif site.is_oasis():
+			oases += 1
+			annexed += 1 if site.annexed else 0
+	var held := 0
+	for region in s.regions:
+		if Victory.holder(s, region) is VillageState:
+			held += 1
+	var attack := 0.0
+	var defense := 0.0
+	for p in s.players:
+		attack += p.attack_points
+		defense += p.defense_points
+	var size := 2 * World.radius(db, s) + 1
+	var lines: Array = [
+		["Dünya", "Çok oyunculu" if s.is_multiplayer() else "Tek oyunculu"],
+		["Harita", "%d × %d kare" % [size, size]],
+		["Oyun hızı", "×%d" % s.speed],
+		["Tur", "%s / %s oyun günü" % [UiText.number(floori(s.round_elapsed_days)), UiText.number(roundi(db.victory.round_days))]],
+		["Oyuncu", str(s.players.size())],
+		["Oyuncu köyü", str(villages)],
+		["Toplam nüfus", UiText.number(population)],
+		["Oyuncu başına nüfus", UiText.number(roundi(float(population) / maxi(1, s.players.size())))],
+		["En kalabalık köy", biggest if not biggest.is_empty() else "—"],
+		["Rakip beylik", "%d (%d tabi)" % [rivals, vassals]],
+		["Bölge", "%d (oyuncuların elinde %d)" % [s.regions.size(), held]],
+		["Eşkıya obası", str(camps)],
+		["Vaha", "%d (%d ilhaklı)" % [oases, annexed]],
+		["Toplam saldırı / savunma puanı", "%s / %s" % [UiText.number(floori(attack)), UiText.number(floori(defense))]],
+	]
+	var grid := _grid(2)
+	for line: Array in lines:
+		_cell(grid, str(line[0]), &"MutedLabel")
+		_cell(grid, str(line[1]), &"")
+	_content.add_child(grid)
+
+
+# --- Yardımcılar ---
+
+static func _title_of(db: GameDb, rank: int) -> String:
+	return str(db.titles.titles[clampi(rank, 0, db.titles.titles.size() - 1)]["name"])
+
+
+func _grid(columns: int) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = columns
+	grid.add_theme_constant_override("h_separation", 22)
+	grid.add_theme_constant_override("v_separation", 8)
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return grid
+
+
+func _label(text: String, variation: StringName) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = variation
+	return label
+
+
+func _cell(grid: GridContainer, text: String, variation: StringName) -> void:
+	var label := _label(text, variation)
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	grid.add_child(label)

@@ -1,5 +1,5 @@
 extends HBoxContainer
-## Sekmeler: Araziler, Köy, Harita, Ordu, Raporlar, Görevler (kısayol 1–6).
+## Sekmeler: Araziler, Köy, Harita, Ordu, Raporlar, Görevler, İstatistikler (kısayol 1–7).
 ## Sekmeye basmak EventBus.view_requested gönderir; basılı sekme view_changed ile güncellenir.
 ## Henüz hazır olmayan sekmeler geleceği fazı ipucunda gösterir.
 
@@ -11,6 +11,7 @@ const TABS: Array = [
 	["army", "Ordu", 0],
 	["reports", "Raporlar", 0],
 	["quests", "Görevler", 0],
+	["standings", "İstatistikler", 0],
 ]
 
 var _buttons: Dictionary[String, Button] = {}

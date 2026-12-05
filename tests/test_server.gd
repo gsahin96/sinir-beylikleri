@@ -196,3 +196,25 @@ func test_new_world_timers_use_server_speed() -> void:
 		var site: MapSite = core.world.sites[k]
 		if site.is_rival() and site.level < core.db.rivals.max_level:
 			check_eq(site.next_level_at, 1000.0 + Rivals.level_up_seconds(core.db, site.level, 2), "beylik büyümesi ×2")
+
+
+func test_view_shares_public_stats_of_others() -> void:
+	# İstatistikler: başka oyuncunun unvanı ve kahramanının adı/deneyimi herkese açık; kaynakları gizli.
+	var db := real_db()
+	var s := GameStateData.create_new(db, 1000.0, 42, GameStateData.MODE_MULTIPLAYER)
+	var tile := World.spawn_tile(db, s)
+	var other := GameStateData.add_player(db, s, tile.x, tile.y, 1000.0)
+	other.title_rank = 1
+	other.hero_name = "Alp"
+	other.hero_xp = 450.0
+	var view := ViewBuilder.build(s, s.players[0].id)
+	var pd: Dictionary = view["players"][1]
+	check_eq(int(pd["title_rank"]), 1)
+	check_eq(pd["hero"]["name"], "Alp")
+	check_eq(float(pd["hero"]["xp"]), 450.0)
+	check(not (pd["villages"][0] as Dictionary).has("resources"), "kaynaklar gizli")
+	var warnings := PackedStringArray()
+	var client := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(view)), 1000.0, warnings)
+	check_eq(client.players[1].hero_xp, 450.0)
+	check_eq(Hero.level_for_xp(db, client.players[1].hero_xp), Hero.level_for_xp(db, 450.0))
+	check(client.players[1].title_rank >= 1)
