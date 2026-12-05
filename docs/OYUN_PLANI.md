@@ -50,7 +50,8 @@ Travian'ın fetih sunucularındaki yapıya benzer.
    nüfus + bölge şartı, köy hakkı unvandan, Subaşı Alaybeyi ister).
 4. ✅ **Sıralama ve rekabet** (2026-12-04; CLAUDE.md §4.25: ZP, nüfus, saldırı, savunma; savaş puanı öldürülenlerden).
 5. **Tempo ve denge turu** (hedef §3; kesin sorunlar dahil). 1. tur ✅ (2026-12-05; CLAUDE.md §4.26: üretim ×2, depo tavanı
-   12.000/16.000, baskınlar oyun saatiyle ve sınırlı, ölçüm aracı `tools/tempo_sim.gd`). 2. tur önerileri Onur'da.
+   12.000/16.000, baskınlar oyun saatiyle ve sınırlı, ölçüm aracı `tools/tempo_sim.gd`). 2. tur ✅ (rakip büyümesi 18 sa,
+   Göçer Konak 8). Ordulu (fetih/ZP) ölçüm sonra.
 6. **Bitmiş oyun hissi:** kısa başlangıç rehberi, tur sonu ekranı, test araçları kapalı (`balance.test_tools: false`).
 7. **Çok oyunculu sunucu** (tasarım oturumu, High effort): sürekli açık yetkili sunucu (çekirdek `scripts/core/`
    arayüzden bağımsız, oraya taşınır), hesaplar, kalıcılık, oyuncular arası saldırı/tabi/fetih, barındırma.

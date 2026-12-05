@@ -4,14 +4,14 @@ Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılı
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-05, tempo 1. turundan sonra)
-- **Oyun planı adım 1–4 tamamlandı** (v12–v18; CLAUDE.md §4.22–§4.25). **Adım 5 tempo: 1. tur ✅** (§4.26): üretim ×2,
-  depo tavanı 12.000/16.000, baskınlar oyun saatiyle ve `max_raid_count` 10. Testler 317, hepsi geçiyor.
-- **Ölçüm aracı:** `godot --headless --path . -s res://tools/tempo_sim.gd -- 40 1 42` (gerçek çekirdekle açgözlü oyuncu;
-  ~13 sn). Denge değişikliğinden sonra yeniden çalıştırılır.
-- **Bekleyen karar (2. tur önerileri Onur'a sunuldu):** rakip büyümesi (`rivals.json › level_up_hours` 12 → 18: gün 5'te
-  seviye 5 yerine gün 8'de) ve Göçer'in Konak şartı (10 → 8: Zaim'in 2. köy hakkı ~12 gün boşta kalmasın). Ordu/fetih/ZP
-  yarışını ölçmek için tempo aracına ordu kuran yapay oyuncu eklenebilir (sonra).
+### ▶ Yeni oturum buradan başlar (2026-12-05, tempo 2. turundan sonra)
+- **Oyun planı adım 1–4 tamamlandı** (v12–v18; CLAUDE.md §4.22–§4.25). **Adım 5 tempo: 1. ve 2. tur ✅** (§4.26): üretim ×2,
+  depo tavanı 12.000/16.000, baskınlar oyun saatiyle ve `max_raid_count` 10, rakip seviye atlama 18 × 1,5^S sa,
+  Göçer Konak 8. Testler 317, hepsi geçiyor. Kayıt biçimi v18 (tempo turu değiştirmedi).
+- **Ölçüm aracı:** `godot --headless --path . -s res://tools/tempo_sim.gd -- 35 1 42` (gerçek çekirdekle açgözlü oyuncu;
+  ~13 sn). Şimdiki sonuç: Zaim 8, 2. köy 16, Alaybeyi 16,6, Konak 10 20,6, başkent araziler 10'da 27,6 (oyun günü).
+- **Sıradaki (Onur seçecek):** Onur'un oynayarak denemesi; ordu kuran yapay oyuncuyla fetih/ZP yarışının ölçümü; oyun
+  planı adım 6 "bitmiş oyun hissi" (başlangıç rehberi, tur sonu ekranı, `test_tools: false`).
 - Mimari not: **bağlam köyü** (`s.village`; `s.resources` vb. ona yönlenir; bağlamı yalnızca Simulation, GameState ve bir olayı
   belirli köyde çözen çekirdek yardımcılar değiştirip geri koyar).
 - **Kayıt klasörü paylaşılıyor:** Documents altındaki başka proje kopyaları (`beylikler_claude_yaptii`, `beylikler_gemini_orchestra`,

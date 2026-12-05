@@ -48,7 +48,7 @@
       "speed": 5, "carry": 0, "upkeep": 1,
       "cost": { "wood": 1500, "clay": 1500, "iron": 1500, "crop": 1500 },
       "train_time_sec": 10800,
-      "requires": { "konak": 10 },
+      "requires": { "konak": 8 },
       "cavalry": false, "scout": false, "settler": true
     },
     "subasi": {

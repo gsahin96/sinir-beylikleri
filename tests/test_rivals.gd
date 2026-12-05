@@ -99,8 +99,8 @@ func test_level_up_event_adds_recruits() -> void:
 	var pair := _state_with_rival(1)
 	var s: GameStateData = pair[0]
 	var site: MapSite = pair[1]
-	var due := site.next_level_at   # 12 × 1,5 saat = 18 sa
-	check_approx(due - 1000.0, 18.0 * 3600.0, 0.01)
+	var due := site.next_level_at   # level_up_hours × 1,5 (seviye 1'den 2'ye)
+	check_approx(due - 1000.0, db.rivals.level_up_hours * db.rivals.level_up_growth * 3600.0, 0.01)
 	var events := Simulation.advance(db, s, due - 1.0)
 	check_eq(site.level, 1, "süresi dolmadan seviye atlamaz")
 	events = Simulation.advance(db, s, due + 1.0)

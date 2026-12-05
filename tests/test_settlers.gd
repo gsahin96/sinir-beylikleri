@@ -28,16 +28,16 @@ func _state() -> GameStateData:
 	return s
 
 
-func test_settler_is_trained_at_konak_10() -> void:
+func test_settler_is_trained_at_konak_8() -> void:
 	var db := real_db()
 	var settlers := Villages.settler_units(db)
 	check_eq(settlers.size(), 1)
 	var unit := db.units[settlers[0]]
 	check_eq(Training.training_building(db, unit.id), "konak", "Konak'ta eğitilir")
 	var s := new_state()
-	s.building_levels["konak"] = 9
-	check(not Training.is_unlocked(db, s, unit.id), "Konak 9 yetmez")
-	s.building_levels["konak"] = 10
+	s.building_levels["konak"] = 7
+	check(not Training.is_unlocked(db, s, unit.id), "Konak 7 yetmez")
+	s.building_levels["konak"] = 8
 	check(Training.is_unlocked(db, s, unit.id))
 	check_eq(Research.check(db, s, unit.id), Research.FAIL_INVALID, "göçerin donanımı yok")
 
