@@ -53,7 +53,7 @@
     },
     "subasi": {
       "name": "Subaşı",
-      "description": "Rakip beyliğin sadakatini kırar; sadakati sıfırlanan beylik köyün olur. Köy hakkı gerekir.",
+      "description": "Rakip beyliğin veya başka bir oyuncunun başkent dışı köyünün sadakatini kırar; sadakati sıfırlanan yer köyün olur. Köy hakkı gerekir.",
       "attack": 40, "defense_infantry": 50, "defense_cavalry": 40,
       "speed": 4, "carry": 0, "upkeep": 4,
       "cost": { "wood": 1800, "clay": 1600, "iron": 1400, "crop": 1800 },

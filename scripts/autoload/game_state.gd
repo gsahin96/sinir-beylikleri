@@ -151,6 +151,7 @@ func _apply_view(view: Dictionary) -> void:
 func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictionary) -> void:
 	var own_old: Dictionary = old_view["players"][0]
 	var own_new: Dictionary = view["players"][0]
+	_notify_new_player_reports(own_old.get("reports", []), own_new.get("reports", []))
 	if own_old.get("villages", []).size() != own_new.get("villages", []).size():
 		EventBus.villages_changed.emit()
 		EventBus.state_loaded.emit()
@@ -184,7 +185,6 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 	for key: String in by_key:
 		if _changed(own_old.get(key), own_new.get(key)):
 			(by_key[key] as Signal).emit()
-	_notify_new_player_reports(own_old.get("reports", []), own_new.get("reports", []))
 	if _changed(_site_signature(old_view.get("sites", {})), _site_signature(view.get("sites", {}))):
 		EventBus.sites_changed.emit()
 	if _changed(old_view.get("rival_attacks"), view.get("rival_attacks")):
@@ -214,6 +214,20 @@ func _notify_new_player_reports(old_reports: Array, new_reports: Array) -> void:
 func _notify_player_report(report: Dictionary) -> void:
 	_notify_hero(report)
 	var loot := UiText.number(Combat.total(report.get("loot", {})))
+	var conquest: Dictionary = report.get("conquest", {})
+	if str(conquest.get("result", "")) == "conquered":
+		if report.get("kind") == Expeditions.REPORT_DEFENSE:
+			EventBus.notification_posted.emit("%s köyünü %s fethetti!" % [report.get("village_name", ""),
+					report.get("site_name", "")], "error")
+		else:
+			EventBus.notification_posted.emit("Fetih! %s artık senin köyün" % report.get("village_name", ""), "success")
+		return
+	if not conquest.is_empty() and str(conquest.get("result", "")) != "no_conqueror" \
+			and report.get("kind") == Expeditions.REPORT_ATTACK and report.get("win", false):
+		EventBus.notification_posted.emit("Zafer! %s: sadakat %d → %d" % [UiText.report_site_name(db, report),
+				int(conquest["before"]), int(conquest["after"])],
+				"warning" if conquest["result"] == "no_slot" else "success")
+		return
 	match str(report.get("kind", "")):
 		Expeditions.REPORT_SCOUT:
 			EventBus.notification_posted.emit("Keşif raporu geldi: %s" % UiText.report_site_name(db, report), "info")
@@ -763,6 +777,9 @@ func _handle_expedition(result: Dictionary) -> void:
 			EventBus.resources_changed.emit()
 			EventBus.reports_changed.emit()
 			_notify_player_report(result["report"])
+		"village_lost":
+			EventBus.villages_changed.emit()
+			EventBus.state_loaded.emit()
 		"reinforced":
 			var target: VillageState = result["village"]
 			EventBus.troops_changed.emit()

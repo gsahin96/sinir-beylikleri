@@ -210,6 +210,8 @@ static func next_arrival(s: GameStateData) -> Expedition:
 ##   {"kind": "conquered", "move": Expedition, "village": VillageState}  beylik fethedildi (raporun ardından)
 ##   {"kind": "defended", "move": Expedition, "player": int, "report": Dictionary}  oyuncu köyü savundu (Pvp;
 ##                                                                       olay savunan oyuncuya aittir)
+##   {"kind": "village_lost", "move": Expedition, "player": int, "village": VillageState}  oyuncunun köyü
+##                                                                       fethedildi (olay kaybedene aittir)
 ## Seferin çıkış köyünün bağlamında işler (takviyede hedef köyün); çağıranın bağlamı geri konur.
 static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dictionary]:
 	var previous := s.use_village(s.village_or_capital(move.from_village))

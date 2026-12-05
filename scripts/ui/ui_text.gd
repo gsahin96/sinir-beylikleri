@@ -138,14 +138,26 @@ static func conquest_note(report: Dictionary) -> String:
 	var c: Dictionary = report.get("conquest", {})
 	if c.is_empty():
 		return ""
+	if report.get("kind") == Expeditions.REPORT_DEFENSE:
+		match str(c.get("result", "")):
+			"conquered":
+				return "Sadakat %d → 0: köyün fethedildi, artık %s yönetiminde." % [int(c["before"]),
+						with_genitive(str(report.get("site_name", "")))]
+			"no_conqueror":
+				return ""
+			_:
+				return "Köyünün sadakati %d → %d düştü. Sıfıra inerse köy fethedilir; saatte toparlanır." % [
+						int(c["before"]), int(c["after"])]
+	var what := "köy" if str(report.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER else "beylik"
 	match str(c.get("result", "")):
 		"conquered":
-			return "Sadakat %d → 0: beylik artık senin köyün. Subaşıların köyün yönetimine geçti (dönmezler)." % int(c["before"])
+			return "Sadakat %d → 0: %s artık senin köyün. Subaşıların köyün yönetimine geçti (dönmezler)." % [
+					int(c["before"]), what]
 		"no_slot":
-			return "Sadakat %d → %d. Köy hakkın dolu olduğu için fethedilemedi (Konak seviyelerini yükselt)." % [
+			return "Sadakat %d → %d. Köy hakkın dolu olduğu için fethedilemedi (yeni unvanla artar)." % [
 					int(c["before"]), int(c["after"])]
 		"dropped":
-			return "Sadakat %d → %d. Sıfıra inince beylik köyün olur." % [int(c["before"]), int(c["after"])]
+			return "Sadakat %d → %d. Sıfıra inince %s köyün olur." % [int(c["before"]), int(c["after"]), what]
 		_:
 			return "Subaşıların düştü; sadakat değişmedi (%d)." % int(c["before"])
 
@@ -536,6 +548,8 @@ static func send_failure(code: String) -> String:
 			return "Köy hakkın dolu (yeni unvanla artar)"
 		Pvp.FAIL_PROTECTED:
 			return "Bu oyuncu başlangıç korumasında: yalnızca keşif gönderilebilir"
+		Pvp.FAIL_CAPITAL:
+			return "Başkent fethedilemez: Subaşı'yı bu saldırıdan çıkar"
 		_:
 			return "Sefer gönderilemedi"
 

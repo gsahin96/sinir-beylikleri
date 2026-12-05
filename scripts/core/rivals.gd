@@ -572,16 +572,31 @@ static func conqueror_count(db: GameDb, troops: Dictionary[String, int]) -> int:
 	return n
 
 
-## Yoldaki Subaşı'lı saldırıların hedeflediği rakiplerin kareleri ("x,y" → true).
+## Yoldaki Subaşı'lı saldırıların hedeflediği rakiplerin ve başka oyuncuların köylerinin kareleri ("x,y" → true).
 static func pending_conquests(db: GameDb, s: GameStateData) -> Dictionary:
 	var keys := {}
 	for move in s.moves:
 		if move.type != Expedition.TYPE_ATTACK or conqueror_count(db, move.troops) <= 0:
 			continue
 		var site := s.site_at(move.x, move.y)
-		if site != null and site.is_rival():
-			keys[site.key()] = true
+		if (site != null and site.is_rival()) or Pvp.target_village(s, move.x, move.y) != null:
+			keys[MapSite.key_of(move.x, move.y)] = true
 	return keys
+
+
+## Bir fetih biriminin sadakat düşüşü (loyalty_drop_min..max, dünya üreteciyle).
+static func roll_loyalty_drop(db: GameDb, s: GameStateData) -> int:
+	var r := db.rivals
+	return r.loyalty_drop_min + mini(floori(_roll(s) * (r.loyalty_drop_max - r.loyalty_drop_min + 1)),
+			r.loyalty_drop_max - r.loyalty_drop_min)
+
+
+## Fethedilen köyde level_loss kadar seviye düşer (bina başlangıç seviyesinin altına inmez).
+static func apply_level_loss(db: GameDb, village: VillageState) -> void:
+	for building_id: String in db.rivals.level_loss:
+		var floor_level: int = db.balance.start_building_levels.get(building_id, 0)
+		village.building_levels[building_id] = maxi(floor_level,
+				village.building_levels.get(building_id, 0) - db.rivals.level_loss[building_id])
 
 
 ## Bu rakibi fethetmek için köy hakkı var mı (bu hedefe giden dalgalar zaten bir hak tutuyorsa evet).
@@ -595,7 +610,6 @@ static func has_conquest_slot(db: GameDb, s: GameStateData, site: MapSite) -> bo
 ##  "village": VillageState (yalnızca conquered)}
 static func reduce_loyalty(db: GameDb, s: GameStateData, site: MapSite, survivors: Dictionary[String, int],
 		t: float) -> Dictionary:
-	var r := db.rivals
 	update(db, s, site, t)
 	var before := site.loyalty
 	var result := {"before": ceili(before), "after": ceili(before), "result": "no_conqueror"}
@@ -604,8 +618,7 @@ static func reduce_loyalty(db: GameDb, s: GameStateData, site: MapSite, survivor
 		return result
 	var drop := 0
 	for i in n:
-		drop += r.loyalty_drop_min + mini(floori(_roll(s) * (r.loyalty_drop_max - r.loyalty_drop_min + 1)),
-				r.loyalty_drop_max - r.loyalty_drop_min)
+		drop += roll_loyalty_drop(db, s)
 	site.loyalty = maxf(0.0, before - drop)
 	result["result"] = "dropped"
 	if site.loyalty <= 0.0:
@@ -642,7 +655,6 @@ static func template_population(db: GameDb, level: int) -> int:
 ## (şablon: arazi tavan(village_field_ratio × S), village_buildings tavan(oran × S); sonra level_loss), ad
 ## beyliğin adı, kaynaklar kalan ganimet (depoya sığdığı kadar), birlik yok.
 static func conquer(db: GameDb, s: GameStateData, site: MapSite) -> VillageState:
-	var r := db.rivals
 	for army in s.rival_attacks.duplicate():
 		if site_of(s, army) == site:
 			s.rival_attacks.erase(army)
@@ -655,10 +667,7 @@ static func conquer(db: GameDb, s: GameStateData, site: MapSite) -> VillageState
 	for building_id: String in tpl["buildings"]:
 		village.building_levels[building_id] = maxi(village.building_levels.get(building_id, 0),
 				int(tpl["buildings"][building_id]))
-	for building_id: String in r.level_loss:
-		var floor_level: int = db.balance.start_building_levels.get(building_id, 0)
-		village.building_levels[building_id] = maxi(floor_level,
-				village.building_levels.get(building_id, 0) - r.level_loss[building_id])
+	apply_level_loss(db, village)
 	var previous := s.use_village(village)
 	for res_id in db.resource_ids:
 		village.resources[res_id] = minf(float(Economy.capacity(db, s, res_id)), floorf(site.stash.get(res_id, 0.0)))

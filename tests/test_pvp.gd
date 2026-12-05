@@ -186,3 +186,153 @@ func test_protection_saved_and_public_in_view() -> void:
 	var view := ViewBuilder.build(s, s.players[0].id)
 	check_eq(float(view["players"][1]["protected_until"]), 5000.0, "korumanın bitişi herkese açık")
 	check(SaveCodec.CURRENT_VERSION >= 22)
+
+
+# --- Fetih (adım 4d) ---
+
+## Savunanın başkent dışı ikinci köyü (saldıranın başkentine yakın, boş bir karede).
+func _second_village(s: GameStateData) -> VillageState:
+	var db := real_db()
+	var home := s.players[0].villages[0]
+	var best := Vector2i(999, 999)
+	for d in range(2, 8):
+		for dx in [d, -d]:
+			if Villages.is_free_tile(db, s, home.x + dx, home.y):
+				best = Vector2i(home.x + dx, home.y)
+				break
+		if best.x != 999:
+			break
+	var v := VillageState.create(db, s.next_village_id(), best.x, best.y, false)
+	v.name = "Sınır"
+	s.players[1].villages.append(v)
+	return v
+
+
+func _conquest_ready(s: GameStateData) -> void:
+	s.title_rank = 1   # 2 köy hakkı
+	s.troops["kilic"] = 30
+	s.troops["subasi"] = 5
+
+
+func test_conqueror_rules_for_player_targets() -> void:
+	var db := real_db()
+	var s := _world()
+	_conquest_ready(s)
+	var capital := _target(s)
+	var other := _second_village(s)
+	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, capital.x, capital.y,
+			_troops({"kilic": 5, "subasi": 1})), Pvp.FAIL_CAPITAL)
+	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, capital.x, capital.y, _troops({"kilic": 5})),
+			Expeditions.RESULT_OK, "başkente Subaşısız yağma serbest")
+	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, other.x, other.y,
+			_troops({"kilic": 5, "subasi": 1})), Expeditions.RESULT_OK)
+	s.title_rank = 0
+	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, other.x, other.y,
+			_troops({"kilic": 5, "subasi": 1})), Villages.FAIL_NO_SLOT, "köy hakkı yok")
+
+
+func test_loyalty_drops_and_regenerates() -> void:
+	var db := real_db()
+	var s := _world()
+	_conquest_ready(s)
+	var other := _second_village(s)
+	Expeditions.send(db, s, Expedition.TYPE_ATTACK, other.x, other.y, _troops({"kilic": 10, "subasi": 1}), s.last)
+	var move: Expedition = s.moves[0]
+	_arrive(s, move)
+	var c: Dictionary = s.reports[0]["conquest"]
+	check_eq(c["result"], "dropped")
+	var drop: int = int(c["before"]) - int(c["after"])
+	check(drop >= db.rivals.loyalty_drop_min and drop <= db.rivals.loyalty_drop_max, "düşüş %d" % drop)
+	check_eq(s.players[1].reports[0]["conquest"]["after"], c["after"], "savunana da yazıldı")
+	check(s.players[1].villages.has(other), "köy hâlâ onun")
+	var later := move.end_time + 3600.0 * 5
+	check_eq(Pvp.loyalty_at(db, s, other, later), minf(db.rivals.loyalty_max,
+			float(c["after"]) + 5 * db.rivals.loyalty_regen_per_hour * s.speed), "saatte toparlanır")
+
+
+func test_conquest_moves_village_and_cleans_up() -> void:
+	var db := real_db()
+	var s := _world()
+	_conquest_ready(s)
+	var defender := s.players[1]
+	var other := _second_village(s)
+	other.loyalty = 10.0
+	other.loyalty_time = s.last
+	other.building_levels["konak"] = 4
+	other.building_levels["sur"] = 2
+	var batch := TrainingBatch.new()
+	batch.unit_id = "mizrakci"
+	batch.count = 5
+	batch.remaining = 5
+	batch.each_sec = 1.0e6
+	batch.start_time = s.last
+	other.training_queue.append(batch)
+	other.governor = true
+	other.plan.append(PlanItem.for_building("depo"))
+	defender.hero_village = other.id
+	defender.active_village = other.id
+	defender.raid_target = other.id
+	# Savunanın bu köyden çıkmış bir seferi: başkente dönmeli.
+	var away := Expedition.new()
+	away.id = s.take_id()
+	away.type = Expedition.TYPE_RETURN
+	away.from_village = other.id
+	away.troops = _troops({"mizrakci": 3})
+	away.start_time = s.last
+	away.end_time = s.last + 1.0e7
+	defender.moves.append(away)
+	Expeditions.send(db, s, Expedition.TYPE_ATTACK, other.x, other.y, _troops({"kilic": 10, "subasi": 2}), s.last)
+	var events := _arrive(s, s.moves[0])
+	check_eq(s.reports[0]["conquest"]["result"], "conquered")
+	check(s.players[0].villages.has(other), "köy saldıranın")
+	check(not defender.villages.has(other), "savunandan çıktı")
+	check(not other.capital)
+	check_eq(other.building_levels["konak"], 3, "Konak 1 düştü")
+	check_eq(other.building_levels["sur"], 1, "Sur 1 düştü")
+	check_eq(other.training_queue.size(), 0)
+	check_eq(other.plan.size(), 0)
+	check(not other.governor)
+	check_eq(other.loyalty, db.rivals.loyalty_max)
+	var capital := defender.villages[0]
+	check_eq(defender.hero_village, capital.id)
+	check_eq(defender.active_village, capital.id)
+	check_eq(defender.raid_target, capital.id)
+	check_eq(away.from_village, capital.id, "seferi başkente bağlandı")
+	var kinds := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_EXPEDITION) \
+			.map(func(e: Dictionary) -> String: return str(e["result"]["kind"]))
+	check(kinds.has("conquered") and kinds.has("village_lost"), str(kinds))
+	var back: Expedition = s.moves.filter(func(m: Expedition) -> bool: return m.is_return())[0]
+	check_eq(back.troops.get("subasi", 0), 0, "Subaşılar köyde kaldı")
+	check_eq(back.troops.get("kilic", 0), 10)
+	var warnings := PackedStringArray()
+	var reloaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), s.last, warnings)
+	check_eq(reloaded.players[0].villages.size(), 2, "kayıtta da saldıranın")
+	check_eq(warnings.size(), 0, ", ".join(warnings))
+
+
+func test_conquest_without_slot_stops_at_one() -> void:
+	var db := real_db()
+	var s := _world()
+	_conquest_ready(s)
+	var other := _second_village(s)
+	other.loyalty = 5.0
+	other.loyalty_time = s.last
+	Expeditions.send(db, s, Expedition.TYPE_ATTACK, other.x, other.y, _troops({"kilic": 10, "subasi": 1}), s.last)
+	s.title_rank = 0   # yoldayken hak kayboldu (örnek: başka köy kuruldu)
+	_arrive(s, s.moves[0])
+	check_eq(s.reports[0]["conquest"]["result"], "no_slot")
+	check_eq(other.loyalty, 1.0)
+	check(s.players[1].villages.has(other))
+
+
+func test_loyalty_saved() -> void:
+	var db := real_db()
+	var s := _world()
+	var v := s.players[1].villages[0]
+	v.loyalty = 42.0
+	v.loyalty_time = 900.0
+	var warnings := PackedStringArray()
+	var back := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), 1000.0, warnings)
+	check_eq(back.players[1].villages[0].loyalty, 42.0)
+	check_eq(back.players[1].villages[0].loyalty_time, 900.0)
+	check(SaveCodec.CURRENT_VERSION >= 23)

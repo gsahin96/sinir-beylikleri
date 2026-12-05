@@ -354,6 +354,9 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 		_description.text = "Senin köyün. Nüfus %d." % Economy.population(db, s)
 		if Pvp.is_protected(s.player, GameClock.now()):
 			_add_detail("Koruma", "%s sonra biter" % UiText.duration(s.player.protected_until - GameClock.now()))
+		var loyalty := Pvp.loyalty_at(db, s, s.village, GameClock.now())
+		if loyalty < db.rivals.loyalty_max:
+			_add_detail("Sadakat", "%d / %d (toparlanıyor)" % [floori(loyalty), roundi(db.rivals.loyalty_max)])
 		_button.visible = true
 		_button.text = "Köye git"
 	elif own != null:
@@ -432,6 +435,13 @@ func _fill_other_village(db: GameDb, s: GameStateData, v: VillageState) -> void:
 	var now := GameClock.now()
 	if Pvp.is_protected(owner, now):
 		_add_detail("Koruma", "%s sonra biter (yalnızca keşif)" % UiText.duration(owner.protected_until - now))
+	if v.capital:
+		_add_detail("Fetih", "Başkent fethedilemez")
+	else:
+		for report in s.reports:
+			if report.has("conquest") and int(report.get("x", 0)) == v.x and int(report.get("y", 0)) == v.y 					and str(report.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER:
+				_add_detail("Sadakat", "%d son saldırında (sonra saatte toparlanır)" % int(report["conquest"]["after"]))
+				break
 	_fill_player_intel(db, s, v)
 	_send.visible = true
 	_send.set_reinforce(false)

@@ -9,10 +9,17 @@ extends RefCounted
 ##   Başlangıç koruması: çok oyunculu dünyada her oyuncu katılınca protection_days oyun günü korunur
 ##   (PlayerState.protected_until). Korumalı oyuncunun köyüne yağma gönderilemez (keşif serbest); korumalı oyuncu
 ##   başka bir oyuncuya yağma gönderirse koruması biter; rakip beylikler korumalı oyuncuya saldırmaz.
+##   Fetih (adım 4d): oyuncu köylerinde sadakat (VillageState.loyalty; kurallar rivals.json › conquest, beyliklerle
+##   aynı: tam loyalty_max, saatte loyalty_regen_per_hour × hız toparlanır). Orduda Subaşı olan yağma zaferinde
+##   hayatta kalan her Subaşı sadakati düşürür; 0'da köy hakkı varsa köy saldırana geçer: birlikleri yok, inşaat ve
+##   eğitim kuyrukları ile vali sırası iadesiz silinir, level_loss (Konak, Sur) düşer, sadakat tam başlar;
+##   kaybedenin o köyden çıkmış seferleri ve oradaki kahramanı başkentine bağlanır. Başkent fethedilemez
+##   (Subaşı'lı saldırı gönderilemez: FAIL_CAPITAL); Subaşı'lı saldırı ancak boş köy hakkı varken gönderilir.
 ##   İstemcideki yerel tahminde (s.remote) oyuncuya varış çözülmez: savunanın gizli verisi orada yok, sonucu
 ##   sunucunun görüntüsü getirir.
 
 const FAIL_PROTECTED := "protected"
+const FAIL_CAPITAL := "capital"
 ## Oyuncu köyüne ilişkin raporlarda site_kind.
 const SITE_KIND_PLAYER := "player"
 
@@ -41,7 +48,18 @@ static func check_target(db: GameDb, s: GameStateData, target: VillageState, typ
 		return Expeditions.RESULT_OK
 	if is_protected(s.owner_of(target), s.last):
 		return FAIL_PROTECTED
+	if Rivals.conqueror_count(db, troops) > 0:
+		if target.capital:
+			return FAIL_CAPITAL
+		if Villages.used(db, s, MapSite.key_of(target.x, target.y)) >= Villages.slots(db, s):
+			return Villages.FAIL_NO_SLOT
 	return Expeditions.RESULT_OK
+
+
+## Köyün `t` anındaki sadakati (durumu değiştirmeden).
+static func loyalty_at(db: GameDb, s: GameStateData, v: VillageState, t: float) -> float:
+	var hours := maxf(0.0, t - v.loyalty_time) / 3600.0
+	return minf(db.rivals.loyalty_max, v.loyalty + db.rivals.loyalty_regen_per_hour * s.speed * hours)
 
 
 ## Sefer yola çıkınca: başka oyuncuya yağma gönderen korumalı oyuncunun koruması biter. Bittiyse true.
@@ -109,13 +127,86 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
 	report["points"] = {"attack": gained}
+	var conquest := {}
+	if fight["attacker_won"] and Rivals.conqueror_count(db, move.troops) > 0:
+		conquest = _reduce_loyalty(db, s, target, defender, survivors, t)
+		var note := {"before": conquest["before"], "after": conquest["after"], "result": conquest["result"],
+				"village": target.id}
+		report["conquest"] = note
+		defense_report["conquest"] = note.duplicate()
 	Expeditions.add_report(db, s, report)
 	var returning := Combat.plus(survivors, healed)
+	if conquest.get("result", "") == "conquered":
+		for unit_id in Rivals.conqueror_units(db):
+			returning.erase(unit_id)   # Subaşılar köyün yönetimine geçer
 	if Combat.total(returning) > 0 or hero_alive:
 		Expeditions.send_back(s, move, returning, loot, hero_alive)
 	results.append({"kind": "report", "move": move, "report": report})
 	results.append({"kind": "defended", "move": move, "player": defender.id, "report": defense_report})
+	if conquest.get("result", "") == "conquered":
+		results.append({"kind": "conquered", "move": move, "village": target})
+		results.append({"kind": "village_lost", "move": move, "player": defender.id, "village": target})
 	return results
+
+
+## Yağma zaferinden sonra (savunanlar sıfır; bağlam saldıran): hayatta kalan her Subaşı sadakati düşürür; 0'da ve
+## köy hakkı varsa fetih. Dönen: {"before": int, "after": int, "result": "dropped" | "conquered" | "no_slot" |
+## "no_conqueror"}
+static func _reduce_loyalty(db: GameDb, s: GameStateData, target: VillageState, defender: PlayerState,
+		survivors: Dictionary[String, int], t: float) -> Dictionary:
+	var before := loyalty_at(db, s, target, t)
+	var result := {"before": ceili(before), "after": ceili(before), "result": "no_conqueror"}
+	var n := Rivals.conqueror_count(db, survivors)
+	if n <= 0 or target.capital:
+		return result
+	var drop := 0
+	for i in n:
+		drop += Rivals.roll_loyalty_drop(db, s)
+	target.loyalty = maxf(0.0, before - drop)
+	target.loyalty_time = t
+	result["result"] = "dropped"
+	if target.loyalty <= 0.0:
+		if Villages.used(db, s, MapSite.key_of(target.x, target.y)) < Villages.slots(db, s):
+			result["result"] = "conquered"
+			conquer(db, s, target, defender, t)
+		else:
+			target.loyalty = 1.0
+			result["result"] = "no_slot"
+	result["after"] = ceili(target.loyalty)
+	return result
+
+
+## Köyü bağlam oyuncusuna (saldıran) geçirir. Kaybedenin o köye bağlı seferleri, kahramanı, baskın hedefi ve etkin
+## köyü başkentine döner; köyün birlikleri, kuyrukları ve vali sırası silinir; level_loss düşer; sadakat tam.
+static func conquer(db: GameDb, s: GameStateData, target: VillageState, defender: PlayerState, t: float) -> void:
+	var capital: VillageState = null
+	for v in defender.villages:
+		if v.capital:
+			capital = v
+	defender.villages.erase(target)
+	for move in defender.moves:
+		if move.from_village == target.id:
+			move.from_village = capital.id
+	if defender.hero_village == target.id:
+		defender.hero_village = capital.id
+	if defender.raid_target == target.id:
+		defender.raid_target = capital.id
+	if defender.active_village == target.id:
+		defender.active_village = capital.id
+	if defender.village == target:
+		defender.village = capital
+	target.queue.clear()
+	target.training_queue.clear()
+	target.plan.clear()
+	target.governor = false
+	for unit_id: String in target.troops:
+		target.troops[unit_id] = 0
+	target.starvation = 0.0
+	Rivals.apply_level_loss(db, target)
+	target.capital = false
+	target.loyalty = db.rivals.loyalty_max
+	target.loyalty_time = t
+	s.player.villages.append(target)
 
 
 ## Keşif: savunanın köyü o anki haliyle (savunanın bağlamında okunur); rapor yalnızca saldırana.

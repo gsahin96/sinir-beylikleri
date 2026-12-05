@@ -30,7 +30,8 @@ extends RefCounted
 ##   20: Oyuncular (oyuncuya ait alanlar "players" listesinde; çok oyunculu tasarım §4)
 ##   21: Dünya kipi ("mode": tek oyunculu / çok oyunculu; büyük harita ve doğma halkası)
 ##   22: Başlangıç koruması (oyuncuda "protected_until")
-const CURRENT_VERSION := 22
+##   23: Oyuncu köylerinde sadakat (köyde "loyalty": {value, time})
+const CURRENT_VERSION := 23
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -221,6 +222,11 @@ static func _decode_villages(db: GameDb, s: GameStateData, d: Dictionary, warnin
 static func _decode_village(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
 	if d.get("name") is String and not str(d["name"]).strip_edges().is_empty():
 		s.village_name = d["name"]
+
+	var loyalty: Dictionary = d.get("loyalty") if d.get("loyalty") is Dictionary else {}
+	s.village.loyalty = clampf(float(loyalty["value"]), 0.0, db.rivals.loyalty_max) \
+			if _is_number(loyalty.get("value")) else db.rivals.loyalty_max
+	s.village.loyalty_time = float(loyalty["time"]) if _is_number(loyalty.get("time")) else 0.0
 
 	var resources: Dictionary = d.get("resources") if d.get("resources") is Dictionary else {}
 	for res_id in db.resource_ids:
@@ -520,6 +526,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		22:
+			pass  # v22 → v23: köy sadakati; eski köylerde tam.
 		21:
 			pass  # v21 → v22: başlangıç koruması; eski oyuncular korumasız.
 		20:
