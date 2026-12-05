@@ -74,28 +74,32 @@ func advance(now: float) -> void:
 
 
 # --- Komutlar ---
+# Her komut önce durumu şimdiye ilerletir (olaylar işlenir), sonra Commands.execute ile yerel oyuncunun
+# bağlamında çalışır; burada yalnızca sonucun sinyalleri ve Türkçe bildirimleri üretilir. Çevrimiçi kipte
+# (çok oyunculu adım 3) aynı komut sunucuya gönderilecek.
+
+## Komutu yerel oyuncu adına çalıştırır (yönetici komutlarına izin var: yerel oyunun sahibi oyuncudur).
+func _command(command: String, args: Dictionary = {}) -> Dictionary:
+	if data == null:
+		return {"ok": false, "code": Commands.FAIL_UNKNOWN_PLAYER}
+	var now := GameClock.now()
+	advance(now)
+	return Commands.execute(db, data, data.player.id, command, args, now, true)
+
 
 ## Alanı yükseltir; hemen başlayamıyorsa ve vali atandıysa sıraya ekler.
 func request_upgrade_field(index: int) -> bool:
-	return _run_construction_command(GameStateData.SLOT_FIELD,
-			func(now: float) -> String: return Construction.start_field_upgrade(db, data, index, now),
-			PlanItem.for_field(index))
+	return _construction_result(_command("upgrade_field", {"index": index}))
 
 
 ## Binayı yükseltir; hemen başlayamıyorsa ve vali atandıysa sıraya ekler.
 func request_upgrade_building(building_id: String) -> bool:
-	return _run_construction_command(GameStateData.SLOT_VILLAGE,
-			func(now: float) -> String: return Construction.start_building_upgrade(db, data, building_id, now),
-			PlanItem.for_building(building_id))
+	return _construction_result(_command("upgrade_building", {"building_id": building_id}))
 
 
 ## Kahramanın bir puanını dağıtır (HeroDef.POINT_*).
 func request_hero_point(key: String) -> bool:
-	if data == null:
-		return false
-	advance(GameClock.now())
-	var result := Hero.assign_point(db, data, key)
-	if result != Hero.RESULT_OK:
+	if not _command("hero_point", {"key": key})["ok"]:
 		return false
 	EventBus.hero_changed.emit()
 	EventBus.resources_changed.emit()
@@ -104,13 +108,10 @@ func request_hero_point(key: String) -> bool:
 
 ## Ölmüş kahramanı diriltmeye başlar (bedelli, süreli).
 func request_revive_hero() -> bool:
-	if data == null:
-		return false
-	var now := GameClock.now()
-	advance(now)
-	var result := Hero.start_revive(db, data, now)
-	if result != Hero.RESULT_OK:
-		EventBus.notification_posted.emit(UiText.hero_failure(result), "error")
+	var result := _command("revive_hero")
+	if not result["ok"]:
+		if data != null:
+			EventBus.notification_posted.emit(UiText.hero_failure(result["code"]), "error")
 		return false
 	EventBus.hero_changed.emit()
 	EventBus.resources_changed.emit()
@@ -120,10 +121,8 @@ func request_revive_hero() -> bool:
 
 ## Kahraman baskınlarda köyü savunsun mu.
 func request_set_hero_defends(enabled: bool) -> void:
-	if data == null or data.hero_defends == enabled:
+	if not _command("set_hero_defends", {"enabled": enabled})["ok"]:
 		return
-	advance(GameClock.now())
-	data.hero_defends = enabled
 	EventBus.hero_changed.emit()
 	EventBus.notification_posted.emit("%s baskınlarda %s" % [data.hero_name,
 			"köyü savunacak" if enabled else "saklanacak"], "info")
@@ -131,22 +130,15 @@ func request_set_hero_defends(enabled: bool) -> void:
 
 ## Kahramanın adını değiştirir (boşluklar kırpılır, köy adıyla aynı uzunluk sınırı).
 func request_rename_hero(new_name: String) -> bool:
-	if data == null:
+	if not _command("rename_hero", {"name": new_name})["ok"]:
 		return false
-	var clean := new_name.strip_edges().left(db.balance.village_name_max_length)
-	if clean.is_empty() or clean == data.hero_name:
-		return false
-	data.hero_name = clean
 	EventBus.hero_changed.emit()
 	return true
 
 
 ## Vali ata (ücretsiz).
 func request_appoint_governor() -> bool:
-	if data == null:
-		return false
-	advance(GameClock.now())
-	if not Governor.appoint(db, data):
+	if not _command("appoint_governor")["ok"]:
 		return false
 	EventBus.governor_changed.emit()
 	EventBus.notification_posted.emit("Vali atandı. Kuyruk doluyken veya kaynak yetmezken yükseltmeler sıraya eklenir.", "success")
@@ -155,10 +147,7 @@ func request_appoint_governor() -> bool:
 
 ## Valiyi görevden al; sırası silinir.
 func request_dismiss_governor() -> bool:
-	if data == null:
-		return false
-	advance(GameClock.now())
-	if not Governor.dismiss(data):
+	if not _command("dismiss_governor")["ok"]:
 		return false
 	EventBus.governor_changed.emit()
 	EventBus.notification_posted.emit("Vali görevden alındı, sırası temizlendi", "info")
@@ -167,20 +156,17 @@ func request_dismiss_governor() -> bool:
 
 ## Yuvanın sırasındaki `index`. işi çıkarır.
 func request_remove_plan_item(slot: String, index: int) -> bool:
-	if data == null or not Governor.remove(data, slot, index):
+	if not _command("remove_plan_item", {"slot": slot, "index": index})["ok"]:
 		return false
 	EventBus.governor_changed.emit()
 	return true
 
 
 func request_train(unit_id: String, count: int) -> bool:
-	if data == null:
-		return false
-	var now := GameClock.now()
-	advance(now)
-	var result := Training.start(db, data, unit_id, count, now)
-	if result != Training.RESULT_OK:
-		EventBus.notification_posted.emit(UiText.training_failure(db, data, unit_id, result), "error")
+	var result := _command("train", {"unit_id": unit_id, "count": count})
+	if not result["ok"]:
+		if data != null and db.units.has(unit_id):
+			EventBus.notification_posted.emit(UiText.training_failure(db, data, unit_id, result["code"]), "error")
 		return false
 	EventBus.training_changed.emit()
 	EventBus.resources_changed.emit()
@@ -190,26 +176,20 @@ func request_train(unit_id: String, count: int) -> bool:
 
 ## Birliğin donanımını bir seviye yükseltmek için araştırma başlatır (Silahhane).
 func request_research(unit_id: String) -> bool:
-	if data == null:
-		return false
-	var now := GameClock.now()
-	advance(now)
-	var result := Research.start(db, data, unit_id, now)
-	if result != Research.RESULT_OK:
-		EventBus.notification_posted.emit(UiText.research_failure(db, data, unit_id, result), "error")
+	var result := _command("research", {"unit_id": unit_id})
+	if not result["ok"]:
+		if data != null and db.units.has(unit_id):
+			EventBus.notification_posted.emit(UiText.research_failure(db, data, unit_id, result["code"]), "error")
 		return false
 	EventBus.research_changed.emit()
 	EventBus.resources_changed.emit()
 	EventBus.notification_posted.emit("%s donanımı araştırılıyor (seviye %d)" % [
-			db.units[unit_id].name, data.research.to_level], "info")
+			db.units[unit_id].name, result["to_level"]], "info")
 	return true
 
 
 func request_cancel_research() -> bool:
-	if data == null:
-		return false
-	advance(GameClock.now())
-	if not Research.cancel(db, data):
+	if not _command("cancel_research")["ok"]:
 		return false
 	EventBus.research_changed.emit()
 	EventBus.resources_changed.emit()
@@ -217,36 +197,29 @@ func request_cancel_research() -> bool:
 	return true
 
 
-## Sefer gönderir. `type`: Expedition.TYPE_ATTACK veya TYPE_SCOUT. `with_hero`: kahraman da katılır.
+## Sefer gönderir. `type`: Expedition.TYPE_*. `with_hero`: kahraman da katılır.
 func request_send(type: String, x: int, y: int, troops: Dictionary[String, int], with_hero: bool = false) -> bool:
-	if data == null:
+	var result := _command("send", {"type": type, "x": x, "y": y, "troops": troops, "with_hero": with_hero})
+	if not result["ok"]:
+		if data != null:
+			EventBus.notification_posted.emit(UiText.send_failure(result["code"]), "error")
 		return false
-	var now := GameClock.now()
-	advance(now)
-	var result := Expeditions.send(db, data, type, x, y, troops, now, with_hero)
-	if result != Expeditions.RESULT_OK:
-		EventBus.notification_posted.emit(UiText.send_failure(result), "error")
-		return false
-	var move: Expedition = data.moves.back()
 	EventBus.moves_changed.emit()
 	EventBus.troops_changed.emit()
 	if with_hero:
 		EventBus.hero_changed.emit()
-	EventBus.notification_posted.emit("Gözcüler yola çıktı" if move.type == Expedition.TYPE_SCOUT
+	EventBus.notification_posted.emit("Gözcüler yola çıktı" if result["move_type"] == Expedition.TYPE_SCOUT
 			else "Birlikler yola çıktı", "info")
 	return true
 
 
 func request_annex(x: int, y: int) -> bool:
-	if data == null:
+	var result := _command("annex", {"x": x, "y": y})
+	if not result["ok"]:
+		if data != null:
+			EventBus.notification_posted.emit(UiText.annex_failure(db, data, result["code"]), "error")
 		return false
-	var now := GameClock.now()
-	advance(now)
 	var site := data.site_at(x, y)
-	var result := World.annex(db, data, MapSite.key_of(x, y), now)
-	if result != World.RESULT_OK:
-		EventBus.notification_posted.emit(UiText.annex_failure(db, data, result), "error")
-		return false
 	EventBus.sites_changed.emit()
 	EventBus.resources_changed.emit()
 	EventBus.notification_posted.emit("%s ilhak edildi: +%%%d %s" % [UiText.site_name(db, site),
@@ -255,24 +228,16 @@ func request_annex(x: int, y: int) -> bool:
 
 
 func request_set_raids_enabled(enabled: bool) -> void:
-	if data == null or data.raid_enabled == enabled:
+	if not _command("set_raids_enabled", {"enabled": enabled})["ok"]:
 		return
-	advance(GameClock.now())
-	Raids.set_enabled(db, data, enabled, GameClock.now())
 	EventBus.raid_changed.emit()
 	EventBus.notification_posted.emit("Eşkıya baskınları %s" % ("açıldı" if enabled else "kapatıldı"), "info")
 
 
 ## Etkin köyü değiştirir: komutlar ve görünümler bu köye geçer (tüm arayüz yeniden kurulur).
 func request_switch_village(village_id: int) -> void:
-	if data == null:
+	if not _command("switch_village", {"village_id": village_id})["ok"]:
 		return
-	var v := data.village_by_id(village_id)
-	if v == null or v == data.village:
-		return
-	advance(GameClock.now())
-	data.active_village = v.id
-	data.use_village(v)
 	EventBus.active_village_changed.emit()
 	EventBus.state_loaded.emit()
 
@@ -286,24 +251,18 @@ func request_cycle_village(step: int) -> void:
 
 
 func request_release_vassal(x: int, y: int) -> void:
-	if data == null:
+	var result := _command("release_vassal", {"x": x, "y": y})
+	if not result["ok"]:
 		return
-	var site := data.site_at(x, y)
-	if site == null or not site.is_rival() or not site.vassal:
-		return
-	advance(GameClock.now())
-	Rivals.release(db, data, site, GameClock.now())
 	EventBus.sites_changed.emit()
 	EventBus.resources_changed.emit()
 	EventBus.raid_changed.emit()
-	EventBus.notification_posted.emit("%s serbest bırakıldı; yeniden rakibin" % site.name, "info")
+	EventBus.notification_posted.emit("%s serbest bırakıldı; yeniden rakibin" % result["name"], "info")
 
 
 func request_set_rival_attacks_enabled(enabled: bool) -> void:
-	if data == null or data.rival_attacks_enabled == enabled:
+	if not _command("set_rival_attacks_enabled", {"enabled": enabled})["ok"]:
 		return
-	advance(GameClock.now())
-	Rivals.set_attacks_enabled(db, data, enabled, GameClock.now())
 	EventBus.raid_changed.emit()
 	EventBus.sites_changed.emit()
 	EventBus.notification_posted.emit("Rakip saldırıları %s" % ("açıldı" if enabled else "kapatıldı (yoldaki ordular geri çekildi)"), "info")
@@ -311,44 +270,36 @@ func request_set_rival_attacks_enabled(enabled: bool) -> void:
 
 ## "Nasıl oynanır" görüldü (bir daha kendiliğinden açılmaz).
 func request_mark_help_seen() -> void:
-	if data != null:
-		data.help_seen = true
+	_command("mark_help_seen")
 
 
 ## Rehber kartını gizler/gösterir (arayüz tercihi; kayda yazılır).
 func request_set_guide_hidden(hidden: bool) -> void:
-	if data == null or data.guide_hidden == hidden:
-		return
-	data.guide_hidden = hidden
-	EventBus.guide_changed.emit()
+	if _command("set_guide_hidden", {"hidden": hidden})["ok"]:
+		EventBus.guide_changed.emit()
 
 
 func request_trade(give: String, get_res: String, amount: int) -> bool:
-	if data == null:
-		return false
-	advance(GameClock.now())
-	var outcome := Market.trade(db, data, give, get_res, amount)
-	if outcome["result"] != Market.RESULT_OK:
-		EventBus.notification_posted.emit(UiText.trade_failure(db, outcome["result"], give), "error")
+	var result := _command("trade", {"give": give, "get": get_res, "amount": amount})
+	if not result["ok"]:
+		if data != null:
+			EventBus.notification_posted.emit(UiText.trade_failure(db, result["code"], give), "error")
 		return false
 	EventBus.resources_changed.emit()
-	var lost: float = outcome["lost"]
+	var lost: float = result["lost"]
 	EventBus.notification_posted.emit("%s %s → %s %s%s" % [UiText.number(amount), db.resources[give].name,
-			UiText.number(outcome["received"]), db.resources[get_res].name,
+			UiText.number(result["received"]), db.resources[get_res].name,
 			" (bir kısmı depoya sığmadı)" if lost > 0.0 else ""], "success")
 	return true
 
 
 func request_claim_quest(quest_id: String) -> bool:
-	if data == null:
-		return false
-	advance(GameClock.now())
-	var outcome := Quests.claim(db, data, quest_id)
-	if outcome["result"] != Quests.RESULT_OK:
+	var result := _command("claim_quest", {"quest_id": quest_id})
+	if not result["ok"]:
 		return false
 	EventBus.quests_changed.emit()
 	EventBus.resources_changed.emit()
-	var lost: float = outcome["lost"]
+	var lost: float = result["lost"]
 	EventBus.notification_posted.emit("Ödül alındı: her kaynaktan +%d%s" % [Quests.find(db, quest_id).reward_each,
 			" (bir kısmı depoya sığmadı)" if lost > 0.0 else ""], "success")
 	return true
@@ -356,18 +307,14 @@ func request_claim_quest(quest_id: String) -> bool:
 
 ## Köyün adını değiştirir (boşluklar kırpılır, en fazla village_name_max_length karakter).
 func request_rename(new_name: String) -> bool:
-	if data == null:
+	if not _command("rename_village", {"name": new_name})["ok"]:
 		return false
-	var clean := new_name.strip_edges().left(db.balance.village_name_max_length)
-	if clean.is_empty() or clean == data.village_name:
-		return false
-	data.village_name = clean
 	EventBus.village_renamed.emit()
 	EventBus.resources_changed.emit()
 	return true
 
 
-## Yeni oyun: eski kayıt kenara alınır (silinmez), yeni köy kurulur.
+## Yeni oyun: eski kayıt kenara alınır (silinmez), yeni köy kurulur. (Yerel oyuna özgü; komut değil.)
 func request_new_game() -> void:
 	SaveSystem.delete_save()
 	new_game(GameClock.now())
@@ -375,17 +322,12 @@ func request_new_game() -> void:
 
 
 func request_mark_reports_read() -> void:
-	if data == null or Expeditions.unread_count(data) == 0:
-		return
-	Expeditions.mark_all_read(data)
-	EventBus.reports_changed.emit()
+	if _command("mark_reports_read")["ok"]:
+		EventBus.reports_changed.emit()
 
 
 func request_cancel_construction(slot: String) -> bool:
-	if data == null:
-		return false
-	advance(GameClock.now())
-	if not Construction.cancel(db, data, slot):
+	if not _command("cancel_construction", {"slot": slot})["ok"]:
 		return false
 	EventBus.construction_changed.emit()
 	EventBus.resources_changed.emit()
@@ -395,21 +337,18 @@ func request_cancel_construction(slot: String) -> bool:
 
 ## Test aracı (balance.test_tools): tüm hammaddeleri depo kapasitesine kadar doldurur.
 func request_fill_resources() -> bool:
-	if data == null or not db.balance.test_tools:
+	var result := _command("fill_resources")
+	if not result["ok"]:
 		return false
-	advance(GameClock.now())
-	var added := Economy.fill_to_capacity(db, data)
 	EventBus.resources_changed.emit()
-	EventBus.notification_posted.emit("Test: hammaddeler dolduruldu (+%s)" % UiText.number(added), "info")
+	EventBus.notification_posted.emit("Test: hammaddeler dolduruldu (+%s)" % UiText.number(result["added"]), "info")
 	advance(GameClock.now())  # Vali sırası kaynak bekliyorsa hemen başlasın.
 	return true
 
 
 func request_set_speed(speed: int) -> bool:
-	if data == null or speed not in db.balance.speed_options or speed == data.speed:
+	if not _command("set_speed", {"speed": speed})["ok"]:
 		return false
-	advance(GameClock.now())
-	data.speed = speed
 	EventBus.game_speed_changed.emit(speed)
 	EventBus.resources_changed.emit()
 	EventBus.notification_posted.emit("Oyun hızı ×%d" % speed, "info")
@@ -418,29 +357,26 @@ func request_set_speed(speed: int) -> bool:
 
 # --- İç işler ---
 
-## Yükseltmeyi hemen başlatmayı dener. Başlayamazsa (kuyruk dolu, kaynak veya kapasite yok,
-## gereksinim eksik) ve vali atandıysa işi valinin sırasına ekler.
-func _run_construction_command(slot: String, command: Callable, plan_item: PlanItem) -> bool:
+## Yükseltme komutunun sonucu: başladıysa inşaat sinyalleri; valinin sırasına eklendiyse bildirim (ve kuyruk boş,
+## kaynak yetiyorsa vali hemen başlatsın diye ilerletme); olmadıysa hata bildirimi.
+func _construction_result(result: Dictionary) -> bool:
 	if data == null:
 		return false
-	var now := GameClock.now()
-	advance(now)
-	var result: String = command.call(now)
-	if result == Construction.RESULT_OK:
+	if result["ok"] and not result["queued"]:
 		EventBus.construction_changed.emit()
 		EventBus.resources_changed.emit()
 		return true
-	if Governor.is_appointed(data) and result not in [Construction.FAIL_INVALID, Construction.FAIL_MAX_LEVEL]:
-		var plan_result := Governor.add(db, data, plan_item)
-		if plan_result == Governor.RESULT_OK:
-			EventBus.governor_changed.emit()
-			EventBus.notification_posted.emit("Sıraya eklendi: %s → %d" % [UiText.plan_item_name(db, plan_item),
-					Governor.target_level(data, plan_item)], "info")
-			advance(now)  # Kuyruk boş ve kaynak yetiyorsa vali hemen başlatır.
-			return true
-		EventBus.notification_posted.emit(UiText.plan_failure(db, data, plan_result), "error")
-		return false
-	EventBus.notification_posted.emit(UiText.construction_failure(result, slot), "error")
+	if result["ok"]:
+		var item: PlanItem = result["item"]
+		EventBus.governor_changed.emit()
+		EventBus.notification_posted.emit("Sıraya eklendi: %s → %d" % [UiText.plan_item_name(db, item),
+				result["target_level"]], "info")
+		advance(GameClock.now())
+		return true
+	if result.has("plan_code"):
+		EventBus.notification_posted.emit(UiText.plan_failure(db, data, result["plan_code"]), "error")
+	elif result.has("slot"):
+		EventBus.notification_posted.emit(UiText.construction_failure(result["code"], result["slot"]), "error")
 	return false
 
 

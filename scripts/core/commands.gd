@@ -1,0 +1,270 @@
+class_name Commands
+extends RefCounted
+## Oyuncu komutları (saf; çok oyunculu tasarım §7): komut adı + argümanlar → sonuç. Yerel oyunda GameState,
+## çevrimiçide sunucu aynı fonksiyonu çağırır. Durum çağrıdan önce `now` anına ilerletilmiş olmalıdır
+## (Simulation.advance; olayları çağıran işler). Komut oyuncunun bağlamında çalışır, bağlam sonra geri konur.
+## Köye ait komutlar isteğe bağlı "village" (köy kimliği; oyuncunun kendi köyü) alır, yoksa oyuncunun bağlam köyü.
+## Argümanlar SPECS'e göre doğrulanır (ağdan gelen JSON'da sayılar ondalıklı gelebilir; tam sayıya çevrilir).
+## Dönen: {"ok": bool, "code": String (FAIL_* veya ilgili çekirdek sınıfın kodu), ...komuta özel alanlar}
+## Türkçe metin üretmez (UiText istemcide).
+
+const RESULT_OK := ""
+const FAIL_UNKNOWN_COMMAND := "unknown_command"
+const FAIL_BAD_ARGS := "bad_args"
+const FAIL_NOT_ALLOWED := "not_allowed"
+const FAIL_UNKNOWN_PLAYER := "unknown_player"
+const FAIL_NOT_OWN_VILLAGE := "not_own_village"
+const FAIL_NO_CHANGE := "no_change"
+
+## Komut → argüman adı → tür. Yönetici komutları (dünya ayarları, test araçları) ADMIN'de; yalnızca izin
+## verilince (yerel oyun veya sunucu sahibi) çalışır.
+const SPECS := {
+	"upgrade_field": {"index": TYPE_INT},
+	"upgrade_building": {"building_id": TYPE_STRING},
+	"cancel_construction": {"slot": TYPE_STRING},
+	"train": {"unit_id": TYPE_STRING, "count": TYPE_INT},
+	"research": {"unit_id": TYPE_STRING},
+	"cancel_research": {},
+	"send": {"type": TYPE_STRING, "x": TYPE_INT, "y": TYPE_INT, "troops": TYPE_DICTIONARY, "with_hero": TYPE_BOOL},
+	"annex": {"x": TYPE_INT, "y": TYPE_INT},
+	"release_vassal": {"x": TYPE_INT, "y": TYPE_INT},
+	"trade": {"give": TYPE_STRING, "get": TYPE_STRING, "amount": TYPE_INT},
+	"claim_quest": {"quest_id": TYPE_STRING},
+	"rename_village": {"name": TYPE_STRING},
+	"hero_point": {"key": TYPE_STRING},
+	"revive_hero": {},
+	"set_hero_defends": {"enabled": TYPE_BOOL},
+	"rename_hero": {"name": TYPE_STRING},
+	"appoint_governor": {},
+	"dismiss_governor": {},
+	"remove_plan_item": {"slot": TYPE_STRING, "index": TYPE_INT},
+	"set_raids_enabled": {"enabled": TYPE_BOOL},
+	"switch_village": {"village_id": TYPE_INT},
+	"mark_reports_read": {},
+	"set_guide_hidden": {"hidden": TYPE_BOOL},
+	"mark_help_seen": {},
+	# Yönetici komutları:
+	"set_speed": {"speed": TYPE_INT},
+	"set_rival_attacks_enabled": {"enabled": TYPE_BOOL},
+	"fill_resources": {},
+}
+const ADMIN: Array[String] = ["set_speed", "set_rival_attacks_enabled", "fill_resources"]
+
+
+## Komutu `player_id` oyuncusunun bağlamında çalıştırır. `allow_admin`: yönetici komutlarına izin.
+static func execute(db: GameDb, s: GameStateData, player_id: int, command: String, raw_args: Dictionary, now: float,
+		allow_admin: bool = false) -> Dictionary:
+	if not SPECS.has(command):
+		return _fail(FAIL_UNKNOWN_COMMAND)
+	if command in ADMIN and not allow_admin:
+		return _fail(FAIL_NOT_ALLOWED)
+	var args := _validate(SPECS[command], raw_args)
+	if args.is_empty() and not (SPECS[command] as Dictionary).is_empty():
+		return _fail(FAIL_BAD_ARGS)
+	var player := s.player_by_id(player_id)
+	if player == null:
+		return _fail(FAIL_UNKNOWN_PLAYER)
+	var previous_player := s.use_player(player)
+	var previous_village := s.village
+	if raw_args.has("village"):
+		var wanted: Variant = _as_int(raw_args["village"])
+		var v: VillageState = s.village_by_id(int(wanted)) if wanted != null else null
+		if v == null:
+			s.use_player(previous_player)
+			return _fail(FAIL_NOT_OWN_VILLAGE)
+		s.use_village(v)
+	var result := _run(db, s, command, args, now)
+	if command != "switch_village" or not result["ok"]:
+		s.use_village(previous_village)
+	s.use_player(previous_player)
+	return result
+
+
+static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, now: float) -> Dictionary:
+	match command:
+		"upgrade_field":
+			return _construction(db, s, GameStateData.SLOT_FIELD, now,
+					func() -> String: return Construction.start_field_upgrade(db, s, a["index"], now),
+					PlanItem.for_field(a["index"]))
+		"upgrade_building":
+			return _construction(db, s, GameStateData.SLOT_VILLAGE, now,
+					func() -> String: return Construction.start_building_upgrade(db, s, a["building_id"], now),
+					PlanItem.for_building(a["building_id"]))
+		"cancel_construction":
+			return _bool(Construction.cancel(db, s, a["slot"]))
+		"train":
+			return _code(Training.start(db, s, a["unit_id"], a["count"], now))
+		"research":
+			var research := _code(Research.start(db, s, a["unit_id"], now))
+			if research["ok"]:
+				research["to_level"] = s.research.to_level
+			return research
+		"cancel_research":
+			return _bool(Research.cancel(db, s))
+		"send":
+			var troops: Dictionary[String, int] = {}
+			for unit_id: Variant in a["troops"]:
+				var n: Variant = _as_int(a["troops"][unit_id])
+				if n == null:
+					return _fail(FAIL_BAD_ARGS)
+				troops[str(unit_id)] = n
+			var sent := _code(Expeditions.send(db, s, a["type"], a["x"], a["y"], troops, now, a["with_hero"]))
+			if sent["ok"]:
+				sent["move_type"] = s.moves.back().type
+			return sent
+		"annex":
+			return _code(World.annex(db, s, MapSite.key_of(a["x"], a["y"]), now))
+		"release_vassal":
+			var site := s.site_at(a["x"], a["y"])
+			# Yalnızca beyliğin bağlı olduğu oyuncu serbest bırakabilir.
+			if site == null or not site.is_rival() or not site.vassal or s.village_by_id(World.owner_id(s, site)) == null:
+				return _fail(FAIL_NOT_ALLOWED)
+			Rivals.release(db, s, site, now)
+			return {"ok": true, "code": RESULT_OK, "name": site.name}
+		"trade":
+			var trade := Market.trade(db, s, a["give"], a["get"], a["amount"])
+			return {"ok": trade["result"] == Market.RESULT_OK, "code": trade["result"],
+					"received": trade.get("received", 0), "lost": trade.get("lost", 0.0)}
+		"claim_quest":
+			var claim := Quests.claim(db, s, a["quest_id"])
+			return {"ok": claim["result"] == Quests.RESULT_OK, "code": claim["result"], "lost": claim["lost"]}
+		"rename_village":
+			var clean := str(a["name"]).strip_edges().left(db.balance.village_name_max_length)
+			if clean.is_empty() or clean == s.village_name:
+				return _fail(FAIL_NO_CHANGE)
+			s.village_name = clean
+			return _ok()
+		"hero_point":
+			return _code(Hero.assign_point(db, s, a["key"]))
+		"revive_hero":
+			return _code(Hero.start_revive(db, s, now))
+		"set_hero_defends":
+			if s.hero_defends == a["enabled"]:
+				return _fail(FAIL_NO_CHANGE)
+			s.hero_defends = a["enabled"]
+			return _ok()
+		"rename_hero":
+			var hero_name := str(a["name"]).strip_edges().left(db.balance.village_name_max_length)
+			if hero_name.is_empty() or hero_name == s.hero_name:
+				return _fail(FAIL_NO_CHANGE)
+			s.hero_name = hero_name
+			return _ok()
+		"appoint_governor":
+			return _bool(Governor.appoint(db, s))
+		"dismiss_governor":
+			return _bool(Governor.dismiss(s))
+		"remove_plan_item":
+			return _bool(Governor.remove(s, a["slot"], a["index"]))
+		"set_raids_enabled":
+			if s.raid_enabled == a["enabled"]:
+				return _fail(FAIL_NO_CHANGE)
+			Raids.set_enabled(db, s, a["enabled"], now)
+			return _ok()
+		"switch_village":
+			var v := s.village_by_id(a["village_id"])
+			if v == null:
+				return _fail(FAIL_NOT_OWN_VILLAGE)
+			if v == s.village and s.active_village == v.id:
+				return _fail(FAIL_NO_CHANGE)
+			s.active_village = v.id
+			s.use_village(v)
+			return _ok()
+		"mark_reports_read":
+			if Expeditions.unread_count(s) == 0:
+				return _fail(FAIL_NO_CHANGE)
+			Expeditions.mark_all_read(s)
+			return _ok()
+		"set_guide_hidden":
+			if s.guide_hidden == a["hidden"]:
+				return _fail(FAIL_NO_CHANGE)
+			s.guide_hidden = a["hidden"]
+			return _ok()
+		"mark_help_seen":
+			s.help_seen = true
+			return _ok()
+		"set_speed":
+			if a["speed"] not in db.balance.speed_options or a["speed"] == s.speed:
+				return _fail(FAIL_NO_CHANGE)
+			s.speed = a["speed"]
+			return _ok()
+		"set_rival_attacks_enabled":
+			if s.rival_attacks_enabled == a["enabled"]:
+				return _fail(FAIL_NO_CHANGE)
+			Rivals.set_attacks_enabled(db, s, a["enabled"], now)
+			return _ok()
+		"fill_resources":
+			if not db.balance.test_tools:
+				return _fail(FAIL_NOT_ALLOWED)
+			return {"ok": true, "code": RESULT_OK, "added": Economy.fill_to_capacity(db, s)}
+	return _fail(FAIL_UNKNOWN_COMMAND)
+
+
+## Yükseltmeyi hemen başlatmayı dener; başlayamazsa (kuyruk dolu, kaynak/kapasite/gereksinim) ve vali
+## atandıysa işi valinin sırasına ekler. Dönen: başladıysa {"ok", "queued": false}; sıraya eklendiyse
+## {"ok", "queued": true, "item": PlanItem, "target_level"}; olmadıysa {"ok": false, "code": inşaat kodu,
+## "plan_code": vali kodu (denendiyse), "slot"}.
+static func _construction(db: GameDb, s: GameStateData, slot: String, now: float, start: Callable,
+		plan_item: PlanItem) -> Dictionary:
+	var result: String = start.call()
+	if result == Construction.RESULT_OK:
+		return {"ok": true, "code": RESULT_OK, "queued": false}
+	if Governor.is_appointed(s) and result not in [Construction.FAIL_INVALID, Construction.FAIL_MAX_LEVEL]:
+		var plan_result := Governor.add(db, s, plan_item)
+		if plan_result == Governor.RESULT_OK:
+			return {"ok": true, "code": RESULT_OK, "queued": true, "item": plan_item,
+					"target_level": Governor.target_level(s, plan_item)}
+		return {"ok": false, "code": result, "plan_code": plan_result, "slot": slot}
+	return {"ok": false, "code": result, "slot": slot}
+
+
+## Argümanları türlerine çevirir; eksik veya yanlış türde argüman varsa boş sözlük.
+static func _validate(spec: Dictionary, raw: Dictionary) -> Dictionary:
+	var args := {}
+	for key: String in spec:
+		if not raw.has(key):
+			return {}
+		var value: Variant = raw[key]
+		match int(spec[key]):
+			TYPE_INT:
+				var n: Variant = _as_int(value)
+				if n == null:
+					return {}
+				args[key] = n
+			TYPE_STRING:
+				if not value is String:
+					return {}
+				args[key] = value
+			TYPE_BOOL:
+				if not value is bool:
+					return {}
+				args[key] = value
+			TYPE_DICTIONARY:
+				if not value is Dictionary:
+					return {}
+				args[key] = value
+	return args
+
+
+## Tam sayı (JSON'dan gelen tam değerli ondalık dahil); değilse null.
+static func _as_int(value: Variant) -> Variant:
+	if value is int:
+		return value
+	if value is float and is_finite(value) and floorf(value) == value:
+		return int(value)
+	return null
+
+
+static func _ok() -> Dictionary:
+	return {"ok": true, "code": RESULT_OK}
+
+
+static func _fail(code: String) -> Dictionary:
+	return {"ok": false, "code": code}
+
+
+static func _code(code: String) -> Dictionary:
+	return {"ok": code == RESULT_OK, "code": code}
+
+
+static func _bool(done: bool) -> Dictionary:
+	return _ok() if done else _fail(FAIL_NOT_ALLOWED)

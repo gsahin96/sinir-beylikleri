@@ -159,7 +159,7 @@ Yeni sınıf **`PlayerState`** (`scripts/core/player_state.gd`); `GameStateData.
 
 1. ✅ **Durum ayrımı** (2026-12-05; CLAUDE.md §4.28): `PlayerState`, bağlam oyuncu, `players`; `Simulation` tüm oyuncular; kayıt **v20** (v19 → tek
    oyuncu). Tek oyunculu oyun aynen çalışır; testler bağlam oyuncusuyla geçer. (En büyük adım; çoklu köy adım 1 gibi.)
-2. **Komut katmanı:** `core/Commands` (saf); `GameState` komutları ona taşınır; sonuç kodları + olaylar. Davranış
+2. ✅ **Komut katmanı** (2026-12-05; CLAUDE.md §4.28): `core/Commands` (saf); `GameState` komutları ona taşınır; sonuç kodları + olaylar. Davranış
    değişmez.
 3. **Sunucu çekirdeği (yerel ağda):** `scripts/server/`, kalıcılık, hesaplar, WebSocket, komutlar, görüntü; istemcide
    çevrimiçi kip ve açılış ekranında "Çevrimiçi oyna". Aynı bilgisayarda iki istemciyle uçtan uca deneme.
