@@ -4,13 +4,14 @@ Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılı
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-05, bitmiş oyun hissinden sonra)
-- **Oyun planı adım 1–6 tamamlandı** (kayıt v19; CLAUDE.md §4.22–§4.27): birden çok köy + fetih, bölgeler + ZP, unvanlar,
-  sıralama, tempo (2 tur), bitmiş oyun hissi (görevler q11–q17, rehber kartı, açılış ekranı, Nasıl Oynanır, tur sonu
-  penceresi). Testler 321, hepsi geçiyor.
-- **Bekleyen:** Onur oyunu baştan sona deneyecek; geri bildirimine göre düzeltmeler. Arkadaşlara vermeden önce
-  `balance.json › test_tools: false`. Sonra adım 7 çok oyunculu sunucu (tasarım oturumu, High effort).
-- **Ölçüm aracı:** `godot --headless --path . -s res://tools/tempo_sim.gd -- 35 1 42` (denge değişince yeniden çalıştır).
+### ▶ Yeni oturum buradan başlar (2026-12-05, çok oyunculu tasarımdan sonra)
+- **Oyun planı adım 1–6 tamamlandı** (kayıt v19; CLAUDE.md §4.22–§4.27). Testler 321, hepsi geçiyor.
+- **Sürüyor: adım 7 çok oyunculu sunucu.** Tasarım onaylı: **`docs/TASARIM_COK_OYUNCULU.md`** (önce bunu oku).
+  Sıradaki: **uygulama adımı 1 — durum ayrımı** (`PlayerState`, bağlam oyuncu `s.player`, `players`, `Simulation` tüm
+  oyuncular, kayıt v20; v19 → tek oyuncu). Tek oyunculu oyun aynen çalışmalı. High effort; çoklu köy adım 1'deki
+  "bağlam köyü" yöntemini örnek al (§4.22).
+- Bekleyen: Onur'un tek oyunculu denemesi; arkadaşlara vermeden önce `balance.json › test_tools: false`.
+- **Ölçüm aracı:** `godot --headless --path . -s res://tools/tempo_sim.gd -- 35 1 42`.
 - Mimari not: **bağlam köyü** (`s.village`; `s.resources` vb. ona yönlenir; bağlamı yalnızca Simulation, GameState ve bir olayı
   belirli köyde çözen çekirdek yardımcılar değiştirip geri koyar).
 - **Kayıt klasörü paylaşılıyor:** Documents altındaki başka proje kopyaları (`beylikler_claude_yaptii`, `beylikler_gemini_orchestra`,
