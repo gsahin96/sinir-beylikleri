@@ -17,7 +17,13 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   kahraman portreleri (`assets/portraits`, `Portraits`), arayüz simgeleri (`assets/icons`, `Icons`), 7. sekme
   İstatistikler (Oyuncular/Köyler/Kahramanlar/Unvanlar/Genel). Ayrıntı CLAUDE.md §4.19 sonu ve §4.28 sonu.
 - Testler 383, hepsi geçiyor; test çalıştırıcı betik hatalarını da yakalar. Açılış ~7,7 sn, 72–75 fps.
-- **Sıradaki için öneriler:** v0.2.0 sürümü + arkadaşlarla ilk gerçek deneme ve geri bildirim; NPC (eşkıya,
+- **SIRADAKİ İŞ (Görkem kararlaştırdı, 2026-12-05): v0.2.0 sürümünü çıkar.** Adımlar: testler → dışa aktar
+  (`--export-release "Windows Desktop" build/windows/SinirBeylikleri.exe`) → `python tools/paketle.py` → zip'i
+  çıkarıp `Sunucu_Baslat.bat` ve istemciyle kısa deneme → `git push` → `gh release create v0.2.0
+  build/SinirBeylikleri-windows.zip` (notlar: portreler, simgeler, İstatistikler sekmesi, çevre ormanları, yaklaşan
+  saldırı uyarısı; herkes ve sunucu yeni sürüme geçmeli, eski dünya yeni sürümle açılır). Push ve Release dışa dönük:
+  Görkem bu işi istedi, ama yayından önce kısaca onay al.
+- **Sonraki öneriler:** v0.2.0 sürümü + arkadaşlarla ilk gerçek deneme ve geri bildirim; NPC (eşkıya,
   hayvan) portreleri raporlarda; ses/müzik (yok); ordu kuran yapay oyuncuyla tempo ölçümü (§4.26 "Sonra").
 
 ### ▶ Önceki not (2026-12-05, çok oyunculu adım 3'ten sonra) (2026-12-05, çok oyunculu adım 3'ten sonra)
