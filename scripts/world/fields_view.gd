@@ -130,8 +130,6 @@ func _build_static() -> void:
 	var cell := radius * layout.spacing
 	# Zemin: tüm halkaları ve payı kapsayan büyük altıgen.
 	var ground_radius := cell * sqrt(3.0) * layout.rings + radius + layout.ground_margin
-	_add_hex(Vector3.ZERO, ground_radius + 2.0, 0.2, ground_border_color, -0.2)
-	_add_hex(Vector3.ZERO, ground_radius, 0.2, ground_color, GROUND_TOP)
 	camera.pan_bounds = Rect2(-ground_radius, -ground_radius, ground_radius * 2.0, ground_radius * 2.0)
 
 	# Çevre ormanı (visuals.json › fields_scenery; yalnızca görsel).
@@ -148,8 +146,23 @@ func _build_static() -> void:
 			for c in centers:
 				best = minf(best, p.distance_to(c) - radius)
 			return best
-		scenery.build(GameData.db.visuals.params_for(SCENERY_ID, 0), Scenery.hex_polygon(ground_radius), GROUND_TOP,
-				occupied)
+		var params := GameData.db.visuals.params_for(SCENERY_ID, 0)
+		var hex := Scenery.hex_polygon(ground_radius)
+		scenery.build(params, hex, GROUND_TOP, occupied)
+		# Uzak katman: zemin ekranın kenarına kadar sürer, alanların çevresinin dışı orman (sade ağaçlar).
+		var far := Scenery.far_params(params)
+		if not far.is_empty():
+			var half := float(far.get("half_size", 80.0))
+			_add_slab(Vector3.ZERO, Vector3(half * 2.0, 0.2, half * 2.0), ground_color, GROUND_TOP)
+			var outside := func(p: Vector2) -> float:
+				return -1.0 if Geometry2D.is_point_in_polygon(p, hex) else Scenery.distance_to_edge(p, hex)
+			var wilds := (load(scenery_scene) as PackedScene).instantiate() as Scenery
+			wilds.name = "Wilds"
+			_static_root.add_child(wilds)
+			wilds.build(far, Scenery.rect_polygon(Vector2(half, half)), GROUND_TOP, outside)
+		else:
+			_add_hex(Vector3.ZERO, ground_radius + 2.0, 0.2, ground_border_color, -0.2)
+			_add_hex(Vector3.ZERO, ground_radius, 0.2, ground_color, GROUND_TOP)
 
 	# Ortadaki köy altıgeni (tıklanınca Köy görünümüne geçer).
 	var village := Node3D.new()

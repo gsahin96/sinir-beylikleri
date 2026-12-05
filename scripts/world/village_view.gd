@@ -78,7 +78,18 @@ func _build_scenery(outer: Vector2) -> void:
 	var scenery := (load(scene) as PackedScene).instantiate() as Scenery
 	_static_root.add_child(scenery)
 	var half := outer / 2.0
-	scenery.build(params, Scenery.rect_polygon(half), GROUND_TOP, occupied, _farm_plots(params, radii, half, occupied))
+	var area := Scenery.rect_polygon(half)
+	scenery.build(params, area, GROUND_TOP, occupied, _farm_plots(params, radii, half, occupied))
+	# Uzak katman: köy alanının dışında tarım kuşağı, sonra orman; kapı yolu ufka uzanır.
+	var far := Scenery.far_params(params)
+	if not far.is_empty():
+		var far_half := float(far.get("half_size", 110.0))
+		var outside := func(p: Vector2) -> float:
+			return -1.0 if Geometry2D.is_point_in_polygon(p, area) else Scenery.distance_to_edge(p, area)
+		var wilds := (load(scene) as PackedScene).instantiate() as Scenery
+		wilds.name = "Wilds"
+		_static_root.add_child(wilds)
+		wilds.build(far, Scenery.rect_polygon(Vector2(far_half, far_half)), GROUND_TOP, outside)
 
 
 ## Surun çevresinde tohumlu ekin tarlaları: elipsin ring_min..ring_max katında, uzun kenarı sura teğet; yollardan,
@@ -117,8 +128,13 @@ func _build_static() -> void:
 	var layout := GameData.db.village_layout
 	var outer := layout.ground_size + Vector2.ONE * layout.surroundings * 2.0
 	var border := outer + Vector2.ONE * ground_border * 2.0
-	_add_slab(Vector3.ZERO, Vector3(border.x, 0.2, border.y), ground_border_color, -0.2)
-	_add_slab(Vector3.ZERO, Vector3(outer.x, 0.2, outer.y), ground_color, GROUND_TOP)
+	var far_half := float(Scenery.far_params(GameData.db.visuals.params_for(SCENERY_ID, 0)).get("half_size", 0.0))
+	if far_half > 0.0:
+		# Uzak katman varsa zemin ekranın kenarına kadar sürer (kenarlık yok).
+		_add_slab(Vector3.ZERO, Vector3(far_half * 2.0, 0.2, far_half * 2.0), ground_color, GROUND_TOP)
+	else:
+		_add_slab(Vector3.ZERO, Vector3(border.x, 0.2, border.y), ground_border_color, -0.2)
+		_add_slab(Vector3.ZERO, Vector3(outer.x, 0.2, outer.y), ground_color, GROUND_TOP)
 	for road in layout.roads:
 		for i in road.size() - 1:
 			var a := Vector3(road[i].x, 0.0, road[i].y)

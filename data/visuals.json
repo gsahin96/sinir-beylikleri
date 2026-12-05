@@ -116,6 +116,17 @@
       "noise_scale": 5.0, "density_base": 0.35, "density_noise": 0.55, "density_edge": 0.7, "edge_band": 7.0,
       "rock_share": 0.05, "bush_share": 0.14, "pine_share": 0.55,
       "meadow_clearance": 0.2, "tuft_share": 0.35, "flower_share": 0.12,
+      "road_width": 1.1,
+      "roads": [[[0, 8.9], [0.8, 13], [-0.6, 18], [1.5, 26], [-1, 36], [2, 50], [-1, 66], [1, 82]],
+                [[-7.4, -4.6], [-12, -6], [-17, -10], [-26, -11], [-38, -17], [-52, -19], [-66, -26], [-82, -28]]],
+      "far": {
+        "_aciklama": "Uzak katman: zemin half_size m yarı genişliğe kadar sürer (ekranın kenarları boş kalmasın); oyun zemininin dışı orman ve çayır. Buradaki anahtarlar üstteki ayarların yerine geçer, olmayanlar üsttekinden gelir. simple_trees: gövdesiz sade ağaçlar (performans); draw_roads false: yollar üstte çizildi, burada yalnızca ağaçlar onlardan kaçar. farm_belt: inner..outer m halkasında count tarla (açıklık). open_ring: inner..outer m halkasında ağaç yoğunluğu density katına iner (kenarlarda fade m yumuşar; tarım kuşağı açık kalsın).",
+        "half_size": 80, "spacing": 1.7, "jitter": 0.45, "edge_margin": 0.0, "field_clearance": 0.0, "meadow_clearance": 0.0,
+        "density_base": 0.62, "density_noise": 0.5, "density_edge": 0.0, "noise_scale": 9.0, "field_fade": 3.0,
+        "tree_scale_min": 1.0, "tree_scale_max": 1.9, "simple_trees": true, "draw_roads": false,
+        "tuft_share": 0.15, "flower_share": 0.04, "bush_share": 0.08, "rock_share": 0.03, "seed": 23,
+        "farm_belt": { "inner": 24, "outer": 60, "count": 6, "size_min": [5, 3], "size_max": [8, 4.5], "clearance": 1.5, "attempts": 300 }
+      },
       "flower_colors": ["#E8D25A", "#F2F0E6", "#C9578A", "#7D6FC4"],
       "tree_scale_min": 0.85, "tree_scale_max": 1.6,
       "colors": { "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F" }
@@ -124,12 +135,23 @@
       "_aciklama": "Köy görünümünün çevresi (yalnızca görsel): surun dışında ekin tarlaları, orman, çayır. Orman ayarları fields_scenery ile aynı anlamda; dolu alanlar sur elipsi (wall_margin m pay) ve yollar. farms: count tarla, size [uzun, kısa] m, surun ring_min..ring_max katı uzaklıkta, uzun kenarı sura teğet; yollardan clearance m uzak; attempts deneme. farm_row_gap ekin sıraları arası, farm_ripe_share olgun (buğday) tarla payı.",
       "enabled": true, "seed": 11,
       "spacing": 1.15, "jitter": 0.45, "wall_margin": 1.2, "field_clearance": 1.2, "field_fade": 4.0, "edge_margin": 0.4,
-      "noise_scale": 6.0, "density_base": 0.25, "density_noise": 0.6, "density_edge": 0.8, "edge_band": 9.0,
+      "noise_scale": 6.0, "density_base": 0.12, "density_noise": 0.45, "density_edge": 0.0, "edge_band": 9.0,
       "rock_share": 0.05, "bush_share": 0.14, "pine_share": 0.5,
       "tree_scale_min": 0.9, "tree_scale_max": 1.7,
       "meadow_clearance": 0.3, "tuft_share": 0.3, "flower_share": 0.1,
       "flower_colors": ["#E8D25A", "#F2F0E6", "#C9578A", "#7D6FC4"],
       "farms": { "count": 8, "size": [5.5, 3.2], "ring_min": 1.18, "ring_max": 1.5, "clearance": 0.8, "attempts": 120 },
+      "road_width": 1.4,
+      "roads": [[[0.5, 32], [3, 42], [-1.5, 55], [2, 70], [-1, 88], [1, 112]]],
+      "far": {
+        "_aciklama": "Uzak katman (fields_scenery.far ile aynı anlam): köy alanının dışında farm_belt tarım kuşağı (köy topraklarına açılsın), ötesi orman; kapı yolu ufka uzanır.",
+        "half_size": 112, "spacing": 1.8, "jitter": 0.45, "edge_margin": 0.0, "field_clearance": 0.0, "meadow_clearance": 0.0,
+        "density_base": 0.55, "density_noise": 0.55, "density_edge": 0.0, "noise_scale": 11.0, "field_fade": 3.0,
+        "tree_scale_min": 1.0, "tree_scale_max": 2.0, "simple_trees": true, "draw_roads": false,
+        "tuft_share": 0.15, "flower_share": 0.04, "bush_share": 0.08, "rock_share": 0.03, "seed": 31,
+        "farm_belt": { "inner": 36, "outer": 62, "count": 30, "size_min": [6, 3.5], "size_max": [11, 6], "clearance": 1.0, "angle_jitter": 0.5, "attempts": 900 },
+        "open_ring": { "inner": 30, "outer": 66, "fade": 7, "density": 0.18 }
+      },
       "farm_row_gap": 0.5, "farm_ripe_share": 0.55,
       "colors": { "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F", "soil": "#8A6A45", "wheat": "#D9B44A", "wheat_light": "#E8CF73", "crop": "#6E9E45", "crop_light": "#8DBA5A", "hay": "#D9B95A" }
     } }],

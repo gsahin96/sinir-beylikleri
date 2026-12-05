@@ -2,7 +2,8 @@ class_name Scenery
 extends Node3D
 ## Görünümlerin çevresi (yalnızca görsel; oyun durumuna bakmaz): verilen zemin çokgenine tohumlu orman — iğne
 ## yapraklı ve yaprak döken ağaçlar, çalılar, kayalar —, ağaç konmayan yerlere ot öbekleri ve çiçekler, isteğe bağlı
-## ekin tarlaları. Yoğunluk değer gürültüsüyle kümelenir (koruluklar, açıklıklar), zeminin kenarına doğru artar, dolu
+## ekin tarlaları, isteğe bağlı toprak yollar (params.roads) ve tarım kuşağı (params.farm_belt: halka içinde tohumlu
+## tarlalar). Uzak katmanda (params.simple_trees) ağaçlar sadedir. Yoğunluk değer gürültüsüyle kümelenir (koruluklar, açıklıklar), zeminin kenarına doğru artar, dolu
 ## alanların (arazi altıgenleri, sur, yollar, tarlalar) yanında açıklık kalır. Tüm parçalar tek meshte (köşe
 ## renkleri; tek çizim çağrısı). Ayarlar visuals.json › fields_scenery / village_scenery .params.
 
@@ -11,6 +12,8 @@ var _params: Dictionary = {}
 var _colors: Dictionary = {}
 var _seed := 0
 var _farms: Array[Dictionary] = []
+var _roads: Array = []
+var _road_half := 0.0
 
 
 ## `ground`: zemin çokgeni (x, z); `ground_y`: zemin üstü; `occupied`: Callable(Vector2) -> float, noktanın dolu
@@ -27,8 +30,19 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 	var color_src: Dictionary = params.get("colors", {})
 	for key: String in color_src:
 		_colors[key] = Color.from_string(str(color_src[key]), Color.MAGENTA)
-	_farms = farms
+	_farms = farms.duplicate()
+	_roads.clear()
+	for src: Variant in params.get("roads", []):
+		var points: Array[Vector2] = []
+		for xy: Variant in src:
+			points.append(Vector2(float(xy[0]), float(xy[1])))
+		_roads.append(points)
+	_road_half = float(params.get("road_width", 1.4)) / 2.0
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if bool(params.get("draw_roads", true)):
+		for points: Array[Vector2] in _roads:
+			_road(points, ground_y)
+	_farm_belt(params.get("farm_belt", {}), ground, occupied)
 	for k in _farms.size():
 		_farm(_farms[k], ground_y, k)
 
@@ -51,10 +65,10 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 					gz * spacing + (_rand(i, 2) - 0.5) * 2.0 * jitter)
 			if not Geometry2D.is_point_in_polygon(p, ground):
 				continue
-			var to_edge := _distance_to_edge(p, ground)
+			var to_edge := distance_to_edge(p, ground)
 			if to_edge < edge_margin:
 				continue
-			var near := minf(float(occupied.call(p)), _farm_distance(p))
+			var near := minf(minf(float(occupied.call(p)), _farm_distance(p)), _road_distance(p))
 			if near < meadow_clearance:
 				continue
 			var at := Vector3(p.x, ground_y, p.y)
@@ -66,7 +80,7 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 			var noise := SeededRandom.value_noise(p.x / noise_scale, p.y / noise_scale, _seed) * 2.0 - 1.0
 			var near_factor := clampf((near - clearance) / field_fade, 0.0, 1.0)
 			var density := (float(params.get("density_base", 0.3)) + float(params.get("density_noise", 0.6)) * noise
-					+ float(params.get("density_edge", 0.6)) * edge_factor) * lerpf(0.35, 1.0, near_factor)
+					+ float(params.get("density_edge", 0.6)) * edge_factor) * lerpf(0.35, 1.0, near_factor) 					* _ring_factor(p)
 			if _rand(i, 3) > density:
 				_meadow(at, i)
 				continue
@@ -105,6 +119,79 @@ func _farm(farm: Dictionary, ground_y: float, k: int) -> void:
 		# Köşede bir iki saman yığını.
 		var corner := center + axis * (size.x / 2.0 + 0.5) + across * (size.y / 2.0 - 0.4)
 		_ball(Vector3(corner.x, ground_y + 0.25, corner.y), Vector3(0.3, 0.3, 0.3), _colors.get("hay", Color("#D9B95A")), 0.0)
+
+
+## Toprak yol: her parça zeminin hemen üstünde bir şerit (köşelerde yuvarlak birleşim için uçlarda disk).
+func _road(points: Array[Vector2], ground_y: float) -> void:
+	var color: Color = _colors.get("road", Color("#B8A27A"))
+	var y := ground_y + 0.02
+	for k in points.size() - 1:
+		var a := points[k]
+		var b := points[k + 1]
+		var side := (b - a).normalized().orthogonal() * _road_half
+		var q: Array[Vector3] = []
+		for v: Vector2 in [a + side, b + side, b - side, a - side]:
+			q.append(Vector3(v.x, y, v.y))
+		var below := Vector3((a.x + b.x) / 2.0, y - 1.0, (a.y + b.y) / 2.0)
+		_tri(q[0], q[1], q[2], color, below)
+		_tri(q[0], q[2], q[3], color, below)
+	for v in points:
+		var center := Vector3(v.x, y, v.y)
+		var ring := _ring(center, _road_half, 8, 0.0)
+		for k in 8:
+			_tri(center, ring[k], ring[(k + 1) % 8], color, center - Vector3(0, 1, 0))
+
+
+func _road_distance(p: Vector2) -> float:
+	var best := INF
+	for points: Array[Vector2] in _roads:
+		best = minf(best, distance_to_polyline(p, points) - _road_half)
+	return best
+
+
+## Açık halka (params.open_ring: inner..outer m, kenarlarda fade m yumuşar): ağaç yoğunluğu density katına iner
+## (tarım kuşağı ağaçlarla kapanmasın).
+func _ring_factor(p: Vector2) -> float:
+	var ring: Dictionary = _params.get("open_ring", {})
+	if ring.is_empty():
+		return 1.0
+	var r := p.length()
+	var fade := maxf(0.1, float(ring.get("fade", 6.0)))
+	var inside := minf(clampf((r - float(ring.get("inner", 0.0))) / fade, 0.0, 1.0),
+			clampf((float(ring.get("outer", 0.0)) - r) / fade, 0.0, 1.0))
+	return lerpf(1.0, float(ring.get("density", 0.3)), inside)
+
+
+## Tarım kuşağı: merkezden inner..outer uzaklıkta, tohumlu, birbirine ve yollara/dolu alanlara değmeyen tarlalar;
+## uzun kenarı merkeze dik (halkaya teğet) ya da rastgele açılı.
+func _farm_belt(rules: Dictionary, ground: PackedVector2Array, occupied: Callable) -> void:
+	if rules.is_empty():
+		return
+	var inner := float(rules.get("inner", 20.0))
+	var outer := float(rules.get("outer", 40.0))
+	var smin: Array = rules.get("size_min", [4.0, 2.5])
+	var smax: Array = rules.get("size_max", [7.0, 4.0])
+	var clearance := float(rules.get("clearance", 1.0))
+	var placed := 0
+	for attempt in int(rules.get("attempts", 400)):
+		if placed >= int(rules.get("count", 20)):
+			break
+		var a := _rand(attempt, 201) * TAU
+		var r := lerpf(inner, outer, sqrt(_rand(attempt, 202)))
+		var center := Vector2(cos(a), sin(a)) * r
+		var size := Vector2(lerpf(float(smin[0]), float(smax[0]), _rand(attempt, 203)),
+				lerpf(float(smin[1]), float(smax[1]), _rand(attempt, 204)))
+		var diag := size.length() / 2.0
+		if not Geometry2D.is_point_in_polygon(center, ground) or distance_to_edge(center, ground) < diag:
+			continue
+		if float(occupied.call(center)) < diag + clearance or _road_distance(center) < diag + clearance:
+			continue
+		if _farm_distance(center) < diag + clearance:
+			continue
+		var tangent := Vector2(-sin(a), cos(a))
+		var angle := atan2(-tangent.y, tangent.x) + (_rand(attempt, 205) - 0.5) * float(rules.get("angle_jitter", 0.6))
+		_farms.append({"center": center, "size": size, "angle": angle})
+		placed += 1
 
 
 ## Tarla dikdörtgenlerine uzaklık (içindeyse ≤ 0); tarla yoksa INF.
@@ -166,8 +253,12 @@ func _shade(a: String, b: String, t: float) -> Color:
 
 # --- Parçalar (dizinsiz üçgenler: yüzler düz gölgelenir) ---
 
-## İğne yapraklı: gövde + üç kat koni.
+## İğne yapraklı: gövde + üç kat koni (sade: gövdesiz iki koni).
 func _pine(at: Vector3, s: float, turn: float, leaf: Color) -> void:
+	if bool(_params.get("simple_trees", false)):
+		_cone(at, 0.5 * s, 0.95 * s, 5, leaf, turn)
+		_cone(at + Vector3(0, 0.6 * s, 0), 0.34 * s, 0.75 * s, 5, leaf.lightened(0.08), turn + 0.6)
+		return
 	var trunk: Color = _colors.get("trunk", Color.SADDLE_BROWN)
 	_cylinder(at, 0.07 * s, 0.4 * s, 5, trunk, turn)
 	_cone(at + Vector3(0, 0.3 * s, 0), 0.5 * s, 0.75 * s, 6, leaf, turn)
@@ -175,8 +266,11 @@ func _pine(at: Vector3, s: float, turn: float, leaf: Color) -> void:
 	_cone(at + Vector3(0, 0.95 * s, 0), 0.25 * s, 0.5 * s, 6, leaf.lightened(0.1), turn)
 
 
-## Yaprak döken: gövde + yuvarlak taç.
+## Yaprak döken: gövde + yuvarlak taç (sade: gövdesiz taç).
 func _deciduous(at: Vector3, s: float, turn: float, leaf: Color) -> void:
+	if bool(_params.get("simple_trees", false)):
+		_ball(at + Vector3(0, 0.55 * s, 0), Vector3(0.52, 0.5, 0.52) * s, leaf, turn)
+		return
 	var trunk: Color = _colors.get("trunk", Color.SADDLE_BROWN)
 	_cylinder(at, 0.08 * s, 0.55 * s, 5, trunk, turn)
 	_ball(at + Vector3(0, 0.85 * s, 0), Vector3(0.48, 0.42, 0.48) * s, leaf, turn)
@@ -221,8 +315,7 @@ func _cone(base: Vector3, r: float, h: float, sides: int, color: Color, turn: fl
 	for k in sides:
 		var a := ring[k]
 		var b := ring[(k + 1) % sides]
-		_tri(a, tip, b, color, inside)
-		_tri(a, b, base, color.darkened(0.25), inside)
+		_tri(a, tip, b, color, inside)   # alt yüz yukarıdan hiç görünmez: çizilmez
 
 
 func _cylinder(base: Vector3, r: float, h: float, sides: int, color: Color, turn: float) -> void:
@@ -290,6 +383,18 @@ func _rand(i: int, salt: int) -> float:
 	return SeededRandom.hash2(i, salt, _seed)
 
 
+## Uzak katmanın ayarları: üst ayarların kopyası, üzerine params.far (yoksa boş sözlük: uzak katman yok).
+static func far_params(params: Dictionary) -> Dictionary:
+	var far: Dictionary = params.get("far", {})
+	if far.is_empty():
+		return {}
+	var merged := params.duplicate(true)
+	merged.erase("far")
+	merged.erase("farms")
+	merged.merge(far, true)
+	return merged
+
+
 ## Altıgen zeminin köşeleri (CylinderMesh 6 dilim: köşeler +z'den başlar).
 static func hex_polygon(r: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
@@ -306,7 +411,7 @@ static func rect_polygon(half: Vector2) -> PackedVector2Array:
 
 
 ## Noktanın çokgenin kenarlarına en kısa uzaklığı.
-static func _distance_to_edge(p: Vector2, polygon: PackedVector2Array) -> float:
+static func distance_to_edge(p: Vector2, polygon: PackedVector2Array) -> float:
 	var best := INF
 	for k in polygon.size():
 		var a := polygon[k]
