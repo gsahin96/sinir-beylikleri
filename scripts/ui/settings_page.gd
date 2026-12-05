@@ -182,7 +182,10 @@ func _refresh() -> void:
 	_raids.text = "Açık" if s.raid_enabled else "Kapalı"
 	_rival_attacks.set_pressed_no_signal(s.rival_attacks_enabled)
 	_rival_attacks.text = "Açık" if s.rival_attacks_enabled else "Kapalı"
-	_test_row.visible = db.balance.test_tools
+	# Çevrimiçide yönetici ayarları (hız, rakip saldırıları, test araçları) sunucunundur.
+	_speed.disabled = GameState.online
+	_rival_attacks.disabled = GameState.online
+	_test_row.visible = db.balance.test_tools and not GameState.online
 
 
 func _save_name() -> void:

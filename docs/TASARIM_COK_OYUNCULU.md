@@ -167,5 +167,6 @@ Yeni sınıf **`PlayerState`** (`scripts/core/player_state.gd`); `GameStateData.
    oyuncular, 4c keşif/yağma + koruma, 4d fetih, 4e uçtan uca deneme; kayıt v21–v23): büyük harita ve doğma yerleri, en yakın başkente göre seviyeler, merkeze yakın bölge
    değeri, oyuncu köylerinde sadakat ve fetih, başlangıç koruması, oyuncu keşfi/yağması ve raporları, sıralamada
    oyuncular.
-5. **Yayına alma ve ilk deneme:** Windows dışa aktarımı, Tailscale ile kurulum notları (`docs/SUNUCU.md`), sunucu
+5. **Yayına alma ve ilk deneme** (hazırlık ✅ 2026-12-05: `--server` ile aynı exe sunucu, dışa aktarma ön ayarı,
+   sunucu yönetimi, `docs/SUNUCU.md`; kalan: dışa aktarma şablonları + exe + deneme): Windows dışa aktarımı, Tailscale ile kurulum notları (`docs/SUNUCU.md`), sunucu
    yönetimi (davet kodu, yedek), arkadaşlarla deneme → geri bildirim.

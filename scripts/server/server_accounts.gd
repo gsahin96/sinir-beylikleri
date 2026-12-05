@@ -84,6 +84,19 @@ func login(raw_name: String, password: String) -> int:
 	return int(user["player_id"]) if hash_password(str(user["salt"]), password) == str(user["hash"]) else 0
 
 
+## Şifreyi değiştirir (sunucu yöneticisi; unutulan şifre). Dönen sonuç kodu.
+func set_password(raw_name: String, password: String) -> String:
+	var key := raw_name.strip_edges().to_lower()
+	if not users.has(key):
+		return FAIL_BAD_LOGIN
+	if password.length() < PASSWORD_MIN:
+		return FAIL_BAD_PASSWORD
+	var salt := _random_hex(16)
+	users[key]["salt"] = salt
+	users[key]["hash"] = hash_password(salt, password)
+	return RESULT_OK
+
+
 ## Hesabın görünen adı (yoksa "").
 func display_name(raw_name: String) -> String:
 	return str(users.get(raw_name.strip_edges().to_lower(), {}).get("name", ""))

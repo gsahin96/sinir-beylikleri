@@ -1,50 +1,99 @@
 # Sınır Beylikleri — Sunucu kılavuzu (çok oyunculu deneme)
 
-Bu belge sunucunun nasıl çalıştırılacağını ve arkadaşların nasıl bağlanacağını anlatır. Teknik tasarım:
-`docs/TASARIM_COK_OYUNCULU.md`. Durum: **uygulama adımı 4 tamamlandı** (büyük harita, oyuncular arası keşif, yağma,
-fetih ve başlangıç koruması); yayına alma ve ilk deneme adım 5.
+Bu belge oyunun arkadaşlara nasıl verileceğini, sunucunun nasıl çalıştırılıp yönetileceğini ve arkadaşların nasıl
+bağlanacağını anlatır. Teknik tasarım: `docs/TASARIM_COK_OYUNCULU.md`. Durum: **adım 4 tamamlandı** (büyük harita,
+oyuncular arası keşif, yağma, fetih ve başlangıç koruması); **adım 5 yayına alma** sürüyor (bu belge).
 
-## 1. Sunucuyu başlatmak
+## 0. İlk deneme için yapılacaklar listesi
 
-Proje klasöründe (PowerShell):
+1. Kendi denemen bitince `data/balance.json › test_tools` değerini `false` yap (çevrimiçide test araçları zaten
+   kapalı, ama arkadaşların tek oyunculuda da görmesin).
+2. Oyunu dışa aktar (§1) ve klasörü arkadaşlarına ver. **Herkes aynı dışa aktarmayı kullanmalı**: kod veya `data/`
+   değişirse yeniden dışa aktar ve yeniden dağıt (farklı sürüm "Oyunun sürümü / verisi sunucununkiyle uyuşmuyor"
+   hatası verir).
+3. Tailscale kur ve arkadaşlarını ağına davet et (§3).
+4. Eski deneme dünyası varsa sunucu klasöründeki `world.json`'ı sil (§4), sunucuyu `--invite N` ile başlat (§2),
+   kodları arkadaşlarına ilet.
+5. Arkadaşlar "Çevrimiçi oyna" ile bağlanır (§3). İlk katılan dünyayı kurar.
+
+## 1. Oyunu dışa aktarmak (Windows)
+
+Proje bir dışa aktarma ön ayarı içerir (`export_presets.cfg` › "Windows Desktop"): testler, araçlar, belgeler ve
+prototip pakete girmez; `data/*.json` girer; çıktı `build/windows/SinirBeylikleri.exe` (+ `.pck` ve konsol sürümü
+`SinirBeylikleri.console.exe`; `build/` git'e girmez).
+
+1. Godot editöründe bir kez: **Editor › Manage Export Templates › Download and Install** (4.7.2 şablonları, yaklaşık
+   1 GB indirme; yalnızca ilk sefer).
+2. **Project › Export… › Windows Desktop › Export Project…** (Debug işaretini kaldır) → `build/windows/`.
+   Komut satırından: `godot --headless --path . --export-release "Windows Desktop" build/windows/SinirBeylikleri.exe`
+3. `build/windows/` klasörünü zip'le ve arkadaşlarına gönder. Açınca `SinirBeylikleri.exe` ile oynanır.
+
+Not: şablonsuz yalnızca paket (`.pck`) üretilebilir; geliştirme denemesi için:
+`godot --headless --path . --export-pack "Windows Desktop" <klasör>/SinirBeylikleri.pck` ve
+`godot --main-pack <klasör>/SinirBeylikleri.pck` ile çalıştırılır.
+
+## 2. Sunucuyu başlatmak
+
+Sunucu oyunun kendisidir: aynı exe (veya proje) `--server` bayrağıyla ekransız sunucu olarak açılır.
+
+Dışa aktarılmış oyunla (klasörde, PowerShell; konsol sürümü çıktıyı pencerede gösterir):
 
 ```powershell
-& "C:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://scenes/server.tscn -- --port 7777 --speed 2 --invite 3
+.\SinirBeylikleri.console.exe --headless -- --server --port 7777 --speed 2 --invite 3
+```
+
+Proje klasöründen (editör ikilisiyle):
+
+```powershell
+& "C:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" --headless --path . -- --server --port 7777 --speed 2 --invite 3
 ```
 
 - `--port` (varsayılan 7777): dinlenen port.
 - `--speed` (varsayılan 2): **yeni** dünyanın hızı (dünya ilk oyuncu katılınca kurulur; sonra kayıttaki hız geçerli).
-- `--invite N`: N yeni davet kodu üretir ve ekrana yazar. Kodlar `accounts.json`'a kaydedilir; sunucu açılırken
-  kullanılmamış kodları her seferinde yeniden yazar.
-- `--data <klasör>` (varsayılan `user://server` = `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\server`):
-  `world.json` (dünya; 10 saniyede bir ve kapanışta), `world.<zaman>.json` (saatlik yedek, son 48), `accounts.json`
-  (hesaplar; şifreler düz metin değil, tuzlu SHA-256 karması).
+- `--invite N`: N yeni davet kodu üretir ve ekrana yazar. Sunucu her açılışta kullanılmamış kodları yeniden yazar.
+- `--data <klasör>` (varsayılan `user://server` = `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\server`).
+- `--players`: açılışta oyuncuları listeler (köy sayısı, nüfus, başkent, kalan koruma).
+- `--reset-password AD --new-password ŞİFRE`: unutulan şifreyi değiştirir (en az 4 karakter).
 
-Sunucuyu kapatmak: pencerede Ctrl+C (en fazla son 10 saniye kaybolur).
+Sunucuyu kapatmak: pencerede **Ctrl+C** (en fazla son 10 saniye kaybolur). Aynı veri klasörüyle **iki sunucu
+açma** (biri diğerinin kaydının üzerine yazar). Bayraklı yönetim işleri (şifre, liste) için sunucuyu kapatıp
+bayrakla yeniden aç; açık kalır, oyun kaldığı yerden sürer.
 
-## 2. Arkadaşların bağlanması
+## 3. Arkadaşların bağlanması
 
-1. Herkes **aynı oyun sürümünü** kullanmalı (aynı kod ve aynı `data/` dosyaları; farklıysa "Oyun verisi sunucununkiyle
-   aynı değil" hatası çıkar).
-2. Açılış ekranında **Çevrimiçi oyna** → sunucu adresi (`ws://<sunucunun adresi>:7777`), ad, şifre ve **ilk girişte**
-   davet kodu → Bağlan. Sonraki girişlerde davet kodu boş bırakılır.
-3. İlk katılan oyuncu dünyayı kurar: 25×25 harita, başkentler ortadan 9 kare uzakta bir halkadaki 6 doğma yerinde
-   (en fazla 6 oyuncu; dolu dünyada "Dünyada boş yer kalmadı" hatası). Adım 3'te kurulmuş eski bir dünya varsa
-   (15×15) yeni deneme için sunucu klasöründeki `world.json`'ı sil (hesaplar `accounts.json`'da kalır, ama eski
-   hesapların oyuncusu yeni dünyada yoktur: onlara yeni davet kodu ver).
-4. Çevrimiçiyken oyun **yerel kayda yazmaz**; açılış ekranındaki **Tek oyunculuya dön** yerel oyuna döner.
+1. Açılış ekranında **Çevrimiçi oyna** → sunucu adresi (`ws://<sunucunun adresi>:7777`), ad, şifre ve **ilk girişte**
+   davet kodu → Bağlan. Sonraki girişlerde davet kodu boş bırakılır. Adres ve ad hatırlanır; şifre saklanmaz.
+2. İlk katılan oyuncu dünyayı kurar: 25×25 harita, başkentler ortadan 9 kare uzakta bir halkadaki 6 doğma yerinde
+   (en fazla 6 oyuncu; dolu dünyada "Dünyada boş yer kalmadı" hatası).
+3. Çevrimiçiyken oyun **yerel kayda yazmaz**; açılış ekranındaki **Tek oyunculuya dön** yerel oyuna döner.
 
-## 3. Adresler
+Adresler:
 
 - Aynı bilgisayarda deneme: `ws://127.0.0.1:7777` (iki oyun penceresi açılabilir).
 - Aynı ev ağında: sunucu bilgisayarının yerel IP'si (`ipconfig` → IPv4), ör. `ws://192.168.1.20:7777`.
-  Windows Güvenlik Duvarı ilk açılışta Godot'ya izin isteyebilir.
-- Farklı evlerden (önerilen ilk deneme): **Tailscale** (veya ZeroTier). Sunucu bilgisayarı ve arkadaşlar aynı
-  Tailscale ağına katılır; adres sunucunun Tailscale IP'si (`100.x.y.z`), ör. `ws://100.101.102.103:7777`.
-  Port açmaya gerek yoktur; sunucu bilgisayarı oyun süresince açık kalmalıdır.
-- Sürekli açık sunucu (sonra): küçük bir Linux sunucu + Godot'nun Linux ekransız sürümü (adım 5).
+  Windows Güvenlik Duvarı ilk açılışta izin isteyebilir ("Özel ağlar"a izin ver).
+- **Farklı evlerden (önerilen): Tailscale.**
+  1. Sunucu bilgisayarına ve her arkadaşın bilgisayarına Tailscale kurulur, aynı hesapla veya senin davetinle
+     (Tailscale yönetim sayfası › Users › Invite / Share machine) aynı ağa girilir.
+  2. Sunucu bilgisayarının Tailscale adresi: Tailscale simgesi › bilgisayarın adı (`100.x.y.z`) veya
+     `tailscale ip -4`.
+  3. Arkadaşlar adrese `ws://100.x.y.z:7777` yazar. Port açmaya gerek yoktur; Güvenlik Duvarı yine izin isteyebilir.
+  4. Sunucu bilgisayarı oyun süresince açık ve uyanık kalmalı (Güç ayarlarında uyku kapalı).
+- Sürekli açık sunucu (sonra): küçük bir Linux sunucu + Godot'nun Linux ekransız sürümü.
 
-## 4. Oyuncular arası kurallar (adım 4)
+## 4. Dünya, yedekler ve sıfırlama
+
+Veri klasöründe (`--data`):
+
+- `world.json`: dünya (10 saniyede bir ve kapanışta yazılır).
+- `world.<zaman>.json`: saatlik yedek, son 48'i tutulur. **Geri dönmek:** sunucuyu kapat, `world.json`'ı kenara al,
+  istediğin yedeği `world.json` adıyla kopyala, sunucuyu aç.
+- `accounts.json`: hesaplar ve davet kodları (şifreler düz metin değil, tuzlu SHA-256 karması).
+- **Yeni tur / yeni dünya:** sunucuyu kapat, `world.json`'ı sil (veya yeniden adlandır). Hesaplar kalır ama eski
+  hesapların oyuncusu yeni dünyada yoktur; herkes için yeni davet kodu üret (`--invite N`), aynı adla yeniden kayıt
+  için `accounts.json`'ı da silmek en temizidir.
+
+## 5. Oyuncular arası kurallar (adım 4)
 
 - Harita 25×25; en fazla 6 oyuncu (her biri ortadan 9 kare uzaktaki halkada bir doğma yerinde) ve 6 yapay zekâ
   beyliği. Haritanın ortasına yakın bölgeler günde daha çok ZP verir (3 / 2 / 1).
@@ -56,7 +105,7 @@ Sunucuyu kapatmak: pencerede Ctrl+C (en fazla son 10 saniye kaybolur).
 - Fetih: Subaşı'lı zafer köyün sadakatini düşürür, 0'da köy fetheden oyuncuya geçer (kuyrukları silinir, Konak ve
   Sur 1 düşer). Başkent fethedilemez.
 
-## 5. Deneme araçları (geliştirici)
+## 6. Deneme araçları (geliştirici)
 
 - `tools/net_smoke.gd`: çalışan bir sunucuya iki yeni hesapla bağlanır, komut gönderir, birbirini görür:
   `godot --headless --path . -s res://tools/net_smoke.gd -- ws://127.0.0.1:7777 KOD1 KOD2`
@@ -65,9 +114,11 @@ Sunucuyu kapatmak: pencerede Ctrl+C (en fazla son 10 saniye kaybolur).
   ve `-- run ws://127.0.0.1:<port>` keşif → Subaşı'lı yağma → fethi uçtan uca dener. Gerçek dünyanın klasörünü
   kullanma (deneme dünyası üzerine yazar).
 
-## 6. Şimdilik bilinen sınırlar
+## 7. Şimdilik bilinen sınırlar
 
 - Yaklaşan oyuncu saldırısı için uyarı yok; sonuç rapor ve bildirimle gelir (açık tasarım sorusu).
 - Başka oyuncuya takviye, ittifak, sohbet yok (tasarım §1).
-- Oyun içinde yönetici komutları (hız değiştirme, test araçları) çevrimiçide kapalıdır.
-- Arkadaşlara verilecek Windows sürümü (dışa aktarma) adım 5'te.
+- Çevrimiçide yönetici ayarları (hız, rakip saldırıları, test araçları) oyun içinde kapalıdır; hız sunucunun
+  `--speed`'inden.
+- Dışa aktarılmış oyun, editördeki oyunla aynı kayıt klasörünü kullanır (`%APPDATA%\Godot\app_userdata\Sınır
+  Beylikleri`); arkadaşların bilgisayarında sorun değil.

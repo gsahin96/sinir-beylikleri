@@ -155,3 +155,14 @@ func test_first_player_creates_multiplayer_world_until_full() -> void:
 	var out := _send(core, 99, _hello(core, "Fazla", "sifre1", codes[n]))
 	check_eq(out[0]["msg"]["code"], ServerCore.FAIL_WORLD_FULL)
 	check(core.accounts.login("Fazla", "sifre1") == 0, "dolu dünyada hesap açılmaz")
+
+
+func test_admin_reset_password() -> void:
+	var a := ServerAccounts.new()
+	var codes := a.create_invites(1)
+	a.register(codes[0], "Onur", "sifre1", 1)
+	check_eq(a.set_password("onur", "123"), ServerAccounts.FAIL_BAD_PASSWORD)
+	check_eq(a.set_password("Yok", "yenisifre"), ServerAccounts.FAIL_BAD_LOGIN)
+	check_eq(a.set_password(" ONUR ", "yenisifre"), ServerAccounts.RESULT_OK)
+	check_eq(a.login("Onur", "sifre1"), 0, "eski şifre geçmez")
+	check_eq(a.login("Onur", "yenisifre"), 1)

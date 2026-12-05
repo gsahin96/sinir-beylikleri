@@ -9,6 +9,9 @@ extends Node
 ##   sayfayı HUD gösterir. view_requested("") son 3B görünüme döner.
 
 ## Açılışta gösterilen görünüm (prototipte olduğu gibi).
+## Kullanıcı argümanı: oyunu sunucu olarak aç (scenes/server.tscn; bkz. docs/SUNUCU.md).
+const SERVER_FLAG := "--server"
+const SERVER_SCENE := "res://scenes/server.tscn"
 const DEFAULT_VIEW := "fields"
 ## 3B görünümü olmayan, yalnızca arayüz paneli olan sekmeler.
 const PAGE_TABS: Array[String] = ["army", "reports", "quests", "settings", "standings", "help"]
@@ -28,6 +31,12 @@ var world_view: String = ""
 
 
 func _ready() -> void:
+	# Sunucu kipi: aynı oyun dosyası (dışa aktarılmış exe dahil) sunucu olarak açılır:
+	#   <oyun> --headless -- --server [--port 7777] [--speed 2] [--invite N] [--data klasör]
+	if SERVER_FLAG in OS.get_cmdline_user_args():
+		print("[Main] Sunucu kipi")
+		get_tree().change_scene_to_file.call_deferred(SERVER_SCENE)
+		return
 	print("[Main] Sınır Beylikleri başlatıldı (Godot %s)" % Engine.get_version_info().string)
 	if not GameData.is_valid():
 		_hud.hide()

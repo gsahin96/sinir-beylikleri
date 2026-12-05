@@ -3,7 +3,9 @@ extends Node
 ## ServerCore'da. Dünya ve hesaplar `--data` klasöründe (varsayılan user://server): world.json (her
 ## AUTOSAVE_SEC'de ve kapanışta), saatlik yedekler (world.<zaman>.json, son BACKUP_KEEP), accounts.json.
 ##   godot --headless --path . res://scenes/server.tscn -- [--port 7777] [--speed 2] [--invite N] [--data klasör]
+##   (veya oyunun kendisi: <oyun> --headless -- --server [...], bkz. main.gd)
 ## --invite N: N yeni davet kodu üretip yazar (sunucu çalışmaya devam eder).
+## --players: oyuncuları listeler. --reset-password AD --new-password ŞİFRE: unutulan şifreyi değiştirir.
 
 const TICK_SEC := 0.25
 const AUTOSAVE_SEC := 10.0
@@ -41,6 +43,16 @@ func _ready() -> void:
 		var codes := accounts.create_invites(maxi(1, int(args["invite"])))
 		accounts.save_file(_path("accounts.json"))
 		print("[Sunucu] Yeni davet kodları: ", ", ".join(codes))
+	if args.has("reset-password"):
+		var reset := accounts.set_password(str(args["reset-password"]), str(args.get("new-password", "")))
+		if reset == ServerAccounts.RESULT_OK:
+			accounts.save_file(_path("accounts.json"))
+			print("[Sunucu] %s adlı hesabın şifresi değiştirildi." % accounts.display_name(str(args["reset-password"])))
+		else:
+			printerr("[Sunucu] Şifre değiştirilemedi (%s): hesap yok veya şifre %d karakterden kısa." % [
+					reset, ServerAccounts.PASSWORD_MIN])
+	if args.has("players"):
+		_print_players(db, world, accounts, now)
 	var unused := PackedStringArray()
 	for code: String in accounts.invites:
 		if str(accounts.invites[code]) == "":
@@ -114,6 +126,28 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and core != null:
 		_save()
 		print("[Sunucu] Kapanışta kaydedildi.")
+
+
+## Oyuncu listesi: kimlik, hesap adı, köy sayısı, toplam nüfus, başkent, başlangıç koruması.
+static func _print_players(db: GameDb, world: GameStateData, accounts: ServerAccounts, now: float) -> void:
+	if world == null:
+		print("[Sunucu] Henüz dünya yok.")
+		return
+	var account_of := {}
+	for key: String in accounts.users:
+		account_of[int(accounts.users[key]["player_id"])] = str(accounts.users[key]["name"])
+	print("[Sunucu] %d oyuncu (hız ×%d, turun %d. günü):" % [world.players.size(), world.speed,
+			floori(world.round_elapsed_days) + 1])
+	for p in world.players:
+		var population := 0
+		var capital := ""
+		for v in p.villages:
+			population += Economy.village_population(db, v)
+			if v.capital:
+				capital = "%s (%d|%d)" % [v.name, v.x, v.y]
+		print("  #%d %s · %d köy · nüfus %d · başkent %s%s" % [p.id, account_of.get(p.id, "(hesapsız)"),
+				p.villages.size(), population, capital,
+				" · korumada %d sa" % ceili((p.protected_until - now) / 3600.0) if p.protected_until > now else ""])
 
 
 func _path(file_name: String) -> String:

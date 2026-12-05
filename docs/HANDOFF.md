@@ -12,8 +12,10 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 - **Adım 4 başladı (2026-12-05):** alt adımlar ve Onur'un kararları CLAUDE.md §4.28. 4a ✅ büyük harita + doğma halkası
   (kayıt v21, `GameStateData.mode`), 4b ✅ haritada diğer oyuncular (`PlayerColors`), 4c ✅ oyuncu keşfi/yağması
   + başlangıç koruması (`core/Pvp`, kayıt v22). 4d ✅ sadakat + başkent dışı fetih (kayıt v23), 4e ✅ uçtan uca deneme
-  (`tools/net_pvp_smoke.gd`, gerçek sunucuda geçti). **Adım 4 tamamlandı. Sıradaki adım 5: yayına alma ve ilk deneme**
-  (tasarım §8, §10). Açık soru: savunana yaklaşan oyuncu
+  (`tools/net_pvp_smoke.gd`, gerçek sunucuda geçti). **Adım 4 tamamlandı.** Adım 5 hazırlığı ✅ (oyun `--server` ile sunucu,
+  `export_presets.cfg`, `--players`/`--reset-password`, `docs/SUNUCU.md` yapılacaklar listesi). **Kalan (Onur):**
+  dışa aktarma şablonlarını indir (≈1 GB) → exe üret → `test_tools: false` → Tailscale ile arkadaşlarla deneme.
+  Açık soru: savunana yaklaşan oyuncu saldırısı uyarısı. Açık soru: savunana yaklaşan oyuncu
   saldırısı uyarısı (şimdi yok; görüntü başkalarının seferlerini gizliyor).
   Test çalıştırıcı artık betik hatalarını yakalıyor (önceden sessizce geçiyordu).
 - Eski not — **uygulama adımı 4 — oyuncular arası kurallar:** büyük harita (25×25) ve doğma halkası (tek oyunculu 15×15
