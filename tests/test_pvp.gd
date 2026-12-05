@@ -337,3 +337,51 @@ func test_loyalty_saved() -> void:
 	check_eq(back.players[1].villages[0].loyalty, 42.0)
 	check_eq(back.players[1].villages[0].loyalty_time, 900.0)
 	check(SaveCodec.CURRENT_VERSION >= 23)
+
+
+# --- Yaklaşan saldırı uyarısı ---
+
+func test_incoming_attacks_for_defender_only_attacks() -> void:
+	var db := real_db()
+	var s := _world()
+	var target := _target(s)
+	s.troops["kilic"] = 5
+	s.troops["gozcu"] = 2
+	Expeditions.send(db, s, Expedition.TYPE_SCOUT, target.x, target.y, _troops({"gozcu": 1}), s.last)
+	Expeditions.send(db, s, Expedition.TYPE_ATTACK, target.x, target.y, _troops({"kilic": 5}), s.last)
+	check_eq(Pvp.incoming(s).size(), 0, "saldıranın kendisine uyarı yok")
+	s.use_player(s.players[1])
+	var list := Pvp.incoming(s)
+	check_eq(list.size(), 1, "keşif gizli, yalnızca yağma")
+	check_eq(list[0]["attacker"], Pvp.display_name(s.players[0]))
+	check_eq(list[0]["village_name"], target.name)
+	check_eq(float(list[0]["end_time"]), s.players[0].moves[1].end_time)
+	check(not list[0].has("troops"), "birlikler gizli")
+
+
+func test_incoming_travels_in_view() -> void:
+	var db := real_db()
+	var s := _world()
+	var target := _target(s)
+	s.troops["kilic"] = 5
+	Expeditions.send(db, s, Expedition.TYPE_ATTACK, target.x, target.y, _troops({"kilic": 5}), s.last)
+	var view := ViewBuilder.build(s, s.players[1].id)
+	check_eq((view["incoming"] as Array).size(), 1)
+	check_eq((ViewBuilder.build(s, s.players[0].id)["incoming"] as Array).size(), 0)
+	check(s.player == s.players[0], "bağlam geri kondu")
+	var warnings := PackedStringArray()
+	var client := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(view)), s.last, warnings)
+	client.remote = true
+	check_eq(Pvp.incoming(client).size(), 1, "istemci görüntüden okur")
+	check(not SaveCodec.encode(s).has("incoming"), "dünya kaydına yazılmaz")
+
+
+func test_armies_against_only_own_villages() -> void:
+	var s := _world()
+	var mine := Expedition.new()
+	mine.target_id = s.players[0].villages[0].id
+	var theirs := Expedition.new()
+	theirs.target_id = s.players[1].villages[0].id
+	s.rival_attacks.append(mine)
+	s.rival_attacks.append(theirs)
+	check_eq(Rivals.armies_against(s), [mine] as Array[Expedition])

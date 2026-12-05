@@ -1,6 +1,7 @@
 extends PanelContainer
 ## Üstteki kırmızı uyarı şeridi: eşkıya baskınından warning_seconds önce ve bir rakip ordusu köye yürürken
-## (yürüyüşün tamamı) görünür; geri sayım, gelenler ve köyün savunması. İkisi birden varsa iki satır.
+## (yürüyüşün tamamı) görünür; geri sayım, gelenler ve köyün savunması. Çok oyunculuda başka bir oyuncunun
+## köylerine yürüyen ordusu da (birlikleri gizli). Birden çok uyarı varsa her biri bir satır.
 
 var _label := Label.new()
 
@@ -23,7 +24,15 @@ func _on_tick(now: float) -> void:
 	var s := GameState.data
 	var lines: PackedStringArray = []
 	var many := s.villages.size() > 1
-	for army in s.rival_attacks:
+	for attack in Pvp.incoming(s):
+		if float(attack["end_time"]) <= now:
+			continue
+		var attacked := s.village_at(int(attack["x"]), int(attack["y"]))
+		lines.append("%s ordusu %s köyüne geliyor!  %s  ·  Köydeki savunma: %s" % [
+				UiText.with_genitive(str(attack["attacker"])), attack["village_name"],
+				UiText.duration(float(attack["end_time"]) - now),
+				_defense_text(attacked) if attacked != null else "?"])
+	for army in Rivals.armies_against(s):
 		var site := Rivals.site_of(s, army)
 		var target := s.village_or_capital(army.target_id)
 		lines.append("%s ordusu %s!  %s  ·  %s  ·  Köydeki savunma: %s" % [

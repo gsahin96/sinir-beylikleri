@@ -8,7 +8,8 @@ extends SceneTree
 ##   2) Sunucuyu o klasörle başlat (--data <klasör>) ve denemeyi çalıştır:
 ##        godot --headless --path . -s res://tools/net_pvp_smoke.gd -- run ws://127.0.0.1:7777
 ##      Onur Sınır'a keşif, sonra Subaşı'lı yağma gönderir. Beklenen: Onur'a keşif raporu ve fetih raporu, köy
-##      sayısı 2; Ali'ye fetih notlu savunma raporu, köy sayısı 1. Başarıda çıkış kodu 0.
+##      sayısı 2; Ali yol boyunca yaklaşan saldırı uyarısını görür, sonra fetih notlu savunma raporu, köy sayısı 1.
+##      Başarıda çıkış kodu 0.
 
 const TIMEOUT_SEC := 90.0
 const SPEED := 100
@@ -20,6 +21,8 @@ var elapsed := 0.0
 var step := 0
 var target := Vector2i.ZERO
 var views: Dictionary = {}
+## Ali yaklaşan saldırı uyarısını gördü mü (görüntüde "incoming").
+var ali_warned := false
 
 
 func _initialize() -> void:
@@ -111,6 +114,9 @@ func _process(delta: float) -> bool:
 			match str(msg.get("t", "")):
 				"view":
 					views[c["name"]] = msg["state"]
+					if c["name"] == "Ali" and not ali_warned and not (msg["state"].get("incoming", []) as Array).is_empty():
+						ali_warned = true
+						print("[pvp] Ali yaklaşan saldırıyı gördü: %s" % msg["state"]["incoming"][0]["attacker"])
 				"error":
 					print("[pvp] %s ← hata %s" % [c["name"], msg.get("code", "")])
 					quit(1)
@@ -169,7 +175,7 @@ func _steps() -> bool:
 			print("[pvp] Ali: savunma raporu, saldıran %s, fetih %s" % [defenses[0]["site_name"],
 					defenses[0].get("conquest", {})])
 			var ok: bool = attacks[0].get("conquest", {}).get("result", "") == "conquered" \
-					and defenses[0].get("conquest", {}).get("result", "") == "conquered"
+					and defenses[0].get("conquest", {}).get("result", "") == "conquered" and ali_warned
 			print("[pvp] köyler: Onur %d, Ali %d · %s" % [onur_villages, ali_villages, "BAŞARILI" if ok else "BAŞARISIZ"])
 			quit(0 if ok else 1)
 			return true

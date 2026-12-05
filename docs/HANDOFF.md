@@ -16,8 +16,7 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   `export_presets.cfg`, `--players`/`--reset-password`, `docs/SUNUCU.md` yapılacaklar listesi). Şablonlar kuruldu, exe üretildi ve
   denendi (`build/windows/`, zip `build/SinirBeylikleri-<sürüm>.zip`). **Kalan (Onur):** `test_tools: false` →
   yeniden dışa aktar (SUNUCU.md §1) → Tailscale ile arkadaşlarla deneme.
-  Açık soru: savunana yaklaşan oyuncu saldırısı uyarısı. Açık soru: savunana yaklaşan oyuncu
-  saldırısı uyarısı (şimdi yok; görüntü başkalarının seferlerini gizliyor).
+  Yaklaşan oyuncu saldırısı uyarısı eklendi (Onur onayladı; `Pvp.incoming`, görüntüde `incoming`).
   Test çalıştırıcı artık betik hatalarını yakalıyor (önceden sessizce geçiyordu).
 - Eski not — **uygulama adımı 4 — oyuncular arası kurallar:** büyük harita (25×25) ve doğma halkası (tek oyunculu 15×15
   ve prototip harita testi korunmalı), başka oyuncuların köyleri haritada (map_view şimdilik yalnızca kendi köylerini

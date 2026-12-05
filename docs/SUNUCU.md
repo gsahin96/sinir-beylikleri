@@ -107,6 +107,8 @@ Veri klasöründe (`--data`):
   rapor ve bildirim, sıralamada saldırı/savunma puanı.
 - Başlangıç koruması: katılınca 3 oyun günü (×2'de 1,5 gerçek gün) yalnızca keşif yenir; başka bir oyuncuya yağma
   gönderen korumasını kaybeder; beylikler korumalı oyuncuya saldırmaz.
+- Yaklaşan saldırı: başka bir oyuncu köyüne yağma gönderince üstte kırmızı şerit, sağ panelde "Yaklaşan ordular"
+  ve haritada saldıranın renginde sancak (varış süresiyle; birlikleri gizli; keşifler görünmez).
 - Fetih: Subaşı'lı zafer köyün sadakatini düşürür, 0'da köy fetheden oyuncuya geçer (kuyrukları silinir, Konak ve
   Sur 1 düşer). Başkent fethedilemez.
 
@@ -121,7 +123,6 @@ Veri klasöründe (`--data`):
 
 ## 7. Şimdilik bilinen sınırlar
 
-- Yaklaşan oyuncu saldırısı için uyarı yok; sonuç rapor ve bildirimle gelir (açık tasarım sorusu).
 - Başka oyuncuya takviye, ittifak, sohbet yok (tasarım §1).
 - Çevrimiçide yönetici ayarları (hız, rakip saldırıları, test araçları) oyun içinde kapalıdır; hız sunucunun
   `--speed`'inden.

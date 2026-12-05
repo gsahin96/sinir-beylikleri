@@ -107,6 +107,11 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	if version < 16:
 		Rivals.top_up(db, s, now)
 	_decode_victory(db, s, d, warnings)
+	s.incoming_view.clear()
+	var incoming: Array = d.get("incoming") if d.get("incoming") is Array else []
+	for entry: Variant in incoming:
+		if entry is Dictionary and _is_number(entry.get("end_time")) and _is_number(entry.get("x")):
+			s.incoming_view.append(entry)
 	# Unvan: kayıttaki (okundu) ile şu an hak edilenin büyüğü (bölgeler okunduktan sonra).
 	for p in s.players:
 		s.player = p

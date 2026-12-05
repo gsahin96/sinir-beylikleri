@@ -281,6 +281,15 @@ static func target_village(s: GameStateData, site: MapSite, t: float = -INF) -> 
 	return best
 
 
+## Bağlam oyuncusunun köylerine yürüyen rakip orduları (çok oyunculuda diğer oyunculara yürüyenler hariç).
+static func armies_against(s: GameStateData) -> Array[Expedition]:
+	var result: Array[Expedition] = []
+	for army in s.rival_attacks:
+		if s.village_by_id(army.target_id) != null:
+			result.append(army)
+	return result
+
+
 ## Köye yürüyen ordunun rakibi (yoksa null).
 static func site_of(s: GameStateData, army: Expedition) -> MapSite:
 	var site := s.site_at(army.x, army.y)

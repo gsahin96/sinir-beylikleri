@@ -256,6 +256,32 @@ static func _report(kind: String, t: float, target: VillageState, defender: Play
 	return report
 
 
+## Bağlam oyuncusunun köylerine yürüyen başka oyuncuların yağma seferleri (savunana uyarı; keşifler gizli,
+## birlikler ve kahraman gizli). İstemcide (s.remote) sunucu görüntüsündeki liste. Elemanlar:
+## {"id": int, "attacker": String, "player_id": int, "from_x": int, "from_y": int, "x": int, "y": int,
+##  "village_name": String, "start_time": float, "end_time": float}
+static func incoming(s: GameStateData) -> Array[Dictionary]:
+	if s.remote:
+		return s.incoming_view
+	var result: Array[Dictionary] = []
+	for p in s.players:
+		if p == s.player:
+			continue
+		for move in p.moves:
+			if move.type != Expedition.TYPE_ATTACK:
+				continue
+			var target := s.village_at(move.x, move.y)
+			if target == null:
+				continue
+			var origin := s.any_village_by_id(move.from_village)
+			result.append({"id": move.id, "attacker": display_name(p), "player_id": p.id,
+					"from_x": origin.x if origin != null else move.x, "from_y": origin.y if origin != null else move.y,
+					"x": move.x, "y": move.y, "village_name": target.name,
+					"start_time": move.start_time, "end_time": move.end_time})
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["end_time"]) < float(b["end_time"]))
+	return result
+
+
 ## Oyuncunun raporlarda görünen adı (adsızsa başkentinin adı).
 static func display_name(p: PlayerState) -> String:
 	if not p.name.is_empty():

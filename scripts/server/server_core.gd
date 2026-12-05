@@ -138,6 +138,9 @@ func _command(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) ->
 	var result := Commands.execute(db, world, player_id, str(msg.get("cmd", "")), args, now, false)
 	out.append(_msg(conn, {"t": "result", "id": msg.get("id", 0), "result": json_safe(result)}))
 	_dirty[player_id] = true
+	if str(msg.get("cmd", "")) == "send" and result.get("ok", false):
+		for p in world.players:
+			_dirty[p.id] = true   # başka oyuncuya saldırıysa savunan uyarıyı hemen görsün
 	_flush_views(now, out)
 
 

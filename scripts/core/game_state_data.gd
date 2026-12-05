@@ -25,6 +25,9 @@ var mode: String = MODE_SINGLE
 ## İstemcinin sunucu görüntüsünden kurduğu kopya mı (kayda yazılmaz). Yerel tahminde başka oyuncuların gizli
 ## verisi yoktur; oyuncular arası savaş burada çözülmez (Pvp.arrive).
 var remote := false
+## İstemcide: sunucu görüntüsündeki, bağlam oyuncusunun köylerine yürüyen başka oyuncu saldırıları (Pvp.incoming;
+## kayda yazılmaz, yalnızca görüntüde "incoming").
+var incoming_view: Array[Dictionary] = []
 ## Harita üretimi için tohum (arazi her açılışta bundan yeniden hesaplanır).
 var map_seed: int = 0
 ## Oyun hızı çarpanı.

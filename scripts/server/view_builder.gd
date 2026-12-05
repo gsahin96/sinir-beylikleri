@@ -21,6 +21,11 @@ static func build(s: GameStateData, player_id: int) -> Dictionary:
 		players.append(own)
 	players.append_array(others)
 	d["players"] = players
+	var player := s.player_by_id(player_id)
+	if player != null:
+		var previous := s.use_player(player)
+		d["incoming"] = Pvp.incoming(s)
+		s.use_player(previous)
 	return d
 
 

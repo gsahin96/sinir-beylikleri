@@ -16,6 +16,8 @@ var _markers_root := Node3D.new()
 var _raid_marker: Node3D = null
 ## Köye yürüyen rakip orduları: ordu kimliği → sancak (beyliğin renginde).
 var _rival_markers: Dictionary[int, Node3D] = {}
+## Köylerine yürüyen başka oyuncu saldırıları (çok oyunculu): sefer kimliği → sancak (saldıranın renginde).
+var _incoming_markers: Dictionary[int, Node3D] = {}
 var _tile_size := 4.0
 ## Bölge sınırları (tek mesh; merkezi tutanın renginde).
 var _regions_mesh := MeshInstance3D.new()
@@ -235,12 +237,25 @@ func _rebuild_markers() -> void:
 		if not rival_live.has(id):
 			_rival_markers[id].queue_free()
 			_rival_markers.erase(id)
+	var incoming_live := {}
+	for attack in Pvp.incoming(GameState.data):
+		var attack_id := int(attack["id"])
+		incoming_live[attack_id] = true
+		if not _incoming_markers.has(attack_id):
+			var marker := _make_marker("raid", PlayerColors.of(GameState.db, GameState.data, int(attack["player_id"])))
+			marker.scale = Vector3.ONE * 1.3
+			_markers_root.add_child(marker)
+			_incoming_markers[attack_id] = marker
+	for id: int in _incoming_markers.keys():
+		if not incoming_live.has(id):
+			_incoming_markers[id].queue_free()
+			_incoming_markers.erase(id)
 	_update_markers(GameClock.now())
 
 
 func _process(_delta: float) -> void:
 	var now := GameClock.now()
-	if not _markers.is_empty() or not _rival_markers.is_empty():
+	if not _markers.is_empty() or not _rival_markers.is_empty() or not _incoming_markers.is_empty():
 		_update_markers(now)
 	_update_raid_marker(now)
 
@@ -284,8 +299,19 @@ func _update_markers(now: float) -> void:
 		var rival_marker: Node3D = _rival_markers.get(army.id)
 		if rival_marker != null:
 			var start := Vector3(army.x * _tile_size, 0.0, army.y * _tile_size)
-			var goal := _village_position(GameState.data.village_or_capital(army.target_id))
+			var target_village := GameState.data.any_village_by_id(army.target_id)
+			var goal := _village_position(target_village if target_village != null else GameState.data.capital())
 			rival_marker.position = start.lerp(goal, army.progress(now)) + Vector3(0, 0.35, 0)
+	# Başka oyuncuların köylerine yürüyen ordusu: çıkış köyünden hedefe (varınca, görüntü gelene kadar hedefte).
+	for attack in Pvp.incoming(GameState.data):
+		var incoming_marker: Node3D = _incoming_markers.get(int(attack["id"]))
+		if incoming_marker == null:
+			continue
+		var from := Vector3(int(attack["from_x"]) * _tile_size, 0.0, int(attack["from_y"]) * _tile_size)
+		var to := Vector3(int(attack["x"]) * _tile_size, 0.0, int(attack["y"]) * _tile_size)
+		var span := maxf(0.001, float(attack["end_time"]) - float(attack["start_time"]))
+		incoming_marker.position = from.lerp(to, clampf((now - float(attack["start_time"])) / span, 0.0, 1.0)) \
+				+ Vector3(0, 0.35, 0)
 
 
 ## Sefer sancağı; renk `move_colors[type]`'tan, `color` verilirse (a > 0) o renk.

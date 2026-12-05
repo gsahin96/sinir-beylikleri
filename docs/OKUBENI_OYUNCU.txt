@@ -5,11 +5,11 @@ Kurulum yok: bu klasörü istediğin yere çıkar ve SinirBeylikleri.exe'yi aç.
 (Windows "bilinmeyen yayıncı" uyarısı verebilir: "Ek bilgi" › "Yine de çalıştır".)
 
 Bağlanmak:
-  1. Onur'un davetiyle Tailscale'i kur ve onun ağına katıl (oyun boyunca açık kalsın).
+  1. Görkem'in davetiyle Tailscale'i kur ve onun ağına katıl (oyun boyunca açık kalsın).
   2. Oyunu aç › "Çevrimiçi oyna".
-  3. Sunucu adresi: Onur'un verdiği adres (ör. ws://100.x.y.z:7777)
+  3. Sunucu adresi: Görkem'in verdiği adres (ör. ws://100.x.y.z:7777)
      Ad: istediğin ad (2–20 karakter), Şifre: en az 4 karakter (unutma!)
-     Davet kodu: yalnızca İLK girişte, Onur'un verdiği kod. Sonraki girişlerde boş bırak.
+     Davet kodu: yalnızca İLK girişte, Görkem'in verdiği kod. Sonraki girişlerde boş bırak.
   4. Bağlan. "Nasıl oynanır" açılış ekranında ve Ayarlar › Yardım'da.
 
 Bilmen gerekenler:
@@ -17,5 +17,5 @@ Bilmen gerekenler:
   - İlk 3 oyun günü başlangıç korumasındasın: sana yalnızca keşif gönderilebilir.
     Sen başka bir oyuncuya yağma gönderirsen koruman biter.
   - Başkentin fethedilemez; diğer köylerin Subaşı ile fethedilebilir.
-  - "Oyunun sürümü / verisi sunucununkiyle uyuşmuyor" hatası: Onur'dan en son klasörü iste.
-  - Şifreni unutursan Onur sıfırlayabilir.
+  - "Oyunun sürümü / verisi sunucununkiyle uyuşmuyor" hatası: Görkem'den en son klasörü iste.
+  - Şifreni unutursan Görkem sıfırlayabilir.

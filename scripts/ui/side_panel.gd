@@ -261,10 +261,25 @@ func _refresh_moves() -> void:
 	var s := GameState.data
 	_clear(_moves_box)
 	_move_rows.clear()
-	_moves_box.visible = not s.moves.is_empty() or not s.rival_attacks.is_empty()
-	if not s.rival_attacks.is_empty():
+	var armies := Rivals.armies_against(s)
+	var incoming := Pvp.incoming(s).filter(func(a: Dictionary) -> bool: return float(a["end_time"]) > GameClock.now())
+	_moves_box.visible = not s.moves.is_empty() or not armies.is_empty() or not incoming.is_empty()
+	if not armies.is_empty() or not incoming.is_empty():
 		_moves_box.add_child(_eyebrow("YAKLAŞAN ORDULAR"))
-		for army in s.rival_attacks:
+		for attack: Dictionary in incoming:
+			var who := Label.new()
+			who.theme_type_variation = &"DangerLabel"
+			who.text = "%s → %s" % [attack["attacker"], attack["village_name"]]
+			who.clip_text = true
+			who.tooltip_text = "Başka bir oyuncunun yağma seferi (birlikleri bilinmiyor)"
+			who.mouse_filter = Control.MOUSE_FILTER_PASS
+			var countdown := Label.new()
+			countdown.theme_type_variation = &"DangerLabel"
+			var proxy := Expedition.new()   # geri sayım satırı için yalnızca varış anı
+			proxy.end_time = float(attack["end_time"])
+			_moves_box.add_child(_row_with(who, countdown))
+			_move_rows.append({"move": proxy, "countdown": countdown})
+		for army in armies:
 			var rival := Rivals.site_of(s, army)
 			var danger := Label.new()
 			danger.theme_type_variation = &"DangerLabel"

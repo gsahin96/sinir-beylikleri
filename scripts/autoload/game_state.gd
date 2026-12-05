@@ -189,6 +189,9 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 		EventBus.sites_changed.emit()
 	if _changed(old_view.get("rival_attacks"), view.get("rival_attacks")):
 		EventBus.raid_changed.emit()
+	if _changed(old_view.get("incoming", []), view.get("incoming", [])):
+		_notify_new_incoming(old_view.get("incoming", []), view.get("incoming", []))
+		EventBus.raid_changed.emit()
 	if _changed(old_view["players"].slice(1), view["players"].slice(1)):
 		EventBus.villages_changed.emit()
 	if int(old_view.get("speed", 0)) != int(view.get("speed", 0)):
@@ -196,6 +199,19 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 	var was_over: bool = old_view.get("round", {}).get("over", false)
 	if data.round_over and not was_over:
 		EventBus.round_ended.emit()
+
+
+## Köylerinden birine yeni yürüyen başka oyuncu saldırısı: uyarı bildirimi.
+func _notify_new_incoming(old_list: Array, new_list: Array) -> void:
+	var known := {}
+	for entry: Variant in old_list:
+		if entry is Dictionary:
+			known[int(entry.get("id", 0))] = true
+	for entry: Variant in new_list:
+		if entry is Dictionary and not known.has(int(entry.get("id", 0))):
+			EventBus.notification_posted.emit("%s ordusu %s köyüne yürüyor! Varış: %s" % [
+					UiText.with_genitive(str(entry.get("attacker", ""))), entry.get("village_name", ""),
+					UiText.duration(float(entry.get("end_time", 0.0)) - GameClock.now())], "error")
 
 
 ## Sunucudan gelen yeni oyuncu savaşı raporları (yerelde tahmin edilmez): bildirim.
