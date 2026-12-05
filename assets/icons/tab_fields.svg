@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Araziler: işlenmiş tarla altıgeni -->
+<path d="M32 4 L56 18 L56 46 L32 60 L8 46 L8 18 Z" fill="#A9C28A"/>
+<path d="M14 26 L50 20 M12 34 L52 28 M14 42 L50 36 M20 49 L44 45" fill="none" stroke="#8A6A45" stroke-width="3"/>
+<path d="M24 24 Q22 16 26 12 Q28 18 24 24 Z M38 22 Q40 14 44 12 Q44 18 38 22 Z" fill="#3F7D4E" stroke-width="2"/>
+</g>
+</svg>

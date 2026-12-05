@@ -4,6 +4,9 @@ extends PanelContainer
 ## (ad + koordinat); PageUp / PageDown ile köyler arasında geçilir. Zafer Puanı düğmesi (ZP, günlük kazanç,
 ## turun kalanı) Zafer Puanı sayfasını açar.
 
+## Üst çubuk simgeleri (piksel).
+const ICON_SIZE := 22
+
 var _displays: Array[ResourceDisplay] = []
 var _village_select := OptionButton.new()
 var _vp := Button.new()
@@ -29,10 +32,16 @@ func _ready() -> void:
 	_vp.focus_mode = Control.FOCUS_NONE
 	_vp.theme_type_variation = &"GhostButton"
 	_vp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_vp.icon = Icons.texture(GameData.db, "vp", ICON_SIZE)
+	_settings.icon = Icons.texture(GameData.db, "settings", ICON_SIZE)
 	_vp.tooltip_text = "Unvanın ve Zafer Puanı (sıralama sayfasını açar): ZP bölge merkezlerinde birikir; tur bitince en çok ZP'si olan kazanır"
 	_vp.pressed.connect(func() -> void: EventBus.view_requested.emit("standings"))
 	_population.get_parent().add_child(_vp)
 	_population.get_parent().move_child(_vp, _population.get_index())
+	# Nüfus simgesi yazının hemen solunda (ZP düğmesi yerleştikten sonra).
+	var population_icon := Icons.rect(GameData.db, "population", ICON_SIZE)
+	_population.get_parent().add_child(population_icon)
+	_population.get_parent().move_child(population_icon, _population.get_index())
 	EventBus.simulation_advanced.connect(func(_now: float) -> void: _refresh_vp())
 	EventBus.round_ended.connect(_refresh_vp)
 	EventBus.title_changed.connect(_refresh_vp)

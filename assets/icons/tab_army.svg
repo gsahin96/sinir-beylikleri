@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Ordu: kalkan ve çapraz kılıçlar -->
+<path d="M10 54 L46 12" fill="none" stroke="#2A1B12" stroke-width="7"/>
+<path d="M10 54 L46 12" fill="none" stroke="#C9D1DE" stroke-width="3"/>
+<path d="M54 54 L18 12" fill="none" stroke="#2A1B12" stroke-width="7"/>
+<path d="M54 54 L18 12" fill="none" stroke="#C9D1DE" stroke-width="3"/>
+<circle cx="32" cy="36" r="17" fill="#B23A2E"/>
+<circle cx="32" cy="36" r="10" fill="#D9A441"/>
+<circle cx="32" cy="36" r="4" fill="#9AA3AD"/>
+</g>
+</svg>

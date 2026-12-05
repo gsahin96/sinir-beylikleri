@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Kereste: üst üste kütükler -->
+<path d="M10 52 L46 52 L46 38 L10 38 Z" fill="#8A5A33"/>
+<path d="M22 38 L56 38 L56 24 L22 24 Z" fill="#9C6A3E"/>
+<path d="M12 45 L44 45" fill="none" stroke="#6E4524" stroke-width="2"/>
+<path d="M24 31 L54 31" fill="none" stroke="#6E4524" stroke-width="2"/>
+<ellipse cx="10" cy="45" rx="6" ry="7" fill="#E2B877"/>
+<ellipse cx="10" cy="45" rx="2.5" ry="3" fill="none" stroke="#B5864A" stroke-width="2"/>
+<ellipse cx="22" cy="31" rx="6" ry="7" fill="#E2B877"/>
+<ellipse cx="22" cy="31" rx="2.5" ry="3" fill="none" stroke="#B5864A" stroke-width="2"/>
+<path d="M50 20 Q56 12 60 14 Q56 18 54 24" fill="#3F7D4E"/>
+</g>
+</svg>

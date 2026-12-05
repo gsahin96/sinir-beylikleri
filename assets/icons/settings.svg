@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Ayarlar: çark -->
+<path d="M28 4 L36 4 L37 12 Q41 13 44 15 L50 10 L56 16 L51 22 Q53 25 54 29 L62 30 L62 38 L54 39 Q53 43 51 46 L56 52 L50 58 L44 53 Q41 55 37 56 L36 62 L28 62 L27 56 Q23 55 20 53 L14 58 L8 52 L13 46 Q11 43 10 39 L2 38 L2 30 L10 29 Q11 25 13 22 L8 16 L14 10 L20 15 Q23 13 27 12 Z" fill="#9AA3AD"/>
+<circle cx="32" cy="33" r="10" fill="#F3EEE3"/>
+</g>
+</svg>

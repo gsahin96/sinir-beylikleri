@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Demir: külçeler -->
+<path d="M6 52 L12 40 L32 40 L36 52 Z" fill="#7C889E"/>
+<path d="M30 52 L36 40 L54 40 L58 52 Z" fill="#687690"/>
+<path d="M18 38 L24 26 L42 26 L46 38 Z" fill="#8E9AB0"/>
+<path d="M14 42 L30 42 M38 42 L52 42 M26 28 L40 28" fill="none" stroke="#C9D1DE" stroke-width="2.5"/>
+<path d="M50 18 L52 12 L54 18 L60 20 L54 22 L52 28 L50 22 L44 20 Z" fill="#F3EEE3" stroke-width="2"/>
+</g>
+</svg>

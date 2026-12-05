@@ -14,6 +14,11 @@ const TABS: Array = [
 	["standings", "İstatistikler", 0],
 ]
 
+## Sekme simgeleri: görünüm kimliği → visuals.json › icons'taki "tab_<ad>".
+const TAB_ICONS := {"fields": "fields", "village": "village", "map": "map", "army": "army", "reports": "reports",
+		"quests": "quests", "standings": "stats"}
+const ICON_SIZE := 24
+
 var _buttons: Dictionary[String, Button] = {}
 var _names: Dictionary[String, String] = {}
 
@@ -28,6 +33,8 @@ func _ready() -> void:
 		var button := Button.new()
 		button.text = "%d  %s" % [i + 1, tab_name]
 		button.theme_type_variation = &"TabButton"
+		button.icon = Icons.texture(GameData.db, "tab_" + TAB_ICONS.get(view_id, view_id), ICON_SIZE) \
+				if GameData.is_valid() else null
 		button.toggle_mode = true
 		button.button_group = group
 		button.focus_mode = Control.FOCUS_NONE

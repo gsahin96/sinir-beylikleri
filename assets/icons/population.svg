@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Nüfus: iki insan -->
+<circle cx="42" cy="20" r="9" fill="#C98A63"/>
+<path d="M26 56 Q26 34 42 34 Q58 34 58 56 Z" fill="#2F5D8A"/>
+<circle cx="24" cy="24" r="10" fill="#E2A57C"/>
+<path d="M6 58 Q6 36 24 36 Q42 36 42 58 Z" fill="#B23A2E"/>
+<path d="M14 18 Q24 8 34 18 Q24 14 14 18 Z" fill="#5A3A22"/>
+</g>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Görevler: onay işaretli liste -->
+<rect x="12" y="8" width="40" height="50" rx="5" fill="#F3E7C6"/>
+<rect x="24" y="4" width="16" height="9" rx="3" fill="#8A5A33"/>
+<path d="M19 26 L23 30 L30 21" fill="none" stroke="#3F7D4E" stroke-width="4"/>
+<path d="M19 42 L23 46 L30 37" fill="none" stroke="#3F7D4E" stroke-width="4"/>
+<path d="M34 26 L46 26 M34 42 L46 42" fill="none" stroke="#B5A27A" stroke-width="3"/>
+</g>
+</svg>

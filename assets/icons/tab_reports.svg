@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Raporlar: mühürlü tomar -->
+<path d="M14 10 L46 10 Q52 10 52 16 L52 54 L18 54 Q12 54 12 48 L12 14 Q12 10 14 10 Z" fill="#F3E7C6"/>
+<path d="M12 48 Q12 42 18 42 L22 42 L22 54" fill="#E2CFA0"/>
+<path d="M20 20 L44 20 M20 28 L44 28 M26 36 L44 36" fill="none" stroke="#B5A27A" stroke-width="2.5"/>
+<circle cx="42" cy="46" r="7" fill="#B23A2E"/>
+</g>
+</svg>

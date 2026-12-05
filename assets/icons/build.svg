@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- İnşaat: çekiç (baş sapa dik) -->
+<path d="M8 58 L36 24" fill="none" stroke="#2A1B12" stroke-width="10"/>
+<path d="M8 58 L36 24" fill="none" stroke="#9C6A3E" stroke-width="5"/>
+<path d="M22.6 16.1 L45.8 35.1 L53.4 25.9 L30.2 6.9 Z" fill="#9AA3AD"/>
+<path d="M30.2 6.9 L53.4 25.9" fill="none" stroke="#C9D1DE" stroke-width="2.5"/>
+<path d="M22.6 16.1 L30.2 6.9" fill="none" stroke-width="5"/>
+</g>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Zafer Puanı: taç -->
+<path d="M8 48 L6 20 L20 32 L32 12 L44 32 L58 20 L56 48 Z" fill="#E5C14A"/>
+<path d="M32 12 L44 32 L58 20 L56 48 L40 48 Z" fill="#D2A92F" stroke="none"/>
+<rect x="8" y="46" width="48" height="9" rx="3" fill="#C79E23"/>
+<circle cx="32" cy="36" r="5" fill="#B23A2E"/>
+<circle cx="18" cy="40" r="3.5" fill="#2F8F7A"/>
+<circle cx="46" cy="40" r="3.5" fill="#2F8F7A"/>
+<circle cx="6" cy="20" r="3" fill="#F3EEE3"/>
+<circle cx="32" cy="12" r="3" fill="#F3EEE3"/>
+<circle cx="58" cy="20" r="3" fill="#F3EEE3"/>
+</g>
+</svg>

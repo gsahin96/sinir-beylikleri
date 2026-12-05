@@ -6,6 +6,12 @@ extends PanelContainer
 ##   · Yoldaki seferler (tür, hedef, geri sayım) · Köydeki ordu (adetler, ordu tüketimi)
 ##   · Üretim (saatlik üretim, tüketim, net tahıl).
 
+## Bölüm başlıklarının simgeleri (visuals.json › icons).
+const HEADING_ICONS := {"İNŞAAT": "build", "ARAŞTIRMA": "settings", "EĞİTİM": "tab_army", "YAKLAŞAN ORDULAR": "tab_army",
+		"YOLDAKİ SEFERLER": "tab_map", "KÖYDEKİ ORDU": "tab_army", "ÜRETİM (SAATLİK)": "tab_fields"}
+const HEADING_ICON_SIZE := 18
+const ROW_ICON_SIZE := 18
+
 var _cards: Dictionary[String, QueueCard] = {}
 ## Valinin sırası, yuva başına: kutu ve sıra başının durum etiketi (her adımda güncellenir).
 var _plan_boxes: Dictionary[String, VBoxContainer] = {}
@@ -351,7 +357,7 @@ func _build_production() -> void:
 	_production_box.add_child(_eyebrow("ÜRETİM (SAATLİK)"))
 	for res_id in db.resource_ids:
 		var value := Label.new()
-		_production_box.add_child(_row(db.resources[res_id].name, value, db.resources[res_id].color))
+		_production_box.add_child(_row(db.resources[res_id].name, value, db.resources[res_id].color, res_id))
 		_production_labels[res_id] = value
 	_tribute_label.theme_type_variation = &"MutedLabel"
 	_tribute_value.theme_type_variation = &"SuccessLabel"
@@ -394,11 +400,21 @@ func _clear(box: Container) -> void:
 		child.queue_free()
 
 
-func _eyebrow(text: String) -> Label:
+## Bölüm başlığı; başlığın simgesi varsa (HEADING_ICONS) solunda.
+func _eyebrow(text: String) -> Control:
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = &"EyebrowLabel"
-	return label
+	var icon_id: String = HEADING_ICONS.get(text, "")
+	if icon_id.is_empty() or Icons.texture(GameData.db, icon_id, HEADING_ICON_SIZE) == null:
+		return label
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(Icons.rect(GameData.db, icon_id, HEADING_ICON_SIZE))
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(label)
+	return row
 
 
 func _muted(text: String) -> Label:
@@ -408,17 +424,13 @@ func _muted(text: String) -> Label:
 	return label
 
 
-func _row(title: String, value: Label, swatch_color: Color) -> HBoxContainer:
+func _row(title: String, value: Label, swatch_color: Color, icon_id: String = "") -> HBoxContainer:
 	var label := Label.new()
 	label.text = title
 	var row := _row_with(label, value)
-	var swatch := ColorRect.new()
-	swatch.color = swatch_color
-	swatch.custom_minimum_size = Vector2(12, 12)
-	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(swatch)
-	row.move_child(swatch, 0)
+	var icon := Icons.rect(GameData.db, icon_id, ROW_ICON_SIZE, swatch_color)
+	row.add_child(icon)
+	row.move_child(icon, 0)
 	return row
 
 

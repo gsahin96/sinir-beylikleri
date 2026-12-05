@@ -2,7 +2,8 @@ class_name CostChips
 extends HFlowContainer
 ## Maliyeti kaynak rengiyle küçük çipler olarak gösterir. Yetmeyen kaynak kırmızı yazılır.
 
-const SWATCH_SIZE := Vector2(12, 12)
+## Kaynak simgesi (piksel).
+const ICON_SIZE := 18
 
 var _labels: Dictionary[String, Label] = {}
 
@@ -33,13 +34,8 @@ func _build(db: GameDb) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var swatch := ColorRect.new()
-		swatch.color = db.resources[res_id].color
-		swatch.custom_minimum_size = SWATCH_SIZE
-		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := Label.new()
-		row.add_child(swatch)
+		row.add_child(Icons.rect(db, res_id, ICON_SIZE, db.resources[res_id].color))
 		row.add_child(label)
 		chip.add_child(row)
 		add_child(chip)

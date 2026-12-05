@@ -5,6 +5,9 @@ extends PanelContainer
 ## Doluluk bu oranı aşınca çubuk uyarı rengine döner.
 const NEARLY_FULL := 0.92
 
+## Kaynak simgesi (piksel).
+const ICON_SIZE := 22
+
 var resource_id: String = ""
 
 var _rate_label := Label.new()
@@ -30,12 +33,7 @@ func setup(def: ResourceDef) -> void:
 	header.add_theme_constant_override("separation", 6)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(header)
-	var swatch := ColorRect.new()
-	swatch.color = def.color
-	swatch.custom_minimum_size = Vector2(12, 12)
-	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.add_child(swatch)
+	header.add_child(Icons.rect(GameData.db, def.id, ICON_SIZE, def.color))
 	var name_label := Label.new()
 	name_label.text = def.name
 	name_label.theme_type_variation = &"MutedLabel"

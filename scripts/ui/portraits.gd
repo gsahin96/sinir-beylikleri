@@ -14,17 +14,29 @@ static func texture(db: GameDb, id: String, size: int) -> Texture2D:
 	var key := "%s@%d" % [id, size]
 	if _cache.has(key):
 		return _cache[key]
-	var path: String = db.visuals.portraits.get(id, "")
-	var result: Texture2D = null
-	if not path.is_empty():
-		if path.ends_with(".svg"):
-			var image := Image.new()
-			if image.load_svg_from_string(FileAccess.get_file_as_string(path), size / DESIGN_SIZE) == OK:
-				result = ImageTexture.create_from_image(image)
-		elif ResourceLoader.exists(path):
-			result = load(path)
+	var result := load_texture(str(db.visuals.portraits.get(id, "")), size)
 	_cache[key] = result
 	return result
+
+
+## SVG'yi `size` piksel genişliğinde çizer (diğer biçimler doku olarak yüklenir); yol boşsa veya okunamazsa null.
+static func load_texture(path: String, size: int) -> Texture2D:
+	if path.is_empty():
+		return null
+	if path.ends_with(".svg"):
+		var image := Image.new()
+		var text := FileAccess.get_file_as_string(path)
+		if image.load_svg_from_string(text, size / design_size(text)) == OK:
+			return ImageTexture.create_from_image(image)
+		return null
+	return load(path) if ResourceLoader.exists(path) else null
+
+
+## SVG'nin viewBox genişliği (portreler 256, simgeler 64; yoksa DESIGN_SIZE).
+static func design_size(text: String) -> float:
+	var re := RegEx.create_from_string('viewBox="[-0-9.]+ [-0-9.]+ ([0-9.]+)')
+	var m := re.search(text)
+	return float(m.get_string(1)) if m != null else DESIGN_SIZE
 
 
 ## Portre düğümü (boyut × boyut, tıklamayı geçirir); portre yoksa boş bir yer tutucu.

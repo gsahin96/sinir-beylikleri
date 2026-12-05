@@ -15,7 +15,7 @@ func _initialize() -> void:
 	for i in range(2, args.size()):
 		var text := FileAccess.get_file_as_string(args[i])
 		var image := Image.new()
-		var err := image.load_svg_from_string(text, size / 256.0)
+		var err := image.load_svg_from_string(text, size / _design_size(text))
 		if err != OK:
 			printerr("okunamadı: ", args[i], " ", error_string(err))
 			quit(1)
@@ -29,3 +29,10 @@ func _initialize() -> void:
 	sheet.save_png(out_path)
 	print("yazıldı: ", out_path)
 	quit(0)
+
+
+## SVG'nin viewBox genişliği (yoksa 256).
+static func _design_size(text: String) -> float:
+	var re := RegEx.create_from_string('viewBox="[-0-9.]+ [-0-9.]+ ([0-9.]+)')
+	var m := re.search(text)
+	return float(m.get_string(1)) if m != null else 256.0

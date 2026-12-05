@@ -32,12 +32,22 @@ func rule_for(entity_id: String, level: int) -> Dictionary:
 ## Portreler (2B, arayüz): birlik kimliği veya HERO_PORTRAIT → görsel yolu (SVG veya doku). Bkz. Portraits.
 const HERO_PORTRAIT := "hero"
 var portraits: Dictionary[String, String] = {}
+## Arayüz simgeleri: simge kimliği (kaynak kimliği, population, time, vp, settings, build, tab_<sekme>) → yol. Icons.
+var icons: Dictionary[String, String] = {}
 
 
 static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
 		portrait_ids: Array[String] = []) -> VisualsDef:
-	check.check_keys(d, "", ["default", "entities", "portraits"])
+	check.check_keys(d, "", ["default", "entities", "portraits", "icons"])
 	var def := VisualsDef.new()
+	if d.has("icons"):
+		var icon_src := check.get_dict(d, "icons", "")
+		for id in DataCheck.data_keys(icon_src):
+			var path := check.get_string(icon_src, id, "icons")
+			if not path.begins_with("res://") or not FileAccess.file_exists(path):
+				check.error(DataCheck.join("icons", id), "simge dosyası bulunamadı: '%s'" % path)
+				continue
+			def.icons[id] = path
 	if d.has("portraits"):
 		var src := check.get_dict(d, "portraits", "")
 		var allowed: Array[String] = portrait_ids.duplicate()

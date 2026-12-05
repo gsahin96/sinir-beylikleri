@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Kil: kerpiç/tuğla yığını -->
+<path d="M6 54 L30 54 L30 42 L6 42 Z" fill="#B4643C"/>
+<path d="M32 54 L58 54 L58 42 L32 42 Z" fill="#C0703F"/>
+<path d="M18 42 L44 42 L44 30 L18 30 Z" fill="#CF7E4A"/>
+<path d="M26 30 L50 30 L50 18 L26 18 Z" fill="#B4643C"/>
+<path d="M9 45 L27 45 M35 45 L55 45 M21 33 L41 33 M29 21 L47 21" fill="none" stroke="#E8A779" stroke-width="2.5"/>
+</g>
+</svg>
