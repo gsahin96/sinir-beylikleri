@@ -99,7 +99,7 @@
       { "min_level": 8, "scene": "res://scenes/models/crop_field_model.tscn", "params": { "stage": 3 } }
     ],
     "village_hex": [{ "min_level": 0, "scene": "res://scenes/models/village_hex_model.tscn", "params": { "houses_min": 2, "houses_max": 8, "buildings_per_house": 2 } }],
-    "fields_scenery": [{ "min_level": 0, "scene": "res://scenes/views/fields_scenery.tscn", "params": {
+    "fields_scenery": [{ "min_level": 0, "scene": "res://scenes/views/scenery.tscn", "params": {
       "_aciklama": "Araziler görünümünde alanların dışındaki zemine orman (yalnızca görsel). Zemin spacing m aralıklı ızgarada, jitter (aralığın oranı) kadar kaydırılmış noktalar taranır; alanların field_clearance m yakınına konmaz, field_fade m içinde seyrekleşir. Bir noktaya süs konma olasılığı = density_base + density_noise × gürültü(−1..1; noise_scale m kümeler) + density_edge × kenara yakınlık (zemin kenarından edge_band m içinde artar). Tür payları: rock_share kaya, bush_share çalı, kalanın pine_share'i iğne yapraklı, gerisi yaprak döken. Ağaç boyu tree_scale_min..max. Ağaç konmayan noktalar (alanların meadow_clearance m dışı dahil) tuft_share olasılıkla ot öbeği, flower_share olasılıkla çiçek (renkleri flower_colors) alır. seed yerleşimi değiştirir. enabled false ise hiç kurulmaz.",
       "enabled": true, "seed": 7,
       "spacing": 1.1, "jitter": 0.45, "field_clearance": 0.5, "field_fade": 2.5, "edge_margin": 0.4,
@@ -109,6 +109,19 @@
       "flower_colors": ["#E8D25A", "#F2F0E6", "#C9578A", "#7D6FC4"],
       "tree_scale_min": 0.85, "tree_scale_max": 1.6,
       "colors": { "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F" }
+    } }],
+    "village_scenery": [{ "min_level": 0, "scene": "res://scenes/views/scenery.tscn", "params": {
+      "_aciklama": "Köy görünümünün çevresi (yalnızca görsel): surun dışında ekin tarlaları, orman, çayır. Orman ayarları fields_scenery ile aynı anlamda; dolu alanlar sur elipsi (wall_margin m pay) ve yollar. farms: count tarla, size [uzun, kısa] m, surun ring_min..ring_max katı uzaklıkta, uzun kenarı sura teğet; yollardan clearance m uzak; attempts deneme. farm_row_gap ekin sıraları arası, farm_ripe_share olgun (buğday) tarla payı.",
+      "enabled": true, "seed": 11,
+      "spacing": 1.15, "jitter": 0.45, "wall_margin": 1.2, "field_clearance": 1.2, "field_fade": 4.0, "edge_margin": 0.4,
+      "noise_scale": 6.0, "density_base": 0.25, "density_noise": 0.6, "density_edge": 0.8, "edge_band": 9.0,
+      "rock_share": 0.05, "bush_share": 0.14, "pine_share": 0.5,
+      "tree_scale_min": 0.9, "tree_scale_max": 1.7,
+      "meadow_clearance": 0.3, "tuft_share": 0.3, "flower_share": 0.1,
+      "flower_colors": ["#E8D25A", "#F2F0E6", "#C9578A", "#7D6FC4"],
+      "farms": { "count": 8, "size": [5.5, 3.2], "ring_min": 1.18, "ring_max": 1.5, "clearance": 0.8, "attempts": 120 },
+      "farm_row_gap": 0.5, "farm_ripe_share": 0.55,
+      "colors": { "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F", "soil": "#8A6A45", "wheat": "#D9B44A", "wheat_light": "#E8CF73", "crop": "#6E9E45", "crop_light": "#8DBA5A", "hay": "#D9B95A" }
     } }],
     "village_life": [{ "min_level": 0, "scene": "res://scenes/views/village_life.tscn", "params": {
       "enabled": false,

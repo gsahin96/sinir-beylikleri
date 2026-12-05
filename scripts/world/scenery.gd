@@ -1,20 +1,23 @@
-class_name FieldsScenery
+class_name Scenery
 extends Node3D
-## Araziler görünümünün çevresi (yalnızca görsel; oyun durumuna bakmaz): alanların dışında kalan zemine tohumlu
-## orman — iğne yapraklı ve yaprak döken ağaçlar, çalılar, kayalar. Yoğunluk değer gürültüsüyle kümelenir (koruluklar
-## ve açıklıklar), zeminin kenarına doğru artar, alanların yanında boş kalır. Tüm parçalar tek meshte (köşe
-## renkleri; tek çizim çağrısı). Ağaç konmayan noktalara (alanların hemen kenarı dahil) ot öbekleri ve çiçekler.
-## Ayarlar visuals.json › fields_scenery.params.
+## Görünümlerin çevresi (yalnızca görsel; oyun durumuna bakmaz): verilen zemin çokgenine tohumlu orman — iğne
+## yapraklı ve yaprak döken ağaçlar, çalılar, kayalar —, ağaç konmayan yerlere ot öbekleri ve çiçekler, isteğe bağlı
+## ekin tarlaları. Yoğunluk değer gürültüsüyle kümelenir (koruluklar, açıklıklar), zeminin kenarına doğru artar, dolu
+## alanların (arazi altıgenleri, sur, yollar, tarlalar) yanında açıklık kalır. Tüm parçalar tek meshte (köşe
+## renkleri; tek çizim çağrısı). Ayarlar visuals.json › fields_scenery / village_scenery .params.
 
 var _st := SurfaceTool.new()
 var _params: Dictionary = {}
 var _colors: Dictionary = {}
 var _seed := 0
+var _farms: Array[Dictionary] = []
 
 
-## `ground_radius`: zemin altıgeninin köşe yarıçapı; `ground_y`: zemin üstü; `fields`: alanların (ve köy
-## altıgeninin) merkezleri; `hex_radius`: alan altıgeninin köşe yarıçapı.
-func build(params: Dictionary, ground_radius: float, ground_y: float, fields: Array[Vector3], hex_radius: float) -> void:
+## `ground`: zemin çokgeni (x, z); `ground_y`: zemin üstü; `occupied`: Callable(Vector2) -> float, noktanın dolu
+## alanlara uzaklığı (içindeyse ≤ 0); `farms`: ekin tarlaları [{"center": Vector2, "size": Vector2, "angle": float}]
+## (çizilir ve dolu sayılır).
+func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occupied: Callable,
+		farms: Array[Dictionary] = []) -> void:
 	for child in get_children():
 		child.queue_free()
 	_params = params
@@ -24,43 +27,50 @@ func build(params: Dictionary, ground_radius: float, ground_y: float, fields: Ar
 	var color_src: Dictionary = params.get("colors", {})
 	for key: String in color_src:
 		_colors[key] = Color.from_string(str(color_src[key]), Color.MAGENTA)
+	_farms = farms
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in _farms.size():
+		_farm(_farms[k], ground_y, k)
 
 	var spacing := float(params.get("spacing", 1.2))
 	var jitter := float(params.get("jitter", 0.45)) * spacing
-	var clearance := hex_radius + float(params.get("field_clearance", 0.6))
+	var clearance := float(params.get("field_clearance", 0.6))
+	var meadow_clearance := float(params.get("meadow_clearance", 0.2))
+	var field_fade := maxf(0.1, float(params.get("field_fade", 2.5)))
 	var edge_margin := float(params.get("edge_margin", 0.5))
 	var edge_band := maxf(0.1, float(params.get("edge_band", 6.0)))
 	var noise_scale := maxf(0.1, float(params.get("noise_scale", 6.0)))
-	var ground := _hex_polygon(ground_radius - edge_margin)
-	var count := ceili(ground_radius / spacing)
+	var bounds := Rect2(ground[0], Vector2.ZERO)
+	for v in ground:
+		bounds = bounds.expand(v)
 	var i := 0
-	for gz in range(-count, count + 1):
-		for gx in range(-count, count + 1):
+	for gz in range(floori(bounds.position.y / spacing) - 1, ceili(bounds.end.y / spacing) + 2):
+		for gx in range(floori(bounds.position.x / spacing) - 1, ceili(bounds.end.x / spacing) + 2):
 			i += 1
 			var p := Vector2(gx * spacing + (_rand(i, 1) - 0.5) * 2.0 * jitter,
 					gz * spacing + (_rand(i, 2) - 0.5) * 2.0 * jitter)
 			if not Geometry2D.is_point_in_polygon(p, ground):
 				continue
-			var near_field := INF
-			for c in fields:
-				near_field = minf(near_field, Vector2(c.x, c.z).distance_to(p))
-			if near_field < hex_radius + float(params.get("meadow_clearance", 0.2)):
+			var to_edge := _distance_to_edge(p, ground)
+			if to_edge < edge_margin:
 				continue
-			if near_field < clearance:
-				_meadow(Vector3(p.x, ground_y, p.y), i)
+			var near := minf(float(occupied.call(p)), _farm_distance(p))
+			if near < meadow_clearance:
 				continue
-			# Yoğunluk: taban + gürültü (kümeler) + kenara yakınlık; alan çevresinde inceltilir.
-			var to_edge := _distance_to_edge(p, ground_radius)
+			var at := Vector3(p.x, ground_y, p.y)
+			if near < clearance:
+				_meadow(at, i)
+				continue
+			# Yoğunluk: taban + gürültü (kümeler) + kenara yakınlık; dolu alanların çevresinde inceltilir.
 			var edge_factor := 1.0 - clampf(to_edge / edge_band, 0.0, 1.0)
 			var noise := SeededRandom.value_noise(p.x / noise_scale, p.y / noise_scale, _seed) * 2.0 - 1.0
-			var field_factor := clampf((near_field - clearance) / maxf(0.1, float(params.get("field_fade", 2.5))), 0.0, 1.0)
+			var near_factor := clampf((near - clearance) / field_fade, 0.0, 1.0)
 			var density := (float(params.get("density_base", 0.3)) + float(params.get("density_noise", 0.6)) * noise
-					+ float(params.get("density_edge", 0.6)) * edge_factor) * lerpf(0.35, 1.0, field_factor)
+					+ float(params.get("density_edge", 0.6)) * edge_factor) * lerpf(0.35, 1.0, near_factor)
 			if _rand(i, 3) > density:
-				_meadow(Vector3(p.x, ground_y, p.y), i)
+				_meadow(at, i)
 				continue
-			_place(Vector3(p.x, ground_y, p.y), i)
+			_place(at, i)
 
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
@@ -68,9 +78,44 @@ func build(params: Dictionary, ground_radius: float, ground_y: float, fields: Ar
 	material.roughness = 1.0
 	_st.set_material(material)
 	var instance := MeshInstance3D.new()
-	instance.name = "Forest"
+	instance.name = "Scenery"
 	instance.mesh = _st.commit()
 	add_child(instance)
+
+
+## Ekin tarlası: toprak taban ve üstünde sıra sıra ekin (her tarla tohumla buğday veya yeşil ekin).
+func _farm(farm: Dictionary, ground_y: float, k: int) -> void:
+	var center: Vector2 = farm["center"]
+	var size: Vector2 = farm["size"]
+	var angle: float = farm["angle"]
+	var soil: Color = _colors.get("soil", Color("#8A6A45"))
+	_box(Vector3(center.x, ground_y, center.y), Vector3(size.x, 0.06, size.y), angle, soil)
+	var ripe := _rand(k, 90) < float(_params.get("farm_ripe_share", 0.5))
+	var crop := _shade("wheat", "wheat_light", _rand(k, 91)) if ripe else _shade("crop", "crop_light", _rand(k, 91))
+	var row_gap := float(_params.get("farm_row_gap", 0.5))
+	var rows := maxi(1, floori(size.y / row_gap))
+	var axis := Vector2(cos(angle), -sin(angle))     # tarlanın uzun kenarı (x)
+	var across := Vector2(sin(angle), cos(angle))    # sıraların dizildiği yön (z)
+	for r in rows:
+		var offset := (r + 0.5) * size.y / rows - size.y / 2.0
+		var c := center + across * offset
+		_box(Vector3(c.x, ground_y + 0.06, c.y), Vector3(size.x - 0.3, 0.16 if ripe else 0.12, row_gap * 0.45), angle,
+				crop if r % 2 == 0 else crop.darkened(0.08))
+	if ripe and _rand(k, 92) < 0.6:
+		# Köşede bir iki saman yığını.
+		var corner := center + axis * (size.x / 2.0 + 0.5) + across * (size.y / 2.0 - 0.4)
+		_ball(Vector3(corner.x, ground_y + 0.25, corner.y), Vector3(0.3, 0.3, 0.3), _colors.get("hay", Color("#D9B95A")), 0.0)
+
+
+## Tarla dikdörtgenlerine uzaklık (içindeyse ≤ 0); tarla yoksa INF.
+func _farm_distance(p: Vector2) -> float:
+	var best := INF
+	for farm in _farms:
+		var local := (p - (farm["center"] as Vector2)).rotated(float(farm["angle"]))
+		var half: Vector2 = (farm["size"] as Vector2) / 2.0
+		var q := local.abs() - half
+		best = minf(best, Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0))
+	return best
 
 
 ## Noktaya bir süs koyar: türü paylara göre (kaya, çalı, iğne yapraklı, yaprak döken).
@@ -197,6 +242,22 @@ func _frustum(base: Vector3, r0: float, r1: float, h: float, sides: int, color: 
 		_tri(top[k], top_center, top[n], color.lightened(0.08), inside)
 
 
+## Döndürülmüş kutu: `at` alt yüz merkezi, `size` (x, y, z), y ekseni etrafında `angle`.
+func _box(at: Vector3, size: Vector3, angle: float, color: Color) -> void:
+	var h := size / 2.0
+	var basis := Basis(Vector3.UP, angle)
+	var center := at + Vector3(0, h.y, 0)
+	var c: Array[Vector3] = []
+	for corner: Vector3 in [Vector3(-1, -1, -1), Vector3(1, -1, -1), Vector3(1, -1, 1), Vector3(-1, -1, 1),
+			Vector3(-1, 1, -1), Vector3(1, 1, -1), Vector3(1, 1, 1), Vector3(-1, 1, 1)]:
+		c.append(center + basis * (corner * h))
+	var top := color.lightened(0.05)
+	for face: Array in [[4, 5, 6, 7, top], [0, 1, 5, 4, color], [1, 2, 6, 5, color], [2, 3, 7, 6, color],
+			[3, 0, 4, 7, color]]:
+		_tri(c[face[0]], c[face[1]], c[face[2]], face[4], center)
+		_tri(c[face[0]], c[face[2]], c[face[3]], face[4], center)
+
+
 ## Alçak çokgenli küre (6 dilim × 3 kat), `radii` ile basık/uzun.
 func _ball(center: Vector3, radii: Vector3, color: Color, turn: float) -> void:
 	var rows := 3
@@ -229,8 +290,8 @@ func _rand(i: int, salt: int) -> float:
 	return SeededRandom.hash2(i, salt, _seed)
 
 
-## Zemin altıgeninin köşeleri (CylinderMesh 6 dilim: köşeler +z'den başlar).
-static func _hex_polygon(r: float) -> PackedVector2Array:
+## Altıgen zeminin köşeleri (CylinderMesh 6 dilim: köşeler +z'den başlar).
+static func hex_polygon(r: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for k in 6:
 		var a := TAU * k / 6.0
@@ -238,12 +299,25 @@ static func _hex_polygon(r: float) -> PackedVector2Array:
 	return points
 
 
-## Noktanın altıgen zeminin kenarına uzaklığı (iç teğet çember yaklaşımı yerine kenarlara dik uzaklık).
-static func _distance_to_edge(p: Vector2, r: float) -> float:
-	var apothem := r * sqrt(3.0) / 2.0
+## Dikdörtgen zeminin köşeleri (merkez 0, yarı boyutlar `half`).
+static func rect_polygon(half: Vector2) -> PackedVector2Array:
+	return PackedVector2Array([Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y),
+			Vector2(-half.x, half.y)])
+
+
+## Noktanın çokgenin kenarlarına en kısa uzaklığı.
+static func _distance_to_edge(p: Vector2, polygon: PackedVector2Array) -> float:
 	var best := INF
-	for k in 6:
-		var a := TAU * (k + 0.5) / 6.0
-		var normal := Vector2(sin(a), cos(a))
-		best = minf(best, apothem - p.dot(normal))
+	for k in polygon.size():
+		var a := polygon[k]
+		var b := polygon[(k + 1) % polygon.size()]
+		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)))
+	return best
+
+
+## (Yardımcı) Noktanın bir parçalı yola uzaklığı.
+static func distance_to_polyline(p: Vector2, points: Array[Vector2]) -> float:
+	var best := INF
+	for k in points.size() - 1:
+		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, points[k], points[k + 1])))
 	return best

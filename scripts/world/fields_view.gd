@@ -7,7 +7,7 @@ extends EntityView
 const VILLAGE_HEX_ID := "village"
 ## visuals.json'daki görsel varlık kimliği (GameDb.VIEW_ENTITY_IDS).
 const VILLAGE_HEX_ID_VISUAL := "village_hex"
-## Çevre ormanı (visuals.json › fields_scenery).
+## Çevre ormanı (visuals.json › fields_scenery; Scenery).
 const SCENERY_ID := "fields_scenery"
 ## Zemin altıgeninin üst yüzeyi (y).
 const GROUND_TOP := -0.18
@@ -137,12 +137,19 @@ func _build_static() -> void:
 	# Çevre ormanı (visuals.json › fields_scenery; yalnızca görsel).
 	var scenery_scene := GameData.db.visuals.scene_for(SCENERY_ID, 0)
 	if not scenery_scene.is_empty():
-		var scenery := (load(scenery_scene) as PackedScene).instantiate() as FieldsScenery
+		var scenery := (load(scenery_scene) as PackedScene).instantiate() as Scenery
 		_static_root.add_child(scenery)
-		var centers: Array[Vector3] = [Vector3.ZERO]
+		var centers: Array[Vector2] = [Vector2.ZERO]
 		for id in _entity_ids():
-			centers.append(_entity_position(id))
-		scenery.build(GameData.db.visuals.params_for(SCENERY_ID, 0), ground_radius, GROUND_TOP, centers, radius)
+			var c := _entity_position(id)
+			centers.append(Vector2(c.x, c.z))
+		var occupied := func(p: Vector2) -> float:
+			var best := INF
+			for c in centers:
+				best = minf(best, p.distance_to(c) - radius)
+			return best
+		scenery.build(GameData.db.visuals.params_for(SCENERY_ID, 0), Scenery.hex_polygon(ground_radius), GROUND_TOP,
+				occupied)
 
 	# Ortadaki köy altıgeni (tıklanınca Köy görünümüne geçer).
 	var village := Node3D.new()

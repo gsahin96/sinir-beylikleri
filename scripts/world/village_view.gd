@@ -2,6 +2,11 @@ extends EntityView
 ## Köy içi görünüm: zemin, yollar, binalar ve köy yaşamı (yürüyen köylüler, nöbetçiler; visuals.json › village_life).
 ## Binaların sahneleri visuals.json'dan, konumları village_layout.json'dan gelir.
 
+## Köy çevresi (visuals.json › village_scenery).
+const SCENERY_ID := "village_scenery"
+## Zeminin üst yüzeyi (y).
+const GROUND_TOP := -0.18
+
 @export var ground_color: Color = Color("#6E8B4E")
 @export var ground_border_color: Color = Color("#4E6638")
 @export var road_color: Color = Color("#B8A27A")
@@ -44,11 +49,76 @@ func _request_upgrade(id: String) -> void:
 	GameState.request_upgrade_building(id)
 
 
+## Köyün çevresi (visuals.json › village_scenery; yalnızca görsel): surun dışında tarlalar, orman ve çayır. Sur
+## elipsi savunma etkili binanın görsel ayarlarından (radius_x/z), yollar village_layout'tan; ikisi de boş kalır.
+func _build_scenery(outer: Vector2) -> void:
+	var db := GameData.db
+	var scene := db.visuals.scene_for(SCENERY_ID, 0)
+	if scene.is_empty():
+		return
+	var params := db.visuals.params_for(SCENERY_ID, 0)
+	var walls := db.buildings_with_effect("defense")
+	var wall_params := db.visuals.params_for(walls[0].id, 1) if not walls.is_empty() else {}
+	var radii := Vector2(float(wall_params.get("radius_x", 0.0)), float(wall_params.get("radius_z", 0.0)))
+	var roads: Array = []
+	for road in db.village_layout.roads:
+		var points: Array[Vector2] = []
+		points.assign(Array(road))
+		roads.append(points)
+	var road_half := db.village_layout.road_width / 2.0
+	var wall_margin := float(params.get("wall_margin", 1.0))
+	var occupied := func(p: Vector2) -> float:
+		var best := INF
+		if radii.x > 0.0 and radii.y > 0.0:
+			var k := Vector2(p.x / radii.x, p.y / radii.y).length()
+			best = (k - 1.0) * p.length() / maxf(k, 0.001) - wall_margin   # elipse ışın boyunca uzaklık
+		for points: Array[Vector2] in roads:
+			best = minf(best, Scenery.distance_to_polyline(p, points) - road_half)
+		return best
+	var scenery := (load(scene) as PackedScene).instantiate() as Scenery
+	_static_root.add_child(scenery)
+	var half := outer / 2.0
+	scenery.build(params, Scenery.rect_polygon(half), GROUND_TOP, occupied, _farm_plots(params, radii, half, occupied))
+
+
+## Surun çevresinde tohumlu ekin tarlaları: elipsin ring_min..ring_max katında, uzun kenarı sura teğet; yollardan,
+## zemin kenarından ve birbirinden uzak (visuals.json › village_scenery.farms).
+func _farm_plots(params: Dictionary, radii: Vector2, half: Vector2, occupied: Callable) -> Array[Dictionary]:
+	var farms: Array[Dictionary] = []
+	var rules: Dictionary = params.get("farms", {})
+	if radii.x <= 0.0 or rules.is_empty():
+		return farms
+	var size_src: Array = rules.get("size", [5.0, 3.0])
+	var size := Vector2(float(size_src[0]), float(size_src[1]))
+	var diag := size.length() / 2.0
+	var seed_value := int(params.get("seed", 7))
+	for attempt in int(rules.get("attempts", 60)):
+		if farms.size() >= int(rules.get("count", 6)):
+			break
+		var a := SeededRandom.hash2(attempt, 101, seed_value) * TAU
+		var s := lerpf(float(rules.get("ring_min", 1.25)), float(rules.get("ring_max", 1.6)),
+				SeededRandom.hash2(attempt, 102, seed_value))
+		var center := Vector2(cos(a) * radii.x * s, sin(a) * radii.y * s)
+		if absf(center.x) > half.x - diag or absf(center.y) > half.y - diag:
+			continue
+		if float(occupied.call(center)) < diag + float(rules.get("clearance", 0.8)):
+			continue
+		var crowded := false
+		for other in farms:
+			crowded = crowded or (other["center"] as Vector2).distance_to(center) < size.length() + 0.6
+		if crowded:
+			continue
+		var tangent := Vector2(-sin(a) * radii.x, cos(a) * radii.y)
+		farms.append({"center": center, "size": size, "angle": atan2(-tangent.y, tangent.x)})
+	return farms
+
+
 func _build_static() -> void:
 	var layout := GameData.db.village_layout
-	var border := layout.ground_size + Vector2.ONE * ground_border * 2.0
+	var outer := layout.ground_size + Vector2.ONE * layout.surroundings * 2.0
+	var border := outer + Vector2.ONE * ground_border * 2.0
 	_add_slab(Vector3.ZERO, Vector3(border.x, 0.2, border.y), ground_border_color, -0.2)
-	_add_slab(Vector3.ZERO, Vector3(layout.ground_size.x, 0.2, layout.ground_size.y), ground_color, -0.18)
+	_add_slab(Vector3.ZERO, Vector3(outer.x, 0.2, outer.y), ground_color, GROUND_TOP)
 	for road in layout.roads:
 		for i in road.size() - 1:
 			var a := Vector3(road[i].x, 0.0, road[i].y)
@@ -57,6 +127,7 @@ func _build_static() -> void:
 					road_color, 0.02)
 			slab.rotation.y = atan2(-(b.z - a.z), b.x - a.x)
 	camera.pan_bounds = Rect2(-border / 2.0, border)
+	_build_scenery(outer)
 	# Köy yaşamı (visuals.json › village_life); params.enabled false ise hiç kurulmaz (Onur, 2026-09-30: şimdilik kapalı).
 	var life_scene := GameData.db.visuals.scene_for("village_life", 0)
 	var life_on := bool(GameData.db.visuals.params_for("village_life", 0).get("enabled", true))

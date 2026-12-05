@@ -3,6 +3,8 @@ extends RefCounted
 ## Köy içi yerleşim: zemin, bina arsaları ve yollar (metre). Kaynak: data/village_layout.json
 
 var ground_size: Vector2 = Vector2.ZERO
+## Köy alanının çevresindeki görsel pay (orman, tarlalar; her yönde metre).
+var surroundings: float = 0.0
 var plot_size: float = 4.0
 ## Bina kimliği → arsa merkezi (x, z).
 var plots: Dictionary[String, Vector2] = {}
@@ -16,9 +18,10 @@ static func parse(d: Dictionary, check: DataCheck, building_ids: Array[String]) 
 	var def := VillageLayoutDef.new()
 
 	var ground := check.get_dict(d, "ground", "")
-	check.check_keys(ground, "ground", ["size_x", "size_z"])
+	check.check_keys(ground, "ground", ["size_x", "size_z", "surroundings"])
 	def.ground_size = Vector2(check.get_number(ground, "size_x", "ground", 1.0),
 			check.get_number(ground, "size_z", "ground", 1.0))
+	def.surroundings = check.get_number(ground, "surroundings", "ground", 0.0)
 	def.plot_size = check.get_number(d, "plot_size", "", 0.5)
 
 	var plots := check.get_dict(d, "plots", "")
