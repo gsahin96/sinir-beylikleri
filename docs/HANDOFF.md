@@ -4,17 +4,19 @@ Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılı
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-05, çok oyunculu adım 2'den sonra)
+### ▶ Yeni oturum buradan başlar (2026-12-05, çok oyunculu adım 3'ten sonra)
 - **Oyun planı adım 1–6 tamamlandı** (CLAUDE.md §4.22–§4.27). **Adım 7 çok oyunculu sürüyor**; tasarım
-  **`docs/TASARIM_COK_OYUNCULU.md`** (önce bunu oku). Uygulama adımı 1 ✅ durum ayrımı (kayıt v20), adım 2 ✅ komut
-  katmanı (`core/Commands`; §4.28). Testler 342, hepsi geçiyor.
-- **Sıradaki: uygulama adımı 3 — sunucu çekirdeği (yerel ağda).** `scripts/server/` (ServerMain döngüsü + kalıcılık,
-  NetServer WebSocket, Accounts davet kodu + şifre karması, CommandHandler → `Commands.execute(..., allow_admin=false)`,
-  ViewBuilder oyuncuya özel görüntü); istemcide `GameState` çevrimiçi kipi (komutu sunucuya yollar, gelen görüntüyü
-  SaveCodec ile GameStateData'ya çevirir, arada yerel tahmin); açılış ekranında "Çevrimiçi oyna". Aynı bilgisayarda iki
-  istemciyle uçtan uca deneme. High effort.
+  **`docs/TASARIM_COK_OYUNCULU.md`**, sunucu kullanımı **`docs/SUNUCU.md`**. Uygulama adımları 1 ✅ durum ayrımı (v20),
+  2 ✅ komut katmanı, 3 ✅ sunucu çekirdeği + istemci çevrimiçi kipi (§4.28). Testler 351, hepsi geçiyor; uçtan uca ağ
+  denemesi `tools/net_smoke.gd` ile geçti, gerçek istemci sunucuya bağlanıp oynadı.
+- **Sıradaki: uygulama adımı 4 — oyuncular arası kurallar:** büyük harita (25×25) ve doğma halkası (tek oyunculu 15×15
+  ve prototip harita testi korunmalı), başka oyuncuların köyleri haritada (map_view şimdilik yalnızca kendi köylerini
+  çiziyor; `any_village_at`), oyuncu köyüne keşif/yağma (`Raids.defend` ile savunma, iki tarafa rapor, savaş puanları),
+  oyuncu köylerinde sadakat + Subaşı ile başkent dışı fetih, başlangıç koruması (3 oyun günü), merkeze yakın bölge
+  değeri (çok oyunculuda). Tasarım §5–§6. High effort.
+- **Dikkat (süreçler):** sunucuyu denemelerde kapatırken `taskkill /IM …console.exe` kullanma (başka Godot süreçlerini
+  de kapatır); başlattığın sürecin kimliğiyle kapat (`& SRV=$!` … `kill $SRV`).
 - Bekleyen: Onur'un tek oyunculu denemesi; arkadaşlara vermeden önce `balance.json › test_tools: false`.
-- **Ölçüm aracı:** `godot --headless --path . -s res://tools/tempo_sim.gd -- 35 1 42`.
 - Mimari not: **bağlam köyü** (`s.village`; `s.resources` vb. ona yönlenir; bağlamı yalnızca Simulation, GameState ve bir olayı
   belirli köyde çözen çekirdek yardımcılar değiştirip geri koyar).
 - **Kayıt klasörü paylaşılıyor:** Documents altındaki başka proje kopyaları (`beylikler_claude_yaptii`, `beylikler_gemini_orchestra`,

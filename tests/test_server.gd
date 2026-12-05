@@ -1,0 +1,151 @@
+extends TestCase
+## Çok oyunculu adım 3: sunucu mantığı (ağsız): hesaplar, giriş, komutlar, görüntü, ilerletme.
+
+
+func _core() -> ServerCore:
+	var accounts := ServerAccounts.new()
+	return ServerCore.new(real_db(), accounts, null, 2)
+
+
+func _hello(core: ServerCore, name: String, password: String, invite: String = "") -> Dictionary:
+	return {"t": "hello", "protocol": ServerCore.PROTOCOL, "data": core.db.fingerprint,
+			"save_version": SaveCodec.CURRENT_VERSION, "name": name, "password": password, "invite": invite}
+
+
+func _send(core: ServerCore, conn: int, msg: Dictionary, now: float = 1000.0) -> Array[Dictionary]:
+	return core.handle_message(conn, JSON.stringify(msg), now)
+
+
+func _types(out: Array[Dictionary]) -> Array:
+	return out.map(func(o: Dictionary) -> String: return "close" if o.get("close", false) else str(o["msg"]["t"]))
+
+
+func test_accounts_invites_register_login() -> void:
+	var a := ServerAccounts.new()
+	var codes := a.create_invites(2)
+	check_eq(codes.size(), 2)
+	check_eq(codes[0].length(), ServerAccounts.INVITE_LENGTH)
+	check_eq(a.register("YANLIS", "Onur", "sifre1", 1), ServerAccounts.FAIL_BAD_INVITE)
+	check_eq(a.register(codes[0], "O", "sifre1", 1), ServerAccounts.FAIL_BAD_NAME)
+	check_eq(a.register(codes[0], "Onur", "123", 1), ServerAccounts.FAIL_BAD_PASSWORD)
+	check_eq(a.register(codes[0].to_lower(), " Onur ", "sifre1", 1), ServerAccounts.RESULT_OK, "kod büyük/küçük harf duyarsız")
+	check_eq(a.register(codes[0], "Ali", "sifre1", 2), ServerAccounts.FAIL_BAD_INVITE, "kullanılmış kod")
+	check_eq(a.register(codes[1], "onur", "sifre1", 2), ServerAccounts.FAIL_NAME_TAKEN, "ad büyük/küçük harf duyarsız")
+	check_eq(a.login("ONUR", "sifre1"), 1)
+	check_eq(a.login("Onur", "yanlis"), 0)
+	check(not JSON.stringify(a.to_dict()).contains("sifre1"), "şifre düz metin saklanmaz")
+	var b := ServerAccounts.from_dict(JSON.parse_string(JSON.stringify(a.to_dict())))
+	check_eq(b.login("Onur", "sifre1"), 1, "kaydedilip okununca da giriş")
+
+
+func test_first_player_creates_world_and_gets_view() -> void:
+	var core := _core()
+	var code := core.accounts.create_invites(1)[0]
+	var out := _send(core, 1, _hello(core, "Onur", "sifre1", code))
+	check_eq(_types(out), ["welcome", "view"])
+	check(core.world != null, "dünya kuruldu")
+	check_eq(core.world.speed, 2)
+	check_eq(int(out[0]["msg"]["player_id"]), 1)
+	check_eq(core.world.players[0].name, "Onur")
+	var view: Dictionary = out[1]["msg"]["state"]
+	check_eq(int(view["players"][0]["id"]), 1)
+	check(core.accounts_changed)
+
+
+func test_second_player_joins_and_everyone_gets_view() -> void:
+	var core := _core()
+	var codes := core.accounts.create_invites(2)
+	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]))
+	var out := _send(core, 2, _hello(core, "Ali", "sifre2", codes[1]))
+	check_eq(core.world.players.size(), 2)
+	var p2 := core.world.players[1]
+	check(p2.villages[0].x != 0 or p2.villages[0].y != 0, "ortadan uzakta doğar")
+	var conns := out.filter(func(o: Dictionary) -> bool: return o.has("msg") and o["msg"]["t"] == "view").map(
+			func(o: Dictionary) -> int: return int(o["conn"]))
+	check(conns.has(1) and conns.has(2), "iki oyuncu da yeni köyü görür")
+
+
+func test_login_and_rejections() -> void:
+	var core := _core()
+	var code := core.accounts.create_invites(1)[0]
+	_send(core, 1, _hello(core, "Onur", "sifre1", code))
+	core.on_disconnect(1)
+	var bad := _send(core, 2, _hello(core, "Onur", "yanlis"))
+	check_eq(_types(bad), ["error", "close"])
+	check_eq(bad[0]["msg"]["code"], ServerAccounts.FAIL_BAD_LOGIN)
+	var good := _send(core, 3, _hello(core, "onur", "sifre1"))
+	check_eq(_types(good), ["welcome", "view"])
+	var old_version := _hello(core, "Onur", "sifre1")
+	old_version["save_version"] = 1
+	check_eq(_send(core, 4, old_version)[0]["msg"]["code"], ServerCore.FAIL_PROTOCOL)
+	var second_login := _send(core, 5, _hello(core, "Onur", "sifre1"))
+	check(second_login.any(func(o: Dictionary) -> bool: return o.get("close", false) and int(o["conn"]) == 3),
+			"aynı oyuncunun eski bağlantısı kapanır")
+
+
+func test_command_runs_for_session_player() -> void:
+	var core := _core()
+	var codes := core.accounts.create_invites(2)
+	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]))
+	_send(core, 2, _hello(core, "Ali", "sifre2", codes[1]))
+	check_eq(_types(_send(core, 9, {"t": "cmd", "id": 1, "cmd": "upgrade_field", "args": {"index": 0}}))[0], "error",
+			"girişsiz komut")
+	var out := _send(core, 2, {"t": "cmd", "id": 7, "cmd": "upgrade_field", "args": {"index": 0.0}})
+	check_eq(_types(out), ["result", "view"])
+	check_eq(int(out[0]["msg"]["id"]), 7)
+	check(out[0]["msg"]["result"]["ok"])
+	check(core.world.players[1].villages[0].queue.has("field"), "Ali'nin köyünde")
+	check(not core.world.players[0].villages[0].queue.has("field"))
+	var admin := _send(core, 2, {"t": "cmd", "id": 8, "cmd": "set_speed", "args": {"speed": 100}})
+	check_eq(admin[0]["msg"]["result"]["code"], Commands.FAIL_NOT_ALLOWED, "ağdan yönetici komutu yok")
+
+
+func test_view_hides_other_players_private_data() -> void:
+	var core := _core()
+	var codes := core.accounts.create_invites(2)
+	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]))
+	_send(core, 2, _hello(core, "Ali", "sifre2", codes[1]))
+	core.world.players[1].villages[0].troops["mizrakci"] = 12
+	var view := ViewBuilder.build(core.world, 1)
+	check_eq(int(view["players"][0]["id"]), 1, "kendisi ilk sırada")
+	var other: Dictionary = view["players"][1]
+	check(not other.has("moves") and not other.has("reports"))
+	var ov: Dictionary = other["villages"][0]
+	check(not ov.has("troops") and not ov.has("resources") and not ov.has("queue"))
+	check(ov.has("building_levels"), "nüfus için seviyeler açık")
+	var warnings := PackedStringArray()
+	var decoded := SaveCodec.decode(core.db, JSON.parse_string(JSON.stringify(view)), 1000.0, warnings)
+	check_eq(decoded.player.id, 1, "istemcide bağlam kendisi")
+	check_eq(decoded.players.size(), 2)
+	check_eq(int(decoded.players[1].villages[0].troops.get("mizrakci", 0)), 0, "başkasının birlikleri gelmez")
+
+
+func test_tick_sends_periodic_and_event_views() -> void:
+	var core := _core()
+	var code := core.accounts.create_invites(1)[0]
+	_send(core, 1, _hello(core, "Onur", "sifre1", code), 1000.0)
+	check_eq(core.tick(1000.5).size(), 1, "ilk tick: süresi gelen görüntü")
+	check(core.tick(1001.0).is_empty(), "değişiklik yoksa görüntü yok")
+	check_eq(core.tick(1000.0 + ServerCore.VIEW_INTERVAL_SEC + 1.0).size(), 1, "en geç aralıkta bir görüntü")
+	# Olay (inşaat bitişi) oyuncuyu kirletir.
+	var p := core.world.players[0]
+	var previous := core.world.use_player(p)
+	Construction.start_field_upgrade(core.db, core.world, 0, 1010.0)
+	var end := core.world.job_in("field").end_time
+	core.world.use_player(previous)
+	check_eq(core.tick(end + 0.1).size(), 1, "inşaat bitince görüntü")
+
+
+func test_json_safe_converts_objects() -> void:
+	var safe: Variant = ServerCore.json_safe({"ok": true, "item": PlanItem.for_building("depo"), "list": [1, "a"]})
+	check(safe["item"] is Dictionary, "PlanItem to_dict ile")
+	check_eq(safe["item"]["building_id"], "depo")
+	check(JSON.parse_string(JSON.stringify(safe)) is Dictionary)
+
+
+func test_spawn_tile_is_free_and_away_from_center() -> void:
+	var db := real_db()
+	var s := new_state()
+	var tile := ServerCore.spawn_tile(db, s)
+	check(Villages.is_free_tile(db, s, tile.x, tile.y))
+	check(Vector2(tile).length() >= 2.0)

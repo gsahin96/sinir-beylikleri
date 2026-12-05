@@ -7,7 +7,7 @@
     "field_level": 0
   },
   "game_speed": {
-    "options": [1, 10, 25, 100],
+    "options": [1, 2, 10, 25, 100],
     "default": 25
   },
   "cost_rounding": 5,

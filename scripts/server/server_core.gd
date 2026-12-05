@@ -1,0 +1,208 @@
+class_name ServerCore
+extends RefCounted
+## Sunucunun ağdan bağımsız mantığı (çok oyunculu tasarım §7): giriş/kayıt, komutlar, dünyanın ilerletilmesi,
+## kimin görüntüsünün gönderileceği. Ağ katmanı (ServerMain) gelen metni `handle_message`'a verir, `tick`'i düzenli
+## çağırır ve dönen giden mesajları ilgili bağlantılara yollar. Giden her eleman: {"conn": int, "msg": Dictionary}
+## veya bağlantıyı kapatmak için {"conn": int, "close": true}.
+##
+## Protokol (JSON metin):
+##   istemci → {"t": "hello", "protocol", "data", "save_version", "name", "password", "invite" (ilk girişte)}
+##             {"t": "cmd", "id": int, "cmd": String, "args": {...}}
+##   sunucu  → {"t": "welcome", "player_id", "server_time", "name"}
+##             {"t": "view", "state": {...}, "server_time"}   (ViewBuilder; her komuttan, oyuncuyu ilgilendiren
+##             olaydan sonra ve en geç VIEW_INTERVAL_SEC'de bir)
+##             {"t": "result", "id", "result": {...}}          (Commands sonucu)
+##             {"t": "error", "code": String}                 (giriş/protokol hatası; ardından bağlantı kapanır)
+
+const PROTOCOL := 1
+const VIEW_INTERVAL_SEC := 5.0
+const FAIL_PROTOCOL := "protocol"
+const FAIL_DATA := "data_mismatch"
+const FAIL_NOT_LOGGED_IN := "not_logged_in"
+const FAIL_BAD_MESSAGE := "bad_message"
+
+var db: GameDb
+var accounts: ServerAccounts
+## Dünya (ilk oyuncu katılana kadar null).
+var world: GameStateData = null
+## Yeni dünyanın hızı.
+var speed: int = 2
+## Bağlantı → oyuncu kimliği (giriş yapmış olanlar).
+var sessions: Dictionary = {}
+## Görüntüsü gönderilecek oyuncular.
+var _dirty: Dictionary = {}
+var _next_view_at := 0.0
+## Hesaplar veya dünya değişti (kaydedilmeli).
+var accounts_changed := false
+
+
+func _init(p_db: GameDb, p_accounts: ServerAccounts, p_world: GameStateData, p_speed: int) -> void:
+	db = p_db
+	accounts = p_accounts
+	world = p_world
+	speed = p_speed
+
+
+## Gelen bir mesajı işler. `now`: sunucu saati.
+func handle_message(conn: int, text: String, now: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var json := JSON.new()
+	if json.parse(text) != OK or not json.data is Dictionary:
+		out.append(_msg(conn, {"t": "error", "code": FAIL_BAD_MESSAGE}))
+		return out
+	var msg: Dictionary = json.data
+	match str(msg.get("t", "")):
+		"hello":
+			_hello(conn, msg, now, out)
+		"cmd":
+			_command(conn, msg, now, out)
+		_:
+			out.append(_msg(conn, {"t": "error", "code": FAIL_BAD_MESSAGE}))
+	return out
+
+
+## Bağlantı kapandı.
+func on_disconnect(conn: int) -> void:
+	sessions.erase(conn)
+
+
+## Dünyayı `now`a ilerletir; olaydan etkilenen ve süresi gelen oyunculara görüntü gönderir.
+func tick(now: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if world == null:
+		return out
+	_advance(now)
+	if now >= _next_view_at:
+		_next_view_at = now + VIEW_INTERVAL_SEC
+		for conn: int in sessions:
+			_dirty[sessions[conn]] = true
+	_flush_views(now, out)
+	return out
+
+
+func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> void:
+	if int(msg.get("protocol", 0)) != PROTOCOL or int(msg.get("save_version", 0)) != SaveCodec.CURRENT_VERSION:
+		_reject(conn, FAIL_PROTOCOL, out)
+		return
+	if not db.fingerprint.is_empty() and str(msg.get("data", "")) != db.fingerprint:
+		_reject(conn, FAIL_DATA, out)
+		return
+	var name := str(msg.get("name", ""))
+	var password := str(msg.get("password", ""))
+	var invite := str(msg.get("invite", "")).strip_edges()
+	var player_id := 0
+	if not invite.is_empty():
+		var check := accounts.can_register(invite, name, password)
+		if check != ServerAccounts.RESULT_OK:
+			_reject(conn, check, out)
+			return
+		var player := _new_player(now)
+		player.name = ServerAccounts.clean_name(name)
+		accounts.register(invite, name, password, player.id)
+		accounts_changed = true
+		player_id = player.id
+	else:
+		player_id = accounts.login(name, password)
+		if player_id == 0 or world == null or world.player_by_id(player_id) == null:
+			_reject(conn, ServerAccounts.FAIL_BAD_LOGIN, out)
+			return
+	# Aynı oyuncunun eski bağlantısı kapatılır (tek oturum).
+	for other: int in sessions.keys():
+		if sessions[other] == player_id and other != conn:
+			sessions.erase(other)
+			out.append({"conn": other, "close": true})
+	sessions[conn] = player_id
+	_advance(now)
+	out.append(_msg(conn, {"t": "welcome", "player_id": player_id, "server_time": now,
+			"name": world.player_by_id(player_id).name}))
+	# Yeni oyuncu katıldıysa herkes yeni köyü görsün; aksi halde yalnızca giren oyuncu.
+	if not invite.is_empty():
+		for p in world.players:
+			_dirty[p.id] = true
+	_dirty[player_id] = true
+	_flush_views(now, out)
+
+
+func _command(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> void:
+	if not sessions.has(conn):
+		_reject(conn, FAIL_NOT_LOGGED_IN, out)
+		return
+	var player_id: int = sessions[conn]
+	var args: Dictionary = msg.get("args") if msg.get("args") is Dictionary else {}
+	_advance(now)
+	var result := Commands.execute(db, world, player_id, str(msg.get("cmd", "")), args, now, false)
+	out.append(_msg(conn, {"t": "result", "id": msg.get("id", 0), "result": json_safe(result)}))
+	_dirty[player_id] = true
+	_flush_views(now, out)
+
+
+## İlk oyuncu dünyayı kurar (başkenti ortada); sonrakiler ortadan uzakta boş bir kareye yerleşir.
+func _new_player(now: float) -> PlayerState:
+	if world == null:
+		world = GameStateData.create_new(db, now, randi())
+		world.speed = speed
+		_next_view_at = now
+		return world.players[0]
+	var tile := spawn_tile(db, world)
+	return GameStateData.add_player(db, world, tile.x, tile.y, now)
+
+
+## Yeni oyuncu için boş kare: oyuncu sayısına göre açısı dağıtılan bir halkada, en yakın boş kare.
+## (Adım 4'te harita büyüyünce doğma halkası veriden gelecek.)
+static func spawn_tile(db: GameDb, s: GameStateData) -> Vector2i:
+	var radius := maxf(3.0, db.world.radius * 0.6)
+	var angle := s.players.size() * 2.39996   # altın açı: oyuncular halkaya dağılır
+	var target := Vector2(cos(angle), sin(angle)) * radius
+	var best := Vector2i(999, 999)
+	var best_d := INF
+	var r := db.world.radius
+	for y in range(-r, r + 1):
+		for x in range(-r, r + 1):
+			var d := Vector2(x, y).distance_to(target)
+			if d < best_d and Villages.is_free_tile(db, s, x, y):
+				best_d = d
+				best = Vector2i(x, y)
+	return best
+
+
+func _advance(now: float) -> void:
+	for event in Simulation.advance(db, world, now):
+		if event.has("player"):
+			_dirty[int(event["player"])] = true
+		else:
+			for p in world.players:
+				_dirty[p.id] = true
+
+
+func _flush_views(now: float, out: Array[Dictionary]) -> void:
+	for conn: int in sessions:
+		var player_id: int = sessions[conn]
+		if _dirty.has(player_id):
+			out.append(_msg(conn, {"t": "view", "state": ViewBuilder.build(world, player_id), "server_time": now}))
+	_dirty.clear()
+
+
+func _reject(conn: int, code: String, out: Array[Dictionary]) -> void:
+	out.append(_msg(conn, {"t": "error", "code": code}))
+	out.append({"conn": conn, "close": true})
+
+
+static func _msg(conn: int, msg: Dictionary) -> Dictionary:
+	return {"conn": conn, "msg": msg}
+
+
+## Komut sonucunu JSON'a uygun hale getirir (nesneler to_dict ile, diğerleri metin).
+static func json_safe(value: Variant) -> Variant:
+	if value is Dictionary:
+		var d := {}
+		for k: Variant in value:
+			d[str(k)] = json_safe(value[k])
+		return d
+	if value is Array:
+		var a := []
+		for item: Variant in value:
+			a.append(json_safe(item))
+		return a
+	if value is Object:
+		return (value as Object).call("to_dict") if (value as Object).has_method("to_dict") else str(value)
+	return value

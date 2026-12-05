@@ -5,9 +5,13 @@ extends Node
 var _timer: Timer
 
 
+## Çevrimiçi kipte sunucu saatiyle fark (sunucu − yerel; girişte ölçülür). Tek oyunculuda 0.
+var offset: float = 0.0
+
+
 ## Şu anki Unix zaman damgası (saniye). Oyunda zaman her zaman buradan okunur.
 func now() -> float:
-	return Time.get_unix_time_from_system()
+	return Time.get_unix_time_from_system() + offset
 
 
 ## Düzenli simülasyon adımlarını başlatır.

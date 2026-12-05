@@ -4,11 +4,27 @@ extends ColorRect
 ## "Nasıl oynanır" yardım sayfasını açar. Oyun gerçek zamanlıdır: ekran açıkken de zaman akar.
 ## Kapanınca, oyuncu yardımı henüz görmediyse yardım bir kez açılır (GameState.request_mark_help_seen).
 ## Karartma rengi sahnede (hud.tscn › TitleScreen.color).
+## Çevrimiçi (çok oyunculu adım 3): "Çevrimiçi oyna" formu (sunucu adresi, ad, şifre, ilk girişte davet kodu);
+## adres ve ad user://client.cfg'de hatırlanır (şifre saklanmaz). Bağlantı koparsa ekran yeniden açılır;
+## "Tek oyunculuya dön" yerel kayda döner.
+
+const CLIENT_CONFIG := "user://client.cfg"
+const DEFAULT_URL := "ws://127.0.0.1:7777"
 
 var _summary := Label.new()
 var _continue := Button.new()
 var _new_game := Button.new()
 var _confirm := HBoxContainer.new()
+var _main_box := VBoxContainer.new()
+var _online_box := VBoxContainer.new()
+var _online_button := Button.new()
+var _leave_online := Button.new()
+var _url := LineEdit.new()
+var _name := LineEdit.new()
+var _password := LineEdit.new()
+var _invite := LineEdit.new()
+var _connect := Button.new()
+var _status := Label.new()
 
 
 func _ready() -> void:
@@ -17,6 +33,7 @@ func _ready() -> void:
 	_build()
 	hide()
 	EventBus.state_loaded.connect(_on_first_load, CONNECT_ONE_SHOT)
+	EventBus.net_status.connect(_on_net_status)
 
 
 func _on_first_load() -> void:
@@ -57,10 +74,28 @@ func _build() -> void:
 	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_summary)
+	_main_box.add_theme_constant_override("separation", 14)
+	_main_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_main_box)
+	_build_online(column)
+	column = _main_box
 	_continue.focus_mode = Control.FOCUS_NONE
 	_continue.custom_minimum_size = Vector2(0, 48)
 	_continue.pressed.connect(_close)
 	column.add_child(_continue)
+	_online_button.text = "Çevrimiçi oyna"
+	_online_button.theme_type_variation = &"GhostButton"
+	_online_button.focus_mode = Control.FOCUS_NONE
+	_online_button.tooltip_text = "Arkadaşlarınla aynı dünyada: sunucu adresi, ad, şifre (ilk girişte davet kodu)"
+	_online_button.pressed.connect(func() -> void: _show_online(""))
+	column.add_child(_online_button)
+	_leave_online.text = "Tek oyunculuya dön"
+	_leave_online.theme_type_variation = &"GhostButton"
+	_leave_online.focus_mode = Control.FOCUS_NONE
+	_leave_online.pressed.connect(func() -> void:
+		GameState.leave_online()
+		_refresh())
+	column.add_child(_leave_online)
 	var help := Button.new()
 	help.text = "Nasıl oynanır"
 	help.theme_type_variation = &"GhostButton"
@@ -104,14 +139,104 @@ func _build() -> void:
 	column.add_child(_confirm)
 
 
+## Çevrimiçi giriş formu (gizli başlar).
+func _build_online(parent: VBoxContainer) -> void:
+	_online_box.add_theme_constant_override("separation", 10)
+	_online_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_online_box.visible = false
+	parent.add_child(_online_box)
+	var heading := Label.new()
+	heading.text = "ÇEVRİMİÇİ OYNA"
+	heading.theme_type_variation = &"EyebrowLabel"
+	_online_box.add_child(heading)
+	var config := ConfigFile.new()
+	config.load(CLIENT_CONFIG)
+	for field: Array in [[_url, "Sunucu adresi", str(config.get_value("online", "url", DEFAULT_URL))],
+			[_name, "Adın", str(config.get_value("online", "name", ""))], [_password, "Şifren", ""],
+			[_invite, "Davet kodu (yalnızca ilk girişte)", ""]]:
+		var edit: LineEdit = field[0]
+		edit.placeholder_text = field[1]
+		edit.text = field[2]
+		edit.custom_minimum_size = Vector2(0, 40)
+		_online_box.add_child(edit)
+	_password.secret = true
+	_password.text_submitted.connect(func(_text: String) -> void: _on_connect())
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.theme_type_variation = &"MutedLabel"
+	_online_box.add_child(_status)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_connect.text = "Bağlan"
+	_connect.focus_mode = Control.FOCUS_NONE
+	_connect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_connect.pressed.connect(_on_connect)
+	var back := Button.new()
+	back.text = "Geri"
+	back.theme_type_variation = &"GhostButton"
+	back.focus_mode = Control.FOCUS_NONE
+	back.pressed.connect(func() -> void:
+		_online_box.hide()
+		_main_box.show())
+	buttons.add_child(_connect)
+	buttons.add_child(back)
+	_online_box.add_child(buttons)
+
+
+func _show_online(status: String) -> void:
+	_main_box.hide()
+	_online_box.show()
+	_status.text = status
+	_status.theme_type_variation = &"DangerLabel" if not status.is_empty() else &"MutedLabel"
+	_connect.disabled = false
+
+
+func _on_connect() -> void:
+	var config := ConfigFile.new()
+	config.load(CLIENT_CONFIG)
+	config.set_value("online", "url", _url.text.strip_edges())
+	config.set_value("online", "name", _name.text.strip_edges())
+	config.save(CLIENT_CONFIG)
+	_connect.disabled = true
+	GameState.connect_online(_url.text.strip_edges(), _name.text.strip_edges(), _password.text, _invite.text.strip_edges())
+
+
+func _on_net_status(state: String, detail: String) -> void:
+	match state:
+		"connecting":
+			_status.text = "Bağlanıyor…"
+			_status.theme_type_variation = &"MutedLabel"
+		"online":
+			_invite.text = ""
+			_password.text = ""
+			_online_box.hide()
+			_main_box.show()
+			hide()
+			EventBus.notification_posted.emit("Çevrimiçi: %s" % GameState.data.capital().name, "success")
+		"error":
+			_connect.disabled = false
+			_status.text = UiText.net_error(detail)
+			_status.theme_type_variation = &"DangerLabel"
+			if not visible:
+				show()
+				_show_online(UiText.net_error(detail))
+		"closed":
+			show()
+			_refresh()
+			_show_online("Sunucuyla bağlantı koptu. Yeniden bağlanabilir veya tek oyunculuya dönebilirsin.")
+
+
 func _refresh() -> void:
 	if not GameState.is_running():
 		return
 	var db := GameState.db
 	var s := GameState.data
-	var fresh := Titles.total_population(db, s) <= 1 and s.round_elapsed_days < 0.01 and s.villages.size() == 1
+	var fresh := Titles.total_population(db, s) <= 1 and s.round_elapsed_days < 0.01 and s.villages.size() == 1 \
+			and not GameState.online
 	_continue.text = "Başla" if fresh else "Devam et"
-	_new_game.visible = not fresh
+	_new_game.visible = not fresh and not GameState.online
+	_leave_online.visible = GameState.online
+	_online_button.text = "Yeniden bağlan" if GameState.online else "Çevrimiçi oyna"
 	if fresh:
 		_summary.text = "Yeni bir beylik seni bekliyor: %s." % s.capital().name
 	else:

@@ -1,0 +1,36 @@
+class_name ViewBuilder
+extends RefCounted
+## Oyuncuya özel görüntü (çok oyunculu tasarım §7): dünyanın kayıt biçimi (SaveCodec), ama diğer oyuncuların
+## yalnızca herkese açık bilgisi kalır (ad; köylerin kimliği, adı, konumu, başkent mi, arazi ve bina seviyeleri —
+## nüfus sıralamada görünür). Kaynaklar, birlikler, kuyruklar, seferler, raporlar, kahraman, araştırma gizlidir.
+## Görüntüyü alan oyuncu listenin ilk sırasındadır (istemcide okununca bağlam oyuncusu odur).
+
+## `player_id` oyuncusunun görüntüsü (kayıt sözlüğü; istemcide SaveCodec.decode ile okunur).
+static func build(s: GameStateData, player_id: int) -> Dictionary:
+	var d := SaveCodec.encode(s)
+	var own: Dictionary = {}
+	var others: Array = []
+	for entry: Variant in d["players"]:
+		var pd: Dictionary = entry
+		if int(pd["id"]) == player_id:
+			own = pd
+		else:
+			others.append(public_player(pd))
+	var players: Array = []
+	if not own.is_empty():
+		players.append(own)
+	players.append_array(others)
+	d["players"] = players
+	return d
+
+
+## Başka bir oyuncunun herkese açık kaydı. İstemcinin yerel tahmini onun adına baskın/macera üretmesin diye
+## baskınlar kapalı, kahraman ölü yazılır (bu oyuncunun olayları istemcide zaten gösterilmez).
+static func public_player(pd: Dictionary) -> Dictionary:
+	var villages: Array = []
+	for entry: Variant in pd.get("villages", []):
+		var vd: Dictionary = entry
+		villages.append({"id": vd["id"], "name": vd["name"], "x": vd["x"], "y": vd["y"], "capital": vd["capital"],
+				"field_levels": vd["field_levels"], "building_levels": vd["building_levels"]})
+	return {"id": pd["id"], "name": pd.get("name", ""), "villages": villages,
+			"raid": {"enabled": false}, "hero": {"dead": true}, "guide": {"hidden": true, "help_seen": true}}

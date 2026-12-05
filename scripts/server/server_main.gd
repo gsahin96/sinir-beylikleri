@@ -1,0 +1,136 @@
+extends Node
+## Çok oyunculu sunucu (scenes/server.tscn; ekransız çalışır). Ağ katmanı: TCPServer + WebSocketPeer; mantık
+## ServerCore'da. Dünya ve hesaplar `--data` klasöründe (varsayılan user://server): world.json (her
+## AUTOSAVE_SEC'de ve kapanışta), saatlik yedekler (world.<zaman>.json, son BACKUP_KEEP), accounts.json.
+##   godot --headless --path . res://scenes/server.tscn -- [--port 7777] [--speed 2] [--invite N] [--data klasör]
+## --invite N: N yeni davet kodu üretip yazar (sunucu çalışmaya devam eder).
+
+const TICK_SEC := 0.25
+const AUTOSAVE_SEC := 10.0
+const BACKUP_SEC := 3600.0
+const BACKUP_KEEP := 48
+const BUFFER_BYTES := 1 << 24
+
+var core: ServerCore
+var data_dir := "user://server"
+var port := 7777
+var _tcp := TCPServer.new()
+var _peers: Dictionary = {}
+var _next_conn := 1
+var _tick_acc := 0.0
+var _save_acc := 0.0
+var _backup_acc := 0.0
+
+
+func _ready() -> void:
+	var args := _parse_args(OS.get_cmdline_user_args())
+	port = int(args.get("port", "7777"))
+	data_dir = str(args.get("data", "user://server"))
+	var speed := int(args.get("speed", "2"))
+	DirAccess.make_dir_recursive_absolute(data_dir)
+	var db := GameData.db
+	if not GameData.is_valid():
+		printerr("[Sunucu] Veri hatalı: ", db.errors)
+		get_tree().quit(1)
+		return
+	var now := Time.get_unix_time_from_system()
+	var accounts := ServerAccounts.load_file(_path("accounts.json"))
+	var world := ServerStorage.load_world(db, _path("world.json"), now)
+	core = ServerCore.new(db, accounts, world, speed)
+	if args.has("invite"):
+		var codes := accounts.create_invites(maxi(1, int(args["invite"])))
+		accounts.save_file(_path("accounts.json"))
+		print("[Sunucu] Yeni davet kodları: ", ", ".join(codes))
+	var unused := PackedStringArray()
+	for code: String in accounts.invites:
+		if str(accounts.invites[code]) == "":
+			unused.append(code)
+	print("[Sunucu] Kullanılmamış davet kodları: ", ", ".join(unused) if not unused.is_empty() else "yok")
+	var err := _tcp.listen(port)
+	if err != OK:
+		printerr("[Sunucu] %d portu dinlenemedi: %s" % [port, error_string(err)])
+		get_tree().quit(1)
+		return
+	print("[Sunucu] Hazır: ws://<adres>:%d  ·  dünya %s  ·  veri %s" % [port,
+			"%d oyuncu, hız ×%d" % [world.players.size(), world.speed] if world != null else "henüz yok (ilk oyuncu kurar)",
+			ProjectSettings.globalize_path(data_dir)])
+
+
+func _process(delta: float) -> void:
+	if core == null:
+		return
+	var now := Time.get_unix_time_from_system()
+	while _tcp.is_connection_available():
+		var ws := WebSocketPeer.new()
+		ws.inbound_buffer_size = BUFFER_BYTES
+		ws.outbound_buffer_size = BUFFER_BYTES
+		ws.accept_stream(_tcp.take_connection())
+		_peers[_next_conn] = ws
+		_next_conn += 1
+	for conn: int in _peers.keys():
+		var ws: WebSocketPeer = _peers[conn]
+		ws.poll()
+		match ws.get_ready_state():
+			WebSocketPeer.STATE_OPEN:
+				while ws.get_available_packet_count() > 0:
+					_send(core.handle_message(conn, ws.get_packet().get_string_from_utf8(), now))
+			WebSocketPeer.STATE_CLOSED:
+				core.on_disconnect(conn)
+				_peers.erase(conn)
+	_tick_acc += delta
+	if _tick_acc >= TICK_SEC:
+		_tick_acc = 0.0
+		_send(core.tick(now))
+	_save_acc += delta
+	if _save_acc >= AUTOSAVE_SEC:
+		_save_acc = 0.0
+		_save()
+	_backup_acc += delta
+	if _backup_acc >= BACKUP_SEC and core.world != null:
+		_backup_acc = 0.0
+		ServerStorage.backup_world(core.world, data_dir, BACKUP_KEEP)
+
+
+func _send(out: Array[Dictionary]) -> void:
+	for item in out:
+		var ws: WebSocketPeer = _peers.get(int(item["conn"]), null)
+		if ws == null:
+			continue
+		if item.get("close", false):
+			ws.close()
+		elif ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			ws.send_text(JSON.stringify(item["msg"]))
+
+
+func _save() -> void:
+	if core.world != null:
+		ServerStorage.save_world(core.world, _path("world.json"))
+	if core.accounts_changed:
+		core.accounts_changed = false
+		core.accounts.save_file(_path("accounts.json"))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and core != null:
+		_save()
+		print("[Sunucu] Kapanışta kaydedildi.")
+
+
+func _path(file_name: String) -> String:
+	return "%s/%s" % [data_dir, file_name]
+
+
+## "--ad değer" çiftleri (değersiz bayraklar "1").
+static func _parse_args(args: PackedStringArray) -> Dictionary:
+	var result := {}
+	var i := 0
+	while i < args.size():
+		var key := args[i]
+		if key.begins_with("--"):
+			var value := "1"
+			if i + 1 < args.size() and not args[i + 1].begins_with("--"):
+				value = args[i + 1]
+				i += 1
+			result[key.substr(2)] = value
+		i += 1
+	return result

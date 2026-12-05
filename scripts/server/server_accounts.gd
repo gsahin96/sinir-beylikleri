@@ -1,0 +1,127 @@
+class_name ServerAccounts
+extends RefCounted
+## Sunucu hesapları (çok oyunculu tasarım §7): davet kodları, kullanıcılar (ad → tuz, şifre karması, oyuncu kimliği).
+## Şifre düz metin saklanmaz: SHA-256(tuz + şifre). Dosya biçimi:
+##   {"invites": {"KOD": "" (kullanılmadı) | "ad"}, "users": {"ad_küçük": {"name", "salt", "hash", "player_id"}}}
+## Saf veri + dosyaya yazma/okuma yardımcıları (yol parametreyle).
+
+const RESULT_OK := ""
+const FAIL_BAD_INVITE := "bad_invite"
+const FAIL_NAME_TAKEN := "name_taken"
+const FAIL_BAD_NAME := "bad_name"
+const FAIL_BAD_PASSWORD := "bad_password"
+const FAIL_BAD_LOGIN := "bad_login"
+const NAME_MIN := 2
+const NAME_MAX := 20
+const PASSWORD_MIN := 4
+const INVITE_LENGTH := 8
+## Karışmasın diye 0/O, 1/I yok.
+const INVITE_ALPHABET := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+var invites: Dictionary = {}
+var users: Dictionary = {}
+
+
+## `n` yeni davet kodu üretir ve döndürür.
+func create_invites(n: int) -> PackedStringArray:
+	var codes := PackedStringArray()
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	while codes.size() < n:
+		var code := ""
+		for i in INVITE_LENGTH:
+			code += INVITE_ALPHABET[rng.randi_range(0, INVITE_ALPHABET.length() - 1)]
+		if not invites.has(code):
+			invites[code] = ""
+			codes.append(code)
+	return codes
+
+
+## Ad kurallara uyuyor mu (boşluklar kırpılmış, 2–20 karakter).
+static func clean_name(raw: String) -> String:
+	var name := raw.strip_edges()
+	return name if name.length() >= NAME_MIN and name.length() <= NAME_MAX else ""
+
+
+## Davet koduyla yeni hesap açar (oyuncu kimliği çağıran verir). Dönen sonuç kodu.
+func register(invite: String, raw_name: String, password: String, player_id: int) -> String:
+	var code := invite.strip_edges().to_upper()
+	if not invites.has(code) or str(invites[code]) != "":
+		return FAIL_BAD_INVITE
+	var name := clean_name(raw_name)
+	if name.is_empty():
+		return FAIL_BAD_NAME
+	if users.has(name.to_lower()):
+		return FAIL_NAME_TAKEN
+	if password.length() < PASSWORD_MIN:
+		return FAIL_BAD_PASSWORD
+	var salt := _random_hex(16)
+	users[name.to_lower()] = {"name": name, "salt": salt, "hash": hash_password(salt, password), "player_id": player_id}
+	invites[code] = name
+	return RESULT_OK
+
+
+## Hesabı açılabilir mi (davet ve ad), oyuncu kurmadan önce kontrol için.
+func can_register(invite: String, raw_name: String, password: String) -> String:
+	var code := invite.strip_edges().to_upper()
+	if not invites.has(code) or str(invites[code]) != "":
+		return FAIL_BAD_INVITE
+	var name := clean_name(raw_name)
+	if name.is_empty():
+		return FAIL_BAD_NAME
+	if users.has(name.to_lower()):
+		return FAIL_NAME_TAKEN
+	if password.length() < PASSWORD_MIN:
+		return FAIL_BAD_PASSWORD
+	return RESULT_OK
+
+
+## Giriş: doğruysa oyuncu kimliği, değilse 0.
+func login(raw_name: String, password: String) -> int:
+	var user: Dictionary = users.get(raw_name.strip_edges().to_lower(), {})
+	if user.is_empty():
+		return 0
+	return int(user["player_id"]) if hash_password(str(user["salt"]), password) == str(user["hash"]) else 0
+
+
+## Hesabın görünen adı (yoksa "").
+func display_name(raw_name: String) -> String:
+	return str(users.get(raw_name.strip_edges().to_lower(), {}).get("name", ""))
+
+
+static func hash_password(salt: String, password: String) -> String:
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update((salt + password).to_utf8_buffer())
+	return ctx.finish().hex_encode()
+
+
+static func _random_hex(bytes: int) -> String:
+	return Crypto.new().generate_random_bytes(bytes).hex_encode()
+
+
+func to_dict() -> Dictionary:
+	return {"invites": invites.duplicate(), "users": users.duplicate(true)}
+
+
+static func from_dict(d: Dictionary) -> ServerAccounts:
+	var a := ServerAccounts.new()
+	if d.get("invites") is Dictionary:
+		a.invites = d["invites"]
+	if d.get("users") is Dictionary:
+		a.users = d["users"]
+	return a
+
+
+static func load_file(path: String) -> ServerAccounts:
+	if not FileAccess.file_exists(path):
+		return ServerAccounts.new()
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		push_warning("[Sunucu] Hesap dosyası okunamadı: %s" % path)
+		return ServerAccounts.new()
+	return from_dict(json.data)
+
+
+func save_file(path: String) -> bool:
+	return ServerStorage.write_json(path, to_dict())

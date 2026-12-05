@@ -14,6 +14,8 @@ const VIEW_ENTITY_IDS: Array[String] = ["map_tile", "village_life", "village_hex
 const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles"]
 
 var errors: PackedStringArray = []
+## Veri dosyalarının parmak izi (çok oyunculu: istemci ve sunucu aynı veriyi kullanmalı). from_dicts'te boş.
+var fingerprint: String = ""
 
 var resource_ids: Array[String] = []
 var resources: Dictionary[String, ResourceDef] = {}
@@ -63,7 +65,9 @@ static func load_from_dir(dir: String) -> GameDb:
 		var db := GameDb.new()
 		db.errors = read_errors
 		return db
-	return from_dicts(files)
+	var loaded := from_dicts(files)
+	loaded.fingerprint = JSON.stringify(files, "", true).md5_text()
+	return loaded
 
 
 ## Dosyaları yalnızca JSON olarak okur (doğrulama yapmaz). Dönen sözlük: dosya adı → içerik.

@@ -1,0 +1,50 @@
+# Sınır Beylikleri — Sunucu kılavuzu (çok oyunculu deneme)
+
+Bu belge sunucunun nasıl çalıştırılacağını ve arkadaşların nasıl bağlanacağını anlatır. Teknik tasarım:
+`docs/TASARIM_COK_OYUNCULU.md`. Durum: **uygulama adımı 3** (sunucu çekirdeği; yerel ağda/Tailscale ile deneme).
+Oyuncular arası savaş ve büyük harita **adım 4**'te gelecek.
+
+## 1. Sunucuyu başlatmak
+
+Proje klasöründe (PowerShell):
+
+```powershell
+& "C:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://scenes/server.tscn -- --port 7777 --speed 2 --invite 3
+```
+
+- `--port` (varsayılan 7777): dinlenen port.
+- `--speed` (varsayılan 2): **yeni** dünyanın hızı (dünya ilk oyuncu katılınca kurulur; sonra kayıttaki hız geçerli).
+- `--invite N`: N yeni davet kodu üretir ve ekrana yazar. Kodlar `accounts.json`'a kaydedilir; sunucu açılırken
+  kullanılmamış kodları her seferinde yeniden yazar.
+- `--data <klasör>` (varsayılan `user://server` = `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\server`):
+  `world.json` (dünya; 10 saniyede bir ve kapanışta), `world.<zaman>.json` (saatlik yedek, son 48), `accounts.json`
+  (hesaplar; şifreler düz metin değil, tuzlu SHA-256 karması).
+
+Sunucuyu kapatmak: pencerede Ctrl+C (en fazla son 10 saniye kaybolur).
+
+## 2. Arkadaşların bağlanması
+
+1. Herkes **aynı oyun sürümünü** kullanmalı (aynı kod ve aynı `data/` dosyaları; farklıysa "Oyun verisi sunucununkiyle
+   aynı değil" hatası çıkar).
+2. Açılış ekranında **Çevrimiçi oyna** → sunucu adresi (`ws://<sunucunun adresi>:7777`), ad, şifre ve **ilk girişte**
+   davet kodu → Bağlan. Sonraki girişlerde davet kodu boş bırakılır.
+3. İlk katılan oyuncunun başkenti haritanın ortasında kurulur; sonrakiler ortadan uzakta boş karelere yerleşir.
+4. Çevrimiçiyken oyun **yerel kayda yazmaz**; açılış ekranındaki **Tek oyunculuya dön** yerel oyuna döner.
+
+## 3. Adresler
+
+- Aynı bilgisayarda deneme: `ws://127.0.0.1:7777` (iki oyun penceresi açılabilir).
+- Aynı ev ağında: sunucu bilgisayarının yerel IP'si (`ipconfig` → IPv4), ör. `ws://192.168.1.20:7777`.
+  Windows Güvenlik Duvarı ilk açılışta Godot'ya izin isteyebilir.
+- Farklı evlerden (önerilen ilk deneme): **Tailscale** (veya ZeroTier). Sunucu bilgisayarı ve arkadaşlar aynı
+  Tailscale ağına katılır; adres sunucunun Tailscale IP'si (`100.x.y.z`), ör. `ws://100.101.102.103:7777`.
+  Port açmaya gerek yoktur; sunucu bilgisayarı oyun süresince açık kalmalıdır.
+- Sürekli açık sunucu (sonra): küçük bir Linux sunucu + Godot'nun Linux ekransız sürümü (adım 5).
+
+## 4. Şimdilik bilinen sınırlar (adım 3)
+
+- Diğer oyuncuların köyleri sıralamada görünür ama haritada henüz çizilmez; oyuncular arası keşif/yağma/fetih ve
+  başlangıç koruması **adım 4**'te.
+- Harita hâlâ 15×15; büyük harita ve doğma halkası adım 4'te.
+- Oyun içinde yönetici komutları (hız değiştirme, test araçları) çevrimiçide kapalıdır.
+- Arkadaşlara verilecek Windows sürümü (dışa aktarma) adım 5'te.

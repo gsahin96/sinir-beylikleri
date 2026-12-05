@@ -37,7 +37,7 @@ func load_state(db: GameDb, now: float) -> GameStateData:
 
 ## Durumu diske yazar. Başarılıysa true.
 func save_state(state: GameStateData) -> bool:
-	if state == null:
+	if state == null or GameState.online:   # çevrimiçi durum sunucunundur; yerel kayda yazılmaz
 		return false
 	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
 	if file == null:

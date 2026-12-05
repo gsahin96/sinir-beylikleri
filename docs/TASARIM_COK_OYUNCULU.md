@@ -161,7 +161,7 @@ Yeni sınıf **`PlayerState`** (`scripts/core/player_state.gd`); `GameStateData.
    oyuncu). Tek oyunculu oyun aynen çalışır; testler bağlam oyuncusuyla geçer. (En büyük adım; çoklu köy adım 1 gibi.)
 2. ✅ **Komut katmanı** (2026-12-05; CLAUDE.md §4.28): `core/Commands` (saf); `GameState` komutları ona taşınır; sonuç kodları + olaylar. Davranış
    değişmez.
-3. **Sunucu çekirdeği (yerel ağda):** `scripts/server/`, kalıcılık, hesaplar, WebSocket, komutlar, görüntü; istemcide
+3. ✅ **Sunucu çekirdeği (yerel ağda)** (2026-12-05; CLAUDE.md §4.28, kullanım `docs/SUNUCU.md`): `scripts/server/`, kalıcılık, hesaplar, WebSocket, komutlar, görüntü; istemcide
    çevrimiçi kip ve açılış ekranında "Çevrimiçi oyna". Aynı bilgisayarda iki istemciyle uçtan uca deneme.
 4. **Oyuncular arası kurallar:** büyük harita ve doğma yerleri, en yakın başkente göre seviyeler, merkeze yakın bölge
    değeri, oyuncu köylerinde sadakat ve fetih, başlangıç koruması, oyuncu keşfi/yağması ve raporları, sıralamada

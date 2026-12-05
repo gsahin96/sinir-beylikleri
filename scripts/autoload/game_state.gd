@@ -9,6 +9,16 @@ const AWAY_SUMMARY_MIN_SEC := 60.0
 
 var data: GameStateData = null
 
+## Çevrimiçi kip (çok oyunculu adım 3; docs/TASARIM_COK_OYUNCULU.md §3): durum sunucudan gelir (görüntü), komutlar
+## sunucuya gider; arada yerel tahmin (aynı Simulation ve Commands). Yerel kayda yazılmaz.
+var online := false
+var _net: NetClient = null
+var _hello: Dictionary = {}
+var _last_view: Dictionary = {}
+var _cmd_seq := 0
+## Gönderilen komutlar: kimlik → {"cmd", "local_ok"} (sunucu reddederse bildirmek için).
+var _pending: Dictionary = {}
+
 var db: GameDb:
 	get:
 		return GameData.db
@@ -62,6 +72,158 @@ func new_game(now: float) -> void:
 	boot(null, now)
 
 
+# --- Çevrimiçi kip ---
+
+## Sunucuya bağlanır ve girer (ilk girişte davet koduyla hesap açılır). Sonuç EventBus.net_status ile gelir.
+func connect_online(url: String, player_name: String, password: String, invite: String) -> void:
+	if _net == null:
+		_net = NetClient.new()
+		_net.name = "Net"
+		add_child(_net)
+		_net.connected.connect(func() -> void: _net.send(_hello))
+		_net.message_received.connect(_on_net_message)
+		_net.closed.connect(_on_net_closed)
+	_hello = {"t": "hello", "protocol": ServerCore.PROTOCOL, "data": db.fingerprint,
+			"save_version": SaveCodec.CURRENT_VERSION, "name": player_name, "password": password, "invite": invite}
+	EventBus.net_status.emit("connecting", "")
+	if _net.open(url) != OK:
+		EventBus.net_status.emit("error", "connect_failed")
+
+
+## Çevrimiçiden çıkar ve tek oyunculu kayda döner.
+func leave_online() -> void:
+	if _net != null:
+		_net.close()
+	online = false
+	_last_view = {}
+	_pending.clear()
+	GameClock.offset = 0.0
+	var now := GameClock.now()
+	boot(SaveSystem.load_state(db, now), now)
+
+
+func _on_net_message(msg: Dictionary) -> void:
+	match str(msg.get("t", "")):
+		"welcome":
+			GameClock.offset = float(msg.get("server_time", 0.0)) - Time.get_unix_time_from_system()
+		"view":
+			if msg.get("state") is Dictionary:
+				_apply_view(msg["state"])
+		"result":
+			var sent: Dictionary = _pending.get(int(msg.get("id", 0)), {})
+			_pending.erase(int(msg.get("id", 0)))
+			var result: Dictionary = msg.get("result", {}) if msg.get("result") is Dictionary else {}
+			if not result.get("ok", false) and sent.get("local_ok", false):
+				EventBus.notification_posted.emit("Sunucu bu işlemi kabul etmedi (%s); durum düzeltildi." % str(
+						result.get("code", "?")), "warning")
+		"error":
+			EventBus.net_status.emit("error", str(msg.get("code", "")))
+
+
+func _on_net_closed(_code: int, reason: String) -> void:
+	if online:
+		EventBus.notification_posted.emit("Sunucuyla bağlantı koptu", "error")
+		EventBus.net_status.emit("closed", reason)
+
+
+## Sunucudan gelen görüntüyü durum olarak kurar: ilkinde tüm arayüz yeniden kurulur, sonrakilerde yalnızca
+## değişen bölümlerin sinyalleri yayınlanır (görünümler gereksiz yere yeniden kurulmasın).
+func _apply_view(view: Dictionary) -> void:
+	var warnings := PackedStringArray()
+	var fresh := SaveCodec.decode(db, view, GameClock.now(), warnings)
+	if fresh == null:
+		return
+	var old := data
+	var old_view := _last_view
+	data = fresh
+	data.use_village(data.village_or_capital(data.active_village))
+	_last_view = view
+	if not online or old_view.is_empty():
+		online = true
+		EventBus.net_status.emit("online", "")
+		EventBus.state_loaded.emit()
+		return
+	_emit_view_changes(old, old_view, view)
+	EventBus.resources_changed.emit()
+
+
+func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictionary) -> void:
+	var own_old: Dictionary = old_view["players"][0]
+	var own_new: Dictionary = view["players"][0]
+	if own_old.get("villages", []).size() != own_new.get("villages", []).size():
+		EventBus.villages_changed.emit()
+		EventBus.state_loaded.emit()
+		return
+	# Seviye değişiklikleri (görünümler modeli günceller) ve köy bölümleri (kaynaklar hariç; onlar sürekli değişir).
+	for v in data.villages:
+		var ov: VillageState = null
+		for candidate in old.villages:
+			if candidate.id == v.id:
+				ov = candidate
+		if ov == null:
+			continue
+		for building_id: String in v.building_levels:
+			if v.building_levels[building_id] != ov.building_levels.get(building_id, 0):
+				EventBus.building_level_changed.emit(building_id, v.building_levels[building_id])
+		if v == data.village:
+			for i in v.field_levels.size():
+				if i < ov.field_levels.size() and v.field_levels[i] != ov.field_levels[i]:
+					EventBus.field_level_changed.emit(i, v.field_levels[i])
+	if _changed(_without_resources(own_old.get("villages", [])), _without_resources(own_new.get("villages", []))):
+		EventBus.construction_changed.emit()
+		EventBus.troops_changed.emit()
+		EventBus.training_changed.emit()
+		EventBus.governor_changed.emit()
+		EventBus.village_renamed.emit()
+	var by_key := {"moves": EventBus.moves_changed, "reports": EventBus.reports_changed, "hero": EventBus.hero_changed,
+			"adventures": EventBus.adventures_changed, "research": EventBus.research_changed,
+			"unit_levels": EventBus.research_changed, "quests_claimed": EventBus.quests_changed,
+			"flags": EventBus.quests_changed, "raid": EventBus.raid_changed, "title_rank": EventBus.title_changed,
+			"guide": EventBus.guide_changed}
+	for key: String in by_key:
+		if _changed(own_old.get(key), own_new.get(key)):
+			(by_key[key] as Signal).emit()
+	if _changed(_site_signature(old_view.get("sites", {})), _site_signature(view.get("sites", {}))):
+		EventBus.sites_changed.emit()
+	if _changed(old_view.get("rival_attacks"), view.get("rival_attacks")):
+		EventBus.raid_changed.emit()
+	if _changed(old_view["players"].slice(1), view["players"].slice(1)):
+		EventBus.villages_changed.emit()
+	if int(old_view.get("speed", 0)) != int(view.get("speed", 0)):
+		EventBus.game_speed_changed.emit(int(view.get("speed", 0)))
+	var was_over: bool = old_view.get("round", {}).get("over", false)
+	if data.round_over and not was_over:
+		EventBus.round_ended.emit()
+
+
+static func _changed(a: Variant, b: Variant) -> bool:
+	return JSON.stringify(a, "", true) != JSON.stringify(b, "", true)
+
+
+## Köy kayıtları, sürekli değişen kaynaklar ve açlık sayacı çıkarılmış olarak.
+static func _without_resources(villages: Variant) -> Array:
+	var result: Array = []
+	if villages is Array:
+		for entry: Variant in villages:
+			if entry is Dictionary:
+				var v: Dictionary = (entry as Dictionary).duplicate()
+				v.erase("resources")
+				v.erase("starvation")
+				result.append(v)
+	return result
+
+
+## Haritayı etkileyen yer bilgileri (ganimet ve toparlanma gibi sürekli değişenler hariç).
+static func _site_signature(sites: Variant) -> Dictionary:
+	var result := {}
+	if sites is Dictionary:
+		for k: Variant in sites:
+			var sd: Dictionary = sites[k] if sites[k] is Dictionary else {}
+			result[str(k)] = [sd.get("kind"), sd.get("level"), sd.get("annexed"), sd.get("vassal"), sd.get("owner"),
+					sd.get("name")]
+	return result
+
+
 ## Simülasyonu `now` anına ilerletir (GameClock düzenli çağırır).
 func advance(now: float) -> void:
 	if data == null:
@@ -78,13 +240,23 @@ func advance(now: float) -> void:
 # bağlamında çalışır; burada yalnızca sonucun sinyalleri ve Türkçe bildirimleri üretilir. Çevrimiçi kipte
 # (çok oyunculu adım 3) aynı komut sunucuya gönderilecek.
 
-## Komutu yerel oyuncu adına çalıştırır (yönetici komutlarına izin var: yerel oyunun sahibi oyuncudur).
+## Komutu yerel oyuncu adına çalıştırır. Tek oyunculuda yönetici komutlarına izin var (oyunun sahibi oyuncudur).
+## Çevrimiçide komut yerel durumda da uygulanır (anında tepki; yönetici komutları yok) ve sunucuya gönderilir
+## (etkin köyle birlikte); sunucunun görüntüsü yerel tahmini düzeltir.
 func _command(command: String, args: Dictionary = {}) -> Dictionary:
 	if data == null:
 		return {"ok": false, "code": Commands.FAIL_UNKNOWN_PLAYER}
 	var now := GameClock.now()
 	advance(now)
-	return Commands.execute(db, data, data.player.id, command, args, now, true)
+	if not online:
+		return Commands.execute(db, data, data.player.id, command, args, now, true)
+	var send_args := args.duplicate()
+	send_args["village"] = data.village.id
+	var local := Commands.execute(db, data, data.player.id, command, send_args, now, false)
+	_cmd_seq += 1
+	_pending[_cmd_seq] = {"cmd": command, "local_ok": local["ok"]}
+	_net.send({"t": "cmd", "id": _cmd_seq, "cmd": command, "args": send_args})
+	return local
 
 
 ## Alanı yükseltir; hemen başlayamıyorsa ve vali atandıysa sıraya ekler.
@@ -316,6 +488,9 @@ func request_rename(new_name: String) -> bool:
 
 ## Yeni oyun: eski kayıt kenara alınır (silinmez), yeni köy kurulur. (Yerel oyuna özgü; komut değil.)
 func request_new_game() -> void:
+	if online:
+		EventBus.notification_posted.emit("Çevrimiçi oyunda yeni oyun başlatılamaz", "warning")
+		return
 	SaveSystem.delete_save()
 	new_game(GameClock.now())
 	SaveSystem.save_state(data)
@@ -381,6 +556,9 @@ func _construction_result(result: Dictionary) -> bool:
 
 
 func _handle_event(event: Dictionary) -> void:
+	# Çok oyunculu: başka oyuncuların olayları (yerel tahminde de üretilir) gösterilmez.
+	if event.has("player") and data != null and int(event["player"]) != data.player.id:
+		return
 	match event["type"]:
 		Simulation.EVENT_CONSTRUCTION_FINISHED:
 			var job: ConstructionJob = event["job"]

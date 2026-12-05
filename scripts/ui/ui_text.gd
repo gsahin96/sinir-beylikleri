@@ -372,6 +372,29 @@ static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code
 
 
 ## Bina gereksinimlerini yazar: {"kisla": 3} → "Kışla 3"
+## Çevrimiçi bağlantı/giriş hata kodunun açıklaması (ServerCore, ServerAccounts, GameState kodları).
+static func net_error(code: String) -> String:
+	match code:
+		"connect_failed":
+			return "Sunucuya bağlanılamadı. Adresi kontrol et (ör. ws://127.0.0.1:7777)."
+		"protocol":
+			return "Oyunun sürümü sunucununkiyle uyuşmuyor. Aynı sürümü kullanın."
+		"data_mismatch":
+			return "Oyun verisi (denge dosyaları) sunucununkiyle aynı değil. Aynı sürümü kullanın."
+		"bad_invite":
+			return "Davet kodu geçersiz veya kullanılmış."
+		"name_taken":
+			return "Bu ad alınmış; başka bir ad seç (veya davet kodunu boş bırakıp giriş yap)."
+		"bad_name":
+			return "Ad 2–20 karakter olmalı."
+		"bad_password":
+			return "Şifre en az 4 karakter olmalı."
+		"bad_login":
+			return "Ad veya şifre yanlış. İlk girişse davet kodunu da yaz."
+		_:
+			return "Bağlantı hatası (%s)." % code
+
+
 ## Birimin karşılanmamış şartları (bina seviyeleri + unvan), "" = kilit yok.
 static func unit_lock_text(db: GameDb, s: GameStateData, unit_id: String) -> String:
 	var parts: PackedStringArray = []
