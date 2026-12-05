@@ -27,7 +27,8 @@ static func village_distance(s: GameStateData, x: int, y: int) -> float:
 
 ## Yerin bağlı olduğu köyün kimliği (ilhaklı vaha / tabi beylik; 0 ise başkent).
 static func owner_id(s: GameStateData, site: MapSite) -> int:
-	return s.village_or_capital(site.owner_village).id
+	var v := s.any_village_by_id(site.owner_village)
+	return v.id if v != null else s.capital().id   # 0 (eski kayıt) veya kaybolmuş köy: bağlam oyuncusunun başkenti
 
 
 static func in_bounds(db: GameDb, x: int, y: int) -> bool:

@@ -111,8 +111,8 @@ func _open() -> void:
 	var won := Victory.player_won(s)
 	_title.text = "Kazandın!" if won else "%s kazandı" % str(rows[0]["name"])
 	_title.theme_type_variation = &"TitleLabel"
-	var place := Victory.player_rank(rows, "vp")
-	var player: Dictionary = rows.filter(func(r: Dictionary) -> bool: return r["kind"] == Victory.HOLDER_PLAYER)[0]
+	var place := Victory.player_rank(rows, "vp", s.player.id)
+	var player: Dictionary = rows.filter(func(r: Dictionary) -> bool: return Victory.is_own_row(s, r))[0]
 	_place.text = "%d beylik arasında %d. oldun  ·  %s Zafer Puanı" % [rows.size(), place,
 			UiText.number(floori(float(player.get("vp", 0.0))))]
 	_summary.text = "%s  ·  %d köy  ·  nüfus %s  ·  %d bölge  ·  saldırı puanı %s  ·  savunma puanı %s" % [

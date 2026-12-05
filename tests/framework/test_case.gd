@@ -35,8 +35,22 @@ static func new_state(now: float = 1000.0) -> GameStateData:
 	return s
 
 
-## Güncel kaydı v12 öncesi biçime çevirir (tek köyün alanları üst düzeyde): eski sürüm göç testleri için.
+## Güncel kaydı v20 öncesi biçime çevirir (ilk oyuncunun alanları üst düzeyde): eski sürüm göç testleri için.
+static func flatten_players(d: Dictionary) -> Dictionary:
+	var players: Array = d.get("players", [])
+	if players.is_empty():
+		return d
+	var p: Dictionary = players[0]
+	for key: String in SaveCodec.PLAYER_KEYS:
+		if p.has(key):
+			d[key] = p[key]
+	d.erase("players")
+	return d
+
+
+## Güncel kaydı v12 öncesi biçime çevirir (oyuncu ve tek köyün alanları üst düzeyde): eski sürüm göç testleri için.
 static func flatten_villages(d: Dictionary) -> Dictionary:
+	flatten_players(d)
 	var list: Array = d.get("villages", [])
 	if list.is_empty():
 		return d

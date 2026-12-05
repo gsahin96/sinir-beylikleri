@@ -1,0 +1,87 @@
+class_name PlayerState
+extends RefCounted
+## Bir oyuncunun durumu (çok oyunculu tasarım, docs/TASARIM_COK_OYUNCULU.md §4): köyleri ve bağlam köyü, donanım ve
+## araştırma, kahraman ve maceralar, kendi seferleri, raporlar, görevler, işaretler, eşkıya baskını zamanlayıcısı,
+## unvan, savaş puanları, rehber tercihleri. Dünyaya ait olanlar (harita, yerler, bölgeler, tur, rakip orduları)
+## GameStateData'dadır. Kurallar oyuncuya GameStateData'nın bağlam oyuncusu (`s.player`) üzerinden erişir.
+
+## Dünyada tekil kimlik (1'den başlar) ve görünen ad (tek oyunculuda boş: arayüz başkentin adını gösterir).
+var id: int = 1
+var name: String = ""
+## Oyuncunun köyleri (en az bir; biri başkent) ve kuralların üzerinde çalıştığı köy (bağlam).
+var villages: Array[VillageState] = []
+var village: VillageState = null
+## Oyuncunun baktığı köyün kimliği (arayüz; açılışta bağlam bu köy olur; 0 = başkent).
+var active_village: int = 0
+## Birlik donanım seviyeleri: oyuncu birimi → seviye; süren araştırma (yoksa null).
+var unit_levels: Dictionary[String, int] = {}
+var research: ResearchJob = null
+## Kahraman (bkz. Hero).
+var hero_name: String = ""
+var hero_xp: float = 0.0
+var hero_points: Dictionary[String, int] = {}
+var hero_health: float = 0.0
+var hero_dead: bool = false
+var hero_revive_start: float = 0.0
+var hero_revive_end: float = 0.0
+var hero_revive_cost: Dictionary[String, int] = {}
+var hero_defends: bool = false
+var hero_village: int = 0
+## Oyuncunun maceraları, bir sonrakinin çıkış anı (0: kapalı) ve üreteç durumu.
+var adventures: Array[Adventure] = []
+var adventure_next: float = 0.0
+var adventure_rng: int = 0
+## Oyuncunun yoldaki seferleri (gidiş ve dönüş).
+var moves: Array[Expedition] = []
+## Raporlar (yeniler başta) ve görevler için kalıcı işaretler.
+var reports: Array[Dictionary] = []
+var flags: Dictionary[String, bool] = {}
+## Eşkıya baskınları (oyuncu başına).
+var raid_enabled: bool = true
+var raid_next: float = 0.0
+var raid_count: int = 0
+var raid_rng: int = 0
+var raid_target: int = 0
+## Ödülü alınmış görevler.
+var quests_claimed: Dictionary[String, bool] = {}
+## Unvan sırası ve savaş puanları.
+var title_rank: int = 0
+var attack_points: float = 0.0
+var defense_points: float = 0.0
+## Rehber kartı gizli mi; "Nasıl oynanır" görüldü mü.
+var guide_hidden: bool = false
+var help_seen: bool = false
+
+
+func to_dict() -> Dictionary:
+	var village_list := []
+	for v in villages:
+		village_list.append(v.to_dict())
+	var moves_list := []
+	for move in moves:
+		moves_list.append(move.to_dict())
+	var adventure_list := []
+	for a in adventures:
+		adventure_list.append(a.to_dict())
+	return {
+		"id": id,
+		"name": name,
+		"villages": village_list,
+		"active_village": active_village,
+		"unit_levels": unit_levels.duplicate(),
+		"research": research.to_dict() if research != null else null,
+		"hero": {
+			"name": hero_name, "xp": hero_xp, "points": hero_points.duplicate(), "health": hero_health,
+			"dead": hero_dead, "revive_start": hero_revive_start, "revive_end": hero_revive_end,
+			"revive_cost": hero_revive_cost.duplicate(), "defends": hero_defends, "village": hero_village,
+		},
+		"adventures": {"list": adventure_list, "next": adventure_next, "rng": adventure_rng},
+		"moves": moves_list,
+		"reports": reports.duplicate(true),
+		"flags": flags.duplicate(),
+		"raid": {"enabled": raid_enabled, "next": raid_next, "count": raid_count, "rng": raid_rng, "target": raid_target},
+		"quests_claimed": quests_claimed.duplicate(),
+		"title_rank": title_rank,
+		"battle_points": {"attack": attack_points, "defense": defense_points},
+		"guide": {"hidden": guide_hidden, "help_seen": help_seen},
+	}

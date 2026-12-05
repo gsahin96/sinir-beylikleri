@@ -7,6 +7,11 @@ extends RefCounted
 ## governor, plan, starvation erişimleri bağlam köyüne yönlenir. Bağlamı yalnızca Simulation (her köyün
 ## olaylarını işlerken) ve komut katmanı (GameState, etkin köy) değiştirir; birden çok köyü ilgilendiren
 ## kurallar `villages` üzerinde açıkça döner.
+## Çok oyunculu (docs/TASARIM_COK_OYUNCULU.md): oyuncuya ait durum `players`'taki PlayerState'lerdedir; köyler,
+## kahraman, seferler, raporlar, baskınlar, görevler, unvan… erişimleri "bağlam oyuncusuna" (`player`) yönlenir
+## (`villages` ve `village` dahil: bağlam köyü bağlam oyuncusunun köyüdür). Bağlam oyuncusunu yalnızca Simulation,
+## komut katmanı ve bir olayı belirli oyuncuda çözen çekirdek yardımcılar değiştirip geri koyar (`use_player`).
+## Dünyaya ait olanlar (harita, yerler, bölgeler, tur, rakip orduları, kimlik sayacı) burada doğrudan durur.
 
 const SLOT_FIELD := "field"
 const SLOT_VILLAGE := "village"
@@ -18,11 +23,174 @@ var map_seed: int = 0
 var speed: int = 1
 ## Simülasyonun en son ilerletildiği an.
 var last: float = 0.0
-## Oyuncunun köyleri (en az bir; biri başkent) ve kuralların üzerinde çalıştığı köy (bağlam).
-var villages: Array[VillageState] = []
-var village: VillageState = null
-## Oyuncunun baktığı köyün kimliği (arayüz; kayıtta tutulur, açılışta bağlam bu köy olur; 0 = başkent).
-var active_village: int = 0
+
+
+# --- Oyuncular ve bağlam oyuncu (çok oyunculu tasarım §4) ---
+## Dünyadaki oyuncular (tek oyunculuda bir) ve kuralların üzerinde çalıştığı oyuncu (bağlam).
+var players: Array[PlayerState] = []
+var player: PlayerState = null
+
+# --- Bağlam oyuncusuna yönlenen alanlar (ayrıntı PlayerState'te) ---
+var villages: Array[VillageState]:
+	get:
+		return player.villages
+	set(value):
+		player.villages = value
+var village: VillageState:
+	get:
+		return player.village
+	set(value):
+		player.village = value
+var active_village: int:
+	get:
+		return player.active_village
+	set(value):
+		player.active_village = value
+var unit_levels: Dictionary[String, int]:
+	get:
+		return player.unit_levels
+	set(value):
+		player.unit_levels = value
+var research: ResearchJob:
+	get:
+		return player.research
+	set(value):
+		player.research = value
+var hero_name: String:
+	get:
+		return player.hero_name
+	set(value):
+		player.hero_name = value
+var hero_xp: float:
+	get:
+		return player.hero_xp
+	set(value):
+		player.hero_xp = value
+var hero_points: Dictionary[String, int]:
+	get:
+		return player.hero_points
+	set(value):
+		player.hero_points = value
+var hero_health: float:
+	get:
+		return player.hero_health
+	set(value):
+		player.hero_health = value
+var hero_dead: bool:
+	get:
+		return player.hero_dead
+	set(value):
+		player.hero_dead = value
+var hero_revive_start: float:
+	get:
+		return player.hero_revive_start
+	set(value):
+		player.hero_revive_start = value
+var hero_revive_end: float:
+	get:
+		return player.hero_revive_end
+	set(value):
+		player.hero_revive_end = value
+var hero_revive_cost: Dictionary[String, int]:
+	get:
+		return player.hero_revive_cost
+	set(value):
+		player.hero_revive_cost = value
+var hero_defends: bool:
+	get:
+		return player.hero_defends
+	set(value):
+		player.hero_defends = value
+var hero_village: int:
+	get:
+		return player.hero_village
+	set(value):
+		player.hero_village = value
+var adventures: Array[Adventure]:
+	get:
+		return player.adventures
+	set(value):
+		player.adventures = value
+var adventure_next: float:
+	get:
+		return player.adventure_next
+	set(value):
+		player.adventure_next = value
+var adventure_rng: int:
+	get:
+		return player.adventure_rng
+	set(value):
+		player.adventure_rng = value
+var moves: Array[Expedition]:
+	get:
+		return player.moves
+	set(value):
+		player.moves = value
+var reports: Array[Dictionary]:
+	get:
+		return player.reports
+	set(value):
+		player.reports = value
+var flags: Dictionary[String, bool]:
+	get:
+		return player.flags
+	set(value):
+		player.flags = value
+var raid_enabled: bool:
+	get:
+		return player.raid_enabled
+	set(value):
+		player.raid_enabled = value
+var raid_next: float:
+	get:
+		return player.raid_next
+	set(value):
+		player.raid_next = value
+var raid_count: int:
+	get:
+		return player.raid_count
+	set(value):
+		player.raid_count = value
+var raid_rng: int:
+	get:
+		return player.raid_rng
+	set(value):
+		player.raid_rng = value
+var raid_target: int:
+	get:
+		return player.raid_target
+	set(value):
+		player.raid_target = value
+var quests_claimed: Dictionary[String, bool]:
+	get:
+		return player.quests_claimed
+	set(value):
+		player.quests_claimed = value
+var title_rank: int:
+	get:
+		return player.title_rank
+	set(value):
+		player.title_rank = value
+var attack_points: float:
+	get:
+		return player.attack_points
+	set(value):
+		player.attack_points = value
+var defense_points: float:
+	get:
+		return player.defense_points
+	set(value):
+		player.defense_points = value
+var guide_hidden: bool:
+	get:
+		return player.guide_hidden
+	set(value):
+		player.guide_hidden = value
+var help_seen: bool:
+	get:
+		return player.help_seen
+	set(value):
+		player.help_seen = value
 
 # --- Bağlam köyüne yönlenen alanlar (ayrıntı VillageState'te) ---
 var village_name: String:
@@ -75,67 +243,76 @@ var starvation: float:
 		return village.starvation
 	set(value):
 		village.starvation = value
-## Birlik donanım seviyeleri: oyuncu birimi → seviye (tüm oyuncu birimleri, 0 başlar).
-var unit_levels: Dictionary[String, int] = {}
-## Süren donanım araştırması (yoksa null).
-var research: ResearchJob = null
-## Kahraman (bkz. Hero): ad, toplam deneyim, dağıtılan puanlar (puan türü → adet), can, ölü mü,
-## diriltme (bitiş 0 ise diriltme yok) ve diriltme için ödenen bedel. Seferdeyken Expedition.hero true.
-var hero_name: String = ""
-var hero_xp: float = 0.0
-var hero_points: Dictionary[String, int] = {}
-var hero_health: float = 0.0
-var hero_dead: bool = false
-var hero_revive_start: float = 0.0
-var hero_revive_end: float = 0.0
-var hero_revive_cost: Dictionary[String, int] = {}
-## Kahraman baskınlarda köyü savunsun mu (kapalıyken saklanır).
-var hero_defends: bool = false
-## Kahramanın bulunduğu köyün kimliği (0 = başkent). Seferdeyken de "evi" bu köydür.
-var hero_village: int = 0
-## Haritadaki maceralar, bir sonrakinin çıkış anı (0: kapalı, yalnızca testlerde) ve rastgele üreteç durumu.
-var adventures: Array[Adventure] = []
-var adventure_next: float = 0.0
-var adventure_rng: int = 0
 ## Haritadaki obalar ve vahalar: "x,y" → yer.
 var sites: Dictionary[String, MapSite] = {}
-## Yoldaki seferler (gidiş ve dönüş).
-var moves: Array[Expedition] = []
-## Raporlar, yeniler başta. Her biri sözlük (bkz. Expeditions.make_report).
-var reports: Array[Dictionary] = []
-## Görevler için kalıcı işaretler ("scouted": keşif raporu alındı, "camp_won": oba yağmalandı).
-var flags: Dictionary[String, bool] = {}
 ## Sefer ve rapor kimlikleri için sayaç.
 var next_id: int = 1
-## Eşkıya baskınları: açık mı, sıradaki baskının anı (gerçek zaman), şimdiye kadarki sayı,
-## aralıklar için rastgele üreteç durumu.
-var raid_enabled: bool = true
-var raid_next: float = 0.0
-var raid_count: int = 0
-var raid_rng: int = 0
-## Sıradaki baskının hedef köyü (kimlik; 0 = başkent). Baskın zamanlanırken nüfusla ağırlıklı seçilir.
-var raid_target: int = 0
 ## Rakip saldırıları: açık mı, köye yürüyen rakip orduları (Expedition.TYPE_RIVAL_ATTACK), aralıklar için
 ## rastgele üreteç durumu.
 var rival_attacks_enabled: bool = true
 var rival_attacks: Array[Expedition] = []
 var rival_rng: int = 0
-## Ödülü alınmış görevler: görev kimliği → true.
-var quests_claimed: Dictionary[String, bool] = {}
 ## Bölgeler ve tur (bkz. Victory): bölgeler, turun geçen oyun günü, bitti mi, bitişteki sıralama.
 var regions: Array[Region] = []
 var round_elapsed_days: float = 0.0
 var round_over: bool = false
 var round_result: Array[Dictionary] = []
-## Unvanın sırası (titles.json; yalnızca yükselir, bkz. Titles).
-var title_rank: int = 0
-## Oyuncunun savaş puanları (sıralama; bkz. Victory.battle_points).
-var attack_points: float = 0.0
-var defense_points: float = 0.0
-## Rehber kartı gizlendi mi (arayüz tercihi; kayıtta).
-var guide_hidden: bool = false
-## "Nasıl oynanır" sayfası görüldü mü (ilk yeni oyunda bir kez kendiliğinden açılır).
-var help_seen: bool = false
+
+
+## Bağlam oyuncusunu `p` yapar; öncekini döndürür (geri koymak için). Bağlam köyü oyuncunun kendi bağlam köyüdür.
+func use_player(p: PlayerState) -> PlayerState:
+	var previous := player
+	player = p
+	return previous
+
+
+func player_by_id(player_id: int) -> PlayerState:
+	for p in players:
+		if p.id == player_id:
+			return p
+	return null
+
+
+## Tüm oyuncuların köyleri.
+func all_villages() -> Array[VillageState]:
+	var result: Array[VillageState] = []
+	for p in players:
+		result.append_array(p.villages)
+	return result
+
+
+## Köyün sahibi (yoksa null).
+func owner_of(v: VillageState) -> PlayerState:
+	for p in players:
+		if p.villages.has(v):
+			return p
+	return null
+
+
+## Kimliğe göre köy, tüm oyuncularda (yoksa null).
+func any_village_by_id(village_id: int) -> VillageState:
+	for p in players:
+		for v in p.villages:
+			if v.id == village_id:
+				return v
+	return null
+
+
+## Karedeki köy, hangi oyuncunun olursa olsun (yoksa null).
+func any_village_at(x: int, y: int) -> VillageState:
+	for p in players:
+		for v in p.villages:
+			if v.x == x and v.y == y:
+				return v
+	return null
+
+
+## Yeni köy için dünyada tekil kimlik (en büyük + 1).
+func next_village_id() -> int:
+	var next := 1
+	for v in all_villages():
+		next = maxi(next, v.id + 1)
+	return next
 
 
 ## Bağlam köyünü `v` yapar; öncekini döndürür (geri koymak için).
@@ -166,7 +343,7 @@ func village_or_capital(village_id: int) -> VillageState:
 	return v if v != null else capital()
 
 
-## Karedeki oyuncu köyü (yoksa null).
+## Karedeki bağlam oyuncusunun köyü (yoksa null). Başka oyuncuların köyleri için any_village_at.
 func village_at(x: int, y: int) -> VillageState:
 	for v in villages:
 		if v.x == x and v.y == y:
@@ -187,33 +364,44 @@ func job_in(slot: String) -> ConstructionJob:
 	return queue.get(slot, null)
 
 
-## Verideki başlangıç ayarlarıyla yeni bir oyun kurar.
+## Verideki başlangıç ayarlarıyla yeni bir oyun kurar: tek oyuncu, başkent (0,0); bağlam o oyuncu.
 static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData:
 	var s := GameStateData.new()
 	s.map_seed = p_map_seed
 	s.speed = db.balance.default_speed
 	s.last = now
-	var first := VillageState.create(db, 1, 0, 0, true)
-	s.villages = [first]
-	s.village = first
-	s.hero_village = first.id
-	s.raid_target = first.id
-	for unit_id in db.unit_ids:
-		s.unit_levels[unit_id] = 0
+	s.player = add_player(db, s, 0, 0, now)
 	s.sites = World.generate_sites(db, p_map_seed, now)
 	s.rival_attacks_enabled = db.rivals.attacks_enabled_by_default
 	s.rival_rng = (p_map_seed * 6007 + 29) & SeededRandom.MASK
 	Rivals.ensure(db, s, now)
 	Victory.ensure_regions(db, s)
-	s.hero_name = db.hero.name
-	s.hero_health = db.hero.max_health
-	s.hero_defends = db.hero.defends_raids_by_default
-	s.adventure_next = now + Adventures.interval_sec(db, s)
-	s.adventure_rng = adventure_seed(p_map_seed)
-	s.raid_enabled = db.raids.enabled_by_default
-	s.raid_next = now + Raids.first_delay(db, s)
-	s.raid_rng = (p_map_seed * 7919 + 17) & SeededRandom.MASK
 	return s
+
+
+## Yeni oyuncu ekler (kimlik en büyük + 1): (x, y)'de başkenti, kahramanı, baskın ve macera zamanlayıcıları yeni
+## oyundaki gibi. Bağlam oyuncusu değişmez.
+static func add_player(db: GameDb, s: GameStateData, x: int, y: int, now: float) -> PlayerState:
+	var p := PlayerState.new()
+	for other in s.players:
+		p.id = maxi(p.id, other.id + 1)
+	var first := VillageState.create(db, s.next_village_id(), x, y, true)
+	p.villages = [first]
+	p.village = first
+	p.hero_village = first.id
+	p.raid_target = first.id
+	for unit_id in db.unit_ids:
+		p.unit_levels[unit_id] = 0
+	p.hero_name = db.hero.name
+	p.hero_health = db.hero.max_health
+	p.hero_defends = db.hero.defends_raids_by_default
+	p.adventure_next = now + Adventures.interval_sec(db, s)
+	p.adventure_rng = adventure_seed(s.map_seed + p.id - 1)
+	p.raid_enabled = db.raids.enabled_by_default
+	p.raid_next = now + Raids.first_delay(db, s)
+	p.raid_rng = ((s.map_seed + p.id - 1) * 7919 + 17) & SeededRandom.MASK
+	s.players.append(p)
+	return p
 
 
 ## Macera üretecinin tohumdan başlangıç durumu.
@@ -231,18 +419,12 @@ func take_id() -> int:
 
 
 func to_dict() -> Dictionary:
-	var village_list := []
-	for v in villages:
-		village_list.append(v.to_dict())
+	var player_list := []
+	for p in players:
+		player_list.append(p.to_dict())
 	var sites_dict := {}
 	for k: String in sites:
 		sites_dict[k] = sites[k].to_dict()
-	var moves_list := []
-	for move in moves:
-		moves_list.append(move.to_dict())
-	var adventure_list := []
-	for a in adventures:
-		adventure_list.append(a.to_dict())
 	var armies := []
 	for army in rival_attacks:
 		armies.append(army.to_dict())
@@ -253,27 +435,10 @@ func to_dict() -> Dictionary:
 		"map_seed": map_seed,
 		"speed": speed,
 		"last": last,
-		"villages": village_list,
-		"active_village": active_village,
-		"unit_levels": unit_levels.duplicate(),
-		"research": research.to_dict() if research != null else null,
-		"hero": {
-			"name": hero_name, "xp": hero_xp, "points": hero_points.duplicate(), "health": hero_health,
-			"dead": hero_dead, "revive_start": hero_revive_start, "revive_end": hero_revive_end,
-			"revive_cost": hero_revive_cost.duplicate(), "defends": hero_defends, "village": hero_village,
-		},
-		"adventures": {"list": adventure_list, "next": adventure_next, "rng": adventure_rng},
+		"players": player_list,
 		"sites": sites_dict,
-		"moves": moves_list,
-		"reports": reports.duplicate(true),
-		"flags": flags.duplicate(),
 		"next_id": next_id,
-		"raid": {"enabled": raid_enabled, "next": raid_next, "count": raid_count, "rng": raid_rng, "target": raid_target},
 		"rival_attacks": {"enabled": rival_attacks_enabled, "armies": armies, "rng": rival_rng},
-		"quests_claimed": quests_claimed.duplicate(),
 		"regions": region_list,
 		"round": {"elapsed_days": round_elapsed_days, "over": round_over, "result": round_result.duplicate(true)},
-		"title_rank": title_rank,
-		"battle_points": {"attack": attack_points, "defense": defense_points},
-		"guide": {"hidden": guide_hidden, "help_seen": help_seen},
 	}

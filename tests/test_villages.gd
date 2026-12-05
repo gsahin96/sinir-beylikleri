@@ -195,7 +195,7 @@ func test_decode_validates_villages() -> void:
 	var s := new_state()
 	_add_village(s, 3, 3)
 	var d := SaveCodec.encode(s)
-	var list: Array = d["villages"]
+	var list: Array = d["players"][0]["villages"]
 	var copy: Dictionary = (list[1] as Dictionary).duplicate(true)
 	list.append(copy)   # aynı kimlik ve kare: atılır
 	for v: Dictionary in list:
@@ -210,7 +210,7 @@ func test_decode_validates_villages() -> void:
 func test_missing_villages_fall_back_to_start_village() -> void:
 	var db := real_db()
 	var d := SaveCodec.encode(new_state())
-	d["villages"] = []
+	d["players"][0]["villages"] = []
 	var warnings := PackedStringArray()
 	var loaded := SaveCodec.decode(db, d, 1000.0, warnings)
 	check_eq(loaded.villages.size(), 1)

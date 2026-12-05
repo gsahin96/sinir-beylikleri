@@ -117,7 +117,7 @@ func _refresh() -> void:
 		_category_buttons[key].set_pressed_no_signal(key == _sort_key)
 	var places: PackedStringArray = []
 	for key in Victory.RANK_KEYS:
-		places.append("%s %d." % [CATEGORY_LOCATIVE[key], Victory.player_rank(rows, key)])
+		places.append("%s %d." % [CATEGORY_LOCATIVE[key], Victory.player_rank(rows, key, s.player.id)])
 	_summary.text = "Yerin: %s" % ", ".join(places)
 	if s.round_over:
 		_status.text = "Tur bitti (%s oyun günü)." % UiText.number(roundi(db.victory.round_days))
@@ -138,7 +138,7 @@ func _refresh() -> void:
 		_cell(_grid, heading, &"EyebrowLabel")
 	for i in rows.size():
 		var row: Dictionary = rows[i]
-		var mine: bool = row["kind"] == Victory.HOLDER_PLAYER
+		var mine := Victory.is_own_row(s, row)
 		var variation := &"AccentLabel" if mine else &""
 		_cell(_grid, "%d." % (i + 1), variation)
 		_cell(_grid, "Sen · %s" % row["name"] if mine else str(row["name"]), variation)

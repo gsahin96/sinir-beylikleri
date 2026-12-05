@@ -139,7 +139,7 @@ func test_invalid_batch_is_refunded() -> void:
 	var st := _state_with_barracks()
 	Training.start(db, st, "mizrakci", 2, 1000.0)
 	var d := SaveCodec.encode(st)
-	d["villages"][0]["training_queue"][0]["unit_id"] = "yeniceri"
+	d["players"][0]["villages"][0]["training_queue"][0]["unit_id"] = "yeniceri"
 	var warnings := PackedStringArray()
 	var s := SaveCodec.decode(db, d, 2000.0, warnings)
 	check(s.training_queue.is_empty())

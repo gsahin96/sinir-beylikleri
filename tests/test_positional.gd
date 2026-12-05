@@ -220,7 +220,7 @@ func test_v12_save_links_everything_to_capital() -> void:
 	var s: GameStateData = pair[0]
 	s.troops["gozcu"] = 1
 	Expeditions.send(db, s, Expedition.TYPE_SCOUT, 3, 0, _troops({"gozcu": 1}), 1000.0)
-	var d := SaveCodec.encode(s)
+	var d := flatten_players(SaveCodec.encode(s))
 	d["version"] = 12
 	for m: Dictionary in d["moves"]:
 		m.erase("from")

@@ -5,10 +5,12 @@ extends RefCounted
 ##
 ## Olay adımlıdır: araya bir inşaat bitişi, birlik teslimi veya sefer varışı düşerse kaynaklar önce
 ## o ana kadar eski üretim/tüketimle hesaplanır, olay uygulanır, sonra yeni değerlerle devam edilir.
-## Birden çok köy: köy olayları (inşaat, eğitim, vali, açlık) her köy için o köyün bağlamında; küresel olaylar
-## (seferler, baskınlar, araştırma, kahraman, maceralar, rakipler) başkent bağlamında (adım 2'de hedef köye
-## göre). Biriktirme her köy için ayrı. Çağıranın bağlam köyü sonunda geri konur. Köy olaylarında "village"
-## (köy kimliği) alanı bulunur.
+## Birden çok köy ve oyuncu: köy olayları (inşaat, eğitim, vali, açlık) her oyuncunun her köyünde o oyuncu ve köyün
+## bağlamında; oyuncu olayları (seferler, baskınlar, araştırma, kahraman, maceralar) o oyuncunun bağlamında (köy:
+## başkent; seferler kendi çıkış köyüne geçer); dünya olayları (rakipler, tabi beylikler, rakip orduları, tur)
+## dünyada (gerekirse ilgili oyuncuya geçerler). Biriktirme her köy için ayrı. Çağıranın bağlam oyuncusu ve her
+## oyuncunun bağlam köyü sonunda geri konur. Olaylarda "player" (oyuncu kimliği; dünya olaylarında ilgili oyuncu
+## varsa) ve köy olaylarında "village" (köy kimliği) bulunur.
 
 const EVENT_CONSTRUCTION_FINISHED := "construction_finished"
 const EVENT_UNIT_TRAINED := "unit_trained"
@@ -47,45 +49,70 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 	var events: Array[Dictionary] = []
 	if now <= s.last:
 		return events
-	var context := s.village
+	var context_player := s.player
+	var contexts := _village_contexts(s)
 	while true:
-		# Köy olayları: her türün tüm köylerdeki en erkeni (eşitlikte köy sırası).
+		# Köy olayları: her türün tüm oyuncuların tüm köylerindeki en erkeni (eşitlikte oyuncu ve köy sırası).
 		var job: ConstructionJob = null
 		var job_time := INF
-		var job_village: VillageState = null
+		var job_at: Array = []
 		var delivery_time := INF
-		var delivery_village: VillageState = null
+		var delivery_at: Array = []
 		var governor_time := INF
-		var governor_village: VillageState = null
-		for v in s.villages:
-			s.village = v
-			var due := Construction.next_due_job(s, now)
-			if due != null and due.end_time < job_time:
-				job = due
-				job_time = due.end_time
-				job_village = v
-			var delivery := Training.next_delivery_time(db, s)
-			if delivery <= now and delivery < delivery_time:
-				delivery_time = delivery
-				delivery_village = v
-			var action := Governor.next_action_time(db, s)
-			if action <= now and action < governor_time:
-				governor_time = action
-				governor_village = v
-		s.village = s.capital()
-		var arrival_time := Expeditions.next_arrival_time(s)
-		if arrival_time > now:
-			arrival_time = INF
-		var raid_time := s.raid_next if s.raid_enabled and s.raid_next <= now else INF
-		var research_time := Research.next_time(s)
-		if research_time > now:
-			research_time = INF
-		var revive_time := Hero.revive_due_time(s)
-		if revive_time > now:
-			revive_time = INF
-		var adventure_time := Adventures.next_event_time(s)
-		if adventure_time > now:
-			adventure_time = INF
+		var governor_at: Array = []
+		for p in s.players:
+			s.player = p
+			for v in p.villages:
+				s.village = v
+				var due := Construction.next_due_job(s, now)
+				if due != null and due.end_time < job_time:
+					job = due
+					job_time = due.end_time
+					job_at = [p, v]
+				var delivery := Training.next_delivery_time(db, s)
+				if delivery <= now and delivery < delivery_time:
+					delivery_time = delivery
+					delivery_at = [p, v]
+				var action := Governor.next_action_time(db, s)
+				if action <= now and action < governor_time:
+					governor_time = action
+					governor_at = [p, v]
+		# Oyuncu olayları (seferler, baskın, araştırma, kahraman, maceralar): tüm oyunculardaki en erkeni.
+		var arrival_time := INF
+		var arrival_player: PlayerState = null
+		var raid_time := INF
+		var raid_player: PlayerState = null
+		var research_time := INF
+		var research_player: PlayerState = null
+		var revive_time := INF
+		var revive_player: PlayerState = null
+		var adventure_time := INF
+		var adventure_player: PlayerState = null
+		for p in s.players:
+			s.player = p
+			s.village = s.capital()
+			var arrival := Expeditions.next_arrival_time(s)
+			if arrival <= now and arrival < arrival_time:
+				arrival_time = arrival
+				arrival_player = p
+			var raid := s.raid_next if s.raid_enabled and s.raid_next <= now else INF
+			if raid < raid_time:
+				raid_time = raid
+				raid_player = p
+			var research := Research.next_time(s)
+			if research <= now and research < research_time:
+				research_time = research
+				research_player = p
+			var revive := Hero.revive_due_time(s)
+			if revive <= now and revive < revive_time:
+				revive_time = revive
+				revive_player = p
+			var adventure := Adventures.next_event_time(s)
+			if adventure <= now and adventure < adventure_time:
+				adventure_time = adventure
+				adventure_player = p
+		# Dünya olayları (rakipler, tabi beylikler, rakip orduları, tur).
+		s.player = context_player
 		var rival_time := Rivals.next_event_time(db, s)
 		if rival_time > now:
 			rival_time = INF
@@ -108,60 +135,105 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		if round_time == first:
 			events.append({"type": EVENT_ROUND_END, "time": event_time, "standings": Victory.finish(db, s)})
 		elif raid_time == first:
-			events.append({"type": EVENT_RAID, "time": event_time, "report": Raids.resolve(db, s, event_time, now)})
+			_use(s, raid_player, null)
+			events.append({"type": EVENT_RAID, "time": event_time, "report": Raids.resolve(db, s, event_time, now),
+					"player": raid_player.id})
 		elif job_time == first:
-			s.village = job_village
+			_use(s, job_at[0], job_at[1])
 			Construction.complete(s, job)
-			events.append({"type": EVENT_CONSTRUCTION_FINISHED, "time": event_time, "job": job, "village": job_village.id})
+			events.append({"type": EVENT_CONSTRUCTION_FINISHED, "time": event_time, "job": job, "village": job_at[1].id,
+					"player": job_at[0].id})
 		elif research_time == first:
-			events.append({"type": EVENT_RESEARCH_FINISHED, "time": event_time, "job": Research.complete(s)})
+			_use(s, research_player, null)
+			events.append({"type": EVENT_RESEARCH_FINISHED, "time": event_time, "job": Research.complete(s),
+					"player": research_player.id})
 		elif adventure_time == first:
+			_use(s, adventure_player, null)
 			for result in Adventures.tick(db, s, event_time):
-				events.append({"type": EVENT_ADVENTURE, "time": event_time, "result": result})
+				events.append({"type": EVENT_ADVENTURE, "time": event_time, "result": result, "player": adventure_player.id})
 		elif rival_time == first:
 			for result in Rivals.tick(db, s, event_time):
 				events.append({"type": EVENT_RIVAL, "time": event_time, "site": result["site"], "level": result["level"]})
 		elif vassal_time == first:
 			for result in Rivals.vassal_tick(db, s, event_time):
-				events.append({"type": EVENT_VASSAL, "time": event_time, "result": result})
+				events.append({"type": EVENT_VASSAL, "time": event_time, "result": result, "player": result["player"]})
 		elif rival_attack_time == first:
 			for result in Rivals.attack_tick(db, s, event_time, now):
-				events.append({"type": EVENT_RIVAL_ATTACK, "time": event_time, "result": result})
+				var event := {"type": EVENT_RIVAL_ATTACK, "time": event_time, "result": result}
+				if result.has("player"):
+					event["player"] = result["player"]
+				events.append(event)
 		elif revive_time == first:
+			_use(s, revive_player, null)
 			Hero.complete_revive(db, s)
-			events.append({"type": EVENT_HERO_REVIVED, "time": event_time})
+			events.append({"type": EVENT_HERO_REVIVED, "time": event_time, "player": revive_player.id})
 		elif governor_time == first:
-			s.village = governor_village
+			_use(s, governor_at[0], governor_at[1])
 			for result in Governor.act(db, s, event_time):
-				events.append({"type": EVENT_GOVERNOR, "time": event_time, "result": result, "village": governor_village.id})
+				events.append({"type": EVENT_GOVERNOR, "time": event_time, "result": result, "village": governor_at[1].id,
+						"player": governor_at[0].id})
 		elif arrival_time == first:
+			_use(s, arrival_player, null)
 			for result in Expeditions.arrive(db, s, Expeditions.next_arrival(s)):
-				events.append({"type": EVENT_EXPEDITION, "time": event_time, "result": result})
+				events.append({"type": EVENT_EXPEDITION, "time": event_time, "result": result, "player": arrival_player.id})
 		else:
-			s.village = delivery_village
+			_use(s, delivery_at[0], delivery_at[1])
 			var unit_id: String = Training.next_batch(db, s).unit_id
 			var finished := Training.deliver_next(db, s)
-			events.append({"type": EVENT_UNIT_TRAINED, "time": event_time, "unit_id": unit_id, "village": delivery_village.id})
+			events.append({"type": EVENT_UNIT_TRAINED, "time": event_time, "unit_id": unit_id, "village": delivery_at[1].id,
+					"player": delivery_at[0].id})
 			if finished != null:
 				events.append({"type": EVENT_TRAINING_FINISHED, "time": event_time, "batch": finished,
-						"village": delivery_village.id})
-		var promoted := Titles.update(db, s)
-		if promoted >= 0:
-			events.append({"type": EVENT_TITLE, "time": event_time, "rank": promoted})
+						"village": delivery_at[1].id, "player": delivery_at[0].id})
+		for p in s.players:
+			s.player = p
+			var promoted := Titles.update(db, s)
+			if promoted >= 0:
+				events.append({"type": EVENT_TITLE, "time": event_time, "rank": promoted, "player": p.id})
 	_accumulate(db, s, now, events)
-	Raids.postpone_if_disabled(db, s, now)
-	s.village = context if context != null and s.villages.has(context) else s.capital()
+	for p in s.players:
+		s.player = p
+		Raids.postpone_if_disabled(db, s, now)
+	_restore_village_contexts(s, contexts)
+	s.player = context_player if s.players.has(context_player) else s.players[0]
 	return events
+
+
+## Bağlamı oyuncuya ve köyüne (null: başkenti) çevirir.
+static func _use(s: GameStateData, p: PlayerState, v: VillageState) -> void:
+	s.player = p
+	s.village = v if v != null else s.capital()
+
+
+## Her oyuncunun bağlam köyü (sonunda geri konur).
+static func _village_contexts(s: GameStateData) -> Dictionary:
+	var contexts := {}
+	for p in s.players:
+		contexts[p] = p.village
+	return contexts
+
+
+static func _restore_village_contexts(s: GameStateData, contexts: Dictionary) -> void:
+	var context_player := s.player
+	for p in s.players:
+		s.player = p
+		var v: VillageState = contexts.get(p, null)
+		p.village = v if v != null and p.villages.has(v) else s.capital()
+	s.player = context_player
 
 
 ## Her köyün kaynaklarını `t` anına biriktirir; açlıktan köyü terk eden birlikleri olay olarak ekler.
 static func _accumulate(db: GameDb, s: GameStateData, t: float, events: Array[Dictionary]) -> void:
-	var context := s.village
-	for v in s.villages:
-		s.village = v
-		for unit_id in Economy.accumulate(db, s, t - s.last):
-			events.append({"type": EVENT_DESERTION, "time": t, "unit_id": unit_id, "village": v.id})
-	s.village = context
-	Hero.regenerate(db, s, t - s.last)
+	var context_player := s.player
+	var contexts := _village_contexts(s)
+	for p in s.players:
+		s.player = p
+		for v in p.villages:
+			s.village = v
+			for unit_id in Economy.accumulate(db, s, t - s.last):
+				events.append({"type": EVENT_DESERTION, "time": t, "unit_id": unit_id, "village": v.id, "player": p.id})
+		Hero.regenerate(db, s, t - s.last)
+	_restore_village_contexts(s, contexts)
+	s.player = context_player
 	Victory.accumulate(db, s, t - s.last)
 	s.last = t

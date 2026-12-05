@@ -87,10 +87,11 @@ static func ensure(db: GameDb, s: GameStateData, now: float) -> void:
 	var occupied := {}
 	for k: String in s.sites:
 		occupied[k] = true
-	for v in s.villages:
+	for v in s.all_villages():
 		occupied[MapSite.key_of(v.x, v.y)] = true
-	for adventure in s.adventures:
-		occupied[MapSite.key_of(adventure.x, adventure.y)] = true
+	for p in s.players:
+		for adventure in p.adventures:
+			occupied[MapSite.key_of(adventure.x, adventure.y)] = true
 	for site in generate(db, s.map_seed, occupied, now, s.speed):
 		site.next_attack_at = now + first_attack_seconds(db, s)
 		s.sites[site.key()] = site
@@ -107,10 +108,11 @@ static func top_up(db: GameDb, s: GameStateData, now: float) -> void:
 			existing.append(s.sites[k])
 	if existing.size() >= db.rivals.count:
 		return
-	for v in s.villages:
+	for v in s.all_villages():
 		occupied[MapSite.key_of(v.x, v.y)] = true
-	for adventure in s.adventures:
-		occupied[MapSite.key_of(adventure.x, adventure.y)] = true
+	for p in s.players:
+		for adventure in p.adventures:
+			occupied[MapSite.key_of(adventure.x, adventure.y)] = true
 	for site in generate(db, s.map_seed, occupied, now, s.speed, existing):
 		site.next_attack_at = now + first_attack_seconds(db, s)
 		s.sites[site.key()] = site
@@ -262,11 +264,11 @@ static func march_seconds(db: GameDb, s: GameStateData, site: MapSite, army: Dic
 	return maxf(travel, db.rivals.attack_min_warning_seconds)
 
 
-## Rakibin saldıracağı köy: oyuncunun en yakın köyü (eşitlikte köy sırası).
+## Rakibin saldıracağı köy: oyuncuların en yakın köyü (tüm oyuncular; eşitlikte oyuncu ve köy sırası).
 static func target_village(s: GameStateData, site: MapSite) -> VillageState:
 	var best: VillageState = null
 	var best_d := INF
-	for v in s.villages:
+	for v in s.all_villages():
 		var d := World.distance_between(site.x, site.y, v.x, v.y)
 		if d < best_d:
 			best = v
@@ -343,10 +345,14 @@ static func _arrive(db: GameDb, s: GameStateData, army: Expedition, t: float, no
 	if site != null:
 		update(db, s, site, t)   # ordu hâlâ yolda sayılır (yürüyüş süresince onlar toparlanmaz)
 	s.rival_attacks.erase(army)
-	# Hedef köy savunur (bağlam o köy; sonra geri konur).
-	var previous := s.use_village(s.village_or_capital(army.target_id))
+	# Hedef köy savunur (bağlam o köyün oyuncusu ve o köy; sonra geri konur).
+	var target := s.any_village_by_id(army.target_id)
+	var owner := s.owner_of(target) if target != null else s.players[0]
+	var previous_player := s.use_player(owner)
+	var previous := s.use_village(target if target != null else s.capital())
 	var result := Raids.defend(db, s, t, army.troops, site)
 	s.use_village(previous)
+	s.use_player(previous_player)
 	if site != null:
 		# Sağ kalanlar döner (tam gücü aşmadan); çalınan ganimete eklenir (üst sınıra kadar).
 		var survivors: Dictionary[String, int] = result["survivors"]
@@ -365,7 +371,7 @@ static func _arrive(db: GameDb, s: GameStateData, army: Expedition, t: float, no
 		var other: MapSite = s.sites[k]
 		if other.is_rival() and other.next_attack_at > 0.0:
 			other.next_attack_at = maxf(other.next_attack_at, earliest)
-	return {"kind": "arrived", "site": site, "army": army, "report": result["report"]}
+	return {"kind": "arrived", "site": site, "army": army, "report": result["report"], "player": owner.id}
 
 
 ## Saldırıları aç/kapat. Kapatınca yoldaki ordular geri çekilir (birlikler beyliğe döner).
@@ -507,20 +513,31 @@ static func vassal_tick(db: GameDb, s: GameStateData, t: float) -> Array[Diction
 		if not (site.is_rival() and site.vassal and site.rebellion_check_at > 0.0):
 			continue
 		update(db, s, site, t)
+		# İsyan, beyliğin bağlı olduğu oyuncunun ordusuna göre (bağlam o oyuncu; rapor ona).
+		var owner := owner_player(s, site)
+		var previous := s.use_player(owner)
 		if t >= site.rebellion_check_at:
 			if is_restless(db, s, site):
 				_resume(db, s, site, t)
 				var report := Expeditions.make_report(Expeditions.REPORT_REBELLION, t, site)
 				Expeditions.add_report(db, s, report)
-				results.append({"kind": "rebelled", "site": site, "report": report})
+				results.append({"kind": "rebelled", "site": site, "report": report, "player": owner.id})
 			else:
 				site.rebellion_check_at = maxf(site.rebellion_check_at, t) + rebellion_check_seconds(db, s)
 				site.rebellion_warned = false
 		elif not site.rebellion_warned and t >= _warning_at(db, s, site):
 			site.rebellion_warned = true
 			if is_restless(db, s, site):
-				results.append({"kind": "unrest", "site": site})
+				results.append({"kind": "unrest", "site": site, "player": owner.id})
+		s.use_player(previous)
 	return results
+
+
+## Tabi beyliğin bağlı olduğu oyuncu (köyü bulunamazsa ilk oyuncu).
+static func owner_player(s: GameStateData, site: MapSite) -> PlayerState:
+	var v := s.any_village_by_id(site.owner_village)
+	var owner := s.owner_of(v) if v != null else null
+	return owner if owner != null else s.players[0]
 
 
 # --- Fetih ---

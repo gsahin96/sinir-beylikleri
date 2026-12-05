@@ -59,17 +59,19 @@ static func region_at(s: GameStateData, x: int, y: int) -> Region:
 	return best
 
 
-## Merkezi tutan: oyuncunun köyü (VillageState), beylik (MapSite) veya kimse (null).
+## Merkezi tutan: bir oyuncunun köyü (VillageState; hangi oyuncu olursa olsun), beylik (MapSite) veya kimse (null).
 static func holder(s: GameStateData, region: Region) -> Object:
-	var village := s.village_at(region.x, region.y)
+	var village := s.any_village_at(region.x, region.y)
 	if village != null:
 		return village
 	var site := s.site_at(region.x, region.y)
 	return site if site != null and site.is_rival() else null
 
 
+## Merkezi bağlam oyuncusunun bir köyü mü tutuyor.
 static func is_player_held(s: GameStateData, region: Region) -> bool:
-	return holder(s, region) is VillageState
+	var h := holder(s, region)
+	return h is VillageState and s.owner_of(h as VillageState) == s.player
 
 
 ## Oyuncunun ZP'si (tüm köyleri).
@@ -136,27 +138,35 @@ static func battle_points(db: GameDb, killed: Dictionary[String, int]) -> float:
 	return total / db.victory.battle_points_divisor
 
 
-## Güncel sıralama, `sort_key`e (RANK_KEYS) göre azalan; eşitlikte oyuncu önde. Satırlar oyuncu ve haritadaki
-## rakip beylikler (tabi olanlar dahil). Her eleman:
-## {"kind": HOLDER_PLAYER | HOLDER_RIVAL, "name": String, "color": String, "vp": float, "vp_per_day": float,
-##  "regions": int, "population": int, "attack": float, "defense": float}
+## Güncel sıralama, `sort_key`e (RANK_KEYS) göre azalan; eşitlikte oyuncular önde. Satırlar tüm oyuncular ve
+## haritadaki rakip beylikler (tabi olanlar dahil). Her eleman:
+## {"kind": HOLDER_PLAYER | HOLDER_RIVAL, "player_id": int (beylikte 0), "name": String, "color": String,
+##  "vp": float, "vp_per_day": float, "regions": int, "population": int, "attack": float, "defense": float}
 static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> Array[Dictionary]:
-	var player := {"kind": HOLDER_PLAYER, "name": s.capital().name, "color": "", "vp": 0.0, "vp_per_day": 0.0,
-			"regions": 0, "population": Titles.total_population(db, s), "attack": s.attack_points,
-			"defense": s.defense_points}
-	var result: Array[Dictionary] = [player]
+	var result: Array[Dictionary] = []
+	var player_rows := {}
+	var context := s.player
+	for p in s.players:
+		s.use_player(p)
+		var row := {"kind": HOLDER_PLAYER, "player_id": p.id, "name": p.name if not p.name.is_empty() else s.capital().name,
+				"color": "", "vp": 0.0, "vp_per_day": 0.0, "regions": 0, "population": Titles.total_population(db, s),
+				"attack": p.attack_points, "defense": p.defense_points}
+		player_rows[p.id] = row
+		result.append(row)
+	s.use_player(context)
 	var rows := {}
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
 		if site.is_rival():
-			var row := {"kind": HOLDER_RIVAL, "name": site.name, "color": site.color, "vp": 0.0, "vp_per_day": 0.0,
+			var row := {"kind": HOLDER_RIVAL, "player_id": 0, "name": site.name, "color": site.color, "vp": 0.0, "vp_per_day": 0.0,
 					"regions": 0, "population": Rivals.template_population(db, site.level),
 					"attack": site.attack_points, "defense": site.defense_points}
 			rows[site.key()] = row
 			result.append(row)
 	for region in s.regions:
 		var h := holder(s, region)
-		var row: Dictionary = player if h is VillageState else rows.get(region.key(), {})
+		var owner := s.owner_of(h as VillageState) if h is VillageState else null
+		var row: Dictionary = player_rows.get(owner.id, {}) if owner != null else rows.get(region.key(), {})
 		if row.is_empty():
 			continue
 		row["vp"] += region.vp
@@ -174,14 +184,19 @@ static func sort_standings(rows: Array[Dictionary], sort_key: String) -> void:
 		return a["kind"] == HOLDER_PLAYER and b["kind"] != HOLDER_PLAYER)
 
 
-## Oyuncunun `sort_key` sıralamasındaki yeri (1'den başlar).
-static func player_rank(rows: Array[Dictionary], sort_key: String) -> int:
+## Oyuncunun (`player_id`; 0 = ilk oyuncu satırı) `sort_key` sıralamasındaki yeri (1'den başlar).
+static func player_rank(rows: Array[Dictionary], sort_key: String, player_id: int = 0) -> int:
 	var sorted := rows.duplicate()
 	sort_standings(sorted, sort_key)
 	for i in sorted.size():
-		if sorted[i]["kind"] == HOLDER_PLAYER:
+		if sorted[i]["kind"] == HOLDER_PLAYER and (player_id == 0 or int(sorted[i].get("player_id", 0)) == player_id):
 			return i + 1
 	return sorted.size()
+
+
+## Satır bağlam oyuncusunun mu (eski tur sonuçlarında player_id yok: oyuncu satırı onundur).
+static func is_own_row(s: GameStateData, row: Dictionary) -> bool:
+	return row["kind"] == HOLDER_PLAYER and int(row.get("player_id", s.player.id)) == s.player.id
 
 
 ## Turu bitirir: ZP donar, sıralama saklanır. Dönen: sıralama (ZP'ye göre).
@@ -191,6 +206,6 @@ static func finish(db: GameDb, s: GameStateData) -> Array[Dictionary]:
 	return s.round_result
 
 
-## Oyuncu turu kazandı mı (bitmiş turda; eşitlikte oyuncu önde sayılır).
+## Bağlam oyuncusu turu kazandı mı (bitmiş turda).
 static func player_won(s: GameStateData) -> bool:
-	return s.round_over and not s.round_result.is_empty() and s.round_result[0]["kind"] == HOLDER_PLAYER
+	return s.round_over and not s.round_result.is_empty() and is_own_row(s, s.round_result[0])

@@ -180,7 +180,7 @@ func test_invalid_research_is_refunded() -> void:
 	var s := _state()
 	Research.start(db, s, "mizrakci", 1000.0)
 	var d := SaveCodec.encode(s)
-	d["research"]["to_level"] = 4  # mevcut seviye 0 → yalnızca 1 geçerli
+	d["players"][0]["research"]["to_level"] = 4  # mevcut seviye 0 → yalnızca 1 geçerli
 	var warnings := PackedStringArray()
 	var loaded := SaveCodec.decode(db, d, 1500.0, warnings)
 	check(loaded.research == null)

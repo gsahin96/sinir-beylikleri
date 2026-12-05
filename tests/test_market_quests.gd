@@ -87,7 +87,7 @@ func test_guide_hidden_is_saved() -> void:
 	var warnings := PackedStringArray()
 	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), 1000.0, warnings)
 	check(loaded.guide_hidden)
-	var old := SaveCodec.encode(s)
+	var old := flatten_players(SaveCodec.encode(s))
 	old["version"] = 18
 	old.erase("guide")
 	loaded = SaveCodec.decode(db, old, 1000.0, warnings)
@@ -169,7 +169,7 @@ func test_help_seen_new_game_and_old_saves() -> void:
 	var warnings := PackedStringArray()
 	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), 1000.0, warnings)
 	check(loaded.help_seen)
-	var old := SaveCodec.encode(new_state())
+	var old := flatten_players(SaveCodec.encode(new_state()))
 	old["version"] = 18
 	old.erase("guide")
 	loaded = SaveCodec.decode(db, old, 1000.0, warnings)

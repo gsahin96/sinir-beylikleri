@@ -145,7 +145,7 @@ func test_save_keeps_title_and_migrates_from_state() -> void:
 	check(SaveCodec.CURRENT_VERSION >= 17, "v17 veya sonrası")
 	var t := new_state()
 	_set_population(db, t, 120)
-	var old := SaveCodec.encode(t)
+	var old := flatten_players(SaveCodec.encode(t))
 	old["version"] = 16
 	old.erase("title_rank")
 	loaded = SaveCodec.decode(db, old, 1000.0, warnings)

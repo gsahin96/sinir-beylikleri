@@ -234,7 +234,7 @@ func test_save_round_trip_keeps_loyalty_and_fills_missing() -> void:
 	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), 1000.0, warnings)
 	check_eq(warnings.size(), 0, str(warnings))
 	check_approx(loaded.sites[site.key()].loyalty, 37.5)
-	var old := SaveCodec.encode(s)
+	var old := flatten_players(SaveCodec.encode(s))
 	old["version"] = 14
 	old["sites"][site.key()].erase("loyalty")
 	loaded = SaveCodec.decode(db, old, 1000.0, warnings)

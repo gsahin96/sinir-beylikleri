@@ -188,7 +188,7 @@ func test_invalid_plan_item_is_dropped_on_load() -> void:
 	var s := _state()
 	Governor.add(db, s, PlanItem.for_building("depo"))
 	var d := SaveCodec.encode(s)
-	d["villages"][0]["governor"]["plan"].append({"slot": "village", "building_id": "kale", "field_index": -1})
+	d["players"][0]["villages"][0]["governor"]["plan"].append({"slot": "village", "building_id": "kale", "field_index": -1})
 	var warnings := PackedStringArray()
 	var loaded := SaveCodec.decode(db, d, 1500.0, warnings)
 	check_eq(loaded.plan.size(), 1)

@@ -164,7 +164,7 @@ func test_v15_save_gets_six_rivals_regions_and_fresh_round() -> void:
 				keep -= 1
 			else:
 				s.sites.erase(k)
-	var old := SaveCodec.encode(s)
+	var old := flatten_players(SaveCodec.encode(s))
 	old["version"] = 15
 	old.erase("regions")
 	old.erase("round")

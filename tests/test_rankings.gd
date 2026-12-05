@@ -132,7 +132,7 @@ func test_save_round_trip_and_old_save() -> void:
 	check_approx(loaded.defense_points, 3.0)
 	check_approx(loaded.sites["5,0"].defense_points, 6.0)
 	check(SaveCodec.CURRENT_VERSION >= 18, "v18 veya sonrası")
-	var old := SaveCodec.encode(s)
+	var old := flatten_players(SaveCodec.encode(s))
 	old["version"] = 17
 	old.erase("battle_points")
 	old["sites"]["5,0"].erase("defense_points")

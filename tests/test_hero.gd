@@ -244,7 +244,7 @@ func test_inconsistent_hero_move_is_fixed_on_load() -> void:
 	var s := _state()
 	Expeditions.send(db, s, Expedition.TYPE_ATTACK, 3, 0, {} as Dictionary[String, int], 1000.0, true)
 	var d := SaveCodec.encode(s)
-	d["hero"]["dead"] = true
+	d["players"][0]["hero"]["dead"] = true
 	var warnings := PackedStringArray()
 	var loaded := SaveCodec.decode(db, d, 1500.0, warnings)
 	check(not Hero.is_away(loaded), "ölü kahraman seferde olamaz")

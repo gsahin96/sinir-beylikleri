@@ -29,7 +29,7 @@ static func pending(s: GameStateData) -> int:
 ## Köy kurulabilecek boş kare mi.
 static func is_free_tile(db: GameDb, s: GameStateData, x: int, y: int) -> bool:
 	return World.in_bounds(db, x, y) and World.terrain(db, s.map_seed, x, y) not in db.world.blocked_terrain \
-			and s.site_at(x, y) == null and Adventures.at(s, x, y) == null and s.village_at(x, y) == null
+			and s.site_at(x, y) == null and Adventures.at(s, x, y) == null and s.any_village_at(x, y) == null
 
 
 ## Kullanılan köy hakkı: köyler + yoldaki göçler + fetih hedefleri (`except_key` karesi sayılmaz).
@@ -68,11 +68,8 @@ static func found(db: GameDb, s: GameStateData, x: int, y: int) -> VillageState:
 	return village
 
 
-## Yeni (başkent olmayan) köyü başlangıç değerleriyle ekler. Kimlik = en büyük + 1.
+## Bağlam oyuncusuna yeni (başkent olmayan) köyü başlangıç değerleriyle ekler. Kimlik dünyada tekil (en büyük + 1).
 static func add_village(db: GameDb, s: GameStateData, x: int, y: int) -> VillageState:
-	var next_id := 1
-	for v in s.villages:
-		next_id = maxi(next_id, v.id + 1)
-	var village := VillageState.create(db, next_id, x, y, false)
+	var village := VillageState.create(db, s.next_village_id(), x, y, false)
 	s.villages.append(village)
 	return village
