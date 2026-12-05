@@ -27,7 +27,7 @@ prototip pakete girmez; `data/*.json` girer; çıktı `build/windows/SinirBeylik
    Install** (≈1,3 GB, yalnızca ilk sefer).
 2. **Project › Export… › Windows Desktop › Export Project…** (Debug işaretini kaldır) → `build/windows/`.
    Komut satırından: `godot --headless --path . --export-release "Windows Desktop" build/windows/SinirBeylikleri.exe`
-3. Paketle: `python tools/paketle.py` → `build/SinirBeylikleri-windows.zip` (exe, konsol exe, pck + `dist/`
+3. Paketle: `python tools/paketle.py X.Y.Z` → `build/SinirBeylikleri_vX.Y.Z.zip` (exe, konsol exe, pck + `dist/`
    klasöründekiler: `OKUBENI.txt` oyuncu kılavuzu, `Sunucu_Baslat.bat` çift tıkla sunucu (davet kodu sorar),
    `Sunucu_Sifre_Sifirla.bat`; metinler Windows için CRLF). Oyuncuya yönelik her şey `dist/OKUBENI.txt`'de: kurulum,
    tek oyunculu, Görkem'in sunucusu, **Görkem yokken kendi sunucusunu açma**, tek bilgisayarda deneme, sorunlar.
@@ -37,8 +37,8 @@ prototip pakete girmez; `data/*.json` girer; çıktı `build/windows/SinirBeylik
    aç, herkese yeni zip'i ver.
 5. **GitHub'dan dağıtım:** depo https://github.com/gsahin96/sinir-beylikleri (herkese açık). Arkadaşların son sürümü
    https://github.com/gsahin96/sinir-beylikleri/releases/latest adresinden hesapsız indirir. Yeni sürüm (ör. v0.2.0):
-   `git push`, sonra zip'i `build/SinirBeylikleri-windows.zip` adıyla kopyala ve
-   `gh release create v0.2.0 build/SinirBeylikleri-windows.zip --title "Sınır Beylikleri v0.2.0" --notes "…"`.
+   `git push`, sonra
+   `gh release create vX.Y.Z build/SinirBeylikleri_vX.Y.Z.zip --title "vX.Y.Z" --notes "…"`.
 
 Not: şablonsuz yalnızca paket (`.pck`) üretilebilir; geliştirme denemesi için:
 `godot --headless --path . --export-pack "Windows Desktop" <klasör>/SinirBeylikleri.pck` ve

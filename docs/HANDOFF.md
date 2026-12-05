@@ -9,7 +9,7 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   koruması, yaklaşan saldırı uyarısı; CLAUDE.md §4.28). **Dağıtım:** herkese açık depo
   https://github.com/gsahin96/sinir-beylikleri, son Release **v0.2.0** (2026-12-05; portreler, simgeler,
   İstatistikler, çevre ormanları, yaklaşan saldırı uyarısı). Paketleme: dışa aktar
-  (`--export-release "Windows Desktop"`) → `python tools/paketle.py` → `gh release create vX.Y.Z build/SinirBeylikleri-windows.zip`
+  (`--export-release "Windows Desktop"`) → `python tools/paketle.py X.Y.Z` → `gh release create vX.Y.Z build/SinirBeylikleri_vX.Y.Z.zip`
   (gh: `C:\Program Files\GitHub CLI\gh.exe`; commit e-postası GitHub gizli adresi, depoda ayarlı). Kılavuzlar
   `docs/SUNUCU.md`, oyuncu kılavuzu `dist/OKUBENI.txt` (+ `Sunucu_Baslat.bat`, `Sunucu_Sifre_Sifirla.bat`).
 - **Görsel/arayüz turu (Görkem'in istekleri):** hazır asset yok, her şey kodla/elle SVG. Görünüm çevreleri ve uzak
