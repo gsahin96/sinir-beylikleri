@@ -2,13 +2,16 @@ class_name World
 extends RefCounted
 ## Dünya haritası kuralları: tohumdan arazi, oba ve vaha üretimi, ganimet büyümesi,
 ## yeniden dolma, yol süresi ve vaha ilhakı. Saf fonksiyonlar. Rakip beylikler: Rivals.
-## Koordinatlar: köy (0,0); x ve y −radius..radius. y dünyada z eksenidir.
+## Koordinatlar: harita ortası (0,0); x ve y −radius..radius. y dünyada z eksenidir. Tek oyunculuda başkent
+## (0,0)'dadır; çok oyunculuda (s.mode, world.json › multiplayer) harita büyüktür ve başkentler doğma halkasındadır.
 
 const RESULT_OK := ""
 const FAIL_NOT_OASIS := "not_oasis"
 const FAIL_ALREADY_ANNEXED := "already_annexed"
 const FAIL_DEFENDED := "defended"
 const FAIL_NO_SLOT := "no_slot"
+## Kare bulunamadı (doğma yeri kalmadı).
+const NO_TILE := Vector2i(1 << 30, 1 << 30)
 
 
 ## (0,0)'a uzaklık (harita üretimi: obalar/vahalar/rakipler ilk köye göre yerleşir).
@@ -31,8 +34,109 @@ static func owner_id(s: GameStateData, site: MapSite) -> int:
 	return v.id if v != null else s.capital().id   # 0 (eski kayıt) veya kaybolmuş köy: bağlam oyuncusunun başkenti
 
 
-static func in_bounds(db: GameDb, x: int, y: int) -> bool:
-	return absi(x) <= db.world.radius and absi(y) <= db.world.radius
+## Haritanın yarıçapı (kare): tek oyunculuda world.radius, çok oyunculuda multiplayer.radius.
+static func radius(db: GameDb, s: GameStateData) -> int:
+	return radius_for(db, s.mode)
+
+
+static func radius_for(db: GameDb, mode: String) -> int:
+	return db.world.mp_radius if mode == GameStateData.MODE_MULTIPLAYER else db.world.radius
+
+
+static func in_bounds(db: GameDb, s: GameStateData, x: int, y: int) -> bool:
+	var r := radius(db, s)
+	return absi(x) <= r and absi(y) <= r
+
+
+## Çok oyunculu doğma yerleri, halkadaki açı sırasıyla (yer i: açı 2π·i/n). Her yer ideal noktaya en yakın
+## çayır (home_terrain) karesi; çayır yoksa engelli olmayan en yakın kare. Tohumdan hesaplanır (kayıtta yok).
+static func spawn_slots(db: GameDb, map_seed: int) -> Array[Vector2i]:
+	var w := db.world
+	var n := w.mp_spawn_order.size()
+	var home: String = w.noise["home_terrain"]
+	var slots: Array[Vector2i] = []
+	for i in n:
+		var angle := TAU * float(i) / n
+		var ideal := Vector2(cos(angle), sin(angle)) * w.mp_spawn_ring_radius
+		var tile := _nearest_tile(db, map_seed, w.mp_radius, ideal, slots, [home])
+		if tile == NO_TILE:
+			tile = _nearest_tile(db, map_seed, w.mp_radius, ideal, slots, [])
+		slots.append(tile)
+	return slots
+
+
+## `ideal`'e en yakın, engelli olmayan, `taken`'da olmayan kare (`terrains` boş değilse yalnızca o türler).
+static func _nearest_tile(db: GameDb, map_seed: int, r: int, ideal: Vector2, taken: Array[Vector2i],
+		terrains: Array[String]) -> Vector2i:
+	var best := NO_TILE
+	var best_d := INF
+	for y in range(-r, r + 1):
+		for x in range(-r, r + 1):
+			var d := Vector2(x, y).distance_to(ideal)
+			if d >= best_d or Vector2i(x, y) in taken:
+				continue
+			var kind := terrain(db, map_seed, x, y)
+			if kind in db.world.blocked_terrain or (not terrains.is_empty() and kind not in terrains):
+				continue
+			best = Vector2i(x, y)
+			best_d = d
+	return best
+
+
+## Obaların, vahaların ve rakiplerin uzaklığının ölçüldüğü noktalar: tek oyunculuda (0,0), çok oyunculuda
+## doğma yerleri.
+static func site_centers(db: GameDb, map_seed: int, mode: String) -> Array[Vector2i]:
+	if mode == GameStateData.MODE_MULTIPLAYER:
+		return spawn_slots(db, map_seed)
+	return [Vector2i.ZERO]
+
+
+## (x, y)'nin en yakın merkeze uzaklığı.
+static func nearest_distance(centers: Array[Vector2i], x: int, y: int) -> float:
+	var best := INF
+	for c in centers:
+		best = minf(best, distance_between(c.x, c.y, x, y))
+	return best
+
+
+## Çok oyunculu dünyada yeni oyuncunun başkenti: spawn_order sırasıyla ilk boş doğma yeri (bir başkentin en yakın
+## doğma yeri dolu sayılır); yerin karesi doluysa ona en yakın boş kare. Yer kalmadıysa NO_TILE.
+static func spawn_tile(db: GameDb, s: GameStateData) -> Vector2i:
+	var slots := spawn_slots(db, s.map_seed)
+	var taken := {}
+	for p in s.players:
+		for v in p.villages:
+			if v.capital:
+				taken[_nearest_slot(slots, v.x, v.y)] = true
+	for index in db.world.mp_spawn_order:
+		if taken.has(index) or slots[index] == NO_TILE:
+			continue
+		var slot := slots[index]
+		if Villages.is_free_tile(db, s, slot.x, slot.y):
+			return slot
+		var best := NO_TILE
+		var best_d := INF
+		var r := radius(db, s)
+		for y in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				var d := distance_between(slot.x, slot.y, x, y)
+				if d < best_d and Villages.is_free_tile(db, s, x, y):
+					best = Vector2i(x, y)
+					best_d = d
+		if best != NO_TILE:
+			return best
+	return NO_TILE
+
+
+static func _nearest_slot(slots: Array[Vector2i], x: int, y: int) -> int:
+	var best := -1
+	var best_d := INF
+	for i in slots.size():
+		var d := distance_between(slots[i].x, slots[i].y, x, y)
+		if d < best_d:
+			best = i
+			best_d = d
+	return best
 
 
 ## Karenin arazi türü (tohumdan hesaplanır, kayıtta tutulmaz).
@@ -59,19 +163,26 @@ static func terrain(db: GameDb, map_seed: int, x: int, y: int) -> String:
 	return n["default_terrain"]
 
 
-## Tohumdan obaları ve vahaları üretir (önce obalar, sonra vahalar; prototiple aynı sıra).
-static func generate_sites(db: GameDb, map_seed: int, now: float) -> Dictionary[String, MapSite]:
+## Tohumdan obaları ve vahaları üretir (önce obalar, sonra vahalar; prototiple aynı sıra). Uzaklık (en az
+## uzaklık ve seviye) en yakın merkezden (site_centers); tek oyunculu dünyada prototiple birebir.
+static func generate_sites(db: GameDb, map_seed: int, now: float,
+		mode: String = GameStateData.MODE_SINGLE) -> Dictionary[String, MapSite]:
 	var w := db.world
+	var is_mp := mode == GameStateData.MODE_MULTIPLAYER
+	var r := radius_for(db, mode)
+	var camps_target := w.mp_camps if is_mp else w.camps.count
+	var oases_target := w.mp_oases if is_mp else w.oases.count
+	var centers := site_centers(db, map_seed, mode)
 	var rng := SeededRandom.new(map_seed)
 	var sites: Dictionary[String, MapSite] = {}
 	var camps := 0
 	var oases := 0
 	var attempts := 0
-	while (camps < w.camps.count or oases < w.oases.count) and attempts < w.max_attempts:
+	while (camps < camps_target or oases < oases_target) and attempts < w.max_attempts:
 		attempts += 1
-		var x := rng.next_int(2 * w.radius + 1) - w.radius
-		var y := rng.next_int(2 * w.radius + 1) - w.radius
-		var d := distance(x, y)
+		var x := rng.next_int(2 * r + 1) - r
+		var y := rng.next_int(2 * r + 1) - r
+		var d := nearest_distance(centers, x, y)
 		if d < w.site_min_distance or terrain(db, map_seed, x, y) in w.blocked_terrain \
 				or sites.has(MapSite.key_of(x, y)):
 			continue
@@ -79,7 +190,7 @@ static func generate_sites(db: GameDb, map_seed: int, now: float) -> Dictionary[
 		site.x = x
 		site.y = y
 		site.last = now
-		if camps < w.camps.count:
+		if camps < camps_target:
 			site.kind = MapSite.KIND_CAMP
 			site.level = _roll_level(w.camps, d, rng)
 			site.base_troops = _roll_troops(w.camps, site.level, rng)

@@ -143,9 +143,15 @@ func test_json_safe_converts_objects() -> void:
 	check(JSON.parse_string(JSON.stringify(safe)) is Dictionary)
 
 
-func test_spawn_tile_is_free_and_away_from_center() -> void:
-	var db := real_db()
-	var s := new_state()
-	var tile := ServerCore.spawn_tile(db, s)
-	check(Villages.is_free_tile(db, s, tile.x, tile.y))
-	check(Vector2(tile).length() >= 2.0)
+func test_first_player_creates_multiplayer_world_until_full() -> void:
+	var core := _core()
+	var n := core.db.world.mp_spawn_order.size()
+	var codes := core.accounts.create_invites(n + 1)
+	for i in n:
+		var out := _send(core, i + 1, _hello(core, "Oyuncu%d" % i, "sifre1", codes[i]))
+		check(_types(out).has("welcome"), "oyuncu %d girdi" % i)
+	check(core.world.is_multiplayer(), "sunucu dünyası çok oyunculu")
+	check_eq(core.world.players.size(), n)
+	var out := _send(core, 99, _hello(core, "Fazla", "sifre1", codes[n]))
+	check_eq(out[0]["msg"]["code"], ServerCore.FAIL_WORLD_FULL)
+	check(core.accounts.login("Fazla", "sifre1") == 0, "dolu dünyada hesap açılmaz")

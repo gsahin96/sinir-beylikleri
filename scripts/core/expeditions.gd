@@ -77,7 +77,7 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 	if type != Expedition.TYPE_ATTACK and type != Expedition.TYPE_SCOUT:
 		return FAIL_INVALID_TARGET
 	var site := s.site_at(x, y)
-	if site == null or not World.in_bounds(db, x, y):
+	if site == null or not World.in_bounds(db, s, x, y):
 		return FAIL_INVALID_TARGET
 	if site.annexed:
 		return FAIL_ANNEXED

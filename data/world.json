@@ -57,5 +57,13 @@
     "loot_cap_per_level": 900,
     "production_bonus": 0.25
   },
+  "multiplayer": {
+    "_aciklama": "Çok oyunculu dünya (sunucu). Harita (2 × radius + 1)² kare (12 → 25×25). Oyuncu başkentleri merkezden spawn_ring_radius kare uzakta bir halkada, eşit açılı doğma yerlerinde (yer sayısı = spawn_order uzunluğu = en fazla oyuncu); her yer ideal noktaya en yakın çayır (home_terrain) karesi. Oyuncular yerlere spawn_order sırasıyla yerleşir (az oyuncu halkaya dağılsın). Obaların, vahaların ve rakip beyliklerin uzaklığı (en az uzaklık ve seviye) en yakın doğma yerinden ölçülür; sayıları camps/oases (rakip sayısı rivals.json › count). Tek oyunculu dünya yukarıdaki radius ve sayıları kullanır.",
+    "radius": 12,
+    "spawn_ring_radius": 9,
+    "spawn_order": [0, 3, 1, 4, 2, 5],
+    "camps": 28,
+    "oases": 16
+  },
   "max_reports": 40
 }

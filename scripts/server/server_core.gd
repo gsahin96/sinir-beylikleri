@@ -20,6 +20,8 @@ const FAIL_PROTOCOL := "protocol"
 const FAIL_DATA := "data_mismatch"
 const FAIL_NOT_LOGGED_IN := "not_logged_in"
 const FAIL_BAD_MESSAGE := "bad_message"
+## Doğma yeri kalmadı (en fazla oyuncu = world.json › multiplayer.spawn_order uzunluğu).
+const FAIL_WORLD_FULL := "world_full"
 
 var db: GameDb
 var accounts: ServerAccounts
@@ -96,6 +98,9 @@ func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> v
 		if check != ServerAccounts.RESULT_OK:
 			_reject(conn, check, out)
 			return
+		if world != null and World.spawn_tile(db, world) == World.NO_TILE:
+			_reject(conn, FAIL_WORLD_FULL, out)
+			return
 		var player := _new_player(now)
 		player.name = ServerAccounts.clean_name(name)
 		accounts.register(invite, name, password, player.id)
@@ -136,33 +141,17 @@ func _command(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) ->
 	_flush_views(now, out)
 
 
-## İlk oyuncu dünyayı kurar (başkenti ortada); sonrakiler ortadan uzakta boş bir kareye yerleşir.
+## İlk oyuncu çok oyunculu dünyayı kurar (büyük harita, başkenti ilk doğma yerinde); sonrakiler sıradaki boş
+## doğma yerine (World.spawn_tile; dünya doluysa çağrılmaz). Adım 3'te kurulmuş eski (tek oyunculu kipteki)
+## dünyalarda da aynı kural: doğma yeri o haritada aranır.
 func _new_player(now: float) -> PlayerState:
 	if world == null:
-		world = GameStateData.create_new(db, now, randi())
+		world = GameStateData.create_new(db, now, randi(), GameStateData.MODE_MULTIPLAYER)
 		world.speed = speed
 		_next_view_at = now
 		return world.players[0]
-	var tile := spawn_tile(db, world)
+	var tile := World.spawn_tile(db, world)
 	return GameStateData.add_player(db, world, tile.x, tile.y, now)
-
-
-## Yeni oyuncu için boş kare: oyuncu sayısına göre açısı dağıtılan bir halkada, en yakın boş kare.
-## (Adım 4'te harita büyüyünce doğma halkası veriden gelecek.)
-static func spawn_tile(db: GameDb, s: GameStateData) -> Vector2i:
-	var radius := maxf(3.0, db.world.radius * 0.6)
-	var angle := s.players.size() * 2.39996   # altın açı: oyuncular halkaya dağılır
-	var target := Vector2(cos(angle), sin(angle)) * radius
-	var best := Vector2i(999, 999)
-	var best_d := INF
-	var r := db.world.radius
-	for y in range(-r, r + 1):
-		for x in range(-r, r + 1):
-			var d := Vector2(x, y).distance_to(target)
-			if d < best_d and Villages.is_free_tile(db, s, x, y):
-				best_d = d
-				best = Vector2i(x, y)
-	return best
 
 
 func _advance(now: float) -> void:

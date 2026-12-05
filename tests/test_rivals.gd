@@ -50,7 +50,7 @@ func test_new_game_has_rivals_placed_by_rules() -> void:
 	for site in rivals:
 		check(World.distance(site.x, site.y) >= db.rivals.min_distance, "köye uzaklık %s" % site.key())
 		check(World.terrain(db, 42, site.x, site.y) not in db.world.blocked_terrain, "gölde değil")
-		check(World.in_bounds(db, site.x, site.y))
+		check(World.in_bounds(db, s, site.x, site.y))
 		check(site.level >= db.rivals.level_min and site.level <= db.rivals.level_max, "başlangıç seviyesi")
 		check_eq(site.troops, Rivals.base_troops(db, site.level), "tam güçte başlar")
 		check(site.name in db.rivals.names, "ad listeden")

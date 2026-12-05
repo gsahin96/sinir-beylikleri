@@ -132,7 +132,7 @@ func test_rival_attacks_nearest_village_of_any_player() -> void:
 	site.loyalty = db.rivals.loyalty_max
 	for dx in [1, -1, 2, -2]:
 		var x: int = p2_village.x + dx
-		if s.site_at(x, p2_village.y) == null and s.any_village_at(x, p2_village.y) == null and World.in_bounds(db, x, p2_village.y):
+		if s.site_at(x, p2_village.y) == null and s.any_village_at(x, p2_village.y) == null and World.in_bounds(db, s, x, p2_village.y):
 			site.x = x
 			site.y = p2_village.y
 			break

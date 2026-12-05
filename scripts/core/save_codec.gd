@@ -28,7 +28,8 @@ extends RefCounted
 ##   14: Yeni köy (etkin köy; göç seferleri)
 ##   15: Fetih (rakipte sadakat)  16: Bölgeler + ZP  17: Unvanlar  18: Sıralama (savaş puanları)  19: Rehber
 ##   20: Oyuncular (oyuncuya ait alanlar "players" listesinde; çok oyunculu tasarım §4)
-const CURRENT_VERSION := 20
+##   21: Dünya kipi ("mode": tek oyunculu / çok oyunculu; büyük harita ve doğma halkası)
+const CURRENT_VERSION := 21
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -57,6 +58,9 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	var d := migrate(src.duplicate(true), version)
 
 	var s := GameStateData.create_new(db, now, 0)
+	# Kip önce: harita sınırları (köy, yer, macera denetimleri) ona bağlı.
+	s.mode = GameStateData.MODE_MULTIPLAYER if str(d.get("mode", "")) == GameStateData.MODE_MULTIPLAYER \
+			else GameStateData.MODE_SINGLE
 
 	if _is_number(d.get("map_seed")):
 		s.map_seed = int(d["map_seed"])
@@ -185,7 +189,7 @@ static func _decode_villages(db: GameDb, s: GameStateData, d: Dictionary, warnin
 		var v_id := int(vd["id"]) if _is_number(vd.get("id")) else 0
 		var x := int(vd["x"]) if _is_number(vd.get("x")) else 0
 		var y := int(vd["y"]) if _is_number(vd.get("y")) else 0
-		if v_id <= 0 or used_ids.has(v_id) or used_tiles.has(MapSite.key_of(x, y)) or not World.in_bounds(db, x, y):
+		if v_id <= 0 or used_ids.has(v_id) or used_tiles.has(MapSite.key_of(x, y)) or not World.in_bounds(db, s, x, y):
 			warnings.append("Kayıttaki bir köyün kimliği veya konumu geçersizdi, köy kaldırıldı.")
 			continue
 		used_ids[v_id] = true
@@ -354,7 +358,7 @@ static func _decode_adventures(db: GameDb, s: GameStateData, d: Dictionary, now:
 	var items: Array = src.get("list") if src.get("list") is Array else []
 	for entry: Variant in items:
 		var a: Adventure = Adventure.from_dict(entry) if entry is Dictionary else null
-		if a == null or not World.in_bounds(db, a.x, a.y) or Adventures.at(s, a.x, a.y) != null:
+		if a == null or not World.in_bounds(db, s, a.x, a.y) or Adventures.at(s, a.x, a.y) != null:
 			warnings.append("Kayıttaki bir macera geçersizdi, kaldırıldı.")
 			continue
 		s.adventures.append(a)
@@ -386,7 +390,7 @@ static func _decode_sites(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 	for k: Variant in sites:
 		var site: MapSite = MapSite.from_dict(sites[k]) if sites[k] is Dictionary else null
 		if site == null or site.kind not in [MapSite.KIND_CAMP, MapSite.KIND_OASIS, MapSite.KIND_RIVAL] \
-				or not World.in_bounds(db, site.x, site.y) or (site.is_rival() and site.name.is_empty()):
+				or not World.in_bounds(db, s, site.x, site.y) or (site.is_rival() and site.name.is_empty()):
 			warnings.append("Kayıttaki '%s' harita yeri geçersizdi, kaldırıldı." % k)
 			continue
 		site.base_troops = _known_units(db, site.base_troops)
@@ -399,7 +403,7 @@ static func _decode_sites(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 			_fix_rival(db, s, site, now)
 		s.sites[site.key()] = site
 	if s.sites.is_empty():
-		s.sites = World.generate_sites(db, s.map_seed, now)
+		s.sites = World.generate_sites(db, s.map_seed, now, s.mode)
 
 
 ## Bağlam oyuncusunun seferleri, raporları, işaretleri, maceraları, baskın zamanlayıcısı ve alınmış görevleri.
@@ -514,6 +518,10 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		20:
+			# v20 → v21: dünya kipi; eski dünyalar tek oyunculu (sunucuda kurulanlar da 15×15 kalır).
+			if not d.has("mode"):
+				d["mode"] = GameStateData.MODE_SINGLE
 		0:
 			pass  # Sürüm alanı olmayan kayıt: biçim v1 ile aynı kabul edilir.
 		1:

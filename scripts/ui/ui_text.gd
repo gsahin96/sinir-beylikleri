@@ -391,6 +391,8 @@ static func net_error(code: String) -> String:
 			return "Şifre en az 4 karakter olmalı."
 		"bad_login":
 			return "Ad veya şifre yanlış. İlk girişse davet kodunu da yaz."
+		"world_full":
+			return "Dünyada boş yer kalmadı (en fazla oyuncu sayısına ulaşıldı)."
 		_:
 			return "Bağlantı hatası (%s)." % code
 

@@ -1,5 +1,6 @@
 extends EntityView
-## Harita görünümü: 15×15 kare (her biri 4×4 m), köy (0,0) ortada. Her kare bir varlıktır
+## Harita görünümü: (2 × yarıçap + 1)² kare (her biri 4×4 m; tek oyunculuda 15×15, köy (0,0) ortada; çok
+## oyunculuda World.radius, durum yüklenince zemin yeniden kurulur). Her kare bir varlıktır
 ## (kimlik "x,y"); görseli visuals.json › map_tile. Yoldaki seferler köy ile hedef arasında
 ## ilerleyen sancaklar olarak çizilir (seçilemez).
 ## Harita koordinatı (x, y) dünyada (x × kare, 0, y × kare) konumudur.
@@ -18,6 +19,8 @@ var _rival_markers: Dictionary[int, Node3D] = {}
 var _tile_size := 4.0
 ## Bölge sınırları (tek mesh; merkezi tutanın renginde).
 var _regions_mesh := MeshInstance3D.new()
+## Zeminin kurulduğu harita yarıçapı (kip değişince zemin yeniden kurulur).
+var _built_radius := -1
 
 
 func _ready() -> void:
@@ -38,6 +41,7 @@ func _ready() -> void:
 	EventBus.sites_changed.connect(_rebuild_regions)
 	EventBus.villages_changed.connect(_rebuild_regions)
 	EventBus.state_loaded.connect(_rebuild_regions)
+	EventBus.state_loaded.connect(_rebuild_static_if_resized)
 	if GameState.is_running():
 		_rebuild_markers()
 		_rebuild_regions()
@@ -47,9 +51,14 @@ func _selection_kind() -> String:
 	return "tile"
 
 
+## Haritanın yarıçapı: durum varsa dünyanın kipinden, yoksa tek oyunculu harita.
+func _map_radius() -> int:
+	return World.radius(GameState.db, GameState.data) if GameState.is_running() else GameData.db.world.radius
+
+
 func _entity_ids() -> Array[String]:
 	var ids: Array[String] = []
-	var r := GameData.db.world.radius
+	var r := _map_radius()
 	for y in range(-r, r + 1):
 		for x in range(-r, r + 1):
 			ids.append(MapSite.key_of(x, y))
@@ -114,10 +123,22 @@ func _village_position(v: VillageState) -> Vector3:
 
 
 func _build_static() -> void:
-	var r := GameData.db.world.radius
+	var r := _map_radius()
+	_built_radius = r
 	var extent := (2 * r + 1) * _tile_size
 	_add_slab(Vector3.ZERO, Vector3(extent + 4.0, 0.2, extent + 4.0), ground_color, -0.05)
 	camera.pan_bounds = Rect2(-extent / 2.0, -extent / 2.0, extent, extent)
+
+
+## Durum yüklenince (açılış, köy değişimi, çevrimiçi ilk görüntü): harita başka boyuttaysa (tek oyunculu ↔ çok
+## oyunculu) zemin yeniden kurulur; kamera etkin köye ortalanır.
+func _rebuild_static_if_resized() -> void:
+	if _map_radius() != _built_radius:
+		for child in _static_root.get_children():
+			child.queue_free()
+		_build_static()
+	if GameState.is_running():
+		camera.focus_on(_village_position(GameState.data.village))
 
 
 # --- Bölge sınırları ---
@@ -134,7 +155,7 @@ func _rebuild_regions() -> void:
 	var lift := float(params.get("region_border_lift", 0.04))
 	var heights: Dictionary = params.get("terrain_heights", {})
 	var home_color := Color(str(params.get("home_color", "#1F4E9C")))
-	var r := db.world.radius
+	var r := World.radius(db, s)
 	var half := _tile_size / 2.0
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -234,7 +255,7 @@ func _update_raid_marker(now: float) -> void:
 	if not active:
 		return
 	var angle := SeededRandom.hash2(s.raid_count, 0, s.map_seed) * TAU
-	var edge := Vector3(cos(angle), 0.0, sin(angle)) * (db.world.radius + 0.5) * _tile_size
+	var edge := Vector3(cos(angle), 0.0, sin(angle)) * (World.radius(db, s) + 0.5) * _tile_size
 	var t := 1.0 - clampf((s.raid_next - now) / db.raids.warning_seconds, 0.0, 1.0)
 	var home := _village_position(Raids.target(s))
 	_raid_marker.position = (home + edge).lerp(home, t) + Vector3(0, 0.35, 0)

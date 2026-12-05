@@ -21,10 +21,17 @@ var max_attempts: int = 0
 var camps: SiteRulesDef = SiteRulesDef.new()
 var oases: SiteRulesDef = SiteRulesDef.new()
 var max_reports: int = 0
+## Çok oyunculu dünya (world.json › multiplayer): yarıçap, doğma halkası, yer sırası, oba/vaha sayısı.
+var mp_radius: int = 0
+var mp_spawn_ring_radius: float = 0.0
+var mp_spawn_order: Array[int] = []
+var mp_camps: int = 0
+var mp_oases: int = 0
 
 
 static func parse(d: Dictionary, check: DataCheck, npc_unit_ids: Array[String]) -> WorldDef:
-	check.check_keys(d, "", ["radius", "terrain_types", "terrain_noise", "sites", "camps", "oases", "max_reports"])
+	check.check_keys(d, "", ["radius", "terrain_types", "terrain_noise", "sites", "camps", "oases",
+			"multiplayer", "max_reports"])
 	var def := WorldDef.new()
 	def.radius = check.get_int(d, "radius", "", 1)
 
@@ -63,4 +70,24 @@ static func parse(d: Dictionary, check: DataCheck, npc_unit_ids: Array[String]) 
 	if def.camps.count + def.oases.count >= cells:
 		check.error("", "oba + vaha sayısı (%d) haritadaki kare sayısından (%d) az olmalı" % [
 				def.camps.count + def.oases.count, cells])
+
+	var mp := check.get_dict(d, "multiplayer", "")
+	check.check_keys(mp, "multiplayer", ["radius", "spawn_ring_radius", "spawn_order", "camps", "oases"])
+	def.mp_radius = check.get_int(mp, "radius", "multiplayer", 1)
+	def.mp_spawn_ring_radius = check.get_number(mp, "spawn_ring_radius", "multiplayer", 1.0, def.mp_radius)
+	def.mp_spawn_order = check.get_int_list(mp, "spawn_order", "multiplayer", -1, 0)
+	var sorted := def.mp_spawn_order.duplicate()
+	sorted.sort()
+	for i in sorted.size():
+		if sorted[i] != i:
+			check.error("multiplayer.spawn_order", "0..%d sayılarının her biri bir kez geçmeli" % (sorted.size() - 1))
+			break
+	if def.mp_spawn_order.is_empty():
+		check.error("multiplayer.spawn_order", "en az bir doğma yeri olmalı")
+	def.mp_camps = check.get_int(mp, "camps", "multiplayer", 0)
+	def.mp_oases = check.get_int(mp, "oases", "multiplayer", 0)
+	var mp_cells := (2 * def.mp_radius + 1) * (2 * def.mp_radius + 1)
+	if def.mp_camps + def.mp_oases >= mp_cells:
+		check.error("multiplayer", "oba + vaha sayısı (%d) haritadaki kare sayısından (%d) az olmalı" % [
+				def.mp_camps + def.mp_oases, mp_cells])
 	return def

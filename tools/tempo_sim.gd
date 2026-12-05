@@ -150,7 +150,7 @@ func _settler() -> void:
 func _free_tile_near(x: int, y: int) -> Vector2i:
 	var best := Vector2i(999, 999)
 	var best_d := INF
-	var r := db.world.radius
+	var r := World.radius(db, s)
 	for ty in range(-r, r + 1):
 		for tx in range(-r, r + 1):
 			var d := Vector2(tx - x, ty - y).length()

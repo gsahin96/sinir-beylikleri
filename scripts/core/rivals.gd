@@ -36,10 +36,13 @@ const REGEN_EPSILON := 0.000001
 ## Tohumdan rakipleri üretir. `occupied`: dolu karelerin anahtarları ("x,y"; obalar, vahalar, maceralar).
 ## Obaların ve vahaların yerleşiminden bağımsız bir üreteç kullanır (map_seed + seed_offset).
 ## `existing`: zaten var olan rakipler (eksikleri tamamlarken): sayıya, aralığa, adlara ve renklere katılır.
-static func generate(db: GameDb, map_seed: int, occupied: Dictionary, now: float, speed: float,
+static func generate(db: GameDb, s: GameStateData, occupied: Dictionary, now: float,
 		existing: Array[MapSite] = []) -> Array[MapSite]:
 	var r := db.rivals
 	var w := db.world
+	var map_seed := s.map_seed
+	var radius := World.radius(db, s)
+	var centers := World.site_centers(db, map_seed, s.mode)
 	var rng := SeededRandom.new((map_seed + r.seed_offset) & SeededRandom.MASK)
 	var result: Array[MapSite] = []
 	var names := r.names.duplicate()
@@ -48,9 +51,9 @@ static func generate(db: GameDb, map_seed: int, occupied: Dictionary, now: float
 	var attempts := 0
 	while existing.size() + result.size() < r.count and attempts < r.max_attempts and not names.is_empty():
 		attempts += 1
-		var x := rng.next_int(2 * w.radius + 1) - w.radius
-		var y := rng.next_int(2 * w.radius + 1) - w.radius
-		var d := World.distance(x, y)
+		var x := rng.next_int(2 * radius + 1) - radius
+		var y := rng.next_int(2 * radius + 1) - radius
+		var d := World.nearest_distance(centers, x, y)
 		if d < r.min_distance or World.terrain(db, map_seed, x, y) in w.blocked_terrain \
 				or occupied.has(MapSite.key_of(x, y)):
 			continue
@@ -73,7 +76,7 @@ static func generate(db: GameDb, map_seed: int, occupied: Dictionary, now: float
 		site.troops = site.base_troops.duplicate()
 		for res_id in db.resource_ids:
 			site.stash[res_id] = r.loot_start_per_level * site.level
-		site.next_level_at = now + level_up_seconds(db, site.level, speed) if site.level < r.max_level else 0.0
+		site.next_level_at = now + level_up_seconds(db, site.level, s.speed) if site.level < r.max_level else 0.0
 		site.loyalty = r.loyalty_max
 		result.append(site)
 	return result
@@ -92,7 +95,7 @@ static func ensure(db: GameDb, s: GameStateData, now: float) -> void:
 	for p in s.players:
 		for adventure in p.adventures:
 			occupied[MapSite.key_of(adventure.x, adventure.y)] = true
-	for site in generate(db, s.map_seed, occupied, now, s.speed):
+	for site in generate(db, s, occupied, now):
 		site.next_attack_at = now + first_attack_seconds(db, s)
 		s.sites[site.key()] = site
 
@@ -113,7 +116,7 @@ static func top_up(db: GameDb, s: GameStateData, now: float) -> void:
 	for p in s.players:
 		for adventure in p.adventures:
 			occupied[MapSite.key_of(adventure.x, adventure.y)] = true
-	for site in generate(db, s.map_seed, occupied, now, s.speed, existing):
+	for site in generate(db, s, occupied, now, existing):
 		site.next_attack_at = now + first_attack_seconds(db, s)
 		s.sites[site.key()] = site
 

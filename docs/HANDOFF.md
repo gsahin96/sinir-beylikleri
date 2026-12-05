@@ -9,7 +9,11 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   **`docs/TASARIM_COK_OYUNCULU.md`**, sunucu kullanımı **`docs/SUNUCU.md`**. Uygulama adımları 1 ✅ durum ayrımı (v20),
   2 ✅ komut katmanı, 3 ✅ sunucu çekirdeği + istemci çevrimiçi kipi (§4.28). Testler 351, hepsi geçiyor; uçtan uca ağ
   denemesi `tools/net_smoke.gd` ile geçti, gerçek istemci sunucuya bağlanıp oynadı.
-- **Sıradaki: uygulama adımı 4 — oyuncular arası kurallar:** büyük harita (25×25) ve doğma halkası (tek oyunculu 15×15
+- **Adım 4 başladı (2026-12-05):** alt adımlar ve Onur'un kararları CLAUDE.md §4.28. 4a ✅ büyük harita + doğma halkası
+  (kayıt v21, `GameStateData.mode`). **Sıradaki 4b: haritada diğer oyuncuların köyleri** (map_view `_entity_info`
+  yalnızca `s.village_at` bakıyor → `any_village_at` + oyuncu rengi; seçim panelinde oyuncu/köy adı/nüfus).
+  Test çalıştırıcı artık betik hatalarını yakalıyor (önceden sessizce geçiyordu).
+- Eski not — **uygulama adımı 4 — oyuncular arası kurallar:** büyük harita (25×25) ve doğma halkası (tek oyunculu 15×15
   ve prototip harita testi korunmalı), başka oyuncuların köyleri haritada (map_view şimdilik yalnızca kendi köylerini
   çiziyor; `any_village_at`), oyuncu köyüne keşif/yağma (`Raids.defend` ile savunma, iki tarafa rapor, savaş puanları),
   oyuncu köylerinde sadakat + Subaşı ile başkent dışı fetih, başlangıç koruması (3 oyun günü), merkeze yakın bölge

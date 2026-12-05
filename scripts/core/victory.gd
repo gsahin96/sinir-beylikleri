@@ -15,8 +15,9 @@ const HOLDER_RIVAL := "rival"
 const SECONDS_PER_DAY := 86400.0
 
 
-## Bölgesi olmayan rakip beyliklere bölge kurar (günlük ZP = vp_per_day_per_level × başlangıç seviyesi;
-## eski kayıtlarda o anki seviye, başlangıç aralığına sınırlanır).
+## Bölgesi olmayan rakip beyliklere bölge kurar. Günlük ZP: tek oyunculuda vp_per_day_per_level × başlangıç
+## seviyesi (eski kayıtlarda o anki seviye, başlangıç aralığına sınırlanır); çok oyunculuda merkezin harita
+## ortasına uzaklığından (victory.json › multiplayer_region_vp; ortaya yakın bölge daha değerli).
 static func ensure_regions(db: GameDb, s: GameStateData) -> void:
 	var used := {}
 	var next_id := 1
@@ -33,8 +34,11 @@ static func ensure_regions(db: GameDb, s: GameStateData) -> void:
 		region.x = site.x
 		region.y = site.y
 		region.name = site.name
-		region.vp_per_day = db.victory.vp_per_day_per_level \
-				* clampi(site.level, db.rivals.level_min, db.rivals.level_max)
+		if s.is_multiplayer():
+			region.vp_per_day = db.victory.mp_region_vp(World.distance(site.x, site.y))
+		else:
+			region.vp_per_day = db.victory.vp_per_day_per_level \
+					* clampi(site.level, db.rivals.level_min, db.rivals.level_max)
 		s.regions.append(region)
 		used[region.key()] = true
 

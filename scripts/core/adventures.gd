@@ -26,6 +26,15 @@ static func at(s: GameStateData, x: int, y: int) -> Adventure:
 	return null
 
 
+## Karede herhangi bir oyuncunun macerası var mı (kare doluluğu; bağlam oyuncusu gerekmez).
+static func any_at(s: GameStateData, x: int, y: int) -> bool:
+	for p in s.players:
+		for a in p.adventures:
+			if a.x == x and a.y == y:
+				return true
+	return false
+
+
 static func by_id(s: GameStateData, id: int) -> Adventure:
 	for a in s.adventures:
 		if a.id == id:
@@ -36,12 +45,12 @@ static func by_id(s: GameStateData, id: int) -> Adventure:
 ## Macera çıkabilecek kareler (verideki sırayla taranır, sonuç her tohumda aynıdır).
 static func free_tiles(db: GameDb, s: GameStateData) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	var r := db.world.radius
+	var r := World.radius(db, s)
 	for y in range(-r, r + 1):
 		for x in range(-r, r + 1):
 			if x == 0 and y == 0:
 				continue
-			if s.site_at(x, y) != null or at(s, x, y) != null or s.village_at(x, y) != null:
+			if s.site_at(x, y) != null or any_at(s, x, y) or s.any_village_at(x, y) != null:
 				continue
 			if World.terrain(db, s.map_seed, x, y) not in db.hero.adventures.terrains:
 				continue

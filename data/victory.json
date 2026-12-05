@@ -2,5 +2,13 @@
   "_aciklama": "Zafer Puanı (ZP) ve tur (oyun planı adım 2). Harita bölgelere ayrılır: her rakip beyliğin karesi bir bölge merkezidir, her kare en yakın merkezin bölgesidir. Merkezi tutan (beylik veya onu fetheden oyuncunun köyü) ZP biriktirir: günde (oyun günü = 24 oyun saati, oyun hızıyla) vp_per_day_per_level × beyliğin başlangıç seviyesi. ZP merkezde birikir; merkezi fetheden birikmiş ZP'yi de alır. Tabi beylik kendi adına biriktirmeye devam eder. Başkent ve Göçer'le kurulan köyler ZP vermez. Tur round_days oyun günü sürer; bitince ZP donar, en çok ZP'si olan kazanır. Sıralama (oyuncu + rakip beylikler): ZP, nüfus (beylikte fethedilince dönüşeceği köy şablonunun nüfusu, rivals.json › conquest), saldırı ve savunma puanı. Savaş puanı = Σ öldürülen × (saldırı + piyade savunması) / battle_points_divisor; oyuncu saldırıda öldürdüğünden saldırı, savunmada öldürdüğünden savunma puanı alır (eşkıya ve hayvanlar dahil); beylik yalnızca oyuncuyla savaşınca (oyuncuya saldırırken saldırı, oyuncunun saldırısını püskürtürken savunma).",
   "round_days": 30,
   "vp_per_day_per_level": 1,
-  "battle_points_divisor": 10
+  "battle_points_divisor": 10,
+  "multiplayer_region_vp": {
+    "_aciklama": "Çok oyunculu dünyada bölgenin günlük ZP'si merkezin harita ortasına (0,0) uzaklığından: uzaklık ≤ max_distance olan ilk bant; hiçbirine girmiyorsa beyond. (Tek oyunculuda vp_per_day_per_level × başlangıç seviyesi.)",
+    "bands": [
+      { "max_distance": 4, "vp_per_day": 3 },
+      { "max_distance": 8, "vp_per_day": 2 }
+    ],
+    "beyond": 1
+  }
 }

@@ -16,7 +16,12 @@ extends RefCounted
 const SLOT_FIELD := "field"
 const SLOT_VILLAGE := "village"
 const SLOTS: Array[String] = [SLOT_FIELD, SLOT_VILLAGE]
+## Dünya kipi: tek oyunculu (15×15, başkent ortada) veya çok oyunculu (world.json › multiplayer: büyük harita,
+## başkentler doğma halkasında). Dünya kurulurken seçilir, kayıtta durur.
+const MODE_SINGLE := "single"
+const MODE_MULTIPLAYER := "multiplayer"
 
+var mode: String = MODE_SINGLE
 ## Harita üretimi için tohum (arazi her açılışta bundan yeniden hesaplanır).
 var map_seed: int = 0
 ## Oyun hızı çarpanı.
@@ -365,13 +370,16 @@ func job_in(slot: String) -> ConstructionJob:
 
 
 ## Verideki başlangıç ayarlarıyla yeni bir oyun kurar: tek oyuncu, başkent (0,0); bağlam o oyuncu.
-static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData:
+## Yeni dünya ve ilk oyuncusu. Tek oyunculuda başkent (0,0)'da; çok oyunculuda ilk doğma yerinde.
+static func create_new(db: GameDb, now: float, p_map_seed: int, p_mode: String = MODE_SINGLE) -> GameStateData:
 	var s := GameStateData.new()
+	s.mode = p_mode
 	s.map_seed = p_map_seed
 	s.speed = db.balance.default_speed
 	s.last = now
-	s.player = add_player(db, s, 0, 0, now)
-	s.sites = World.generate_sites(db, p_map_seed, now)
+	var home := World.spawn_tile(db, s) if s.is_multiplayer() else Vector2i.ZERO
+	s.player = add_player(db, s, home.x, home.y, now)
+	s.sites = World.generate_sites(db, p_map_seed, now, p_mode)
 	s.rival_attacks_enabled = db.rivals.attacks_enabled_by_default
 	s.rival_rng = (p_map_seed * 6007 + 29) & SeededRandom.MASK
 	Rivals.ensure(db, s, now)
@@ -409,6 +417,10 @@ static func adventure_seed(p_map_seed: int) -> int:
 	return (p_map_seed * 104729 + 31) & SeededRandom.MASK
 
 
+func is_multiplayer() -> bool:
+	return mode == MODE_MULTIPLAYER
+
+
 func site_at(x: int, y: int) -> MapSite:
 	return sites.get(MapSite.key_of(x, y), null)
 
@@ -432,6 +444,7 @@ func to_dict() -> Dictionary:
 	for region in regions:
 		region_list.append(region.to_dict())
 	return {
+		"mode": mode,
 		"map_seed": map_seed,
 		"speed": speed,
 		"last": last,

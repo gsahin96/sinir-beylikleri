@@ -28,7 +28,10 @@ Sunucuyu kapatmak: pencerede Ctrl+C (en fazla son 10 saniye kaybolur).
    aynı değil" hatası çıkar).
 2. Açılış ekranında **Çevrimiçi oyna** → sunucu adresi (`ws://<sunucunun adresi>:7777`), ad, şifre ve **ilk girişte**
    davet kodu → Bağlan. Sonraki girişlerde davet kodu boş bırakılır.
-3. İlk katılan oyuncunun başkenti haritanın ortasında kurulur; sonrakiler ortadan uzakta boş karelere yerleşir.
+3. İlk katılan oyuncu dünyayı kurar: 25×25 harita, başkentler ortadan 9 kare uzakta bir halkadaki 6 doğma yerinde
+   (en fazla 6 oyuncu; dolu dünyada "Dünyada boş yer kalmadı" hatası). Adım 3'te kurulmuş eski bir dünya varsa
+   (15×15) yeni deneme için sunucu klasöründeki `world.json`'ı sil (hesaplar `accounts.json`'da kalır, ama eski
+   hesapların oyuncusu yeni dünyada yoktur: onlara yeni davet kodu ver).
 4. Çevrimiçiyken oyun **yerel kayda yazmaz**; açılış ekranındaki **Tek oyunculuya dön** yerel oyuna döner.
 
 ## 3. Adresler
@@ -45,6 +48,6 @@ Sunucuyu kapatmak: pencerede Ctrl+C (en fazla son 10 saniye kaybolur).
 
 - Diğer oyuncuların köyleri sıralamada görünür ama haritada henüz çizilmez; oyuncular arası keşif/yağma/fetih ve
   başlangıç koruması **adım 4**'te.
-- Harita hâlâ 15×15; büyük harita ve doğma halkası adım 4'te.
+- Büyük harita ve doğma halkası adım 4a'da geldi.
 - Oyun içinde yönetici komutları (hız değiştirme, test araçları) çevrimiçide kapalıdır.
 - Arkadaşlara verilecek Windows sürümü (dışa aktarma) adım 5'te.

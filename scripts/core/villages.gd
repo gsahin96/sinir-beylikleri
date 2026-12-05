@@ -28,8 +28,8 @@ static func pending(s: GameStateData) -> int:
 
 ## Köy kurulabilecek boş kare mi.
 static func is_free_tile(db: GameDb, s: GameStateData, x: int, y: int) -> bool:
-	return World.in_bounds(db, x, y) and World.terrain(db, s.map_seed, x, y) not in db.world.blocked_terrain \
-			and s.site_at(x, y) == null and Adventures.at(s, x, y) == null and s.any_village_at(x, y) == null
+	return World.in_bounds(db, s, x, y) and World.terrain(db, s.map_seed, x, y) not in db.world.blocked_terrain \
+			and s.site_at(x, y) == null and not Adventures.any_at(s, x, y) and s.any_village_at(x, y) == null
 
 
 ## Kullanılan köy hakkı: köyler + yoldaki göçler + fetih hedefleri (`except_key` karesi sayılmaz).
