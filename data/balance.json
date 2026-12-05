@@ -16,7 +16,7 @@
   "combat_loss_exponent": 1.5,
   "starvation_deficit_per_desertion": 60,
   "village_name_max_length": 24,
-  "test_tools": true,
+  "test_tools": false,
   "simulation": {
     "tick_interval_sec": 0.25,
     "autosave_interval_sec": 3

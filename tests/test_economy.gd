@@ -147,4 +147,4 @@ func test_fill_to_capacity() -> void:
 	check_approx(s.resources["iron"], 1700.0)
 	check_approx(s.resources["crop"], 800.0, 0.0001, "tahıl ambarı kapasitesi")
 	check_approx(added, 1600.0 + 950.0 * 2 + 50.0)
-	check(db.balance.test_tools, "test araçları geliştirme sürecinde açık")
+	# balance.test_tools arkadaşlara verilen sürümde false (Ayarlar'daki düğme gizli); kural yine çalışır.
