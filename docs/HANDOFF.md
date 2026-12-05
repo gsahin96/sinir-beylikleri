@@ -4,12 +4,13 @@ Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılı
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-05, çok oyunculu tasarımdan sonra)
-- **Oyun planı adım 1–6 tamamlandı** (kayıt v19; CLAUDE.md §4.22–§4.27). Testler 321, hepsi geçiyor.
-- **Sürüyor: adım 7 çok oyunculu sunucu.** Tasarım onaylı: **`docs/TASARIM_COK_OYUNCULU.md`** (önce bunu oku).
-  Sıradaki: **uygulama adımı 1 — durum ayrımı** (`PlayerState`, bağlam oyuncu `s.player`, `players`, `Simulation` tüm
-  oyuncular, kayıt v20; v19 → tek oyuncu). Tek oyunculu oyun aynen çalışmalı. High effort; çoklu köy adım 1'deki
-  "bağlam köyü" yöntemini örnek al (§4.22).
+### ▶ Yeni oturum buradan başlar (2026-12-05, çok oyunculu adım 1'den sonra)
+- **Oyun planı adım 1–6 tamamlandı** (CLAUDE.md §4.22–§4.27). **Adım 7 çok oyunculu sürüyor**; tasarım
+  **`docs/TASARIM_COK_OYUNCULU.md`** (önce bunu oku). **Uygulama adımı 1 ✅ durum ayrımı** (kayıt v20; §4.28):
+  `PlayerState`, bağlam oyuncu `s.player` (`use_player`), `players`, Simulation tüm oyuncular. Testler 332, hepsi geçiyor.
+- **Sıradaki: uygulama adımı 2 — komut katmanı.** `GameState`'teki 29 `request_*` komutunun gövdeleri saf
+  `scripts/core/commands.gd`'ye (db, s, oyuncu, argümanlar → sonuç kodu + olaylar) taşınır; yerel `GameState` ve
+  ileride sunucu aynı fonksiyonları çağırır. Davranış değişmez; bildirim metinleri istemcide (`UiText`) kalır.
 - Bekleyen: Onur'un tek oyunculu denemesi; arkadaşlara vermeden önce `balance.json › test_tools: false`.
 - **Ölçüm aracı:** `godot --headless --path . -s res://tools/tempo_sim.gd -- 35 1 42`.
 - Mimari not: **bağlam köyü** (`s.village`; `s.resources` vb. ona yönlenir; bağlamı yalnızca Simulation, GameState ve bir olayı
@@ -99,7 +100,7 @@ Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.bo
 | `raids.gd` | Eşkıya baskınları (gerçek zaman), köy savunması (+ isteğe bağlı kahraman), sığınak, savunma raporu |
 | `market.gd`, `quests.gd` | Pazar takası; görev koşulları ve ödül |
 | `simulation.gd` | Zamanı ilerleten tek yer, olay listesi döndürür |
-| `save_codec.gd` | Kayıt biçimi (şu an **v19**; köyler `villages` listesinde, seferler çıkış köyünü bilir), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
+| `save_codec.gd` | Kayıt biçimi (şu an **v20**; oyuncular `players` listesinde, köyler `villages` listesinde, seferler çıkış köyünü bilir), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
 | `data/*.gd` | `GameDb` + `DataCheck` + tipli tanımlar (`*Def`) |
 
 ### 2.4 Veri dosyaları (`data/`)
