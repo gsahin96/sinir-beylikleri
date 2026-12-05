@@ -63,8 +63,8 @@ func test_raid_repelled() -> void:
 	check_eq(s.troops["mizrakci"], 10 - roundi(10 * pow(75.0 / 360.0, 1.5)))
 	check_eq(Combat.total(report["loot"]), 0, "hiçbir şey çalınmadı")
 	check_eq(s.raid_count, 1)
-	check(s.raid_next >= 1000.0 + 720.0 + 8 * 60.0, "sonraki baskın en az 8 dk sonra")
-	check(s.raid_next <= 1000.0 + 720.0 + 14 * 60.0, "sonraki baskın en fazla 14 dk sonra")
+	check(s.raid_next >= 1000.0 + 720.0 + Raids.interval(db, s, 0.0) - 1.0, "sonraki baskın en az interval_hours sonra")
+	check(s.raid_next <= 1000.0 + 720.0 + Raids.interval(db, s, 1.0) + 1.0, "en fazla + interval_random_hours")
 	check_eq(s.reports[0]["kind"], Expeditions.REPORT_DEFENSE)
 
 
@@ -118,14 +118,14 @@ func test_starvation_deserts_hungriest_first() -> void:
 	s.resources["crop"] = 0.0
 	s.troops["mizrakci"] = 200
 	s.troops["akinci"] = 2
-	# tüketim (1 + 200 + 4) = 205/sa, üretim 12/sa → 1 saatte 193 açık → 3 birlik terk eder
+	# tüketim (1 + 200 + 4) = 205/sa, üretim 6 × 4 = 24/sa → 1 saatte 181 açık → 3 birlik terk eder
 	var events := Simulation.advance(db, s, 1000.0 + 3600.0)
 	var deserted := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_DESERTION)
 	check_eq(deserted.size(), 3)
 	check_eq(deserted[0]["unit_id"], "akinci", "önce birim başına en çok tüketen")
 	check_eq(s.troops["akinci"], 0)
 	check_eq(s.troops["mizrakci"], 199)
-	check_approx(s.starvation, 193.0 - 180.0, 0.001)
+	check_approx(s.starvation, 205.0 - 6.0 * float(db.fields.production_per_hour[0]) - 180.0, 0.001)
 	check_eq(s.resources["crop"], 0.0)
 
 
@@ -134,7 +134,8 @@ func test_starvation_without_troops_resets() -> void:
 	var s := new_state(1000.0)
 	s.resources["crop"] = 0.0
 	s.building_levels["sur"] = 10
-	s.building_levels["depo"] = 10  # nüfus 21, üretim 12 → açık
+	s.building_levels["depo"] = 10
+	s.building_levels["pazar"] = 10  # nüfus 31, üretim 24 → açık
 	Simulation.advance(db, s, 1000.0 + 36000.0)
 	check_eq(s.starvation, 0.0, "terk edecek birlik yoksa sayaç sıfırlanır")
 
@@ -163,7 +164,7 @@ func test_save_v4_round_trip_and_v3_migration() -> void:
 	var migrated := SaveCodec.decode(db, old, 5000.0, warnings)
 	check(warnings.is_empty(), str(warnings))
 	check(migrated.raid_enabled, "eski kayıtta baskınlar açık başlar")
-	check_approx(migrated.raid_next, 5000.0 + 12 * 60.0, 0.001, "ilk baskın şimdiden 12 dk sonra")
+	check_approx(migrated.raid_next, 5000.0 + Raids.first_delay(db, migrated), 0.001, "ilk baskın şimdiden (kayıttaki hızla)")
 
 
 func test_hamam_heals_defenders_after_repelled_raid() -> void:
@@ -193,3 +194,16 @@ func test_hamam_does_not_heal_when_raid_succeeds() -> void:
 	check(not report["win"], "baskın başarılı")
 	check(report["healed"].is_empty(), "yenilgide iyileşen yok")
 	check_eq(s.troops["mizrakci"], 0)
+
+
+func test_raid_growth_is_capped_and_timing_is_game_hours() -> void:
+	var db := real_db()
+	var s := _raid_state()
+	s.raid_count = 50
+	var cap := db.raids.max_raid_count
+	check_eq(Raids.attackers(db, s), _troops({"eskiya": 3 + 3 * cap, "okcu": floori(1.5 * cap)}),
+			"baskın sayısı en fazla max_raid_count sayılır")
+	s.speed = 25
+	check_approx(Raids.first_delay(db, s), 5.0 * 3600.0 / 25.0, 0.001, "×25'te ilk baskın 12 dk")
+	s.speed = 1
+	check_approx(Raids.interval(db, s, 0.0), db.raids.interval_hours * 3600.0, 0.001, "×1'de aralık oyun saati")

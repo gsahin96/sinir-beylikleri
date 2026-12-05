@@ -1,7 +1,7 @@
 {
   "_aciklama": "Kaynak alanları. Üretim saatliktir (oyun hızı x1); gerçek üretim = tablo x hız x (1 + vaha bonusu). Maliyet = base_cost x cost_growth^mevcut_seviye (balance.cost_rounding'e yuvarlanır). Süre = time_base_sec x time_growth^mevcut_seviye x (Konak etkisi) / hız. layout: iç halka 6, dış halka 12 alanın sırası.",
   "max_level": 10,
-  "production_per_hour": [2, 5, 9, 15, 22, 33, 50, 70, 100, 145, 200],
+  "production_per_hour": [4, 10, 18, 30, 44, 66, 100, 140, 200, 290, 400],
   "cost_growth": 1.62,
   "time_base_sec": 180,
   "time_growth": 1.55,

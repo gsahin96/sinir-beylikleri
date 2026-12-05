@@ -28,8 +28,9 @@ func test_fields_match_prototype() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
 	check_eq(db.fields.max_level, 10)
 	check_eq(db.fields.production_per_hour.size(), 11)
-	check_eq(db.fields.production_per_hour[0], 2.0)
-	check_eq(db.fields.production_per_hour[10], 200.0)
+	# Tempo turu (2026-12-05, Onur): prototipin üretim tablosu ×2.
+	check_eq(db.fields.production_per_hour[0], 4.0)
+	check_eq(db.fields.production_per_hour[10], 400.0)
 	check_eq(db.fields.layout.size(), 18, "alan sayısı")
 	check_eq(db.fields.layout.count("crop"), 6, "tarla sayısı")
 	check_eq(db.fields.layout.count("wood"), 4, "ormanlık sayısı")
@@ -48,7 +49,7 @@ func test_buildings_match_prototype() -> void:
 	check_approx(db.buildings["konak"].effects["construction_time_factor"], 0.92)
 	var capacity: Array[int] = db.buildings["depo"].effects["storage"]["capacity_by_level"]
 	check_eq(capacity[0], 800)
-	check_eq(capacity[10], 11800)
+	check_eq(capacity[10], 16000, "tempo turu: son iki seviye 12.000 / 16.000")
 	check_eq(db.buildings_with_effect("storage").size(), 2, "depolama binası sayısı")
 
 

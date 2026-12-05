@@ -159,8 +159,9 @@ func test_annexed_oasis_boosts_production() -> void:
 	oasis.y = 2
 	oasis.annexed = true
 	s.sites = {oasis.key(): oasis}
-	check_approx(Economy.production_per_hour(db, s)["wood"], 8.0 * 1.25, 0.0001, "+%25 kereste")
-	check_approx(Economy.production_per_hour(db, s)["clay"], 8.0, 0.0001, "diğer kaynaklar değişmez")
+	var p0 := float(db.fields.production_per_hour[0])
+	check_approx(Economy.production_per_hour(db, s)["wood"], 4.0 * p0 * 1.25, 0.0001, "+%25 kereste")
+	check_approx(Economy.production_per_hour(db, s)["clay"], 4.0 * p0, 0.0001, "diğer kaynaklar değişmez")
 
 
 func test_save_round_trip_with_world() -> void:

@@ -64,11 +64,13 @@ func test_points_and_values() -> void:
 	check_approx(Hero.attack(db, s), 90.0, 0.0001, "60 + 2 × 15")
 	check_approx(Hero.defense(db, s), 90.0)
 	check_approx(Hero.attack_bonus(db, s), 0.01)
-	check_approx(Economy.production_per_hour(db, s)["wood"], 8.0 * 1.01, 0.0001, "üretim +%1 tüm kaynaklara")
+	check_approx(Economy.production_per_hour(db, s)["wood"], 4.0 * float(db.fields.production_per_hour[0]) * 1.01, 0.0001,
+			"üretim +%1 tüm kaynaklara")
 	check_approx(Economy.army_upkeep(db, s), 4.0, 0.0001, "kahraman 4 tahıl tüketir")
 	Hero.die(s)
 	check_approx(Economy.army_upkeep(db, s), 0.0, 0.0001, "ölü kahraman tüketmez")
-	check_approx(Economy.production_per_hour(db, s)["wood"], 8.0, 0.0001, "ölüyken üretim bonusu yok")
+	check_approx(Economy.production_per_hour(db, s)["wood"], 4.0 * float(db.fields.production_per_hour[0]), 0.0001,
+			"ölüyken üretim bonusu yok")
 
 
 func test_send_rules() -> void:

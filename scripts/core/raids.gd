@@ -1,7 +1,8 @@
 class_name Raids
 extends RefCounted
-## Oyuncu köyüne eşkıya baskınları. Saf fonksiyonlar. Zamanlama GERÇEK zamandır (oyun hızından bağımsız).
-##   Saldıranlar: data/raids.json › attackers (baskın sayısı ve nüfusa göre).
+## Oyuncu köyüne eşkıya baskınları. Saf fonksiyonlar. Aralıklar OYUN saatidir (÷ oyun hızı); en az aralık
+## (min_gap), uyarı ve aç/kapa süreleri gerçek zamandır.
+##   Saldıranlar: data/raids.json › attackers (baskın sayısı — en fazla max_raid_count — ve nüfusa göre).
 ##   Savunma: köydeki birlikler; sabit = köy taban savunması + Σ defense.flat_per_level × seviye;
 ##            bonus = 1 + Σ defense.bonus_per_level × seviye (Sur).
 ##   Kahraman köydeyse ve oyuncu seçeneği açtıysa (Hero.defends_raid) savunmaya katılır: savunması eklenir, savunma bonusu Sur bonusuyla toplanır;
@@ -10,6 +11,16 @@ extends RefCounted
 ##   Eşkıyalar kazanırsa: gizlenen miktarın (Σ hide_by_level, Sığınak) üstündeki kaynaklardan
 ##   taşıyabildikleri kadarını orantılı çalarlar.
 ##   Sonraki baskın: en erken (baskın anı + aralık + rastgele), ama şimdiden en az min_gap sonra.
+
+
+## Yeni oyunda (veya zamanlayıcısı olmayan eski kayıtta) ilk baskına kadar (gerçek saniye).
+static func first_delay(db: GameDb, s: GameStateData) -> float:
+	return db.raids.first_after_hours * 3600.0 / maxf(s.speed, 0.001)
+
+
+## İki baskın arası (gerçek saniye), `roll` 0..1.
+static func interval(db: GameDb, s: GameStateData, roll: float) -> float:
+	return (db.raids.interval_hours + roll * db.raids.interval_random_hours) * 3600.0 / maxf(s.speed, 0.001)
 
 
 ## Sıradaki baskının hedef köyü (raid_target; yoksa başkent).
@@ -26,7 +37,7 @@ static func attackers(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
 	for entry in db.raids.attackers:
 		if s.raid_count < int(entry["min_raid"]):
 			continue
-		var n: float = entry["base"] + entry["per_raid"] * s.raid_count
+		var n: float = entry["base"] + entry["per_raid"] * mini(s.raid_count, db.raids.max_raid_count)
 		var divisor: float = entry["population_divisor"]
 		if divisor > 0.0:
 			n += floorf(population / divisor)
@@ -73,10 +84,10 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 	s.use_village(previous)
 	s.raid_count += 1
 	var rng := SeededRandom.new(s.raid_rng)
-	var interval := (db.raids.interval_minutes + rng.next_float() * db.raids.interval_random_minutes) * 60.0
+	var gap := interval(db, s, rng.next_float())
 	s.raid_target = _pick_target(db, s, rng.next_float())
 	s.raid_rng = rng.state()
-	s.raid_next = maxf(t + interval, now + db.raids.min_gap_minutes * 60.0)
+	s.raid_next = maxf(t + gap, now + db.raids.min_gap_minutes * 60.0)
 	return report
 
 

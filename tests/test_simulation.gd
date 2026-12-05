@@ -32,8 +32,11 @@ func test_production_changes_at_completion_moment() -> void:
 	Construction.start_field_upgrade(db, s, 0, 1000.0)  # Ormanlık 0→1, 165.6 sn
 	var build := 180.0 * 0.92
 	Simulation.advance(db, s, 1000.0 + 3600.0)
-	# İnşaat bitene kadar 8/sa, sonra 5 + 3×2 = 11/sa.
-	var expected := 710.0 + 8.0 * build / 3600.0 + 11.0 * (3600.0 - build) / 3600.0
+	# İnşaat bitene kadar 4 × seviye 0, sonra seviye 1 + 3 × seviye 0.
+	var table := db.fields.production_per_hour
+	var before := 4.0 * float(table[0])
+	var after := float(table[1]) + 3.0 * float(table[0])
+	var expected := 710.0 + before * build / 3600.0 + after * (3600.0 - build) / 3600.0
 	check_approx(s.resources["wood"], expected, 0.0001)
 	check_eq(s.field_levels[0], 1)
 	check_eq(s.last, 4600.0)

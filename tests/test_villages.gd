@@ -53,9 +53,9 @@ func test_each_village_accumulates_its_own_production() -> void:
 	var second_rate: float = Economy.production_per_hour(db, s)["wood"]
 	s.use_village(s.capital())
 	check(second_rate > capital_rate)
-	Simulation.advance(db, s, 1000.0 + 3600.0)
-	check_approx(s.capital().resources["wood"], 750.0 + capital_rate, 0.01)
-	check_approx(second.resources["wood"], 750.0 + second_rate, 0.01)
+	Simulation.advance(db, s, 1000.0 + 1800.0)   # yarım saat (depo 800'e dolmasın)
+	check_approx(s.capital().resources["wood"], 750.0 + capital_rate / 2.0, 0.01)
+	check_approx(second.resources["wood"], 750.0 + second_rate / 2.0, 0.01)
 	check(s.village == s.capital(), "bağlam geri konur")
 
 

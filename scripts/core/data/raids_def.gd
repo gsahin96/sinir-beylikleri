@@ -1,11 +1,13 @@
 class_name RaidsDef
 extends RefCounted
-## Eşkıya baskını kuralları. Kaynak: data/raids.json (zamanlar gerçek dakika/saniye).
+## Eşkıya baskını kuralları. Kaynak: data/raids.json (aralıklar oyun saati; min_gap/uyarı/aç-kapa gerçek süre).
 
 var enabled_by_default: bool = true
-var first_after_minutes: float = 0.0
-var interval_minutes: float = 0.0
-var interval_random_minutes: float = 0.0
+var first_after_hours: float = 0.0
+var interval_hours: float = 0.0
+var interval_random_hours: float = 0.0
+## Saldıran formülünde baskın sayısının üst sınırı.
+var max_raid_count: int = 0
 var min_gap_minutes: float = 0.0
 var warning_seconds: float = 0.0
 var disabled_check_minutes: float = 0.0
@@ -16,18 +18,19 @@ var attackers: Array[Dictionary] = []
 
 
 static func parse(d: Dictionary, check: DataCheck, npc_unit_ids: Array[String]) -> RaidsDef:
-	var numbers: Array[String] = ["first_after_minutes", "interval_minutes", "interval_random_minutes",
+	var numbers: Array[String] = ["first_after_hours", "interval_hours", "interval_random_hours",
 			"min_gap_minutes", "warning_seconds", "disabled_check_minutes", "reenable_delay_minutes",
 			"village_base_defense"]
-	var keys: Array[String] = ["enabled_by_default", "attackers"]
+	var keys: Array[String] = ["enabled_by_default", "attackers", "max_raid_count"]
 	keys.append_array(numbers)
 	check.check_keys(d, "", keys)
 	var def := RaidsDef.new()
 	def.enabled_by_default = check.get_bool(d, "enabled_by_default", "")
 	for key in numbers:
 		def.set(key, check.get_number(d, key, "", 0.0))
-	if def.interval_minutes + def.interval_random_minutes <= 0.0:
-		check.error("interval_minutes", "baskın aralığı 0'dan büyük olmalı")
+	def.max_raid_count = check.get_int(d, "max_raid_count", "", 0)
+	if def.interval_hours + def.interval_random_hours <= 0.0:
+		check.error("interval_hours", "baskın aralığı 0'dan büyük olmalı")
 
 	var list := check.get_array(d, "attackers", "", -1, 1)
 	for i in list.size():

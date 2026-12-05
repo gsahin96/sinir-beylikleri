@@ -207,7 +207,7 @@ static func create_new(db: GameDb, now: float, p_map_seed: int) -> GameStateData
 	s.adventure_next = now + Adventures.interval_sec(db, s)
 	s.adventure_rng = adventure_seed(p_map_seed)
 	s.raid_enabled = db.raids.enabled_by_default
-	s.raid_next = now + db.raids.first_after_minutes * 60.0
+	s.raid_next = now + Raids.first_delay(db, s)
 	s.raid_rng = (p_map_seed * 7919 + 17) & SeededRandom.MASK
 	return s
 

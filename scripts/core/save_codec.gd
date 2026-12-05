@@ -384,6 +384,8 @@ static func _decode_world(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 		s.raid_enabled = raid["enabled"]
 	if _is_number(raid.get("next")):
 		s.raid_next = float(raid["next"])
+	else:
+		s.raid_next = now + Raids.first_delay(db, s)   # kayıttaki hızla
 	if _is_number(raid.get("count")):
 		s.raid_count = maxi(0, int(raid["count"]))
 	if _is_number(raid.get("rng")):

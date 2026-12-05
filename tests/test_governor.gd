@@ -97,8 +97,8 @@ func test_waits_for_resources_and_starts_exactly_when_affordable() -> void:
 	for res_id in db.resource_ids:
 		s.resources[res_id] = 0.0
 	Governor.add(db, s, PlanItem.for_building("depo"))  # 130/160/90/40
-	# Hız ×1: 4 alan × 2 = 8/sa kereste, kil, demir; tahıl 12 − 1 = 11/sa. En uzun: kil 160 / 8 = 20 sa.
-	var expected := 1000.0 + 20.0 * 3600.0
+	# Hız ×1: 4 alan × seviye 0 üretimi (4) = 16/sa kereste, kil, demir. En uzun: kil 160 / 16 = 10 sa.
+	var expected := 1000.0 + 160.0 / (4.0 * float(db.fields.production_per_hour[0])) * 3600.0
 	var events := Simulation.advance(db, s, expected - 60.0)
 	check(s.job_in(GameStateData.SLOT_VILLAGE) == null, "kaynak yetmeden başlamaz")
 	events = Simulation.advance(db, s, expected + 10.0)  # Depo ~200 sn sürer; bitmeden bak
