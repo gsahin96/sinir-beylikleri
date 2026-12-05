@@ -7,8 +7,8 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 ### ▶ Yeni oturum buradan başlar (2026-12-05 akşamı, görsel/arayüz turundan sonra)
 - **Oyun planı adım 1–7 tamamlandı** (çok oyunculu: büyük harita, oyuncular arası keşif/yağma/fetih, başlangıç
   koruması, yaklaşan saldırı uyarısı; CLAUDE.md §4.28). **Dağıtım:** herkese açık depo
-  https://github.com/gsahin96/sinir-beylikleri, son Release **v0.1.1** (bundan sonraki commit'ler GitHub'a
-  gönderilmedi; `data/` değiştiği için arkadaşlar bir sonraki sürüme geçmeli). Paketleme: dışa aktar
+  https://github.com/gsahin96/sinir-beylikleri, son Release **v0.2.0** (2026-12-05; portreler, simgeler,
+  İstatistikler, çevre ormanları, yaklaşan saldırı uyarısı). Paketleme: dışa aktar
   (`--export-release "Windows Desktop"`) → `python tools/paketle.py` → `gh release create vX.Y.Z build/SinirBeylikleri-windows.zip`
   (gh: `C:\Program Files\GitHub CLI\gh.exe`; commit e-postası GitHub gizli adresi, depoda ayarlı). Kılavuzlar
   `docs/SUNUCU.md`, oyuncu kılavuzu `dist/OKUBENI.txt` (+ `Sunucu_Baslat.bat`, `Sunucu_Sifre_Sifirla.bat`).
@@ -17,13 +17,10 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   kahraman portreleri (`assets/portraits`, `Portraits`), arayüz simgeleri (`assets/icons`, `Icons`), 7. sekme
   İstatistikler (Oyuncular/Köyler/Kahramanlar/Unvanlar/Genel). Ayrıntı CLAUDE.md §4.19 sonu ve §4.28 sonu.
 - Testler 383, hepsi geçiyor; test çalıştırıcı betik hatalarını da yakalar. Açılış ~7,7 sn, 72–75 fps.
-- **SIRADAKİ İŞ (Görkem kararlaştırdı, 2026-12-05): v0.2.0 sürümünü çıkar.** Adımlar: testler → dışa aktar
-  (`--export-release "Windows Desktop" build/windows/SinirBeylikleri.exe`) → `python tools/paketle.py` → zip'i
-  çıkarıp `Sunucu_Baslat.bat` ve istemciyle kısa deneme → `git push` → `gh release create v0.2.0
-  build/SinirBeylikleri-windows.zip` (notlar: portreler, simgeler, İstatistikler sekmesi, çevre ormanları, yaklaşan
-  saldırı uyarısı; herkes ve sunucu yeni sürüme geçmeli, eski dünya yeni sürümle açılır). Push ve Release dışa dönük:
-  Görkem bu işi istedi, ama yayından önce kısaca onay al.
-- **Sonraki öneriler:** v0.2.0 sürümü + arkadaşlarla ilk gerçek deneme ve geri bildirim; NPC (eşkıya,
+- **v0.2.0 yayınlandı (2026-12-05).** Sürümde bulunan tuzak: `.svg.import` dosyaları `importer="keep"` olmalı,
+  yoksa SVG'ler exe'ye girmez ve veri doğrulaması durur (CLAUDE.md §4.19). Sürüm çıkarırken zip'i çıkarıp
+  exe'yle sunucu + `tools/net_smoke.gd` denemesi yap; kaynak koddan çalışan testler bunu yakalamaz.
+- **Sonraki öneriler:** arkadaşlarla ilk gerçek deneme ve geri bildirim; NPC (eşkıya,
   hayvan) portreleri raporlarda; ses/müzik (yok); ordu kuran yapay oyuncuyla tempo ölçümü (§4.26 "Sonra").
 
 ### ▶ Önceki not (2026-12-05, çok oyunculu adım 3'ten sonra) (2026-12-05, çok oyunculu adım 3'ten sonra)
