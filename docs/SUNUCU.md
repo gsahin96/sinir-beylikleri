@@ -27,9 +27,12 @@ prototip pakete girmez; `data/*.json` girer; çıktı `build/windows/SinirBeylik
    Install** (≈1,3 GB, yalnızca ilk sefer).
 2. **Project › Export… › Windows Desktop › Export Project…** (Debug işaretini kaldır) → `build/windows/`.
    Komut satırından: `godot --headless --path . --export-release "Windows Desktop" build/windows/SinirBeylikleri.exe`
-3. `build/windows/` klasörünü `docs/OKUBENI_OYUNCU.txt` ile birlikte (adı `OKUBENI.txt`) zip'le ve arkadaşlarına
-   gönder; açınca `SinirBeylikleri.exe` ile oynanır. Klasörde `SinirBeylikleri.console.exe` de var (aynı oyun, konsol
-   penceresiyle; sunucu için bunu kullan).
+3. Paketle: `python tools/paketle.py` → `build/SinirBeylikleri-windows.zip` (exe, konsol exe, pck + `dist/`
+   klasöründekiler: `OKUBENI.txt` oyuncu kılavuzu, `Sunucu_Baslat.bat` çift tıkla sunucu (davet kodu sorar),
+   `Sunucu_Sifre_Sifirla.bat`; metinler Windows için CRLF). Oyuncuya yönelik her şey `dist/OKUBENI.txt`'de: kurulum,
+   tek oyunculu, Görkem'in sunucusu, **Görkem yokken kendi sunucusunu açma**, tek bilgisayarda deneme, sorunlar.
+   Bat dosyaları exe'yi tam yoluyla (`%~dp0`) çağırır (bazı bilgisayarlarda cmd geçerli klasörde aramıyor) ve soruları
+   bilgisayarın kendi kod sayfasında sorar (Türkçe yazılar UTF-8).
 4. `data/` değişince (ör. `test_tools: false`) veri parmak izi değişir: yeniden dışa aktar, sunucuyu da yeni exe'yle
    aç, herkese yeni zip'i ver.
 5. **GitHub'dan dağıtım:** depo https://github.com/gsahin96/sinir-beylikleri (herkese açık). Arkadaşların son sürümü

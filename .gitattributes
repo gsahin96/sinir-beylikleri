@@ -1,2 +1,6 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+
+# Dağıtım dosyaları (zip içinde Windows Not Defteri / cmd için)
+dist/*.bat text eol=crlf
+dist/*.txt text eol=crlf

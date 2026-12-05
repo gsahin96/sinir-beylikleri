@@ -1,0 +1,256 @@
+=====================================================================
+  SINIR BEYLİKLERİ — oyuncu kılavuzu (çok oyunculu deneme)
+=====================================================================
+
+Anadolu'nun sınır boylarında bir beylik kuruyorsun: köyünü büyüt, ordu
+topla, eşkıyaları ve rakip beylikleri yen, Zafer Puanı topla. Oyun gerçek
+zamanlıdır: sen oyunda değilken de köyün üretir, inşaatların biter.
+
+Bu dosyada:
+  1. Kurulum
+  2. Tek başına oynamak (internetsiz)
+  3. Görkem'in sunucusunda arkadaşlarla oynamak
+  4. Görkem yokken: kendi sunucunuzu açmak
+  5. Tek bilgisayarda çok oyunculuyu denemek
+  6. Oyuna başlarken ipuçları
+  7. Sorunlar ve çözümleri
+  8. Dosyalar nerede saklanıyor
+
+
+---------------------------------------------------------------------
+1. KURULUM
+---------------------------------------------------------------------
+
+Kurulum programı yok.
+
+  1. Zip dosyasına sağ tıkla › "Tümünü ayıkla" › bir klasör seç
+     (ör. Belgeler\SinirBeylikleri). Zip'in içinden çalıştırma, önce çıkar.
+  2. Klasörde şunlar olmalı:
+       SinirBeylikleri.exe            oyunun kendisi (buna çift tıkla)
+       SinirBeylikleri.console.exe    aynı oyun, yazı penceresiyle (sunucu için)
+       SinirBeylikleri.pck            oyunun verisi (silme, exe'nin yanında kalsın)
+       Sunucu_Baslat.bat              çift tıkla sunucu aç (bölüm 4)
+       Sunucu_Sifre_Sifirla.bat       unutulan şifreyi değiştir (bölüm 4)
+       OKUBENI.txt                    bu dosya
+  3. SinirBeylikleri.exe'ye çift tıkla.
+     Windows "Windows bilgisayarınızı korudu" derse: "Ek bilgi" › "Yine de
+     çalıştır". (Oyun imzalı değil; bu uyarı ondan.)
+
+Gereken: Windows 10/11 (64 bit). Ekran kartı çok eski değilse yeterli.
+
+
+---------------------------------------------------------------------
+2. TEK BAŞINA OYNAMAK (İNTERNETSİZ)
+---------------------------------------------------------------------
+
+Açılış ekranında "Başla" (sonraki açılışlarda "Devam et").
+  - Oyun kendini 3 saniyede bir ve kapatınca kaydeder.
+  - "Nasıl oynanır" düğmesi kuralları anlatır (Ayarlar › Yardım'da da var).
+  - Tek oyunculu oyun, çok oyunculu oyundan tamamen ayrıdır; ikisi birbirini
+    bozmaz. "Yeni oyun" yalnızca tek oyunculu kaydı sıfırlar.
+
+
+---------------------------------------------------------------------
+3. GÖRKEM'İN SUNUCUSUNDA ARKADAŞLARLA OYNAMAK
+---------------------------------------------------------------------
+
+Sunucu Görkem'in bilgisayarında çalışır. O bilgisayar açık ve sunucu
+penceresi açıkken bağlanabilirsin. Kapalıyken bağlanamazsın ama köyün
+yine de "dünyada" durur; sunucu açılınca aradaki süre hesaplanır.
+
+Bağlantı için Tailscale kullanıyoruz: evden eve, port açmadan, şifreli
+özel bir ağ. Ücretsiz.
+
+A) TAILSCALE'İ KUR (bir kez)
+  1. https://tailscale.com/download adresinden Windows sürümünü indir, kur.
+  2. Tailscale'i aç, "Log in" ile Google/Microsoft/GitHub hesabınla gir
+     (kendi ücretsiz hesabın olur).
+  3. Görkem sana bir paylaşım bağlantısı gönderecek ("Share" / makine
+     paylaşımı). Bağlantıyı aç ve kabul et. Artık Görkem'in bilgisayarı
+     senin Tailscale listende görünür.
+  4. Görkem'in bilgisayarının adresi 100. ile başlar (ör. 100.101.102.103).
+     Tailscale simgesine (saatin yanında) tıkla, listede onun bilgisayarını
+     bul; adres yanında yazar. Görkem de sana yazabilir.
+  Not: Oyun sırasında Tailscale açık ("Connected") kalmalı.
+
+B) OYUNA BAĞLAN
+  1. SinirBeylikleri.exe › açılış ekranı › "Çevrimiçi oyna".
+  2. Sunucu adresi:  ws://100.x.y.z:7777
+       (100.x.y.z yerine Görkem'in adresi. Sadece 100.x.y.z yazsan da olur;
+        oyun başına ws:// ve sonuna :7777 ekler.)
+  3. Ad: oyunda görünecek adın (2–20 karakter).
+     Şifre: en az 4 karakter. UNUTMA; her girişte soracak (oyun şifreyi
+     saklamaz, adresi ve adı hatırlar).
+  4. Davet kodu: yalnızca İLK girişte, Görkem'in sana verdiği 8 harfli kod
+     (ör. K7M2PQXA). Her kod bir kez kullanılır ve bir hesap açar.
+  5. "Bağlan".
+  Sonraki girişlerde: aynı adres, aynı ad ve şifre; davet kodu BOŞ.
+
+C) ÇOK OYUNCULUDA NELER FARKLI
+  - Harita 25×25. Her oyuncunun başkenti haritanın ortasından uzakta bir
+    halkadadır; ortada ve aralarda 6 yapay zekâ beyliği var.
+  - Diğer oyuncuların köyleri haritada kendi renkleriyle görünür (seninki
+    mavi). Tıklayınca oyuncu, nüfus ve son keşif bilgisi.
+  - İlk 3 oyun günü BAŞLANGIÇ KORUMASI: sana yalnızca keşif (gözcü)
+    gönderilebilir, yağma gönderilemez. Sen başka bir oyuncuya yağma
+    gönderirsen koruman hemen biter (uyarı çıkar). Beylikler de korumadaki
+    oyuncuya saldırmaz.
+  - Başka bir oyuncunun köyüne keşif ve yağma gönderebilirsin; savunma
+    eşkıya baskınıyla aynıdır (köydeki askerler, Sur, kahraman, Hamam,
+    Sığınak). İki tarafa da rapor gider.
+  - Biri sana saldırı gönderince üstte kırmızı şerit, sağda "Yaklaşan
+    ordular" ve haritada onun renginde bir sancak görürsün (varış süresiyle;
+    askerleri gizlidir). Keşifler görünmez.
+  - Subaşı ile başkent DIŞINDAKİ köyler fethedilebilir: zaferle köyün
+    sadakati düşer, sıfırda köy fethedenin olur. Başkent fethedilemez.
+  - Ayarlar'daki oyun hızı ve test araçları çevrimiçide kapalıdır (hız
+    sunucunundur, genelde ×2).
+  - Tek oyunculuya dönmek: oyunu kapatıp yeniden aç; açılışta tek oyunculu
+    kaydın gelir ("Devam et"). Bağlantı koparsa çıkan ekranda da
+    "Tek oyunculuya dön" düğmesi var.
+
+
+---------------------------------------------------------------------
+4. GÖRKEM YOKKEN: KENDİ SUNUCUNUZU AÇMAK
+---------------------------------------------------------------------
+
+Görkem'in bilgisayarı kapalıyken onun dünyasına girilemez. Ama içinizden
+biri kendi bilgisayarında sunucu açıp diğerleri ona bağlanabilir. Bu YENİ
+ve AYRI bir dünyadır; Görkem'in dünyasıyla karışmaz.
+
+Sunucuyu açacak kişiye "ev sahibi" diyelim.
+
+A) EV SAHİBİ: SUNUCUYU AÇ
+  1. Oyunun klasöründe Sunucu_Baslat.bat'a çift tıkla. Siyah bir pencere
+     açılır.
+  2. "Kaç yeni davet kodu üretilsin?" sorusuna arkadaş sayısını yaz
+     (kendin dahil; ör. 4) ve Enter. İlk açılışta en az 1 gerekir.
+     (Davet kodu istemiyorsan, ör. sonraki açılışlarda, sadece Enter.)
+  3. Pencerede şuna benzer satırlar çıkar:
+       [Sunucu] Yeni davet kodları: K7M2PQXA, 9RTW4ZHB, ...
+       [Sunucu] Hazır: ws://<adres>:7777
+     Kodları not al ve her arkadaşa BİR kod ver.
+  4. Windows Güvenlik Duvarı izin isterse: "Özel ağlar" ve "Ortak ağlar"
+     kutularının ikisini de işaretle › "Erişime izin ver". (Yalnızca bu
+     oyun için açılır.)
+  5. BU PENCERE AÇIK KALDIĞI SÜRECE sunucu çalışır. Bilgisayar uykuya
+     geçmesin (Ayarlar › Sistem › Güç › Uyku: Hiçbir zaman).
+  6. Kapatmak: pencerede Ctrl+C (veya pencereyi kapat). Dünya 10 saniyede
+     bir kaydedilir; en fazla son birkaç saniye kaybolur. Tekrar açınca
+     aynı dünya kaldığı yerden sürer.
+  7. Ev sahibi de oynayacaksa: ayrıca SinirBeylikleri.exe'yi aç ›
+     "Çevrimiçi oyna" › adres ws://127.0.0.1:7777 › kendi ad/şifre ve
+     bir davet kodu. (Sunucu penceresi ve oyun aynı anda açık olabilir.)
+
+  Oyun hızı: dünya ×2 hızla kurulur (bir tur ~15 gün). Hızlı denemek
+  için Sunucu_Baslat.bat'a sağ tık › "Düzenle" (Not Defteri) › iki yerdeki
+  "--speed 2" yazısını "--speed 10" yap (seçenekler: 1, 2, 10, 25, 100).
+  Hız yalnızca YENİ dünyada geçerli; mevcut dünya kendi hızında kalır.
+
+B) DİĞERLERİ: EV SAHİBİNE BAĞLAN
+  Aynı evdeyseniz (aynı modem/Wi-Fi):
+    - Ev sahibi adresini öğrenir: Başlat › "cmd" › ipconfig › "IPv4 Adresi"
+      (ör. 192.168.1.20).
+    - Diğerleri: "Çevrimiçi oyna" › ws://192.168.1.20:7777
+  Farklı evlerdeyseniz (Tailscale):
+    - Herkes Tailscale'i kurar ve girer (bölüm 3-A, 1–2. adımlar).
+    - Ev sahibi https://login.tailscale.com/admin/machines sayfasında kendi
+      bilgisayarının satırındaki "..." › "Share" ile diğerlerine paylaşım
+      bağlantısı gönderir; onlar kabul eder.
+    - Adres: ev sahibinin Tailscale adresi › ws://100.x.y.z:7777
+  Sonra bölüm 3-B'deki gibi ad, şifre, ilk girişte davet kodu.
+
+C) EV SAHİBİ: ŞİFRE UNUTANA YARDIM
+  1. Sunucu penceresini kapat (Ctrl+C).
+  2. Sunucu_Sifre_Sifirla.bat'a çift tıkla, hesabın adını ve yeni şifreyi
+     yaz. Şifre değişir ve sunucu yeniden açılır (pencere açık kalsın).
+
+D) YENİ DÜNYA BAŞLATMAK (ev sahibi)
+  Sunucuyu kapat, şu klasördeki world.json'ı sil (veya adını değiştir):
+    %APPDATA%\Godot\app_userdata\Sınır Beylikleri\server
+  (Dosya Gezgini adres çubuğuna yapıştırıp Enter.) Herkes yeniden kayıt
+  olsun diye accounts.json'ı da sil; sonra Sunucu_Baslat.bat ile yeni
+  davet kodları üret. Klasördeki world.<tarih>.json dosyaları saatlik
+  yedeklerdir; birini world.json adıyla kopyalarsan o ana dönersin.
+
+
+---------------------------------------------------------------------
+5. TEK BİLGİSAYARDA ÇOK OYUNCULUYU DENEMEK
+---------------------------------------------------------------------
+
+Kimseyi beklemeden denemek için:
+  1. Sunucu_Baslat.bat › davet kodu: 2.
+  2. SinirBeylikleri.exe'yi İKİ kez aç (iki pencere).
+  3. Birinde ws://127.0.0.1:7777, ad "Deneme1", ilk kod; diğerinde
+     ws://127.0.0.1:7777, ad "Deneme2", ikinci kod.
+  İki oyuncu birbirini haritada görür. (Başlangıç koruması 3 oyun günü
+  sürdüğü için hemen yağma gönderilemez; keşif gönderilebilir.)
+
+
+---------------------------------------------------------------------
+6. OYUNA BAŞLARKEN İPUÇLARI
+---------------------------------------------------------------------
+
+  - Sağ üstteki REHBER kartı sıradaki görevi söyler; "Göster" seni oraya
+    götürür, görev bitince ödülü oradan al. Görevler sekmesi tüm listeyi
+    gösterir.
+  - Araziler (1): 18 kaynak alanı; tıkla › yükselt. Köy (2): binalar.
+    Harita (3): obalar, vahalar, beylikler, diğer oyuncular.
+  - Aynı anda 1 arazi + 1 köy inşaatı yapılır. Merkez Konak her şeyi
+    hızlandırır. Konak'tan VALİ ata: sen yokken senin sıranla inşa eder.
+  - Depo ve Tahıl Ambarı dolunca üretim boşa gider; erken yükselt.
+  - Tahıl eksiye düşerse askerler köyü terk eder: tarlaları ihmal etme.
+  - Eşkıyalar ara sıra baskın yapar: Kışla'da Mızrakçı eğit, Sur kur,
+    Sığınak kaynak saklar.
+  - Kısayollar: 1–6 sekmeler, Space seçili şeyi yükselt, Esc kapat,
+    PageUp/PageDown köy değiştir, tekerlek yakınlaştır, sürükle kaydır.
+
+
+---------------------------------------------------------------------
+7. SORUNLAR VE ÇÖZÜMLERİ
+---------------------------------------------------------------------
+
+"Sunucuya bağlanılamadı"
+  - Sunucu penceresi açık mı? (Ev sahibine sor.)
+  - Adres doğru mu? 100.x.y.z (Tailscale) veya 192.168.x.y (aynı ev);
+    oyun bunu ws://...:7777 biçimine kendisi tamamlar.
+  - Tailscale açık ve "Connected" mi? Ev sahibinin bilgisayarı listende
+    görünüyor mu? (Paylaşımı kabul ettin mi?)
+  - Ev sahibi Güvenlik Duvarı izninde "Ortak ağlar"ı da işaretledi mi?
+    İşaretlemediyse: Windows Güvenlik › Güvenlik duvarı › "Bir uygulamaya
+    güvenlik duvarından izin ver" › listede "Sınır Beylikleri" (veya
+    SinirBeylikleri) için "Özel" ve "Ortak" kutularını işaretle.
+
+"Oyunun sürümü / verisi sunucununkiyle uyuşmuyor"
+  - Herkes AYNI zip'i kullanmalı. Ev sahibi de. En son sürüm:
+    https://github.com/gsahin96/sinir-beylikleri/releases/latest
+
+"Davet kodu geçersiz veya kullanılmış"
+  - Her kod bir kez kullanılır. Hesabın zaten varsa kodu BOŞ bırak.
+  - Yeni kod: ev sahibi Sunucu_Baslat.bat'ı kapatıp açarak üretir.
+
+"Bu ad alınmış" › başka ad seç, ya da hesabın senin ise kodu boş bırak.
+"Ad veya şifre yanlış" › büyük/küçük harf önemli değil ama şifre önemli;
+  unuttuysan ev sahibine söyle (bölüm 4-C).
+"Dünyada boş yer kalmadı" › bir dünyada en fazla 6 oyuncu olur.
+
+Bağlantı koptu › açılış ekranı çıkar; "Çevrimiçi oyna" ile tekrar bağlan.
+  Köyün sunucuda kaldığı için hiçbir şey kaybolmaz.
+
+Sunucu penceresi hemen kapanıyor › SinirBeylikleri.console.exe ve .pck
+  aynı klasörde mi? Zip'ten çıkardın mı? Aynı anda iki sunucu açma.
+
+
+---------------------------------------------------------------------
+8. DOSYALAR NEREDE SAKLANIYOR
+---------------------------------------------------------------------
+
+  %APPDATA%\Godot\app_userdata\Sınır Beylikleri\
+    save.json        tek oyunculu kaydın
+    client.cfg       son sunucu adresin ve adın
+    server\          ev sahibiysen sunucunun dünyası, yedekleri ve hesaplar
+
+Oyunu silmek: oyun klasörünü sil. Kayıtları da silmek istersen yukarıdaki
+klasörü sil.
+
+İyi oyunlar!

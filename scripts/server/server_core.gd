@@ -149,8 +149,7 @@ func _command(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) ->
 ## dünyalarda da aynı kural: doğma yeri o haritada aranır.
 func _new_player(now: float) -> PlayerState:
 	if world == null:
-		world = GameStateData.create_new(db, now, randi(), GameStateData.MODE_MULTIPLAYER)
-		world.speed = speed
+		world = GameStateData.create_new(db, now, randi(), GameStateData.MODE_MULTIPLAYER, speed)
 		_next_view_at = now
 		return world.players[0]
 	var tile := World.spawn_tile(db, world)

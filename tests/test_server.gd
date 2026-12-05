@@ -166,3 +166,33 @@ func test_admin_reset_password() -> void:
 	check_eq(a.set_password(" ONUR ", "yenisifre"), ServerAccounts.RESULT_OK)
 	check_eq(a.login("Onur", "sifre1"), 0, "eski şifre geçmez")
 	check_eq(a.login("Onur", "yenisifre"), 1)
+
+
+func test_client_url_normalized() -> void:
+	check_eq(_norm("100.101.102.103"), "ws://100.101.102.103:7777")
+	check_eq(_norm(" ws://100.1.2.3:7777 "), "ws://100.1.2.3:7777")
+	check_eq(_norm("192.168.1.20:8000"), "ws://192.168.1.20:8000")
+	check_eq(_norm("http://ornek.com"), "ws://ornek.com:7777")
+	check_eq(_norm("https://ornek.com"), "wss://ornek.com:7777")
+	check_eq(_norm(""), "ws://127.0.0.1:7777")
+
+
+func _norm(text: String) -> String:
+	var script: GDScript = load("res://scripts/ui/title_screen.gd")
+	return script.call("normalize_url", text)
+
+
+func test_new_world_timers_use_server_speed() -> void:
+	# Sunucu hızı dünya kurulurken verilir: ilk oyuncunun koruması ve beylik büyümesi de o hızla.
+	var core := _core()
+	var codes := core.accounts.create_invites(2)
+	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]), 1000.0)
+	_send(core, 2, _hello(core, "Ali", "sifre2", codes[1]), 1000.0)
+	check_eq(core.world.speed, 2)
+	var expected := Pvp.protection_seconds(core.db, core.world)
+	check_eq(core.world.players[0].protected_until, 1000.0 + expected, "ilk oyuncu")
+	check_eq(core.world.players[1].protected_until, 1000.0 + expected, "ikinci oyuncu")
+	for k: String in core.world.sites:
+		var site: MapSite = core.world.sites[k]
+		if site.is_rival() and site.level < core.db.rivals.max_level:
+			check_eq(site.next_level_at, 1000.0 + Rivals.level_up_seconds(core.db, site.level, 2), "beylik büyümesi ×2")

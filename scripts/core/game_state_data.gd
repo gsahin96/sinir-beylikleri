@@ -376,12 +376,14 @@ func job_in(slot: String) -> ConstructionJob:
 
 
 ## Verideki başlangıç ayarlarıyla yeni bir oyun kurar: tek oyuncu, başkent (0,0); bağlam o oyuncu.
-## Yeni dünya ve ilk oyuncusu. Tek oyunculuda başkent (0,0)'da; çok oyunculuda ilk doğma yerinde.
-static func create_new(db: GameDb, now: float, p_map_seed: int, p_mode: String = MODE_SINGLE) -> GameStateData:
+## Yeni dünya ve ilk oyuncusu. Tek oyunculuda başkent (0,0)'da; çok oyunculuda ilk doğma yerinde. `p_speed` > 0
+## ise dünyanın hızı (sunucu): oyuncunun koruması, zamanlayıcıları ve beyliklerin büyümesi bu hızla kurulur.
+static func create_new(db: GameDb, now: float, p_map_seed: int, p_mode: String = MODE_SINGLE,
+		p_speed: int = 0) -> GameStateData:
 	var s := GameStateData.new()
 	s.mode = p_mode
 	s.map_seed = p_map_seed
-	s.speed = db.balance.default_speed
+	s.speed = p_speed if p_speed > 0 else db.balance.default_speed
 	s.last = now
 	var home := World.spawn_tile(db, s) if s.is_multiplayer() else Vector2i.ZERO
 	s.player = add_player(db, s, home.x, home.y, now)

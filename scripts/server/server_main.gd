@@ -89,6 +89,10 @@ func _process(delta: float) -> void:
 			WebSocketPeer.STATE_CLOSED:
 				core.on_disconnect(conn)
 				_peers.erase(conn)
+	# Yeni hesap (ve ilk kayıtta yeni dünya) hemen diske: pencere hemen kapatılırsa kaybolmasın.
+	if core.accounts_changed:
+		_save_acc = 0.0
+		_save()
 	_tick_acc += delta
 	if _tick_acc >= TICK_SEC:
 		_tick_acc = 0.0

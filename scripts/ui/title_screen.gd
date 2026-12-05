@@ -191,10 +191,31 @@ func _show_online(status: String) -> void:
 	_connect.disabled = false
 
 
+## Kullanıcının yazdığı sunucu adresini tamamlar: "100.1.2.3" → "ws://100.1.2.3:7777" (şema ve port yoksa
+## varsayılanlar; "http(s)://" yazıldıysa "ws(s)://"). Boşsa varsayılan adres.
+static func normalize_url(text: String) -> String:
+	var url := text.strip_edges()
+	if url.is_empty():
+		return DEFAULT_URL
+	if url.begins_with("http://"):
+		url = "ws://" + url.substr(7)
+	elif url.begins_with("https://"):
+		url = "wss://" + url.substr(8)
+	elif not url.contains("://"):
+		url = "ws://" + url
+	var rest := url.substr(url.find("://") + 3)
+	var host := rest.split("/")[0]
+	if not host.contains(":"):
+		var default_port := DEFAULT_URL.substr(DEFAULT_URL.rfind(":"))
+		url = url.replace("://" + host, "://" + host + default_port)
+	return url
+
+
 func _on_connect() -> void:
 	var config := ConfigFile.new()
 	config.load(CLIENT_CONFIG)
-	config.set_value("online", "url", _url.text.strip_edges())
+	_url.text = normalize_url(_url.text)
+	config.set_value("online", "url", _url.text)
 	config.set_value("online", "name", _name.text.strip_edges())
 	config.save(CLIENT_CONFIG)
 	_connect.disabled = true
