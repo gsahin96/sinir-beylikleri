@@ -533,7 +533,9 @@ static func send_failure(code: String) -> String:
 		Villages.FAIL_TILE_OCCUPIED:
 			return "Bu kareye köy kurulamaz (dolu veya göl)"
 		Villages.FAIL_NO_SLOT:
-			return "Köy hakkın dolu (Konak seviyelerini yükselt)"
+			return "Köy hakkın dolu (yeni unvanla artar)"
+		Pvp.FAIL_PROTECTED:
+			return "Bu oyuncu başlangıç korumasında: yalnızca keşif gönderilebilir"
 		_:
 			return "Sefer gönderilemedi"
 

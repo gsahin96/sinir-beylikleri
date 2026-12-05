@@ -268,10 +268,12 @@ static func march_seconds(db: GameDb, s: GameStateData, site: MapSite, army: Dic
 
 
 ## Rakibin saldıracağı köy: oyuncuların en yakın köyü (tüm oyuncular; eşitlikte oyuncu ve köy sırası).
-static func target_village(s: GameStateData, site: MapSite) -> VillageState:
+static func target_village(s: GameStateData, site: MapSite, t: float = -INF) -> VillageState:
 	var best: VillageState = null
 	var best_d := INF
 	for v in s.all_villages():
+		if Pvp.is_protected(s.owner_of(v), t):
+			continue   # başlangıç korumasındaki oyuncuya saldırılmaz
 		var d := World.distance_between(site.x, site.y, v.x, v.y)
 		if d < best_d:
 			best = v
@@ -329,7 +331,9 @@ static func _try_launch(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 	if not s.rival_attacks_enabled or site.level < db.rivals.attack_min_level or Combat.total(army) <= 0:
 		return null
 	site.troops = Combat.minus(site.troops, army)
-	var target := target_village(s, site)
+	var target := target_village(s, site, t)
+	if target == null:
+		return null   # herkes korumada
 	var move := Expedition.new()
 	move.id = s.take_id()
 	move.type = Expedition.TYPE_RIVAL_ATTACK

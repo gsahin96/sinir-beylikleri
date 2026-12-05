@@ -46,8 +46,9 @@ Sunucuyu kapatmak: pencerede Ctrl+C (en fazla son 10 saniye kaybolur).
 
 ## 4. Şimdilik bilinen sınırlar (adım 3)
 
-- Diğer oyuncuların köyleri haritada kendi renkleriyle görünür (adım 4b); oyuncular arası keşif/yağma/fetih ve
-  başlangıç koruması **adım 4c–4d**'de.
+- Diğer oyuncuların köyleri haritada kendi renkleriyle görünür (adım 4b). Keşif ve yağma, ilk 3 oyun günü
+  başlangıç koruması (adım 4c). Oyuncu köyü fethi **adım 4d**'de.
+- Yaklaşan oyuncu saldırısı için uyarı yok; sonuç rapor ve bildirimle gelir.
 - Büyük harita ve doğma halkası adım 4a'da geldi.
 - Oyun içinde yönetici komutları (hız değiştirme, test araçları) çevrimiçide kapalıdır.
 - Arkadaşlara verilecek Windows sürümü (dışa aktarma) adım 5'te.

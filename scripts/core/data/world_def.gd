@@ -27,6 +27,8 @@ var mp_spawn_ring_radius: float = 0.0
 var mp_spawn_order: Array[int] = []
 var mp_camps: int = 0
 var mp_oases: int = 0
+## Başlangıç koruması (oyun günü).
+var mp_protection_days: float = 0.0
 
 
 static func parse(d: Dictionary, check: DataCheck, npc_unit_ids: Array[String]) -> WorldDef:
@@ -72,7 +74,8 @@ static func parse(d: Dictionary, check: DataCheck, npc_unit_ids: Array[String]) 
 				def.camps.count + def.oases.count, cells])
 
 	var mp := check.get_dict(d, "multiplayer", "")
-	check.check_keys(mp, "multiplayer", ["radius", "spawn_ring_radius", "spawn_order", "camps", "oases"])
+	check.check_keys(mp, "multiplayer", ["radius", "spawn_ring_radius", "spawn_order", "camps", "oases",
+			"protection_days"])
 	def.mp_radius = check.get_int(mp, "radius", "multiplayer", 1)
 	def.mp_spawn_ring_radius = check.get_number(mp, "spawn_ring_radius", "multiplayer", 1.0, def.mp_radius)
 	def.mp_spawn_order = check.get_int_list(mp, "spawn_order", "multiplayer", -1, 0)
@@ -86,6 +89,7 @@ static func parse(d: Dictionary, check: DataCheck, npc_unit_ids: Array[String]) 
 		check.error("multiplayer.spawn_order", "en az bir doğma yeri olmalı")
 	def.mp_camps = check.get_int(mp, "camps", "multiplayer", 0)
 	def.mp_oases = check.get_int(mp, "oases", "multiplayer", 0)
+	def.mp_protection_days = check.get_number(mp, "protection_days", "multiplayer", 0.0)
 	var mp_cells := (2 * def.mp_radius + 1) * (2 * def.mp_radius + 1)
 	if def.mp_camps + def.mp_oases >= mp_cells:
 		check.error("multiplayer", "oba + vaha sayısı (%d) haritadaki kare sayısından (%d) az olmalı" % [

@@ -51,6 +51,8 @@ var defense_points: float = 0.0
 ## Rehber kartı gizli mi; "Nasıl oynanır" görüldü mü.
 var guide_hidden: bool = false
 var help_seen: bool = false
+## Başlangıç korumasının bittiği an (çok oyunculu; 0 = korumasız). Bkz. Pvp.
+var protected_until: float = 0.0
 
 
 func to_dict() -> Dictionary:
@@ -84,4 +86,5 @@ func to_dict() -> Dictionary:
 		"title_rank": title_rank,
 		"battle_points": {"attack": attack_points, "defense": defense_points},
 		"guide": {"hidden": guide_hidden, "help_seen": help_seen},
+		"protected_until": protected_until,
 	}

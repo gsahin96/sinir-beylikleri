@@ -22,6 +22,9 @@ const MODE_SINGLE := "single"
 const MODE_MULTIPLAYER := "multiplayer"
 
 var mode: String = MODE_SINGLE
+## İstemcinin sunucu görüntüsünden kurduğu kopya mı (kayda yazılmaz). Yerel tahminde başka oyuncuların gizli
+## verisi yoktur; oyuncular arası savaş burada çözülmez (Pvp.arrive).
+var remote := false
 ## Harita üretimi için tohum (arazi her açılışta bundan yeniden hesaplanır).
 var map_seed: int = 0
 ## Oyun hızı çarpanı.
@@ -408,6 +411,8 @@ static func add_player(db: GameDb, s: GameStateData, x: int, y: int, now: float)
 	p.raid_enabled = db.raids.enabled_by_default
 	p.raid_next = now + Raids.first_delay(db, s)
 	p.raid_rng = ((s.map_seed + p.id - 1) * 7919 + 17) & SeededRandom.MASK
+	if s.is_multiplayer():
+		p.protected_until = now + Pvp.protection_seconds(db, s)
 	s.players.append(p)
 	return p
 

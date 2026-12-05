@@ -19,9 +19,4 @@ static func of(db: GameDb, s: GameStateData, player_id: int) -> Color:
 
 ## Oyuncunun görünen adı (adsızsa başkentinin adı).
 static func display_name(p: PlayerState) -> String:
-	if not p.name.is_empty():
-		return p.name
-	for v in p.villages:
-		if v.capital:
-			return v.name
-	return "Oyuncu %d" % p.id
+	return Pvp.display_name(p)

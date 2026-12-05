@@ -72,6 +72,9 @@ signal net_status(state: String, detail: String)
 ## Rehber kartı gösterildi/gizlendi.
 signal guide_changed
 
+## Başlangıç koruması bitti (çok oyunculu; oyuncu başka bir oyuncuya saldırdı).
+signal protection_changed
+
 ## Oyuncu yeni bir unvan aldı (köy hakkı ve kilitler değişmiş olabilir).
 signal title_changed
 

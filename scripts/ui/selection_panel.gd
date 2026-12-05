@@ -352,6 +352,8 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 	if home:
 		_title.text = s.village_name
 		_description.text = "Senin köyün. Nüfus %d." % Economy.population(db, s)
+		if Pvp.is_protected(s.player, GameClock.now()):
+			_add_detail("Koruma", "%s sonra biter" % UiText.duration(s.player.protected_until - GameClock.now()))
 		_button.visible = true
 		_button.text = "Köye git"
 	elif own != null:
@@ -427,6 +429,49 @@ func _fill_other_village(db: GameDb, s: GameStateData, v: VillageState) -> void:
 	_add_detail("Oyuncu", PlayerColors.display_name(owner))
 	_add_detail("Nüfus", UiText.number(Economy.village_population(db, v)))
 	_add_detail("Köy sayısı", str(owner.villages.size()))
+	var now := GameClock.now()
+	if Pvp.is_protected(owner, now):
+		_add_detail("Koruma", "%s sonra biter (yalnızca keşif)" % UiText.duration(owner.protected_until - now))
+	_fill_player_intel(db, s, v)
+	_send.visible = true
+	_send.set_reinforce(false)
+	_send.set_target(v.x, v.y)
+	_send.refresh(db, s)
+
+
+## Başka oyuncunun köyü: son keşif raporundaki bilgi (birlikler, çalınabilir kaynaklar, savunma binaları).
+func _fill_player_intel(db: GameDb, s: GameStateData, v: VillageState) -> void:
+	_intel_title.visible = true
+	_intel_text.visible = true
+	var intel := {}
+	for report in s.reports:
+		if report.get("kind") == Expeditions.REPORT_SCOUT and str(report.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER \
+				and int(report.get("x", 0)) == v.x and int(report.get("y", 0)) == v.y:
+			intel = report
+			break
+	if intel.is_empty():
+		_intel_title.text = "SAVUNMA"
+		_intel_text.text = "Bilinmiyor. Önce keşifçi gönder."
+		_intel_text.theme_type_variation = &"MutedLabel"
+		return
+	_intel_title.text = "SON KEŞİF  ·  %s" % UiText.upper_tr(UiText.ago(float(intel["time"]), GameClock.now()))
+	var troops := _as_troops(intel.get("defenders", {}))
+	var lines: PackedStringArray = []
+	lines.append("Savunanlar: %s" % UiText.troops_text(db, troops) if Combat.total(troops) > 0 else "Köyde birlik yoktu.")
+	var buildings: Dictionary = intel.get("buildings", {})
+	for building_id: String in buildings:
+		if db.buildings.has(building_id):
+			lines.append("%s: seviye %d" % [db.buildings[building_id].name, int(buildings[building_id])])
+	if intel.get("hero_defends", false):
+		lines.append("Kahraman köyü savunuyor.")
+	lines.append("Çalınabilir kaynaklar:")
+	_intel_text.text = "\n".join(lines)
+	_intel_text.theme_type_variation = &""
+	var stash: Dictionary[String, int] = {}
+	for res_id in db.resource_ids:
+		stash[res_id] = int(intel.get("stash", {}).get(res_id, 0))
+	_intel_chips.visible = true
+	_intel_chips.show_cost(db, stash)
 
 
 ## Karenin bölgesi; merkezse biriken ZP ve günlük kazancı.

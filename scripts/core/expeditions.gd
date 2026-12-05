@@ -9,6 +9,7 @@ extends RefCounted
 ##   Fetih: orduda Subaşı olan yağma zaferinde rakip tabi edilmez, sadakati düşer (Rivals.reduce_loyalty);
 ##          beylik fethedilirse seferin Subaşı'ları harcanır, diğer sağ kalanlar döner. Subaşı'lı saldırı
 ##          rakibe ancak köy hakkı varken gönderilir (Villages.FAIL_NO_SLOT).
+##   Oyuncu köyü (çok oyunculu): keşif/yağma kuralları ve başlangıç koruması Pvp'de.
 
 const RESULT_OK := ""
 const FAIL_INVALID_TARGET := "invalid_target"
@@ -77,12 +78,28 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 	if type != Expedition.TYPE_ATTACK and type != Expedition.TYPE_SCOUT:
 		return FAIL_INVALID_TARGET
 	var site := s.site_at(x, y)
-	if site == null or not World.in_bounds(db, s, x, y):
+	var player_target := Pvp.target_village(s, x, y) if site == null else null
+	if (site == null and player_target == null) or not World.in_bounds(db, s, x, y):
 		return FAIL_INVALID_TARGET
+	if player_target != null:
+		var troop_check := _check_troops(db, s, type, troops, with_hero)
+		return troop_check if troop_check != RESULT_OK \
+				else Pvp.check_target(db, s, player_target, type, troops, with_hero)
 	if site.annexed:
 		return FAIL_ANNEXED
 	if site.vassal:
 		return FAIL_VASSAL
+	var troop_result := _check_troops(db, s, type, troops, with_hero)
+	if troop_result != RESULT_OK:
+		return troop_result
+	if site.is_rival() and Rivals.conqueror_count(db, troops) > 0 and not Rivals.has_conquest_slot(db, s, site):
+		return Villages.FAIL_NO_SLOT
+	return RESULT_OK
+
+
+## Keşif/yağma birlikleri: kahraman köyde, birlik var ve köyde yeterli, keşif yalnızca keşifçilerle.
+static func _check_troops(db: GameDb, s: GameStateData, type: String, troops: Dictionary[String, int],
+		with_hero: bool) -> String:
 	if with_hero and not Hero.is_home(s):
 		return FAIL_HERO_UNAVAILABLE
 	if Combat.total(troops) <= 0 and not with_hero:
@@ -95,8 +112,6 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 	if resolve_type(db, type, troops, with_hero) == Expedition.TYPE_SCOUT \
 			and (with_hero or not only_scouts(db, troops)):
 		return FAIL_SCOUT_ONLY
-	if site.is_rival() and Rivals.conqueror_count(db, troops) > 0 and not Rivals.has_conquest_slot(db, s, site):
-		return Villages.FAIL_NO_SLOT
 	return RESULT_OK
 
 
@@ -165,6 +180,7 @@ static func send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
 	move.start_time = now
 	move.end_time = now + travel_time(db, s, clean, x, y, with_hero)
 	s.moves.append(move)
+	Pvp.on_sent(s, move)
 	return RESULT_OK
 
 
@@ -192,6 +208,8 @@ static func next_arrival(s: GameStateData) -> Expedition:
 ##   {"kind": "reinforced", "move": Expedition, "village": VillageState} takviye hedef köye katıldı
 ##   {"kind": "founded", "move": Expedition, "village": VillageState}    Göçer yeni köyü kurdu
 ##   {"kind": "conquered", "move": Expedition, "village": VillageState}  beylik fethedildi (raporun ardından)
+##   {"kind": "defended", "move": Expedition, "player": int, "report": Dictionary}  oyuncu köyü savundu (Pvp;
+##                                                                       olay savunan oyuncuya aittir)
 ## Seferin çıkış köyünün bağlamında işler (takviyede hedef köyün); çağıranın bağlamı geri konur.
 static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dictionary]:
 	var previous := s.use_village(s.village_or_capital(move.from_village))
@@ -207,7 +225,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	if move.type == Expedition.TYPE_REINFORCE:
 		var target := s.village_at(move.x, move.y)
 		if target == null:
-			_send_back(s, move, move.troops, {}, move.hero)
+			send_back(s, move, move.troops, {}, move.hero)
 			results.append({"kind": "bounced", "move": move})
 			return results
 		for unit_id: String in move.troops:
@@ -218,7 +236,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		return results
 	if move.type == Expedition.TYPE_SETTLE:
 		if Villages.check_found(db, s, move.x, move.y) != Villages.RESULT_OK:
-			_send_back(s, move, move.troops, {}, false)
+			send_back(s, move, move.troops, {}, false)
 			results.append({"kind": "bounced", "move": move})
 			return results
 		results.append({"kind": "founded", "move": move, "village": Villages.found(db, s, move.x, move.y)})
@@ -233,19 +251,22 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	if move.type == Expedition.TYPE_ADVENTURE:
 		var adventure := Adventures.by_id(s, move.target_id)
 		if adventure == null:
-			_send_back(s, move, {} as Dictionary[String, int], {}, move.hero)
+			send_back(s, move, {} as Dictionary[String, int], {}, move.hero)
 			results.append({"kind": "bounced", "move": move})
 			return results
 		var adventure_report := Adventures.resolve(db, s, adventure, t)
 		add_report(db, s, adventure_report)
 		if not adventure_report["hero"]["died"]:
-			_send_back(s, move, {} as Dictionary[String, int], adventure_report["loot"], true)
+			send_back(s, move, {} as Dictionary[String, int], adventure_report["loot"], true)
 		results.append({"kind": "report", "move": move, "report": adventure_report})
 		return results
 
+	var player_target := Pvp.target_village(s, move.x, move.y)
+	if player_target != null and (move.type == Expedition.TYPE_ATTACK or move.type == Expedition.TYPE_SCOUT):
+		return Pvp.arrive(db, s, move, player_target)
 	var site := s.site_at(move.x, move.y)
 	if site == null or site.annexed or site.vassal:
-		_send_back(s, move, move.troops, {}, move.hero)
+		send_back(s, move, move.troops, {}, move.hero)
 		results.append({"kind": "bounced", "move": move})
 		return results
 	World.update_site(db, s, site, t)
@@ -259,7 +280,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		report["defenders"] = site.troops.duplicate()
 		report["stash"] = site.intel["stash"].duplicate()
 		add_report(db, s, report)
-		_send_back(s, move, move.troops, {}, move.hero)
+		send_back(s, move, move.troops, {}, move.hero)
 		results.append({"kind": "report", "move": move, "report": report})
 		return results
 
@@ -320,7 +341,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		for unit_id in Rivals.conqueror_units(db):
 			returning.erase(unit_id)
 	if Combat.total(returning) > 0 or hero_alive:
-		_send_back(s, move, returning, loot, hero_alive)
+		send_back(s, move, returning, loot, hero_alive)
 	results.append({"kind": "report", "move": move, "report": report})
 	if conquest.has("village"):
 		results.append({"kind": "conquered", "move": move, "village": conquest["village"]})
@@ -376,7 +397,8 @@ static func _intel(db: GameDb, site: MapSite, t: float) -> Dictionary:
 	return {"time": t, "troops": site.troops.duplicate(), "stash": stash}
 
 
-static func _send_back(s: GameStateData, move: Expedition, troops: Dictionary[String, int],
+## Seferin dönüşünü yola çıkarır (varış anından gidiş süresi kadar).
+static func send_back(s: GameStateData, move: Expedition, troops: Dictionary[String, int],
 		loot: Dictionary[String, int], hero: bool = false) -> void:
 	var back := Expedition.new()
 	back.id = s.take_id()

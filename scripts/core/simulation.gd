@@ -175,7 +175,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		elif arrival_time == first:
 			_use(s, arrival_player, null)
 			for result in Expeditions.arrive(db, s, Expeditions.next_arrival(s)):
-				events.append({"type": EVENT_EXPEDITION, "time": event_time, "result": result, "player": arrival_player.id})
+				events.append({"type": EVENT_EXPEDITION, "time": event_time, "result": result,
+						"player": int(result.get("player", arrival_player.id))})
 		else:
 			_use(s, delivery_at[0], delivery_at[1])
 			var unit_id: String = Training.next_batch(db, s).unit_id

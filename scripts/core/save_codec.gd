@@ -29,7 +29,8 @@ extends RefCounted
 ##   15: Fetih (rakipte sadakat)  16: Bölgeler + ZP  17: Unvanlar  18: Sıralama (savaş puanları)  19: Rehber
 ##   20: Oyuncular (oyuncuya ait alanlar "players" listesinde; çok oyunculu tasarım §4)
 ##   21: Dünya kipi ("mode": tek oyunculu / çok oyunculu; büyük harita ve doğma halkası)
-const CURRENT_VERSION := 21
+##   22: Başlangıç koruması (oyuncuda "protected_until")
+const CURRENT_VERSION := 22
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -144,6 +145,7 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 	s.guide_hidden = guide.get("hidden") is bool and guide["hidden"]
 	# Rehberden önceki kayıtlarda oyuncu oyunu biliyor: yardım kendiliğinden açılmaz.
 	s.help_seen = guide["help_seen"] if guide.get("help_seen") is bool else true
+	p.protected_until = maxf(0.0, float(pd["protected_until"])) if _is_number(pd.get("protected_until")) else 0.0
 	_fix_hero_moves(s, warnings)
 	s.use_player(previous)
 
@@ -518,6 +520,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		21:
+			pass  # v21 → v22: başlangıç koruması; eski oyuncular korumasız.
 		20:
 			# v20 → v21: dünya kipi; eski dünyalar tek oyunculu (sunucuda kurulanlar da 15×15 kalır).
 			if not d.has("mode"):

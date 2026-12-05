@@ -133,6 +133,7 @@ func _apply_view(view: Dictionary) -> void:
 	var fresh := SaveCodec.decode(db, view, GameClock.now(), warnings)
 	if fresh == null:
 		return
+	fresh.remote = true   # yerel tahmin: oyuncular arası savaşı sunucu çözer
 	var old := data
 	var old_view := _last_view
 	data = fresh
@@ -183,6 +184,7 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 	for key: String in by_key:
 		if _changed(own_old.get(key), own_new.get(key)):
 			(by_key[key] as Signal).emit()
+	_notify_new_player_reports(own_old.get("reports", []), own_new.get("reports", []))
 	if _changed(_site_signature(old_view.get("sites", {})), _site_signature(view.get("sites", {}))):
 		EventBus.sites_changed.emit()
 	if _changed(old_view.get("rival_attacks"), view.get("rival_attacks")):
@@ -194,6 +196,42 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 	var was_over: bool = old_view.get("round", {}).get("over", false)
 	if data.round_over and not was_over:
 		EventBus.round_ended.emit()
+
+
+## Sunucudan gelen yeni oyuncu savaşı raporları (yerelde tahmin edilmez): bildirim.
+func _notify_new_player_reports(old_reports: Array, new_reports: Array) -> void:
+	var known := {}
+	for entry: Variant in old_reports:
+		if entry is Dictionary:
+			known[int(entry.get("id", 0))] = true
+	for entry: Variant in new_reports:
+		if entry is Dictionary and str(entry.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER \
+				and not known.has(int(entry.get("id", 0))):
+			_notify_player_report(entry)
+
+
+## Oyuncu köyüne keşif/yağma raporu veya oyuncu saldırısına karşı savunma raporu bildirimi.
+func _notify_player_report(report: Dictionary) -> void:
+	_notify_hero(report)
+	var loot := UiText.number(Combat.total(report.get("loot", {})))
+	match str(report.get("kind", "")):
+		Expeditions.REPORT_SCOUT:
+			EventBus.notification_posted.emit("Keşif raporu geldi: %s" % UiText.report_site_name(db, report), "info")
+		Expeditions.REPORT_ATTACK:
+			if report.get("win", false):
+				EventBus.notification_posted.emit("Zafer! %s yağmalandı: +%s kaynak%s" % [
+						UiText.report_site_name(db, report), loot, UiText.healed_suffix(report)], "success")
+			else:
+				EventBus.notification_posted.emit("Yenilgi: %s savunmayı tuttu" % UiText.report_site_name(db, report),
+						"error")
+		Expeditions.REPORT_DEFENSE:
+			var attacker := str(report.get("site_name", ""))
+			if report.get("win", false):
+				EventBus.notification_posted.emit("%s saldırısı püskürtüldü! (%s)%s" % [UiText.with_genitive(attacker),
+						report.get("village_name", ""), UiText.healed_suffix(report)], "success")
+			else:
+				EventBus.notification_posted.emit("%s %s köyünü yağmaladı: −%s kaynak" % [attacker,
+						report.get("village_name", ""), loot], "error")
 
 
 static func _changed(a: Variant, b: Variant) -> bool:
@@ -371,6 +409,7 @@ func request_cancel_research() -> bool:
 
 ## Sefer gönderir. `type`: Expedition.TYPE_*. `with_hero`: kahraman da katılır.
 func request_send(type: String, x: int, y: int, troops: Dictionary[String, int], with_hero: bool = false) -> bool:
+	var was_protected := data != null and Pvp.is_protected(data.player, GameClock.now())
 	var result := _command("send", {"type": type, "x": x, "y": y, "troops": troops, "with_hero": with_hero})
 	if not result["ok"]:
 		if data != null:
@@ -382,6 +421,9 @@ func request_send(type: String, x: int, y: int, troops: Dictionary[String, int],
 		EventBus.hero_changed.emit()
 	EventBus.notification_posted.emit("Gözcüler yola çıktı" if result["move_type"] == Expedition.TYPE_SCOUT
 			else "Birlikler yola çıktı", "info")
+	if was_protected and not Pvp.is_protected(data.player, GameClock.now()):
+		EventBus.protection_changed.emit()
+		EventBus.notification_posted.emit("Başka bir oyuncuya saldırdın: başlangıç koruman bitti", "warning")
 	return true
 
 
@@ -716,6 +758,11 @@ func _handle_expedition(result: Dictionary) -> void:
 			EventBus.raid_changed.emit()
 			EventBus.notification_posted.emit("Fetih! %s artık senin köyün %s" % [conquered.name,
 					UiText.coord(conquered.x, conquered.y)], "success")
+		"defended":
+			EventBus.troops_changed.emit()
+			EventBus.resources_changed.emit()
+			EventBus.reports_changed.emit()
+			_notify_player_report(result["report"])
 		"reinforced":
 			var target: VillageState = result["village"]
 			EventBus.troops_changed.emit()

@@ -10,10 +10,11 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   2 ✅ komut katmanı, 3 ✅ sunucu çekirdeği + istemci çevrimiçi kipi (§4.28). Testler 351, hepsi geçiyor; uçtan uca ağ
   denemesi `tools/net_smoke.gd` ile geçti, gerçek istemci sunucuya bağlanıp oynadı.
 - **Adım 4 başladı (2026-12-05):** alt adımlar ve Onur'un kararları CLAUDE.md §4.28. 4a ✅ büyük harita + doğma halkası
-  (kayıt v21, `GameStateData.mode`), 4b ✅ haritada diğer oyuncular (`PlayerColors`). **Sıradaki 4c: oyuncu
-  köyüne keşif/yağma** (`Expeditions.check_send/arrive` şimdi yalnızca `site_at` hedefliyor; savunma `Raids.defend`
-  savunan oyuncunun bağlamında, iki tarafa rapor, savaş puanları) **+ başlangıç koruması** (3 oyun günü; yağma/fetih
-  gönderince biter, keşif bozmaz, korumalıya keşif serbest; beylikler korumalıya saldırmaz).
+  (kayıt v21, `GameStateData.mode`), 4b ✅ haritada diğer oyuncular (`PlayerColors`), 4c ✅ oyuncu keşfi/yağması
+  + başlangıç koruması (`core/Pvp`, kayıt v22). **Sıradaki 4d: oyuncu köylerinde sadakat + Subaşı ile başkent dışı
+  fetih** (Onur'un kararı: kuyruklar ve vali sırası iadesiz silinir, o köyden çıkmış seferler ve oradaki kahraman
+  kaybedenin başkentine döner; Konak ve Sur 1 düşer; başkent fethedilemez). Açık soru: savunana yaklaşan oyuncu
+  saldırısı uyarısı (şimdi yok; görüntü başkalarının seferlerini gizliyor).
   Test çalıştırıcı artık betik hatalarını yakalıyor (önceden sessizce geçiyordu).
 - Eski not — **uygulama adımı 4 — oyuncular arası kurallar:** büyük harita (25×25) ve doğma halkası (tek oyunculu 15×15
   ve prototip harita testi korunmalı), başka oyuncuların köyleri haritada (map_view şimdilik yalnızca kendi köylerini
