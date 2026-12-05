@@ -4,14 +4,13 @@ Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılı
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-05, tempo 2. turundan sonra)
-- **Oyun planı adım 1–4 tamamlandı** (v12–v18; CLAUDE.md §4.22–§4.25). **Adım 5 tempo: 1. ve 2. tur ✅** (§4.26): üretim ×2,
-  depo tavanı 12.000/16.000, baskınlar oyun saatiyle ve `max_raid_count` 10, rakip seviye atlama 18 × 1,5^S sa,
-  Göçer Konak 8. Testler 317, hepsi geçiyor. Kayıt biçimi v18 (tempo turu değiştirmedi).
-- **Ölçüm aracı:** `godot --headless --path . -s res://tools/tempo_sim.gd -- 35 1 42` (gerçek çekirdekle açgözlü oyuncu;
-  ~13 sn). Şimdiki sonuç: Zaim 8, 2. köy 16, Alaybeyi 16,6, Konak 10 20,6, başkent araziler 10'da 27,6 (oyun günü).
-- **Sıradaki (Onur seçecek):** Onur'un oynayarak denemesi; ordu kuran yapay oyuncuyla fetih/ZP yarışının ölçümü; oyun
-  planı adım 6 "bitmiş oyun hissi" (başlangıç rehberi, tur sonu ekranı, `test_tools: false`).
+### ▶ Yeni oturum buradan başlar (2026-12-05, bitmiş oyun hissinden sonra)
+- **Oyun planı adım 1–6 tamamlandı** (kayıt v19; CLAUDE.md §4.22–§4.27): birden çok köy + fetih, bölgeler + ZP, unvanlar,
+  sıralama, tempo (2 tur), bitmiş oyun hissi (görevler q11–q17, rehber kartı, açılış ekranı, Nasıl Oynanır, tur sonu
+  penceresi). Testler 321, hepsi geçiyor.
+- **Bekleyen:** Onur oyunu baştan sona deneyecek; geri bildirimine göre düzeltmeler. Arkadaşlara vermeden önce
+  `balance.json › test_tools: false`. Sonra adım 7 çok oyunculu sunucu (tasarım oturumu, High effort).
+- **Ölçüm aracı:** `godot --headless --path . -s res://tools/tempo_sim.gd -- 35 1 42` (denge değişince yeniden çalıştır).
 - Mimari not: **bağlam köyü** (`s.village`; `s.resources` vb. ona yönlenir; bağlamı yalnızca Simulation, GameState ve bir olayı
   belirli köyde çözen çekirdek yardımcılar değiştirip geri koyar).
 - **Kayıt klasörü paylaşılıyor:** Documents altındaki başka proje kopyaları (`beylikler_claude_yaptii`, `beylikler_gemini_orchestra`,
@@ -99,7 +98,7 @@ Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.bo
 | `raids.gd` | Eşkıya baskınları (gerçek zaman), köy savunması (+ isteğe bağlı kahraman), sığınak, savunma raporu |
 | `market.gd`, `quests.gd` | Pazar takası; görev koşulları ve ödül |
 | `simulation.gd` | Zamanı ilerleten tek yer, olay listesi döndürür |
-| `save_codec.gd` | Kayıt biçimi (şu an **v18**; köyler `villages` listesinde, seferler çıkış köyünü bilir), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
+| `save_codec.gd` | Kayıt biçimi (şu an **v19**; köyler `villages` listesinde, seferler çıkış köyünü bilir), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
 | `data/*.gd` | `GameDb` + `DataCheck` + tipli tanımlar (`*Def`) |
 
 ### 2.4 Veri dosyaları (`data/`)

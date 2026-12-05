@@ -494,14 +494,13 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.notification_posted.emit("Yeni unvan: %s! Köy hakkın %d oldu" % [title["name"],
 					int(title["village_slots"])], "success")
 		Simulation.EVENT_ROUND_END:
-			EventBus.round_ended.emit()
+			EventBus.round_ended.emit()   # tur sonu penceresi açılır
 			var standings: Array[Dictionary] = event["standings"]
 			if Victory.player_won(data):
 				EventBus.notification_posted.emit("Tur bitti: kazandın! %s ZP" % UiText.number(
 						floori(float(standings[0]["vp"]))), "success")
 			else:
 				EventBus.notification_posted.emit("Tur bitti: %s kazandı" % str(standings[0]["name"]), "warning")
-			EventBus.view_requested.emit("standings")
 		Simulation.EVENT_VASSAL:
 			var vassal_result: Dictionary = event["result"]
 			var vassal: MapSite = vassal_result["site"]
