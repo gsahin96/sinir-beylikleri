@@ -7,18 +7,25 @@ extends Node3D
 ## alanların (arazi altıgenleri, sur, yollar, tarlalar) yanında açıklık kalır. Tüm parçalar tek meshte (köşe
 ## renkleri; tek çizim çağrısı). Ayarlar visuals.json › fields_scenery / village_scenery .params.
 
-var _st := SurfaceTool.new()
+## Mesh dizileri (doğrudan doldurulur; SurfaceTool köşe başına çok yavaştı).
+var _verts := PackedVector3Array()
+var _normals := PackedVector3Array()
+var _cols := PackedColorArray()
 var _params: Dictionary = {}
 var _colors: Dictionary = {}
 var _seed := 0
 var _farms: Array[Dictionary] = []
 var _roads: Array = []
 var _road_half := 0.0
+## Parça parça üretim (params.points_per_frame > 0): kurulum kareler arasına yayılır, açılışı uzatmaz.
+var _building := false
+var _cancelled := false
 
 
 ## `ground`: zemin çokgeni (x, z); `ground_y`: zemin üstü; `occupied`: Callable(Vector2) -> float, noktanın dolu
 ## alanlara uzaklığı (içindeyse ≤ 0); `farms`: ekin tarlaları [{"center": Vector2, "size": Vector2, "angle": float}]
-## (çizilir ve dolu sayılır).
+## (çizilir ve dolu sayılır). params.points_per_frame > 0 ise üretim kareler arasına yayılır (eşzamansız; mesh
+## bitince eklenir); dispose() yarıdaki üretimi güvenle durdurur.
 func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occupied: Callable,
 		farms: Array[Dictionary] = []) -> void:
 	for child in get_children():
@@ -38,7 +45,9 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 			points.append(Vector2(float(xy[0]), float(xy[1])))
 		_roads.append(points)
 	_road_half = float(params.get("road_width", 1.4)) / 2.0
-	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_verts.clear()
+	_normals.clear()
+	_cols.clear()
 	if bool(params.get("draw_roads", true)):
 		for points: Array[Vector2] in _roads:
 			_road(points, ground_y)
@@ -58,9 +67,16 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 	for v in ground:
 		bounds = bounds.expand(v)
 	var i := 0
+	var per_frame := int(params.get("points_per_frame", 0))
 	for gz in range(floori(bounds.position.y / spacing) - 1, ceili(bounds.end.y / spacing) + 2):
 		for gx in range(floori(bounds.position.x / spacing) - 1, ceili(bounds.end.x / spacing) + 2):
 			i += 1
+			if per_frame > 0 and i % per_frame == 0 and is_inside_tree():
+				_building = true
+				await get_tree().process_frame
+				if _cancelled:
+					queue_free()
+					return
 			var p := Vector2(gx * spacing + (_rand(i, 1) - 0.5) * 2.0 * jitter,
 					gz * spacing + (_rand(i, 2) - 0.5) * 2.0 * jitter)
 			if not Geometry2D.is_point_in_polygon(p, ground):
@@ -90,10 +106,20 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 	material.vertex_color_use_as_albedo = true
 	material.vertex_color_is_srgb = true
 	material.roughness = 1.0
-	_st.set_material(material)
+	_building = false
+	if _verts.is_empty():
+		return
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _verts
+	arrays[Mesh.ARRAY_NORMAL] = _normals
+	arrays[Mesh.ARRAY_COLOR] = _cols
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, material)
 	var instance := MeshInstance3D.new()
 	instance.name = "Scenery"
-	instance.mesh = _st.commit()
+	instance.mesh = mesh
 	add_child(instance)
 
 
@@ -294,10 +320,15 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, color: Color, inside: Vector3) -> 
 		c = swap
 		cross = -cross
 	var normal := -cross.normalized()
-	for v: Vector3 in [a, b, c]:
-		_st.set_color(color)
-		_st.set_normal(normal)
-		_st.add_vertex(v)
+	_verts.append(a)
+	_verts.append(b)
+	_verts.append(c)
+	_normals.append(normal)
+	_normals.append(normal)
+	_normals.append(normal)
+	_cols.append(color)
+	_cols.append(color)
+	_cols.append(color)
 
 
 func _ring(center: Vector3, r: float, sides: int, turn: float) -> PackedVector3Array:
@@ -381,6 +412,16 @@ func _ball(center: Vector3, radii: Vector3, color: Color, turn: float) -> void:
 
 func _rand(i: int, salt: int) -> float:
 	return SeededRandom.hash2(i, salt, _seed)
+
+
+## Görünüm bu katmanı kaldırırken: üretim sürüyorsa bir sonraki parçada kendini siler (bekleyen işlev yarıda
+## kalmasın), yoksa hemen.
+func dispose() -> void:
+	if _building:
+		_cancelled = true
+		visible = false
+	else:
+		queue_free()
 
 
 ## Uzak katmanın ayarları: üst ayarların kopyası, üzerine params.far (yoksa boş sözlük: uzak katman yok).

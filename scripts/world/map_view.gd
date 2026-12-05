@@ -7,6 +7,8 @@ extends EntityView
 
 const HOME_ID := "0,0"
 const VISUAL_ID := "map_tile"
+## Haritanın dışı (visuals.json › map_scenery).
+const SCENERY_ID := "map_scenery"
 const MARKER_HEIGHT := 1.6
 
 @export var ground_color: Color = Color("#4E6638")
@@ -137,6 +139,29 @@ func _build_static() -> void:
 	var extent := (2 * r + 1) * _tile_size
 	_add_slab(Vector3.ZERO, Vector3(extent + 4.0, 0.2, extent + 4.0), ground_color, -0.05)
 	camera.pan_bounds = Rect2(-extent / 2.0, -extent / 2.0, extent, extent)
+	_build_scenery(extent)
+
+
+## Haritanın dışı (visuals.json › map_scenery; yalnızca görsel): harita kenarından outer_margin m'ye kadar çayır
+## zemin ve orman, uzak tarla açıklıkları (Scenery); ekranın kenarları boş kalmasın.
+func _build_scenery(extent: float) -> void:
+	var db := GameData.db
+	var scene := db.visuals.scene_for(SCENERY_ID, 0)
+	if scene.is_empty():
+		return
+	var params := db.visuals.params_for(SCENERY_ID, 0)
+	if not bool(params.get("enabled", true)):
+		return
+	var y := float(params.get("ground_y", 0.25))
+	var half := extent / 2.0 + float(params.get("outer_margin", 110.0))
+	_add_slab(Vector3.ZERO, Vector3(half * 2.0, 0.2, half * 2.0),
+			Color.from_string(str(params.get("ground_color", "#9DB97E")), ground_color), y - 0.01)
+	var map_area := Scenery.rect_polygon(Vector2.ONE * (extent / 2.0 + float(params.get("map_gap", 0.6))))
+	var outside := func(p: Vector2) -> float:
+		return -1.0 if Geometry2D.is_point_in_polygon(p, map_area) else Scenery.distance_to_edge(p, map_area)
+	var scenery := (load(scene) as PackedScene).instantiate() as Scenery
+	_static_root.add_child(scenery)
+	scenery.build(params, Scenery.rect_polygon(Vector2(half, half)), y, outside)
 
 
 ## Durum yüklenince (açılış, köy değişimi, çevrimiçi ilk görüntü): harita başka boyuttaysa (tek oyunculu ↔ çok
@@ -144,7 +169,10 @@ func _build_static() -> void:
 func _rebuild_static_if_resized() -> void:
 	if _map_radius() != _built_radius:
 		for child in _static_root.get_children():
-			child.queue_free()
+			if child is Scenery:
+				(child as Scenery).dispose()
+			else:
+				child.queue_free()
 		_build_static()
 	if GameState.is_running():
 		camera.focus_on(_village_position(GameState.data.village))
