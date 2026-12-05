@@ -17,6 +17,10 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   denendi (`build/windows/`, zip `build/SinirBeylikleri-<sürüm>.zip`). **Kalan (Onur):** `test_tools: false` →
   yeniden dışa aktar (SUNUCU.md §1) → Tailscale ile arkadaşlarla deneme.
   Yaklaşan oyuncu saldırısı uyarısı eklendi (Onur onayladı; `Pvp.incoming`, görüntüde `incoming`).
+  **GitHub (2026-12-05):** herkese açık depo https://github.com/gsahin96/sinir-beylikleri (`origin`), Release v0.1.0
+  (`SinirBeylikleri-windows.zip`, test araçları kapalı). Commit e-postası GitHub gizli adresi
+  (`198047047+gsahin96@users.noreply.github.com`, depoda `git config user.email`); geçmiş bu yüzden yeniden yazıldı
+  (eski commit kimlikleri geçersiz). `gh` kurulu: `C:\Program Files\GitHub CLI\gh.exe`.
   Test çalıştırıcı artık betik hatalarını yakalıyor (önceden sessizce geçiyordu).
 - Eski not — **uygulama adımı 4 — oyuncular arası kurallar:** büyük harita (25×25) ve doğma halkası (tek oyunculu 15×15
   ve prototip harita testi korunmalı), başka oyuncuların köyleri haritada (map_view şimdilik yalnızca kendi köylerini

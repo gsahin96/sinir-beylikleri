@@ -32,6 +32,10 @@ prototip pakete girmez; `data/*.json` girer; çıktı `build/windows/SinirBeylik
    penceresiyle; sunucu için bunu kullan).
 4. `data/` değişince (ör. `test_tools: false`) veri parmak izi değişir: yeniden dışa aktar, sunucuyu da yeni exe'yle
    aç, herkese yeni zip'i ver.
+5. **GitHub'dan dağıtım:** depo https://github.com/gsahin96/sinir-beylikleri (herkese açık). Arkadaşların son sürümü
+   https://github.com/gsahin96/sinir-beylikleri/releases/latest adresinden hesapsız indirir. Yeni sürüm (ör. v0.2.0):
+   `git push`, sonra zip'i `build/SinirBeylikleri-windows.zip` adıyla kopyala ve
+   `gh release create v0.2.0 build/SinirBeylikleri-windows.zip --title "Sınır Beylikleri v0.2.0" --notes "…"`.
 
 Not: şablonsuz yalnızca paket (`.pck`) üretilebilir; geliştirme denemesi için:
 `godot --headless --path . --export-pack "Windows Desktop" <klasör>/SinirBeylikleri.pck` ve
