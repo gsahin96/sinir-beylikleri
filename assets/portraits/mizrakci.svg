@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Mızrakçı: sivri miğfer, zincir yakalık, kırmızı kaftan, sarmal desenli kalkan, mızrak. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BFD9D6"/>
+      <stop offset="1" stop-color="#F1E3BF"/>
+    </linearGradient>
+    <clipPath id="frame"><rect x="0" y="0" width="256" height="256" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="256" height="256" fill="url(#sky)"/>
+    <ellipse cx="60" cy="62" rx="34" ry="12" fill="#FFF8E6" opacity="0.7"/>
+    <ellipse cx="200" cy="44" rx="28" ry="9" fill="#FFF8E6" opacity="0.6"/>
+    <path d="M0 210 Q70 180 140 200 T256 190 V256 H0 Z" fill="#8FB86A"/>
+    <path d="M0 228 Q90 210 170 226 T256 222 V256 H0 Z" fill="#6F9C50"/>
+
+    <g stroke="#2A1B12" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <!-- Mızrak -->
+      <rect x="52" y="44" width="9" height="220" rx="3" fill="#8A5A33"/>
+      <path d="M56.5 6 L70 40 L56.5 52 L43 40 Z" fill="#C9D1D8"/>
+      <path d="M56.5 10 L56.5 48" stroke="#8C959E" stroke-width="2.5" fill="none"/>
+      <rect x="49" y="50" width="15" height="8" rx="2" fill="#D9A441"/>
+      <path d="M61 58 Q78 64 74 82 Q70 70 61 70 Z" fill="#B23A2E"/>
+
+      <!-- Gövde: kaftan -->
+      <path d="M70 172 Q84 146 128 142 Q172 146 186 172 L200 262 H56 Z" fill="#B23A2E"/>
+      <path d="M128 146 L118 262 H56 L70 172 Q84 150 128 146 Z" fill="#9A2F25" stroke="none"/>
+      <path d="M128 144 L112 262 M128 144 L144 262" fill="none" stroke="#D9A441" stroke-width="6"/>
+      <path d="M128 144 L112 262 M128 144 L144 262" fill="none" stroke-width="2"/>
+      <!-- Kuşak -->
+      <path d="M66 214 Q128 226 190 214 L192 234 Q128 246 64 234 Z" fill="#D9A441"/>
+      <rect x="117" y="218" width="22" height="20" rx="4" fill="#E9C46A"/>
+
+      <!-- Zincir yakalık (miğferden omuzlara) -->
+      <path d="M86 92 Q80 140 92 156 Q128 172 164 156 Q176 140 170 92 Z" fill="#8E98A3"/>
+      <path d="M94 120 Q128 132 162 120 M92 138 Q128 152 164 138" fill="none" stroke="#6E7883" stroke-width="2.5"/>
+
+      <!-- Sağ kol (mızrağı tutan) -->
+      <path d="M78 166 Q56 176 54 200 L74 206 Q78 188 92 182 Z" fill="#9A2F25"/>
+      <circle cx="57" cy="170" r="13" fill="#E2A57C"/>
+      <path d="M48 164 Q57 158 66 164" fill="none" stroke-width="3"/>
+
+      <!-- Yüz -->
+      <path d="M100 76 Q98 126 128 138 Q158 126 156 76 Z" fill="#E2A57C"/>
+      <path d="M100 96 Q104 122 118 132 Q106 118 106 96 Z" fill="#C98A63" stroke="none"/>
+      <!-- Sakal ve bıyık -->
+      <path d="M104 114 Q106 142 128 150 Q150 142 152 114 Q140 128 128 126 Q116 128 104 114 Z" fill="#5A3A22"/>
+      <path d="M108 120 Q128 110 148 120 Q138 127 128 122 Q118 127 108 120 Z" fill="#4A2E1A"/>
+      <!-- Burun -->
+      <path d="M128 100 Q123 110 127 114 Q133 113 132 108" fill="#D2946C" stroke-width="3"/>
+      <!-- Gözler ve kaşlar -->
+      <path d="M106 94 Q114 88 122 95" fill="none" stroke-width="5"/>
+      <path d="M134 95 Q142 88 150 94" fill="none" stroke-width="5"/>
+      <ellipse cx="114" cy="101" rx="5" ry="4.5" fill="#FFFFFF" stroke-width="2"/><circle cx="115" cy="101.5" r="2.6" fill="#2A1B12" stroke="none"/>
+      <ellipse cx="142" cy="101" rx="5" ry="4.5" fill="#FFFFFF" stroke-width="2"/><circle cx="141" cy="101.5" r="2.6" fill="#2A1B12" stroke="none"/>
+
+      <!-- Sivri miğfer -->
+      <path d="M92 78 Q90 44 128 14 Q166 44 164 78 Z" fill="#AEB7C0"/>
+      <path d="M128 14 Q146 36 150 74 L164 78 Q166 44 128 14 Z" fill="#8C959E" stroke="none"/>
+      <path d="M128 20 Q114 40 112 70" fill="none" stroke="#E4EAEF" stroke-width="4"/>
+      <path d="M88 70 Q128 82 168 70 L170 80 Q128 94 86 80 Z" fill="#D9A441"/>
+      <!-- Burun siperi -->
+      <path d="M125 88 L131 88 L130.5 104 L125.5 104 Z" fill="#AEB7C0"/>
+      <circle cx="128" cy="13" r="5" fill="#D9A441"/>
+
+      <!-- Kalkan (ipek sarmallı) -->
+      <circle cx="194" cy="196" r="56" fill="#D9A441"/>
+      <circle cx="194" cy="196" r="47" fill="#B23A2E"/>
+      <path d="M194 196 m0 -38 a38 38 0 1 1 -32 18 a28 28 0 1 0 24 -12 a18 18 0 1 1 -16 10" fill="none" stroke="#F1E3BF" stroke-width="7"/>
+      <circle cx="194" cy="196" r="12" fill="#C9D1D8"/>
+      <path d="M140 196 Q142 168 162 152" fill="none" stroke="#F3D88A" stroke-width="4"/>
+      <circle cx="194" cy="196" r="56" fill="none"/>
+    </g>
+  </g>
+  <rect x="2" y="2" width="252" height="252" rx="27" fill="none" stroke="#2A1B12" stroke-width="4"/>
+</svg>

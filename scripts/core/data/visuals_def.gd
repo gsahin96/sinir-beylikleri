@@ -29,9 +29,29 @@ func rule_for(entity_id: String, level: int) -> Dictionary:
 	return found
 
 
-static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String]) -> VisualsDef:
-	check.check_keys(d, "", ["default", "entities"])
+## Portreler (2B, arayüz): birlik kimliği veya HERO_PORTRAIT → görsel yolu (SVG veya doku). Bkz. Portraits.
+const HERO_PORTRAIT := "hero"
+var portraits: Dictionary[String, String] = {}
+
+
+static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
+		portrait_ids: Array[String] = []) -> VisualsDef:
+	check.check_keys(d, "", ["default", "entities", "portraits"])
 	var def := VisualsDef.new()
+	if d.has("portraits"):
+		var src := check.get_dict(d, "portraits", "")
+		var allowed: Array[String] = portrait_ids.duplicate()
+		allowed.append(HERO_PORTRAIT)
+		for id in DataCheck.data_keys(src):
+			var p := DataCheck.join("portraits", id)
+			if id not in allowed:
+				check.error(p, "'%s' tanımlı bir birlik veya '%s' değil" % [id, HERO_PORTRAIT])
+				continue
+			var path := check.get_string(src, id, "portraits")
+			if not path.begins_with("res://") or not FileAccess.file_exists(path):
+				check.error(p, "portre dosyası bulunamadı: '%s'" % path)
+				continue
+			def.portraits[id] = path
 	def.default_rules = _parse_rules(d, "default", "", check)
 	var entities := check.get_dict(d, "entities", "")
 	for entity_id in DataCheck.data_keys(entities):

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Gözcü: keçe börk, yeşil hafif kaftan, sırtta yay; eli alnında uzağa bakıyor. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C9DFEA"/>
+      <stop offset="1" stop-color="#F3E7C6"/>
+    </linearGradient>
+    <clipPath id="frame"><rect x="0" y="0" width="256" height="256" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="256" height="256" fill="url(#sky)"/>
+    <ellipse cx="196" cy="58" rx="34" ry="11" fill="#FFF8E6" opacity="0.7"/>
+    <path d="M0 196 L40 150 L70 176 L110 132 L150 180 L256 160 V256 H0 Z" fill="#A9BFB6"/>
+    <path d="M0 214 Q80 188 150 206 T256 200 V256 H0 Z" fill="#8FB86A"/>
+    <path d="M0 234 Q100 218 180 232 T256 230 V256 H0 Z" fill="#6F9C50"/>
+
+    <g stroke="#2A1B12" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <!-- Sırttaki yay -->
+      <path d="M176 120 Q232 170 186 246" fill="none" stroke-width="7"/>
+      <path d="M176 120 Q232 170 186 246" fill="none" stroke="#8A5A33" stroke-width="3"/>
+      <path d="M178 124 L188 244" fill="none" stroke="#E7D7B0" stroke-width="2"/>
+
+      <!-- Gövde: yeşil kaftan, kapüşonlu pelerin -->
+      <path d="M66 176 Q82 148 128 144 Q174 148 190 176 L204 262 H52 Z" fill="#4E7A4A"/>
+      <path d="M128 146 L114 262 H52 L66 176 Q82 152 128 146 Z" fill="#3F6640" stroke="none"/>
+      <path d="M84 150 Q128 176 172 150 Q168 168 128 178 Q88 168 84 150 Z" fill="#7A5634"/>
+      <path d="M128 172 L128 262" fill="none" stroke="#C9A35A" stroke-width="5"/>
+      <path d="M128 172 L128 262" fill="none" stroke-width="2"/>
+      <!-- Kemer ve kese -->
+      <path d="M62 216 Q128 228 194 216 L196 232 Q128 244 60 232 Z" fill="#7A5634"/>
+      <rect x="146" y="224" width="22" height="26" rx="6" fill="#A47A4A"/>
+      <circle cx="157" cy="232" r="3" fill="#D9A441"/>
+
+      <!-- Sol kol (aşağıda) -->
+      <path d="M182 172 Q200 190 198 216 L180 218 Q180 196 170 184 Z" fill="#3F6640"/>
+      <circle cx="188" cy="222" r="12" fill="#E2A57C"/>
+
+      <!-- Boyun ve yüz -->
+      <path d="M114 128 L114 150 Q128 156 142 150 L142 128 Z" fill="#C98A63"/>
+      <path d="M100 76 Q98 124 128 136 Q158 124 156 76 Z" fill="#E2A57C"/>
+      <path d="M100 92 Q104 120 118 130 Q106 116 106 92 Z" fill="#C98A63" stroke="none"/>
+      <!-- Genç: ince bıyık, kısa sakal gölgesi -->
+      <path d="M110 118 Q128 110 146 118 Q138 122 128 119 Q118 122 110 118 Z" fill="#6B4528"/>
+      <path d="M112 126 Q128 140 144 126" fill="none" stroke="#6B4528" stroke-width="3"/>
+      <!-- Burun -->
+      <path d="M128 100 Q123 110 127 114 Q133 113 132 108" fill="#D2946C" stroke-width="3"/>
+      <!-- Gözler: kısılmış, uzağa bakan -->
+      <path d="M106 96 Q114 92 122 97" fill="none" stroke-width="5"/>
+      <path d="M134 97 Q142 92 150 96" fill="none" stroke-width="5"/>
+      <path d="M108 102 Q114 98 121 102 Q114 106 108 102 Z" fill="#FFFFFF" stroke-width="2"/>
+      <circle cx="117" cy="102" r="2.4" fill="#2A1B12" stroke="none"/>
+      <path d="M135 102 Q142 98 148 102 Q142 106 135 102 Z" fill="#FFFFFF" stroke-width="2"/>
+      <circle cx="144" cy="102" r="2.4" fill="#2A1B12" stroke="none"/>
+
+      <!-- Keçe börk (uzun, ucu arkaya düşen) -->
+      <path d="M96 82 Q92 40 126 28 Q172 18 176 54 Q170 46 160 50 Q166 66 160 82 Z" fill="#E7D7B0"/>
+      <path d="M126 28 Q150 22 164 34 Q156 44 146 44 Q150 60 148 80 L160 82 Q166 66 160 50 Q170 46 176 54 Q172 18 126 28 Z" fill="#CDB98C" stroke="none"/>
+      <path d="M92 74 Q128 86 164 74 L166 86 Q128 98 90 86 Z" fill="#B23A2E"/>
+
+      <!-- Sağ kol: eli alnında (gölgelik) -->
+      <path d="M70 182 Q54 150 70 118 L88 124 Q78 150 90 176 Z" fill="#4E7A4A"/>
+      <path d="M62 104 Q80 88 108 90 Q112 98 104 102 Q86 102 74 116 Z" fill="#E2A57C"/>
+      <path d="M78 100 L100 96 M80 106 L100 102" fill="none" stroke="#C98A63" stroke-width="2.5"/>
+    </g>
+  </g>
+  <rect x="2" y="2" width="252" height="252" rx="27" fill="none" stroke="#2A1B12" stroke-width="4"/>
+</svg>

@@ -160,7 +160,9 @@ func _parse_all(files: Dictionary) -> void:
 	var entity_ids: Array[String] = building_ids.duplicate()
 	entity_ids.append_array(fields.type_ids)
 	entity_ids.append_array(VIEW_ENTITY_IDS)
-	visuals = VisualsDef.parse(files["visuals"], visuals_check, entity_ids)
+	var portrait_ids: Array[String] = []
+	portrait_ids.assign(units.keys())
+	visuals = VisualsDef.parse(files["visuals"], visuals_check, entity_ids, portrait_ids)
 	_collect(visuals_check)
 
 	var layout_check := _check_for("village_layout")

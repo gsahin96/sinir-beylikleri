@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Kahraman (Bey): sorguçlu altın süslü miğfer, kırmızı pelerin, altın kuşaklı zırh, kılıç kabzası. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F0D49A"/>
+      <stop offset="1" stop-color="#F7EBCB"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.35" r="0.55">
+      <stop offset="0" stop-color="#FFF4D2" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFF4D2" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="frame"><rect x="0" y="0" width="256" height="256" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="256" height="256" fill="url(#sky)"/>
+    <rect width="256" height="256" fill="url(#glow)"/>
+    <path d="M0 212 Q80 190 150 206 T256 200 V256 H0 Z" fill="#A6BF78"/>
+
+    <g stroke="#2A1B12" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <!-- Pelerin (arkada, rüzgârda) -->
+      <path d="M70 160 Q30 180 18 262 H90 Z" fill="#9A2F25"/>
+      <path d="M186 160 Q236 176 246 262 H166 Z" fill="#B23A2E"/>
+      <!-- Gövde: zırh -->
+      <path d="M66 176 Q84 146 128 142 Q172 146 190 176 L202 262 H54 Z" fill="#9AA3AD"/>
+      <path d="M128 144 L114 262 H54 L66 176 Q84 150 128 144 Z" fill="#7F8892" stroke="none"/>
+      <path d="M92 166 Q128 156 164 166 L160 212 Q128 220 96 212 Z" fill="#D9A441"/>
+      <path d="M128 162 L128 216 M106 168 Q128 196 150 168" fill="none" stroke="#A97E2A" stroke-width="3"/>
+      <circle cx="128" cy="186" r="9" fill="#2F8F7A"/>
+      <!-- Pelerin yakası ve tokaları -->
+      <path d="M70 160 Q128 186 186 160 Q178 146 128 150 Q78 146 70 160 Z" fill="#B23A2E"/>
+      <circle cx="82" cy="164" r="7" fill="#D9A441"/>
+      <circle cx="174" cy="164" r="7" fill="#D9A441"/>
+      <!-- Kuşak ve kılıç kabzası -->
+      <path d="M60 220 Q128 234 196 220 L198 238 Q128 252 58 238 Z" fill="#B23A2E"/>
+      <path d="M60 220 Q128 234 196 220" fill="none" stroke="#D9A441" stroke-width="3"/>
+      <path d="M168 230 L206 196" fill="none" stroke-width="10"/>
+      <path d="M168 230 L206 196" fill="none" stroke="#5A3A22" stroke-width="5"/>
+      <path d="M156 222 L178 244" fill="none" stroke-width="9"/>
+      <path d="M156 222 L178 244" fill="none" stroke="#D9A441" stroke-width="4"/>
+      <circle cx="208" cy="194" r="6" fill="#D9A441"/>
+      <!-- Kollar -->
+      <path d="M72 178 Q52 198 60 228 L80 226 Q76 206 88 192 Z" fill="#7F8892"/>
+      <circle cx="70" cy="230" r="13" fill="#E2A57C"/>
+      <path d="M184 178 Q200 192 198 214 L180 216 Q180 200 172 192 Z" fill="#9AA3AD"/>
+
+      <!-- Yüz: kararlı, kısa koyu sakal -->
+      <path d="M114 128 L114 150 Q128 156 142 150 L142 128 Z" fill="#C98A63"/>
+      <path d="M100 78 Q98 124 128 136 Q158 124 156 78 Z" fill="#E2A57C"/>
+      <path d="M100 92 Q104 120 118 130 Q106 116 106 92 Z" fill="#C98A63" stroke="none"/>
+      <path d="M102 110 Q104 142 128 150 Q152 142 154 110 Q142 126 128 124 Q114 126 102 110 Z" fill="#3B2614"/>
+      <path d="M106 116 Q118 108 128 116 Q138 108 150 116 Q140 124 128 120 Q116 124 106 116 Z" fill="#2A1B12"/>
+      <path d="M128 98 Q123 108 127 112 Q133 111 132 106" fill="#D2946C" stroke-width="3"/>
+      <path d="M104 92 Q114 85 124 93" fill="none" stroke-width="6"/>
+      <path d="M132 93 Q142 85 152 92" fill="none" stroke-width="6"/>
+      <ellipse cx="114" cy="100" rx="5" ry="4.5" fill="#FFFFFF" stroke-width="2"/>
+      <circle cx="115" cy="100.5" r="2.6" fill="#2A1B12" stroke="none"/>
+      <ellipse cx="142" cy="100" rx="5" ry="4.5" fill="#FFFFFF" stroke-width="2"/>
+      <circle cx="141" cy="100.5" r="2.6" fill="#2A1B12" stroke="none"/>
+
+      <!-- Altın süslü miğfer + sorguç -->
+      <path d="M94 80 Q92 40 128 24 Q164 40 162 80 Z" fill="#C9D1D8"/>
+      <path d="M128 24 Q148 38 150 76 L162 80 Q164 40 128 24 Z" fill="#9AA3AD" stroke="none"/>
+      <path d="M100 60 Q128 48 156 60 M98 72 Q128 60 158 72" fill="none" stroke="#D9A441" stroke-width="4"/>
+      <path d="M90 72 Q128 86 166 72 L168 84 Q128 98 88 84 Z" fill="#D9A441"/>
+      <circle cx="128" cy="86" r="5" fill="#B23A2E" stroke-width="2"/>
+      <!-- Sorguç: mücevher + tüy -->
+      <path d="M124 26 L124 10 L132 10 L132 26 Z" fill="#D9A441"/>
+      <path d="M130 14 Q142 -2 166 4 Q174 12 160 22 Q148 14 136 20 Z" fill="#F3EEE3"/>
+      <path d="M136 14 Q148 4 164 8" fill="none" stroke="#C9C1B2" stroke-width="2"/>
+      <circle cx="128" cy="30" r="7" fill="#2F8F7A"/>
+    </g>
+  </g>
+  <rect x="2" y="2" width="252" height="252" rx="27" fill="none" stroke="#2A1B12" stroke-width="4"/>
+</svg>

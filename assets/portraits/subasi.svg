@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Subaşı: büyük beyaz kavuk, kürk yakalı mor kaftan, omzunda gürz, kır sakal. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D8C3D2"/>
+      <stop offset="1" stop-color="#F3E3C2"/>
+    </linearGradient>
+    <clipPath id="frame"><rect x="0" y="0" width="256" height="256" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="256" height="256" fill="url(#sky)"/>
+    <!-- Arkada sancak -->
+    <g stroke="#2A1B12" stroke-width="3" stroke-linejoin="round">
+      <path d="M214 30 L214 210" fill="none" stroke-width="5"/>
+      <path d="M216 34 Q246 40 252 60 Q236 58 232 74 Q222 64 216 70 Z" fill="#B23A2E"/>
+    </g>
+    <path d="M0 210 Q80 188 150 204 T256 198 V256 H0 Z" fill="#9DB574"/>
+
+    <g stroke="#2A1B12" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <!-- Gövde: mor kaftan -->
+      <path d="M56 182 Q76 146 128 142 Q180 146 200 182 L212 262 H44 Z" fill="#6A3A72"/>
+      <path d="M128 144 L112 262 H44 L56 182 Q76 150 128 144 Z" fill="#572F5E" stroke="none"/>
+      <path d="M128 168 L128 262" fill="none" stroke="#D9A441" stroke-width="7"/>
+      <path d="M128 168 L128 262" fill="none" stroke-width="2"/>
+      <circle cx="128" cy="192" r="4" fill="#D9A441" stroke-width="2"/>
+      <circle cx="128" cy="214" r="4" fill="#D9A441" stroke-width="2"/>
+      <!-- Kürk yaka -->
+      <path d="M62 170 Q80 144 128 150 Q176 144 194 170 Q182 186 168 180 Q150 192 128 184 Q106 192 88 180 Q74 186 62 170 Z" fill="#8C6A47"/>
+      <path d="M76 168 Q84 164 90 172 M106 164 Q114 160 120 168 M136 168 Q142 160 150 164 M166 172 Q172 164 180 168" fill="none" stroke="#A7845C" stroke-width="3"/>
+      <!-- Kuşak -->
+      <path d="M58 222 Q128 236 198 222 L200 240 Q128 254 56 240 Z" fill="#D9A441"/>
+
+      <!-- Gürz (omuzda) -->
+      <path d="M182 250 L214 132" fill="none" stroke-width="10"/>
+      <path d="M182 250 L214 132" fill="none" stroke="#8A5A33" stroke-width="5"/>
+      <circle cx="218" cy="118" r="18" fill="#AEB7C0"/>
+      <path d="M218 96 L218 140 M196 118 L240 118 M203 103 L233 133 M233 103 L203 133" fill="none" stroke="#6E7883" stroke-width="3"/>
+      <circle cx="218" cy="118" r="6" fill="#D9A441"/>
+      <!-- Kollar -->
+      <path d="M182 180 Q204 196 200 228 L180 228 Q182 206 170 192 Z" fill="#572F5E"/>
+      <circle cx="190" cy="230" r="13" fill="#E2A57C"/>
+      <path d="M74 180 Q54 200 62 230 L82 228 Q78 206 90 192 Z" fill="#572F5E"/>
+      <path d="M58 226 L86 226 L90 246 Q74 252 56 244 Z" fill="#F3EEE3"/>
+      <path d="M60 236 L86 236" fill="none" stroke="#C9C1B2" stroke-width="2"/>
+      <circle cx="72" cy="226" r="7" fill="#B23A2E" stroke-width="2"/>
+
+      <!-- Yüz: kır sakal, otoriter -->
+      <path d="M114 128 L114 150 Q128 156 142 150 L142 128 Z" fill="#C98A63"/>
+      <path d="M100 80 Q98 124 128 136 Q158 124 156 80 Z" fill="#E2A57C"/>
+      <path d="M100 94 Q104 120 118 130 Q106 116 106 94 Z" fill="#C98A63" stroke="none"/>
+      <path d="M100 108 Q100 158 128 170 Q156 158 156 108 Q144 126 128 124 Q112 126 100 108 Z" fill="#9E9A92"/>
+      <path d="M112 136 Q128 150 144 136 M116 152 Q128 162 140 152" fill="none" stroke="#7E7A72" stroke-width="2.5"/>
+      <path d="M104 118 Q116 108 128 116 Q140 108 152 118 Q146 128 128 122 Q110 128 104 118 Z" fill="#7E7A72"/>
+      <path d="M128 100 Q123 110 127 114 Q133 113 132 108" fill="#D2946C" stroke-width="3"/>
+      <path d="M104 96 Q114 88 124 96" fill="none" stroke="#7E7A72" stroke-width="6"/>
+      <path d="M132 96 Q142 88 152 96" fill="none" stroke="#7E7A72" stroke-width="6"/>
+      <ellipse cx="114" cy="103" rx="5" ry="4" fill="#FFFFFF" stroke-width="2"/>
+      <circle cx="114.5" cy="103.5" r="2.5" fill="#2A1B12" stroke="none"/>
+      <ellipse cx="142" cy="103" rx="5" ry="4" fill="#FFFFFF" stroke-width="2"/>
+      <circle cx="141.5" cy="103.5" r="2.5" fill="#2A1B12" stroke="none"/>
+
+      <!-- Büyük kavuk (sarık) ve kırmızı tepelik -->
+      <path d="M112 44 Q114 22 128 20 Q142 22 144 44 Z" fill="#B23A2E"/>
+      <path d="M80 70 Q72 40 128 34 Q184 40 176 70 Q178 92 128 90 Q78 92 80 70 Z" fill="#F7F3EA"/>
+      <path d="M86 56 Q128 40 170 56 M82 70 Q128 54 174 70 M88 82 Q128 70 168 82" fill="none" stroke="#CFC7B6" stroke-width="3"/>
+      <path d="M148 48 Q160 30 170 34" fill="none" stroke="#D9A441" stroke-width="4"/>
+      <circle cx="146" cy="52" r="6" fill="#2F8F7A"/>
+    </g>
+  </g>
+  <rect x="2" y="2" width="252" height="252" rx="27" fill="none" stroke="#2A1B12" stroke-width="4"/>
+</svg>

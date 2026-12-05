@@ -2,7 +2,10 @@ class_name UnitCard
 extends PanelContainer
 ## Ordu sayfasındaki birlik kartı: ad, durum (köyde / kilitli), açıklama, özellikler
 ## (saldırı ve savunma Silahhane donanımıyla yükseltilmiş halde), donanım seviyesi,
-## eğitimdeki adet veya gereksinim ve "…'da eğit" düğmesi (eğitim binasını Köy'de seçer).
+## eğitimdeki adet veya gereksinim ve "…'da eğit" düğmesi (eğitim binasını Köy'de seçer). Solda portre
+## (visuals.json › portraits).
+
+const PORTRAIT_SIZE := 112
 
 signal train_pressed(unit_id: String)
 
@@ -20,10 +23,16 @@ func setup(db: GameDb, p_unit_id: String) -> void:
 	var unit := db.units[unit_id]
 	theme_type_variation = &"CardPanel"
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(row)
+	row.add_child(Portraits.rect(db, unit_id, PORTRAIT_SIZE))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(column)
+	row.add_child(column)
 
 	var header := HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE

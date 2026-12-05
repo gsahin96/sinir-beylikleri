@@ -6,6 +6,9 @@ extends PanelContainer
 const PAGE_ID := "army"
 const CARD_COLUMNS := 2
 
+## Kaydırılan alanın yüksekliği (piksel; sayfa başlığı ve özetle birlikte 1080'e sığar).
+const SCROLL_HEIGHT := 740
+
 var _cards: Array[UnitCard] = []
 var _hero := HeroCard.new()
 var _grid := GridContainer.new()
@@ -66,16 +69,24 @@ func _build() -> void:
 	header.add_child(close)
 	column.add_child(header)
 	column.add_child(HSeparator.new())
-	column.add_child(_hero)
+	# Kahraman ve birlik kartları (portreli) 1080 piksele sığmaz: kaydırılır.
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, SCROLL_HEIGHT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scroll.add_child(content)
+	column.add_child(scroll)
+	content.add_child(_hero)
 
-	# Sayfa içeriği kadar yer kaplar; birlik sayısı ekrana sığmayacak kadar artarsa
-	# ızgara bir ScrollContainer içine alınmalı.
 	_grid.columns = CARD_COLUMNS
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", 12)
 	_grid.add_theme_constant_override("v_separation", 12)
 	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_grid)
+	content.add_child(_grid)
 
 	column.add_child(HSeparator.new())
 	_summary.theme_type_variation = &"MutedLabel"

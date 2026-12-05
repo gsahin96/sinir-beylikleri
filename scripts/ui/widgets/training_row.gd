@@ -3,6 +3,9 @@ extends PanelContainer
 ## Kışla panelindeki tek birlik satırı: ad, köydeki/eğitimdeki adet, maliyet (adet × birim),
 ## birim süresi, "Kaç birlik?" alanı, "En fazla" ve "Eğit". Kilitliyse yalnızca gereksinimi yazar.
 
+## Adın yanındaki küçük portre (piksel).
+const PORTRAIT_SIZE := 44
+
 var unit_id: String = ""
 
 var _name := Label.new()
@@ -26,7 +29,11 @@ func setup(p_unit_id: String, unit_name: String) -> void:
 	add_child(column)
 
 	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(Portraits.rect(GameData.db, unit_id, PORTRAIT_SIZE))
+	_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_counts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_name.text = unit_name
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_counts.theme_type_variation = &"MutedLabel"

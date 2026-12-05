@@ -4,6 +4,9 @@ extends PanelContainer
 ## diriltiliyor), seviye ve deneyim çubuğu, can çubuğu, savaş değerleri, puan dağıtma,
 ## "Baskınlarda köyü savunsun" seçeneği ve ölüyken diriltme (bedel, süre, düğme).
 
+## Soldaki portre (piksel).
+const PORTRAIT_SIZE := 136
+
 var _name_edit := LineEdit.new()
 var _status := Label.new()
 var _level := Label.new()
@@ -29,6 +32,8 @@ func _init() -> void:
 	root.add_theme_constant_override("separation", 24)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	if GameData.is_valid():
+		root.add_child(Portraits.rect(GameData.db, Portraits.HERO, PORTRAIT_SIZE))
 
 	# Sol: ad, durum, seviye, can, değerler, seçenek, diriltme.
 	var left := VBoxContainer.new()
