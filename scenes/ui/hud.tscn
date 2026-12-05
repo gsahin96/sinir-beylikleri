@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://scripts/ui/settings_page.gd" id="11_settings"]
 [ext_resource type="Script" path="res://scripts/ui/standings_page.gd" id="12_standings"]
 [ext_resource type="Script" path="res://scripts/ui/guide_card.gd" id="13_guide"]
+[ext_resource type="Script" path="res://scripts/ui/help_page.gd" id="14_help"]
+[ext_resource type="Script" path="res://scripts/ui/title_screen.gd" id="15_title"]
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -177,6 +179,14 @@ size_flags_horizontal = 0
 size_flags_vertical = 0
 script = ExtResource("12_standings")
 
+[node name="HelpPage" type="PanelContainer" parent="Layout/Body/Columns/Left"]
+visible = false
+custom_minimum_size = Vector2(900, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+script = ExtResource("14_help")
+
 [node name="Spacer" type="Control" parent="Layout/Body/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -215,3 +225,14 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 2
 script = ExtResource("5_toasts")
+
+[node name="TitleScreen" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.07, 0.1, 0.7)
+script = ExtResource("15_title")

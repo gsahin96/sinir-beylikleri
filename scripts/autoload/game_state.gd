@@ -309,6 +309,12 @@ func request_set_rival_attacks_enabled(enabled: bool) -> void:
 	EventBus.notification_posted.emit("Rakip saldırıları %s" % ("açıldı" if enabled else "kapatıldı (yoldaki ordular geri çekildi)"), "info")
 
 
+## "Nasıl oynanır" görüldü (bir daha kendiliğinden açılmaz).
+func request_mark_help_seen() -> void:
+	if data != null:
+		data.help_seen = true
+
+
 ## Rehber kartını gizler/gösterir (arayüz tercihi; kayda yazılır).
 func request_set_guide_hidden(hidden: bool) -> void:
 	if data == null or data.guide_hidden == hidden:

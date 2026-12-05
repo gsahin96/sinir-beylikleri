@@ -100,6 +100,16 @@ func _build() -> void:
 	column.add_child(note)
 	column.add_child(HSeparator.new())
 
+	var help_row := _row("Yardım")
+	var help := Button.new()
+	help.text = "Nasıl oynanır"
+	help.theme_type_variation = &"GhostButton"
+	help.focus_mode = Control.FOCUS_NONE
+	help.pressed.connect(func() -> void: EventBus.view_requested.emit("help"))
+	help_row.add_child(help)
+	column.add_child(help_row)
+	column.add_child(HSeparator.new())
+
 	_test_row = _row("Test araçları")
 	var fill := Button.new()
 	fill.text = "Tüm hammaddeleri doldur"

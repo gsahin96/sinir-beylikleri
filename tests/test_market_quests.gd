@@ -159,3 +159,18 @@ func test_quest_data_is_validated() -> void:
 	check_error_contains(db.errors, ["quests.json", "quests[2].condition.building", "'kale'"])
 	check_error_contains(db.errors, ["quests[3].condition.type", "bilinmeyen koşul türü"])
 	check_error_contains(db.errors, ["quests[4].id", "iki kez"])
+
+
+func test_help_seen_new_game_and_old_saves() -> void:
+	var db := real_db()
+	var s := new_state()
+	check(not s.help_seen, "yeni oyunda yardım henüz görülmedi")
+	s.help_seen = true
+	var warnings := PackedStringArray()
+	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), 1000.0, warnings)
+	check(loaded.help_seen)
+	var old := SaveCodec.encode(new_state())
+	old["version"] = 18
+	old.erase("guide")
+	loaded = SaveCodec.decode(db, old, 1000.0, warnings)
+	check(loaded.help_seen, "rehberden önceki kayıtta yardım kendiliğinden açılmaz")

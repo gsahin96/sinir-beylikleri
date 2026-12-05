@@ -1,0 +1,111 @@
+extends PanelContainer
+## "Nasıl oynanır" sayfası (açılış ekranından ve Ayarlar'dan açılır; ilk yeni oyunda bir kez kendiliğinden):
+## altı kısa bölüm ve kısayollar. Sayılar (rakip sayısı, tur süresi, unvanlar, Göçer/Subaşı şartları) veriden.
+
+const PAGE_ID := "help"
+
+var _body := VBoxContainer.new()
+
+
+func _ready() -> void:
+	_build()
+	hide()
+	EventBus.view_changed.connect(func(view_id: String) -> void:
+		visible = view_id == PAGE_ID
+		if visible:
+			_fill())
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("clear_selection"):
+		get_viewport().set_input_as_handled()
+		EventBus.view_requested.emit("")
+
+
+func _build() -> void:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(column)
+	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := Label.new()
+	title.text = "Nasıl oynanır"
+	title.theme_type_variation = &"TitleLabel"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var close := Button.new()
+	close.text = "×"
+	close.theme_type_variation = &"GhostButton"
+	close.focus_mode = Control.FOCUS_NONE
+	close.tooltip_text = "Kapat (Esc)"
+	close.pressed.connect(func() -> void: EventBus.view_requested.emit(""))
+	header.add_child(title)
+	header.add_child(close)
+	column.add_child(header)
+	column.add_child(HSeparator.new())
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 760)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.add_theme_constant_override("separation", 6)
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_body)
+	column.add_child(scroll)
+
+
+func _fill() -> void:
+	if not GameState.is_running():
+		return
+	for child in _body.get_children():
+		_body.remove_child(child)
+		child.queue_free()
+	var db := GameState.db
+	var titles: PackedStringArray = []
+	for title in db.titles.titles:
+		titles.append(str(title["name"]))
+	var settler := _requirement_text(db, Villages.settler_units(db))
+	var conqueror := _requirement_text(db, Rivals.conqueror_units(db))
+	_section("KAYNAKLAR VE ARAZİLER", "Dört kaynak var: kereste, kil, demir ve tahıl. Araziler sekmesindeki 18 alanı "
+			+ "yükselterek üretimi artırırsın. Depo ve Tahıl Ambarı ne kadar saklayabileceğini belirler; dolunca üretim boşa "
+			+ "gider. Nüfus ve ordu saatte tahıl tüketir; tahıl eksiye düşerse askerler köyü terk eder.")
+	_section("KÖY VE BİNALAR", "Aynı anda bir arazi ve bir köy inşaatı yapılabilir. Merkez Konak tüm inşaatları "
+			+ "hızlandırır ve yeni binaların yolunu açar. Konak'tan atanan vali, sen yokken senin belirlediğin sırayla inşa "
+			+ "eder. Sağ üstteki rehber kartı ve Görevler sekmesi sıradaki hedefi gösterir; her görev kaynak ödülü verir.")
+	_section("ORDU VE HARİTA", "Kışla ve Ahır'da asker eğit. Haritada eşkıya obalarını yağmala, vahaları temizleyip "
+			+ "ilhak et (üretime bonus), gözcülerle keşif yap. Eşkıyalar ara sıra köyüne baskın yapar: Sur ve askerler "
+			+ "savunur, Sığınak kaynak saklar. Kahramanın (Bey) orduna katılır ve maceralara gider; Ordu sekmesinden yönetilir.")
+	_section("RAKİP BEYLİKLER", "Haritada %d beylik var; zamanla güçlenir ve köyüne saldırırlar. Savunmasını kırdığın "
+			% db.rivals.count + "beylik tabi olur ve haraç öder. Ordunda Subaşı varsa tabi etmek yerine sadakatini düşürür; "
+			+ "sadakati sıfırlanan beylik köyün olur.")
+	_section("KÖYLER VE UNVANLAR", "Köylerinin toplam nüfusu arttıkça unvan alırsın: %s. Her unvan daha fazla köy hakkı "
+			% " → ".join(titles) + "verir. Göçer (%s) haritada boş bir kareye yeni köy kurar; Subaşı (%s) beylikleri fetheder. "
+			% [settler, conqueror] + "Köyler arasında üst çubuktaki seçiciyle veya PageUp / PageDown ile geçilir.")
+	_section("ZAFER PUANI VE TUR", "Her beylik bir bölgenin merkezidir ve her gün Zafer Puanı (ZP) biriktirir. Bir "
+			+ "merkezi fethedersen birikmiş ZP'si de senin olur ve oradan sonra sen biriktirirsin. Tur %d oyun günü sürer; "
+			% roundi(db.victory.round_days) + "sonunda en çok ZP'si olan kazanır. Sıralamayı üst çubuktaki unvan düğmesinden izle.")
+	_section("KISAYOLLAR", "1–6 sekmeler · Esc kapat · Space seçili alanı/binayı yükselt · PageUp / PageDown köy "
+			+ "değiştir · fare tekerleği yakınlaştır · sürükle kaydır.")
+
+
+## "Merkez Konak 8" gibi: birimin bina gereksinimleri ve unvanı.
+static func _requirement_text(db: GameDb, unit_ids: Array[String]) -> String:
+	if unit_ids.is_empty():
+		return ""
+	var unit := db.units[unit_ids[0]]
+	var parts: PackedStringArray = [UiText.requirements_text(db, unit.requires)]
+	if not unit.requires_title.is_empty():
+		parts.append("%s unvanı" % Titles.title_name(db, unit.requires_title))
+	return ", ".join(parts)
+
+
+func _section(title: String, text: String) -> void:
+	var heading := Label.new()
+	heading.text = title
+	heading.theme_type_variation = &"EyebrowLabel"
+	_body.add_child(heading)
+	var body := Label.new()
+	body.text = text
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(body)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 6)
+	_body.add_child(gap)

@@ -91,6 +91,8 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	s.defense_points = maxf(0.0, float(points["defense"])) if _is_number(points.get("defense")) else 0.0
 	var guide: Dictionary = d.get("guide") if d.get("guide") is Dictionary else {}
 	s.guide_hidden = guide.get("hidden") is bool and guide["hidden"]
+	# Rehberden önceki kayıtlarda oyuncu oyunu biliyor: yardım kendiliğinden açılmaz.
+	s.help_seen = guide["help_seen"] if guide.get("help_seen") is bool else true
 	_fix_hero_moves(s, warnings)
 	return s
 

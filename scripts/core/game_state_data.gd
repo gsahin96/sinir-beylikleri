@@ -134,6 +134,8 @@ var attack_points: float = 0.0
 var defense_points: float = 0.0
 ## Rehber kartı gizlendi mi (arayüz tercihi; kayıtta).
 var guide_hidden: bool = false
+## "Nasıl oynanır" sayfası görüldü mü (ilk yeni oyunda bir kez kendiliğinden açılır).
+var help_seen: bool = false
 
 
 ## Bağlam köyünü `v` yapar; öncekini döndürür (geri koymak için).
@@ -273,5 +275,5 @@ func to_dict() -> Dictionary:
 		"round": {"elapsed_days": round_elapsed_days, "over": round_over, "result": round_result.duplicate(true)},
 		"title_rank": title_rank,
 		"battle_points": {"attack": attack_points, "defense": defense_points},
-		"guide": {"hidden": guide_hidden},
+		"guide": {"hidden": guide_hidden, "help_seen": help_seen},
 	}
