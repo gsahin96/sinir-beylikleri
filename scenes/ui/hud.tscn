@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/ui/quests_page.gd" id="10_quests"]
 [ext_resource type="Script" path="res://scripts/ui/settings_page.gd" id="11_settings"]
 [ext_resource type="Script" path="res://scripts/ui/standings_page.gd" id="12_standings"]
+[ext_resource type="Script" path="res://scripts/ui/guide_card.gd" id="13_guide"]
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -185,6 +186,12 @@ mouse_filter = 2
 custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
 mouse_filter = 2
+
+[node name="GuideCard" type="PanelContainer" parent="Layout/Body/Columns/Right"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 0
+script = ExtResource("13_guide")
 
 [node name="SidePanel" type="PanelContainer" parent="Layout/Body/Columns/Right"]
 layout_mode = 2

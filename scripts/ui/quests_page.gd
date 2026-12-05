@@ -6,6 +6,7 @@ const PAGE_ID := "quests"
 
 var _list := VBoxContainer.new()
 var _progress := Label.new()
+var _guide_toggle := Button.new()
 
 
 func _ready() -> void:
@@ -14,7 +15,7 @@ func _ready() -> void:
 	EventBus.view_changed.connect(func(view_id: String) -> void:
 		visible = view_id == PAGE_ID
 		_refresh())
-	for sig: Signal in [EventBus.state_loaded, EventBus.quests_changed, EventBus.troops_changed,
+	for sig: Signal in [EventBus.state_loaded, EventBus.quests_changed, EventBus.guide_changed, EventBus.troops_changed,
 			EventBus.moves_changed, EventBus.sites_changed, EventBus.reports_changed]:
 		sig.connect(_refresh)
 	EventBus.building_level_changed.connect(func(_id: String, _level: int) -> void: _refresh())
@@ -50,13 +51,24 @@ func _build() -> void:
 	close.tooltip_text = "Kapat (Esc)"
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func() -> void: EventBus.view_requested.emit(""))
+	_guide_toggle.theme_type_variation = &"GhostButton"
+	_guide_toggle.focus_mode = Control.FOCUS_NONE
+	_guide_toggle.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_guide_toggle.pressed.connect(func() -> void:
+		GameState.request_set_guide_hidden(not GameState.data.guide_hidden))
 	header.add_child(titles)
+	header.add_child(_guide_toggle)
 	header.add_child(close)
 	column.add_child(header)
 	column.add_child(HSeparator.new())
+	# Görevler 1080 piksele sığmayabilir: liste kaydırılır.
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 760)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_list.add_theme_constant_override("separation", 8)
-	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_list)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
+	column.add_child(scroll)
 
 
 func _refresh() -> void:
@@ -76,6 +88,7 @@ func _refresh() -> void:
 			claimed += 1
 		_list.add_child(_row(i + 1, quest, is_claimed, complete))
 	_progress.text = "%d / %d tamamlandı" % [claimed, db.quests.size()]
+	_guide_toggle.text = "Rehberi göster" if s.guide_hidden else "Rehberi gizle"
 
 
 func _row(number: int, quest: QuestDef, is_claimed: bool, complete: bool) -> Control:

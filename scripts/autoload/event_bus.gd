@@ -66,6 +66,9 @@ signal active_village_changed
 ## Tur bitti (Zafer Puanı donar, sonuç s.round_result'ta).
 signal round_ended
 
+## Rehber kartı gösterildi/gizlendi.
+signal guide_changed
+
 ## Oyuncu yeni bir unvan aldı (köy hakkı ve kilitler değişmiş olabilir).
 signal title_changed
 

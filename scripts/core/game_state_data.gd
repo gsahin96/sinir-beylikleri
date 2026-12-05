@@ -132,6 +132,8 @@ var title_rank: int = 0
 ## Oyuncunun savaş puanları (sıralama; bkz. Victory.battle_points).
 var attack_points: float = 0.0
 var defense_points: float = 0.0
+## Rehber kartı gizlendi mi (arayüz tercihi; kayıtta).
+var guide_hidden: bool = false
 
 
 ## Bağlam köyünü `v` yapar; öncekini döndürür (geri koymak için).
@@ -271,4 +273,5 @@ func to_dict() -> Dictionary:
 		"round": {"elapsed_days": round_elapsed_days, "over": round_over, "result": round_result.duplicate(true)},
 		"title_rank": title_rank,
 		"battle_points": {"attack": attack_points, "defense": defense_points},
+		"guide": {"hidden": guide_hidden},
 	}

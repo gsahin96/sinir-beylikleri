@@ -309,6 +309,14 @@ func request_set_rival_attacks_enabled(enabled: bool) -> void:
 	EventBus.notification_posted.emit("Rakip saldırıları %s" % ("açıldı" if enabled else "kapatıldı (yoldaki ordular geri çekildi)"), "info")
 
 
+## Rehber kartını gizler/gösterir (arayüz tercihi; kayda yazılır).
+func request_set_guide_hidden(hidden: bool) -> void:
+	if data == null or data.guide_hidden == hidden:
+		return
+	data.guide_hidden = hidden
+	EventBus.guide_changed.emit()
+
+
 func request_trade(give: String, get_res: String, amount: int) -> bool:
 	if data == null:
 		return false

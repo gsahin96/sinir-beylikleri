@@ -26,7 +26,7 @@ extends RefCounted
 ##   12: Birden çok köy (köye ait alanlar "villages" listesinde; her köyün kimliği, adı, konumu, başkent mi)
 ##   13: Konumlu seferler (seferin çıkış köyü, kahramanın köyü, baskın hedefi, vaha/tabi beyliğin bağlı köyü)
 ##   14: Yeni köy (etkin köy; göç seferleri)
-const CURRENT_VERSION := 18
+const CURRENT_VERSION := 19
 
 ## v12'de köye taşınan üst düzey alanlar (eski ad → köydeki ad).
 const VILLAGE_KEYS := {
@@ -89,6 +89,8 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	var points: Dictionary = d.get("battle_points") if d.get("battle_points") is Dictionary else {}
 	s.attack_points = maxf(0.0, float(points["attack"])) if _is_number(points.get("attack")) else 0.0
 	s.defense_points = maxf(0.0, float(points["defense"])) if _is_number(points.get("defense")) else 0.0
+	var guide: Dictionary = d.get("guide") if d.get("guide") is Dictionary else {}
+	s.guide_hidden = guide.get("hidden") is bool and guide["hidden"]
 	_fix_hero_moves(s, warnings)
 	return s
 
@@ -486,6 +488,8 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 			pass  # v9 → v10: rakip saldırıları; okumada açık (varsayılan), ilk deneme şimdiden first_after sonra.
 		10:
 			pass  # v10 → v11: tabi etme; eski kayıtlarda tabi beylik yok (alanlar varsayılanla okunur).
+		18:
+			pass  # v18 → v19: rehber kartı; eski kayıtlarda görünür.
 		17:
 			pass  # v17 → v18: sıralama; savaş puanları eski kayıtlarda 0 başlar.
 		16:

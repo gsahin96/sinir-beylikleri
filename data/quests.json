@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Görevler (sırayla gösterilir). reward_each: ödül, her kaynaktan bu kadar (depo kapasitesiyle sınırlı). condition.type: field_level (field_type türündeki alanlardan 'any' = en az biri / 'all' = hepsi en az level seviyesinde), building_level (building en az level), unit_total (unit türünden köydeki + seferdeki toplam en az count), flag (flag işareti: scouted = keşif raporu alındı, camp_won = bir oba yağmalandı), annexed (en az count vaha ilhak edildi).",
+  "_aciklama": "Görevler (sırayla gösterilir). reward_each: ödül, her kaynaktan bu kadar (depo kapasitesiyle sınırlı). condition.type: field_level (field_type türündeki alanlardan 'any' = en az biri / 'all' = hepsi en az level seviyesinde), building_level (building en az level), unit_total (unit türünden köydeki + seferdeki toplam en az count), flag (flag işareti: scouted = keşif raporu alındı, camp_won = bir oba yağmalandı), annexed (en az count vaha ilhak edildi), title (title unvanı alındı; titles.json), villages (en az count köy), regions (en az count bölge merkezi tutuluyor; victory.json). Rehber kartı sıradaki (ödülü alınmamış ilk) görevi gösterir.",
   "quests": [
     { "id": "q1", "title": "İlk kereste", "description": "Bir Ormanlığı 1. seviyeye yükselt.", "reward_each": 100,
       "condition": { "type": "field_level", "field_type": "wood", "level": 1, "count": "any" } },
@@ -20,6 +20,20 @@
     { "id": "q9", "title": "Sağlam surlar", "description": "Sur'u 3. seviyeye yükselt.", "reward_each": 500,
       "condition": { "type": "building_level", "building": "sur", "level": 3 } },
     { "id": "q10", "title": "Vaha beyi", "description": "Bir vahayı ilhak et (Merkez Konak 3 gerekir).", "reward_each": 800,
-      "condition": { "type": "annexed", "count": 1 } }
+      "condition": { "type": "annexed", "count": 1 } },
+    { "id": "q11", "title": "Zaim", "description": "Köylerinin toplam nüfusunu 100'e çıkar ve Zaim unvanını al (ikinci köy hakkı).", "reward_each": 1000,
+      "condition": { "type": "title", "title": "zaim" } },
+    { "id": "q12", "title": "Göçerlerin yolu", "description": "Merkez Konak'ı 8. seviyeye yükselt; Konak'ta Göçer eğitilebilir.", "reward_each": 1200,
+      "condition": { "type": "building_level", "building": "konak", "level": 8 } },
+    { "id": "q13", "title": "Yeni yurt", "description": "Bir Göçer eğit ve haritada boş bir kareye gönderip ikinci köyünü kur.", "reward_each": 1500,
+      "condition": { "type": "villages", "count": 2 } },
+    { "id": "q14", "title": "Alaybeyi", "description": "Toplam nüfusu 200'e çıkar ve Alaybeyi unvanını al (Subaşı açılır).", "reward_each": 1500,
+      "condition": { "type": "title", "title": "alaybeyi" } },
+    { "id": "q15", "title": "Subaşı", "description": "Merkez Konak 10 ve Kışla 5 olan bir köyde Subaşı eğit.", "reward_each": 2000,
+      "condition": { "type": "unit_total", "unit": "subasi", "count": 1 } },
+    { "id": "q16", "title": "Sancak fethi", "description": "Bir rakip beyliği Subaşılarla fethet: sadakati sıfırlanan beylik bölgesi ve Zafer Puanı'yla senin olur.", "reward_each": 3000,
+      "condition": { "type": "regions", "count": 1 } },
+    { "id": "q17", "title": "Sancakbeyi", "description": "Toplam nüfus 350 ve bir bölge merkeziyle Sancakbeyi unvanını al.", "reward_each": 3000,
+      "condition": { "type": "title", "title": "sancakbeyi" } }
   ]
 }

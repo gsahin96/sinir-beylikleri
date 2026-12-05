@@ -9,6 +9,9 @@ const CONDITION_KEYS := {
 	"unit_total": ["unit", "count"],
 	"flag": ["flag"],
 	"annexed": ["count"],
+	"title": ["title"],
+	"villages": ["count"],
+	"regions": ["count"],
 }
 const KNOWN_FLAGS: Array[String] = ["scouted", "camp_won"]
 
@@ -56,8 +59,10 @@ static func parse(d: Dictionary, path: String, check: DataCheck, db: GameDb) -> 
 			def.condition["count"] = check.get_int(src, "count", cp, 1)
 		"flag":
 			def.condition["flag"] = _get_id(check, src, "flag", cp, KNOWN_FLAGS)
-		"annexed":
+		"annexed", "villages", "regions":
 			def.condition["count"] = check.get_int(src, "count", cp, 1)
+		"title":
+			def.condition["title"] = _get_id(check, src, "title", cp, db.titles.ids)
 	return def
 
 

@@ -46,7 +46,26 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 			return s.flags.get(c["flag"], false)
 		"annexed":
 			return World.annexed_total(s) >= int(c["count"])
+		"title":
+			return Titles.has(db, s, c["title"])
+		"villages":
+			return s.villages.size() >= int(c["count"])
+		"regions":
+			return Titles.regions_held(s) >= int(c["count"])
 	return false
+
+
+## Rehberin gösterdiği görev: ödülü alınmamış ilk görev (hepsi alındıysa null).
+static func current(db: GameDb, s: GameStateData) -> QuestDef:
+	for quest in db.quests:
+		if not is_claimed(s, quest.id):
+			return quest
+	return null
+
+
+## Görevin listedeki sırası (1'den başlar; yoksa 0).
+static func number(db: GameDb, quest: QuestDef) -> int:
+	return db.quests.find(quest) + 1
 
 
 ## Bağlam köyünde bina/arazi koşulu.

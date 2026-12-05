@@ -37,9 +37,62 @@ func test_trade_checks() -> void:
 
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
-	check_eq(db.quests.size(), 10)
+	check_eq(db.quests.size(), 17, "prototipin 10 görevi + oyun planı görevleri")
 	check_eq(db.quests[0].id, "q1")
 	check_eq(db.quests[9].reward_each, 800)
+	check_eq(db.quests[16].id, "q17")
+
+
+func test_late_game_quest_conditions() -> void:
+	var db := real_db()
+	var s := new_state()
+	var zaim := Quests.find(db, "q11")
+	var second := Quests.find(db, "q13")
+	var region := Quests.find(db, "q16")
+	check(not Quests.is_complete(db, s, zaim))
+	s.title_rank = db.titles.rank_of("zaim")
+	check(Quests.is_complete(db, s, zaim), "unvan koşulu")
+	check(not Quests.is_complete(db, s, second))
+	s.villages.append(VillageState.create(db, 2, 4, 4, false))
+	check(Quests.is_complete(db, s, second), "köy sayısı koşulu")
+	check(not Quests.is_complete(db, s, region))
+	var site := MapSite.new()
+	site.kind = MapSite.KIND_RIVAL
+	site.name = "Deneme Beyliği"
+	site.x = -5
+	site.y = 0
+	site.level = 1
+	s.sites[site.key()] = site
+	Victory.ensure_regions(db, s)
+	Rivals.conquer(db, s, site)
+	check(Quests.is_complete(db, s, region), "bölge koşulu")
+
+
+func test_current_quest_is_first_unclaimed() -> void:
+	var db := real_db()
+	var s := new_state()
+	check_eq(Quests.current(db, s).id, "q1")
+	check_eq(Quests.number(db, Quests.current(db, s)), 1)
+	s.quests_claimed["q1"] = true
+	check_eq(Quests.current(db, s).id, "q2")
+	for quest in db.quests:
+		s.quests_claimed[quest.id] = true
+	check(Quests.current(db, s) == null, "hepsi alındıysa rehber yok")
+
+
+func test_guide_hidden_is_saved() -> void:
+	var db := real_db()
+	var s := new_state()
+	s.guide_hidden = true
+	var warnings := PackedStringArray()
+	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), 1000.0, warnings)
+	check(loaded.guide_hidden)
+	var old := SaveCodec.encode(s)
+	old["version"] = 18
+	old.erase("guide")
+	loaded = SaveCodec.decode(db, old, 1000.0, warnings)
+	check(not loaded.guide_hidden, "eski kayıtta rehber görünür")
+	check(SaveCodec.CURRENT_VERSION >= 19, "v19 veya sonrası")
 
 
 func test_field_quests_any_and_all() -> void:
