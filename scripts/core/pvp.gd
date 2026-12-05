@@ -168,10 +168,11 @@ static func _reduce_loyalty(db: GameDb, s: GameStateData, target: VillageState, 
 	if target.loyalty <= 0.0:
 		if Villages.used(db, s, MapSite.key_of(target.x, target.y)) < Villages.slots(db, s):
 			result["result"] = "conquered"
-			conquer(db, s, target, defender, t)
-		else:
-			target.loyalty = 1.0
-			result["result"] = "no_slot"
+			result["after"] = 0
+			conquer(db, s, target, defender, t)   # yeni sahibinde sadakat tam başlar
+			return result
+		target.loyalty = 1.0
+		result["result"] = "no_slot"
 	result["after"] = ceili(target.loyalty)
 	return result
 

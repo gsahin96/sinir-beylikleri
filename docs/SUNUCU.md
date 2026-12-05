@@ -1,8 +1,8 @@
 # Sınır Beylikleri — Sunucu kılavuzu (çok oyunculu deneme)
 
 Bu belge sunucunun nasıl çalıştırılacağını ve arkadaşların nasıl bağlanacağını anlatır. Teknik tasarım:
-`docs/TASARIM_COK_OYUNCULU.md`. Durum: **uygulama adımı 3** (sunucu çekirdeği; yerel ağda/Tailscale ile deneme).
-Oyuncular arası savaş ve büyük harita **adım 4**'te gelecek.
+`docs/TASARIM_COK_OYUNCULU.md`. Durum: **uygulama adımı 4 tamamlandı** (büyük harita, oyuncular arası keşif, yağma,
+fetih ve başlangıç koruması); yayına alma ve ilk deneme adım 5.
 
 ## 1. Sunucuyu başlatmak
 
@@ -44,11 +44,30 @@ Sunucuyu kapatmak: pencerede Ctrl+C (en fazla son 10 saniye kaybolur).
   Port açmaya gerek yoktur; sunucu bilgisayarı oyun süresince açık kalmalıdır.
 - Sürekli açık sunucu (sonra): küçük bir Linux sunucu + Godot'nun Linux ekransız sürümü (adım 5).
 
-## 4. Şimdilik bilinen sınırlar (adım 3)
+## 4. Oyuncular arası kurallar (adım 4)
 
-- Diğer oyuncuların köyleri haritada kendi renkleriyle görünür (adım 4b). Keşif ve yağma, ilk 3 oyun günü
-  başlangıç koruması (adım 4c). Subaşı ile başkent dışındaki köyler fethedilebilir (adım 4d).
-- Yaklaşan oyuncu saldırısı için uyarı yok; sonuç rapor ve bildirimle gelir.
-- Büyük harita ve doğma halkası adım 4a'da geldi.
+- Harita 25×25; en fazla 6 oyuncu (her biri ortadan 9 kare uzaktaki halkada bir doğma yerinde) ve 6 yapay zekâ
+  beyliği. Haritanın ortasına yakın bölgeler günde daha çok ZP verir (3 / 2 / 1).
+- Diğer oyuncuların köyleri haritada kendi renkleriyle görünür; seçince oyuncu, nüfus, son keşif bilgisi.
+- Keşif ve yağma: savunma eşkıya baskınıyla aynı (köydeki birlikler, Sur, kahraman, Hamam, Sığınak); iki tarafa
+  rapor ve bildirim, sıralamada saldırı/savunma puanı.
+- Başlangıç koruması: katılınca 3 oyun günü (×2'de 1,5 gerçek gün) yalnızca keşif yenir; başka bir oyuncuya yağma
+  gönderen korumasını kaybeder; beylikler korumalı oyuncuya saldırmaz.
+- Fetih: Subaşı'lı zafer köyün sadakatini düşürür, 0'da köy fetheden oyuncuya geçer (kuyrukları silinir, Konak ve
+  Sur 1 düşer). Başkent fethedilemez.
+
+## 5. Deneme araçları (geliştirici)
+
+- `tools/net_smoke.gd`: çalışan bir sunucuya iki yeni hesapla bağlanır, komut gönderir, birbirini görür:
+  `godot --headless --path . -s res://tools/net_smoke.gd -- ws://127.0.0.1:7777 KOD1 KOD2`
+- `tools/net_pvp_smoke.gd`: oyuncular arası savaşın ağ denemesi. Önce sunucu kapalıyken deneme dünyası yazılır
+  (`-- prepare <klasör>`: hız ×100, Onur/sifre1 ve Ali/sifre2, korumasız), sonra sunucu `--data <klasör>` ile açılır
+  ve `-- run ws://127.0.0.1:<port>` keşif → Subaşı'lı yağma → fethi uçtan uca dener. Gerçek dünyanın klasörünü
+  kullanma (deneme dünyası üzerine yazar).
+
+## 6. Şimdilik bilinen sınırlar
+
+- Yaklaşan oyuncu saldırısı için uyarı yok; sonuç rapor ve bildirimle gelir (açık tasarım sorusu).
+- Başka oyuncuya takviye, ittifak, sohbet yok (tasarım §1).
 - Oyun içinde yönetici komutları (hız değiştirme, test araçları) çevrimiçide kapalıdır.
 - Arkadaşlara verilecek Windows sürümü (dışa aktarma) adım 5'te.

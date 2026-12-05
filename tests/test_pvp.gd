@@ -284,6 +284,7 @@ func test_conquest_moves_village_and_cleans_up() -> void:
 	Expeditions.send(db, s, Expedition.TYPE_ATTACK, other.x, other.y, _troops({"kilic": 10, "subasi": 2}), s.last)
 	var events := _arrive(s, s.moves[0])
 	check_eq(s.reports[0]["conquest"]["result"], "conquered")
+	check_eq(s.reports[0]["conquest"]["after"], 0, "raporda sadakat 0")
 	check(s.players[0].villages.has(other), "köy saldıranın")
 	check(not defender.villages.has(other), "savunandan çıktı")
 	check(not other.capital)

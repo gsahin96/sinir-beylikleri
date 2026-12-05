@@ -82,6 +82,13 @@ func _fill() -> void:
 	_section("ZAFER PUANI VE TUR", "Her beylik bir bölgenin merkezidir ve her gün Zafer Puanı (ZP) biriktirir. Bir "
 			+ "merkezi fethedersen birikmiş ZP'si de senin olur ve oradan sonra sen biriktirirsin. Tur %d oyun günü sürer; "
 			% roundi(db.victory.round_days) + "sonunda en çok ZP'si olan kazanır. Sıralamayı üst çubuktaki unvan düğmesinden izle.")
+	_section("ÇOK OYUNCULU", "Açılış ekranındaki \"Çevrimiçi oyna\" ile arkadaşlarının sunucusuna bağlanırsın (ilk girişte "
+			+ "davet kodu). Harita %d×%d; başkentler ortadan uzakta bir halkadadır, haritanın ortasına yakın bölgeler daha çok "
+			% [2 * db.world.mp_radius + 1, 2 * db.world.mp_radius + 1]
+			+ "ZP verir. Diğer oyuncuların köyleri kendi renkleriyle görünür. İlk %s oyun günü başlangıç korumasındasın: sana "
+			% UiText.number(db.world.mp_protection_days) + "yalnızca keşif gönderilebilir; sen başka bir oyuncuya yağma "
+			+ "gönderirsen koruman biter. Oyuncu köylerine keşif ve yağma gönderilebilir; Subaşı başkent dışındaki köylerin "
+			+ "sadakatini düşürür, sıfırlanan köy fetheden oyuncuya geçer. Başkent fethedilemez.")
 	_section("KISAYOLLAR", "1–6 sekmeler · Esc kapat · Space seçili alanı/binayı yükselt · PageUp / PageDown köy "
 			+ "değiştir · fare tekerleği yakınlaştır · sürükle kaydır.")
 

@@ -163,8 +163,8 @@ Yeni sınıf **`PlayerState`** (`scripts/core/player_state.gd`); `GameStateData.
    değişmez.
 3. ✅ **Sunucu çekirdeği (yerel ağda)** (2026-12-05; CLAUDE.md §4.28, kullanım `docs/SUNUCU.md`): `scripts/server/`, kalıcılık, hesaplar, WebSocket, komutlar, görüntü; istemcide
    çevrimiçi kip ve açılış ekranında "Çevrimiçi oyna". Aynı bilgisayarda iki istemciyle uçtan uca deneme.
-4. **Oyuncular arası kurallar** (alt adımlar ve kararlar CLAUDE.md §4.28; 4a ✅ büyük harita + doğma halkası,
-   kayıt v21): büyük harita ve doğma yerleri, en yakın başkente göre seviyeler, merkeze yakın bölge
+4. ✅ **Oyuncular arası kurallar** (2026-12-05; alt adımlar ve kararlar CLAUDE.md §4.28: 4a büyük harita, 4b haritada
+   oyuncular, 4c keşif/yağma + koruma, 4d fetih, 4e uçtan uca deneme; kayıt v21–v23): büyük harita ve doğma yerleri, en yakın başkente göre seviyeler, merkeze yakın bölge
    değeri, oyuncu köylerinde sadakat ve fetih, başlangıç koruması, oyuncu keşfi/yağması ve raporları, sıralamada
    oyuncular.
 5. **Yayına alma ve ilk deneme:** Windows dışa aktarımı, Tailscale ile kurulum notları (`docs/SUNUCU.md`), sunucu
