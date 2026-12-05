@@ -53,7 +53,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 - Tüm zamanlar **Unix zaman damgası** (saniye, float) olarak tutulur: `Time.get_unix_time_from_system()`.
 - Simülasyon kare hızından bağımsızdır. `GameClock` belirli aralıklarla (ör. 4 kez/sn) `advance(now)` çağırır.
 - **Çevrimdışı ilerleme:** Oyun açıldığında kayıttaki `last` zamanından şimdiye kadar geçen süre hesaplanır (üretim, inşaat, eğitim, seferler, baskınlar).
-- **Oyun hızı** çarpanı (×1, ×10, ×25, ×100; varsayılan ×25) üretime, inşaat/eğitim/yolculuk sürelerine ve NPC büyümesine uygulanır. Baskın aralığı gerçek dakikadır.
+- **Oyun hızı** çarpanı (×1, ×10, ×25, ×100; varsayılan ×25) üretime, inşaat/eğitim/yolculuk sürelerine ve NPC büyümesine uygulanır. Baskın aralığı da oyun saatidir (tempo turu, 2026-12-05; önceden gerçek dakika); en az aralık, uyarı ve aç/kapa süreleri gerçek zamandır.
 
 ### 4.6 Kayıt
 - `user://save.json`, içinde `version` alanı. Sürüm değişince eski kayıtlar bir **göç (migration) fonksiyonu** ile güncellenir, silinmez.
@@ -79,6 +79,7 @@ scenes/
   models/             low-poly bina ve arazi modelleri (<id>_model, <tür>_field_model, wall_model)
   placeholders/       yer tutucular (building_block/field_hex/wall_ring/map_tile; yalnızca geri dönüş)
 tests/                basit mantık testleri (headless çalıştırılabilir)
+tools/                geliştirme araçları (oyuna dahil değil): tempo_sim.gd (tempo ölçümü, §4.26)
 ```
 Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`.
 
@@ -136,7 +137,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Arayüz durumu değiştirmez: panel yer bilgisini yalnızca okur (`World.update_site` yalnızca çekirdek/komutlarda).
 
 ### 4.15 Baskınlar, açlık, pazar, görevler, ayarlar (uygulandı)
-- `data/raids.json` → `RaidsDef`; `core/Raids`. Zamanlama GERÇEK zamanlıdır. Saldıranlar `adet = taban(base + per_raid·baskın_sayısı + nüfus/population_divisor)`, `min_raid`'den itibaren. Savunma: köydeki birlikler, sabit = `village_base_defense` + Σ `defense.flat_per_level`·seviye, bonus = 1 + Σ `defense.bonus_per_level`·seviye; çalınabilir = kaynak − Σ `hide_by_level` (Sığınak). Aralıktaki rastgelelik kayıtta saklanan tohumlu üreteçle (`raid_rng`). Çevrimdışı dönüşte en fazla bir baskın (sonraki en az `min_gap_minutes` sonra). Baskınlar `Simulation` olayıdır (`EVENT_RAID`); savunma raporu `REPORT_DEFENSE`.
+- `data/raids.json` → `RaidsDef`; `core/Raids`. Aralıklar OYUN saatidir (`first_after_hours`, `interval_hours` + rastgele `interval_random_hours`, ÷ hız; `Raids.first_delay`, `Raids.interval`); `min_gap_minutes`, uyarı ve aç/kapa gerçek dakika/saniye. Saldıranlar `adet = taban(base + per_raid·min(baskın_sayısı, max_raid_count) + nüfus/population_divisor)`, `min_raid`'den itibaren. Savunma: köydeki birlikler, sabit = `village_base_defense` + Σ `defense.flat_per_level`·seviye, bonus = 1 + Σ `defense.bonus_per_level`·seviye; çalınabilir = kaynak − Σ `hide_by_level` (Sığınak). Aralıktaki rastgelelik kayıtta saklanan tohumlu üreteçle (`raid_rng`). Çevrimdışı dönüşte en fazla bir baskın (sonraki en az `min_gap_minutes` sonra). Baskınlar `Simulation` olayıdır (`EVENT_RAID`); savunma raporu `REPORT_DEFENSE`.
 - Açlık: `Economy.accumulate` tüketilen kaynak eksiye düşerse açığı `starvation`'a ekler; her `balance.starvation_deficit_per_desertion` birimde köydeki birim başına en çok tüketen birlikten biri köyü terk eder (`EVENT_DESERTION`).
 - `core/Market`: oran `trade_rate` etkisinden; Pazar seçilince seçim panelinde `TradeBox` (depoya sığmayacaksa uyarır).
 - `data/quests.json` → `QuestDef` (koşul türleri: `field_level` any/all, `building_level`, `unit_total` köy+sefer, `flag`, `annexed`); `core/Quests`. Görevler sayfası (`quests_page.gd`), sekmede alınabilir ödül rozeti.
@@ -252,6 +253,13 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Kayıt **v18** (`battle_points {attack, defense}`, yerlerde `attack_points/defense_points`).
 - Arayüz: Zafer Puanı sayfasının adı **Sıralama** (`standings_page.gd`, 980 px): kategori düğmeleri (ZP / Nüfus / Saldırı / Savunma, tablo seçilene göre dizilir), "Yerin: ZP'de n., nüfusta n., …", tablo (sıra, beylik, ZP, günde, nüfus, saldırı, savunma, bölge); tur bitince kazanan yine ZP'ye göre. Raporlarda güç satırının sonunda "+N saldırı/savunma puanı". `tests/test_rankings.gd`.
 
+### 4.26 Tempo ve denge turu (oyun planı adım 5; 1. tur uygulandı)
+- **Hedef (Onur):** tur ×1'de ~1 ay (30 oyun günü; ×10'da ~3 gerçek gün); turun ilk yarısı köy kurmak, ikinci yarısı yayılma ve fetih.
+- **1. tur kararları (Onur, 2026-12-05):** arazi üretimi ×2; Depo/Ambar seviye 9/10 kapasitesi 12.000 / 16.000; baskın aralıkları oyun saati (×25'te eskisiyle aynı); baskın büyümesi `max_raid_count` 10 ile sınırlı. Kod: `Raids.first_delay/interval`; zamanlayıcısı olmayan eski kayıtta ilk baskın kayıttaki hızla. Kayıt biçimi değişmedi.
+- **Ölçüm aracı** `tools/tempo_sim.gd` (`godot --headless --path . -s res://tools/tempo_sim.gd -- [gün] [hız] [tohum]`): gerçek çekirdekle açgözlü yapay oyuncu (arazi: en düşük seviye, tahıl açığında tarla; köy: ağırlıklı en ucuz, Konak ×0,5, depolama öncelikli; görev ödülleri; Göçer açılınca köy kurar; ordu/yağma/vaha/macera yok, baskın ve rakip saldırısı kapalı → kötümser alt sınır). Kilometre taşlarını oyun günüyle yazar; sonuç hızdan ve haritadan bağımsız.
+- **Ölçüm (1. turdan sonra, oyun günü):** Zaim 8,0 · başkent araziler 5'te 9,5 · Alaybeyi 18,5 · Konak 10 20,4 · 2. ve 3. köy ~20,7 · nüfus 350 24,1 · başkent araziler 10'da 27,5 · nüfus 600 35. Önceki sayılarla (Python kaba ölçüm): Zaim ~51, Konak 10 ~70, araziler 10 ~94.
+- Rakipler: başlangıç 1–3 → gün 5'te 5, gün 10'da 6, gün 15–20'de 7, gün 25–30'da 8 (seviye S→S+1: 12 × 1,5^S oyun saati).
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
@@ -271,14 +279,14 @@ Aşağıdaki sayılar prototiple aynıdır ve `data/` dosyalarına taşınacakt�
 - Dört kaynak: **Kereste (wood), Kil (clay), Demir (iron), Tahıl (crop)**.
 - Başlangıç: her kaynaktan 750.
 - **Depo** kereste/kil/demir kapasitesini, **Tahıl Ambarı** tahıl kapasitesini belirler. Kapasite tablosu (seviye 0–10):
-  `[800, 1200, 1700, 2300, 3100, 4000, 5000, 6300, 7800, 9600, 11800]`
+  `[800, 1200, 1700, 2300, 3100, 4000, 5000, 6300, 7800, 12000, 16000]` (tempo turu: son iki seviye 9.600 / 11.800'den; Hamam, Ahır ve Silahhane en üste çıkabilsin diye)
 - Kapasiteyi aşan üretim kaybolur. Maliyeti kapasiteyi aşan bir şey inşa edilemez.
 
 ### 5.2 Kaynak alanları
 - 18 alan. Sıra (iç halka 6, dış halka 12):
   `wood, crop, clay, crop, iron, crop, wood, clay, iron, crop, wood, clay, iron, crop, wood, clay, iron, crop` → 4 kereste, 4 kil, 4 demir, 6 tahıl.
 - Adları: Ormanlık, Kil Ocağı, Demir Madeni, Tarla. Hepsi seviye 0'da başlar, en fazla seviye 10.
-- Saatlik üretim (hız ×1), seviye 0–10: `[2, 5, 9, 15, 22, 33, 50, 70, 100, 145, 200]`. Gerçek üretim = tablo × hız × (1 + vaha bonusu).
+- Saatlik üretim (hız ×1), seviye 0–10: `[4, 10, 18, 30, 44, 66, 100, 140, 200, 290, 400]` (tempo turu: prototipin tablosu ×2). Gerçek üretim = tablo × hız × (1 + vaha bonusu).
 - Yükseltme maliyeti = taban × 1.62^mevcut_seviye, 5'e yuvarlanır. Tabanlar:
   - Ormanlık: kereste 40, kil 100, demir 50, tahıl 60
   - Kil Ocağı: 80 / 40 / 80 / 50
@@ -348,9 +356,9 @@ Son yedi bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
 - **Vaha ilhakı:** Vahanın savunanları sıfırsa ilhak edilebilir. İlhak hakkı = taban(Konak seviyesi / 3). İlhak edilen vaha kendi kaynağının üretimine +%25 verir ve bir daha dolmaz.
 
 ### 5.8 Eşkıya baskınları (oyuncu köyüne)
-- Ayarlardan açılıp kapatılabilir. İlk baskın oyun başından 12 gerçek dakika sonra; sonrakiler 8–14 dakika arayla (en az 3 dakika sonra).
+- Ayarlardan açılıp kapatılabilir. İlk baskın 5 oyun saati sonra; sonrakiler 3,2–5,6 oyun saati arayla (÷ hız; ×25'te prototipteki 12 dk ve 8–14 dk), en az 3 gerçek dakika sonra.
 - Baskından 90 saniye önce uyarı gösterilir.
-- Saldıranlar: eşkıya = 3 + 3·(baskın sayısı) + taban(nüfus/12); baskın sayısı ≥ 2 ise okçu = taban(1.5·baskın sayısı).
+- Saldıranlar: eşkıya = 3 + 3·min(baskın sayısı, 10) + taban(nüfus/12); baskın sayısı ≥ 2 ise okçu = taban(1.5·min(baskın sayısı, 10)).
 - Savunma: köydeki birlikler, sabit 10 + 12·sur, bonus 1 + 0.05·sur.
 - Eşkıyalar kazanırsa, sığınağın gizlediği miktarın üstündeki kaynaklardan taşıma kapasiteleri kadar çalarlar.
 
@@ -423,7 +431,8 @@ Son yedi bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
 - **Birden çok köy, adım 1 ✅ çekirdek ayrımı (kayıt v12), adım 2 ✅ konumlu seferler + Takviye (kayıt v13), adım 3 ✅ Göçer, köy kurma, köy seçici (kayıt v14), adım 4 ✅ fetih: Subaşı + sadakat, rakip beylik köye dönüşür (kayıt v15; §4.22).** Oyun planı adım 1 tamamlandı.
 - **Oyun planı adım 2 ✅ bölgeler + Zafer Puanı** (kayıt v16; §4.23).
 - **Oyun planı adım 3 ✅ unvanlar ve kilitler** (kayıt v17; §4.24).
-- **Oyun planı adım 4 ✅ sıralama ve rekabet** (kayıt v18; §4.25). Sıradaki: adım 5 — tempo ve denge turu (`docs/OYUN_PLANI.md` §3; sayılar Onur'a önerilir).
+- **Oyun planı adım 4 ✅ sıralama ve rekabet** (kayıt v18; §4.25).
+- **Oyun planı adım 5 tempo/denge: 1. tur ✅** (üretim ×2, depo tavanı, baskınlar oyun saatiyle ve sınırlı; ölçüm aracı `tools/tempo_sim.gd`; §4.26). 2. tur önerileri Onur'a sunuldu (rakip büyümesi, Göçer'in Konak şartı); kararını bekliyor.
 - Oyun planı §7.1, adım 1 — birden çok köy + fetih. Tasarım onaylandı: `docs/TASARIM_COKLU_KOY.md` (Göçer ile yeni köy, Subaşı + sadakat ile fetih, fethedilen köyde Konak ve Sur 1 düşer, başkent fethedilemez, kervan sonra, donanım oyuncuya ait; 4 uygulama adımı, ilki çekirdek ayrımı + kayıt v12). Tempo/denge planın 5. adımı. Eski not — **denge turu, öncelik tempo (Onur, 2026-09-30).** Hedef: ×1 hızda köyün büyük ölçüde tamamlanması (binalar ve araziler üst seviyelere yakın, rakipler tabi edilebilir) **~1 ay**; Onur gerçek oyunda **×10** oynamayı düşünüyor. Analizde bulunan kesin sorunlar: Silahhane 8'de, Hamam ve Ahır 9'da takılıyor (tek kaynak maliyeti en büyük depo kapasitesi 11.800'ü aşıyor); eşkıya baskınları sınırsız büyüyor (her baskın +3 eşkıya). Onur'un kaydında: tüm kaynaklar depoda dolu, 18 alanın 11'i seviye 0 (fark etmemiş), ordu 10 Mızrakçı. Sayılar Onur'a önerilecek, kendiliğinden değiştirilmeyecek.
 - Mobil uyarlama şimdilik planda yok.
 - Açık notlar:

@@ -4,14 +4,14 @@ Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılı
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-04, sıralamadan sonra)
-- **Oyun planı adım 1–4 tamamlandı:** birden çok köy + fetih (v12–v15), bölgeler + Zafer Puanı (v16), unvanlar ve kilitler
-  (v17), sıralama ve rekabet (v18). Ayrıntı CLAUDE.md §4.22–§4.25. Testler 316, hepsi geçiyor.
-- **Sıradaki: oyun planı adım 5 — tempo ve denge turu** (`docs/OYUN_PLANI.md` §3). Hedef: tur ×1'de ~1 ay (×10'da ~3 gün).
-  Önce analiz + sayı önerisi Onur'a sunulur, kendiliğinden değiştirilmez. Bilinen sorunlar: Silahhane 8'de, Hamam ve Ahır
-  9'da takılıyor (tek kaynak maliyeti en büyük depo kapasitesi 11.800'ü aşıyor); eşkıya baskınları sınırsız büyüyor;
-  6 rakip saldırıları sıklaştırdı; unvan eşikleri ve Subaşı/Göçer zamanlaması (Konak 10 + Alaybeyi) tur süresine oturmalı.
-  İyi bir yöntem: headless bir "oyuncu benzetimi" ile ilerleme eğrisini ölçmek (vali benzeri açgözlü bir yapay oyuncu).
+### ▶ Yeni oturum buradan başlar (2026-12-05, tempo 1. turundan sonra)
+- **Oyun planı adım 1–4 tamamlandı** (v12–v18; CLAUDE.md §4.22–§4.25). **Adım 5 tempo: 1. tur ✅** (§4.26): üretim ×2,
+  depo tavanı 12.000/16.000, baskınlar oyun saatiyle ve `max_raid_count` 10. Testler 317, hepsi geçiyor.
+- **Ölçüm aracı:** `godot --headless --path . -s res://tools/tempo_sim.gd -- 40 1 42` (gerçek çekirdekle açgözlü oyuncu;
+  ~13 sn). Denge değişikliğinden sonra yeniden çalıştırılır.
+- **Bekleyen karar (2. tur önerileri Onur'a sunuldu):** rakip büyümesi (`rivals.json › level_up_hours` 12 → 18: gün 5'te
+  seviye 5 yerine gün 8'de) ve Göçer'in Konak şartı (10 → 8: Zaim'in 2. köy hakkı ~12 gün boşta kalmasın). Ordu/fetih/ZP
+  yarışını ölçmek için tempo aracına ordu kuran yapay oyuncu eklenebilir (sonra).
 - Mimari not: **bağlam köyü** (`s.village`; `s.resources` vb. ona yönlenir; bağlamı yalnızca Simulation, GameState ve bir olayı
   belirli köyde çözen çekirdek yardımcılar değiştirip geri koyar).
 - **Kayıt klasörü paylaşılıyor:** Documents altındaki başka proje kopyaları (`beylikler_claude_yaptii`, `beylikler_gemini_orchestra`,
