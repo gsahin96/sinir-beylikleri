@@ -4,7 +4,23 @@ Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılı
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-05, çok oyunculu adım 3'ten sonra)
+### ▶ Yeni oturum buradan başlar (2026-12-05 akşamı, görsel/arayüz turundan sonra)
+- **Oyun planı adım 1–7 tamamlandı** (çok oyunculu: büyük harita, oyuncular arası keşif/yağma/fetih, başlangıç
+  koruması, yaklaşan saldırı uyarısı; CLAUDE.md §4.28). **Dağıtım:** herkese açık depo
+  https://github.com/gsahin96/sinir-beylikleri, son Release **v0.1.1** (bundan sonraki commit'ler GitHub'a
+  gönderilmedi; `data/` değiştiği için arkadaşlar bir sonraki sürüme geçmeli). Paketleme: dışa aktar
+  (`--export-release "Windows Desktop"`) → `python tools/paketle.py` → `gh release create vX.Y.Z build/SinirBeylikleri-windows.zip`
+  (gh: `C:\Program Files\GitHub CLI\gh.exe`; commit e-postası GitHub gizli adresi, depoda ayarlı). Kılavuzlar
+  `docs/SUNUCU.md`, oyuncu kılavuzu `dist/OKUBENI.txt` (+ `Sunucu_Baslat.bat`, `Sunucu_Sifre_Sifirla.bat`).
+- **Görsel/arayüz turu (Görkem'in istekleri):** hazır asset yok, her şey kodla/elle SVG. Görünüm çevreleri ve uzak
+  katmanlar (`Scenery`: Araziler, Köy, Harita; orman, yollar, tarım kuşağı; kareler arasında üretim), birlik ve
+  kahraman portreleri (`assets/portraits`, `Portraits`), arayüz simgeleri (`assets/icons`, `Icons`), 7. sekme
+  İstatistikler (Oyuncular/Köyler/Kahramanlar/Unvanlar/Genel). Ayrıntı CLAUDE.md §4.19 sonu ve §4.28 sonu.
+- Testler 383, hepsi geçiyor; test çalıştırıcı betik hatalarını da yakalar. Açılış ~7,7 sn, 72–75 fps.
+- **Sıradaki için öneriler:** v0.2.0 sürümü + arkadaşlarla ilk gerçek deneme ve geri bildirim; NPC (eşkıya,
+  hayvan) portreleri raporlarda; ses/müzik (yok); ordu kuran yapay oyuncuyla tempo ölçümü (§4.26 "Sonra").
+
+### ▶ Önceki not (2026-12-05, çok oyunculu adım 3'ten sonra) (2026-12-05, çok oyunculu adım 3'ten sonra)
 - **Oyun planı adım 1–6 tamamlandı** (CLAUDE.md §4.22–§4.27). **Adım 7 çok oyunculu sürüyor**; tasarım
   **`docs/TASARIM_COK_OYUNCULU.md`**, sunucu kullanımı **`docs/SUNUCU.md`**. Uygulama adımları 1 ✅ durum ayrımı (v20),
   2 ✅ komut katmanı, 3 ✅ sunucu çekirdeği + istemci çevrimiçi kipi (§4.28). Testler 351, hepsi geçiyor; uçtan uca ağ
