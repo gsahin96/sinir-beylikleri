@@ -1,10 +1,42 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-09-30 · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
+Son güncelleme: 2026-12-06 · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-05 akşamı, görsel/arayüz turundan sonra)
+### ▶ Yeni oturum buradan başlar (2026-12-06 akşamı, Görkem'in test turlarından sonra)
+- **SIRADAKİ İŞ (Görkem istedi, 2026-12-06): köye yeni bir bina arsası + Elçilik binası + ittifak sistemi** (çevrimiçide
+  arkadaşlarla ittifak kurup yapay zekâ beyliklerine karşı birlikte oynamak). Çok oyunculu kurallara dokunan büyük iş:
+  **"Bu görev için High effort önerilir"** uyarısını ver; başlamadan **tasarımı Görkem'e sor** (seçenek sun, tahmin etme):
+  ittifak kurma/katılma şartı (Elçilik seviyesi), üye sınırı, müttefiklere saldırı yasağı, müttefik köyüne **destek
+  birliği** (orada kalır, savunur, tahılını gönderen öder, geri çağırma) — kayıt biçimi değişir, Zafer Puanı ittifak
+  toplamı mı bireysel mi, tek oyunculuda Elçilik ne yapar, haritada ittifak rengi, İstatistikler'de ittifak sıralaması.
+  Bina eklerken kurallar: `village_layout.json`'a yeni arsa, low-poly model (`BuildingModel`, 3 aşama, §4.19),
+  `visuals.json` kuralları, **kurulum/3/5/8/10 görevleri** (test `test_every_building_has_build_and_level3_quests`
+  zorunlu tutar), Genel Bakış grubu (etkiden), ses gerekmez.
+- **v0.2.0 yayınlandı** (2026-12-05; GitHub Release). O günden beri yapılanlar **GitHub'a gönderilmedi**; sonraki sürüm
+  zip adı `SinirBeylikleri_vX.Y.Z.zip` (`python tools/paketle.py X.Y.Z`). Veri değişti → herkes ve sunucu yeni sürüme geçmeli.
+- **Bu oturumda yapılanlar (2026-12-05/06, hepsi commit'li, 395 test geçiyor):**
+  - Dışa aktarma: `.svg.import` dosyaları `importer="keep"` olmalı (yoksa SVG exe'ye girmez, veri doğrulaması durur).
+  - Raporlar Travian düzeninde tablo (`ReportSide`): Saldıran/Savunan etiketleri, birlik **silah simgeleri** sütun başlığı
+    (`assets/icons/unit_<id>.svg`), Askerler/Kayıplar/İyileşen, Ganimet/Bilgi satırları (§4.14).
+  - NPC portreleri (kullanılmıyor), **Genel Bakış** sayfası (birlik/bina ansiklopedisi, tam boy SVG çizimler
+    `assets/figures/`, `tools/figur_uret.py`, değer simgeleri `stat_*`, "‹ Geri" düğmesi; §4.19).
+  - **Ses** (§4.29): CC0 müzik/ortam/efekt (`assets/audio/`, `KAYNAKLAR.md`), `Sound` autoload, `data/audio.json`,
+    Ayarlar'da ses seviyeleri ve "Sesleri dinle". Paket 1 → ~29 MB. Seçimler dinlenmeden yapıldı; Görkem beğenmezse değiştir.
+  - **Görevler 17 → 171**, beş kategori ve sekmeler, **zincirler** (bir adım öncekinin ödülü alınınca görünür;
+    `Quests.chain_key/is_available`), sayaçlar (`PlayerState.counters`: adventures, trades, camps_won, scouts,
+    raids_repelled, hero_camps, healed), yeni koşullar (governor, hero_level, research_level, vassals, hero_named,
+    hero_points, adventures, trades, fields_all, counter, population, vp). Ödül kuralları ve listeler §4.27.
+  - Arayüz düzeltmeleri: üst çubuk kayması (ana düzen yalnızca aşağı büyür, seçim paneli kaydırılır), kahraman/köy adı
+    yazılamıyordu (`LineEdit.max_length` her yenilemede atanıyordu), Görevler/Ordu rozetleri saniyede bir,
+    seçim paneli ana düğmesi basınca tetiklenir (Sıraya ekle bazen kayboluyordu), birlik adları yeşil bağlantı
+    (Genel Bakış'ı açar), bina panelinde ✓/✗ gereksinimler, köydeki ordu ve birlik gönderme satırlarında simgeler.
+  - Oyun: ilk macera oyun başında köye yakın; maceralar 3 oyun saatinde bir, en fazla 5; Hamam kuralı aynı, panelde
+    "Nasıl çalışır" ve iyileşen sayısı; haritada sefer sancağının arkasında yürüyen bölük.
+- Kahraman kaydı Genel Bakış'ta hâlâ yok; NPC baş portreleri kullanılmıyor (silinebilir).
+
+### ▶ Önceki not (2026-12-05 akşamı, görsel/arayüz turundan sonra)
 - **Oyun planı adım 1–7 tamamlandı** (çok oyunculu: büyük harita, oyuncular arası keşif/yağma/fetih, başlangıç
   koruması, yaklaşan saldırı uyarısı; CLAUDE.md §4.28). **Dağıtım:** herkese açık depo
   https://github.com/gsahin96/sinir-beylikleri, son Release **v0.2.0** (2026-12-05; portreler, simgeler,
