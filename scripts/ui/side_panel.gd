@@ -24,6 +24,9 @@ var _plan_auto_titles: Dictionary[String, Label] = {}
 var _research_box := VBoxContainer.new()
 var _research_card := QueueCard.new()
 var _column := VBoxContainer.new()
+## Uzun içerik ekranın altına taşmasın: panel ekranın altına kadar uzar, fazlası kaydırılır.
+var _scroll := ScrollContainer.new()
+const BOTTOM_GAP := 24.0
 var _training_box := VBoxContainer.new()
 var _moves_box := VBoxContainer.new()
 ## Sefer satırlarının geri sayımları: {move, countdown}
@@ -46,7 +49,13 @@ var _net_value := Label.new()
 func _ready() -> void:
 	_column.add_theme_constant_override("separation", 10)
 	_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_column)
+	_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(_scroll)
+	_scroll.add_child(_column)
+	_column.minimum_size_changed.connect(_fit_height.call_deferred)
+	get_viewport().size_changed.connect(_fit_height.call_deferred)
+	item_rect_changed.connect(_fit_height.call_deferred)   # rehber kartı açılıp kapanınca panel kayar
 
 	_column.add_child(_eyebrow("İNŞAAT"))
 	for slot in GameStateData.SLOTS:
@@ -97,6 +106,16 @@ func _ready() -> void:
 	EventBus.sites_changed.connect(_refresh_production)
 	if GameState.is_running():
 		_refresh()
+
+
+## Kaydırma alanının yüksekliği: içeriğin boyu, ama en fazla panelin üstünden ekranın altına kadar.
+func _fit_height() -> void:
+	if not is_inside_tree():
+		return
+	var available := get_viewport_rect().size.y - _scroll.global_position.y - BOTTOM_GAP
+	var wanted := clampf(_column.get_combined_minimum_size().y, 0.0, maxf(available, 160.0))
+	if not is_equal_approx(_scroll.custom_minimum_size.y, wanted):
+		_scroll.custom_minimum_size.y = wanted
 
 
 func _refresh() -> void:

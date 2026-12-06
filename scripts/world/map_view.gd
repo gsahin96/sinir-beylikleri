@@ -25,6 +25,8 @@ const SPEAR := Color("#8C959E")
 
 @export var ground_color: Color = Color("#4E6638")
 
+## Haritanın en son kurulduğu dünyanın imzası (tohum + kip; köy geçişinde ve çevrimiçi görüntülerde aynı kalır).
+var _built_for := ""
 var _markers: Dictionary[int, Node3D] = {}
 var _markers_root := Node3D.new()
 var _raid_marker: Node3D = null
@@ -190,6 +192,19 @@ func _build_scenery(extent: float) -> void:
 
 ## Durum yüklenince (açılış, köy değişimi, çevrimiçi ilk görüntü): harita başka boyuttaysa (tek oyunculu ↔ çok
 ## oyunculu) zemin yeniden kurulur; kamera etkin köye ortalanır.
+## Aynı dünyada (köy geçişi, çevrimiçi görüntü) harita yeniden kurulmaz: 225 karenin sıfırdan kurulması
+## saniyeler sürüyordu; yalnızca görseller eşitlenir (değişmeyen kare modelleri yeniden kurulmaz).
+func _on_state_loaded() -> void:
+	if GameState.data == null:
+		return
+	var signature := "%d|%s" % [GameState.data.map_seed, GameState.data.mode]
+	if signature == _built_for and _slots.size() == _entity_ids().size():
+		_refresh_all()
+		return
+	_built_for = signature
+	_rebuild()
+
+
 func _rebuild_static_if_resized() -> void:
 	if _map_radius() != _built_radius:
 		for child in _static_root.get_children():

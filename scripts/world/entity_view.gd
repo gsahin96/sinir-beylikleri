@@ -40,7 +40,7 @@ func _ready() -> void:
 	add_child(_static_root)
 	add_child(_entities_root)
 	camera.clicked.connect(_on_camera_clicked)
-	EventBus.state_loaded.connect(_rebuild)
+	EventBus.state_loaded.connect(_on_state_loaded)
 	EventBus.construction_changed.connect(_refresh_all)
 	EventBus.selection_requested.connect(_on_selection_requested)
 	if GameData.is_valid():
@@ -131,6 +131,12 @@ func _on_entity_clicked(id: String) -> void:
 
 
 # --- Kurulum ve güncelleme ---
+
+## Durum yüklendi (yeni oyun, kayıt, çevrimiçi görüntü veya köy geçişi). Varsayılan: tümüyle yeniden kur.
+## Alt sınıf köy geçişinde değişmeyen içeriği korumak için geçersiz kılabilir (MapView).
+func _on_state_loaded() -> void:
+	_rebuild()
+
 
 func _rebuild() -> void:
 	for child in _entities_root.get_children():
