@@ -39,13 +39,23 @@ static func appoint(db: GameDb, s: GameStateData) -> bool:
 	return true
 
 
-## Valiyi görevden alır; sıra silinir (kaynak ayrılmadığı için iade yoktur).
+## Valiyi görevden alır; sıra silinir (kaynak ayrılmadığı için iade yoktur), otomatik geliştirme kapanır.
 static func dismiss(s: GameStateData) -> bool:
 	if not s.governor:
 		return false
 	s.governor = false
 	s.plan.clear()
+	s.village.auto_develop = false
 	return true
+
+
+## Yuvanın sıradaki işi: oyuncunun sırasının başı, sıra boşsa otomatik geliştirmenin seçtiği iş (sıraya
+## yazılmaz). Yoksa null.
+static func head(db: GameDb, s: GameStateData, slot: String) -> PlanItem:
+	var items := items_in(s, slot)
+	if not items.is_empty():
+		return items[0]
+	return AutoBuild.pick(db, s, slot)
 
 
 ## Bir yuvanın sırasında en fazla kaç iş bekleyebilir.
@@ -183,14 +193,14 @@ static func next_action_time(db: GameDb, s: GameStateData) -> float:
 	for slot in GameStateData.SLOTS:
 		if s.queue.has(slot):
 			continue
-		var items := items_in(s, slot)
-		if items.is_empty():
+		var item := head(db, s, slot)
+		if item == null:
 			continue
-		match head_status(db, s, items[0]):
+		match head_status(db, s, item):
 			Construction.RESULT_OK, Construction.FAIL_MAX_LEVEL, Construction.FAIL_INVALID:
 				best = minf(best, s.last)
 			Construction.FAIL_RESOURCES:
-				var wait := seconds_until_affordable(db, s, item_cost(db, s, items[0]))
+				var wait := seconds_until_affordable(db, s, item_cost(db, s, item))
 				if wait < INF:
 					best = minf(best, s.last + maxf(wait, MIN_WAIT_SEC))
 	return best
@@ -206,10 +216,10 @@ static func act(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	for slot in GameStateData.SLOTS:
 		if s.queue.has(slot):
 			continue
-		var items := items_in(s, slot)
-		if items.is_empty():
+		var item := head(db, s, slot)
+		if item == null:
 			continue
-		var item := items[0]
+		var planned := s.plan.has(item)
 		match head_status(db, s, item):
 			Construction.RESULT_OK:
 				_top_up(s, item_cost(db, s, item))
@@ -217,10 +227,11 @@ static func act(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 						else Construction.start_building_upgrade(db, s, item.building_id, now)
 				if result == Construction.RESULT_OK:
 					s.plan.erase(item)
-					results.append({"kind": "started", "job": s.job_in(slot)})
+					results.append({"kind": "started", "job": s.job_in(slot), "auto": not planned})
 			Construction.FAIL_MAX_LEVEL, Construction.FAIL_INVALID:
-				s.plan.erase(item)
-				results.append({"kind": "dropped", "item": item})
+				if planned:
+					s.plan.erase(item)
+					results.append({"kind": "dropped", "item": item})
 	return results
 
 

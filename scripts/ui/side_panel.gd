@@ -19,6 +19,8 @@ var _cards: Dictionary[String, QueueCard] = {}
 ## Valinin sırası, yuva başına: kutu ve sıra başının durum etiketi (her adımda güncellenir).
 var _plan_boxes: Dictionary[String, VBoxContainer] = {}
 var _plan_head_status: Dictionary[String, Label] = {}
+## Otomatik geliştirmede sıra boşken seçilen işin satırı (yuva → etiket).
+var _plan_auto_titles: Dictionary[String, Label] = {}
 var _research_box := VBoxContainer.new()
 var _research_card := QueueCard.new()
 var _column := VBoxContainer.new()
@@ -152,6 +154,7 @@ func _refresh_plan() -> void:
 	var db := GameState.db
 	var s := GameState.data
 	_plan_head_status.clear()
+	_plan_auto_titles.clear()
 	for slot: String in _plan_boxes:
 		var box := _plan_boxes[slot]
 		_clear(box)
@@ -159,8 +162,9 @@ func _refresh_plan() -> void:
 		if not box.visible:
 			continue
 		var items := Governor.items_in(s, slot)
+		var auto := AutoBuild.is_active(s)
 		var header := _muted("Vali sırası %d / %d%s" % [items.size(), Governor.plan_limit(db, s),
-				"" if not items.is_empty() else "  ·  boş"])
+				"" if not items.is_empty() else ("  ·  otomatik" if auto else "  ·  boş")])
 		header.tooltip_text = "Kuyruk doluyken veya kaynak yetmezken yükseltmeler buraya eklenir."
 		header.mouse_filter = Control.MOUSE_FILTER_PASS
 		box.add_child(header)
@@ -186,6 +190,19 @@ func _refresh_plan() -> void:
 			box.add_child(row)
 			if i == 0:
 				_plan_head_status[slot] = status
+		if items.is_empty() and auto:
+			# Sıra boş: otomatik geliştirmenin seçtiği iş (her adımda yeniden hesaplanır).
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			var title := _muted("")
+			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			title.clip_text = true
+			var status := _muted("")
+			row.add_child(title)
+			row.add_child(status)
+			box.add_child(row)
+			_plan_head_status[slot] = status
+			_plan_auto_titles[slot] = title
 	_update_plan_status()
 
 
@@ -196,10 +213,15 @@ func _update_plan_status() -> void:
 	var db := GameState.db
 	var s := GameState.data
 	for slot: String in _plan_head_status:
-		var items := Governor.items_in(s, slot)
-		if items.is_empty():
+		var item := Governor.head(db, s, slot)
+		var auto_title: Label = _plan_auto_titles.get(slot, null)
+		if auto_title != null and is_instance_valid(auto_title):
+			auto_title.text = "Otomatik: %s → %d" % [UiText.plan_item_name(db, item), Governor.target_level(s, item)] \
+					if item != null else "Otomatik: yapılacak iş kalmadı"
+		if item == null:
+			_plan_head_status[slot].text = ""
 			continue
-		_plan_head_status[slot].text = UiText.plan_head_status(db, s, items[0])
+		_plan_head_status[slot].text = UiText.plan_head_status(db, s, item)
 
 
 # --- Araştırma ---

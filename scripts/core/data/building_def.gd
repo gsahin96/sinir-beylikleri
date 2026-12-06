@@ -16,7 +16,7 @@ extends RefCounted
 ##   cavalry_upkeep_reduction: float              Atlıların tahıl tüketimi × (1 − değer × seviye)
 ##   unit_upgrades: {per_level, max_level, cost_multiplier, cost_growth, time_multiplier, time_growth}
 ##                                                Birlik donanımı araştırması (bkz. Research)
-##   governor_plan: {base: int, levels_per_slot: int}   Vali buradan atanır; yuva başına sıra uzunluğu
+##   governor_plan: {base: int, levels_per_slot: int, auto?: {...}}   Vali buradan atanır; yuva başına sıra uzunluğu
 ##                                                = base + taban(seviye / levels_per_slot) (bkz. Governor)
 ##   alliance: {join_level: int, found_level: int}  Çevrimiçi oyunda ittifaka katılma / ittifak kurma için gereken
 ##                                                seviye (oyuncunun köylerindeki en yüksek seviye; en fazla bir binada)
@@ -152,11 +152,21 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 	if d.has("governor_plan"):
 		var p := DataCheck.join(path, "governor_plan")
 		var src := check.get_dict(d, "governor_plan", path)
-		check.check_keys(src, p, ["base", "levels_per_slot"])
+		check.check_keys(src, p, ["base", "levels_per_slot", "auto"])
 		result["governor_plan"] = {
 			"base": check.get_int(src, "base", p, 0),
 			"levels_per_slot": check.get_int(src, "levels_per_slot", p, 1),
 		}
+		if src.has("auto"):
+			var ap := DataCheck.join(p, "auto")
+			var auto := check.get_dict(src, "auto", p)
+			var keys: Array[String] = ["crop_margin_per_hour", "crop_field_priority", "konak_weight", "storage_weight",
+					"storage_urgent_weight", "storage_full_ratio"]
+			check.check_keys(auto, ap, keys)
+			var parsed := {}
+			for key in keys:
+				parsed[key] = check.get_number(auto, key, ap, 0.0)
+			result["governor_plan"]["auto"] = parsed
 
 	if d.has("alliance"):
 		var p := DataCheck.join(path, "alliance")

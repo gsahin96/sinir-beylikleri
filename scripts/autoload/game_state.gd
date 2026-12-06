@@ -458,6 +458,16 @@ func request_dismiss_governor() -> bool:
 	return true
 
 
+## Otomatik geliştirmeyi açar/kapatır (etkin köyde; vali atanmış olmalı).
+func request_set_auto_develop(enabled: bool) -> void:
+	if not _command("set_auto_develop", {"enabled": enabled})["ok"]:
+		return
+	advance(GameClock.now())   # açılınca vali hemen iş seçsin
+	EventBus.governor_changed.emit()
+	EventBus.notification_posted.emit("Otomatik geliştirme %s" % ("açıldı: sıra boşken vali köyü kendisi kurar"
+			if enabled else "kapatıldı"), "info")
+
+
 ## Yuvanın sırasındaki `index`. işi çıkarır.
 func request_remove_plan_item(slot: String, index: int) -> bool:
 	if not _command("remove_plan_item", {"slot": slot, "index": index})["ok"]:
@@ -890,8 +900,9 @@ func _handle_event(event: Dictionary) -> void:
 			if result["kind"] == "started":
 				var job: ConstructionJob = result["job"]
 				EventBus.construction_changed.emit()
-				EventBus.notification_posted.emit("Vali başlattı: %s → %d" % [UiText.job_target_name(db, job), job.to_level],
-						"info")
+				if not result.get("auto", false):   # otomatik geliştirme sessiz çalışır (sağ panelde görünür)
+					EventBus.notification_posted.emit("Vali başlattı: %s → %d" % [UiText.job_target_name(db, job),
+							job.to_level], "info")
 			else:
 				EventBus.notification_posted.emit("Vali sıradan çıkardı: %s (yapılamıyor)" % UiText.plan_item_name(
 						db, result["item"]), "warning")

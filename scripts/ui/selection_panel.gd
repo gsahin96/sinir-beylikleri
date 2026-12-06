@@ -29,6 +29,7 @@ var _button := Button.new()
 var _governor_box := VBoxContainer.new()
 var _governor_text := Label.new()
 var _governor_button := Button.new()
+var _auto_develop := CheckBox.new()
 ## _set_upgrade_button'ın kurduğu düğme metni (sıraya ekleme kipinde geçici olarak değişir).
 var _button_default_text := ""
 var _training_box := VBoxContainer.new()
@@ -152,6 +153,11 @@ func _build() -> void:
 		else:
 			GameState.request_appoint_governor())
 	_governor_box.add_child(_governor_button)
+	_auto_develop.text = "Otomatik geliştir: sıram boşken vali köyü kendisi kursun"
+	_auto_develop.focus_mode = Control.FOCUS_NONE
+	_auto_develop.theme_type_variation = &"GhostButton"
+	_auto_develop.toggled.connect(func(on: bool) -> void: GameState.request_set_auto_develop(on))
+	_governor_box.add_child(_auto_develop)
 	column.add_child(_governor_box)
 
 	_training_box.add_theme_constant_override("separation", 8)
@@ -687,11 +693,16 @@ func _fill_governor(db: GameDb, s: GameStateData) -> void:
 				+ "kaynak yettiği an sırayla başlatılır. Her kuyrukta en fazla %d iş.") % Governor.plan_limit(db, s)
 		_governor_button.text = "Valiyi görevden al"
 		_governor_button.theme_type_variation = &"GhostButton"
+		_auto_develop.visible = true
+		_auto_develop.set_pressed_no_signal(s.village.auto_develop)
+		_auto_develop.tooltip_text = ("Senin sıran hep önce gelir. Sıra boşken vali en düşük arazileri, depoları ve "
+				+ "tüm binaları en yüksek seviyeye kadar kendisi seçip kurar (asker eğitmez).")
 	else:
 		_governor_text.text = ("Bir vali ata: sen yokken (ör. uyurken) köyünü senin belirlediğin sırayla "
 				+ "geliştirir. Ücretsizdir.")
 		_governor_button.text = "Vali ata"
 		_governor_button.theme_type_variation = &""
+		_auto_develop.visible = false
 
 
 ## Seçilen alan veya bina için valinin sıra işi.

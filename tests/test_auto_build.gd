@@ -1,0 +1,95 @@
+extends TestCase
+## Otomatik geliştirme (vali sırası boşken köyü kendisi kurar; AutoBuild).
+
+
+func _auto_state() -> GameStateData:
+	var db := real_db()
+	var s := new_state(1000.0)
+	check(Governor.appoint(db, s))
+	s.village.auto_develop = true
+	return s
+
+
+func test_inactive_without_governor_or_flag() -> void:
+	var db := real_db()
+	var s := new_state(1000.0)
+	check(AutoBuild.pick(db, s, GameStateData.SLOT_FIELD) == null, "vali yok")
+	s.village.auto_develop = true
+	check(AutoBuild.pick(db, s, GameStateData.SLOT_FIELD) == null, "vali atanmadıysa kapalı")
+	Governor.appoint(db, s)
+	s.village.auto_develop = false
+	check(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE) == null, "işaret kapalı")
+
+
+func test_field_pick_lowest_and_crop_when_tight() -> void:
+	var db := real_db()
+	var s := _auto_state()
+	for i in s.field_levels.size():
+		s.field_levels[i] = 2
+	s.field_levels[4] = 1   # demir madeni (sıra: wood, crop, clay, crop, iron, ...)
+	var item := AutoBuild.pick(db, s, GameStateData.SLOT_FIELD)
+	check_eq(item.field_index, 4, "en düşük seviyeli alan")
+	# Tahıl darlığında tarlalar crop_field_priority seviye önde sayılır.
+	s.troops["mizrakci"] = 200
+	check(Economy.net_per_hour(db, s)["crop"] / s.speed < float(AutoBuild.rules(db)["crop_margin_per_hour"]))
+	var crop_item := AutoBuild.pick(db, s, GameStateData.SLOT_FIELD)
+	check_eq(Construction.field_type(db, crop_item.field_index).resource, "crop")
+
+
+func test_storage_first_when_full() -> void:
+	var db := real_db()
+	var s := _auto_state()
+	for res_id in db.resource_ids:
+		s.resources[res_id] = float(Economy.capacity(db, s, res_id))
+	var item := AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE)
+	check(db.buildings[item.building_id].has_effect("storage"), "depo dolu: depolama binası (%s)" % item.building_id)
+
+
+func test_village_builds_itself() -> void:
+	var db := real_db()
+	var s := _auto_state()
+	var start_population := Economy.population(db, s)
+	Simulation.advance(db, s, s.last + 10.0 * 86400.0 / s.speed)
+	check(s.plan.is_empty(), "otomatik işler sıraya yazılmaz")
+	var fields_up := 0
+	for level in s.field_levels:
+		if level > 0:
+			fields_up += 1
+	check_eq(fields_up, s.field_levels.size(), "tüm araziler işlendi")
+	for b in db.buildings_with_effect("storage"):
+		check(s.building_level(b.id) > 0, "%s kuruldu" % b.id)
+	check(Economy.population(db, s) > start_population + 40, "köy büyüdü: %d" % Economy.population(db, s))
+
+
+func test_player_plan_comes_first() -> void:
+	var db := real_db()
+	var s := _auto_state()
+	s.building_levels["konak"] = 3
+	check_eq(Governor.add(db, s, PlanItem.for_building("kisla")), Governor.RESULT_OK)
+	check_eq(Governor.head(db, s, GameStateData.SLOT_VILLAGE).building_id, "kisla", "oyuncunun sırası önce")
+	var events := Governor.act(db, s, s.last)
+	var started := events.filter(func(e: Dictionary) -> bool: return e["kind"] == "started")
+	check(started.size() >= 1)
+	check_eq(s.job_in(GameStateData.SLOT_VILLAGE).building_id, "kisla")
+	check(not started.filter(func(e: Dictionary) -> bool:
+		return e["job"].slot == GameStateData.SLOT_VILLAGE)[0].get("auto", true), "oyuncunun işi otomatik sayılmaz")
+	check(s.plan.is_empty())
+
+
+func test_dismiss_command_and_save() -> void:
+	var db := real_db()
+	var s := new_state(1000.0)
+	check_eq(Commands.execute(db, s, 1, "set_auto_develop", {"enabled": true}, s.last)["code"],
+			Governor.FAIL_NOT_APPOINTED)
+	Governor.appoint(db, s)
+	check(Commands.execute(db, s, 1, "set_auto_develop", {"enabled": true}, s.last)["ok"])
+	var restored := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), s.last,
+			PackedStringArray())
+	check(restored.village.auto_develop, "kayda yazılır")
+	var d := SaveCodec.encode(s)
+	d["version"] = 25
+	d["players"][0]["villages"][0]["governor"].erase("auto")
+	check(not SaveCodec.decode(db, d, s.last, PackedStringArray()).village.auto_develop, "v25'te kapalı")
+	Governor.dismiss(s)
+	check(not s.village.auto_develop, "vali gidince kapanır")
+	check(SaveCodec.CURRENT_VERSION >= 26)

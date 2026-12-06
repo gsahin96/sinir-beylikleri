@@ -37,6 +37,7 @@ const SPECS := {
 	"rename_hero": {"name": TYPE_STRING},
 	"appoint_governor": {},
 	"dismiss_governor": {},
+	"set_auto_develop": {"enabled": TYPE_BOOL},
 	"remove_plan_item": {"slot": TYPE_STRING, "index": TYPE_INT},
 	"set_raids_enabled": {"enabled": TYPE_BOOL},
 	"switch_village": {"village_id": TYPE_INT},
@@ -167,6 +168,13 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return _bool(Governor.appoint(db, s))
 		"dismiss_governor":
 			return _bool(Governor.dismiss(s))
+		"set_auto_develop":
+			if not Governor.is_appointed(s):
+				return _fail(Governor.FAIL_NOT_APPOINTED)
+			if s.village.auto_develop == a["enabled"]:
+				return _fail(FAIL_NO_CHANGE)
+			s.village.auto_develop = a["enabled"]
+			return _ok()
 		"remove_plan_item":
 			return _bool(Governor.remove(s, a["slot"], a["index"]))
 		"set_raids_enabled":

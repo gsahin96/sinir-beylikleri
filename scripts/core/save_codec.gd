@@ -33,7 +33,8 @@ extends RefCounted
 ##   23: Oyuncu köylerinde sadakat (köyde "loyalty": {value, time})
 ##   24: İttifaklar (dünyada "alliances"; oyuncuda "alliance_cooldown_until")
 ##   25: Destek birlikleri (köyde "support": [{owner, from, troops}]; sefer türü "support")
-const CURRENT_VERSION := 25
+##   26: Otomatik geliştirme (köyün "governor" kaydında "auto")
+const CURRENT_VERSION := 26
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -336,6 +337,7 @@ static func _decode_governor(db: GameDb, s: GameStateData, d: Dictionary, warnin
 	s.governor = src.get("appointed") is bool and src["appointed"] and Governor.building(db) != null
 	if not s.governor:
 		return
+	s.village.auto_develop = src.get("auto") is bool and src["auto"]
 	var items: Array = src.get("plan") if src.get("plan") is Array else []
 	for entry: Variant in items:
 		var item: PlanItem = PlanItem.from_dict(entry) if entry is Dictionary else null
@@ -634,6 +636,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		25:
+			pass  # v25 → v26: otomatik geliştirme; eski köylerde kapalı.
 		24:
 			pass  # v24 → v25: destek birlikleri; eski köylerde destek yok.
 		23:
