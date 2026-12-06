@@ -1,6 +1,6 @@
 # Tasarım: Elçilik ve ittifaklar
 
-Durum: kararlar ve sayılar onaylandı (Görkem, 2026-12-06). Adım 1 (Elçilik binası) ✅, adım 2 (ittifak çekirdeği + arayüz) ✅, adım 3 (destek birlikleri) ✅.
+Durum: kararlar ve sayılar onaylandı (Görkem, 2026-12-06). Adım 1 (Elçilik binası) ✅, adım 2 (ittifak çekirdeği + arayüz) ✅, adım 3 (destek birlikleri) ✅, adım 4 (ZP takımları, İttifaklar sekmesi, ittifak raporları) ✅.
 Amaç: çevrimiçide arkadaşlar ittifak kurup yapay zekâ beyliklerine ve diğer oyunculara karşı birlikte oynasın.
 
 ## 1. Alınan kararlar
@@ -63,5 +63,5 @@ Amaç: çevrimiçide arkadaşlar ittifak kurup yapay zekâ beyliklerine ve diğe
 1. ✅ **Elçilik binası** (tek oyunculuda da çalışır): veri, arsa + yol, low-poly model, visuals, tabiiyet hakkı taşıma, görevler, Genel Bakış. Kayıt sürümü değişmez.
 2. ✅ **İttifak çekirdeği + arayüz**: `alliances.json`, `Alliance`, `core/Alliances`, komutlar, saldırı yasağı, kayıt **v24** (`alliances`, oyuncuda `alliance`), sunucu görüntüsü; Elçilik panelinde ittifak bölümü (kur, davet et, kabul/ret, üyeler, çıkar, ayrıl), haritada müttefik rengi.
 3. ✅ **Destek birlikleri**: sefer türü, köyde destekler, savunma, tüketim, geri çağırma/yollama, kayıt **v25**; arayüz (gönderme, sağ panel, rapor satırları).
-4. **ZP takımları + İttifaklar sekmesi + ittifak raporları**; tur sonu penceresi.
+4. ✅ **ZP takımları + İttifaklar sekmesi + ittifak raporları**; tur sonu penceresi.
 5. **Uçtan uca ağ denemesi** (`tools/net_alliance_smoke.gd`: iki oyuncu ittifak kurar, saldırı reddedilir, destek gönderilir, beylik saldırısında destek savunur), Nasıl Oynanır, `docs/SUNUCU.md`, CLAUDE.md §4.30.

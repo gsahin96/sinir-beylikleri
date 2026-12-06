@@ -12,6 +12,8 @@ extends RefCounted
 
 const HOLDER_PLAYER := "player"
 const HOLDER_RIVAL := "rival"
+## Takım sıralamasında bir ittifakın satırı (üyelerin toplamları; bkz. team_standings).
+const HOLDER_ALLIANCE := "alliance"
 const SECONDS_PER_DAY := 86400.0
 
 
@@ -180,12 +182,61 @@ static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> 
 	return result
 
 
-## Satırları `sort_key`e göre azalan dizer (tam sayı kısmı eşitse oyuncu önde).
+## Satırları `sort_key`e göre azalan dizer (tam sayı kısmı eşitse oyuncu/ittifak beylikten önde).
 static func sort_standings(rows: Array[Dictionary], sort_key: String) -> void:
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if floorf(float(a.get(sort_key, 0.0))) != floorf(float(b.get(sort_key, 0.0))):
 			return float(a.get(sort_key, 0.0)) > float(b.get(sort_key, 0.0))
-		return a["kind"] == HOLDER_PLAYER and b["kind"] != HOLDER_PLAYER)
+		return a["kind"] != HOLDER_RIVAL and b["kind"] == HOLDER_RIVAL)
+
+
+## Takım sıralaması (tur sonu kazananı bundan; docs/TASARIM_ITTIFAK.md): her ittifak tek satır (üyelerin ZP,
+## günlük ZP, bölge, nüfus, saldırı ve savunma toplamları; "members" üye kimlikleri, "alliance_id"), ittifaksız
+## oyuncular ve beylikler kendi satırlarıyla. `rows`: hazır bireysel sıralama (boşsa hesaplanır).
+static func team_standings(db: GameDb, s: GameStateData, sort_key: String = "vp",
+		rows: Array[Dictionary] = []) -> Array[Dictionary]:
+	var individual := rows if not rows.is_empty() else standings(db, s, sort_key)
+	var result: Array[Dictionary] = []
+	var teams := {}
+	for row in individual:
+		var alliance := Alliances.of(s, int(row.get("player_id", 0))) if row["kind"] == HOLDER_PLAYER else null
+		if alliance == null:
+			result.append(row.duplicate())
+			continue
+		if not teams.has(alliance.id):
+			teams[alliance.id] = {"kind": HOLDER_ALLIANCE, "alliance_id": alliance.id, "player_id": 0,
+					"name": "%s [%s]" % [alliance.name, alliance.tag], "color": "", "members": [], "vp": 0.0,
+					"vp_per_day": 0.0, "regions": 0, "population": 0, "attack": 0.0, "defense": 0.0}
+			result.append(teams[alliance.id])
+		var team: Dictionary = teams[alliance.id]
+		for key: String in ["vp", "vp_per_day", "regions", "population", "attack", "defense"]:
+			team[key] += row.get(key, 0)
+		(team["members"] as Array).append(int(row["player_id"]))
+	sort_standings(result, sort_key)
+	return result
+
+
+## Takım satırı bağlam oyuncusunun mu (kendi satırı veya üyesi olduğu ittifakın satırı).
+static func is_own_team(s: GameStateData, row: Dictionary) -> bool:
+	if row["kind"] == HOLDER_ALLIANCE:
+		return s.player.id in (row.get("members", []) as Array).map(func(m: Variant) -> int: return int(m))
+	return is_own_row(s, row)
+
+
+## Bağlam oyuncusunun takımının `sort_key` sıralamasındaki yeri (1'den başlar).
+static func team_rank(s: GameStateData, rows: Array[Dictionary], sort_key: String) -> int:
+	var sorted := rows.duplicate()
+	sort_standings(sorted, sort_key)
+	for i in sorted.size():
+		if is_own_team(s, sorted[i]):
+			return i + 1
+	return sorted.size()
+
+
+## Bitmiş turun kazanan satırı (takım sonucu varsa ondan; yoksa bireysel); tur bitmediyse boş.
+static func winner_row(s: GameStateData) -> Dictionary:
+	var rows := s.round_teams if not s.round_teams.is_empty() else s.round_result
+	return rows[0] if s.round_over and not rows.is_empty() else {}
 
 
 ## Oyuncunun (`player_id`; 0 = ilk oyuncu satırı) `sort_key` sıralamasındaki yeri (1'den başlar).
@@ -207,9 +258,12 @@ static func is_own_row(s: GameStateData, row: Dictionary) -> bool:
 static func finish(db: GameDb, s: GameStateData) -> Array[Dictionary]:
 	s.round_over = true
 	s.round_result = standings(db, s)
+	s.round_teams = team_standings(db, s, "vp", s.round_result)
 	return s.round_result
 
 
 ## Bağlam oyuncusu turu kazandı mı (bitmiş turda).
+## İttifak üyeleri birlikte kazanır (takım sonucu).
 static func player_won(s: GameStateData) -> bool:
-	return s.round_over and not s.round_result.is_empty() and is_own_row(s, s.round_result[0])
+	var winner := winner_row(s)
+	return not winner.is_empty() and is_own_team(s, winner)

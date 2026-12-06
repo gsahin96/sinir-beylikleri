@@ -186,6 +186,12 @@ static func _decode_victory(db: GameDb, s: GameStateData, d: Dictionary, warning
 			s.round_result.append(entry)
 	if s.round_over and s.round_result.is_empty():
 		s.round_result = Victory.standings(db, s)
+	# Takım sonucu (ittifaklardan sonra eklendi; eski kayıtlarda yok: kazanan bireysel sonuçtan).
+	s.round_teams.clear()
+	var teams: Array = round_src.get("teams") if round_src.get("teams") is Array else []
+	for entry: Variant in teams:
+		if entry is Dictionary and _is_number(entry.get("vp")) and entry.get("kind") is String:
+			s.round_teams.append(entry)
 
 
 ## Köyler. Her köy yeni köy varsayılanlarıyla kurulur, kayıttakiyle doldurulur (bağlam o köy). Hiç geçerli köy

@@ -109,12 +109,25 @@ func _open() -> void:
 	if rows.is_empty():
 		return
 	var won := Victory.player_won(s)
-	_title.text = "Kazandın!" if won else "%s kazandı" % str(rows[0]["name"])
+	var winner := Victory.winner_row(s)
+	var team_won: bool = won and winner.get("kind", "") == Victory.HOLDER_ALLIANCE
+	_title.text = ("Kazandınız! (%s)" % winner["name"] if team_won else "Kazandın!") if won \
+			else "%s kazandı" % str(winner.get("name", rows[0]["name"]))
 	_title.theme_type_variation = &"TitleLabel"
-	var place := Victory.player_rank(rows, "vp", s.player.id)
 	var player: Dictionary = rows.filter(func(r: Dictionary) -> bool: return Victory.is_own_row(s, r))[0]
-	_place.text = "%d beylik arasında %d. oldun  ·  %s Zafer Puanı" % [rows.size(), place,
-			UiText.number(floori(float(player.get("vp", 0.0))))]
+	var teams := s.round_teams
+	var team_row: Dictionary = {}
+	for row in teams:
+		if row["kind"] == Victory.HOLDER_ALLIANCE and Victory.is_own_team(s, row):
+			team_row = row
+			break
+	if not team_row.is_empty():
+		_place.text = "İttifakın %s, %d takım arasında %d. oldu  ·  ittifak %s ZP, sen %s ZP" % [team_row["name"],
+				teams.size(), Victory.team_rank(s, teams, "vp"), UiText.number(floori(float(team_row.get("vp", 0.0)))),
+				UiText.number(floori(float(player.get("vp", 0.0))))]
+	else:
+		_place.text = "%d beylik arasında %d. oldun  ·  %s Zafer Puanı" % [rows.size(),
+				Victory.player_rank(rows, "vp", s.player.id), UiText.number(floori(float(player.get("vp", 0.0))))]
 	_summary.text = "%s  ·  %d köy  ·  nüfus %s  ·  %d bölge  ·  saldırı puanı %s  ·  savunma puanı %s" % [
 			Titles.current(db, s)["name"], s.villages.size(), UiText.number(Titles.total_population(db, s)),
 			int(player.get("regions", 0)), UiText.number(floori(float(player.get("attack", 0.0)))),

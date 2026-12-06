@@ -12,7 +12,8 @@ const PAGE_ID := "standings"
 const CATEGORY_NAMES := {"vp": "ZP", "population": "Nüfus", "attack": "Saldırı", "defense": "Savunma"}
 ## Özet satırında kategori adı bulunma ekiyle.
 const CATEGORY_LOCATIVE := {"vp": "ZP'de", "population": "nüfusta", "attack": "saldırıda", "defense": "savunmada"}
-const SECTIONS: Array = [["players", "Oyuncular"], ["villages", "Köyler"], ["heroes", "Kahramanlar"],
+const SECTIONS: Array = [["players", "Oyuncular"], ["alliances", "İttifaklar"], ["villages", "Köyler"],
+		["heroes", "Kahramanlar"],
 		["titles", "Unvanlar"], ["general", "Genel"]]
 ## Köyler listesinde en fazla satır.
 const VILLAGE_ROWS := 40
@@ -41,6 +42,7 @@ func _ready() -> void:
 	EventBus.round_ended.connect(_refresh)
 	EventBus.title_changed.connect(_refresh)
 	EventBus.villages_changed.connect(_refresh)
+	EventBus.alliances_changed.connect(_refresh)
 	EventBus.simulation_advanced.connect(func(now: float) -> void:
 		if visible and now >= _next_refresh:
 			_refresh())
@@ -115,9 +117,12 @@ func _refresh() -> void:
 		_status.text = "Tur bitti (%s oyun günü)." % UiText.number(roundi(db.victory.round_days))
 		_result.visible = true
 		var won := Victory.player_won(s)
-		var won_rows := s.round_result.duplicate()
-		_result.text = "Kazandın! En çok Zafer Puanı senin." if won \
-				else "Turu %s kazandı." % str(won_rows[0]["name"]) if not won_rows.is_empty() else "Tur bitti."
+		var winner := Victory.winner_row(s)
+		if won:
+			_result.text = "Kazandınız! En çok Zafer Puanı ittifakının (%s)." % winner["name"] \
+					if winner["kind"] == Victory.HOLDER_ALLIANCE else "Kazandın! En çok Zafer Puanı senin."
+		else:
+			_result.text = "Turu %s kazandı." % str(winner["name"]) if not winner.is_empty() else "Tur bitti."
 		_result.theme_type_variation = &"SuccessLabel" if won else &"WarningLabel"
 	else:
 		_result.visible = false
@@ -130,6 +135,8 @@ func _refresh() -> void:
 	match _section:
 		"players":
 			_fill_players(db, s)
+		"alliances":
+			_fill_alliances(db, s)
 		"villages":
 			_fill_villages(db, s)
 		"heroes":
@@ -145,24 +152,7 @@ func _refresh() -> void:
 func _fill_players(db: GameDb, s: GameStateData) -> void:
 	var rows: Array[Dictionary] = s.round_result.duplicate() if s.round_over else Victory.standings(db, s)
 	Victory.sort_standings(rows, _sort_key)
-	var categories := HBoxContainer.new()
-	categories.add_theme_constant_override("separation", 8)
-	var sort_label := Label.new()
-	sort_label.text = "Sırala:"
-	sort_label.theme_type_variation = &"MutedLabel"
-	categories.add_child(sort_label)
-	for key in Victory.RANK_KEYS:
-		var button := Button.new()
-		button.text = CATEGORY_NAMES[key]
-		button.toggle_mode = true
-		button.button_pressed = key == _sort_key
-		button.theme_type_variation = &"TabButton"
-		button.focus_mode = Control.FOCUS_NONE
-		button.pressed.connect(func() -> void:
-			_sort_key = key
-			_refresh())
-		categories.add_child(button)
-	_content.add_child(categories)
+	_content.add_child(_sort_buttons())
 	var places: PackedStringArray = []
 	for key in Victory.RANK_KEYS:
 		places.append("%s %d." % [CATEGORY_LOCATIVE[key], Victory.player_rank(rows, key, s.player.id)])
@@ -177,7 +167,9 @@ func _fill_players(db: GameDb, s: GameStateData) -> void:
 		var variation := &"AccentLabel" if mine else &""
 		var player := s.player_by_id(int(row.get("player_id", 0))) if row.get("kind") == Victory.HOLDER_PLAYER else null
 		_cell(grid, "%d." % (i + 1), variation)
-		_cell(grid, "Sen · %s" % row["name"] if mine else str(row["name"]), variation)
+		var tag := UiText.alliance_tag(s, player.id) if player != null else ""
+		var shown := ("%s %s" % [row["name"], tag]).strip_edges()
+		_cell(grid, "Sen · %s" % shown if mine else shown, variation)
 		_cell(grid, _title_of(db, player.title_rank) if player != null else "Beylik", variation)
 		_cell(grid, str(player.villages.size()) if player != null else "1", variation)
 		_cell(grid, UiText.number(int(row.get("population", 0))), variation)
@@ -193,6 +185,60 @@ func _fill_players(db: GameDb, s: GameStateData) -> void:
 			+ "kendine biriktirmeye devam eder. Başkentin ve kurduğun köyler ZP vermez. Tur bitince en çok ZP'si olan " \
 			+ "kazanır. Saldırı ve savunma puanı savaşta öldürülen düşmanlardan gelir; beyliklerin nüfusu, fethedilince " \
 			+ "dönüşecekleri köyün nüfusudur.", &"MutedLabel")
+	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_content.add_child(rules)
+
+
+# --- İttifaklar ---
+
+## Takım sıralaması: her ittifak tek satır (üyelerin toplamları), ittifaksız oyuncular ve beylikler kendi satırlarıyla.
+## Tur sonunda kazanan bu sıralamada ZP'de birinci olan takımdır.
+func _fill_alliances(db: GameDb, s: GameStateData) -> void:
+	if not s.is_multiplayer():
+		_content.add_child(_label("İttifaklar çevrimiçi oyunda kurulur (Elçilik). Müttefikler tur sonunda birlikte kazanır.",
+				&"MutedLabel"))
+		return
+	var rows: Array[Dictionary] = s.round_teams.duplicate() if s.round_over and not s.round_teams.is_empty() \
+			else Victory.team_standings(db, s)
+	Victory.sort_standings(rows, _sort_key)
+	_content.add_child(_sort_buttons())
+	var places: PackedStringArray = []
+	for key in Victory.RANK_KEYS:
+		places.append("%s %d." % [CATEGORY_LOCATIVE[key], Victory.team_rank(s, rows, key)])
+	var own_alliance := Alliances.of(s, s.player.id)
+	_content.add_child(_label("%s: %s" % ["İttifakının yeri" if own_alliance != null else "Yerin", ", ".join(places)], &""))
+	var grid := _grid(9)
+	for heading: String in ["", "İttifak / oyuncu / beylik", "Üyeler", "Nüfus", "ZP", "Günde", "Saldırı", "Savunma", "Bölge"]:
+		_cell(grid, heading, &"EyebrowLabel")
+	for i in rows.size():
+		var row: Dictionary = rows[i]
+		var mine := Victory.is_own_team(s, row)
+		var variation := &"AccentLabel" if mine else &""
+		var members := ""
+		if row["kind"] == Victory.HOLDER_ALLIANCE:
+			var names := PackedStringArray()
+			for member: Variant in row.get("members", []):
+				var p := s.player_by_id(int(member))
+				names.append("Sen" if p == s.player else (Pvp.display_name(p) if p != null else "?"))
+			members = ", ".join(names)
+		elif row["kind"] == Victory.HOLDER_PLAYER:
+			members = "ittifaksız"
+		else:
+			members = "beylik"
+		_cell(grid, "%d." % (i + 1), variation)
+		_cell(grid, str(row["name"]), variation)
+		_cell(grid, members, variation)
+		_cell(grid, UiText.number(int(row.get("population", 0))), variation)
+		_cell(grid, UiText.number(floori(float(row.get("vp", 0.0)))), variation)
+		_cell(grid, "+%s" % UiText.decimal(float(row.get("vp_per_day", 0.0))), variation)
+		_cell(grid, UiText.number(floori(float(row.get("attack", 0.0)))), variation)
+		_cell(grid, UiText.number(floori(float(row.get("defense", 0.0)))), variation)
+		_cell(grid, str(int(row.get("regions", 0))), variation)
+	_content.add_child(grid)
+	_content.add_child(HSeparator.new())
+	var rules := _label("Bir ittifak tek takım sayılır: tur sonunda üyelerinin Zafer Puanı toplamı yarışır ve en çok "
+			+ "ZP'si olan takım (ittifak, ittifaksız oyuncu veya beylik) kazanır; kazanan ittifakın tüm üyeleri kazanmış "
+			+ "olur. Müttefikler birbirine saldıramaz, birbirinin köyüne destek birliği gönderebilir.", &"MutedLabel")
 	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_content.add_child(rules)
 
@@ -369,6 +415,28 @@ func _fill_general(db: GameDb, s: GameStateData) -> void:
 
 
 # --- Yardımcılar ---
+
+## "Sırala: ZP / Nüfus / Saldırı / Savunma" düğmeleri (seçilen _sort_key).
+func _sort_buttons() -> HBoxContainer:
+	var categories := HBoxContainer.new()
+	categories.add_theme_constant_override("separation", 8)
+	var sort_label := Label.new()
+	sort_label.text = "Sırala:"
+	sort_label.theme_type_variation = &"MutedLabel"
+	categories.add_child(sort_label)
+	for key in Victory.RANK_KEYS:
+		var button := Button.new()
+		button.text = CATEGORY_NAMES[key]
+		button.toggle_mode = true
+		button.button_pressed = key == _sort_key
+		button.theme_type_variation = &"TabButton"
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func() -> void:
+			_sort_key = key
+			_refresh())
+		categories.add_child(button)
+	return categories
+
 
 static func _title_of(db: GameDb, rank: int) -> String:
 	return str(db.titles.titles[clampi(rank, 0, db.titles.titles.size() - 1)]["name"])

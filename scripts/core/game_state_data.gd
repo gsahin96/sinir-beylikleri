@@ -273,6 +273,8 @@ var regions: Array[Region] = []
 var round_elapsed_days: float = 0.0
 var round_over: bool = false
 var round_result: Array[Dictionary] = []
+## Bitişteki takım sıralaması (ittifaklar tek satır; kazanan bundan; bkz. Victory.team_standings).
+var round_teams: Array[Dictionary] = []
 ## Oyuncuların ittifakları (yalnızca çok oyunculu; bkz. Alliances).
 var alliances: Array[Alliance] = []
 
@@ -473,6 +475,7 @@ func to_dict() -> Dictionary:
 		"next_id": next_id,
 		"rival_attacks": {"enabled": rival_attacks_enabled, "armies": armies, "rng": rival_rng},
 		"regions": region_list,
-		"round": {"elapsed_days": round_elapsed_days, "over": round_over, "result": round_result.duplicate(true)},
+		"round": {"elapsed_days": round_elapsed_days, "over": round_over, "result": round_result.duplicate(true),
+				"teams": round_teams.duplicate(true)},
 		"alliances": alliance_list,
 	}

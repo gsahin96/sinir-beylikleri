@@ -254,6 +254,32 @@ static func _remove_member(db: GameDb, s: GameStateData, alliance: Alliance, pla
 		alliance.founder = alliance.members[0]
 
 
+## Oyuncu saldırısına karşı savunma raporunun kopyası ittifakın diğer üyelerine (bağlam: savunan oyuncu; rapor
+## bitince çağrılır). Destek kopyası alanlar (Support.share_report) ikinci kez almaz. Bağlam geri konur.
+static func share_report(db: GameDb, s: GameStateData, report: Dictionary) -> void:
+	var alliance := of(s, s.player.id)
+	if alliance == null:
+		return
+	var skip := {s.player.id: true}
+	for entry: Variant in report.get("support", []):
+		if entry is Dictionary:
+			skip[int(entry.get("owner", 0))] = true
+	var host_name := Pvp.display_name(s.player)
+	var previous := s.player
+	for member_id in alliance.members:
+		var p := s.player_by_id(member_id)
+		if p == null or skip.has(member_id):
+			continue
+		var copy := report.duplicate(true)
+		copy["ally_copy"] = true
+		copy["host_name"] = host_name
+		copy["points"] = {}
+		copy.erase("read")
+		s.use_player(p)
+		Expeditions.add_report(db, s, copy)
+		s.use_player(previous)
+
+
 ## Yeni üye ile eski üyeler arasında, birbirinin köyüne yoldaki keşif/yağma seferleri bulundukları yerden döner.
 static func _turn_back_allied_moves(s: GameStateData, alliance: Alliance, newcomer: int, now: float) -> void:
 	var previous := s.player

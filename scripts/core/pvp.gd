@@ -106,6 +106,7 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	defense_report["village"] = target.id
 	defense_report["village_name"] = target.name
 	Support.share_report(db, s, defense_report)
+	Alliances.share_report(db, s, defense_report)
 	s.use_village(previous_village)
 	s.use_player(previous_player)
 

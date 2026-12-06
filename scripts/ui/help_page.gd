@@ -100,7 +100,9 @@ func _fill() -> void:
 	if embassy != null:
 		_section("İTTİFAKLAR", ("%s %d ile davet edildiğin ittifaka katılır, %s %d ile kendi ittifakını kurarsın (en fazla %d "
 				% [embassy.name, Alliances.join_level(db), embassy.name, Alliances.found_level(db), db.alliances.max_members])
-				+ "üye; davet ve üyeleri kurucu yönetir). Müttefikler birbirine keşif, yağma veya fetih gönderemez ve haritada "
+				+ "üye; davet ve üyeleri kurucu yönetir). İttifak tek takım sayılır: tur sonunda üyelerin Zafer Puanı toplamı "
+				+ "yarışır, kazanan ittifakın tüm üyeleri kazanır (İstatistikler › İttifaklar). Müttefike yapılan saldırıların "
+				+ "raporu tüm üyelere gelir. Müttefikler birbirine keşif, yağma veya fetih gönderemez ve haritada "
 				+ "yeşil görünür. Müttefikinin köyüne destek birliği gönderebilirsin: orada kalır ve köyü savunur, tahılını "
 				+ "sen ödersin; sağ panelden geri çağırırsın, ev sahibi de geri yollayabilir. İttifaktan ayrılınca destekler "
 				+ "evine döner ve ayrılan %s oyun günü yeni ittifaka katılamaz."

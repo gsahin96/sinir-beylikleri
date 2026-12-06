@@ -251,8 +251,20 @@ func _notify_new_player_reports(old_reports: Array, new_reports: Array) -> void:
 			continue
 		if entry.get("support_copy", false):
 			_notify_support_report(entry)
+		elif entry.get("ally_copy", false):
+			_notify_ally_report(entry)
 		elif str(entry.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER:
 			_notify_player_report(entry)
+
+
+## Müttefikin köyüne başka bir oyuncunun saldırısı (rapor kopyası sunucudan gelir).
+func _notify_ally_report(report: Dictionary) -> void:
+	var conquered := str(report.get("conquest", {}).get("result", "")) == "conquered"
+	var outcome := "fethetti" if conquered else ("püskürtüldü" if report.get("win", false) else "yağmaladı")
+	EventBus.notification_posted.emit("Müttefikin %s: %s, %s köyüne saldırdı (%s)" % [report.get("host_name", ""),
+			report.get("site_name", ""), report.get("village_name", ""), outcome],
+			"info" if report.get("win", false) else "warning")
+	EventBus.reports_changed.emit()
 
 
 ## Destek birliklerinin katıldığı savunmanın raporu (kopyası sunucudan gelir).
@@ -820,13 +832,14 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.sound_requested.emit("fanfare")
 		Simulation.EVENT_ROUND_END:
 			EventBus.round_ended.emit()   # tur sonu penceresi açılır
-			var standings: Array[Dictionary] = event["standings"]
+			var winner := Victory.winner_row(data)
 			if Victory.player_won(data):
-				EventBus.notification_posted.emit("Tur bitti: kazandın! %s ZP" % UiText.number(
-						floori(float(standings[0]["vp"]))), "success")
+				EventBus.notification_posted.emit("Tur bitti: %s! %s ZP" % ["ittifakın kazandı"
+						if winner["kind"] == Victory.HOLDER_ALLIANCE else "kazandın", UiText.number(
+						floori(float(winner["vp"])))], "success")
 				EventBus.sound_requested.emit("fanfare")
-			else:
-				EventBus.notification_posted.emit("Tur bitti: %s kazandı" % str(standings[0]["name"]), "warning")
+			elif not winner.is_empty():
+				EventBus.notification_posted.emit("Tur bitti: %s kazandı" % str(winner["name"]), "warning")
 				EventBus.sound_requested.emit("defeat")
 		Simulation.EVENT_VASSAL:
 			var vassal_result: Dictionary = event["result"]

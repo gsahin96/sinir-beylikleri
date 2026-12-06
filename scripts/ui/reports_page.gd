@@ -184,14 +184,14 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			_detail.add_child(attacker)
 			# Destek kopyasında savunan köy müttefikin (başlık onun adıyla).
 			var host_title := "%s  ·  köyü: %s" % [report.get("host_name", ""), report.get("village_name", "")] \
-					if report.get("support_copy", false) else ""
+					if report.get("support_copy", false) or report.get("ally_copy", false) else ""
 			var home := _own_side(db, report, ReportSide.ROLE_DEFENDER, "Savunan", report.get("defenders", {}),
 					report.get("defender_losses", {}), report.get("healed", {}), host_title)
 			var loyalty_note := UiText.conquest_note(report)
 			if not loyalty_note.is_empty():
 				home.add_info_text("Sadakat", loyalty_note,
 						&"DangerLabel" if str(report["conquest"].get("result", "")) == "conquered" else &"WarningLabel")
-			var copy: bool = report.get("support_copy", false)
+			var copy: bool = report.get("support_copy", false) or report.get("ally_copy", false)
 			if not copy:
 				_add_points(home, report)
 			_detail.add_child(home)
