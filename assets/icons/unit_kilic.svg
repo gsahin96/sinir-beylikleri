@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Kılıç Ustası: çapraz pala -->
+<path d="M9 51 Q32 42 55 6 Q52 32 19 60 Z" fill="#C9D1DE"/>
+<path d="M16 54 Q36 40 51 14" fill="none" stroke="#8C959E" stroke-width="2"/>
+<path d="M8 44 L22 58" fill="none" stroke="#2A1B12" stroke-width="8"/>
+<path d="M8 44 L22 58" fill="none" stroke="#D9A441" stroke-width="4"/>
+<path d="M13 55 L5 63" fill="none" stroke="#2A1B12" stroke-width="7"/>
+<path d="M13 55 L5 63" fill="none" stroke="#7A4A2A" stroke-width="3"/>
+</g>
+</svg>

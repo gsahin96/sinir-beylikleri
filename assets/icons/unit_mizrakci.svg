@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Mızrakçı: çapraz mızrak, kırmızı püskül -->
+<path d="M10 56 L44 22" fill="none" stroke="#2A1B12" stroke-width="8"/>
+<path d="M10 56 L44 22" fill="none" stroke="#9C6A3E" stroke-width="4"/>
+<path d="M58 6 L50 26 L44 22 L38 16 Z" fill="#C9D1DE"/>
+<path d="M56 9 L44 21" fill="none" stroke="#8C959E" stroke-width="2"/>
+<path d="M40 24 L36 20 L33 23 L37 27 Z" fill="#D9A441" stroke-width="2.5"/>
+<path d="M36 27 Q28 30 30 40 Q34 32 39 30 Z" fill="#B23A2E" stroke-width="2.5"/>
+</g>
+</svg>

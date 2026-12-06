@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Kurt: kurt başı -->
+<path d="M12 30 L10 4 L26 18 Z" fill="#7F8A91"/>
+<path d="M52 30 L54 4 L38 18 Z" fill="#7F8A91"/>
+<path d="M10 30 Q12 14 32 14 Q52 14 54 30 Q56 44 44 50 L32 60 L20 50 Q8 44 10 30 Z" fill="#8E99A0"/>
+<path d="M24 36 Q24 52 32 60 Q40 52 40 36 Q32 32 24 36 Z" fill="#D7DDE0"/>
+<ellipse cx="32" cy="50" rx="5" ry="3.5" fill="#2A1B12"/>
+<path d="M17 30 L27 33 L23 37 Z" fill="#E8B830" stroke-width="2.5"/>
+<path d="M47 30 L37 33 L41 37 Z" fill="#E8B830" stroke-width="2.5"/>
+</g>
+</svg>

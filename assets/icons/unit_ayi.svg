@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Ayı: pençe izi -->
+<path d="M14 44 Q14 30 32 30 Q50 30 50 44 Q50 58 32 58 Q14 58 14 44 Z" fill="#7E5133"/>
+<ellipse cx="12" cy="26" rx="6" ry="8" fill="#7E5133" transform="rotate(-20 12 26)"/>
+<ellipse cx="24" cy="14" rx="6" ry="8" fill="#7E5133"/>
+<ellipse cx="40" cy="14" rx="6" ry="8" fill="#7E5133"/>
+<ellipse cx="52" cy="26" rx="6" ry="8" fill="#7E5133" transform="rotate(20 52 26)"/>
+<path d="M9 17 L7 11 M22 5 L21 0 M42 5 L43 0 M55 17 L57 11" fill="none" stroke-width="3"/>
+<ellipse cx="32" cy="46" rx="10" ry="6" fill="#A8774F" stroke="none"/>
+</g>
+</svg>

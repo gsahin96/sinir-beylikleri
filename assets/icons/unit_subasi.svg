@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Subaşı: sancak -->
+<path d="M14 60 L14 8" fill="none" stroke="#2A1B12" stroke-width="7"/>
+<path d="M14 60 L14 8" fill="none" stroke="#7A4A2A" stroke-width="3"/>
+<circle cx="14" cy="7" r="5" fill="#D9A441"/>
+<path d="M16 12 L56 14 L46 24 L56 34 L16 34 Z" fill="#B23A2E"/>
+<path d="M24 18 L40 19 L36 23 L40 28 L24 28 Z" fill="#D9A441" stroke-width="2.5"/>
+<path d="M14 38 Q8 46 12 54 Q14 46 18 42" fill="#3E2A1E" stroke-width="2.5"/>
+</g>
+</svg>

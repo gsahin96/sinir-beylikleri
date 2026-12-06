@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Kahraman: tüylü miğfer -->
+<path d="M32 4 Q44 6 46 16 Q40 12 34 14 Z" fill="#B23A2E" stroke-width="3"/>
+<path d="M12 40 Q10 14 32 12 Q54 14 52 40 Z" fill="#D9A441"/>
+<path d="M32 12 Q46 16 48 36 L52 40 Q54 14 32 12 Z" fill="#B88A2E" stroke="none"/>
+<path d="M30 12 L34 12 L33 40 L31 40 Z" fill="#F3D88A" stroke-width="2"/>
+<path d="M8 40 H56 L54 48 H10 Z" fill="#C9D1DE"/>
+<path d="M14 48 L14 58 Q22 60 24 52 L24 48 Z" fill="#8E98A3"/>
+<path d="M50 48 L50 58 Q42 60 40 52 L40 48 Z" fill="#8E98A3"/>
+<circle cx="32" cy="12" r="3" fill="#B23A2E" stroke-width="2.5"/>
+</g>
+</svg>

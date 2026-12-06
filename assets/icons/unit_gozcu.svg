@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Gözcü: göz -->
+<path d="M4 32 Q32 6 60 32 Q32 58 4 32 Z" fill="#F6EEDC"/>
+<circle cx="32" cy="32" r="12" fill="#178A8A"/>
+<circle cx="32" cy="32" r="5.5" fill="#2A1B12"/>
+<circle cx="35.5" cy="28.5" r="2.5" fill="#FFFFFF" stroke="none"/>
+<path d="M12 18 L8 12 M22 12 L20 5 M32 10 L32 3 M42 12 L44 5 M52 18 L56 12" fill="none" stroke-width="3"/>
+</g>
+</svg>

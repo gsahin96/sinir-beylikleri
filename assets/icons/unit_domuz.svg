@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Yaban Domuzu: dişli baş -->
+<path d="M10 22 Q6 8 14 6 Q22 12 22 20 Z" fill="#5A4030"/>
+<path d="M54 22 Q58 8 50 6 Q42 12 42 20 Z" fill="#5A4030"/>
+<path d="M10 30 Q12 10 32 10 Q52 10 54 30 Q54 52 32 60 Q10 52 10 30 Z" fill="#6E4E3A"/>
+<ellipse cx="32" cy="44" rx="11" ry="8" fill="#C99A84"/>
+<ellipse cx="28" cy="44" rx="2" ry="3" fill="#2A1B12" stroke="none"/>
+<ellipse cx="36" cy="44" rx="2" ry="3" fill="#2A1B12" stroke="none"/>
+<path d="M21 48 Q12 48 12 36 Q16 44 22 44 Z" fill="#F6EEDC" stroke-width="2.5"/>
+<path d="M43 48 Q52 48 52 36 Q48 44 42 44 Z" fill="#F6EEDC" stroke-width="2.5"/>
+<circle cx="23" cy="30" r="2.6" fill="#2A1B12" stroke="none"/>
+<circle cx="41" cy="30" r="2.6" fill="#2A1B12" stroke="none"/>
+<path d="M24 12 L26 6 L30 11 L32 4 L34 11 L38 6 L40 12" fill="#3E2A1E" stroke-width="2.5"/>
+</g>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Göçer: çadır -->
+<path d="M32 8 L58 54 H6 Z" fill="#E2C48A"/>
+<path d="M32 8 L44 54 H20 Z" fill="#C9A061"/>
+<path d="M32 26 L40 54 H24 Z" fill="#5A3A22"/>
+<path d="M32 8 L32 2" fill="none" stroke-width="3"/>
+<path d="M32 2 L42 5 L32 8" fill="#B23A2E" stroke-width="2.5"/>
+<path d="M4 58 H60" fill="none" stroke="#6F9C50" stroke-width="4"/>
+</g>
+</svg>

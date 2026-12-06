@@ -1,7 +1,8 @@
 class_name ReportSide
 extends VBoxContainer
 ## Savaş raporunun bir tarafı: üstte renkli etiket ("Saldıran" kırmızı / "Savunan" yeşil) ve başlık, altında
-## çizgili tablo. Tablonun ilk bölümünde sütun başlıkları birlik portreleri (portresi olmayan birlikte adı),
+## çizgili tablo. Tablonun ilk bölümünde sütun başlıkları birliklerin küçük simgeleri (visuals.json › icons
+## `unit_<kimlik>`, kahraman `unit_hero`; simgesi olmayan birlikte adı),
 ## satırlar Askerler / Kayıplar / (varsa) İyileşen; sıfırlar soluk. İkinci bölüm iki sütunlu bilgi satırları
 ## (Ganimet, Bilgi …). Başlıksız kullanılırsa yalnızca bilgi satırlarından oluşan bir tablodur (Konu, Gönderildi).
 
@@ -9,7 +10,9 @@ const ROLE_ATTACKER := "attacker"
 const ROLE_DEFENDER := "defender"
 ## Kahraman sütununun kimliği (portre kimliğiyle aynı; birlik kimliği olamaz).
 const HERO_COLUMN := VisualsDef.HERO_PORTRAIT
-const ICON_SIZE := 36
+const ICON_SIZE := 28
+## Birlik simgesinin visuals.json › icons önekidir: unit_<birlik kimliği>, kahraman unit_hero.
+const ICON_PREFIX := "unit_"
 const LABEL_WIDTH := 132.0
 const COLUMN_WIDTH := 56.0
 ## Sayı hücrelerinin yazı boyu (sıfır, kayıp ve asker aynı boyda).
@@ -152,7 +155,7 @@ static func _icon_cell(db: GameDb, id: String) -> PanelContainer:
 	cell.mouse_filter = Control.MOUSE_FILTER_PASS
 	var unit_name := "Kahraman" if id == HERO_COLUMN else (db.units[id].name if db.units.has(id) else id)
 	cell.tooltip_text = unit_name
-	var tex := Portraits.texture(db, id, ICON_SIZE * 2)
+	var tex := Icons.texture(db, ICON_PREFIX + id, ICON_SIZE * 2)
 	if tex != null:
 		var icon := TextureRect.new()
 		icon.texture = tex
