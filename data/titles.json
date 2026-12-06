@@ -4,7 +4,7 @@
     { "id": "sipahi", "name": "Sipahi", "min_population": 0, "min_regions": 0, "village_slots": 1 },
     { "id": "zaim", "name": "Zaim", "min_population": 100, "min_regions": 0, "village_slots": 2 },
     { "id": "alaybeyi", "name": "Alaybeyi", "min_population": 200, "min_regions": 0, "village_slots": 3 },
-    { "id": "sancakbeyi", "name": "Sancakbeyi", "min_population": 350, "min_regions": 1, "village_slots": 4 },
+    { "id": "sancakbeyi", "name": "Sancakbeyi", "min_population": 350, "min_regions": 1, "village_slots": 5 },
     { "id": "beylerbeyi", "name": "Beylerbeyi", "min_population": 600, "min_regions": 3, "village_slots": 6 }
   ]
 }

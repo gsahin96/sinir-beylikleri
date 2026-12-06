@@ -20,9 +20,7 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   kaydırılır; köy geçişinde harita yeniden kurulmaz (~5 sn → ~0,3 sn); **köy emri: sürekli üretim** (kayıt v28; §4.13);
   baskınlar en yakın obadan (temizlenirse durur; §4.15), beylik büyümesi 1,3, kervan yedek oranı %50/%25/%10 (v29),
   rehber sırası düzeltildi + denetim testi (§4.27). 453 test.
-- **Açık denge sorusu (Görkem'e soruldu):** Sancakbeyi köy hakkı 4; Beylerbeyi 3 bölge ister. Göçerle 1 köy kuran oyuncu
-  (rehberin önerdiği yol) başkent + 1 + 2 fetih = 4 köyle en fazla 2 bölge tutabilir → Beylerbeyi ve "Üç sancak" görevi
-  ulaşılamaz. Öneri: Sancakbeyi köy hakkı 4 → 5.
+- Sancakbeyi köy hakkı 4 → 5 (Görkem onayladı): Göçerle köy kuran oyuncu da 3 bölge tutup Beylerbeyi olabilir.
 - **Sıradaki öneri:** yeni sürüm (v0.3.0?): dışa aktar → `python tools/paketle.py X.Y.Z` → zip'i çıkarıp exe ile
   sunucu + `net_smoke` denemesi → GitHub Release (önce Görkem'e sor; yayın dışa açık işlem). Kayıt v25 ve veri
   değişti: herkes ve sunucu yeni sürüme geçmeli.
