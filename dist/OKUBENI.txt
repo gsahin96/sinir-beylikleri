@@ -103,6 +103,22 @@ C) ÇOK OYUNCULUDA NELER FARKLI
     askerleri gizlidir). Keşifler görünmez.
   - Subaşı ile başkent DIŞINDAKİ köyler fethedilebilir: zaferle köyün
     sadakati düşer, sıfırda köy fethedenin olur. Başkent fethedilemez.
+  - İTTİFAK (Elçilik binası): Elçilik 3 ile ittifak kurarsın (ad +
+    en fazla 4 harflik kısaltma), Elçilik 1 ile davet edildiğin ittifaka
+    katılırsın. En fazla 3 üye; daveti ve üyeleri kurucu yönetir.
+    İttifak işleri Köy ekranında Elçilik'e tıklayınca açılan paneldedir.
+  - Müttefiklerin birbirine keşif, yağma veya fetih gönderemez; haritada
+    yeşil görünürler, etikette ittifakın kısaltması yazar (ör. [KAY]).
+  - DESTEK: müttefikinin köyünü seçip "Destek gönder". Birlikler orada
+    kalır ve o köyü savunur; tahıllarını sen ödersin. Sağ panelde
+    "Müttefiklerdeki birliklerim" altından geri çağırırsın; ev sahibi de
+    "Destek birlikleri" altından geri yollayabilir. Kahraman, Göçer ve
+    Subaşı destek olamaz.
+  - Tur sonunda ittifak TEK TAKIM sayılır: üyelerin Zafer Puanı toplanır,
+    kazanan ittifakın herkesi kazanır (İstatistikler > İttifaklar).
+    Müttefikine yapılan saldırının raporu sana da gelir.
+  - İttifaktan ayrılabilirsin (Elçilik paneli); ayrılınca destekler
+    evine döner ve 1 oyun günü yeni ittifaka katılamazsın.
   - Ayarlar'daki oyun hızı ve test araçları çevrimiçide kapalıdır (hız
     sunucunundur, genelde ×2).
   - Tek oyunculuya dönmek: oyunu kapatıp yeniden aç; açılışta tek oyunculu

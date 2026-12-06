@@ -1,19 +1,26 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-06 · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
+Son güncelleme: 2026-12-06 (gece) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-06 akşamı, Görkem'in test turlarından sonra)
-- **SIRADAKİ İŞ (Görkem istedi, 2026-12-06): köye yeni bir bina arsası + Elçilik binası + ittifak sistemi** (çevrimiçide
-  arkadaşlarla ittifak kurup yapay zekâ beyliklerine karşı birlikte oynamak). Çok oyunculu kurallara dokunan büyük iş:
-  **"Bu görev için High effort önerilir"** uyarısını ver; başlamadan **tasarımı Görkem'e sor** (seçenek sun, tahmin etme):
-  ittifak kurma/katılma şartı (Elçilik seviyesi), üye sınırı, müttefiklere saldırı yasağı, müttefik köyüne **destek
-  birliği** (orada kalır, savunur, tahılını gönderen öder, geri çağırma) — kayıt biçimi değişir, Zafer Puanı ittifak
-  toplamı mı bireysel mi, tek oyunculuda Elçilik ne yapar, haritada ittifak rengi, İstatistikler'de ittifak sıralaması.
-  Bina eklerken kurallar: `village_layout.json`'a yeni arsa, low-poly model (`BuildingModel`, 3 aşama, §4.19),
-  `visuals.json` kuralları, **kurulum/3/5/8/10 görevleri** (test `test_every_building_has_build_and_level3_quests`
-  zorunlu tutar), Genel Bakış grubu (etkiden), ses gerekmez.
+### ▶ Yeni oturum buradan başlar (2026-12-06 gecesi, Elçilik + ittifak işinden sonra)
+- **Elçilik ve ittifaklar tamamlandı** (Görkem'in isteği; tasarım ve kararlar `docs/TASARIM_ITTIFAK.md`, ayrıntı
+  CLAUDE.md §4.30; 5 adım, her biri ayrı commit): Elçilik binası (arsa `[11,-9]`, low-poly 3 aşama, tabiiyet hakkı
+  Konak'tan Elçilik'e, 5 görev; toplam 176 görev), ittifak kurma/davet/katılma/ayrılma/çıkarma (Elçilik 3 kurar, 1
+  katılır, en fazla 3 üye; kayıt v24), müttefike sefer yasağı, **destek birlikleri** (müttefik köyünde kalır, savunur,
+  tahılını gönderen öder, geri çağırma/yollama; kayıt v25), ittifakın tur sonunda **birlikte kazanması**
+  (`Victory.team_standings`, `round_teams`), İstatistikler › İttifaklar, müttefiklere saldırı raporu kopyası,
+  haritada yeşil müttefik rengi + "[KISA]". Testler 425; `tools/net_alliance_smoke.gd` ve `net_pvp_smoke.gd` gerçek
+  sunucuda geçti. Gerçek iki istemcili (arkadaşlarla) deneme yapılmadı.
+- **Sıradaki öneri:** yeni sürüm (v0.3.0?): dışa aktar → `python tools/paketle.py X.Y.Z` → zip'i çıkarıp exe ile
+  sunucu + `net_smoke` denemesi → GitHub Release (önce Görkem'e sor; yayın dışa açık işlem). Kayıt v25 ve veri
+  değişti: herkes ve sunucu yeni sürüme geçmeli.
+- **Dikkat (kayıt dosyası):** Görkem oyunu oturum sırasında açık tutuyor (`Godot… --path beylikler`, 3 sn'de bir
+  kaydediyor). Godot çalıştırmaları (testler dahil) `save.json`'ı yazar: her çalıştırmadan hemen önce o anki kaydı
+  al, hemen sonra geri koy; oturum başındaki eski yedeği geri koyma.
+- Önceki oturumun (2026-12-06 akşamı) notları aşağıda.
+- **Önceki SIRADAKİ İŞ notu (yapıldı):** köye yeni arsa + Elçilik + ittifak sistemi.
 - **v0.2.0 yayınlandı** (2026-12-05; GitHub Release). O günden beri yapılanlar **GitHub'a gönderilmedi**; sonraki sürüm
   zip adı `SinirBeylikleri_vX.Y.Z.zip` (`python tools/paketle.py X.Y.Z`). Veri değişti → herkes ve sunucu yeni sürüme geçmeli.
 - **Bu oturumda yapılanlar (2026-12-05/06, hepsi commit'li, 395 test geçiyor):**
