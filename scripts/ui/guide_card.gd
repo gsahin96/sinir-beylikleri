@@ -126,6 +126,15 @@ func _on_show() -> void:
 			EventBus.view_requested.emit("standings")
 		"governor":
 			_show_building_with_effect(db, "governor_plan")
+		"trades":
+			_show_building_with_effect(db, "trade_rate")
+		"fields_all":
+			var lowest := 0
+			for i in s.field_levels.size():
+				if s.field_levels[i] < s.field_levels[lowest]:
+					lowest = i
+			EventBus.view_requested.emit("fields")
+			EventBus.selection_requested.emit("field", str(lowest))
 		"research_level":
 			_show_building_with_effect(db, "unit_upgrades")
 		"hero_level", "hero_named", "hero_points":

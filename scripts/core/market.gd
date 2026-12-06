@@ -3,6 +3,8 @@ extends RefCounted
 ## Pazar takası: bir kaynaktan X ver, başka bir kaynaktan taban(X × takas oranı) al.
 ## Takas oranı trade_rate etkili binalardan (Pazar): base + per_level × seviye (seviye ≥ 1).
 
+## Yapılan takas sayısı (s.counters; görevler).
+const COUNTER := "trades"
 const RESULT_OK := ""
 const FAIL_NO_MARKET := "no_market"
 const FAIL_SAME_RESOURCE := "same_resource"
@@ -47,4 +49,5 @@ static func trade(db: GameDb, s: GameStateData, give: String, get_res: String, a
 	s.resources[give] -= amount
 	var lost := Economy.gain(db, s, {get_res: out} as Dictionary[String, int])
 	s.flags["traded"] = true
+	s.counters[COUNTER] = int(s.counters.get(COUNTER, 0)) + 1
 	return {"result": RESULT_OK, "received": out - roundi(lost), "lost": lost}

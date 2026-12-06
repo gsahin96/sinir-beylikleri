@@ -18,7 +18,7 @@ static func find(db: GameDb, quest_id: String) -> QuestDef:
 ## Bina/arazi koşulları herhangi bir köyde sağlanınca tamamdır; birlikler tüm köylerden ve seferlerden sayılır.
 static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 	var c := quest.condition
-	if str(c.get("type", "")) in ["field_level", "building_level"]:
+	if str(c.get("type", "")) in ["field_level", "building_level", "fields_all"]:
 		var previous := s.village
 		var done := false
 		for v in s.villages:
@@ -75,6 +75,8 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 			return spent >= int(c["count"])
 		"adventures":
 			return int(s.counters.get(Adventures.COUNTER, 0)) >= int(c["count"])
+		"trades":
+			return int(s.counters.get(Market.COUNTER, 0)) >= int(c["count"])
 	return false
 
 
@@ -118,6 +120,11 @@ static func _village_condition(db: GameDb, s: GameStateData, c: Dictionary) -> b
 			return reached > 0 if c["count"] == "any" else (matching > 0 and reached == matching)
 		"building_level":
 			return s.building_level(c["building"]) >= int(c["level"])
+		"fields_all":
+			for level in s.field_levels:
+				if level < int(c["level"]):
+					return false
+			return true
 	return false
 
 

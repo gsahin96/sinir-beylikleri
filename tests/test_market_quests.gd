@@ -37,7 +37,7 @@ func test_trade_checks() -> void:
 
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
-	check_eq(db.quests.size(), 64, "prototipin 10 görevi + oyun planı + ara + bina + kahraman görevleri")
+	check_eq(db.quests.size(), 72, "prototipin 10 görevi + oyun planı + ara + bina + kahraman + ekonomi görevleri")
 	check_eq(db.quests[0].id, "q1")
 	check_eq(Quests.find(db, "q10").reward_each, 800)
 	check_eq(db.quests[db.quests.size() - 1].id, "q42")
@@ -265,3 +265,24 @@ func test_hero_quests() -> void:
 	var restored := SaveCodec.decode(db, JSON.parse_string(text), s.last, PackedStringArray())
 	check_eq(int(restored.counters.get(Adventures.COUNTER, 0)), 5, "sayaç kayda yazılır")
 	check(Quests.find(db, "q61").category == "kahraman" and Quests.find(db, "q64").category == "kahraman")
+
+
+func test_economy_quests() -> void:
+	var db := real_db()
+	var s := new_state()
+	var all5 := Quests.find(db, "q71")
+	check(not Quests.is_complete(db, s, all5))
+	for i in s.field_levels.size():
+		s.field_levels[i] = 5
+	check(Quests.is_complete(db, s, all5), "tüm araziler 5")
+	s.field_levels[3] = 4
+	check(not Quests.is_complete(db, s, all5), "biri eksik")
+	s.building_levels["pazar"] = 1
+	var trader := Quests.find(db, "q70")
+	for i in 9:
+		Market.trade(db, s, "wood", "clay", 10)
+	check(not Quests.is_complete(db, s, trader), "9 takas")
+	Market.trade(db, s, "wood", "clay", 10)
+	check_eq(int(s.counters.get(Market.COUNTER, 0)), 10)
+	check(Quests.is_complete(db, s, trader), "10 takas")
+	check_eq(Quests.find(db, "q69").category, "ekonomi")
