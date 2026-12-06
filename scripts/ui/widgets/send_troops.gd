@@ -122,11 +122,10 @@ func _rebuild_rows(db: GameDb, available: Array[String]) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var name_label := Label.new()
-		name_label.text = db.units[unit_id].name
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var icon := Icons.unit_rect(db, unit_id, 26)
 		var count := Label.new()
 		count.theme_type_variation = &"MutedLabel"
+		count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var spin := SpinBox.new()
 		spin.min_value = 0
 		spin.rounded = true
@@ -138,7 +137,7 @@ func _rebuild_rows(db: GameDb, available: Array[String]) -> void:
 		all.theme_type_variation = &"GhostButton"
 		all.focus_mode = Control.FOCUS_NONE
 		all.pressed.connect(func() -> void: spin.value = spin.max_value)
-		row.add_child(name_label)
+		row.add_child(icon)
 		row.add_child(count)
 		row.add_child(spin)
 		row.add_child(all)

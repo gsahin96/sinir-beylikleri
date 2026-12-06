@@ -37,7 +37,7 @@ func test_trade_checks() -> void:
 
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
-	check_eq(db.quests.size(), 42, "prototipin 10 görevi + oyun planı görevleri + ara görevler")
+	check_eq(db.quests.size(), 58, "prototipin 10 görevi + oyun planı görevleri + ara görevler + bina görevleri")
 	check_eq(db.quests[0].id, "q1")
 	check_eq(Quests.find(db, "q10").reward_each, 800)
 	check_eq(db.quests[db.quests.size() - 1].id, "q42")
@@ -220,3 +220,19 @@ func test_trade_sets_quest_flag() -> void:
 	check_eq(Market.trade(db, s, "wood", "clay", 100)["result"], Market.RESULT_OK)
 	check(Quests.is_complete(db, s, quest), "takas işareti")
 
+
+
+## Görkem'in kuralı: her bina ilk kurulduğunda ve 3. seviyede bir görev ödülü verir.
+func test_every_building_has_build_and_level3_quests() -> void:
+	var db := real_db()
+	var s := new_state()
+	for building_id in db.building_ids:
+		var levels := {}
+		for quest in db.quests:
+			var c := quest.condition
+			if c.get("type") == "building_level" and c.get("building") == building_id:
+				levels[int(c["level"])] = true
+		if s.building_level(building_id) < 1:
+			check(levels.has(1), "%s: ilk kurulum görevi" % building_id)
+		if db.buildings[building_id].max_level >= 3:
+			check(levels.has(3), "%s: seviye 3 görevi" % building_id)

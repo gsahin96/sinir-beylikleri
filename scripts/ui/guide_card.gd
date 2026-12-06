@@ -130,7 +130,10 @@ func _on_show() -> void:
 				"raid_repelled":
 					_show_building_with_effect(db, "defense")
 				"adventure_done":
-					EventBus.view_requested.emit("army")
+					# Haritaya geç ve (varsa) ilk maceranın karesini seç; vaha/oba saldırısı macera sayılmaz.
+					EventBus.view_requested.emit("map")
+					if not s.adventures.is_empty():
+						EventBus.selection_requested.emit("tile", "%d,%d" % [s.adventures[0].x, s.adventures[0].y])
 				_:
 					EventBus.view_requested.emit("map")
 		_:

@@ -9,6 +9,8 @@ extends PanelContainer
 ## Bölüm başlıklarının simgeleri (visuals.json › icons).
 const HEADING_ICONS := {"İNŞAAT": "build", "ARAŞTIRMA": "settings", "EĞİTİM": "tab_army", "YAKLAŞAN ORDULAR": "tab_army",
 		"YOLDAKİ SEFERLER": "tab_map", "KÖYDEKİ ORDU": "tab_army", "ÜRETİM (SAATLİK)": "tab_fields"}
+## Köydeki ordu satırlarında birlik simgesinin boyutu (piksel).
+const UNIT_ICON_SIZE := 26
 const HEADING_ICON_SIZE := 18
 const ROW_ICON_SIZE := 18
 
@@ -337,11 +339,14 @@ func _refresh_army() -> void:
 		if count <= 0:
 			continue
 		any = true
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(Icons.unit_rect(db, unit_id, UNIT_ICON_SIZE))
 		var value := Label.new()
 		value.text = UiText.number(count)
-		var name_label := Label.new()
-		name_label.text = db.units[unit_id].name
-		_army_box.add_child(_row_with(name_label, value))
+		row.add_child(value)
+		_army_box.add_child(row)
 	if not any:
 		_army_box.add_child(_muted("Köyde birlik yok"))
 		return
