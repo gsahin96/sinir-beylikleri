@@ -36,6 +36,9 @@ var _training_rows: Array[TrainingRow] = []
 var _research_box := VBoxContainer.new()
 var _research_rows: Array[ResearchRow] = []
 var _tile_box := VBoxContainer.new()
+var _scroll := ScrollContainer.new()
+## Panelin altında ekran kenarına kadar bırakılan boşluk (Body'nin alt kenar payı ve panel iç payı).
+const BOTTOM_GAP := 48.0
 var _intel_title := Label.new()
 var _intel_text := Label.new()
 var _intel_chips := CostChips.new()
@@ -76,7 +79,15 @@ func _build() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(column)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Uzun içerik (ör. Konak: vali + birlik eğitimi) ekranın altına taşmasın: panel ekranın altına kadar uzar,
+	# fazlası kaydırılır.
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	add_child(_scroll)
+	_scroll.add_child(column)
+	column.minimum_size_changed.connect(_fit_height)
+	get_viewport().size_changed.connect(_fit_height)
 
 	var header := HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -775,3 +786,12 @@ func _add_detail(label_text: String, value_text: String) -> Label:
 	_details.add_child(label)
 	_details.add_child(value)
 	return value
+
+
+## Kaydırma alanının yüksekliği: içeriğin boyu, ama en fazla panelin üstünden ekranın altına kadar.
+func _fit_height() -> void:
+	if not is_inside_tree():
+		return
+	var content := _scroll.get_child(0) as Control
+	var available := get_viewport_rect().size.y - _scroll.global_position.y - BOTTOM_GAP
+	_scroll.custom_minimum_size.y = clampf(content.get_combined_minimum_size().y, 0.0, maxf(available, 120.0))
