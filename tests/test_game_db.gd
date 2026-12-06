@@ -342,3 +342,39 @@ func test_test_speed_and_quick_trade() -> void:
 	var db := real_db()
 	check(200 in db.balance.speed_options, "test için ×200 hız")
 	check_eq(Market.quick_amount(db), 500, "Pazar'da tek tıkla takas miktarı")
+
+
+## Her yükseltme ve araştırma bedeli en büyük depoya (o kaynağı saklayan binanın en yüksek seviyesi) sığmalı;
+## yoksa o seviyeye hiç çıkılamaz (ör. Silahhane 9→10 eskiden 18.455 demir istiyordu, depo 16.000).
+func test_every_cost_fits_the_largest_storage() -> void:
+	var db := real_db()
+	var s := new_state()
+	var largest: Dictionary[String, int] = {}
+	for b in db.buildings_with_effect("storage"):
+		var table: Array[int] = b.effects["storage"]["capacity_by_level"]
+		for res_id: String in b.effects["storage"]["resources"]:
+			largest[res_id] = maxi(largest.get(res_id, 0), table[table.size() - 1])
+	var problems := PackedStringArray()
+	for building_id in db.building_ids:
+		for level in db.buildings[building_id].max_level:
+			var cost := Construction.building_cost_at(db, building_id, level)
+			for res_id: String in cost:
+				if cost[res_id] > largest[res_id]:
+					problems.append("%s %d→%d: %s %d > %d" % [building_id, level, level + 1, res_id, cost[res_id],
+							largest[res_id]])
+	for level in db.fields.max_level:
+		for i in s.field_levels.size():
+			var cost := Construction.field_cost_at(db, i, level)
+			for res_id: String in cost:
+				if cost[res_id] > largest[res_id]:
+					problems.append("alan %d %d→%d: %s %d" % [i, level, level + 1, res_id, cost[res_id]])
+	for unit_id in db.unit_ids:
+		if not db.units[unit_id].upgradable():
+			continue
+		for level in Research.max_level(db):
+			s.unit_levels[unit_id] = level
+			var cost := Research.cost(db, s, unit_id)
+			for res_id: String in cost:
+				if cost[res_id] > largest[res_id]:
+					problems.append("donanım %s %d→%d: %s %d" % [unit_id, level, level + 1, res_id, cost[res_id]])
+	check(problems.is_empty(), "depoya sığmayan bedeller:\n" + "\n".join(problems))

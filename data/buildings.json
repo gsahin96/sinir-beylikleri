@@ -151,7 +151,7 @@
       "name": "Silahhane",
       "description": "Silah ve zırh atölyesi. Birliklerin donanımını geliştirir; her seviye bir donanım seviyesi daha açar.",
       "max_level": 10,
-      "base_cost": { "wood": 320, "clay": 280, "iron": 480, "crop": 160 },
+      "base_cost": { "wood": 320, "clay": 280, "iron": 410, "crop": 160 },
       "base_time_sec": 550,
       "requires": { "konak": 5, "kisla": 3 },
       "effects": {
