@@ -3,6 +3,8 @@ extends PanelContainer
 ## (yürüyüşün tamamı) görünür; geri sayım, gelenler ve köyün savunması. Çok oyunculuda başka bir oyuncunun
 ## köylerine yürüyen ordusu da (birlikleri gizli). Birden çok uyarı varsa her biri bir satır.
 
+## Baskın uyarısı önceki yenilemede açık mıydı (borazan yalnızca başlarken çalar).
+var _was_warning := false
 var _label := Label.new()
 
 
@@ -40,7 +42,11 @@ func _on_tick(now: float) -> void:
 				"%s köyüne geliyor" % target.name if many else "geliyor",
 				UiText.duration(maxf(0.0, army.end_time - now)), UiText.troops_text(db, army.troops),
 				_defense_text(target)])
-	if Raids.warning_active(db, s, now):
+	var warning := Raids.warning_active(db, s, now)
+	if warning and not _was_warning:
+		EventBus.sound_requested.emit("horn")
+	_was_warning = warning
+	if warning:
 		var raid_target := Raids.target(s)
 		lines.append("Eşkıya baskını yaklaşıyor%s!  %s  ·  %s geliyor  ·  Köydeki savunma: %s" % [
 				": %s" % raid_target.name if many else "", UiText.duration(s.raid_next - now),

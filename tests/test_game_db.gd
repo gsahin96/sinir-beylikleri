@@ -306,3 +306,19 @@ func test_unknown_figure_unit_is_reported() -> void:
 	files["visuals"]["figures"]["ejderha"] = "res://assets/figures/kurt.svg"
 	var db := GameDb.from_dicts(files)
 	check_error_contains(db.errors, ["figures.ejderha"])
+
+
+func test_audio_data_is_validated() -> void:
+	var db := real_db()
+	for id in AudioDef.SOUND_IDS:
+		check(db.audio.sounds.has(id), "%s sesi tanımlı" % id)
+	for view in AudioDef.VIEWS:
+		check(not db.audio.music[view].is_empty(), "%s müziği" % view)
+	var files := _raw()
+	files["audio"]["sounds"]["patlama"] = {"files": ["res://assets/audio/sfx/click.ogg"], "volume_db": 0}
+	files["audio"]["sounds"].erase("click")
+	files["audio"]["ambience"]["map"]["file"] = "res://assets/audio/yok.ogg"
+	var bad := GameDb.from_dicts(files)
+	check_error_contains(bad.errors, ["sounds.patlama", "bilinmeyen ses"])
+	check_error_contains(bad.errors, ["sounds.click", "eksik"])
+	check_error_contains(bad.errors, ["ambience.map.file", "bulunamadı"])

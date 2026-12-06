@@ -99,6 +99,9 @@ signal overview_requested(kind: String, id: String)
 ## Etkin sekme değişti (3B görünüm veya sayfa kimliği).
 signal view_changed(view_id: String)
 
+## Bir ses çalınsın (Sound autoload'u dinler; kimlikler AudioDef.SOUND_IDS, dosyalar data/audio.json).
+signal sound_requested(sound_id: String)
+
 ## Oyuncuya kısa süreli bir bildirim gösterilmesi istendi.
 ## `kind`: "info", "success", "warning", "error"
 signal notification_posted(text: String, kind: String)

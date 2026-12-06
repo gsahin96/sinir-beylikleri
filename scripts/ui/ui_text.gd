@@ -640,3 +640,15 @@ static func trade_failure(db: GameDb, code: String, give: String) -> String:
 			return "Yeterli %s yok" % (db.resources[give].name if db.resources.has(give) else "kaynak")
 		_:
 			return "Takas yapılamadı"
+
+
+## Ses kimliğinin Türkçe adı (Ayarlar › Sesleri dinle).
+static func sound_name(sound_id: String) -> String:
+	const NAMES := {"click": "Düğme tıklaması", "select": "Seçim", "page_open": "Sayfa açıldı",
+			"page_close": "Sayfa kapandı", "error": "Hata", "confirm": "Onay (sıraya alındı)",
+			"build_start": "İnşaat başladı", "build_done": "İnşaat bitti", "unit_trained": "Birlik eğitildi",
+			"march": "Sefer yola çıktı", "scout": "Keşif raporu", "victory": "Zafer", "defeat": "Yenilgi",
+			"horn": "Baskın uyarısı (borazan)", "war_drums": "Yaklaşan ordu (davul)", "coins": "Altın / takas",
+			"quest_done": "Görev tamamlandı", "fanfare": "Unvan / seviye"}
+	return str(NAMES.get(sound_id, sound_id))
+

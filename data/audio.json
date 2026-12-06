@@ -1,0 +1,35 @@
+{
+  "_aciklama": "Sesler. volumes: varsayılan ses seviyeleri (0–1; oyuncu Ayarlar'dan değiştirir, bilgisayara kaydedilir). music: görünüme göre çalan parçalar (fields/village/map; sırayla döner), fade_sec geçiş süresi. ambience: görünüme göre döngüdeki ortam sesi. sounds: olay kimliği → files (biri rastgele çalar), volume_db (dosyanın ses ayarı, desibel; 0 = olduğu gibi, −6 ≈ yarısı). Kaynaklar ve lisanslar: assets/audio/KAYNAKLAR.md.",
+  "volumes": { "master": 0.8, "music": 0.45, "effects": 0.8, "ambience": 0.5 },
+  "music": {
+    "fade_sec": 2.5,
+    "fields": ["res://assets/audio/music/old_tower_inn.wav", "res://assets/audio/music/market_day.mp3"],
+    "village": ["res://assets/audio/music/market_day.mp3", "res://assets/audio/music/old_tower_inn.wav"],
+    "map": ["res://assets/audio/music/exploration.mp3", "res://assets/audio/music/hyoshi.ogg"]
+  },
+  "ambience": {
+    "fields": { "file": "res://assets/audio/ambience/birds.ogg", "volume_db": -4 },
+    "village": { "file": "res://assets/audio/ambience/morning.ogg", "volume_db": -6 },
+    "map": { "file": "res://assets/audio/ambience/wind.ogg", "volume_db": -10 }
+  },
+  "sounds": {
+    "click": { "_aciklama": "Her düğme tıklaması", "files": ["res://assets/audio/sfx/click.ogg"], "volume_db": -8 },
+    "select": { "_aciklama": "Haritada/köyde bir şey seçildi", "files": ["res://assets/audio/sfx/select.ogg"], "volume_db": -8 },
+    "page_open": { "_aciklama": "Sayfa açıldı (Ordu, Raporlar…)", "files": ["res://assets/audio/sfx/open.ogg"], "volume_db": -8 },
+    "page_close": { "_aciklama": "Sayfa kapandı", "files": ["res://assets/audio/sfx/close.ogg"], "volume_db": -8 },
+    "error": { "_aciklama": "Yapılamayan işlem, hata bildirimi", "files": ["res://assets/audio/sfx/error.ogg"], "volume_db": -6 },
+    "confirm": { "_aciklama": "Eğitim/araştırma sıraya alındı, vali", "files": ["res://assets/audio/sfx/confirm.ogg"], "volume_db": -6 },
+    "build_start": { "_aciklama": "İnşaat başladı", "files": ["res://assets/audio/sfx/build_start.ogg"], "volume_db": -4 },
+    "build_done": { "_aciklama": "İnşaat veya araştırma bitti", "files": ["res://assets/audio/sfx/build_done.ogg"], "volume_db": -4 },
+    "unit_trained": { "_aciklama": "Eğitim siparişi bitti", "files": ["res://assets/audio/sfx/unit_trained.ogg", "res://assets/audio/sfx/sword.ogg"], "volume_db": -4 },
+    "march": { "_aciklama": "Sefer gönderildi", "files": ["res://assets/audio/sfx/march.ogg"], "volume_db": -2 },
+    "scout": { "_aciklama": "Keşif raporu geldi", "files": ["res://assets/audio/sfx/scout.ogg"], "volume_db": -4 },
+    "victory": { "_aciklama": "Zafer, baskın püskürtüldü, fetih, ilhak", "files": ["res://assets/audio/sfx/victory.ogg"], "volume_db": -3 },
+    "defeat": { "_aciklama": "Yenilgi, yağmalandın, köy kaybedildi", "files": ["res://assets/audio/sfx/defeat.ogg"], "volume_db": -3 },
+    "horn": { "_aciklama": "Eşkıya baskını uyarısı", "files": ["res://assets/audio/sfx/horn.ogg"], "volume_db": -3 },
+    "war_drums": { "_aciklama": "Köyüne ordu yürüyor (beylik veya oyuncu)", "files": ["res://assets/audio/sfx/war_drums.wav"], "volume_db": -6 },
+    "coins": { "_aciklama": "Takas, görev ödülü alındı", "files": ["res://assets/audio/sfx/coins.ogg", "res://assets/audio/sfx/gold.wav"], "volume_db": -4 },
+    "quest_done": { "_aciklama": "Rehberdeki görev tamamlandı (ödül alınabilir)", "files": ["res://assets/audio/sfx/bell.wav"], "volume_db": -6 },
+    "fanfare": { "_aciklama": "Yeni unvan, kahraman seviye atladı, tur bitti", "files": ["res://assets/audio/sfx/fanfare.ogg"], "volume_db": -3 }
+  }
+}

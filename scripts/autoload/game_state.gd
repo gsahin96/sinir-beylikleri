@@ -212,6 +212,7 @@ func _notify_new_incoming(old_list: Array, new_list: Array) -> void:
 			EventBus.notification_posted.emit("%s ordusu %s köyüne yürüyor! Varış: %s" % [
 					UiText.with_genitive(str(entry.get("attacker", ""))), entry.get("village_name", ""),
 					UiText.duration(float(entry.get("end_time", 0.0)) - GameClock.now())], "error")
+			EventBus.sound_requested.emit("war_drums")
 
 
 ## Sunucudan gelen yeni oyuncu savaşı raporları (yerelde tahmin edilmez): bildirim.
@@ -235,33 +236,41 @@ func _notify_player_report(report: Dictionary) -> void:
 		if report.get("kind") == Expeditions.REPORT_DEFENSE:
 			EventBus.notification_posted.emit("%s köyünü %s fethetti!" % [report.get("village_name", ""),
 					report.get("site_name", "")], "error")
+			EventBus.sound_requested.emit("defeat")
 		else:
 			EventBus.notification_posted.emit("Fetih! %s artık senin köyün" % report.get("village_name", ""), "success")
+			EventBus.sound_requested.emit("victory")
 		return
 	if not conquest.is_empty() and str(conquest.get("result", "")) != "no_conqueror" \
 			and report.get("kind") == Expeditions.REPORT_ATTACK and report.get("win", false):
 		EventBus.notification_posted.emit("Zafer! %s: sadakat %d → %d" % [UiText.report_site_name(db, report),
 				int(conquest["before"]), int(conquest["after"])],
 				"warning" if conquest["result"] == "no_slot" else "success")
+		EventBus.sound_requested.emit("victory")
 		return
 	match str(report.get("kind", "")):
 		Expeditions.REPORT_SCOUT:
 			EventBus.notification_posted.emit("Keşif raporu geldi: %s" % UiText.report_site_name(db, report), "info")
+			EventBus.sound_requested.emit("scout")
 		Expeditions.REPORT_ATTACK:
 			if report.get("win", false):
 				EventBus.notification_posted.emit("Zafer! %s yağmalandı: +%s kaynak%s" % [
 						UiText.report_site_name(db, report), loot, UiText.healed_suffix(report)], "success")
+				EventBus.sound_requested.emit("victory")
 			else:
 				EventBus.notification_posted.emit("Yenilgi: %s savunmayı tuttu" % UiText.report_site_name(db, report),
 						"error")
+				EventBus.sound_requested.emit("defeat")
 		Expeditions.REPORT_DEFENSE:
 			var attacker := str(report.get("site_name", ""))
 			if report.get("win", false):
 				EventBus.notification_posted.emit("%s saldırısı püskürtüldü! (%s)%s" % [UiText.with_genitive(attacker),
 						report.get("village_name", ""), UiText.healed_suffix(report)], "success")
+				EventBus.sound_requested.emit("victory")
 			else:
 				EventBus.notification_posted.emit("%s %s köyünü yağmaladı: −%s kaynak" % [attacker,
 						report.get("village_name", ""), loot], "error")
+				EventBus.sound_requested.emit("defeat")
 
 
 static func _changed(a: Variant, b: Variant) -> bool:
@@ -382,6 +391,7 @@ func request_appoint_governor() -> bool:
 		return false
 	EventBus.governor_changed.emit()
 	EventBus.notification_posted.emit("Vali atandı. Kuyruk doluyken veya kaynak yetmezken yükseltmeler sıraya eklenir.", "success")
+	EventBus.sound_requested.emit("confirm")
 	return true
 
 
@@ -411,6 +421,7 @@ func request_train(unit_id: String, count: int) -> bool:
 	EventBus.training_changed.emit()
 	EventBus.resources_changed.emit()
 	EventBus.notification_posted.emit("%d %s eğitim sırasına alındı" % [count, db.units[unit_id].name], "info")
+	EventBus.sound_requested.emit("confirm")
 	return true
 
 
@@ -425,6 +436,7 @@ func request_research(unit_id: String) -> bool:
 	EventBus.resources_changed.emit()
 	EventBus.notification_posted.emit("%s donanımı araştırılıyor (seviye %d)" % [
 			db.units[unit_id].name, result["to_level"]], "info")
+	EventBus.sound_requested.emit("confirm")
 	return true
 
 
@@ -451,6 +463,7 @@ func request_send(type: String, x: int, y: int, troops: Dictionary[String, int],
 		EventBus.hero_changed.emit()
 	EventBus.notification_posted.emit("Gözcüler yola çıktı" if result["move_type"] == Expedition.TYPE_SCOUT
 			else "Birlikler yola çıktı", "info")
+	EventBus.sound_requested.emit("march")
 	if was_protected and not Pvp.is_protected(data.player, GameClock.now()):
 		EventBus.protection_changed.emit()
 		EventBus.notification_posted.emit("Başka bir oyuncuya saldırdın: başlangıç koruman bitti", "warning")
@@ -468,6 +481,7 @@ func request_annex(x: int, y: int) -> bool:
 	EventBus.resources_changed.emit()
 	EventBus.notification_posted.emit("%s ilhak edildi: +%%%d %s" % [UiText.site_name(db, site),
 			roundi(db.world.oases.production_bonus * 100), db.resources[site.resource].name], "success")
+	EventBus.sound_requested.emit("victory")
 	return true
 
 
@@ -534,6 +548,7 @@ func request_trade(give: String, get_res: String, amount: int) -> bool:
 	EventBus.notification_posted.emit("%s %s → %s %s%s" % [UiText.number(amount), db.resources[give].name,
 			UiText.number(result["received"]), db.resources[get_res].name,
 			" (bir kısmı depoya sığmadı)" if lost > 0.0 else ""], "success")
+	EventBus.sound_requested.emit("coins")
 	return true
 
 
@@ -546,6 +561,7 @@ func request_claim_quest(quest_id: String) -> bool:
 	var lost: float = result["lost"]
 	EventBus.notification_posted.emit("Ödül alındı: her kaynaktan +%d%s" % [Quests.find(db, quest_id).reward_each,
 			" (bir kısmı depoya sığmadı)" if lost > 0.0 else ""], "success")
+	EventBus.sound_requested.emit("coins")
 	return true
 
 
@@ -612,12 +628,14 @@ func _construction_result(result: Dictionary) -> bool:
 	if result["ok"] and not result["queued"]:
 		EventBus.construction_changed.emit()
 		EventBus.resources_changed.emit()
+		EventBus.sound_requested.emit("build_start")
 		return true
 	if result["ok"]:
 		var item: PlanItem = result["item"]
 		EventBus.governor_changed.emit()
 		EventBus.notification_posted.emit("Sıraya eklendi: %s → %d" % [UiText.plan_item_name(db, item),
 				result["target_level"]], "info")
+		EventBus.sound_requested.emit("confirm")
 		advance(GameClock.now())
 		return true
 	if result.has("plan_code"):
@@ -641,6 +659,7 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.construction_changed.emit()
 			EventBus.notification_posted.emit("%s seviye %d tamamlandı" % [
 					UiText.job_target_name(db, job), job.to_level], "success")
+			EventBus.sound_requested.emit("build_done")
 		Simulation.EVENT_UNIT_TRAINED:
 			EventBus.troops_changed.emit()
 		Simulation.EVENT_TRAINING_FINISHED:
@@ -648,6 +667,7 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.training_changed.emit()
 			EventBus.notification_posted.emit("%d %s eğitimi tamamlandı" % [
 					batch.count, db.units[batch.unit_id].name], "success")
+			EventBus.sound_requested.emit("unit_trained")
 		Simulation.EVENT_EXPEDITION:
 			_handle_expedition(event["result"])
 		Simulation.EVENT_RAID:
@@ -659,14 +679,17 @@ func _handle_event(event: Dictionary) -> void:
 			_notify_hero(report)
 			if report["win"]:
 				EventBus.notification_posted.emit("Eşkıya baskını püskürtüldü!%s" % UiText.healed_suffix(report), "success")
+				EventBus.sound_requested.emit("victory")
 			else:
 				EventBus.notification_posted.emit("Eşkıyalar köyü yağmaladı: −%s kaynak" % UiText.number(
 						Combat.total(report["loot"])), "error")
+				EventBus.sound_requested.emit("defeat")
 		Simulation.EVENT_RESEARCH_FINISHED:
 			var job: ResearchJob = event["job"]
 			EventBus.research_changed.emit()
 			EventBus.notification_posted.emit("%s donanımı seviye %d oldu" % [
 					db.units[job.unit_id].name, job.to_level], "success")
+			EventBus.sound_requested.emit("build_done")
 		Simulation.EVENT_ADVENTURE:
 			var result: Dictionary = event["result"]
 			EventBus.adventures_changed.emit()
@@ -679,14 +702,17 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.troops_changed.emit()   # kilitli birim satırları yenilensin
 			EventBus.notification_posted.emit("Yeni unvan: %s! Köy hakkın %d oldu" % [title["name"],
 					int(title["village_slots"])], "success")
+			EventBus.sound_requested.emit("fanfare")
 		Simulation.EVENT_ROUND_END:
 			EventBus.round_ended.emit()   # tur sonu penceresi açılır
 			var standings: Array[Dictionary] = event["standings"]
 			if Victory.player_won(data):
 				EventBus.notification_posted.emit("Tur bitti: kazandın! %s ZP" % UiText.number(
 						floori(float(standings[0]["vp"]))), "success")
+				EventBus.sound_requested.emit("fanfare")
 			else:
 				EventBus.notification_posted.emit("Tur bitti: %s kazandı" % str(standings[0]["name"]), "warning")
+				EventBus.sound_requested.emit("defeat")
 		Simulation.EVENT_VASSAL:
 			var vassal_result: Dictionary = event["result"]
 			var vassal: MapSite = vassal_result["site"]
@@ -707,6 +733,7 @@ func _handle_event(event: Dictionary) -> void:
 			if result["kind"] == "launched":
 				EventBus.notification_posted.emit("%s ordusu köyüne yürüyor! (%s)" % [UiText.with_genitive(attacker_name),
 						UiText.duration(result["army"].end_time - GameClock.now())], "error")
+				EventBus.sound_requested.emit("war_drums")
 			else:
 				var report: Dictionary = result["report"]
 				EventBus.troops_changed.emit()
@@ -716,9 +743,11 @@ func _handle_event(event: Dictionary) -> void:
 				if report["win"]:
 					EventBus.notification_posted.emit("%s saldırısı püskürtüldü!%s" % [attacker_name,
 							UiText.healed_suffix(report)], "success")
+					EventBus.sound_requested.emit("victory")
 				else:
 					EventBus.notification_posted.emit("%s köyü yağmaladı: −%s kaynak" % [attacker_name,
 							UiText.number(Combat.total(report["loot"]))], "error")
+					EventBus.sound_requested.emit("defeat")
 		Simulation.EVENT_RIVAL:
 			var rival: MapSite = event["site"]
 			EventBus.sites_changed.emit()
@@ -751,9 +780,11 @@ func _notify_hero(report: Dictionary) -> void:
 	EventBus.hero_changed.emit()
 	if hero.get("died", false):
 		EventBus.notification_posted.emit("%s öldü. Ordu sayfasından diriltebilirsin." % data.hero_name, "error")
+		EventBus.sound_requested.emit("defeat")
 	elif int(hero.get("levels", 0)) > 0:
 		EventBus.notification_posted.emit("%s seviye %d oldu (+%d puan)" % [data.hero_name, int(hero["level"]),
 				int(hero["levels"]) * db.hero.points_per_level], "success")
+		EventBus.sound_requested.emit("fanfare")
 
 
 func _handle_expedition(result: Dictionary) -> void:
@@ -816,6 +847,7 @@ func _handle_expedition(result: Dictionary) -> void:
 							UiText.number(Combat.total(report["loot"])), UiText.number(report["hero"]["xp"])], "success")
 			elif report["kind"] == Expeditions.REPORT_SCOUT:
 				EventBus.notification_posted.emit("Keşif raporu geldi: %s" % name, "info")
+				EventBus.sound_requested.emit("scout")
 			elif report["win"] and report.has("conquest") and report["conquest"].get("result", "") != "conquered":
 				EventBus.notification_posted.emit("Zafer! %s: sadakat %d → %d%s" % [name, int(report["conquest"]["before"]),
 						int(report["conquest"]["after"]), UiText.healed_suffix(report)],
@@ -833,3 +865,4 @@ func _handle_expedition(result: Dictionary) -> void:
 						"success")
 			else:
 				EventBus.notification_posted.emit("Yenilgi: %s savunmayı tuttu" % name, "error")
+				EventBus.sound_requested.emit("defeat")

@@ -1,0 +1,214 @@
+extends Node
+## Ses: olay sesleri, düğme tıklamaları, görünüme göre müzik ve ortam sesi, ses seviyeleri. Oyun durumunu
+## değiştirmez; yalnızca EventBus'ı dinler. Dosyalar ve seviyeler data/audio.json (GameData.db.audio).
+## Oyuncunun ses ayarları kayıttan ayrı, bilgisayarda: user://settings.cfg [audio].
+## Sunucuda ve headless çalışmada hiçbir şey yüklemez.
+
+const SETTINGS_PATH := "user://settings.cfg"
+const BUS_NAMES := {"music": "Music", "effects": "Effects", "ambience": "Ambience"}
+## Aynı ses bu süreden (sn) sık çalmaz (hızlı oyunda üst üste gelen olaylar, ardışık tıklamalar).
+const MIN_REPEAT_SEC := 0.08
+const EFFECT_VOICES := 8
+const SILENT_DB := -60.0
+
+var enabled := false
+## 0–1 ses seviyeleri (master, music, effects, ambience) ve sessiz.
+var volumes: Dictionary[String, float] = {}
+var muted := false
+
+var _streams: Dictionary = {}
+var _last_played: Dictionary = {}
+var _voices: Array[AudioStreamPlayer] = []
+var _music: Array[AudioStreamPlayer] = []
+var _music_index := 0
+var _music_path := ""
+var _next_track: Dictionary = {}
+var _ambience: AudioStreamPlayer
+var _ambience_path := ""
+var _last_view := ""
+
+
+func _ready() -> void:
+	if DisplayServer.get_name() == "headless" or OS.get_cmdline_user_args().has("--server"):
+		return
+	var db := GameData.db
+	if db == null or not db.is_valid():
+		return
+	enabled = true
+	_make_buses()
+	for i in EFFECT_VOICES:
+		var p := AudioStreamPlayer.new()
+		p.bus = BUS_NAMES["effects"]
+		add_child(p)
+		_voices.append(p)
+	for i in 2:
+		var m := AudioStreamPlayer.new()
+		m.bus = BUS_NAMES["music"]
+		m.volume_db = SILENT_DB
+		add_child(m)
+		_music.append(m)
+	_ambience = AudioStreamPlayer.new()
+	_ambience.bus = BUS_NAMES["ambience"]
+	_ambience.volume_db = SILENT_DB
+	add_child(_ambience)
+	_load_settings(db)
+	EventBus.sound_requested.connect(play)
+	EventBus.notification_posted.connect(func(_text: String, kind: String) -> void:
+		if kind == "error":
+			play("error"))
+	EventBus.selection_changed.connect(func(kind: String, _id: String) -> void:
+		if not kind.is_empty():
+			play("select"))
+	EventBus.view_changed.connect(_on_view_changed)
+	get_tree().node_added.connect(_on_node_added)
+
+
+## `sound_id` sesini çalar (data/audio.json › sounds; birden çok dosya varsa biri rastgele).
+func play(sound_id: String) -> void:
+	if not enabled:
+		return
+	var def: Dictionary = GameData.db.audio.sounds.get(sound_id, {})
+	if def.is_empty():
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(_last_played.get(sound_id, -10.0)) < MIN_REPEAT_SEC:
+		return
+	_last_played[sound_id] = now
+	var files: Array = def["files"]
+	var stream := _stream(str(files[randi() % files.size()]))
+	if stream == null:
+		return
+	var voice := _free_voice()
+	voice.stream = stream
+	voice.volume_db = float(def["volume_db"])
+	voice.play()
+
+
+## Ses seviyesi (0–1) değişti; hemen uygulanır ve kaydedilir.
+func set_volume(key: String, value: float) -> void:
+	volumes[key] = clampf(value, 0.0, 1.0)
+	_apply_volumes()
+	_save_settings()
+
+
+func set_muted(value: bool) -> void:
+	muted = value
+	_apply_volumes()
+	_save_settings()
+
+
+func _on_node_added(node: Node) -> void:
+	if node is BaseButton and not node.has_meta("no_click_sound"):
+		(node as BaseButton).pressed.connect(func() -> void: play("click"))
+
+
+func _on_view_changed(view_id: String) -> void:
+	var views := AudioDef.VIEWS
+	if view_id in views:
+		if not _last_view.is_empty() and _last_view not in views:
+			play("page_close")
+		_switch_music(view_id)
+		_switch_ambience(view_id)
+	elif not view_id.is_empty() and view_id != _last_view:
+		play("page_open")
+	_last_view = view_id
+
+
+## Görünümün çalma listesinden sıradaki parçaya yumuşak geçiş (aynı listede kalınırsa parça sürer).
+func _switch_music(view: String) -> void:
+	var audio := GameData.db.audio
+	var list: Array = audio.music.get(view, [])
+	if list.is_empty():
+		return
+	if _music_path in list and _music[_music_index].playing:
+		return   # aynı parça bu görünümde de çalabilir: kesme
+	var i: int = _next_track.get(view, randi() % list.size())
+	_next_track[view] = (i + 1) % list.size()
+	var path := str(list[i])
+	var stream := _stream(path)
+	if stream == null:
+		return
+	var old := _music[_music_index]
+	_music_index = 1 - _music_index
+	var player := _music[_music_index]
+	player.stream = stream
+	player.volume_db = SILENT_DB
+	player.play()
+	_music_path = path
+	var fade := maxf(audio.music_fade_sec, 0.01)
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(player, "volume_db", 0.0, fade)
+	if old.playing:
+		tween.tween_property(old, "volume_db", SILENT_DB, fade)
+		tween.chain().tween_callback(old.stop)
+
+
+func _switch_ambience(view: String) -> void:
+	var def: Dictionary = GameData.db.audio.ambience.get(view, {})
+	if def.is_empty() or str(def["file"]) == _ambience_path:
+		if not def.is_empty():
+			create_tween().tween_property(_ambience, "volume_db", float(def["volume_db"]), 1.0)
+		return
+	var stream := _stream(str(def["file"]))
+	if stream == null:
+		return
+	_ambience_path = str(def["file"])
+	var fade := maxf(GameData.db.audio.music_fade_sec, 0.01)
+	var tween := create_tween()
+	if _ambience.playing:
+		tween.tween_property(_ambience, "volume_db", SILENT_DB, fade * 0.5)
+	tween.tween_callback(func() -> void:
+		_ambience.stream = stream
+		_ambience.play())
+	tween.tween_property(_ambience, "volume_db", float(def["volume_db"]), fade * 0.5)
+
+
+func _stream(path: String) -> AudioStream:
+	if not _streams.has(path):
+		_streams[path] = load(path) if ResourceLoader.exists(path) else null
+	return _streams[path]
+
+
+func _free_voice() -> AudioStreamPlayer:
+	for v in _voices:
+		if not v.playing:
+			return v
+	return _voices[0]
+
+
+func _make_buses() -> void:
+	for key: String in BUS_NAMES:
+		var bus_name: String = BUS_NAMES[key]
+		if AudioServer.get_bus_index(bus_name) >= 0:
+			continue
+		AudioServer.add_bus()
+		var index := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, bus_name)
+		AudioServer.set_bus_send(index, "Master")
+
+
+func _apply_volumes() -> void:
+	AudioServer.set_bus_mute(0, muted)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volumes.get("master", 1.0), 0.0001)))
+	for key: String in BUS_NAMES:
+		var index := AudioServer.get_bus_index(BUS_NAMES[key])
+		if index >= 0:
+			AudioServer.set_bus_volume_db(index, linear_to_db(maxf(volumes.get(key, 1.0), 0.0001)))
+
+
+func _load_settings(db: GameDb) -> void:
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	for key in AudioDef.VOLUME_KEYS:
+		volumes[key] = clampf(float(config.get_value("audio", key, db.audio.volumes[key])), 0.0, 1.0)
+	muted = bool(config.get_value("audio", "muted", false))
+	_apply_volumes()
+
+
+func _save_settings() -> void:
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	for key: String in volumes:
+		config.set_value("audio", key, volumes[key])
+	config.set_value("audio", "muted", muted)
+	config.save(SETTINGS_PATH)

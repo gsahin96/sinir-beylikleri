@@ -11,6 +11,8 @@ var _show := Button.new()
 var _claim := Button.new()
 var _quest_id := ""
 var _complete := false
+## İlk yenilemeden sonra true: açılışta zaten tamamlanmış görev için çan çalmasın.
+var _sound_ready := false
 
 
 func _ready() -> void:
@@ -82,8 +84,12 @@ func _refresh() -> void:
 	if quest == null:
 		_quest_id = ""
 		return
+	var was_complete := _complete and _quest_id == quest.id
 	_quest_id = quest.id
 	_complete = Quests.is_complete(db, s, quest)
+	if _complete and not was_complete and _sound_ready:
+		EventBus.sound_requested.emit("quest_done")
+	_sound_ready = true
 	_eyebrow.text = "REHBER  ·  GÖREV %d / %d" % [Quests.number(db, quest), db.quests.size()]
 	_title.text = quest.title
 	_description.text = quest.description

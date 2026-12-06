@@ -100,6 +100,9 @@ func _build() -> void:
 	column.add_child(note)
 	column.add_child(HSeparator.new())
 
+	_build_sound(column)
+	column.add_child(HSeparator.new())
+
 	var help_row := _row("Yardım")
 	var help := Button.new()
 	help.text = "Nasıl oynanır"
@@ -199,3 +202,60 @@ func _save_name() -> void:
 	if GameState.request_rename(_name.text):
 		EventBus.notification_posted.emit("Köyün adı artık %s" % GameState.data.village_name, "success")
 	_refresh()
+
+
+## Ses: dört ses seviyesi (Sound.volumes), sesi kapat, olay seslerini tek tek dinleme.
+func _build_sound(column: VBoxContainer) -> void:
+	if not Sound.enabled:
+		var off := _row("Ses")
+		var note := Label.new()
+		note.text = "Ses bu çalışmada kapalı (sunucu veya headless)."
+		note.theme_type_variation = &"MutedLabel"
+		off.add_child(note)
+		column.add_child(off)
+		return
+	for pair: Array in [["master", "Genel ses"], ["music", "Müzik"], ["effects", "Efektler"], ["ambience", "Ortam sesleri"]]:
+		var key: String = pair[0]
+		var row := _row(pair[1])
+		var slider := HSlider.new()
+		slider.min_value = 0
+		slider.max_value = 100
+		slider.step = 5
+		slider.value = roundf(Sound.volumes.get(key, 1.0) * 100.0)
+		slider.custom_minimum_size = Vector2(260, 0)
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.focus_mode = Control.FOCUS_NONE
+		var value := Label.new()
+		value.text = "%d%%" % int(slider.value)
+		value.custom_minimum_size = Vector2(56, 0)
+		slider.value_changed.connect(func(v: float) -> void:
+			value.text = "%d%%" % int(v)
+			Sound.set_volume(key, v / 100.0))
+		row.add_child(slider)
+		row.add_child(value)
+		column.add_child(row)
+	var mute_row := _row("")
+	var mute := CheckBox.new()
+	mute.text = "Sesi kapat"
+	mute.theme_type_variation = &"GhostButton"
+	mute.focus_mode = Control.FOCUS_NONE
+	mute.button_pressed = Sound.muted
+	mute.toggled.connect(func(on: bool) -> void: Sound.set_muted(on))
+	mute_row.add_child(mute)
+	column.add_child(mute_row)
+	var listen_row := _row("Sesleri dinle")
+	var choice := OptionButton.new()
+	choice.focus_mode = Control.FOCUS_NONE
+	for id in AudioDef.SOUND_IDS:
+		choice.add_item(UiText.sound_name(id))
+		choice.set_item_metadata(choice.item_count - 1, id)
+	var listen := Button.new()
+	listen.text = "▶ Dinle"
+	listen.theme_type_variation = &"GhostButton"
+	listen.focus_mode = Control.FOCUS_NONE
+	listen.set_meta("no_click_sound", true)
+	listen.pressed.connect(func() -> void: Sound.play(str(choice.get_item_metadata(choice.selected))))
+	listen_row.add_child(choice)
+	listen_row.add_child(listen)
+	column.add_child(listen_row)
+
