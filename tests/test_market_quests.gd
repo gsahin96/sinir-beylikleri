@@ -376,3 +376,40 @@ func test_population_vp_and_hero_chains() -> void:
 	Quests.count(s, Quests.COUNTER_HEALED, 0)
 	check_eq(int(s.counters[Quests.COUNTER_HEALED]), 3, "iyileşen sayacı")
 
+
+
+## Rehber sırası (dosya sırası) yeni oyuncuyu takmamalı: bina ve birlik görevlerinin bina/arazi gereksinimleri,
+## başlangıç seviyeleri ve listede DAHA ÖNCE gelen görevlerle karşılanmış olmalı.
+func test_guide_order_respects_requirements() -> void:
+	var db := real_db()
+	var levels: Dictionary[String, int] = {}
+	for building_id in db.building_ids:
+		levels[building_id] = db.balance.start_building_levels.get(building_id, 0)
+	var fields: Dictionary = {}   # arazi türü → listede ulaşılan en yüksek "en az bir alan" seviyesi
+	var problems := PackedStringArray()
+	for quest in db.quests:
+		var c := quest.condition
+		match str(c.get("type", "")):
+			"building_level":
+				var b: BuildingDef = db.buildings[str(c["building"])]
+				for req: String in b.requires:
+					if levels.get(req, 0) < b.requires[req]:
+						problems.append("%s (%s): %s %d gerekir, önce yalnızca %d" % [quest.id, quest.title, req,
+								b.requires[req], levels.get(req, 0)])
+				for field_type: String in b.requires_fields:
+					if int(fields.get(field_type, 0)) < b.requires_fields[field_type]:
+						problems.append("%s (%s): bir %s %d gerekir" % [quest.id, quest.title, field_type,
+								b.requires_fields[field_type]])
+				levels[b.id] = maxi(levels[b.id], int(c["level"]))
+			"unit_total":
+				var unit := db.units[str(c["unit"])]
+				for req: String in unit.requires:
+					if levels.get(req, 0) < unit.requires[req]:
+						problems.append("%s (%s): %s %d gerekir, önce yalnızca %d" % [quest.id, quest.title, req,
+								unit.requires[req], levels.get(req, 0)])
+			"field_level":
+				fields[c["field_type"]] = maxi(int(fields.get(c["field_type"], 0)), int(c["level"]))
+			"fields_all":
+				for field_type in db.fields.types:
+					fields[field_type] = maxi(int(fields.get(field_type, 0)), int(c["level"]))
+	check(problems.is_empty(), "rehber sırası:\n" + "\n".join(problems))
