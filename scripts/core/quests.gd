@@ -6,6 +6,8 @@ const RESULT_OK := ""
 const FAIL_UNKNOWN := "unknown"
 const FAIL_ALREADY_CLAIMED := "already_claimed"
 const FAIL_INCOMPLETE := "incomplete"
+## Zincirdeki önceki adımın ödülü alınmadı (görev henüz görünmüyor).
+const FAIL_LOCKED := "locked"
 
 
 static func find(db: GameDb, quest_id: String) -> QuestDef:
@@ -96,9 +98,50 @@ static func own_vassals(s: GameStateData) -> int:
 ## Rehberin gösterdiği görev: ödülü alınmamış ilk görev (hepsi alındıysa null).
 static func current(db: GameDb, s: GameStateData) -> QuestDef:
 	for quest in db.quests:
-		if not is_claimed(s, quest.id):
+		if not is_claimed(s, quest.id) and is_available(db, s, quest):
 			return quest
 	return null
+
+
+## Görev zinciri: aynı binanın / birliğin / arazi türünün / sayacın görevleri eşikleri sırasıyla açılır
+## (Depo kur → Depo 3 → Depo 5 → Depo 8). Zincirsiz görevde "".
+static func chain_key(db: GameDb, quest: QuestDef) -> String:
+	var c := quest.condition
+	var type := str(c.get("type", ""))
+	match type:
+		"building_level":
+			return "building:" + str(c["building"])
+		"field_level":
+			return "field:%s:%s" % [c["field_type"], c["count"]]
+		"unit_total":
+			return "unit:" + str(c["unit"])
+		"hero_level", "research_level", "fields_all", "annexed", "villages", "regions", "vassals", "adventures", \
+				"trades", "hero_points", "title":
+			return type
+	return ""
+
+
+## Zincirdeki eşik (seviye, adet veya unvan sırası).
+static func chain_threshold(db: GameDb, quest: QuestDef) -> int:
+	var c := quest.condition
+	if c.has("level"):
+		return int(c["level"])
+	if str(c.get("type", "")) == "title":
+		return db.titles.rank_of(str(c["title"]))
+	return int(c.get("count", 0)) if str(c.get("count", "")).is_valid_int() else 0
+
+
+## Görev görünür mü: zincirdeki daha düşük eşikli adımların hepsinin ödülü alınmış olmalı.
+static func is_available(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
+	var key := chain_key(db, quest)
+	if key.is_empty():
+		return true
+	var threshold := chain_threshold(db, quest)
+	for other in db.quests:
+		if other != quest and chain_key(db, other) == key and chain_threshold(db, other) < threshold \
+				and not is_claimed(s, other.id):
+			return false
+	return true
 
 
 ## Görevin listedeki sırası (1'den başlar; yoksa 0).
@@ -146,7 +189,7 @@ static func is_claimed(s: GameStateData, quest_id: String) -> bool:
 static func claimable_count(db: GameDb, s: GameStateData) -> int:
 	var n := 0
 	for quest in db.quests:
-		if not is_claimed(s, quest.id) and is_complete(db, s, quest):
+		if not is_claimed(s, quest.id) and is_available(db, s, quest) and is_complete(db, s, quest):
 			n += 1
 	return n
 
@@ -157,6 +200,8 @@ static func check_claim(db: GameDb, s: GameStateData, quest_id: String) -> Strin
 		return FAIL_UNKNOWN
 	if is_claimed(s, quest_id):
 		return FAIL_ALREADY_CLAIMED
+	if not is_available(db, s, quest):
+		return FAIL_LOCKED
 	if not is_complete(db, s, quest):
 		return FAIL_INCOMPLETE
 	return RESULT_OK

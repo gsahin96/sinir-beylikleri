@@ -21,8 +21,8 @@
   "revive": { "cost_per_level": 150, "time_sec": 1800, "time_per_level": 0.1 },
   "defends_raids_by_default": false,
   "adventures": {
-    "first_after_hours": 0, "first_max_distance": 3, "interval_hours": 8,
-    "max_active": 3,
+    "first_after_hours": 0, "first_max_distance": 3, "interval_hours": 3,
+    "max_active": 5,
     "lifetime_hours": 24,
     "terrains": ["grass", "forest", "hill"],
     "health_base": 5,

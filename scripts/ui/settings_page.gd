@@ -180,7 +180,8 @@ func _refresh() -> void:
 		return
 	var db := GameState.db
 	var s := GameState.data
-	_name.max_length = db.balance.village_name_max_length
+	if _name.max_length != db.balance.village_name_max_length:   # atamak imleci sıfırlar
+		_name.max_length = db.balance.village_name_max_length
 	if not _name.has_focus():
 		_name.text = s.village_name
 	if _speed.item_count == 0:

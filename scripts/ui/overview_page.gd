@@ -40,6 +40,14 @@ const HOME_FIGURES: Array[String] = ["mizrakci", "kilic", "akinci"]
 
 var _kind := KIND_HOME
 var _id := ""
+## Sayfa içi geçmiş ([tür, kimlik]); "Geri" önce buradan döner, boşsa sayfanın açıldığı yere.
+var _history: Array = []
+## Sayfanın açıldığı görünüm ve o andaki seçim (ör. köy + Kışla): "Geri" oraya döner.
+var _origin_view := ""
+var _origin_selection: Array = ["", ""]
+var _current_view := ""
+var _selection: Array = ["", ""]
+var _back := Button.new()
 var _head_icon := TextureRect.new()
 var _title := Label.new()
 var _group_label := Label.new()
@@ -55,14 +63,24 @@ func _ready() -> void:
 	_build()
 	hide()
 	EventBus.overview_requested.connect(func(kind: String, id: String) -> void:
+		if visible:
+			_open(kind, id)
+			return
+		_origin_selection = _selection.duplicate()   # seçim görünüm değişince temizlenir: önce sakla
+		_history.clear()
 		_kind = kind
 		_id = id
-		if visible:
-			_fill()
-		else:
-			EventBus.view_requested.emit(PAGE_ID))
+		EventBus.view_requested.emit(PAGE_ID))
+	EventBus.selection_changed.connect(func(kind: String, id: String) -> void:
+		_selection = [kind, id])
 	EventBus.view_changed.connect(func(view_id: String) -> void:
+		var was_visible := visible
 		visible = view_id == PAGE_ID
+		if visible and not was_visible:
+			_origin_view = _current_view
+			if _current_view.is_empty() or _current_view == PAGE_ID:
+				_origin_view = ""
+		_current_view = view_id
 		if visible:
 			_fill())
 
@@ -97,6 +115,12 @@ func _build() -> void:
 	close.tooltip_text = "Kapat (Esc)"
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func() -> void: EventBus.view_requested.emit(""))
+	_back.text = "‹ Geri"
+	_back.theme_type_variation = &"GhostButton"
+	_back.focus_mode = Control.FOCUS_NONE
+	_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_back.pressed.connect(_go_back)
+	header.add_child(_back)
 	header.add_child(_head_icon)
 	header.add_child(_title)
 	header.add_child(_group_label)
@@ -129,9 +153,25 @@ func _build() -> void:
 
 
 func _open(kind: String, id: String) -> void:
+	if kind != _kind or id != _id:
+		_history.append([_kind, _id])
 	_kind = kind
 	_id = id
 	_fill()
+
+
+## Önceki kayda; geçmiş boşsa sayfanın açıldığı yere (seçimiyle birlikte) döner.
+func _go_back() -> void:
+	if not _history.is_empty():
+		var previous: Array = _history.pop_back()
+		_kind = previous[0]
+		_id = previous[1]
+		_fill()
+		return
+	var selection := _origin_selection.duplicate()
+	EventBus.view_requested.emit(_origin_view)
+	if not str(selection[0]).is_empty():
+		EventBus.selection_requested.emit(selection[0], selection[1])
 
 
 ## Aynı gruptaki önceki/sonraki kayda (grup listesinde önceki/sonraki gruba) geçer.
@@ -140,13 +180,15 @@ func _step(delta: int) -> void:
 	if _kind == KIND_GROUP:
 		var groups: Array[String] = UNIT_GROUPS + BUILDING_GROUPS
 		var gi := groups.find(_id)
-		_open(KIND_GROUP, groups[posmod(gi + delta, groups.size())])
+		_id = groups[posmod(gi + delta, groups.size())]
+		_fill()
 		return
 	var entries := _entries(db, _group_of(db, _kind, _id))
 	var i := entries.find(_id)
 	if i < 0 or entries.is_empty():
 		return
-	_open(_kind, entries[posmod(i + delta, entries.size())])
+	_id = entries[posmod(i + delta, entries.size())]
+	_fill()
 
 
 func _fill() -> void:
@@ -162,6 +204,7 @@ func _fill() -> void:
 	if not valid:
 		_kind = KIND_HOME
 		_id = ""
+	_back.tooltip_text = "Önceki sayfa" if not _history.is_empty() else "Geldiğin yere dön"
 	_prev.disabled = _kind == KIND_HOME
 	_next.disabled = _kind == KIND_HOME
 	_home.disabled = _kind == KIND_HOME

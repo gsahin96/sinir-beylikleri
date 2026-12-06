@@ -99,10 +99,11 @@ func _refresh() -> void:
 			var st: Array = stats[key]
 			st[0] += 1 if is_claimed else 0
 			st[1] += 1
-			st[2] += 1 if complete and not is_claimed else 0
+			st[2] += 1 if complete and not is_claimed and Quests.is_available(db, s, quest) else 0
 		if is_claimed:
 			claimed += 1
-		if _category.is_empty() or quest.category == _category:
+		var shown := is_claimed or Quests.is_available(db, s, quest)   # zincirin sonraki adımları gizli
+		if shown and (_category.is_empty() or quest.category == _category):
 			_list.add_child(_row(i + 1, quest, is_claimed, complete))
 	_progress.text = "%d / %d tamamlandı" % [claimed, db.quests.size()]
 	_refresh_tabs(db, stats)

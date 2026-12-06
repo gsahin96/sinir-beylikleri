@@ -37,7 +37,7 @@ func test_trade_checks() -> void:
 
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
-	check_eq(db.quests.size(), 72, "prototipin 10 görevi + oyun planı + ara + bina + kahraman + ekonomi görevleri")
+	check_eq(db.quests.size(), 86, "prototipin 10 görevi + oyun planı + ara + bina + kahraman + ekonomi + seviye 5 görevleri")
 	check_eq(db.quests[0].id, "q1")
 	check_eq(Quests.find(db, "q10").reward_each, 800)
 	check_eq(db.quests[db.quests.size() - 1].id, "q42")
@@ -243,6 +243,8 @@ func test_every_building_has_build_and_level3_quests() -> void:
 			check(levels.has(1), "%s: ilk kurulum görevi" % building_id)
 		if db.buildings[building_id].max_level >= 3:
 			check(levels.has(3), "%s: seviye 3 görevi" % building_id)
+		if db.buildings[building_id].max_level >= 5:
+			check(levels.has(5), "%s: seviye 5 görevi" % building_id)
 
 
 func test_hero_quests() -> void:
@@ -286,3 +288,28 @@ func test_economy_quests() -> void:
 	check_eq(int(s.counters.get(Market.COUNTER, 0)), 10)
 	check(Quests.is_complete(db, s, trader), "10 takas")
 	check_eq(Quests.find(db, "q69").category, "ekonomi")
+
+
+func test_quest_chains_unlock_in_order() -> void:
+	var db := real_db()
+	var s := new_state()
+	var build := Quests.find(db, "q3")      # Depo kur
+	var level3 := Quests.find(db, "q45")    # Depo 3
+	var level5 := Quests.find(db, "q74")    # Depo 5
+	s.building_levels["depo"] = 5
+	check(Quests.is_available(db, s, build))
+	check(not Quests.is_available(db, s, level3), "Depo 3, kurulum ödülü alınmadan görünmez")
+	check_eq(Quests.check_claim(db, s, "q45"), Quests.FAIL_LOCKED)
+	var before := Quests.claimable_count(db, s)
+	s.quests_claimed["q3"] = true
+	check(Quests.is_available(db, s, level3), "kurulum alınınca Depo 3 açılır")
+	check(not Quests.is_available(db, s, level5))
+	s.quests_claimed["q45"] = true
+	check(Quests.is_available(db, s, level5), "Depo 3 alınınca Depo 5 açılır")
+	check(before >= 1)
+	check(Quests.is_available(db, s, Quests.find(db, "q7")), "zincirsiz görev her zaman görünür")
+	# Unvanlar sırayla: Alaybeyi, Zaim alınmadan görünmez.
+	check(not Quests.is_available(db, s, Quests.find(db, "q14")))
+	s.quests_claimed["q11"] = true
+	check(Quests.is_available(db, s, Quests.find(db, "q14")))
+

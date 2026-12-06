@@ -23,6 +23,10 @@ var _buttons: Dictionary[String, Button] = {}
 var _names: Dictionary[String, String] = {}
 
 
+## Rozetlerin en sık yenilenme aralığı (ms).
+const BADGE_INTERVAL_MS := 1000
+var _last_badge_ms := 0
+
 func _ready() -> void:
 	var group := ButtonGroup.new()
 	for i in TABS.size():
@@ -49,16 +53,28 @@ func _ready() -> void:
 		_names[view_id] = "%d  %s" % [i + 1, tab_name]
 	EventBus.view_changed.connect(_on_view_changed)
 	for sig: Signal in [EventBus.reports_changed, EventBus.state_loaded, EventBus.quests_changed,
-			EventBus.troops_changed, EventBus.moves_changed, EventBus.sites_changed]:
+			EventBus.troops_changed, EventBus.moves_changed, EventBus.sites_changed, EventBus.hero_changed,
+			EventBus.research_changed, EventBus.governor_changed, EventBus.adventures_changed,
+			EventBus.villages_changed, EventBus.title_changed, EventBus.resources_changed]:
 		sig.connect(_refresh_badges)
+	# Görev koşullarının bir kısmı (sayaçlar, işaretler) ayrı sinyalle gelmez: rozetler en geç saniyede bir yenilenir.
+	EventBus.simulation_advanced.connect(func(_now: float) -> void:
+		var tick := Time.get_ticks_msec()
+		if tick - _last_badge_ms >= BADGE_INTERVAL_MS:
+			_refresh_badges())
 	EventBus.building_level_changed.connect(func(_id: String, _level: int) -> void: _refresh_badges())
 	EventBus.field_level_changed.connect(func(_index: int, _level: int) -> void: _refresh_badges())
 
 
-## Rozetler: Raporlar'da okunmamış rapor, Görevler'de alınmayı bekleyen ödül sayısı.
+## Rozetler: Raporlar'da okunmamış rapor, Görevler'de alınmayı bekleyen ödül sayısı, Ordu'da kahramanın
+## dağıtılmamış puanları.
 func _refresh_badges() -> void:
 	if not GameState.is_running():
 		return
+	_last_badge_ms = Time.get_ticks_msec()
+	var points := Hero.free_points(GameState.db, GameState.data)
+	_buttons["army"].text = _names["army"] + ("  (%d)" % points if points > 0 else "")
+	_buttons["army"].tooltip_text = "Kahramanın dağıtılmamış %d puanı var" % points if points > 0 else "Ordu (4)"
 	var unread := Expeditions.unread_count(GameState.data)
 	_buttons["reports"].text = _names["reports"] + ("  (%d)" % unread if unread > 0 else "")
 	var claimable := Quests.claimable_count(GameState.db, GameState.data)

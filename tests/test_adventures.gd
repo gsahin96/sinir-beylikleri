@@ -2,7 +2,7 @@ extends TestCase
 ## Maceralar: çıkma aralığı, en fazla sayı, kaybolma, boş kare seçimi, tohumla aynı sonuç, macera seferi
 ## (can kaybı, deneyim, ödül, ölüm), varmadan kaybolan macera ve kayıt v8.
 
-const INTERVAL := 8.0 * 3600.0   # hız ×1
+const INTERVAL := 3.0 * 3600.0   # hız ×1 (hero.json › adventures.interval_hours)
 const LIFETIME := 24.0 * 3600.0
 
 
@@ -42,7 +42,7 @@ func test_new_game_schedules_first_adventure() -> void:
 	check_eq(s.adventures.size(), 1, "oyunun başında bir macera")
 	var a := s.adventures[0]
 	check(World.village_distance(s, a.x, a.y) <= db.hero.adventures.first_max_distance, "ilk macera köye yakın")
-	check_approx(s.adventure_next, s.last + INTERVAL / s.speed, 1.0, "sonrakiler 8 oyun saati arayla")
+	check_approx(s.adventure_next, s.last + INTERVAL / s.speed, 1.0, "sonrakiler interval_hours arayla")
 
 
 func test_spawn_on_free_tile_and_expire() -> void:
@@ -57,11 +57,13 @@ func test_spawn_on_free_tile_and_expire() -> void:
 	check_approx(a.expires_at, 1000.0 + INTERVAL + LIFETIME, 0.001)
 	check_approx(s.adventure_next, 1000.0 + 2.0 * INTERVAL, 0.001)
 	check(events.any(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_ADVENTURE))
-	# Üç aralıkta üç macera; dördüncüde ilki kaybolur, yenisi çıkar: en fazla 3.
-	Simulation.advance(db, s, 1000.0 + 3.0 * INTERVAL + 1.0)
-	check_eq(s.adventures.size(), 3)
-	Simulation.advance(db, s, 1000.0 + 4.0 * INTERVAL + 1.0)
-	check_eq(s.adventures.size(), 3, "en fazla 3")
+	# max_active aralıkta max_active macera; bir aralık daha: üst sınır aşılmaz.
+	var most := db.hero.adventures.max_active
+	Simulation.advance(db, s, 1000.0 + most * INTERVAL + 1.0)
+	check_eq(s.adventures.size(), most)
+	Simulation.advance(db, s, 1000.0 + (most + 1) * INTERVAL + 1.0)
+	check_eq(s.adventures.size(), most, "en fazla max_active")
+	Simulation.advance(db, s, 1000.0 + INTERVAL + LIFETIME + 1.0)
 	check(Adventures.by_id(s, a.id) == null, "ilk macera 24 saat sonra kayboldu")
 
 

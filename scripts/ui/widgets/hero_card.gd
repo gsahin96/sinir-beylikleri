@@ -127,7 +127,9 @@ func _init() -> void:
 func refresh(db: GameDb, s: GameStateData, now: float) -> void:
 	if not _name_edit.has_focus():
 		_name_edit.text = s.hero_name
-	_name_edit.max_length = db.balance.village_name_max_length
+	# max_length'i her yenilemede atamak metni yeniden yazar ve imleci sıfırlar (yazarken ad bozuluyordu).
+	if _name_edit.max_length != db.balance.village_name_max_length:
+		_name_edit.max_length = db.balance.village_name_max_length
 	var status := UiText.hero_status(s, now)
 	_status.text = status
 	_status.theme_type_variation = &"DangerLabel" if s.hero_dead else &"AccentLabel"
