@@ -37,7 +37,7 @@ func test_trade_checks() -> void:
 
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
-	check_eq(db.quests.size(), 58, "prototipin 10 görevi + oyun planı görevleri + ara görevler + bina görevleri")
+	check_eq(db.quests.size(), 64, "prototipin 10 görevi + oyun planı + ara + bina + kahraman görevleri")
 	check_eq(db.quests[0].id, "q1")
 	check_eq(Quests.find(db, "q10").reward_each, 800)
 	check_eq(db.quests[db.quests.size() - 1].id, "q42")
@@ -156,13 +156,20 @@ func test_unit_flag_and_annex_quests() -> void:
 func test_quest_data_is_validated() -> void:
 	var errors := PackedStringArray()
 	var files := GameDb.read_files("res://data", errors).duplicate(true)
-	files["quests"]["quests"][2]["condition"]["building"] = "kale"
-	files["quests"]["quests"][3]["condition"]["type"] = "gizem"
-	files["quests"]["quests"][4]["id"] = "q1"
+	var list: Array = files["quests"]["quests"]
+	var depo := -1   # ilk bina görevi (kimlikle bulunur; sıra yeni görevlerle değişebilir)
+	for i in list.size():
+		if list[i]["id"] == "q3":
+			depo = i
+	list[depo]["condition"]["building"] = "kale"
+	list[depo + 1]["condition"]["type"] = "gizem"
+	list[depo + 2]["id"] = "q1"
+	list[depo + 3]["category"] = "sihir"
 	var db := GameDb.from_dicts(files)
-	check_error_contains(db.errors, ["quests.json", "quests[2].condition.building", "'kale'"])
-	check_error_contains(db.errors, ["quests[3].condition.type", "bilinmeyen koşul türü"])
-	check_error_contains(db.errors, ["quests[4].id", "iki kez"])
+	check_error_contains(db.errors, ["quests.json", "quests[%d].condition.building" % depo, "'kale'"])
+	check_error_contains(db.errors, ["quests[%d].condition.type" % (depo + 1), "bilinmeyen koşul türü"])
+	check_error_contains(db.errors, ["quests[%d].id" % (depo + 2), "iki kez"])
+	check_error_contains(db.errors, ["quests[%d].category" % (depo + 3), "'sihir'"])
 
 
 func test_help_seen_new_game_and_old_saves() -> void:
@@ -236,3 +243,25 @@ func test_every_building_has_build_and_level3_quests() -> void:
 			check(levels.has(1), "%s: ilk kurulum görevi" % building_id)
 		if db.buildings[building_id].max_level >= 3:
 			check(levels.has(3), "%s: seviye 3 görevi" % building_id)
+
+
+func test_hero_quests() -> void:
+	var db := real_db()
+	var s := with_hero(new_state())
+	var named := Quests.find(db, "q59")
+	check(not Quests.is_complete(db, s, named), "varsayılan ad")
+	s.hero_name = "Ertuğrul"
+	check(Quests.is_complete(db, s, named), "kahramana ad verildi")
+	var points := Quests.find(db, "q60")
+	check(not Quests.is_complete(db, s, points))
+	s.hero_points[HeroDef.POINT_KEYS[0]] = 1
+	check(Quests.is_complete(db, s, points), "ilk puan dağıtıldı")
+	var adventures := Quests.find(db, "q62")
+	s.counters[Adventures.COUNTER] = 4
+	check(not Quests.is_complete(db, s, adventures))
+	s.counters[Adventures.COUNTER] = 5
+	check(Quests.is_complete(db, s, adventures), "5 macera")
+	var text := JSON.stringify(SaveCodec.encode(s))
+	var restored := SaveCodec.decode(db, JSON.parse_string(text), s.last, PackedStringArray())
+	check_eq(int(restored.counters.get(Adventures.COUNTER, 0)), 5, "sayaç kayda yazılır")
+	check(Quests.find(db, "q61").category == "kahraman" and Quests.find(db, "q64").category == "kahraman")

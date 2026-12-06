@@ -13,6 +13,8 @@ extends RefCounted
 
 ## Oyuncunun ilk macerası çıktı mı (s.flags; ilk macera köye yakın çıkar).
 const FIRST_FLAG := "first_adventure"
+## Sağ dönülen macera sayısı (s.counters; görevler).
+const COUNTER := "adventures"
 
 
 static func interval_sec(db: GameDb, s: GameStateData) -> float:
@@ -130,6 +132,7 @@ static func resolve(db: GameDb, s: GameStateData, a: Adventure, t: float) -> Dic
 	for res_id in db.resource_ids:
 		loot[res_id] = 0
 	if not died:
+		s.counters[COUNTER] = int(s.counters.get(COUNTER, 0)) + 1
 		xp = rules.xp_base + rules.xp_per_distance * distance
 		levels = Hero.gain_xp(db, s, xp)
 		loot[reward_res] = floori(rules.reward_base + rules.reward_per_distance * distance)

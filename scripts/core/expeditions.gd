@@ -306,6 +306,8 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		healed = Combat.healed(fight["attacker_losses"], Combat.heal_ratio(db, s))
 		if site.is_camp():
 			s.flags["camp_won"] = true
+			if move.hero:
+				s.flags["hero_camp_won"] = true
 		site.intel = _intel(db, site, t)
 	# Rakip beylik: zaferde (savunanların tamamı düşer) orduda Subaşı varsa sadakat düşer (fetih), yoksa boş
 	# hak varsa tabi olur.

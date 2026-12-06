@@ -443,6 +443,9 @@ static func _decode_player_world(db: GameDb, s: GameStateData, d: Dictionary, no
 	var flags: Dictionary = d.get("flags") if d.get("flags") is Dictionary else {}
 	for k: Variant in flags:
 		s.flags[str(k)] = bool(flags[k])
+	var counters: Dictionary = d.get("counters") if d.get("counters") is Dictionary else {}
+	for k: Variant in counters:
+		s.counters[str(k)] = maxi(0, int(counters[k]))
 
 	_decode_adventures(db, s, d, now, warnings)
 

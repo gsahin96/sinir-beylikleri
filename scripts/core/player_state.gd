@@ -36,6 +36,8 @@ var moves: Array[Expedition] = []
 ## Raporlar (yeniler başta) ve görevler için kalıcı işaretler.
 var reports: Array[Dictionary] = []
 var flags: Dictionary[String, bool] = {}
+## Görevler için sayaçlar (ör. adventures = sağ dönülen macera sayısı).
+var counters: Dictionary[String, int] = {}
 ## Eşkıya baskınları (oyuncu başına).
 var raid_enabled: bool = true
 var raid_next: float = 0.0
@@ -81,6 +83,7 @@ func to_dict() -> Dictionary:
 		"moves": moves_list,
 		"reports": reports.duplicate(true),
 		"flags": flags.duplicate(),
+		"counters": counters.duplicate(),
 		"raid": {"enabled": raid_enabled, "next": raid_next, "count": raid_count, "rng": raid_rng, "target": raid_target},
 		"quests_claimed": quests_claimed.duplicate(),
 		"title_rank": title_rank,

@@ -147,6 +147,11 @@ var flags: Dictionary[String, bool]:
 		return player.flags
 	set(value):
 		player.flags = value
+var counters: Dictionary[String, int]:
+	get:
+		return player.counters
+	set(value):
+		player.counters = value
 var raid_enabled: bool:
 	get:
 		return player.raid_enabled

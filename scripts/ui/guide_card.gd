@@ -128,8 +128,12 @@ func _on_show() -> void:
 			_show_building_with_effect(db, "governor_plan")
 		"research_level":
 			_show_building_with_effect(db, "unit_upgrades")
-		"hero_level":
+		"hero_level", "hero_named", "hero_points":
 			EventBus.view_requested.emit("army")
+		"adventures":
+			EventBus.view_requested.emit("map")
+			if not s.adventures.is_empty():
+				EventBus.selection_requested.emit("tile", "%d,%d" % [s.adventures[0].x, s.adventures[0].y])
 		"flag":
 			match str(c["flag"]):
 				"traded":

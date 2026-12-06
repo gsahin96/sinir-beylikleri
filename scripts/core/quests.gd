@@ -66,6 +66,15 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 			return false
 		"vassals":
 			return own_vassals(s) >= int(c["count"])
+		"hero_named":
+			return s.hero_name != db.hero.name
+		"hero_points":
+			var spent := 0
+			for key: String in s.hero_points:
+				spent += s.hero_points[key]
+			return spent >= int(c["count"])
+		"adventures":
+			return int(s.counters.get(Adventures.COUNTER, 0)) >= int(c["count"])
 	return false
 
 
