@@ -1,6 +1,6 @@
 # Tasarım: Elçilik ve ittifaklar
 
-Durum: kararlar ve sayılar onaylandı (Görkem, 2026-12-06). Adım 1 (Elçilik binası) ✅.
+Durum: kararlar ve sayılar onaylandı (Görkem, 2026-12-06). Adım 1 (Elçilik binası) ✅, adım 2 (ittifak çekirdeği + arayüz) ✅.
 Amaç: çevrimiçide arkadaşlar ittifak kurup yapay zekâ beyliklerine ve diğer oyunculara karşı birlikte oynasın.
 
 ## 1. Alınan kararlar
@@ -36,10 +36,10 @@ Amaç: çevrimiçide arkadaşlar ittifak kurup yapay zekâ beyliklerine ve diğe
 ## 3. İttifak çekirdeği
 
 - Veri `data/alliances.json` → `AlliancesDef`: `max_members` 3, `leave_cooldown_days` 1, `name_max_length` 24, `tag_max_length` 4, `max_invites` 5.
-- Dünya durumu `GameStateData.alliances: Array[Alliance]` (`id, name, tag, founder, members` (katılma sırasıyla), `invites` (oyuncu kimlikleri), `created`). Oyuncuda `alliance_id` (0 = yok), `alliance_cooldown_until`.
-- `core/Alliances` (saf): `of(s, player_id)`, `are_allied(s, a, b)`, `can_found/can_join` (Elçilik seviyesi, bekleme süresi), `found, invite, cancel_invite, accept, decline, kick, leave, rename` (yalnızca kurucu), `_on_member_removed` (destekleri eve gönder), `_on_joined` (müttefiklere yoldaki saldırıları geri döndür).
+- Dünya durumu `GameStateData.alliances: Array[Alliance]` (`id, name, tag, founder, members` (katılma sırasıyla; üyeliğin tek kaynağı), `invites` (oyuncu kimlikleri), `created`). Oyuncuda yalnızca `alliance_cooldown_until`.
+- `core/Alliances` (saf): `of`, `are_allied`, `check_free` (Elçilik seviyesi, bekleme süresi), `found, invite, cancel_invite, accept, decline, kick, leave`; katılınca yeni müttefikler arasındaki yoldaki saldırılar döner (`_turn_back_allied_moves`); üye çıkınca destekleri eve gönderme adım 3'te `_remove_member`'e eklenecek.
 - Saldırı yasağı: `Pvp.check_target` → `Pvp.FAIL_ALLIED`; varışta da denetlenir (yolda ittifak kurulduysa sefer savaşmadan döner).
-- Komutlar (`Commands.SPECS`): `found_alliance(name, tag)`, `invite_to_alliance(player)`, `cancel_alliance_invite(player)`, `accept_alliance(alliance)`, `decline_alliance(alliance)`, `kick_from_alliance(player)`, `leave_alliance()`, `rename_alliance(name, tag)`. Tek oyunculuda hepsi `FAIL_SINGLE_PLAYER`.
+- Komutlar (`Commands.SPECS`): `found_alliance(name, tag)`, `invite_to_alliance(player_id)`, `cancel_alliance_invite(player_id)`, `accept_alliance(alliance_id)`, `decline_alliance(alliance_id)`, `kick_from_alliance(player_id)`, `leave_alliance()`. Tek oyunculuda `FAIL_SINGLE_PLAYER`. (Yeniden adlandırma uygulanmadı.)
 - Sunucu görüntüsü: tüm ittifaklar herkese açık (ad, kısaltma, üyeler); davetler yalnızca davet edilene ve ittifak üyelerine.
 
 ## 4. Destek birlikleri
@@ -61,7 +61,7 @@ Amaç: çevrimiçide arkadaşlar ittifak kurup yapay zekâ beyliklerine ve diğe
 ## 6. Uygulama adımları (her biri çalışır halde, ayrı commit)
 
 1. ✅ **Elçilik binası** (tek oyunculuda da çalışır): veri, arsa + yol, low-poly model, visuals, tabiiyet hakkı taşıma, görevler, Genel Bakış. Kayıt sürümü değişmez.
-2. **İttifak çekirdeği + arayüz**: `alliances.json`, `Alliance`, `core/Alliances`, komutlar, saldırı yasağı, kayıt **v24** (`alliances`, oyuncuda `alliance`), sunucu görüntüsü; Elçilik panelinde ittifak bölümü (kur, davet et, kabul/ret, üyeler, çıkar, ayrıl), haritada müttefik rengi.
+2. ✅ **İttifak çekirdeği + arayüz**: `alliances.json`, `Alliance`, `core/Alliances`, komutlar, saldırı yasağı, kayıt **v24** (`alliances`, oyuncuda `alliance`), sunucu görüntüsü; Elçilik panelinde ittifak bölümü (kur, davet et, kabul/ret, üyeler, çıkar, ayrıl), haritada müttefik rengi.
 3. **Destek birlikleri**: sefer türü, köyde destekler, savunma, tüketim, geri çağırma/yollama, kayıt **v25**; arayüz (gönderme, sağ panel, rapor satırları).
 4. **ZP takımları + İttifaklar sekmesi + ittifak raporları**; tur sonu penceresi.
 5. **Uçtan uca ağ denemesi** (`tools/net_alliance_smoke.gd`: iki oyuncu ittifak kurar, saldırı reddedilir, destek gönderilir, beylik saldırısında destek savunur), Nasıl Oynanır, `docs/SUNUCU.md`, CLAUDE.md §4.30.

@@ -31,7 +31,8 @@ extends RefCounted
 ##   21: Dünya kipi ("mode": tek oyunculu / çok oyunculu; büyük harita ve doğma halkası)
 ##   22: Başlangıç koruması (oyuncuda "protected_until")
 ##   23: Oyuncu köylerinde sadakat (köyde "loyalty": {value, time})
-const CURRENT_VERSION := 23
+##   24: İttifaklar (dünyada "alliances"; oyuncuda "alliance_cooldown_until")
+const CURRENT_VERSION := 24
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -99,6 +100,7 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 
 	_decode_sites(db, s, d, now, warnings)
 	_decode_rival_attacks(db, s, d, now, warnings)
+	_decode_alliances(s, d, warnings)
 	_fix_next_id(s, d)
 	# v9 öncesi kayıtlarda rakip yok: tohumdan eklenir (obalara, vahalara, maceralara dokunmadan).
 	if version < 9:
@@ -152,6 +154,7 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 	# Rehberden önceki kayıtlarda oyuncu oyunu biliyor: yardım kendiliğinden açılmaz.
 	s.help_seen = guide["help_seen"] if guide.get("help_seen") is bool else true
 	p.protected_until = maxf(0.0, float(pd["protected_until"])) if _is_number(pd.get("protected_until")) else 0.0
+	p.alliance_cooldown_until = maxf(0.0, float(pd["alliance_cooldown_until"])) if _is_number(pd.get("alliance_cooldown_until")) else 0.0
 	_fix_hero_moves(s, warnings)
 	s.use_player(previous)
 
@@ -498,6 +501,53 @@ static func _decode_rival_attacks(db: GameDb, s: GameStateData, d: Dictionary, n
 
 
 ## Kimlik sayacı: kayıttaki ile tüm oyuncuların sefer, macera ve rapor kimliklerinin büyüğünden sonrası.
+## İttifaklar (yalnızca çok oyunculu dünyada): üyeler var olan oyuncular ve her oyuncu en fazla bir ittifakta;
+## kurucu üye değilse en eski üye kurucu olur; üyesiz, adsız veya kimliği yinelenen ittifak atılır; davetler var
+## olan ve o ittifakın üyesi olmayan oyunculardır.
+static func _decode_alliances(s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+	s.alliances.clear()
+	var list: Array = d.get("alliances") if d.get("alliances") is Array else []
+	if not s.is_multiplayer():
+		if not list.is_empty():
+			warnings.append("Tek oyunculu dünyada ittifak olmaz; kayıttaki ittifaklar atıldı.")
+		return
+	var used_ids := {}
+	var members_seen := {}
+	for entry: Variant in list:
+		var ad: Dictionary = entry if entry is Dictionary else {}
+		var alliance := Alliance.new()
+		alliance.id = int(ad["id"]) if _is_number(ad.get("id")) else 0
+		alliance.name = str(ad.get("name", "")).strip_edges() if ad.get("name") is String else ""
+		alliance.tag = str(ad.get("tag", "")).strip_edges() if ad.get("tag") is String else ""
+		alliance.created = float(ad["created"]) if _is_number(ad.get("created")) else 0.0
+		if alliance.id <= 0 or used_ids.has(alliance.id) or alliance.name.is_empty() or alliance.tag.is_empty():
+			warnings.append("Kayıttaki bir ittifak okunamadı (kimlik/ad), kaldırıldı.")
+			continue
+		for raw: Variant in (ad.get("members") if ad.get("members") is Array else []):
+			var pid := int(raw) if _is_number(raw) else 0
+			if s.player_by_id(pid) == null or members_seen.has(pid):
+				warnings.append("%s ittifakında geçersiz veya başka ittifakta olan üye atıldı." % alliance.name)
+				continue
+			members_seen[pid] = true
+			alliance.members.append(pid)
+		if alliance.members.is_empty():
+			warnings.append("%s ittifakının üyesi kalmadı, kaldırıldı." % alliance.name)
+			continue
+		var founder := int(ad["founder"]) if _is_number(ad.get("founder")) else 0
+		alliance.founder = founder if founder in alliance.members else alliance.members[0]
+		for raw: Variant in (ad.get("invites") if ad.get("invites") is Array else []):
+			var pid := int(raw) if _is_number(raw) else 0
+			if s.player_by_id(pid) != null and pid not in alliance.members and pid not in alliance.invites:
+				alliance.invites.append(pid)
+		used_ids[alliance.id] = true
+		s.alliances.append(alliance)
+	# Bir oyuncunun ittifaka katılmışken bekleyen daveti olmaz.
+	for alliance in s.alliances:
+		for pid: int in alliance.invites.duplicate():
+			if members_seen.has(pid):
+				alliance.invites.erase(pid)
+
+
 static func _fix_next_id(s: GameStateData, d: Dictionary) -> void:
 	var highest := 0
 	for p in s.players:
@@ -509,6 +559,8 @@ static func _fix_next_id(s: GameStateData, d: Dictionary) -> void:
 			highest = maxi(highest, int(report.get("id", 0)))
 	for army in s.rival_attacks:
 		highest = maxi(highest, army.id)
+	for alliance in s.alliances:
+		highest = maxi(highest, alliance.id)
 	var next_id := int(d.get("next_id", 1)) if _is_number(d.get("next_id")) else 1
 	s.next_id = maxi(next_id, highest + 1)
 
@@ -534,6 +586,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		23:
+			pass  # v23 → v24: ittifaklar; eski dünyalarda ittifak yok.
 		22:
 			pass  # v22 → v23: köy sadakati; eski köylerde tam.
 		21:

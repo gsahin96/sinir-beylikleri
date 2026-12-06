@@ -74,6 +74,8 @@ signal guide_changed
 
 ## Başlangıç koruması bitti (çok oyunculu; oyuncu başka bir oyuncuya saldırdı).
 signal protection_changed
+## İttifaklar değişti (kuruldu, davet, katılma, ayrılma, çıkarma; bkz. Alliances).
+signal alliances_changed
 
 ## Oyuncu yeni bir unvan aldı (köy hakkı ve kilitler değişmiş olabilir).
 signal title_changed

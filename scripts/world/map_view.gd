@@ -108,7 +108,8 @@ func _entity_info(id: String) -> Dictionary:
 		var owner := s.owner_of(other)
 		info["site_kind"] = "player"
 		info["site_color"] = PlayerColors.of(db, s, owner.id).to_html(false)
-		info["label"] = "%s\n%s" % [other.name, PlayerColors.display_name(owner)]
+		info["label"] = "%s\n%s" % [other.name,
+				(PlayerColors.display_name(owner) + " " + UiText.alliance_tag(s, owner.id)).strip_edges()]
 		return info
 	var site := s.site_at(x, y)
 	if site == null:

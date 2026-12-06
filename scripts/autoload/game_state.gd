@@ -194,11 +194,36 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 		EventBus.raid_changed.emit()
 	if _changed(old_view["players"].slice(1), view["players"].slice(1)):
 		EventBus.villages_changed.emit()
+	if _changed(old_view.get("alliances", []), view.get("alliances", [])):
+		_notify_alliance_changes(old)
+		EventBus.alliances_changed.emit()
+		EventBus.villages_changed.emit()   # harita: müttefik rengi ve kısaltmalar
 	if int(old_view.get("speed", 0)) != int(view.get("speed", 0)):
 		EventBus.game_speed_changed.emit(int(view.get("speed", 0)))
 	var was_over: bool = old_view.get("round", {}).get("over", false)
 	if data.round_over and not was_over:
 		EventBus.round_ended.emit()
+
+
+## Görüntüde ittifak değişikliği (başka oyuncunun işlemi): yeni davet, çıkarılma, yeni üye.
+func _notify_alliance_changes(old: GameStateData) -> void:
+	var me := data.player.id
+	var known_invites := {}
+	for alliance in Alliances.invitations_for(old, me):
+		known_invites[alliance.id] = true
+	for alliance in Alliances.invitations_for(data, me):
+		if not known_invites.has(alliance.id):
+			EventBus.notification_posted.emit("%s [%s] seni ittifaka davet etti (Elçilik)" % [alliance.name,
+					alliance.tag], "info")
+	var before := Alliances.of(old, me)
+	var now_in := Alliances.of(data, me)
+	if before != null and now_in == null:
+		EventBus.notification_posted.emit("%s ittifakından çıkarıldın" % before.name, "warning")
+	elif before != null and now_in != null and before.id == now_in.id:
+		for pid in now_in.members:
+			if pid not in before.members:
+				var p := data.player_by_id(pid)
+				EventBus.notification_posted.emit("%s ittifaka katıldı" % PlayerColors.display_name(p), "success")
 
 
 ## Köylerinden birine yeni yürüyen başka oyuncu saldırısı: uyarı bildirimi.
@@ -467,6 +492,56 @@ func request_send(type: String, x: int, y: int, troops: Dictionary[String, int],
 	if was_protected and not Pvp.is_protected(data.player, GameClock.now()):
 		EventBus.protection_changed.emit()
 		EventBus.notification_posted.emit("Başka bir oyuncuya saldırdın: başlangıç koruman bitti", "warning")
+	return true
+
+
+# --- İttifak (yalnızca çevrimiçi) ---
+
+func request_found_alliance(alliance_name: String, tag: String) -> bool:
+	return _alliance_command("found_alliance", {"name": alliance_name, "tag": tag},
+			"%s ittifakı kuruldu" % alliance_name.strip_edges())
+
+
+func request_invite_to_alliance(player_id: int) -> bool:
+	var p := data.player_by_id(player_id) if data != null else null
+	return _alliance_command("invite_to_alliance", {"player_id": player_id},
+			"%s ittifaka davet edildi" % (PlayerColors.display_name(p) if p != null else "Oyuncu"))
+
+
+func request_cancel_alliance_invite(player_id: int) -> bool:
+	return _alliance_command("cancel_alliance_invite", {"player_id": player_id}, "Davet geri alındı")
+
+
+func request_accept_alliance(alliance_id: int) -> bool:
+	var alliance := Alliances.by_id(data, alliance_id) if data != null else null
+	return _alliance_command("accept_alliance", {"alliance_id": alliance_id},
+			"%s ittifakına katıldın" % (alliance.name if alliance != null else ""))
+
+
+func request_decline_alliance(alliance_id: int) -> bool:
+	return _alliance_command("decline_alliance", {"alliance_id": alliance_id}, "Davet reddedildi")
+
+
+func request_kick_from_alliance(player_id: int) -> bool:
+	var p := data.player_by_id(player_id) if data != null else null
+	return _alliance_command("kick_from_alliance", {"player_id": player_id},
+			"%s ittifaktan çıkarıldı" % (PlayerColors.display_name(p) if p != null else "Oyuncu"))
+
+
+func request_leave_alliance() -> bool:
+	return _alliance_command("leave_alliance", {}, "İttifaktan ayrıldın")
+
+
+func _alliance_command(command: String, args: Dictionary, success_text: String) -> bool:
+	var result := _command(command, args)
+	if not result["ok"]:
+		if data != null:
+			EventBus.notification_posted.emit(UiText.alliance_failure(db, result["code"]), "error")
+		return false
+	EventBus.alliances_changed.emit()
+	EventBus.moves_changed.emit()
+	EventBus.villages_changed.emit()
+	EventBus.notification_posted.emit(success_text, "success")
 	return true
 
 

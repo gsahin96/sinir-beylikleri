@@ -1,7 +1,8 @@
 class_name PlayerColors
 extends RefCounted
 ## Oyuncuların harita rengi (köy bayrağı, bölge sınırı). Görseldir: renkler visuals.json › map_tile.params'ta.
-## Bağlam oyuncusu (kendisi) her zaman home_color; diğer oyuncular player_colors listesinden kimliğe göre.
+## Bağlam oyuncusu (kendisi) her zaman home_color; müttefikleri ally_color; diğer oyuncular player_colors listesinden
+## kimliğe göre.
 
 const VISUAL_ID := "map_tile"
 
@@ -11,6 +12,8 @@ static func of(db: GameDb, s: GameStateData, player_id: int) -> Color:
 	var home := Color(str(params.get("home_color", "#1F4E9C")))
 	if s.player != null and player_id == s.player.id:
 		return home
+	if s.player != null and Alliances.are_allied(s, s.player.id, player_id) and params.has("ally_color"):
+		return Color(str(params["ally_color"]))
 	var list: Array = params.get("player_colors", [])
 	if list.is_empty():
 		return home

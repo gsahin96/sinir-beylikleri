@@ -20,6 +20,8 @@ extends RefCounted
 
 const FAIL_PROTECTED := "protected"
 const FAIL_CAPITAL := "capital"
+## Hedef müttefik (keşif dahil hiçbir sefer gönderilemez; bkz. Alliances).
+const FAIL_ALLIED := "allied"
 ## Oyuncu köyüne ilişkin raporlarda site_kind.
 const SITE_KIND_PLAYER := "player"
 
@@ -44,6 +46,8 @@ static func is_protected(p: PlayerState, t: float) -> bool:
 ## Oyuncu köyüne gönderme denetimi (birlik denetimleri Expeditions.check_send'de, bundan önce).
 static func check_target(db: GameDb, s: GameStateData, target: VillageState, type: String,
 		troops: Dictionary[String, int], with_hero: bool) -> String:
+	if Alliances.are_allied(s, s.player.id, s.owner_of(target).id):
+		return FAIL_ALLIED
 	if Expeditions.resolve_type(db, type, troops, with_hero) == Expedition.TYPE_SCOUT:
 		return Expeditions.RESULT_OK
 	if is_protected(s.owner_of(target), s.last):

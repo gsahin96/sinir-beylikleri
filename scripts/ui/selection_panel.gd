@@ -45,6 +45,7 @@ var _intel_chips := CostChips.new()
 var _tile_moves := Label.new()
 var _send := SendTroops.new()
 var _trade := TradeBox.new()
+var _alliance := AllianceBox.new()
 ## Sur panelindeki "Sonraki baskın" değeri (her adımda güncellenir; yoksa null).
 var _raid_value: Label = null
 ## Rakip panelindeki saldırı durumu (canlı; yoksa null) ve o rakip.
@@ -175,6 +176,7 @@ func _build() -> void:
 	_tile_box.add_child(_send)
 	column.add_child(_tile_box)
 	column.add_child(_trade)
+	column.add_child(_alliance)
 
 
 func _show(kind: String, id: String) -> void:
@@ -289,6 +291,7 @@ func _refresh() -> void:
 		child.queue_free()
 	_tile_box.visible = _kind == KIND_TILE
 	_trade.visible = false
+	_alliance.visible = false
 	_governor_box.visible = false
 	match _kind:
 		KIND_BUILDING:
@@ -347,6 +350,9 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 	if building.has_effect("trade_rate"):
 		_trade.visible = true
 		_trade.refresh(db)
+	if building.has_effect("alliance"):
+		_alliance.visible = true
+		_alliance.refresh(db, s)
 
 
 func _fill_field(db: GameDb, s: GameStateData) -> void:
@@ -467,6 +473,12 @@ func _fill_other_village(db: GameDb, s: GameStateData, v: VillageState) -> void:
 	_add_detail("Oyuncu", PlayerColors.display_name(owner))
 	_add_detail("Nüfus", UiText.number(Economy.village_population(db, v)))
 	_add_detail("Köy sayısı", str(owner.villages.size()))
+	var alliance := Alliances.of(s, owner.id)
+	if alliance != null:
+		_add_detail("İttifak", "%s [%s]" % [alliance.name, alliance.tag])
+	if Alliances.are_allied(s, s.player.id, owner.id):
+		_add_detail("İlişki", "Müttefikin: ona sefer gönderilemez")
+		return
 	var now := GameClock.now()
 	if Pvp.is_protected(owner, now):
 		_add_detail("Koruma", "%s sonra biter (yalnızca keşif)" % UiText.duration(owner.protected_until - now))
@@ -781,6 +793,8 @@ func _refresh_live() -> void:
 		row.refresh_live(db, s)
 	if _trade.visible:
 		_trade.refresh(db)
+	if _alliance.visible:
+		_alliance.refresh(db, s)
 	if _raid_value != null:
 		_raid_value.text = _raid_text(s)
 	if _rival_attack_value != null and _rival_site != null:

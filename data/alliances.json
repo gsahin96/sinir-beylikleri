@@ -1,0 +1,8 @@
+{
+  "_aciklama": "İttifaklar (yalnızca çevrimiçi oyun; tasarım docs/TASARIM_ITTIFAK.md). İttifaka katılma ve kurma için gereken Elçilik seviyesi binanın alliance etkisindedir (buildings.json). max_members: bir ittifakın en fazla üye sayısı (kurucu dahil). leave_cooldown_days: ittifaktan ayrılan veya çıkarılan oyuncunun yeni bir ittifak kurmadan/katılmadan beklediği OYUN günü. name_max_length / tag_max_length: ittifak adının ve kısaltmasının en fazla uzunluğu. max_invites: bir ittifakın aynı anda bekleyen en fazla daveti.",
+  "max_members": 3,
+  "leave_cooldown_days": 1,
+  "name_max_length": 24,
+  "tag_max_length": 4,
+  "max_invites": 5
+}

@@ -273,6 +273,8 @@ var regions: Array[Region] = []
 var round_elapsed_days: float = 0.0
 var round_over: bool = false
 var round_result: Array[Dictionary] = []
+## Oyuncuların ittifakları (yalnızca çok oyunculu; bkz. Alliances).
+var alliances: Array[Alliance] = []
 
 
 ## Bağlam oyuncusunu `p` yapar; öncekini döndürür (geri koymak için). Bağlam köyü oyuncunun kendi bağlam köyüdür.
@@ -458,6 +460,9 @@ func to_dict() -> Dictionary:
 	var region_list := []
 	for region in regions:
 		region_list.append(region.to_dict())
+	var alliance_list := []
+	for alliance in alliances:
+		alliance_list.append(alliance.to_dict())
 	return {
 		"mode": mode,
 		"map_seed": map_seed,
@@ -469,4 +474,5 @@ func to_dict() -> Dictionary:
 		"rival_attacks": {"enabled": rival_attacks_enabled, "armies": armies, "rng": rival_rng},
 		"regions": region_list,
 		"round": {"elapsed_days": round_elapsed_days, "over": round_over, "result": round_result.duplicate(true)},
+		"alliances": alliance_list,
 	}

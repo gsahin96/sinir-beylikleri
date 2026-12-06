@@ -573,8 +573,53 @@ static func send_failure(code: String) -> String:
 			return "Bu oyuncu başlangıç korumasında: yalnızca keşif gönderilebilir"
 		Pvp.FAIL_CAPITAL:
 			return "Başkent fethedilemez: Subaşı'yı bu saldırıdan çıkar"
+		Pvp.FAIL_ALLIED:
+			return "Bu oyuncu müttefikin: ona sefer gönderilemez"
 		_:
 			return "Sefer gönderilemedi"
+
+
+## Alliances.FAIL_* kodunun açıklaması.
+static func alliance_failure(db: GameDb, code: String) -> String:
+	var building := Alliances.building(db)
+	var building_name := building.name if building != null else "Elçilik"
+	match code:
+		Alliances.FAIL_SINGLE_PLAYER:
+			return "İttifaklar yalnızca çevrimiçi oyunda var"
+		Alliances.FAIL_EMBASSY:
+			return "%s seviyesi yetmiyor (katılmak için %d, kurmak için %d)" % [building_name,
+					Alliances.join_level(db), Alliances.found_level(db)]
+		Alliances.FAIL_IN_ALLIANCE:
+			return "Zaten bir ittifaktasın"
+		Alliances.FAIL_NOT_IN_ALLIANCE:
+			return "Bir ittifakta değilsin"
+		Alliances.FAIL_NOT_FOUNDER:
+			return "Bunu yalnızca ittifakın kurucusu yapabilir"
+		Alliances.FAIL_COOLDOWN:
+			return "İttifaktan yeni ayrıldın; bir süre yeni ittifaka katılamazsın"
+		Alliances.FAIL_BAD_NAME:
+			return "Ad (en fazla %d harf) ve kısaltma (en fazla %d harf) boş olmamalı" % [
+					db.alliances.name_max_length, db.alliances.tag_max_length]
+		Alliances.FAIL_NAME_TAKEN:
+			return "Bu ad veya kısaltma başka bir ittifakta kullanılıyor"
+		Alliances.FAIL_FULL:
+			return "İttifak dolu (en fazla %d üye)" % db.alliances.max_members
+		Alliances.FAIL_NOT_INVITED:
+			return "Bu ittifaktan davet yok"
+		Alliances.FAIL_ALREADY_INVITED:
+			return "Bu oyuncu zaten davet edildi"
+		Alliances.FAIL_TOO_MANY_INVITES:
+			return "En fazla %d bekleyen davet olabilir" % db.alliances.max_invites
+		Alliances.FAIL_SELF:
+			return "Bu oyuncu zaten ittifakta"
+		_:
+			return "İttifak işlemi yapılamadı (%s)" % code
+
+
+## "[KAY]" gibi kısaltma (ittifakı yoksa boş).
+static func alliance_tag(s: GameStateData, player_id: int) -> String:
+	var alliance := Alliances.of(s, player_id)
+	return "[%s]" % alliance.tag if alliance != null else ""
 
 
 ## World.FAIL_* (ilhak) kodunun açıklaması.

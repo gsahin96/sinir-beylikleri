@@ -43,12 +43,23 @@ const SPECS := {
 	"mark_reports_read": {},
 	"set_guide_hidden": {"hidden": TYPE_BOOL},
 	"mark_help_seen": {},
+	# İttifak (yalnızca çok oyunculu; bkz. Alliances):
+	"found_alliance": {"name": TYPE_STRING, "tag": TYPE_STRING},
+	"invite_to_alliance": {"player_id": TYPE_INT},
+	"cancel_alliance_invite": {"player_id": TYPE_INT},
+	"accept_alliance": {"alliance_id": TYPE_INT},
+	"decline_alliance": {"alliance_id": TYPE_INT},
+	"kick_from_alliance": {"player_id": TYPE_INT},
+	"leave_alliance": {},
 	# Yönetici komutları:
 	"set_speed": {"speed": TYPE_INT},
 	"set_rival_attacks_enabled": {"enabled": TYPE_BOOL},
 	"fill_resources": {},
 }
 const ADMIN: Array[String] = ["set_speed", "set_rival_attacks_enabled", "fill_resources"]
+## Başka oyuncuları da ilgilendiren komutlar (sunucu herkese görüntü yollar).
+const AFFECTS_OTHERS: Array[String] = ["send", "found_alliance", "invite_to_alliance", "cancel_alliance_invite",
+		"accept_alliance", "decline_alliance", "kick_from_alliance", "leave_alliance"]
 
 
 ## Komutu `player_id` oyuncusunun bağlamında çalıştırır. `allow_admin`: yönetici komutlarına izin.
@@ -182,6 +193,23 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 		"mark_help_seen":
 			s.help_seen = true
 			return _ok()
+		"found_alliance":
+			var founded := _code(Alliances.found(db, s, s.player.id, a["name"], a["tag"], now))
+			if founded["ok"]:
+				founded["alliance_id"] = Alliances.of(s, s.player.id).id
+			return founded
+		"invite_to_alliance":
+			return _code(Alliances.invite(db, s, s.player.id, a["player_id"]))
+		"cancel_alliance_invite":
+			return _code(Alliances.cancel_invite(s, s.player.id, a["player_id"]))
+		"accept_alliance":
+			return _code(Alliances.accept(db, s, s.player.id, a["alliance_id"], now))
+		"decline_alliance":
+			return _code(Alliances.decline(s, s.player.id, a["alliance_id"]))
+		"kick_from_alliance":
+			return _code(Alliances.kick(db, s, s.player.id, a["player_id"], now))
+		"leave_alliance":
+			return _code(Alliances.leave(db, s, s.player.id, now))
 		"set_speed":
 			if a["speed"] not in db.balance.speed_options or a["speed"] == s.speed:
 				return _fail(FAIL_NO_CHANGE)

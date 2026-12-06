@@ -11,7 +11,7 @@ extends RefCounted
 const VIEW_ENTITY_IDS: Array[String] = ["map_tile", "village_life", "village_hex", "fields_scenery", "village_scenery", "map_scenery"]
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "alliances"]
 
 var errors: PackedStringArray = []
 ## Veri dosyalarının parmak izi (çok oyunculu: istemci ve sunucu aynı veriyi kullanmalı). from_dicts'te boş.
@@ -41,6 +41,7 @@ var rivals: RivalsDef = RivalsDef.new()
 var victory: VictoryDef = VictoryDef.new()
 var titles: TitlesDef = TitlesDef.new()
 var audio: AudioDef = AudioDef.new()
+var alliances: AlliancesDef = AlliancesDef.new()
 ## Görevler (verideki sırayla).
 var quests: Array[QuestDef] = []
 ## Görev kategorileri (sıralı): kimlik → ad. quests.json › categories.
@@ -122,6 +123,10 @@ func _parse_all(files: Dictionary) -> void:
 	var titles_check := _check_for("titles")
 	titles = TitlesDef.parse(files["titles"], titles_check)
 	_collect(titles_check)
+
+	var alliances_check := _check_for("alliances")
+	alliances = AlliancesDef.parse(files["alliances"], alliances_check)
+	_collect(alliances_check)
 
 	var buildings_check := _check_for("buildings")
 	_parse_buildings(buildings_check, files["buildings"])

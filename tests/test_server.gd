@@ -218,3 +218,28 @@ func test_view_shares_public_stats_of_others() -> void:
 	check_eq(client.players[1].hero_xp, 450.0)
 	check_eq(Hero.level_for_xp(db, client.players[1].hero_xp), Hero.level_for_xp(db, 450.0))
 	check(client.players[1].title_rank >= 1)
+
+
+func test_alliance_commands_reach_everyone() -> void:
+	var core := _core()
+	var codes := core.accounts.create_invites(2)
+	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]))
+	_send(core, 2, _hello(core, "Ali", "sifre2", codes[1]))
+	core.world.players[0].villages[0].building_levels["elcilik"] = 3
+	core.world.players[1].villages[0].building_levels["elcilik"] = 1
+	var out := _send(core, 1, {"t": "cmd", "id": 1, "cmd": "found_alliance", "args": {"name": "Kayılar", "tag": "KAY"}})
+	check(out[0]["msg"]["result"]["ok"], str(out[0]))
+	out = _send(core, 1, {"t": "cmd", "id": 2, "cmd": "invite_to_alliance", "args": {"player_id": 2}})
+	var view_for_2 := {}
+	for o in out:
+		if o.has("msg") and o["msg"]["t"] == "view" and int(o["conn"]) == 2:
+			view_for_2 = o["msg"]["state"]
+	check(not view_for_2.is_empty(), "davet edilen hemen görüntü alır")
+	check_eq(view_for_2["alliances"][0]["invites"], [2])
+	var alliance_id := int(view_for_2["alliances"][0]["id"])
+	out = _send(core, 2, {"t": "cmd", "id": 1, "cmd": "accept_alliance", "args": {"alliance_id": alliance_id}})
+	check(out[0]["msg"]["result"]["ok"], str(out[0]))
+	check(Alliances.are_allied(core.world, 1, 2))
+	var conns := out.filter(func(o: Dictionary) -> bool: return o.has("msg") and o["msg"]["t"] == "view").map(
+			func(o: Dictionary) -> int: return int(o["conn"]))
+	check(conns.has(1) and conns.has(2), "iki üye de yeni durumu görür")

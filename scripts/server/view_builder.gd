@@ -21,6 +21,11 @@ static func build(s: GameStateData, player_id: int) -> Dictionary:
 		players.append(own)
 	players.append_array(others)
 	d["players"] = players
+	# İttifaklar herkese açık; bekleyen davetleri yalnızca davet edilen ve ittifakın üyeleri görür.
+	for entry: Variant in d.get("alliances", []):
+		var ad: Dictionary = entry
+		if player_id not in ad["members"]:
+			ad["invites"] = [player_id] if player_id in ad["invites"] else []
 	var player := s.player_by_id(player_id)
 	if player != null:
 		var previous := s.use_player(player)
@@ -40,6 +45,7 @@ static func public_player(pd: Dictionary) -> Dictionary:
 	var hero: Dictionary = pd.get("hero", {})
 	return {"id": pd["id"], "name": pd.get("name", ""), "villages": villages,
 			"protected_until": pd.get("protected_until", 0.0), "title_rank": pd.get("title_rank", 0),
+			"alliance_cooldown_until": pd.get("alliance_cooldown_until", 0.0),
 			"raid": {"enabled": false},
 			"hero": {"dead": true, "name": hero.get("name", ""), "xp": hero.get("xp", 0.0)},
 			"guide": {"hidden": true, "help_seen": true}}

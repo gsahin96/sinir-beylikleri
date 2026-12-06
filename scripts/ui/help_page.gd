@@ -96,6 +96,13 @@ func _fill() -> void:
 			% UiText.number(db.world.mp_protection_days) + "yalnızca keşif gönderilebilir; sen başka bir oyuncuya yağma "
 			+ "gönderirsen koruman biter. Oyuncu köylerine keşif ve yağma gönderilebilir; Subaşı başkent dışındaki köylerin "
 			+ "sadakatini düşürür, sıfırlanan köy fetheden oyuncuya geçer. Başkent fethedilemez.")
+	var embassy := Alliances.building(db)
+	if embassy != null:
+		_section("İTTİFAKLAR", ("%s %d ile davet edildiğin ittifaka katılır, %s %d ile kendi ittifakını kurarsın (en fazla %d "
+				% [embassy.name, Alliances.join_level(db), embassy.name, Alliances.found_level(db), db.alliances.max_members])
+				+ "üye; davet ve üyeleri kurucu yönetir). Müttefikler birbirine keşif, yağma veya fetih gönderemez ve haritada "
+				+ "yeşil görünür. İttifaktan ayrılan %s oyun günü yeni ittifaka katılamaz."
+				% UiText.number(db.alliances.leave_cooldown_days))
 	_section("KISAYOLLAR", "1–6 sekmeler · Esc kapat · Space seçili alanı/binayı yükselt · PageUp / PageDown köy "
 			+ "değiştir · fare tekerleği yakınlaştır · sürükle kaydır.")
 

@@ -265,6 +265,10 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 
 	var player_target := Pvp.target_village(s, move.x, move.y)
 	if player_target != null and (move.type == Expedition.TYPE_ATTACK or move.type == Expedition.TYPE_SCOUT):
+		if Alliances.are_allied(s, s.player.id, s.owner_of(player_target).id):
+			send_back(s, move, move.troops, {}, move.hero)   # yoldayken müttefik oldular: savaşmadan döner
+			results.append({"kind": "bounced", "move": move})
+			return results
 		return Pvp.arrive(db, s, move, player_target)
 	var site := s.site_at(move.x, move.y)
 	if site == null or site.annexed or site.vassal:
@@ -406,6 +410,22 @@ static func _intel(db: GameDb, site: MapSite, t: float) -> Dictionary:
 	for res_id in db.resource_ids:
 		stash[res_id] = floori(site.stash.get(res_id, 0.0))
 	return {"time": t, "troops": site.troops.duplicate(), "stash": stash}
+
+
+## Yoldaki seferi `now` anında bulunduğu yerden geri döndürür (dönüş, o ana kadar yürüdüğü süre kadar).
+static func turn_back(s: GameStateData, move: Expedition, now: float) -> void:
+	s.moves.erase(move)
+	var back := Expedition.new()
+	back.id = s.take_id()
+	back.type = Expedition.TYPE_RETURN
+	back.x = move.x
+	back.y = move.y
+	back.troops = move.troops.duplicate()
+	back.hero = move.hero
+	back.from_village = move.from_village
+	back.start_time = now
+	back.end_time = now + maxf(0.0, now - move.start_time)
+	s.moves.append(back)
 
 
 ## Seferin dönüşünü yola çıkarır (varış anından gidiş süresi kadar).
