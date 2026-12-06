@@ -379,6 +379,54 @@ content_margin_right = 20.0
 content_margin_bottom = 8.0
 bg_color = Color(0.7216, 0.2, 0.1804, 0.96)
 
+[sub_resource type="StyleBoxFlat" id="report_table"]
+bg_color = Color(1, 1, 1, 0.55)
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.7686, 0.8118, 0.7882, 1.0)
+
+[sub_resource type="StyleBoxFlat" id="report_cell"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+bg_color = Color(1, 1, 1, 0)
+border_width_left = 1
+border_width_top = 1
+border_color = Color(0.7686, 0.8118, 0.7882, 1.0)
+
+[sub_resource type="StyleBoxFlat" id="report_head_cell"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+bg_color = Color(0.9020, 0.9294, 0.9137, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_color = Color(0.7686, 0.8118, 0.7882, 1.0)
+
+[sub_resource type="StyleBoxFlat" id="attacker_badge"]
+content_margin_left = 16.0
+content_margin_top = 4.0
+content_margin_right = 16.0
+content_margin_bottom = 4.0
+bg_color = Color(0.7216, 0.2000, 0.1804, 1.0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="defender_badge"]
+content_margin_left = 16.0
+content_margin_top = 4.0
+content_margin_right = 16.0
+content_margin_bottom = 4.0
+bg_color = Color(0.1843, 0.4902, 0.2902, 1.0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [resource]
 default_font_size = 17
 Label/colors/font_color = Color(0.0902, 0.1451, 0.1647, 1.0)
@@ -483,3 +531,19 @@ DangerBanner/styles/panel = SubResource("danger_banner")
 BannerLabel/base_type = &"Label"
 BannerLabel/colors/font_color = Color(0.9569, 0.9686, 0.9843, 1.0)
 BannerLabel/font_sizes/font_size = 18
+ReportTable/base_type = &"PanelContainer"
+ReportTable/styles/panel = SubResource("report_table")
+ReportCell/base_type = &"PanelContainer"
+ReportCell/styles/panel = SubResource("report_cell")
+ReportHeadCell/base_type = &"PanelContainer"
+ReportHeadCell/styles/panel = SubResource("report_head_cell")
+AttackerBadge/base_type = &"PanelContainer"
+AttackerBadge/styles/panel = SubResource("attacker_badge")
+DefenderBadge/base_type = &"PanelContainer"
+DefenderBadge/styles/panel = SubResource("defender_badge")
+BadgeLabel/base_type = &"Label"
+BadgeLabel/font_sizes/font_size = 15
+BadgeLabel/colors/font_color = Color(1, 1, 1, 1)
+ZeroLabel/base_type = &"Label"
+ZeroLabel/font_sizes/font_size = 15
+ZeroLabel/colors/font_color = Color(0.6196, 0.6588, 0.6706, 1.0)

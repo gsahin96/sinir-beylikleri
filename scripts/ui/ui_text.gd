@@ -80,6 +80,13 @@ static func clock(unix_time: float) -> String:
 	return "%02d:%02d" % [t["hour"], t["minute"]]
 
 
+## Yerel tarih ve saat: "06.12.2026 14:05".
+static func date_time(unix_time: float) -> String:
+	var bias_minutes: int = Time.get_time_zone_from_system().get("bias", 0)
+	var t := Time.get_datetime_dict_from_unix_time(int(unix_time) + bias_minutes * 60)
+	return "%02d.%02d.%04d %02d:%02d" % [t["day"], t["month"], t["year"], t["hour"], t["minute"]]
+
+
 ## Bir binanın verilen seviyedeki etkileri, her biri bir satır ("İnşaat süresi −%8").
 static func building_effects(db: GameDb, building: BuildingDef, level: int) -> PackedStringArray:
 	var lines: PackedStringArray = []

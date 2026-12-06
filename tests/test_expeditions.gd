@@ -105,6 +105,7 @@ func test_victorious_raid_brings_loot() -> void:
 	Simulation.advance(db, s, arrival + 0.001)
 	var report := s.reports[0]
 	check(report["win"], "zafer")
+	check_eq(report["own_village_name"], s.village.name, "raporda çıkış köyünün adı")
 	check_eq(int(report["lost"]["kilic"]), roundi(10 * pow(200.0 / 450.0, 1.5)))
 	var survivors := 10 - int(report["lost"]["kilic"])
 	var site := s.site_at(3, 0)

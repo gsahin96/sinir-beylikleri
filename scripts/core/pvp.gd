@@ -86,6 +86,7 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 		return results
 
 	var attacker_name := display_name(s.player)
+	var attacker_village := s.village.name
 	var attacker := {"factors": Research.factors(db, s, move.troops),
 			"multiplier": 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0),
 			"hero_attack": Hero.attack(db, s) if move.hero else 0.0}
@@ -97,6 +98,7 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	defense_report["y"] = target.y
 	defense_report["site_kind"] = SITE_KIND_PLAYER
 	defense_report["site_name"] = attacker_name
+	defense_report["attacker_village_name"] = attacker_village
 	defense_report["village"] = target.id
 	defense_report["village_name"] = target.name
 	s.use_village(previous_village)

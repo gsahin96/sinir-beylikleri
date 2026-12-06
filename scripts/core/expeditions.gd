@@ -362,9 +362,12 @@ static func make_report(kind: String, t: float, site: MapSite) -> Dictionary:
 	}
 
 
-## Raporu en başa ekler, en fazla world.max_reports tutar.
+## Raporu en başa ekler, en fazla world.max_reports tutar. Keşif, yağma ve macera raporlarına çıkış köyünün adı
+## (`own_village_name`; bağlam köyü çıkış köyüdür) yazılır.
 static func add_report(db: GameDb, s: GameStateData, report: Dictionary) -> void:
 	report["id"] = s.take_id()
+	if str(report.get("kind", "")) in [REPORT_SCOUT, REPORT_ATTACK, REPORT_ADVENTURE] and s.village != null:
+		report["own_village_name"] = s.village.name
 	s.reports.push_front(report)
 	while s.reports.size() > db.world.max_reports:
 		s.reports.pop_back()

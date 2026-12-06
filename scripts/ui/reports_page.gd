@@ -44,7 +44,7 @@ func _build() -> void:
 	title.text = "Raporlar"
 	title.theme_type_variation = &"TitleLabel"
 	var subtitle := Label.new()
-	subtitle.text = "Keşif ve yağma sonuçları. Yeniler üstte."
+	subtitle.text = "Keşif, yağma, savunma ve macera raporları. Yeniler üstte."
 	subtitle.theme_type_variation = &"MutedLabel"
 	titles.add_child(title)
 	titles.add_child(subtitle)
@@ -139,114 +139,141 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 		child.queue_free()
 	if report.is_empty():
 		return
-	var eyebrow := Label.new()
-	eyebrow.theme_type_variation = &"EyebrowLabel"
-	eyebrow.text = "%s  ·  %s  ·  %s" % [UiText.upper_tr(_outcome(report)), UiText.clock(float(report["time"])),
-			UiText.ago(float(report["time"]), GameClock.now())]
-	var title := Label.new()
-	title.theme_type_variation = &"TitleLabel"
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.text = UiText.report_title(db, report)
-	_detail.add_child(eyebrow)
-	_detail.add_child(title)
-	var hero_line := UiText.hero_report_line(report)
-	if not hero_line.is_empty():
-		var hero_label := Label.new()
-		hero_label.text = "KAHRAMAN"
-		hero_label.theme_type_variation = &"EyebrowLabel"
-		var hero_text := Label.new()
-		hero_text.text = hero_line
-		hero_text.theme_type_variation = &"DangerLabel" if report["hero"].get("died", false) else &"SuccessLabel"
-		_detail.add_child(hero_label)
-		_detail.add_child(hero_text)
+	var kind := str(report.get("kind", ""))
+	var subject := ReportSide.new()
+	subject.add_info_text("Konu", UiText.report_title(db, report), &"ValueLabel")
+	subject.add_info_text("Gönderildi", "%s  ·  %s" % [UiText.date_time(float(report["time"])),
+			UiText.ago(float(report["time"]), GameClock.now())], &"MutedLabel")
+	subject.add_info_text("Sonuç", _outcome(report), &"SuccessLabel" if _good(report) else &"DangerLabel")
+	_detail.add_child(subject)
 
-	match str(report.get("kind", "")):
-		Expeditions.REPORT_SCOUT:
-			_add_troop_table(db, "GÖNDERİLEN", report.get("sent", {}), {})
-			_add_troop_table(db, "HEDEFTE GÖRÜLEN", report.get("defenders", {}), {})
-			_add_resources(db, "GÖRÜLEN GANİMET", report.get("stash", {}))
-		Expeditions.REPORT_ADVENTURE:
-			_add_resources(db, "ÖDÜL", report.get("loot", {}))
+	match kind:
 		Expeditions.REPORT_REBELLION:
 			_add_note("Beylik isyan etti: haraç kesildi, yeniden rakibin. Tekrar tabi etmek için savunmasını kır.", &"DangerLabel")
+		Expeditions.REPORT_ADVENTURE:
+			var hero_side := _own_side(db, report, ReportSide.ROLE_ATTACKER, "Kahraman", {}, {}, {})
+			_add_loot(db, hero_side, "Ödül", report.get("loot", {}), 0)
+			_detail.add_child(hero_side)
+		Expeditions.REPORT_SCOUT:
+			var scout := _own_side(db, report, ReportSide.ROLE_ATTACKER, "Saldıran", report.get("sent", {}), {}, {})
+			_add_loot(db, scout, "Kaynaklar", report.get("stash", {}), 0)
+			if report.has("hidden"):
+				scout.add_info_text("Sığınakta", "Her kaynaktan %s gizleniyor" % UiText.number(int(report["hidden"])),
+						&"MutedLabel")
+			var walls: Dictionary = report.get("buildings", {})
+			for building_id: Variant in walls:
+				if db.buildings.has(str(building_id)):
+					scout.add_info_text(db.buildings[str(building_id)].name, "Seviye %d" % int(walls[building_id]))
+			if report.has("hero_defends"):
+				scout.add_info_text("Kahraman", "Köyü savunuyor" if report["hero_defends"] else "Savunmaya katılmıyor",
+						&"MutedLabel")
+			_detail.add_child(scout)
+			_detail.add_child(_site_side(db, report, report.get("defenders", {}), {}))
 		Expeditions.REPORT_DEFENSE:
+			var attacker := ReportSide.new()
 			var attacker_name := str(report.get("site_name", ""))
-			_add_troop_table(db, "SALDIRAN: %s" % (UiText.upper_tr(attacker_name) if not attacker_name.is_empty() else "EŞKIYALAR"),
-					report.get("sent", {}), report.get("lost", {}))
-			_add_troop_table(db, "SAVUNAN: KÖYÜN", report.get("defenders", {}), report.get("defender_losses", {}),
-					report.get("healed", {}))
-			_add_resources(db, "ÇALINAN", report.get("loot", {}))
+			var npc_attacker := attacker_name.is_empty()
+			var title := "Eşkıyalar" if npc_attacker else attacker_name
+			if not str(report.get("attacker_village_name", "")).is_empty():
+				title += "  ·  köyü: %s" % report["attacker_village_name"]
+			attacker.set_header(ReportSide.ROLE_ATTACKER, "Saldıran", title)
+			var raid_sent: Dictionary = report.get("sent", {})
+			var raid_lost: Dictionary = report.get("lost", {})
+			attacker.set_troops(db, _columns(db, raid_sent, npc_attacker, false), raid_sent, raid_lost)
+			_add_loot(db, attacker, "Çalınan", report.get("loot", {}), _capacity(db, raid_sent, raid_lost))
+			_detail.add_child(attacker)
+			var home := _own_side(db, report, ReportSide.ROLE_DEFENDER, "Savunan", report.get("defenders", {}),
+					report.get("defender_losses", {}), report.get("healed", {}))
+			var loyalty_note := UiText.conquest_note(report)
+			if not loyalty_note.is_empty():
+				home.add_info_text("Sadakat", loyalty_note,
+						&"DangerLabel" if str(report["conquest"].get("result", "")) == "conquered" else &"WarningLabel")
+			_add_points(home, report)
+			_detail.add_child(home)
 			_add_power(report)
 		_:
+			var sent: Dictionary = report.get("sent", {})
+			var lost: Dictionary = report.get("lost", {})
+			var own := _own_side(db, report, ReportSide.ROLE_ATTACKER, "Saldıran", sent, lost, report.get("healed", {}))
+			_add_loot(db, own, "Ganimet", report.get("loot", {}), _capacity(db, sent, lost))
 			var conquest_note := UiText.conquest_note(report)
 			if not conquest_note.is_empty():
-				var conquered := str(report["conquest"].get("result", "")) == "conquered"
-				var warn := str(report["conquest"].get("result", "")) in ["no_slot", "no_conqueror"]
-				_add_note(conquest_note, &"SuccessLabel" if conquered else (&"WarningLabel" if warn else &""))
+				var result := str(report["conquest"].get("result", ""))
+				own.add_info_text("Fetih", conquest_note, &"SuccessLabel" if result == "conquered"
+						else (&"WarningLabel" if result in ["no_slot", "no_conqueror"] else &""))
 			match str(report.get("vassal", "")):
 				"vassal":
-					_add_note("Beylik sana tabi oldu: haraç ödeyecek, saldırmayacak.", &"SuccessLabel")
+					own.add_info_text("Tabiiyet", "Beylik sana tabi oldu: haraç ödeyecek, saldırmayacak.", &"SuccessLabel")
 				"no_slot":
-					_add_note("Tabi etmek için boş hakkın yoktu (Konak her 3 seviyede 1 hak verir).", &"WarningLabel")
-			_add_troop_table(db, "SALDIRAN: SEN", report.get("sent", {}), report.get("lost", {}), report.get("healed", {}))
-			_add_troop_table(db, "SAVUNAN", report.get("defenders", {}), report.get("defender_losses", {}))
-			_add_resources(db, "GANİMET", report.get("loot", {}))
+					own.add_info_text("Tabiiyet", "Tabi etmek için boş hakkın yoktu (Konak her 3 seviyede 1 hak verir).",
+							&"WarningLabel")
+			_add_points(own, report)
+			_detail.add_child(own)
+			_detail.add_child(_site_side(db, report, report.get("defenders", {}), report.get("defender_losses", {})))
 			_add_power(report)
 
 
-## `healed` boş değilse (Hamam) dördüncü sütun "İyileşen" eklenir.
-func _add_troop_table(db: GameDb, heading: String, troops: Dictionary, losses: Dictionary,
-		healed: Dictionary = {}) -> void:
-	var label := Label.new()
-	label.text = heading
-	label.theme_type_variation = &"EyebrowLabel"
-	_detail.add_child(label)
-	var rows: Array[String] = []
-	for unit_id: Variant in troops:
-		if int(troops[unit_id]) > 0 and db.units.has(str(unit_id)):
-			rows.append(str(unit_id))
-	if rows.is_empty():
-		var none := Label.new()
-		none.text = "Birlik yok"
-		none.theme_type_variation = &"MutedLabel"
-		_detail.add_child(none)
-		return
-	var grid := GridContainer.new()
-	var show_healed := not healed.is_empty()
-	grid.columns = 4 if show_healed else 3
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 4)
-	var heads: Array[String] = ["Birlik", "Sayı", "Kayıp"]
-	if show_healed:
-		heads.append("İyileşen")
-	for text: String in heads:
-		var head := Label.new()
-		head.text = text
-		head.theme_type_variation = &"MutedLabel"
-		grid.add_child(head)
-	for unit_id in rows:
-		var name_label := Label.new()
-		name_label.text = db.units[unit_id].name
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var count := Label.new()
-		count.text = UiText.number(int(troops[unit_id]))
-		var loss := Label.new()
-		var lost := int(losses.get(unit_id, 0))
-		loss.text = UiText.number(lost)
-		loss.theme_type_variation = &"DangerLabel" if lost > 0 else &"MutedLabel"
-		grid.add_child(name_label)
-		grid.add_child(count)
-		grid.add_child(loss)
-		if show_healed:
-			var heal := Label.new()
-			var n := int(healed.get(unit_id, 0))
-			heal.text = UiText.number(n)
-			heal.theme_type_variation = &"SuccessLabel" if n > 0 else &"MutedLabel"
-			grid.add_child(heal)
-	_detail.add_child(grid)
+## Oyuncunun kendi tarafı: başlık "Ad · köyü: X", birlik tablosu (kahraman katıldıysa kahraman sütunu) ve
+## kahraman satırı.
+func _own_side(db: GameDb, report: Dictionary, role: String, badge: String, troops: Dictionary,
+		losses: Dictionary, healed: Dictionary) -> ReportSide:
+	var side := ReportSide.new()
+	var title := Pvp.display_name(GameState.data.player)
+	var village_name := str(report.get("own_village_name", report.get("village_name", "")))
+	if not village_name.is_empty():
+		title += "  ·  köyü: %s" % village_name
+	side.set_header(role, badge, title)
+	var hero: Dictionary = report.get("hero", {})
+	var columns: Array[String] = [ReportSide.HERO_COLUMN]   # kahraman tek başına (macera)
+	if not troops.is_empty() or hero.is_empty():
+		columns = _columns(db, troops, false, not hero.is_empty())
+	side.set_troops(db, columns, troops, losses, healed, hero)
+	var hero_line := UiText.hero_report_line(report)
+	if not hero_line.is_empty():
+		side.add_info_text("Kahraman", hero_line, &"DangerLabel" if hero.get("died", false) else &"SuccessLabel")
+	return side
 
 
-func _add_resources(db: GameDb, heading: String, amounts: Dictionary) -> void:
+## Hedef tarafı (oba, vaha, beylik veya başka oyuncunun köyü).
+func _site_side(db: GameDb, report: Dictionary, troops: Dictionary, losses: Dictionary) -> ReportSide:
+	var side := ReportSide.new()
+	var site_kind := str(report.get("site_kind", ""))
+	side.set_header(ReportSide.ROLE_DEFENDER, "Savunan", "%s  %s" % [UiText.report_site_name(db, report),
+			UiText.coord(int(report.get("x", 0)), int(report.get("y", 0)))])
+	var npc := site_kind in [MapSite.KIND_CAMP, MapSite.KIND_OASIS]
+	side.set_troops(db, _columns(db, troops, npc, false), troops, losses)
+	return side
+
+
+## Tablo sütunları: NPC tarafında yalnızca bulunan NPC birlikleri; oyuncu birlikleriyle savaşan tarafta tüm
+## oyuncu birlikleri (sıfırlar dahil, veri sırasıyla); `with_hero` ise sonda kahraman.
+static func _columns(db: GameDb, troops: Dictionary, npc: bool, with_hero: bool) -> Array[String]:
+	var columns: Array[String] = []
+	for id in db.npc_unit_ids:
+		if int(troops.get(id, 0)) > 0:
+			npc = true
+	if npc:
+		for id in db.npc_unit_ids:
+			if int(troops.get(id, 0)) > 0:
+				columns.append(id)
+	else:
+		columns.append_array(db.unit_ids)
+	if with_hero:
+		columns.append(ReportSide.HERO_COLUMN)
+	return columns
+
+
+## Sağ kalanların taşıma kapasitesi (iyileşenler ganimet taşımaz).
+static func _capacity(db: GameDb, troops: Dictionary, losses: Dictionary) -> int:
+	var total := 0
+	for id: Variant in troops:
+		if db.units.has(str(id)):
+			total += maxi(0, int(troops[id]) - int(losses.get(id, 0))) * db.units[str(id)].carry
+	return total
+
+
+## Kaynak satırı: kaynak çipleri ve toplam (kapasite verilirse "toplam / kapasite"). Hepsi sıfırsa yazmaz.
+func _add_loot(db: GameDb, side: ReportSide, label: String, amounts: Dictionary, capacity: int) -> void:
 	var total := 0
 	var clean: Dictionary[String, int] = {}
 	for res_id in db.resource_ids:
@@ -254,13 +281,30 @@ func _add_resources(db: GameDb, heading: String, amounts: Dictionary) -> void:
 		total += clean[res_id]
 	if total <= 0:
 		return
-	var label := Label.new()
-	label.text = "%s (%s)" % [heading, UiText.number(total)]
-	label.theme_type_variation = &"EyebrowLabel"
-	_detail.add_child(label)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
 	var chips := CostChips.new()
-	_detail.add_child(chips)
+	chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(chips)
 	chips.show_cost(db, clean)
+	var sum := Label.new()
+	sum.theme_type_variation = &"MutedLabel"
+	sum.text = "%s / %s" % [UiText.number(total), UiText.number(capacity)] if capacity > 0 else UiText.number(total)
+	if capacity > 0:
+		sum.tooltip_text = "Taşınan / sağ kalanların taşıma kapasitesi"
+		sum.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_child(sum)
+	side.add_info(label, row)
+
+
+func _add_points(side: ReportSide, report: Dictionary) -> void:
+	var points: Dictionary = report.get("points", {})
+	var parts: PackedStringArray = []
+	for key: String in points:
+		if float(points[key]) > 0.0:
+			parts.append("+%s %s puanı" % [UiText.decimal(float(points[key])), "saldırı" if key == "attack" else "savunma"])
+	if not parts.is_empty():
+		side.add_info_text("Puan", "  ·  ".join(parts), &"SuccessLabel")
 
 
 func _add_power(report: Dictionary) -> void:
@@ -268,10 +312,6 @@ func _add_power(report: Dictionary) -> void:
 	power.theme_type_variation = &"MutedLabel"
 	power.text = "Saldırı gücü %s  ·  Savunma gücü %s" % [UiText.number(float(report.get("attack", 0))),
 			UiText.number(float(report.get("defense", 0)))]
-	var points: Dictionary = report.get("points", {})
-	for key: String in points:
-		if float(points[key]) > 0.0:
-			power.text += "  ·  +%s %s puanı" % [UiText.decimal(float(points[key])), "saldırı" if key == "attack" else "savunma"]
 	_detail.add_child(power)
 
 
@@ -281,6 +321,16 @@ func _add_note(text: String, variation: StringName) -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.theme_type_variation = variation
 	_detail.add_child(note)
+
+
+## Oyuncu açısından olumlu sonuç mu (yeşil/kırmızı).
+static func _good(report: Dictionary) -> bool:
+	if report.get("kind") == Expeditions.REPORT_REBELLION:
+		return false
+	if report.get("kind") == Expeditions.REPORT_DEFENSE:
+		var c: Dictionary = report.get("conquest", {})
+		return report.get("win", false) and str(c.get("result", "")) != "conquered"
+	return report.get("win", false)
 
 
 static func _outcome(report: Dictionary) -> String:

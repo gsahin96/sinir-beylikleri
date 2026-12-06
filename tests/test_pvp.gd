@@ -128,6 +128,8 @@ func test_plunder_win_reports_both_sides_and_moves_loot() -> void:
 	check_eq(defense_report["kind"], Expeditions.REPORT_DEFENSE)
 	check(not defense_report["win"])
 	check_eq(defense_report["site_name"], Pvp.display_name(s.players[0]))
+	check_eq(defense_report["attacker_village_name"], s.players[0].villages[0].name, "saldıranın köyü")
+	check_eq(report["own_village_name"], s.players[0].villages[0].name, "saldıranın raporunda kendi köyü")
 	check_eq(defense_report["loot"], report["loot"], "çalınan = ganimet")
 	var back: Expedition = s.moves[0]
 	check(back.is_return())
