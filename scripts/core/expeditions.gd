@@ -240,6 +240,8 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		return results
 	if move.type == Expedition.TYPE_SUPPORT:
 		return Support.arrive(s, move)
+	if move.type == Expedition.TYPE_CARAVAN:
+		return Caravans.arrive(db, s, move)
 	if move.type == Expedition.TYPE_SETTLE:
 		if Villages.check_found(db, s, move.x, move.y) != Villages.RESULT_OK:
 			send_back(s, move, move.troops, {}, false)

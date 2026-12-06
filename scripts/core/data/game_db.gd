@@ -237,7 +237,7 @@ func _parse_buildings(check: DataCheck, d: Dictionary) -> void:
 				check.error(p, "köyde '%s' türünde alan yok, gereksinim karşılanamaz" % type_id)
 
 	# Araştırma (unit_upgrades), vali (governor_plan) ve ittifak (alliance) en fazla birer binada olabilir.
-	for effect_key: String in ["unit_upgrades", "governor_plan", "alliance"]:
+	for effect_key: String in ["unit_upgrades", "governor_plan", "alliance", "caravan"]:
 		var owners_of := buildings_with_effect(effect_key)
 		if owners_of.size() > 1:
 			var ids := PackedStringArray()

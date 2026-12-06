@@ -300,6 +300,9 @@ static func plan_head_status(db: GameDb, s: GameStateData, item: PlanItem) -> St
 		Construction.RESULT_OK:
 			return "başlıyor"
 		Construction.FAIL_RESOURCES:
+			var caravan := Caravans.en_route(s, s.village)
+			if caravan != null:
+				return "kervan yolda · ~%s" % duration(maxf(0.0, caravan.end_time - s.last))
 			var wait := Governor.seconds_until_affordable(db, s, Governor.item_cost(db, s, item))
 			return "kaynak bekleniyor · ~%s" % duration(wait) if wait < INF else "kaynak bekleniyor (üretim yok)"
 		Construction.FAIL_CAPACITY:
@@ -664,6 +667,15 @@ static func ago(t: float, now: float) -> String:
 
 
 ## Birlik listesi: "12 Eşkıya, 3 Eşkıya Okçusu" (boşsa "yok").
+## "Kereste 300, Kil 200" gibi kaynak listesi (sıfırlar atlanır).
+static func resources_text(db: GameDb, amounts: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for res_id in db.resource_ids:
+		if int(amounts.get(res_id, 0)) > 0:
+			parts.append("%s %s" % [db.resources[res_id].name, number(int(amounts[res_id]))])
+	return ", ".join(parts) if not parts.is_empty() else "boş"
+
+
 static func troops_text(db: GameDb, troops: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	for unit_id: Variant in troops:
@@ -690,6 +702,8 @@ static func move_type_name(type: String) -> String:
 			return "Göç"
 		Expedition.TYPE_SUPPORT:
 			return "Destek"
+		Expedition.TYPE_CARAVAN:
+			return "Kervan"
 		_:
 			return "Sefer"
 

@@ -18,13 +18,15 @@ extends RefCounted
 ##                                                Birlik donanımı araştırması (bkz. Research)
 ##   governor_plan: {base: int, levels_per_slot: int, auto?: {...}}   Vali buradan atanır; yuva başına sıra uzunluğu
 ##                                                = base + taban(seviye / levels_per_slot) (bkz. Governor)
+##   caravan: {capacity_per_level, speed, reserve_ratio, check_interval_hours}   Köyler arası otomatik hammadde
+##                                                (en fazla bir binada; bkz. Caravans)
 ##   alliance: {join_level: int, found_level: int}  Çevrimiçi oyunda ittifaka katılma / ittifak kurma için gereken
 ##                                                seviye (oyuncunun köylerindeki en yüksek seviye; en fazla bir binada)
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
 		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "vassal_levels_per_slot", "production_bonus",
 		"heal_per_level", "cavalry_upkeep_reduction", "unit_upgrades",
-		"governor_plan", "alliance"]
+		"governor_plan", "alliance", "caravan"]
 
 var id: String = ""
 var name: String = ""
@@ -169,6 +171,18 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 			for key in keys:
 				parsed[key] = check.get_number(auto, key, ap, 0.0)
 			result["governor_plan"]["auto"] = parsed
+
+	if d.has("caravan"):
+		var p := DataCheck.join(path, "caravan")
+		var src := check.get_dict(d, "caravan", path)
+		var keys: Array[String] = ["capacity_per_level", "speed", "reserve_ratio", "check_interval_hours"]
+		check.check_keys(src, p, keys)
+		result["caravan"] = {
+			"capacity_per_level": check.get_int(src, "capacity_per_level", p, 1),
+			"speed": check.get_number(src, "speed", p, 0.001),
+			"reserve_ratio": check.get_number(src, "reserve_ratio", p, 0.0, 1.0),
+			"check_interval_hours": check.get_number(src, "check_interval_hours", p, 0.001),
+		}
 
 	if d.has("alliance"):
 		var p := DataCheck.join(path, "alliance")

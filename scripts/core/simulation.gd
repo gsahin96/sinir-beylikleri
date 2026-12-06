@@ -27,6 +27,8 @@ const EVENT_RIVAL_ATTACK := "rival_attack"
 const EVENT_VASSAL := "vassal"
 const EVENT_ROUND_END := "round_end"
 const EVENT_TITLE := "title"
+## Kervan denetimi: kaynak bekleyen köylere kervan yollandı (bkz. Caravans.tick).
+const EVENT_CARAVAN := "caravan"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -88,6 +90,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var revive_player: PlayerState = null
 		var adventure_time := INF
 		var adventure_player: PlayerState = null
+		var caravan_time := INF
+		var caravan_player: PlayerState = null
 		for p in s.players:
 			s.player = p
 			s.village = s.capital()
@@ -111,6 +115,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			if adventure <= now and adventure < adventure_time:
 				adventure_time = adventure
 				adventure_player = p
+			var caravan := maxf(Caravans.next_check_time(db, s), s.last)
+			if caravan <= now and caravan < caravan_time:
+				caravan_time = caravan
+				caravan_player = p
 		# Dünya olayları (rakipler, tabi beylikler, rakip orduları, tur).
 		s.player = context_player
 		var rival_time := Rivals.next_event_time(db, s)
@@ -127,7 +135,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			round_time = INF
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
-				minf(minf(rival_time, rival_attack_time), minf(vassal_time, round_time))))
+				minf(minf(rival_time, rival_attack_time), minf(minf(vassal_time, round_time), caravan_time))))
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -172,6 +180,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			for result in Governor.act(db, s, event_time):
 				events.append({"type": EVENT_GOVERNOR, "time": event_time, "result": result, "village": governor_at[1].id,
 						"player": governor_at[0].id})
+		elif caravan_time == first:
+			_use(s, caravan_player, null)
+			for result in Caravans.tick(db, s, event_time):
+				events.append({"type": EVENT_CARAVAN, "time": event_time, "result": result, "player": caravan_player.id})
 		elif arrival_time == first:
 			_use(s, arrival_player, null)
 			for result in Expeditions.arrive(db, s, Expeditions.next_arrival(s)):

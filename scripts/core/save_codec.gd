@@ -34,7 +34,8 @@ extends RefCounted
 ##   24: İttifaklar (dünyada "alliances"; oyuncuda "alliance_cooldown_until")
 ##   25: Destek birlikleri (köyde "support": [{owner, from, troops}]; sefer türü "support")
 ##   26: Otomatik geliştirme (köyün "governor" kaydında "auto")
-const CURRENT_VERSION := 26
+##   27: Kervanlar (köyde "auto_supply", oyuncuda "caravan_check_at", sefer türü "caravan")
+const CURRENT_VERSION := 27
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -158,6 +159,7 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 	s.help_seen = guide["help_seen"] if guide.get("help_seen") is bool else true
 	p.protected_until = maxf(0.0, float(pd["protected_until"])) if _is_number(pd.get("protected_until")) else 0.0
 	p.alliance_cooldown_until = maxf(0.0, float(pd["alliance_cooldown_until"])) if _is_number(pd.get("alliance_cooldown_until")) else 0.0
+	p.caravan_check_at = maxf(0.0, float(pd["caravan_check_at"])) if _is_number(pd.get("caravan_check_at")) else 0.0
 	_fix_hero_moves(s, warnings)
 	s.use_player(previous)
 
@@ -244,6 +246,7 @@ static func _decode_village(db: GameDb, s: GameStateData, d: Dictionary, warning
 	s.village.loyalty = clampf(float(loyalty["value"]), 0.0, db.rivals.loyalty_max) \
 			if _is_number(loyalty.get("value")) else db.rivals.loyalty_max
 	s.village.loyalty_time = float(loyalty["time"]) if _is_number(loyalty.get("time")) else 0.0
+	s.village.auto_supply = d.get("auto_supply") is bool and d["auto_supply"]
 	# Destekler burada ham okunur; sahipleri ve köyleri tüm oyuncular okununca denetlenir (_fix_support).
 	s.village.support.clear()
 	for entry: Variant in (d.get("support") if d.get("support") is Array else []):
@@ -412,7 +415,8 @@ static func _fix_hero_moves(s: GameStateData, warnings: PackedStringArray) -> vo
 			warnings.append("Kahraman bir seferde tutarsız görünüyordu, seferden çıkarıldı.")
 		seen = true
 	s.moves = s.moves.filter(func(m: Expedition) -> bool:
-		return m.hero or (m.type != Expedition.TYPE_ADVENTURE and Combat.total(m.troops) > 0))
+		return (m.hero or (m.type != Expedition.TYPE_ADVENTURE and Combat.total(m.troops) > 0)
+				or (m.type == Expedition.TYPE_CARAVAN and not m.loot.is_empty())))
 
 
 ## Harita yerleri (dünya). Kayıtta yer yoksa (eski kayıt) tohumdan üretilir. İlhaklı vaha / tabi beyliğin bağlı
@@ -446,13 +450,14 @@ static func _decode_player_world(db: GameDb, s: GameStateData, d: Dictionary, no
 	for entry: Variant in moves:
 		var move: Expedition = Expedition.from_dict(entry) if entry is Dictionary else null
 		if move == null or move.type not in [Expedition.TYPE_ATTACK, Expedition.TYPE_SCOUT, Expedition.TYPE_RETURN,
-				Expedition.TYPE_ADVENTURE, Expedition.TYPE_REINFORCE, Expedition.TYPE_SETTLE, Expedition.TYPE_SUPPORT] or (move.type == Expedition.TYPE_ADVENTURE and not move.hero):
+				Expedition.TYPE_ADVENTURE, Expedition.TYPE_REINFORCE, Expedition.TYPE_SETTLE, Expedition.TYPE_SUPPORT,
+				Expedition.TYPE_CARAVAN] or (move.type == Expedition.TYPE_ADVENTURE and not move.hero):
 			warnings.append("Kayıttaki bir sefer geçersizdi, kaldırıldı.")
 			continue
 		move.troops = _known_units(db, move.troops)
 		move.loot = _known_amounts(db, move.loot)
 		move.from_village = s.village_or_capital(move.from_village).id
-		if Combat.total(move.troops) > 0 or move.hero:
+		if Combat.total(move.troops) > 0 or move.hero or (move.type == Expedition.TYPE_CARAVAN and not move.loot.is_empty()):
 			s.moves.append(move)
 
 	var reports: Array = d.get("reports") if d.get("reports") is Array else []
@@ -636,6 +641,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		26:
+			pass  # v26 → v27: kervanlar; eski köylerde kapalı.
 		25:
 			pass  # v25 → v26: otomatik geliştirme; eski köylerde kapalı.
 		24:

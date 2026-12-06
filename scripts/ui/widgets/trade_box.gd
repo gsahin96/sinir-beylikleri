@@ -14,6 +14,9 @@ var _ids: Array[String] = []
 var _quick_title := Label.new()
 var _quick_row := HBoxContainer.new()
 var _quick_buttons: Dictionary[String, Button] = {}
+## Diğer köylere otomatik hammadde (kervan; bkz. Caravans).
+var _supply := CheckBox.new()
+var _supply_info := Label.new()
 
 
 func _init() -> void:
@@ -69,6 +72,14 @@ func _init() -> void:
 	_quick_row.add_theme_constant_override("separation", 6)
 	_quick_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_quick_row)
+	_supply.text = "Diğer köylere otomatik hammadde yolla"
+	_supply.focus_mode = Control.FOCUS_NONE
+	_supply.theme_type_variation = &"GhostButton"
+	_supply.toggled.connect(func(on: bool) -> void: GameState.request_set_auto_supply(on))
+	add_child(_supply)
+	_supply_info.theme_type_variation = &"MutedLabel"
+	_supply_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_supply_info)
 
 
 func refresh(db: GameDb) -> void:
@@ -107,6 +118,16 @@ func _update() -> void:
 	_button.disabled = result != Market.RESULT_OK
 	_reason.visible = result != Market.RESULT_OK and result != Market.FAIL_AMOUNT
 	_reason.text = UiText.trade_failure(db, result, give)
+	# Otomatik hammadde (birden çok köy varken).
+	var multi := s.villages.size() > 1 and Caravans.building(db) != null
+	_supply.visible = multi
+	_supply_info.visible = multi
+	if multi:
+		_supply.set_pressed_no_signal(s.village.auto_supply)
+		var rules := Caravans.rules(db)
+		_supply_info.text = ("Valisi kaynak bekleyen köylerine eksiğini kervanla yollar (bir kervan en fazla %s; "
+				+ "deponun %%%d'si bu köye kalır).") % [UiText.number(Caravans.capacity(db, s.village)),
+				roundi(float(rules["reserve_ratio"]) * 100.0)]
 	# Tek tıkla takas düğmeleri.
 	var quick := Market.quick_amount(db)
 	_quick_title.visible = quick > 0

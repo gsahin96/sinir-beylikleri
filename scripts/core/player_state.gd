@@ -57,6 +57,8 @@ var help_seen: bool = false
 var protected_until: float = 0.0
 ## İttifaktan ayrılan/çıkarılan oyuncu bu ana kadar yeni ittifak kuramaz/katılamaz (bkz. Alliances).
 var alliance_cooldown_until: float = 0.0
+## Bir sonraki kervan denetimi (bkz. Caravans).
+var caravan_check_at: float = 0.0
 
 
 func to_dict() -> Dictionary:
@@ -93,4 +95,5 @@ func to_dict() -> Dictionary:
 		"guide": {"hidden": guide_hidden, "help_seen": help_seen},
 		"protected_until": protected_until,
 		"alliance_cooldown_until": alliance_cooldown_until,
+		"caravan_check_at": caravan_check_at,
 	}

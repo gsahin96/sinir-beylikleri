@@ -38,6 +38,7 @@ const SPECS := {
 	"appoint_governor": {},
 	"dismiss_governor": {},
 	"set_auto_develop": {"enabled": TYPE_BOOL},
+	"set_auto_supply": {"enabled": TYPE_BOOL},
 	"remove_plan_item": {"slot": TYPE_STRING, "index": TYPE_INT},
 	"set_raids_enabled": {"enabled": TYPE_BOOL},
 	"switch_village": {"village_id": TYPE_INT},
@@ -168,6 +169,15 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return _bool(Governor.appoint(db, s))
 		"dismiss_governor":
 			return _bool(Governor.dismiss(s))
+		"set_auto_supply":
+			if Caravans.building(db) == null or s.building_level(Caravans.building(db).id) <= 0:
+				return _fail(FAIL_NOT_ALLOWED)
+			if s.village.auto_supply == a["enabled"]:
+				return _fail(FAIL_NO_CHANGE)
+			s.village.auto_supply = a["enabled"]
+			if a["enabled"]:
+				s.player.caravan_check_at = now   # ilk denetim hemen
+			return _ok()
 		"set_auto_develop":
 			if not Governor.is_appointed(s):
 				return _fail(Governor.FAIL_NOT_APPOINTED)

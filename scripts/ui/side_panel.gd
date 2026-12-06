@@ -341,6 +341,9 @@ func _refresh_moves() -> void:
 		title.clip_text = true
 		title.tooltip_text = UiText.troops_text(db, move.troops) if not move.hero else (
 				"%s (kahraman)%s" % [s.hero_name, "" if move.troops.is_empty() else ", " + UiText.troops_text(db, move.troops)])
+		if move.type == Expedition.TYPE_CARAVAN:
+			title.text = "Kervan → %s · %s" % [place, UiText.number(Combat.total(move.loot))]
+			title.tooltip_text = UiText.resources_text(db, move.loot)
 		title.mouse_filter = Control.MOUSE_FILTER_PASS
 		var countdown := Label.new()
 		countdown.theme_type_variation = &"AccentLabel"

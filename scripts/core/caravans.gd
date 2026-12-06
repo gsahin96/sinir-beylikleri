@@ -1,0 +1,173 @@
+class_name Caravans
+extends RefCounted
+## Köyler arası otomatik hammadde (Görkem'in isteği, 2026-12-06). Saf fonksiyonlar.
+##   Gönderen: Pazar'ı (caravan etkili bina) olan ve "diğer köylere otomatik hammadde yolla" açık köy
+##     (VillageState.auto_supply). Her kaynakta deposunun reserve_ratio'sunun üstündekini gönderebilir.
+##   Alıcı: aynı oyuncunun valisi kaynak bekleyen köyü (vali sırasının başı veya otomatik geliştirmenin seçtiği iş
+##     yalnızca kaynak yüzünden bekliyor: Governor.head + head_status FAIL_RESOURCES). Eksik kalan miktarı ister;
+##     yolda kendisine kervan varsa istemez.
+##   Kervan: oyuncunun seferi (Expedition.TYPE_CARAVAN; x, y alıcı köy, target_id alıcı köy, loot yük, from_village
+##     gönderen); bir seferde en fazla capacity_per_level × Pazar seviyesi; yol süresi uzaklık ÷ speed (kare/sa)
+##     × 3600 ÷ oyun hızı. Varınca yük alıcının deposuna girer (sığmayan kaybolur); dönüşü yoktur. Alıcı köy
+##     artık oyuncunun değilse yük gönderen köye geri konur.
+##   Denetim: oyuncu başına her check_interval_hours oyun saatinde bir (PlayerState.caravan_check_at), yalnızca
+##     gönderen köy varken (Simulation.EVENT_CARAVAN). Gönderen en yakın köyden seçilir.
+
+const RESULT_OK := ""
+
+
+## Kervan kurallarını taşıyan bina (Pazar; yoksa null).
+static func building(db: GameDb) -> BuildingDef:
+	var list := db.buildings_with_effect("caravan")
+	return list[0] if not list.is_empty() else null
+
+
+static func rules(db: GameDb) -> Dictionary:
+	var b := building(db)
+	return b.effects["caravan"] if b != null else {}
+
+
+## Köy gönderen olabilir mi (açık ve Pazar'ı var).
+static func is_supplier(db: GameDb, v: VillageState) -> bool:
+	var b := building(db)
+	return v.auto_supply and b != null and int(v.building_levels.get(b.id, 0)) > 0
+
+
+## Bir kervanın taşıyabileceği toplam (gönderen köyün Pazar seviyesiyle).
+static func capacity(db: GameDb, v: VillageState) -> int:
+	var b := building(db)
+	if b == null:
+		return 0
+	return int(rules(db)["capacity_per_level"]) * int(v.building_levels.get(b.id, 0))
+
+
+## Bağlam oyuncusunun bir sonraki kervan denetimi anı (gönderen köy yoksa veya tek köy varsa INF).
+static func next_check_time(db: GameDb, s: GameStateData) -> float:
+	if s.villages.size() < 2:
+		return INF
+	for v in s.villages:
+		if is_supplier(db, v):
+			return s.player.caravan_check_at
+	return INF
+
+
+## Yolda alıcıya giden kervan var mı.
+static func en_route(s: GameStateData, receiver: VillageState) -> Expedition:
+	for move in s.moves:
+		if move.type == Expedition.TYPE_CARAVAN and move.target_id == receiver.id:
+			return move
+	return null
+
+
+## Köyün valisinin beklediği eksik kaynaklar (kaynak → miktar; beklemiyorsa boş). Bağlam geri konur.
+static func needs(db: GameDb, s: GameStateData, v: VillageState) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	var previous := s.use_village(v)
+	if Governor.is_appointed(s):
+		for slot in GameStateData.SLOTS:
+			if s.queue.has(slot):
+				continue
+			var item := Governor.head(db, s, slot)
+			if item == null or Governor.head_status(db, s, item) != Construction.FAIL_RESOURCES:
+				continue
+			var cost := Governor.item_cost(db, s, item)
+			for res_id: String in cost:
+				var missing := ceili(cost[res_id] - s.resources.get(res_id, 0.0))
+				if missing > 0:
+					result[res_id] = maxi(result.get(res_id, 0), missing)
+			break   # bir seferde bir işin eksiği (arazi yuvası önce)
+	s.use_village(previous)
+	return result
+
+
+## Gönderenin verebileceği (deposunun reserve_ratio'sunun üstü).
+static func spare(db: GameDb, s: GameStateData, v: VillageState) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	var previous := s.use_village(v)
+	var ratio := float(rules(db)["reserve_ratio"])
+	for res_id in db.resource_ids:
+		var amount := floori(s.resources[res_id] - ratio * Economy.capacity(db, s, res_id))
+		if amount > 0:
+			result[res_id] = amount
+	s.use_village(previous)
+	return result
+
+
+## Denetim: kaynak bekleyen her köye en yakın uygun gönderenden kervan yollar; sonraki denetimi kurar.
+## Dönen: [{"kind": "caravan_sent", "move": Expedition, "village": alıcı}]
+static func tick(db: GameDb, s: GameStateData, t: float) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	s.player.caravan_check_at = t + float(rules(db).get("check_interval_hours", 1.0)) * 3600.0 / maxf(s.speed, 0.001)
+	for receiver in s.villages:
+		if en_route(s, receiver) != null:
+			continue
+		var wanted := needs(db, s, receiver)
+		if wanted.is_empty():
+			continue
+		var move := _dispatch(db, s, receiver, wanted, t)
+		if move != null:
+			results.append({"kind": "caravan_sent", "move": move, "village": receiver})
+	return results
+
+
+static func _dispatch(db: GameDb, s: GameStateData, receiver: VillageState, wanted: Dictionary[String, int],
+		t: float) -> Expedition:
+	var suppliers: Array[VillageState] = []
+	for v in s.villages:
+		if v != receiver and is_supplier(db, v):
+			suppliers.append(v)
+	suppliers.sort_custom(func(a: VillageState, b: VillageState) -> bool:
+		return Vector2(a.x - receiver.x, a.y - receiver.y).length() < Vector2(b.x - receiver.x, b.y - receiver.y).length())
+	for supplier in suppliers:
+		var available := spare(db, s, supplier)
+		var load: Dictionary[String, int] = {}
+		var total := 0
+		for res_id: String in wanted:
+			var amount := mini(wanted[res_id], available.get(res_id, 0))
+			if amount > 0:
+				load[res_id] = amount
+				total += amount
+		if total <= 0:
+			continue
+		var cap := capacity(db, supplier)
+		if total > cap:
+			var scale := float(cap) / total
+			for res_id: String in load.keys():
+				load[res_id] = floori(load[res_id] * scale)
+				if load[res_id] <= 0:
+					load.erase(res_id)
+		if load.is_empty():
+			continue
+		for res_id: String in load:
+			supplier.resources[res_id] -= load[res_id]
+		var move := Expedition.new()
+		move.id = s.take_id()
+		move.type = Expedition.TYPE_CARAVAN
+		move.x = receiver.x
+		move.y = receiver.y
+		move.target_id = receiver.id
+		move.from_village = supplier.id
+		move.loot = load
+		move.start_time = t
+		move.end_time = t + travel_time(db, s, supplier, receiver)
+		s.moves.append(move)
+		return move
+	return null
+
+
+## Kervanın yol süresi (gerçek saniye).
+static func travel_time(db: GameDb, s: GameStateData, from: VillageState, to: VillageState) -> float:
+	var speed := float(rules(db).get("speed", 1.0))
+	return Vector2(to.x - from.x, to.y - from.y).length() / speed * 3600.0 / maxf(s.speed, 0.001)
+
+
+## Varış (bağlam: oyuncu). Dönen olay: {"kind": "caravan_arrived", "move", "village", "lost"}.
+static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	var receiver := s.village_by_id(move.target_id)
+	var destination := receiver if receiver != null else s.village_or_capital(move.from_village)
+	var previous := s.use_village(destination)
+	var lost := Economy.gain(db, s, move.loot)
+	s.use_village(previous)
+	results.append({"kind": "caravan_arrived", "move": move, "village": destination, "lost": lost})
+	return results

@@ -15,6 +15,8 @@ const TYPE_REINFORCE := "reinforce"
 const TYPE_SETTLE := "settle"
 ## Destek: birlikler müttefik bir oyuncunun köyünde kalıp onu savunur (x, y = ev sahibi köy; bkz. Support).
 const TYPE_SUPPORT := "support"
+## Kervan: yük (loot) aynı oyuncunun başka köyüne taşınır (x, y ve target_id alıcı köy; bkz. Caravans).
+const TYPE_CARAVAN := "caravan"
 
 var id: int = 0
 var type: String = ""

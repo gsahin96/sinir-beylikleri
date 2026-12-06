@@ -458,6 +458,17 @@ func request_dismiss_governor() -> bool:
 	return true
 
 
+## Bu köyden diğer köylere otomatik hammadde gönderimini açar/kapatır (Pazar; bkz. Caravans).
+func request_set_auto_supply(enabled: bool) -> void:
+	if not _command("set_auto_supply", {"enabled": enabled})["ok"]:
+		return
+	advance(GameClock.now())   # açılınca ilk denetim hemen
+	EventBus.moves_changed.emit()
+	EventBus.governor_changed.emit()
+	EventBus.notification_posted.emit("Otomatik hammadde %s" % ("açıldı: kaynak bekleyen köylere kervan yollanır"
+			if enabled else "kapatıldı"), "info")
+
+
 ## Otomatik geliştirmeyi açar/kapatır (etkin köyde; vali atanmış olmalı).
 func request_set_auto_develop(enabled: bool) -> void:
 	if not _command("set_auto_develop", {"enabled": enabled})["ok"]:
@@ -906,6 +917,9 @@ func _handle_event(event: Dictionary) -> void:
 			else:
 				EventBus.notification_posted.emit("Vali sıradan çıkardı: %s (yapılamıyor)" % UiText.plan_item_name(
 						db, result["item"]), "warning")
+		Simulation.EVENT_CARAVAN:
+			EventBus.moves_changed.emit()
+			EventBus.resources_changed.emit()
 		Simulation.EVENT_DESERTION:
 			EventBus.troops_changed.emit()
 			EventBus.notification_posted.emit("Açlık! Bir %s köyü terk etti." % db.units[event["unit_id"]].name, "error")
@@ -947,6 +961,9 @@ func _handle_expedition(result: Dictionary) -> void:
 				EventBus.notification_posted.emit("Hedef artık müttefikin değil; destek birlikleri dönüyor", "warning")
 			else:
 				EventBus.notification_posted.emit("Hedefte savaşacak kimse yok, birlikler dönüyor", "info")
+		"caravan_arrived":
+			EventBus.resources_changed.emit()
+			EventBus.governor_changed.emit()
 		"supported":
 			var host_village: VillageState = result["village"]
 			EventBus.troops_changed.emit()

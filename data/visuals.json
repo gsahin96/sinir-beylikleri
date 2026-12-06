@@ -277,7 +277,7 @@
       "region_border_lift": 0.04,
       "adventure_color": "#D98E04",
       "tree_color": "#3F6B45",
-      "move_colors": { "attack": "#B8332E", "scout": "#2F7D4E", "return": "#1F4E9C", "raid": "#5A1410", "adventure": "#D98E04" }
+      "move_colors": { "caravan": "#C79E23", "attack": "#B8332E", "scout": "#2F7D4E", "return": "#1F4E9C", "raid": "#5A1410", "adventure": "#D98E04" }
     } }]
   }
 }
