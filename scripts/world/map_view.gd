@@ -10,6 +10,18 @@ const VISUAL_ID := "map_tile"
 ## Haritanın dışı (visuals.json › map_scenery).
 const SCENERY_ID := "map_scenery"
 const MARKER_HEIGHT := 1.6
+## Sancağın altında yürüyen bölük: asker sayısı seferdeki birlik sayısından (log2), en az/en çok.
+const ARMY_MIN := 1
+const ARMY_MAX := 9
+const ARMY_COLUMNS := 3
+const ARMY_SPACING := 0.34
+const ARMY_SCALE := 1.6
+## Sancak ve bölük, bulunduğu karenin arazi yüksekliğinin (terrain_heights) bu kadar üstünde.
+const MARKER_LIFT := 0.03
+const MARCH_RATE := 9.0
+const MARCH_BOB := 0.035
+const SKIN := Color("#E2A57C")
+const SPEAR := Color("#8C959E")
 
 @export var ground_color: Color = Color("#4E6638")
 
@@ -245,7 +257,7 @@ func _rebuild_markers() -> void:
 	for move in GameState.data.moves:
 		live[move.id] = true
 		if not _markers.has(move.id):
-			var marker := _make_marker(move.type)
+			var marker := _make_marker(move.type, Color(0, 0, 0, 0), _army_size(move.troops, move.hero))
 			_markers_root.add_child(marker)
 			_markers[move.id] = marker
 	for id: int in _markers.keys():
@@ -257,7 +269,8 @@ func _rebuild_markers() -> void:
 		rival_live[army.id] = true
 		if not _rival_markers.has(army.id):
 			var site := Rivals.site_of(GameState.data, army)
-			var marker := _make_marker("raid", Color.from_string(site.color if site != null else "", Color.BLACK))
+			var marker := _make_marker("raid", Color.from_string(site.color if site != null else "", Color.BLACK),
+					_army_size(army.troops, false))
 			marker.scale = Vector3.ONE * 1.3
 			_markers_root.add_child(marker)
 			_rival_markers[army.id] = marker
@@ -270,7 +283,7 @@ func _rebuild_markers() -> void:
 		var attack_id := int(attack["id"])
 		incoming_live[attack_id] = true
 		if not _incoming_markers.has(attack_id):
-			var marker := _make_marker("raid", PlayerColors.of(GameState.db, GameState.data, int(attack["player_id"])))
+			var marker := _make_marker("raid", PlayerColors.of(GameState.db, GameState.data, int(attack["player_id"])), 5)
 			marker.scale = Vector3.ONE * 1.3
 			_markers_root.add_child(marker)
 			_incoming_markers[attack_id] = marker
@@ -298,7 +311,7 @@ func _update_raid_marker(now: float) -> void:
 	if _raid_marker == null:
 		if not active:
 			return
-		_raid_marker = _make_marker("raid")
+		_raid_marker = _make_marker("raid", Color(0, 0, 0, 0), 6)
 		_raid_marker.scale = Vector3.ONE * 1.3
 		_markers_root.add_child(_raid_marker)
 	_raid_marker.visible = active
@@ -308,7 +321,7 @@ func _update_raid_marker(now: float) -> void:
 	var edge := Vector3(cos(angle), 0.0, sin(angle)) * (World.radius(db, s) + 0.5) * _tile_size
 	var t := 1.0 - clampf((s.raid_next - now) / db.raids.warning_seconds, 0.0, 1.0)
 	var home := _village_position(Raids.target(s))
-	_raid_marker.position = (home + edge).lerp(home, t) + Vector3(0, 0.35, 0)
+	_place_marker(_raid_marker, home + edge, home, t)
 
 
 func _update_markers(now: float) -> void:
@@ -321,7 +334,7 @@ func _update_markers(now: float) -> void:
 		var home := _village_position(GameState.data.village_or_capital(move.from_village))
 		var from := target if move.is_return() else home
 		var to := home if move.is_return() else target
-		marker.position = from.lerp(to, t) + Vector3(0, 0.35, 0)
+		_place_marker(marker, from, to, t)
 	# Rakip orduları: rakibin karesinden köye.
 	for army in GameState.data.rival_attacks:
 		var rival_marker: Node3D = _rival_markers.get(army.id)
@@ -329,7 +342,7 @@ func _update_markers(now: float) -> void:
 			var start := Vector3(army.x * _tile_size, 0.0, army.y * _tile_size)
 			var target_village := GameState.data.any_village_by_id(army.target_id)
 			var goal := _village_position(target_village if target_village != null else GameState.data.capital())
-			rival_marker.position = start.lerp(goal, army.progress(now)) + Vector3(0, 0.35, 0)
+			_place_marker(rival_marker, start, goal, army.progress(now))
 	# Başka oyuncuların köylerine yürüyen ordusu: çıkış köyünden hedefe (varınca, görüntü gelene kadar hedefte).
 	for attack in Pvp.incoming(GameState.data):
 		var incoming_marker: Node3D = _incoming_markers.get(int(attack["id"]))
@@ -338,12 +351,12 @@ func _update_markers(now: float) -> void:
 		var from := Vector3(int(attack["from_x"]) * _tile_size, 0.0, int(attack["from_y"]) * _tile_size)
 		var to := Vector3(int(attack["x"]) * _tile_size, 0.0, int(attack["y"]) * _tile_size)
 		var span := maxf(0.001, float(attack["end_time"]) - float(attack["start_time"]))
-		incoming_marker.position = from.lerp(to, clampf((now - float(attack["start_time"])) / span, 0.0, 1.0)) \
-				+ Vector3(0, 0.35, 0)
+		_place_marker(incoming_marker, from, to, clampf((now - float(attack["start_time"])) / span, 0.0, 1.0))
 
 
-## Sefer sancağı; renk `move_colors[type]`'tan, `color` verilirse (a > 0) o renk.
-func _make_marker(type: String, color: Color = Color(0, 0, 0, 0)) -> Node3D:
+## Sefer sancağı ve altında yürüyen bölük; renk `move_colors[type]`'tan, `color` verilirse (a > 0) o renk.
+## `soldiers`: bölükteki figür sayısı (0 = yalnızca sancak).
+func _make_marker(type: String, color: Color = Color(0, 0, 0, 0), soldiers: int = 0) -> Node3D:
 	var colors: Dictionary = GameData.db.visuals.params_for(VISUAL_ID, 0).get("move_colors", {})
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color if color.a > 0.0 else Color.from_string(str(colors.get(type, "")), Color.WHITE)
@@ -358,4 +371,85 @@ func _make_marker(type: String, color: Color = Color(0, 0, 0, 0)) -> Node3D:
 		instance.position = part[1]
 		instance.material_override = material
 		root.add_child(instance)
+	_add_army(root, material.albedo_color, soldiers)
 	return root
+
+
+## Sancağın arkasında sıra sıra yürüyen low-poly askerler (gövde sancak renginin koyusu, ten rengi baş, mızrak).
+## Figürler kökün "soldiers" metasında (yürüme sallantısı için).
+func _add_army(root: Node3D, color: Color, count: int) -> void:
+	var figures: Array[Node3D] = []
+	if count <= 0:
+		root.set_meta("soldiers", figures)
+		return
+	var body_mat := StandardMaterial3D.new()
+	body_mat.albedo_color = color.darkened(0.25)
+	var skin_mat := StandardMaterial3D.new()
+	skin_mat.albedo_color = SKIN
+	var spear_mat := StandardMaterial3D.new()
+	spear_mat.albedo_color = SPEAR
+	var body := BoxMesh.new()
+	body.size = Vector3(0.11, 0.17, 0.09)
+	var legs := BoxMesh.new()
+	legs.size = Vector3(0.09, 0.1, 0.07)
+	var head := SphereMesh.new()
+	head.radius = 0.05
+	head.height = 0.1
+	head.radial_segments = 8
+	head.rings = 4
+	var spear := BoxMesh.new()
+	spear.size = Vector3(0.018, 0.36, 0.018)
+	for i in count:
+		var row := i / ARMY_COLUMNS
+		var column := i % ARMY_COLUMNS
+		var in_row := mini(ARMY_COLUMNS, count - row * ARMY_COLUMNS)
+		var figure := Node3D.new()
+		figure.position = Vector3((column - (in_row - 1) / 2.0) * ARMY_SPACING, 0.0, -0.4 - row * ARMY_SPACING)
+		figure.scale = Vector3.ONE * ARMY_SCALE
+		for part: Array in [[legs, Vector3(0, 0.05, 0), body_mat], [body, Vector3(0, 0.185, 0), body_mat],
+				[head, Vector3(0, 0.32, 0), skin_mat], [spear, Vector3(0.08, 0.24, 0.02), spear_mat]]:
+			var mesh := MeshInstance3D.new()
+			mesh.mesh = part[0]
+			mesh.position = part[1]
+			mesh.material_override = part[2]
+			figure.add_child(mesh)
+		figure.set_meta("phase", float(i) * 1.7)
+		root.add_child(figure)
+		figures.append(figure)
+	root.set_meta("soldiers", figures)
+
+
+## Bölük büyüklüğü: birlik sayısının log2'si (sınırlı); kahraman tek başınaysa bir figür.
+static func _army_size(troops: Dictionary, with_hero: bool) -> int:
+	var total := 0
+	for unit_id: Variant in troops:
+		total += int(troops[unit_id])
+	if total <= 0:
+		return 1 if with_hero else ARMY_MIN
+	return clampi(int(round(log(float(total) + 1.0) / log(2.0))), ARMY_MIN, ARMY_MAX)
+
+
+## Sancağı yolun `t` noktasına koyar, gittiği yöne çevirir ve bölüğü yürütür.
+func _place_marker(marker: Node3D, from: Vector3, to: Vector3, t: float) -> void:
+	var at := from.lerp(to, t)
+	marker.position = at + Vector3(0, _ground_height(at) + MARKER_LIFT, 0)
+	var dir := to - from
+	if dir.length_squared() > 0.0001:
+		marker.rotation.y = atan2(dir.x, dir.z)
+	var moving := t > 0.0 and t < 1.0
+	var clock := Time.get_ticks_msec() / 1000.0
+	var figures: Array = marker.get_meta("soldiers", [])
+	for figure: Node3D in figures:
+		figure.position.y = (absf(sin(clock * MARCH_RATE + float(figure.get_meta("phase")))) * MARCH_BOB
+				if moving else 0.0)
+
+
+## Dünya konumundaki karenin arazi yüksekliği (visuals.json › map_tile.params.terrain_heights).
+func _ground_height(at: Vector3) -> float:
+	if not GameState.is_running():
+		return 0.0
+	var x := roundi(at.x / _tile_size)
+	var y := roundi(at.z / _tile_size)
+	var heights: Dictionary = GameState.db.visuals.params_for(VISUAL_ID, 0).get("terrain_heights", {})
+	return float(heights.get(World.terrain(GameState.db, GameState.data.map_seed, x, y), 0.3))
+
