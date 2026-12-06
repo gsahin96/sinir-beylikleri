@@ -116,6 +116,7 @@ static func resolve(db: GameDb, s: GameStateData, a: Adventure, t: float) -> Dic
 		levels = Hero.gain_xp(db, s, xp)
 		loot[reward_res] = floori(rules.reward_base + rules.reward_per_distance * distance)
 
+	s.flags["adventure_done"] = true
 	var report := Expeditions.make_report(Expeditions.REPORT_ADVENTURE, t, null)
 	report["x"] = a.x
 	report["y"] = a.y

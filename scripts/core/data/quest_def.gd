@@ -12,8 +12,14 @@ const CONDITION_KEYS := {
 	"title": ["title"],
 	"villages": ["count"],
 	"regions": ["count"],
+	"governor": [],
+	"hero_level": ["level"],
+	"research_level": ["level"],
+	"vassals": ["count"],
 }
-const KNOWN_FLAGS: Array[String] = ["scouted", "camp_won"]
+## scouted: keşif raporu alındı, camp_won: bir oba yağmalandı, raid_repelled: eşkıya baskını püskürtüldü,
+## traded: Pazarda takas yapıldı, adventure_done: kahraman bir maceradan döndü (sağ veya ölü).
+const KNOWN_FLAGS: Array[String] = ["scouted", "camp_won", "raid_repelled", "traded", "adventure_done"]
 
 var id: String = ""
 var title: String = ""
@@ -59,8 +65,12 @@ static func parse(d: Dictionary, path: String, check: DataCheck, db: GameDb) -> 
 			def.condition["count"] = check.get_int(src, "count", cp, 1)
 		"flag":
 			def.condition["flag"] = _get_id(check, src, "flag", cp, KNOWN_FLAGS)
-		"annexed", "villages", "regions":
+		"annexed", "villages", "regions", "vassals":
 			def.condition["count"] = check.get_int(src, "count", cp, 1)
+		"hero_level":
+			def.condition["level"] = check.get_int(src, "level", cp, 1)
+		"research_level":
+			def.condition["level"] = check.get_int(src, "level", cp, 1)
 		"title":
 			def.condition["title"] = _get_id(check, src, "title", cp, db.titles.ids)
 	return def

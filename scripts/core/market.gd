@@ -46,4 +46,5 @@ static func trade(db: GameDb, s: GameStateData, give: String, get_res: String, a
 	var out := received(db, s, amount)
 	s.resources[give] -= amount
 	var lost := Economy.gain(db, s, {get_res: out} as Dictionary[String, int])
+	s.flags["traded"] = true
 	return {"result": RESULT_OK, "received": out - roundi(lost), "lost": lost}

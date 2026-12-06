@@ -104,6 +104,7 @@ func test_adventure_rewards() -> void:
 	var report := s.reports[0]
 	check_eq(report["kind"], Expeditions.REPORT_ADVENTURE)
 	check(report["win"], "sağ kaldı")
+	check(s.flags.get("adventure_done", false), "görev işareti: macera tamamlandı")
 	var hero: Dictionary = report["hero"]
 	var lost: float = hero["health_lost"]
 	check(lost >= 5.0 + 2.0 * d - 0.001 and lost <= 20.0 + 2.0 * d + 0.001, "can kaybı 5 + (0–15) + 2 × uzaklık: %f" % lost)

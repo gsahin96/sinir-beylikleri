@@ -37,10 +37,14 @@ func test_trade_checks() -> void:
 
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
-	check_eq(db.quests.size(), 17, "prototipin 10 görevi + oyun planı görevleri")
+	check_eq(db.quests.size(), 42, "prototipin 10 görevi + oyun planı görevleri + ara görevler")
 	check_eq(db.quests[0].id, "q1")
-	check_eq(db.quests[9].reward_each, 800)
-	check_eq(db.quests[16].id, "q17")
+	check_eq(Quests.find(db, "q10").reward_each, 800)
+	check_eq(db.quests[db.quests.size() - 1].id, "q42")
+	var ids := {}
+	for quest in db.quests:
+		check(not ids.has(quest.id), "kimlik tekil: %s" % quest.id)
+		ids[quest.id] = true
 
 
 func test_late_game_quest_conditions() -> void:
@@ -174,3 +178,45 @@ func test_help_seen_new_game_and_old_saves() -> void:
 	old.erase("guide")
 	loaded = SaveCodec.decode(db, old, 1000.0, warnings)
 	check(loaded.help_seen, "rehberden önceki kayıtta yardım kendiliğinden açılmaz")
+
+
+func test_new_condition_types() -> void:
+	var db := real_db()
+	var s := new_state()
+	var governor := Quests.find(db, "q20")
+	check(not Quests.is_complete(db, s, governor))
+	s.village.governor = true
+	check(Quests.is_complete(db, s, governor), "vali atandı")
+	var hero := Quests.find(db, "q31")
+	check(not Quests.is_complete(db, s, hero))
+	s.hero_xp = 100 + 200 + 300 + 400
+	check_eq(Hero.level(db, s), 5)
+	check(Quests.is_complete(db, s, hero), "kahraman seviye 5")
+	var research := Quests.find(db, "q36")
+	check(not Quests.is_complete(db, s, research))
+	s.unit_levels["kilic"] = 1
+	check(Quests.is_complete(db, s, research), "donanım 1")
+	var vassal := Quests.find(db, "q37")
+	check(not Quests.is_complete(db, s, vassal))
+	var site := MapSite.new()
+	site.kind = MapSite.KIND_RIVAL
+	site.name = "Deneme Beyliği"
+	site.x = 4
+	site.y = 4
+	site.vassal = true
+	site.owner_village = s.village.id
+	s.sites = {site.key(): site}
+	check(Quests.is_complete(db, s, vassal), "tabi beylik")
+	site.owner_village = s.village.id + 100
+	check(not Quests.is_complete(db, s, vassal), "başkasının tabi beyliği sayılmaz")
+
+
+func test_trade_sets_quest_flag() -> void:
+	var db := real_db()
+	var s := new_state()
+	s.building_levels["pazar"] = 1
+	var quest := Quests.find(db, "q28")
+	check(not Quests.is_complete(db, s, quest))
+	check_eq(Market.trade(db, s, "wood", "clay", 100)["result"], Market.RESULT_OK)
+	check(Quests.is_complete(db, s, quest), "takas işareti")
+

@@ -52,7 +52,34 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 			return s.villages.size() >= int(c["count"])
 		"regions":
 			return Titles.regions_held(s) >= int(c["count"])
+		"governor":
+			for v in s.villages:
+				if v.governor:
+					return true
+			return false
+		"hero_level":
+			return Hero.level(db, s) >= int(c["level"])
+		"research_level":
+			for unit_id: String in s.unit_levels:
+				if s.unit_levels[unit_id] >= int(c["level"]):
+					return true
+			return false
+		"vassals":
+			return own_vassals(s) >= int(c["count"])
 	return false
+
+
+## Bağlam oyuncusunun köylerine bağlı tabi beylik sayısı.
+static func own_vassals(s: GameStateData) -> int:
+	var own: Dictionary = {}
+	for v in s.villages:
+		own[v.id] = true
+	var n := 0
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival() and site.vassal and own.has(site.owner_village):
+			n += 1
+	return n
 
 
 ## Rehberin gösterdiği görev: ödülü alınmamış ilk görev (hepsi alındıysa null).

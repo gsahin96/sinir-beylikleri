@@ -57,6 +57,7 @@ func test_raid_repelled() -> void:
 	check_eq(raids.size(), 1)
 	var report: Dictionary = raids[0]["report"]
 	check(report["win"], "köy savunmayı tuttu")
+	check(s.flags.get("raid_repelled", false), "görev işareti: baskın püskürtüldü")
 	check_eq(report["kind"], Expeditions.REPORT_DEFENSE)
 	# A = 3 × 25 = 75; D = 10 + 10 × 35 = 360 → kayıp round(10 × (75/360)^1.5) = 1
 	check_eq(int(report["defender_losses"]["mizrakci"]), roundi(10 * pow(75.0 / 360.0, 1.5)))
@@ -75,6 +76,7 @@ func test_raid_steals_above_hidden_amount() -> void:
 	s.building_levels["siginak"] = 2  # 200 gizli
 	var report := Raids.resolve(db, s, 1720.0, 1720.0)
 	check(not report["win"], "eşkıyalar kazandı")
+	check(not s.flags.get("raid_repelled", false), "kaybedilen baskın işaret koymaz")
 	# 3 eşkıya, kayıp round(3 × (10/75)^1.5) = 0 → taşıma 150; çalınabilir 550/550/0/550
 	var stolen: Dictionary = report["loot"]
 	check_eq(int(stolen["iron"]), 0, "gizlenen demir çalınamaz")

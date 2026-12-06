@@ -197,7 +197,7 @@ func test_quests_count_any_village() -> void:
 	second.troops["mizrakci"] = 5
 	for quest in db.quests:
 		var c: Dictionary = quest.condition
-		if c.get("type") == "building_level" and c.get("building") == "depo":
+		if c.get("type") == "building_level" and c.get("building") == "depo" and int(c.get("level")) <= 1:
 			check(Quests.is_complete(db, s, quest), "başka köydeki Depo sayılır")
 		if c.get("type") == "unit_total" and c.get("unit") == "mizrakci":
 			check(Quests.is_complete(db, s, quest), "tüm köylerin birlikleri sayılır")

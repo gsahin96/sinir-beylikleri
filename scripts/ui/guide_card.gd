@@ -117,5 +117,29 @@ func _on_show() -> void:
 			EventBus.selection_requested.emit("building", Training.training_building(db, c["unit"]))
 		"title":
 			EventBus.view_requested.emit("standings")
+		"governor":
+			_show_building_with_effect(db, "governor_plan")
+		"research_level":
+			_show_building_with_effect(db, "unit_upgrades")
+		"hero_level":
+			EventBus.view_requested.emit("army")
+		"flag":
+			match str(c["flag"]):
+				"traded":
+					_show_building_with_effect(db, "trade_rate")
+				"raid_repelled":
+					_show_building_with_effect(db, "defense")
+				"adventure_done":
+					EventBus.view_requested.emit("army")
+				_:
+					EventBus.view_requested.emit("map")
 		_:
 			EventBus.view_requested.emit("map")
+
+
+## Köy görünümüne geçip `effect` etkisini taşıyan ilk binayı seçer (yoksa köy görünümü).
+func _show_building_with_effect(db: GameDb, effect: String) -> void:
+	EventBus.view_requested.emit("village")
+	var buildings := db.buildings_with_effect(effect)
+	if not buildings.is_empty():
+		EventBus.selection_requested.emit("building", buildings[0].id)
