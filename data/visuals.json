@@ -20,14 +20,19 @@
     "tab_stats": "res://assets/icons/tab_stats.svg"
   },
   "portraits": {
-    "_aciklama": "Arayüzdeki birlik ve kahraman portreleri (2B): birlik kimliği veya 'hero' → görsel (SVG, 256×256 tasarım; arayüz istediği boyutta keskin çizer). Ordu sayfasında kartlarda, Kışla/Ahır panelinde eğitim satırlarında, kahraman kartında görünür. Olmayan birliğin portresi boş kalır.",
+    "_aciklama": "Arayüzdeki birlik ve kahraman portreleri (2B): birlik kimliği veya 'hero' → görsel (SVG, 256×256 tasarım; arayüz istediği boyutta keskin çizer). Ordu sayfasında kartlarda, Kışla/Ahır panelinde eğitim satırlarında, kahraman kartında ve raporlarda sütun başlığı olarak görünür (NPC birlikleri dahil). Olmayan birliğin portresi boş kalır.",
     "mizrakci": "res://assets/portraits/mizrakci.svg",
     "gozcu": "res://assets/portraits/gozcu.svg",
     "kilic": "res://assets/portraits/kilic.svg",
     "akinci": "res://assets/portraits/akinci.svg",
     "gocer": "res://assets/portraits/gocer.svg",
     "subasi": "res://assets/portraits/subasi.svg",
-    "hero": "res://assets/portraits/kahraman.svg"
+    "hero": "res://assets/portraits/kahraman.svg",
+    "eskiya": "res://assets/portraits/eskiya.svg",
+    "okcu": "res://assets/portraits/okcu.svg",
+    "kurt": "res://assets/portraits/kurt.svg",
+    "domuz": "res://assets/portraits/domuz.svg",
+    "ayi": "res://assets/portraits/ayi.svg"
   },
   "default": [
     { "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#9A8F7A" } }

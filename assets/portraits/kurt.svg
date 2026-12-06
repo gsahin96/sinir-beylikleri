@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Kurt: gri kurt başı, sivri kulaklar, sarı gözler, yele. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#AFC4CC"/>
+      <stop offset="1" stop-color="#E6DDC2"/>
+    </linearGradient>
+    <clipPath id="frame"><rect x="0" y="0" width="256" height="256" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="256" height="256" fill="url(#sky)"/>
+    <circle cx="204" cy="56" r="22" fill="#FFF8E6" opacity="0.8"/>
+    <path d="M0 160 L20 118 L36 142 L56 104 L78 150 L0 176 Z" fill="#4E6B48"/>
+    <path d="M182 156 L204 112 L222 140 L242 104 L256 128 V176 Z" fill="#4E6B48"/>
+    <path d="M0 210 Q70 184 140 200 T256 192 V256 H0 Z" fill="#7E9A58"/>
+
+    <g stroke="#2A1B12" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <!-- Boyun ve yele -->
+      <path d="M50 262 Q48 196 84 166 L172 166 Q208 196 206 262 Z" fill="#7F8A91"/>
+      <path d="M84 166 L74 190 L94 184 L90 210 L110 196 L118 222 L128 200 L138 222 L146 196 L166 210 L162 184 L182 190 L172 166 Z" fill="#B9C1C6"/>
+
+      <!-- Kulaklar -->
+      <path d="M70 92 L72 26 L114 64 Z" fill="#7F8A91"/>
+      <path d="M78 80 L80 42 L104 66 Z" fill="#D9A88A" stroke-width="3"/>
+      <path d="M186 92 L184 26 L142 64 Z" fill="#7F8A91"/>
+      <path d="M178 80 L176 42 L152 66 Z" fill="#D9A88A" stroke-width="3"/>
+
+      <!-- Baş -->
+      <path d="M62 112 Q64 58 128 52 Q192 58 194 112 Q196 150 164 168 L128 186 L92 168 Q60 150 62 112 Z" fill="#8E99A0"/>
+      <!-- Yanak tüyleri -->
+      <path d="M62 112 L48 130 L66 132 L54 150 L76 150 L72 164 L92 168 Q60 150 62 112 Z" fill="#B9C1C6"/>
+      <path d="M194 112 L208 130 L190 132 L202 150 L180 150 L184 164 L164 168 Q196 150 194 112 Z" fill="#B9C1C6"/>
+      <!-- Alın işareti -->
+      <path d="M128 58 Q112 78 118 104 L128 112 L138 104 Q144 78 128 58 Z" fill="#6D777E" stroke="none"/>
+
+      <!-- Burun köprüsü ve ağız -->
+      <path d="M106 120 Q104 168 128 196 Q152 168 150 120 Q128 110 106 120 Z" fill="#D7DDE0"/>
+      <path d="M114 176 Q128 194 142 176 Q140 196 128 204 Q116 196 114 176 Z" fill="#9A3A34"/>
+      <path d="M118 182 L120 190 M138 182 L136 190" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+      <path d="M114 158 Q128 170 142 158" fill="none" stroke-width="3"/>
+      <ellipse cx="128" cy="160" rx="13" ry="9" fill="#2A1B12"/>
+      <path d="M128 168 L128 176" fill="none" stroke-width="3"/>
+
+      <!-- Gözler -->
+      <path d="M92 104 L120 112 L110 122 Q96 118 92 104 Z" fill="#E8B830"/>
+      <path d="M164 104 L136 112 L146 122 Q160 118 164 104 Z" fill="#E8B830"/>
+      <ellipse cx="110" cy="114" rx="3" ry="5" fill="#2A1B12" stroke="none"/>
+      <ellipse cx="146" cy="114" rx="3" ry="5" fill="#2A1B12" stroke="none"/>
+      <path d="M88 98 L120 106 M168 98 L136 106" fill="none" stroke-width="5"/>
+    </g>
+  </g>
+  <rect x="2" y="2" width="252" height="252" rx="27" fill="none" stroke="#2A1B12" stroke-width="4"/>
+</svg>
