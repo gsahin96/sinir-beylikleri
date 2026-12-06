@@ -7,7 +7,7 @@ extends RefCounted
 ##   storage: {resources: [kaynak], capacity_by_level: [int]}
 ##   training_time_factor: float                  Eğitim süresi × değer^(seviye−1)
 ##   defense: {bonus_per_level: float, flat_per_level: float}
-##   trade_rate: {base: float, per_level: float}
+##   trade_rate: {base: float, per_level: float, quick_amount?: int}   quick_amount: tek tıkla takas miktarı
 ##   hide_by_level: [int]                         Baskında kaynak başına gizlenen
 ##   annex_levels_per_slot: int                   Her bu kadar seviye bir vaha ilhak hakkı verir
 ##   vassal_levels_per_slot: int                  Her bu kadar seviye bir rakip beyliği tabi etme hakkı verir
@@ -101,11 +101,13 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 	if d.has("trade_rate"):
 		var p := DataCheck.join(path, "trade_rate")
 		var src := check.get_dict(d, "trade_rate", path)
-		check.check_keys(src, p, ["base", "per_level"])
+		check.check_keys(src, p, ["base", "per_level", "quick_amount"])
 		result["trade_rate"] = {
 			"base": check.get_number(src, "base", p, 0.0),
 			"per_level": check.get_number(src, "per_level", p, 0.0),
 		}
+		if src.has("quick_amount"):
+			result["trade_rate"]["quick_amount"] = check.get_int(src, "quick_amount", p, 1)
 
 	if d.has("hide_by_level"):
 		result["hide_by_level"] = check.get_int_list(d, "hide_by_level", path, table_size, 0)

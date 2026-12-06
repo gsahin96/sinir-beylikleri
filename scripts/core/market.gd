@@ -13,6 +13,14 @@ const FAIL_NOT_ENOUGH := "not_enough"
 
 
 ## Takas oranı; takas yapan bina yoksa 0.
+## Tek tıkla takasın miktarı (trade_rate.quick_amount; tanımlı değilse 0).
+static func quick_amount(db: GameDb) -> int:
+	for b in db.buildings_with_effect("trade_rate"):
+		if b.effects["trade_rate"].has("quick_amount"):
+			return int(b.effects["trade_rate"]["quick_amount"])
+	return 0
+
+
 static func rate(db: GameDb, s: GameStateData) -> float:
 	var best := 0.0
 	for b in db.buildings_with_effect("trade_rate"):

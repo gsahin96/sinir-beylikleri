@@ -336,3 +336,9 @@ func test_alliance_effect_is_validated() -> void:
 	var bad := GameDb.from_dicts(files)
 	check_error_contains(bad.errors, ["elcilik.effects.alliance.found_level"])
 	check_error_contains(bad.errors, ["alliance", "en fazla bir binada"])
+
+
+func test_test_speed_and_quick_trade() -> void:
+	var db := real_db()
+	check(200 in db.balance.speed_options, "test için ×200 hız")
+	check_eq(Market.quick_amount(db), 500, "Pazar'da tek tıkla takas miktarı")

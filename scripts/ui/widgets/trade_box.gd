@@ -10,6 +10,10 @@ var _preview := Label.new()
 var _reason := Label.new()
 var _button := Button.new()
 var _ids: Array[String] = []
+## Tek tıkla takas: her kaynak için "500 X ver" düğmesi (seçili "Al" kaynağına).
+var _quick_title := Label.new()
+var _quick_row := HBoxContainer.new()
+var _quick_buttons: Dictionary[String, Button] = {}
 
 
 func _init() -> void:
@@ -60,6 +64,11 @@ func _init() -> void:
 	_button.focus_mode = Control.FOCUS_NONE
 	_button.pressed.connect(_trade)
 	add_child(_button)
+	_quick_title.theme_type_variation = &"MutedLabel"
+	add_child(_quick_title)
+	_quick_row.add_theme_constant_override("separation", 6)
+	_quick_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_quick_row)
 
 
 func refresh(db: GameDb) -> void:
@@ -69,6 +78,13 @@ func refresh(db: GameDb) -> void:
 			_give.add_item(db.resources[res_id].name)
 			_get.add_item(db.resources[res_id].name)
 		_get.select(_ids.size() - 1)
+		for res_id in _ids:
+			var button := Button.new()
+			button.theme_type_variation = &"GhostButton"
+			button.focus_mode = Control.FOCUS_NONE
+			button.pressed.connect(func() -> void: _quick_trade(res_id))
+			_quick_row.add_child(button)
+			_quick_buttons[res_id] = button
 	_update()
 
 
@@ -91,12 +107,32 @@ func _update() -> void:
 	_button.disabled = result != Market.RESULT_OK
 	_reason.visible = result != Market.RESULT_OK and result != Market.FAIL_AMOUNT
 	_reason.text = UiText.trade_failure(db, result, give)
+	# Tek tıkla takas düğmeleri.
+	var quick := Market.quick_amount(db)
+	_quick_title.visible = quick > 0
+	_quick_row.visible = quick > 0
+	if quick > 0:
+		_quick_title.text = "Hızlı takas: %s ver → %s %s al" % [UiText.number(quick),
+				UiText.number(Market.received(db, s, quick)), db.resources[get_res].name]
+		for res_id: String in _quick_buttons:
+			var button := _quick_buttons[res_id]
+			button.visible = res_id != get_res
+			button.text = "%s %s" % [UiText.number(quick), db.resources[res_id].name]
+			button.disabled = Market.check_trade(db, s, res_id, get_res, quick) != Market.RESULT_OK
 	# Alınacak miktar depoya sığmayacaksa uyar (takası engellemez).
 	var space := maxi(0, floori(Economy.capacity(db, s, get_res) - s.resources.get(get_res, 0.0)))
 	if result == Market.RESULT_OK and Market.received(db, s, amount) > space:
 		_reason.visible = true
 		_reason.text = "%s deposunda yalnızca %s yer var; fazlası kaybolur." % [db.resources[get_res].name,
 				UiText.number(space)]
+
+
+func _quick_trade(give: String) -> void:
+	release_input_focus()
+	if _ids.is_empty():
+		return
+	GameState.request_trade(give, _ids[_get.selected], Market.quick_amount(GameState.db))
+	_update()
 
 
 func _trade() -> void:
