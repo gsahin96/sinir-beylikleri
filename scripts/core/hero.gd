@@ -142,8 +142,11 @@ static func belongs_here(s: GameStateData) -> bool:
 
 
 ## Baskını savunur mu: köyde ve oyuncu "baskınlarda savunsun" seçeneğini açmış.
+## Kasabada (Towns) bitişik başka bir köydeyse de savunur.
 static func defends_raid(s: GameStateData) -> bool:
-	return is_home(s) and s.hero_defends
+	if not s.hero_defends or not is_alive(s) or is_away(s):
+		return false
+	return s.hero_home_village() in Towns.members(s, s.village)
 
 
 ## Kahramanın tarafı `loss_ratio` (0..1) kayıp verdi: o oranda can kaybı. Öldüyse true.

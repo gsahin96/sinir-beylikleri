@@ -223,23 +223,25 @@ static func conquer(db: GameDb, s: GameStateData, target: VillageState, defender
 	s.player.villages.append(target)
 
 
-## Keşif: savunanın köyü o anki haliyle (savunanın bağlamında okunur); rapor yalnızca saldırana.
+## Keşif: savunanın köyü o anki haliyle (savunanlar kasabanın tüm köylerindeki askerler; Towns) (savunanın bağlamında okunur); rapor yalnızca saldırana.
 static func _scout(db: GameDb, s: GameStateData, move: Expedition, target: VillageState,
 		defender: PlayerState) -> Dictionary:
 	var t := move.end_time
 	var previous_player := s.use_player(defender)
 	var previous_village := s.use_village(target)
 	var home: Dictionary[String, int] = {}
-	for unit_id: String in s.troops:
-		if s.troops[unit_id] > 0:
-			home[unit_id] = s.troops[unit_id]
+	for member in Towns.members(s, target):
+		for unit_id: String in member.troops:
+			if member.troops[unit_id] > 0:
+				home[unit_id] = home.get(unit_id, 0) + member.troops[unit_id]
 	var hidden := Raids.hidden_per_resource(db, s)
 	var stash := {}
 	for res_id in db.resource_ids:
 		stash[res_id] = maxi(0, floori(s.resources[res_id] - hidden))
 	var defense_buildings := {}
+	var town_walls := Towns.defense_levels(db, s, target)
 	for b in db.buildings_with_effect("defense"):
-		defense_buildings[b.id] = s.building_level(b.id)
+		defense_buildings[b.id] = town_walls.get(b.id, 0)
 	var hero_defends := Hero.defends_raid(s)
 	s.use_village(previous_village)
 	s.use_player(previous_player)

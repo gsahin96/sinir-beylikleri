@@ -9,6 +9,7 @@ extends RefCounted
 ##   Köy: başlayabilecek veya yalnızca kaynak bekleyen binalar arasında ağırlıklı maliyeti en düşük olan
 ##     (inşaatı hızlandıran bina × konak_weight; depolama × storage_weight, bir kaynak storage_full_ratio'ya
 ##     dolduysa veya seçilen arazi depoya sığmıyorsa × storage_urgent_weight). Tüm binalar en yüksek seviyeye kadar.
+##   Kasabada (Towns) başka bir köyün Sur'u daha yüksekse bu köyde Sur kurulmaz.
 ## Saf ve belirlenimci: aynı durumda aynı işi seçer; seçim sıraya yazılmaz, her seferinde yeniden hesaplanır.
 
 
@@ -68,6 +69,8 @@ static func _pick_building(db: GameDb, s: GameStateData) -> String:
 		if result != Construction.RESULT_OK and result != Construction.FAIL_RESOURCES:
 			continue
 		var b := db.buildings[building_id]
+		if b.has_effect("defense") and Towns.wall_from_elsewhere(db, s) > s.building_level(building_id):
+			continue   # kasabadaki daha yüksek Sur bu köyü de korur
 		var score := _sum(Construction.building_cost(db, s, building_id))
 		if b.has_effect("construction_time_factor"):
 			score *= float(r["konak_weight"])

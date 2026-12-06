@@ -48,11 +48,13 @@ static func attackers(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
 
 
 ## Köyün savunması: {"flat": float, "bonus": float}
+## Sur kasabanın en yüksek seviyelisidir (Towns).
 static func village_defense(db: GameDb, s: GameStateData) -> Dictionary:
 	var flat := db.raids.village_base_defense
 	var bonus := 1.0
+	var levels := Towns.defense_levels(db, s, s.village)
 	for b in db.buildings_with_effect("defense"):
-		var level := s.building_level(b.id)
+		var level: int = levels.get(b.id, 0)
 		flat += float(b.effects["defense"]["flat_per_level"]) * level
 		bonus += float(b.effects["defense"]["bonus_per_level"]) * level
 	return {"flat": flat, "bonus": bonus}
@@ -132,13 +134,23 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	var attacker_factors: Dictionary[String, float] = {}
 	if attacker.get("factors") is Dictionary:
 		attacker_factors.assign(attacker["factors"])
-	# Müttefiklerin destek birlikleri köydekilerle birlikte savaşır (bkz. Support).
-	var groups: Array[SupportGroup] = s.village.support.duplicate()
-	var all_defenders := home.duplicate()
+	# Kasabanın (bitişik kendi köyler; Towns) diğer köylerindeki askerler ve tüm kasabadaki müttefik destekleri
+	# köydekilerle birlikte savaşır (bkz. Support).
+	var town := Towns.others(s, s.village)
+	var own_side := home.duplicate()
+	for member in town:
+		own_side = Combat.plus(own_side, member.troops)
+	var groups: Array[SupportGroup] = []
+	var group_hosts: Array[VillageState] = []
+	for host in [s.village] + town:
+		for group in (host as VillageState).support:
+			groups.append(group)
+			group_hosts.append(host)
+	var all_defenders := own_side.duplicate()
 	for group in groups:
 		all_defenders = Combat.plus(all_defenders, group.troops)
 	var fight := Combat.fight(db, attacking, all_defenders, bonus, defense["flat"], attacker_factors,
-			Support.defender_factors(db, s, home, groups), float(attacker.get("multiplier", 1.0)),
+			Support.defender_factors(db, s, own_side, groups), float(attacker.get("multiplier", 1.0)),
 			float(attacker.get("hero_attack", 0.0)), Hero.defense(db, s) if hero_home else 0.0)
 	var defender_losses := Support.part_losses(home, fight)
 	var heal_ratio := Combat.heal_ratio(db, s)
@@ -151,14 +163,32 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 
 	# Sıralama: oyuncu öldürdüklerinden savunma puanı (destek sahipleriyle birlik sayısı payına göre bölünür);
 	# beylik öldürdüklerinden saldırı puanı.
+	var town_entries: Array = []
+	for member in town:
+		var member_troops: Dictionary[String, int] = {}
+		for unit_id: String in member.troops:
+			if member.troops[unit_id] > 0:
+				member_troops[unit_id] = member.troops[unit_id]
+		if member_troops.is_empty():
+			continue
+		var member_losses := Support.part_losses(member_troops, fight)
+		var member_healed: Dictionary[String, int] = {}
+		if not fight["attacker_won"]:
+			member_healed = Combat.healed(member_losses, heal_ratio)
+		for unit_id: String in member_losses:
+			member.troops[unit_id] = maxi(0, member.troops.get(unit_id, 0) - member_losses[unit_id]
+					+ member_healed.get(unit_id, 0))
+		town_entries.append({"village": member.id, "village_name": member.name, "troops": member_troops,
+				"losses": member_losses, "healed": member_healed})
 	var gained := Victory.battle_points(db, fight["attacker_losses"])
 	var defender_count := Combat.total(all_defenders)
-	var own_gain := gained * (float(Combat.total(home)) / defender_count if defender_count > 0 else 1.0)
+	var own_gain := gained * (float(Combat.total(own_side)) / defender_count if defender_count > 0 else 1.0)
 	s.defense_points += own_gain
 	if site != null and site.is_rival():
 		site.attack_points += Victory.battle_points(db, fight["defender_losses"])
 	var support_entries: Array = []
-	for group in groups:
+	for gi in groups.size():
+		var group := groups[gi]
 		var group_losses := Support.part_losses(group.troops, fight)
 		var group_healed: Dictionary[String, int] = {}
 		if not fight["attacker_won"]:
@@ -174,7 +204,7 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 			group.troops[unit_id] = maxi(0, group.troops.get(unit_id, 0) - group_losses[unit_id]
 					+ group_healed.get(unit_id, 0))
 		if Combat.total(group.troops) <= 0:
-			s.village.support.erase(group)
+			group_hosts[gi].support.erase(group)
 
 	var stolen: Dictionary[String, int] = {}
 	var survivors := Combat.minus(attacking, fight["attacker_losses"])
@@ -202,6 +232,8 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	report["points"] = {"defense": roundi(own_gain)}
 	if not support_entries.is_empty():
 		report["support"] = support_entries
+	if not town_entries.is_empty():
+		report["town"] = town_entries
 	Expeditions.add_report(db, s, report)
 	return {"report": report, "survivors": survivors, "stolen": stolen, "fight": fight}
 

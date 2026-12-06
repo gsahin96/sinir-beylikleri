@@ -117,6 +117,9 @@ C) ÇOK OYUNCULUDA NELER FARKLI
   - Tur sonunda ittifak TEK TAKIM sayılır: üyelerin Zafer Puanı toplanır,
     kazanan ittifakın herkesi kazanır (İstatistikler > İttifaklar).
     Müttefikine yapılan saldırının raporu sana da gelir.
+  - KASABA: bitişik karelere (çaprazlar dahil) kurduğun köyler tek surla
+    çevrilir; en yüksek Sur hepsini korur, bir köye saldırılınca kasabanın
+    tüm askerleri birlikte savunur (tek oyunculuda da geçerli).
   - İttifaktan ayrılabilirsin (Elçilik paneli); ayrılınca destekler
     evine döner ve 1 oyun günü yeni ittifaka katılamazsın.
   - Ayarlar'daki oyun hızı ve test araçları çevrimiçide kapalıdır (hız

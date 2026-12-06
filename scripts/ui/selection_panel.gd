@@ -349,6 +349,12 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 	# Savunma binası (Sur): sıradaki baskın. Takas binası (Pazar): takas bölümü.
 	if building.has_effect("defense"):
 		_raid_value = _add_detail("Sonraki baskın", _raid_text(s))
+		var town := Towns.members(s, s.village)
+		if town.size() > 1:
+			var wall_village := Towns.wall_village(db, s, s.village)
+			_add_detail("Kasaba", "%d bitişik köy tek surla korunur ve birlikte savunur%s" % [town.size(),
+					"; %s köyünün %s'u (seviye %d) bu köyü de korur" % [wall_village.name, building.name,
+					int(wall_village.building_levels.get(_id, 0))] if wall_village != null else ""])
 	if building.has_effect("heal_per_level") and level > 0:
 		_add_detail("Nasıl çalışır", "Kazandığın savaşlarda (yağma veya köy savunması) düşen askerlerin bu oranı "
 				+ "kendiliğinden iyileşir: seferde orduyla döner, savunmada köyde kalır. Raporda \"İyileşen\" satırında görünür.")

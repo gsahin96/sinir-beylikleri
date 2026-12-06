@@ -71,8 +71,8 @@ func apply_visual(info: Dictionary) -> void:
 	if kind == "rival":
 		# Beyliğin rengi; tabi beylikte (annexed) oyuncunun mavi bayrağı.
 		colors["flag"] = colors["home_flag"] if info.get("annexed", false) else colors["goods"]
-	var key := "%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
-			info.get("annexed", false), info.get("site_color", "")]
+	var key := "%s|%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
+			info.get("annexed", false), info.get("site_color", ""), ",".join(PackedStringArray(info.get("town", [])))]
 	_info = info
 	var rebuilt := key != _key
 	if rebuilt:
@@ -206,20 +206,25 @@ func _build_stage(_stage: int, y: float) -> void:
 	var half := _size / 2.0 - 0.25
 	# Yer varsa arazi süsü ortadan (yerin durduğu daireden) kaçınır.
 	var clear := 0.0 if kind.is_empty() else (1.85 if kind == "rival" else 1.35)
+	var town := not (_info.get("town", []) as Array).is_empty()
 	_top = 0.2
-	match str(_info.get("terrain", "")):
-		"forest":
-			_forest(y, half, clear)
-		"hill":
-			_hill(y, half, clear)
-		"water":
-			_water(y, half)
-		_:
-			_grass(y, half, clear)
+	if not town:   # kasaba karesi surla dolu: arazi süsü yok
+		match str(_info.get("terrain", "")):
+			"forest":
+				_forest(y, half, clear)
+			"hill":
+				_hill(y, half, clear)
+			"water":
+				_water(y, half)
+			_:
+				_grass(y, half, clear)
 	var level := int(_info.get("site_level", 1))
 	match kind:
 		"home", "player":
-			_home(y)
+			if (_info.get("town", []) as Array).is_empty():
+				_home(y)
+			else:
+				_town(y, _info["town"])
 		"camp":
 			_camp(y, level)
 		"oasis":
@@ -399,6 +404,73 @@ func _home(y: float) -> void:
 		_roof(0.46, 0.42, 0.18, p.y + 0.26, Vector3(p.x, 0, p.z), "roof_dark")
 	_flag(Vector3(0.3, y + 0.99, -0.2), 0.7, Vector2(0.38, 0.24))
 	_top = 1.75
+
+
+## Kasaba köyü (Towns): kare kenarında kare sur, bitişik köy olan kenarlarda sur yok (kasaba tek surla çevrilir);
+## komşu yönlerine toprak yol, dış köşelerde külahlı kule, kapı +z kenarında (o kenarda sur varsa). `dirs`: "dx,dy".
+func _town(y: float, dirs: Array) -> void:
+	var half := _size / 2.0
+	var inset := half - 0.2
+	var has := func(dx: int, dy: int) -> bool: return dirs.has("%d,%d" % [dx, dy])
+	# Kenarlar: (yön, başlangıç, bitiş). Komşu kenarı da kasabaysa duvar karenin kenarına kadar uzar (komşununkiyle birleşir).
+	var sides := [[Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0)], [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)],
+			[Vector2i(-1, 0), Vector2i(0, -1), Vector2i(0, 1)], [Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]]
+	for side: Array in sides:
+		var n: Vector2i = side[0]
+		if has.call(n.x, n.y):
+			continue
+		var a: Vector2i = side[1]
+		var b: Vector2i = side[2]
+		var from_extent := half if has.call(a.x, a.y) else inset
+		var to_extent := half if has.call(b.x, b.y) else inset
+		var line := Vector2(n) * inset
+		var p0 := Vector3(line.x + a.x * from_extent, y, line.y + a.y * from_extent)
+		var p1 := Vector3(line.x + b.x * to_extent, y, line.y + b.y * to_extent)
+		if n == Vector2i(0, 1):
+			# Kapı: +z kenarının ortasında boşluk.
+			_wall_piece(p0, Vector3(-0.35, y, p0.z))
+			_wall_piece(Vector3(0.35, y, p0.z), p1)
+			for gx: float in [-0.4, 0.4]:
+				_box(Vector3(0.26, 0.5, 0.26), Vector3(gx, y, p0.z), "stone")
+				_cone(Vector3(gx, y + 0.5, p0.z), 0.2, 0.25, "roof", 4)
+		else:
+			_wall_piece(p0, p1)
+	# Dış köşelerde kule (iki bitişik kenarda da sur varsa).
+	for corner: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+		if not has.call(corner.x, 0) and not has.call(0, corner.y):
+			var p := Vector3(corner.x * inset, y, corner.y * inset)
+			_box(Vector3(0.3, 0.55, 0.3), p, "stone")
+			_cone(p + Vector3(0, 0.55, 0), 0.24, 0.28, "roof", 4)
+	# Komşulara yollar (kasabanın köyleri birbirine bağlı).
+	for d: String in dirs:
+		var parts := d.split(",")
+		var dir := Vector2(int(parts[0]), int(parts[1]))
+		var length := half * dir.length()
+		var mid := dir.normalized() * length / 2.0
+		var road := _part(_model, Vector3(length, 0.02, 0.32), Vector3(mid.x, y, mid.y), _material("earth"))
+		road.rotation.y = atan2(-dir.y, dir.x)
+	# Konak, evler, bayrak (tek köydeki gibi).
+	_box(Vector3(0.9, 0.35, 0.8), Vector3(0, y, -0.1), "stone")
+	_box(Vector3(0.96, 0.32, 0.86), Vector3(0, y + 0.35, -0.1), "plaster")
+	_box(Vector3(0.1, 0.12, 0.02), Vector3(-0.2, y + 0.45, 0.34), "glass")
+	_box(Vector3(0.1, 0.12, 0.02), Vector3(0.2, y + 0.45, 0.34), "glass")
+	_box(Vector3(0.14, 0.22, 0.02), Vector3(0, y, 0.31), "door")
+	_roof(1.14, 1.04, 0.32, y + 0.67, Vector3(0, 0, -0.1))
+	for p: Vector3 in [Vector3(-0.95, y, 0.75), Vector3(1.0, y, 0.65), Vector3(0.95, y, -0.95), Vector3(-1.0, y, -0.9),
+			Vector3(-1.1, y, -0.05), Vector3(1.1, y, -0.15)]:
+		_box(Vector3(0.36, 0.26, 0.32), p, "plaster")
+		_box(Vector3(0.08, 0.14, 0.02), p + Vector3(0.06, 0, 0.165), "door")
+		_roof(0.46, 0.42, 0.18, p.y + 0.26, Vector3(p.x, 0, p.z), "roof_dark")
+	_flag(Vector3(0.3, y + 0.99, -0.2), 0.7, Vector2(0.38, 0.24))
+	_top = 1.75
+
+
+## Düz sur parçası (iki nokta arası, yerde).
+func _wall_piece(p0: Vector3, p1: Vector3) -> void:
+	if p0.distance_to(p1) < 0.05:
+		return
+	var piece := _part(_model, Vector3(p0.distance_to(p1) + 0.04, 0.32, 0.14), (p0 + p1) / 2.0, _material("stone"))
+	piece.rotation.y = atan2(-(p1.z - p0.z), p1.x - p0.x)
 
 
 ## Eşkıya obası: seviye kadar (1–4) çadır, ortada ateş, kırmızı bayrak; seviye 3+ ahşap çit ve gözcü kulesi.

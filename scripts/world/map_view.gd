@@ -90,6 +90,15 @@ func _visual_entity(_id: String) -> String:
 	return VISUAL_ID
 
 
+## Kasabada (Towns) bitişik köylerin yönleri "dx,dy" metni olarak (model suru bu kenarlarda açar).
+static func _town_dirs(s: GameStateData, v: VillageState) -> Array:
+	var dirs: Array = []
+	for d in Towns.neighbor_directions(s, v):
+		dirs.append("%d,%d" % [d.x, d.y])
+	dirs.sort()
+	return dirs
+
+
 func _entity_info(id: String) -> Dictionary:
 	var db := GameState.db
 	var s := GameState.data
@@ -102,10 +111,12 @@ func _entity_info(id: String) -> Dictionary:
 	if own != null:
 		info["site_kind"] = "home"
 		info["label"] = own.name
+		info["town"] = _town_dirs(s, own)
 		return info
 	var other := s.any_village_at(x, y)
 	if other != null:
 		var owner := s.owner_of(other)
+		info["town"] = _town_dirs(s, other)
 		info["site_kind"] = "player"
 		info["site_color"] = PlayerColors.of(db, s, owner.id).to_html(false)
 		info["label"] = "%s\n%s" % [other.name,
