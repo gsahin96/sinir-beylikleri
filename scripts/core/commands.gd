@@ -51,6 +51,8 @@ const SPECS := {
 	"decline_alliance": {"alliance_id": TYPE_INT},
 	"kick_from_alliance": {"player_id": TYPE_INT},
 	"leave_alliance": {},
+	"recall_support": {"host_village": TYPE_INT},
+	"send_back_support": {"from_village": TYPE_INT},
 	# Yönetici komutları:
 	"set_speed": {"speed": TYPE_INT},
 	"set_rival_attacks_enabled": {"enabled": TYPE_BOOL},
@@ -59,7 +61,8 @@ const SPECS := {
 const ADMIN: Array[String] = ["set_speed", "set_rival_attacks_enabled", "fill_resources"]
 ## Başka oyuncuları da ilgilendiren komutlar (sunucu herkese görüntü yollar).
 const AFFECTS_OTHERS: Array[String] = ["send", "found_alliance", "invite_to_alliance", "cancel_alliance_invite",
-		"accept_alliance", "decline_alliance", "kick_from_alliance", "leave_alliance"]
+		"accept_alliance", "decline_alliance", "kick_from_alliance", "leave_alliance", "recall_support",
+		"send_back_support"]
 
 
 ## Komutu `player_id` oyuncusunun bağlamında çalıştırır. `allow_admin`: yönetici komutlarına izin.
@@ -210,6 +213,10 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return _code(Alliances.kick(db, s, s.player.id, a["player_id"], now))
 		"leave_alliance":
 			return _code(Alliances.leave(db, s, s.player.id, now))
+		"recall_support":
+			return _code(Support.recall(db, s, a["host_village"], now))
+		"send_back_support":
+			return _code(Support.send_back(db, s, a["from_village"], now))
 		"set_speed":
 			if a["speed"] not in db.balance.speed_options or a["speed"] == s.speed:
 				return _fail(FAIL_NO_CHANGE)

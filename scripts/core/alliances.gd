@@ -244,6 +244,7 @@ static func _clear_invites_of(s: GameStateData, player_id: int) -> void:
 
 static func _remove_member(db: GameDb, s: GameStateData, alliance: Alliance, player_id: int, now: float) -> void:
 	alliance.members.erase(player_id)
+	Support.separate(db, s, player_id, alliance.members, now)
 	var p := s.player_by_id(player_id)
 	if p != null:
 		p.alliance_cooldown_until = now + cooldown_seconds(db, s)

@@ -32,7 +32,8 @@ extends RefCounted
 ##   22: Başlangıç koruması (oyuncuda "protected_until")
 ##   23: Oyuncu köylerinde sadakat (köyde "loyalty": {value, time})
 ##   24: İttifaklar (dünyada "alliances"; oyuncuda "alliance_cooldown_until")
-const CURRENT_VERSION := 24
+##   25: Destek birlikleri (köyde "support": [{owner, from, troops}]; sefer türü "support")
+const CURRENT_VERSION := 25
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -101,6 +102,7 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	_decode_sites(db, s, d, now, warnings)
 	_decode_rival_attacks(db, s, d, now, warnings)
 	_decode_alliances(s, d, warnings)
+	_fix_support(db, s, warnings)
 	_fix_next_id(s, d)
 	# v9 öncesi kayıtlarda rakip yok: tohumdan eklenir (obalara, vahalara, maceralara dokunmadan).
 	if version < 9:
@@ -235,6 +237,13 @@ static func _decode_village(db: GameDb, s: GameStateData, d: Dictionary, warning
 	s.village.loyalty = clampf(float(loyalty["value"]), 0.0, db.rivals.loyalty_max) \
 			if _is_number(loyalty.get("value")) else db.rivals.loyalty_max
 	s.village.loyalty_time = float(loyalty["time"]) if _is_number(loyalty.get("time")) else 0.0
+	# Destekler burada ham okunur; sahipleri ve köyleri tüm oyuncular okununca denetlenir (_fix_support).
+	s.village.support.clear()
+	for entry: Variant in (d.get("support") if d.get("support") is Array else []):
+		if entry is Dictionary:
+			var group := SupportGroup.from_dict(entry)
+			group.troops = _known_units(db, group.troops)
+			s.village.support.append(group)
 
 	var resources: Dictionary = d.get("resources") if d.get("resources") is Dictionary else {}
 	for res_id in db.resource_ids:
@@ -429,7 +438,7 @@ static func _decode_player_world(db: GameDb, s: GameStateData, d: Dictionary, no
 	for entry: Variant in moves:
 		var move: Expedition = Expedition.from_dict(entry) if entry is Dictionary else null
 		if move == null or move.type not in [Expedition.TYPE_ATTACK, Expedition.TYPE_SCOUT, Expedition.TYPE_RETURN,
-				Expedition.TYPE_ADVENTURE, Expedition.TYPE_REINFORCE, Expedition.TYPE_SETTLE] or (move.type == Expedition.TYPE_ADVENTURE and not move.hero):
+				Expedition.TYPE_ADVENTURE, Expedition.TYPE_REINFORCE, Expedition.TYPE_SETTLE, Expedition.TYPE_SUPPORT] or (move.type == Expedition.TYPE_ADVENTURE and not move.hero):
 			warnings.append("Kayıttaki bir sefer geçersizdi, kaldırıldı.")
 			continue
 		move.troops = _known_units(db, move.troops)
@@ -548,6 +557,39 @@ static func _decode_alliances(s: GameStateData, d: Dictionary, warnings: PackedS
 				alliance.invites.erase(pid)
 
 
+## Destek birlikleri: sahibi var olan başka bir oyuncu, ev sahibiyle müttefik ve birlikleri destek olabilecek
+## türde olmalı; çıkış köyü sahibinin değilse sahibinin başkenti olur; aynı sahip ve köyden gelenler birleşir.
+## Müttefik olmayanların destekleri anında çıkış köyüne geri konur (dönüş seferi kurulmaz).
+static func _fix_support(db: GameDb, s: GameStateData, warnings: PackedStringArray) -> void:
+	for host_player in s.players:
+		for v in host_player.villages:
+			var raw := v.support.duplicate()
+			v.support.clear()
+			for group: SupportGroup in raw:
+				var owner := s.player_by_id(group.owner)
+				var clean: Dictionary[String, int] = {}
+				for unit_id: String in group.troops:
+					if Support.is_supportable(db, unit_id) and group.troops[unit_id] > 0:
+						clean[unit_id] = group.troops[unit_id]
+				if owner == null or owner == host_player or clean.is_empty():
+					warnings.append("%s köyündeki geçersiz bir destek kaldırıldı." % v.name)
+					continue
+				var from: VillageState = null
+				for own in owner.villages:
+					if own.id == group.from_village:
+						from = own
+				if from == null:
+					for own in owner.villages:
+						if own.capital:
+							from = own
+				if not Alliances.are_allied(s, owner.id, host_player.id):
+					warnings.append("%s köyündeki destek müttefik değildi, evine döndü." % v.name)
+					for unit_id: String in clean:
+						from.troops[unit_id] = from.troops.get(unit_id, 0) + clean[unit_id]
+					continue
+				Support.add(v, owner.id, from.id, clean)
+
+
 static func _fix_next_id(s: GameStateData, d: Dictionary) -> void:
 	var highest := 0
 	for p in s.players:
@@ -586,6 +628,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		24:
+			pass  # v24 → v25: destek birlikleri; eski köylerde destek yok.
 		23:
 			pass  # v23 → v24: ittifaklar; eski dünyalarda ittifak yok.
 		22:

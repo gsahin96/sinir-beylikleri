@@ -84,6 +84,7 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 		Quests.count(s, Quests.COUNTER_RAIDS)
 	report["village"] = s.village.id
 	report["village_name"] = s.village.name
+	Support.share_report(db, s, report)
 	s.use_village(previous)
 	s.raid_count += 1
 	var rng := SeededRandom.new(s.raid_rng)
@@ -131,22 +132,49 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	var attacker_factors: Dictionary[String, float] = {}
 	if attacker.get("factors") is Dictionary:
 		attacker_factors.assign(attacker["factors"])
-	var fight := Combat.fight(db, attacking, home, bonus, defense["flat"], attacker_factors,
-			Research.factors(db, s, home), float(attacker.get("multiplier", 1.0)), float(attacker.get("hero_attack", 0.0)),
-			Hero.defense(db, s) if hero_home else 0.0)
-	var defender_losses: Dictionary[String, int] = fight["defender_losses"]
+	# Müttefiklerin destek birlikleri köydekilerle birlikte savaşır (bkz. Support).
+	var groups: Array[SupportGroup] = s.village.support.duplicate()
+	var all_defenders := home.duplicate()
+	for group in groups:
+		all_defenders = Combat.plus(all_defenders, group.troops)
+	var fight := Combat.fight(db, attacking, all_defenders, bonus, defense["flat"], attacker_factors,
+			Support.defender_factors(db, s, home, groups), float(attacker.get("multiplier", 1.0)),
+			float(attacker.get("hero_attack", 0.0)), Hero.defense(db, s) if hero_home else 0.0)
+	var defender_losses := Support.part_losses(home, fight)
+	var heal_ratio := Combat.heal_ratio(db, s)
 	var healed: Dictionary[String, int] = {}
 	if not fight["attacker_won"]:
-		healed = Combat.healed(defender_losses, Combat.heal_ratio(db, s))
+		healed = Combat.healed(defender_losses, heal_ratio)
 		Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
 	for unit_id: String in defender_losses:
 		s.troops[unit_id] = maxi(0, s.troops.get(unit_id, 0) - defender_losses[unit_id] + healed.get(unit_id, 0))
 
-	# Sıralama: oyuncu öldürdüklerinden savunma puanı; beylik öldürdüklerinden saldırı puanı.
+	# Sıralama: oyuncu öldürdüklerinden savunma puanı (destek sahipleriyle birlik sayısı payına göre bölünür);
+	# beylik öldürdüklerinden saldırı puanı.
 	var gained := Victory.battle_points(db, fight["attacker_losses"])
-	s.defense_points += gained
+	var defender_count := Combat.total(all_defenders)
+	var own_gain := gained * (float(Combat.total(home)) / defender_count if defender_count > 0 else 1.0)
+	s.defense_points += own_gain
 	if site != null and site.is_rival():
-		site.attack_points += Victory.battle_points(db, defender_losses)
+		site.attack_points += Victory.battle_points(db, fight["defender_losses"])
+	var support_entries: Array = []
+	for group in groups:
+		var group_losses := Support.part_losses(group.troops, fight)
+		var group_healed: Dictionary[String, int] = {}
+		if not fight["attacker_won"]:
+			group_healed = Combat.healed(group_losses, heal_ratio)
+		var share := gained * float(Combat.total(group.troops)) / defender_count if defender_count > 0 else 0.0
+		var owner := s.player_by_id(group.owner)
+		if owner != null:
+			owner.defense_points += share
+		support_entries.append({"owner": group.owner, "owner_name": Pvp.display_name(owner) if owner != null else "",
+				"from_village": group.from_village, "troops": group.troops.duplicate(), "losses": group_losses,
+				"healed": group_healed, "points": share})
+		for unit_id: String in group_losses:
+			group.troops[unit_id] = maxi(0, group.troops.get(unit_id, 0) - group_losses[unit_id]
+					+ group_healed.get(unit_id, 0))
+		if Combat.total(group.troops) <= 0:
+			s.village.support.erase(group)
 
 	var stolen: Dictionary[String, int] = {}
 	var survivors := Combat.minus(attacking, fight["attacker_losses"])
@@ -171,7 +199,9 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	report["loot"] = stolen
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
-	report["points"] = {"defense": gained}
+	report["points"] = {"defense": roundi(own_gain)}
+	if not support_entries.is_empty():
+		report["support"] = support_entries
 	Expeditions.add_report(db, s, report)
 	return {"report": report, "survivors": survivors, "stolen": stolen, "fight": fight}
 

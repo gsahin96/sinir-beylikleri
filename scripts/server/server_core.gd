@@ -160,6 +160,11 @@ func _advance(now: float) -> void:
 	for event in Simulation.advance(db, world, now):
 		if event.has("player"):
 			_dirty[int(event["player"])] = true
+			# Müttefikler de etkilenebilir (ev sahibine varan destek, destek sahibine savunma raporu).
+			var alliance := Alliances.of(world, int(event["player"]))
+			if alliance != null:
+				for member_id in alliance.members:
+					_dirty[member_id] = true
 		else:
 			for p in world.players:
 				_dirty[p.id] = true

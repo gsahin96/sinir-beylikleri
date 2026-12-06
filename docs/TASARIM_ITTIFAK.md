@@ -1,6 +1,6 @@
 # Tasarım: Elçilik ve ittifaklar
 
-Durum: kararlar ve sayılar onaylandı (Görkem, 2026-12-06). Adım 1 (Elçilik binası) ✅, adım 2 (ittifak çekirdeği + arayüz) ✅.
+Durum: kararlar ve sayılar onaylandı (Görkem, 2026-12-06). Adım 1 (Elçilik binası) ✅, adım 2 (ittifak çekirdeği + arayüz) ✅, adım 3 (destek birlikleri) ✅.
 Amaç: çevrimiçide arkadaşlar ittifak kurup yapay zekâ beyliklerine ve diğer oyunculara karşı birlikte oynasın.
 
 ## 1. Alınan kararlar
@@ -44,10 +44,10 @@ Amaç: çevrimiçide arkadaşlar ittifak kurup yapay zekâ beyliklerine ve diğe
 
 ## 4. Destek birlikleri
 
-- Yeni sefer türü `Expedition.TYPE_SUPPORT` (hedef müttefik köyü; kahraman **gönderilemez**, ilk sürümde; Göçer/Subaşı gönderilemez). Varışta birlikler hedef köyde `VillageState.support: Array[{owner, from_village, troops}]` olarak kalır (aynı köyden gelenler birleşir).
+- Yeni sefer türü `Expedition.TYPE_SUPPORT` (hedef müttefik köyü; kahraman **gönderilemez**, ilk sürümde; Göçer/Subaşı gönderilemez). Varışta birlikler hedef köyde `VillageState.support: Array[SupportGroup]` (`owner, from_village, troops`) olarak kalır (aynı köyden gelenler birleşir).
 - **Savunma:** `Raids.defend` köydeki birliklere destekleri ekler. Güç doğrusal olduğu için her birimin donanım çarpanı adet ağırlıklı ortalama alınır (toplam güç birebir aynı). Kayıp oranı herkese aynı; her sahibin kaybı ayrı yuvarlanır. Hamam iyileşmesi ev sahibinin Hamam'ıyla, savunma puanı ve kahraman deneyimi gibi kazançlar öldürülen düşmandan **birlik payı oranında** sahiplere bölünür. Raporda destekler ayrı satır grubu ("Destek · Oyuncu"), sahibine de rapor gider.
 - **Tüketim:** destek birliklerinin tahılı gönderen köyün tüketimine eklenir (`Economy.army_upkeep`). Gönderen köy açlığa düşerse terk önce köydeki birliklerden, köyde birlik yoksa o köyün desteklerinden olur.
-- **Geri çağırma / geri yollama:** komutlar `recall_support(village, from_village)` (sahibi), `send_back_support(village, owner_village)` (ev sahibi); dönüş normal dönüş seferi (`TYPE_RETURN`), yol süresi en yavaş birlikle.
+- **Geri çağırma / geri yollama:** komutlar `recall_support {host_village}` (sahibi; bağlam köyü desteğin çıktığı köy), `send_back_support {from_village}` (ev sahibi; bağlam köyü ev sahibi köy); dönüş normal dönüş seferi (`TYPE_RETURN`), yol süresi en yavaş birlikle. Kahraman deneyimi desteklere bölünmez (yalnızca ev sahibinin kahramanı).
 - Destek alan köy fethedilirse destekler evlerine döner. İttifaktan ayrılınca destekler iki yönde evine döner.
 - Destekler ev sahibinin köy ekranında ve sağ panelde "Destek birlikleri" altında; gönderenin sağ panelinde "Başka köylerdeki birliklerim".
 
@@ -62,6 +62,6 @@ Amaç: çevrimiçide arkadaşlar ittifak kurup yapay zekâ beyliklerine ve diğe
 
 1. ✅ **Elçilik binası** (tek oyunculuda da çalışır): veri, arsa + yol, low-poly model, visuals, tabiiyet hakkı taşıma, görevler, Genel Bakış. Kayıt sürümü değişmez.
 2. ✅ **İttifak çekirdeği + arayüz**: `alliances.json`, `Alliance`, `core/Alliances`, komutlar, saldırı yasağı, kayıt **v24** (`alliances`, oyuncuda `alliance`), sunucu görüntüsü; Elçilik panelinde ittifak bölümü (kur, davet et, kabul/ret, üyeler, çıkar, ayrıl), haritada müttefik rengi.
-3. **Destek birlikleri**: sefer türü, köyde destekler, savunma, tüketim, geri çağırma/yollama, kayıt **v25**; arayüz (gönderme, sağ panel, rapor satırları).
+3. ✅ **Destek birlikleri**: sefer türü, köyde destekler, savunma, tüketim, geri çağırma/yollama, kayıt **v25**; arayüz (gönderme, sağ panel, rapor satırları).
 4. **ZP takımları + İttifaklar sekmesi + ittifak raporları**; tur sonu penceresi.
 5. **Uçtan uca ağ denemesi** (`tools/net_alliance_smoke.gd`: iki oyuncu ittifak kurar, saldırı reddedilir, destek gönderilir, beylik saldırısında destek savunur), Nasıl Oynanır, `docs/SUNUCU.md`, CLAUDE.md §4.30.

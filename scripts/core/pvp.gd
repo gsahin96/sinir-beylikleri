@@ -105,6 +105,7 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	defense_report["attacker_village_name"] = attacker_village
 	defense_report["village"] = target.id
 	defense_report["village_name"] = target.name
+	Support.share_report(db, s, defense_report)
 	s.use_village(previous_village)
 	s.use_player(previous_player)
 
@@ -195,6 +196,10 @@ static func conquer(db: GameDb, s: GameStateData, target: VillageState, defender
 	for move in defender.moves:
 		if move.from_village == target.id:
 			move.from_village = capital.id
+	# Köydeki destekler evine döner; bu köyden başka köylere çıkmış destekler kaybedenin başkentine bağlanır.
+	Support.send_all_home(db, s, target, t)
+	for pair in Support.abroad(s, defender.id, target.id):
+		(pair[1] as SupportGroup).from_village = capital.id
 	if defender.hero_village == target.id:
 		defender.hero_village = capital.id
 	if defender.raid_target == target.id:

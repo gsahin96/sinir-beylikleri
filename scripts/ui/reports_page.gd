@@ -182,14 +182,25 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			attacker.set_troops(db, _columns(db, raid_sent, npc_attacker, false), raid_sent, raid_lost)
 			_add_loot(db, attacker, "Çalınan", report.get("loot", {}), _capacity(db, raid_sent, raid_lost))
 			_detail.add_child(attacker)
+			# Destek kopyasında savunan köy müttefikin (başlık onun adıyla).
+			var host_title := "%s  ·  köyü: %s" % [report.get("host_name", ""), report.get("village_name", "")] \
+					if report.get("support_copy", false) else ""
 			var home := _own_side(db, report, ReportSide.ROLE_DEFENDER, "Savunan", report.get("defenders", {}),
-					report.get("defender_losses", {}), report.get("healed", {}))
+					report.get("defender_losses", {}), report.get("healed", {}), host_title)
 			var loyalty_note := UiText.conquest_note(report)
 			if not loyalty_note.is_empty():
 				home.add_info_text("Sadakat", loyalty_note,
 						&"DangerLabel" if str(report["conquest"].get("result", "")) == "conquered" else &"WarningLabel")
-			_add_points(home, report)
+			var copy: bool = report.get("support_copy", false)
+			if not copy:
+				_add_points(home, report)
 			_detail.add_child(home)
+			for entry: Variant in report.get("support", []):
+				if entry is Dictionary:
+					var support_side := _support_side(db, entry)
+					if copy and int(entry.get("owner", 0)) == GameState.data.player.id:
+						_add_points(support_side, report)   # kopyadaki puan bakan oyuncunun desteğinin
+					_detail.add_child(support_side)
 			_add_power(report)
 		_:
 			var sent: Dictionary = report.get("sent", {})
@@ -216,12 +227,14 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 ## Oyuncunun kendi tarafı: başlık "Ad · köyü: X", birlik tablosu (kahraman katıldıysa kahraman sütunu) ve
 ## kahraman satırı.
 func _own_side(db: GameDb, report: Dictionary, role: String, badge: String, troops: Dictionary,
-		losses: Dictionary, healed: Dictionary) -> ReportSide:
+		losses: Dictionary, healed: Dictionary, title_override: String = "") -> ReportSide:
 	var side := ReportSide.new()
 	var title := Pvp.display_name(GameState.data.player)
 	var village_name := str(report.get("own_village_name", report.get("village_name", "")))
 	if not village_name.is_empty():
 		title += "  ·  köyü: %s" % village_name
+	if not title_override.is_empty():
+		title = title_override
 	side.set_header(role, badge, title)
 	var hero: Dictionary = report.get("hero", {})
 	var columns: Array[String] = [ReportSide.HERO_COLUMN]   # kahraman tek başına (macera)
@@ -231,6 +244,19 @@ func _own_side(db: GameDb, report: Dictionary, role: String, badge: String, troo
 	var hero_line := UiText.hero_report_line(report)
 	if not hero_line.is_empty():
 		side.add_info_text("Kahraman", hero_line, &"DangerLabel" if hero.get("died", false) else &"SuccessLabel")
+	return side
+
+
+## Savunmaya katılan bir müttefik desteği: "Destek" etiketi, sahibi ve çıktığı köy, birlikleri ve kayıpları.
+func _support_side(db: GameDb, entry: Dictionary) -> ReportSide:
+	var side := ReportSide.new()
+	var title := str(entry.get("owner_name", ""))
+	var from := GameState.data.any_village_by_id(int(entry.get("from_village", 0)))
+	if from != null:
+		title += "  ·  köyü: %s" % from.name
+	side.set_header(ReportSide.ROLE_DEFENDER, "Destek", title)
+	var troops: Dictionary = entry.get("troops", {})
+	side.set_troops(db, _columns(db, troops, false, false), troops, entry.get("losses", {}), entry.get("healed", {}))
 	return side
 
 

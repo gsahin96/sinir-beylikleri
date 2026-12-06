@@ -8,7 +8,8 @@ extends PanelContainer
 
 ## Bölüm başlıklarının simgeleri (visuals.json › icons).
 const HEADING_ICONS := {"İNŞAAT": "build", "ARAŞTIRMA": "settings", "EĞİTİM": "tab_army", "YAKLAŞAN ORDULAR": "tab_army",
-		"YOLDAKİ SEFERLER": "tab_map", "KÖYDEKİ ORDU": "tab_army", "ÜRETİM (SAATLİK)": "tab_fields"}
+		"YOLDAKİ SEFERLER": "tab_map", "KÖYDEKİ ORDU": "tab_army", "DESTEK BİRLİKLERİ": "tab_army",
+		"MÜTTEFİKLERDEKİ BİRLİKLERİM": "tab_army", "ÜRETİM (SAATLİK)": "tab_fields"}
 ## Köydeki ordu satırlarında birlik simgesinin boyutu (piksel).
 const UNIT_ICON_SIZE := 26
 const HEADING_ICON_SIZE := 18
@@ -85,6 +86,8 @@ func _ready() -> void:
 		_refresh_research()
 		_refresh_plan())
 	EventBus.troops_changed.connect(_refresh_troops)
+	EventBus.villages_changed.connect(_refresh_army)   # çevrimiçi: müttefik köylerindeki desteklerim
+	EventBus.alliances_changed.connect(_refresh_army)
 	EventBus.moves_changed.connect(_refresh_moves)
 	EventBus.raid_changed.connect(_refresh_moves)   # rakip orduları yola çıkınca / varınca
 	EventBus.simulation_advanced.connect(_on_tick)
@@ -309,8 +312,8 @@ func _refresh_moves() -> void:
 		var site := s.site_at(move.x, move.y)
 		var title := Label.new()
 		var place := UiText.site_name(db, site) if move.type != Expedition.TYPE_ADVENTURE else "Macera"
-		if move.type == Expedition.TYPE_REINFORCE and s.village_at(move.x, move.y) != null:
-			place = s.village_at(move.x, move.y).name
+		if site == null and s.any_village_at(move.x, move.y) != null:
+			place = s.any_village_at(move.x, move.y).name   # takviye, destek, oyuncu köyü
 		title.text = "%s %s %s %s" % [UiText.move_type_name(move.type), "←" if move.is_return() else "→",
 				place, UiText.coord(move.x, move.y)]
 		title.clip_text = true
@@ -349,10 +352,46 @@ func _refresh_army() -> void:
 		_army_box.add_child(row)
 	if not any:
 		_army_box.add_child(_muted("Köyde birlik yok"))
+	# Müttefiklerin bu köydeki destekleri (ev sahibi geri yollayabilir).
+	if not s.village.support.is_empty():
+		_army_box.add_child(_eyebrow("DESTEK BİRLİKLERİ"))
+		for group in s.village.support:
+			var owner := s.player_by_id(group.owner)
+			var from_village := s.any_village_by_id(group.from_village)
+			var who := _muted("%s%s: %s" % [PlayerColors.display_name(owner) if owner != null else "?",
+					" (%s)" % from_village.name if from_village != null else "", UiText.troops_text(db, group.troops)])
+			who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_army_box.add_child(_row_with(who, _support_button("Geri yolla", "Bu desteği evine yolla",
+					GameState.request_send_back_support.bind(s.village.id, group.from_village))))
+	# Bu köyden müttefik köylerine gönderilmiş destekler (tahılını bu köy öder; geri çağrılabilir).
+	var abroad := Support.abroad(s, s.player.id, s.village.id)
+	if not abroad.is_empty():
+		_army_box.add_child(_eyebrow("MÜTTEFİKLERDEKİ BİRLİKLERİM"))
+		for pair in abroad:
+			var host: VillageState = pair[0]
+			var group: SupportGroup = pair[1]
+			var where := _muted("→ %s: %s" % [host.name, UiText.troops_text(db, group.troops)])
+			where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_army_box.add_child(_row_with(where, _support_button("Geri çağır", "Birlikleri bu köye geri çağır",
+					GameState.request_recall_support.bind(host.id, s.village.id))))
+	var upkeep_value := Economy.army_upkeep(db, s)
+	if upkeep_value <= 0.0:
 		return
 	var upkeep := Label.new()
-	upkeep.text = UiText.rate(-Economy.army_upkeep(db, s) * s.speed)
+	upkeep.text = UiText.rate(-upkeep_value * s.speed)
 	_army_box.add_child(_row_with(_muted("Ordu tüketimi"), upkeep))
+
+
+func _support_button(text: String, tip: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.tooltip_text = tip
+	button.theme_type_variation = &"GhostButton"
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(func() -> void: action.call())
+	return button
 
 
 # --- Üretim özeti ---
@@ -439,7 +478,7 @@ func _row(title: String, value: Label, swatch_color: Color, icon_id: String = ""
 	return row
 
 
-func _row_with(label: Label, value: Label) -> HBoxContainer:
+func _row_with(label: Label, value: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE

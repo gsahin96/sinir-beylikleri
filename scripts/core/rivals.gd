@@ -367,6 +367,7 @@ static func _arrive(db: GameDb, s: GameStateData, army: Expedition, t: float, no
 	var previous_player := s.use_player(owner)
 	var previous := s.use_village(target if target != null else s.capital())
 	var result := Raids.defend(db, s, t, army.troops, site)
+	Support.share_report(db, s, result["report"])
 	s.use_village(previous)
 	s.use_player(previous_player)
 	if site != null:

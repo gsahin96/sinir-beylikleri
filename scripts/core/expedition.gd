@@ -13,6 +13,8 @@ const TYPE_RIVAL_ATTACK := "rival_attack"
 const TYPE_REINFORCE := "reinforce"
 ## Göç: tek bir Göçer boş bir kareye gidip yeni köy kurar (bkz. Villages).
 const TYPE_SETTLE := "settle"
+## Destek: birlikler müttefik bir oyuncunun köyünde kalıp onu savunur (x, y = ev sahibi köy; bkz. Support).
+const TYPE_SUPPORT := "support"
 
 var id: int = 0
 var type: String = ""

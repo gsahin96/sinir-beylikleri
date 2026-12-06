@@ -16,6 +16,9 @@ static func build(s: GameStateData, player_id: int) -> Dictionary:
 			own = pd
 		else:
 			others.append(public_player(pd))
+	# Başka oyuncuların köylerinde yalnızca bu oyuncunun destekleri görünür (tüketimi ve geri çağırma için).
+	for i in others.size():
+		others[i] = _with_own_support(d["players"], others[i], player_id)
 	var players: Array = []
 	if not own.is_empty():
 		players.append(own)
@@ -32,6 +35,22 @@ static func build(s: GameStateData, player_id: int) -> Dictionary:
 		d["incoming"] = Pvp.incoming(s)
 		s.use_player(previous)
 	return d
+
+
+## Herkese açık kayda, o oyuncunun köylerinde duran `player_id`'nin desteklerini ekler.
+static func _with_own_support(all_players: Array, public: Dictionary, player_id: int) -> Dictionary:
+	for entry: Variant in all_players:
+		var pd: Dictionary = entry
+		if int(pd["id"]) != int(public["id"]):
+			continue
+		for i in public["villages"].size():
+			var full: Dictionary = pd["villages"][i]
+			var mine: Array = []
+			for group: Variant in full.get("support", []):
+				if int((group as Dictionary)["owner"]) == player_id:
+					mine.append(group)
+			public["villages"][i]["support"] = mine
+	return public
 
 
 ## Başka bir oyuncunun herkese açık kaydı. İstemcinin yerel tahmini onun adına baskın/macera üretmesin diye

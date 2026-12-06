@@ -243,3 +243,37 @@ func test_alliance_commands_reach_everyone() -> void:
 	var conns := out.filter(func(o: Dictionary) -> bool: return o.has("msg") and o["msg"]["t"] == "view").map(
 			func(o: Dictionary) -> int: return int(o["conn"]))
 	check(conns.has(1) and conns.has(2), "iki üye de yeni durumu görür")
+
+
+func test_support_reaches_host_view() -> void:
+	var core := _core()
+	var codes := core.accounts.create_invites(2)
+	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]))
+	_send(core, 2, _hello(core, "Ali", "sifre2", codes[1]))
+	for p in core.world.players:
+		p.villages[0].building_levels["elcilik"] = 3
+	_send(core, 1, {"t": "cmd", "id": 1, "cmd": "found_alliance", "args": {"name": "Kayılar", "tag": "KAY"}})
+	_send(core, 1, {"t": "cmd", "id": 2, "cmd": "invite_to_alliance", "args": {"player_id": 2}})
+	var alliance_id := Alliances.of(core.world, 1).id
+	_send(core, 2, {"t": "cmd", "id": 1, "cmd": "accept_alliance", "args": {"alliance_id": alliance_id}})
+	var own := core.world.players[0].villages[0]
+	var host := core.world.players[1].villages[0]
+	own.troops["kilic"] = 8
+	var out := _send(core, 1, {"t": "cmd", "id": 3, "cmd": "send", "args": {"type": "support", "x": host.x, "y": host.y,
+			"troops": {"kilic": 8}, "with_hero": false, "village": own.id}})
+	check(out[0]["msg"]["result"]["ok"], str(out[0]))
+	var arrival: float = core.world.players[0].moves[0].end_time
+	out = core.tick(arrival + 1.0)
+	check_eq(host.support.size(), 1, "destek vardı")
+	var host_view := {}
+	var owner_view := {}
+	for o in out:
+		if o.has("msg") and o["msg"]["t"] == "view":
+			if int(o["conn"]) == 2:
+				host_view = o["msg"]["state"]
+			else:
+				owner_view = o["msg"]["state"]
+	check(not host_view.is_empty(), "ev sahibi (müttefik) görüntü alır")
+	check_eq(host_view["players"][0]["villages"][0]["support"].size(), 1)
+	check(not owner_view.is_empty(), "sahibi görüntü alır")
+	check_eq(owner_view["players"][1]["villages"][0]["support"].size(), 1, "sahibi desteğini müttefik köyünde görür")

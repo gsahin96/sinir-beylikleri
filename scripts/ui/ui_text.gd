@@ -531,9 +531,12 @@ static func _site_name(db: GameDb, kind: String, resource: String) -> String:
 ## Rapor başlığı: "Keşif: Eşkıya Obası (3|-2)", "Eşkıya baskını: köyün"
 static func report_title(db: GameDb, report: Dictionary) -> String:
 	if report.get("kind") == Expeditions.REPORT_DEFENSE:
+		var place := "köyün"
+		if report.get("support_copy", false):
+			place = "desteğin, %s köyünde" % report.get("village_name", "")
 		if not str(report.get("site_name", "")).is_empty():
-			return "%s saldırısı: köyün" % report["site_name"]
-		return "Eşkıya baskını: köyün"
+			return "%s saldırısı: %s" % [report["site_name"], place]
+		return "Eşkıya baskını: %s" % place
 	if report.get("kind") == Expeditions.REPORT_ADVENTURE:
 		return "Macera %s" % coord(int(report.get("x", 0)), int(report.get("y", 0)))
 	if report.get("kind") == Expeditions.REPORT_REBELLION:
@@ -574,7 +577,11 @@ static func send_failure(code: String) -> String:
 		Pvp.FAIL_CAPITAL:
 			return "Başkent fethedilemez: Subaşı'yı bu saldırıdan çıkar"
 		Pvp.FAIL_ALLIED:
-			return "Bu oyuncu müttefikin: ona sefer gönderilemez"
+			return "Bu oyuncu müttefikin: ona yalnızca destek gönderilebilir"
+		Support.FAIL_NOT_ALLY:
+			return "Destek yalnızca müttefiklerin köylerine gönderilir"
+		Support.FAIL_UNIT:
+			return "Kahraman, Göçer ve Subaşı destek olarak gönderilemez"
 		_:
 			return "Sefer gönderilemedi"
 
@@ -679,6 +686,8 @@ static func move_type_name(type: String) -> String:
 			return "Takviye"
 		Expedition.TYPE_SETTLE:
 			return "Göç"
+		Expedition.TYPE_SUPPORT:
+			return "Destek"
 		_:
 			return "Sefer"
 

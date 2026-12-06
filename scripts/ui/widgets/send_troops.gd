@@ -5,6 +5,7 @@ extends VBoxContainer
 ## Keşif yalnızca keşifçi (scout) birlikleri gönderir (prototipteki gibi).
 ## Kahraman köydeyse "Kahraman katılsın" seçeneği çıkar (yağmaya; tek başına da gidebilir).
 ## Takviye kipinde (hedef başka bir kendi köy) tek düğme "Takviye gönder"; Göçer yalnızca takviyeyle gönderilir.
+## Destek kipinde (hedef müttefikin köyü) tek düğme "Destek gönder"; kahraman, Göçer ve Subaşı gönderilemez.
 
 var _x: int = 0
 var _y: int = 0
@@ -20,6 +21,7 @@ var _hero := CheckBox.new()
 ## Satırları yeniden kurmak gerekip gerekmediğini anlamak için köydeki birlik türleri.
 var _row_key := ""
 var _reinforce := false
+var _support := false
 
 
 func _init() -> void:
@@ -59,8 +61,17 @@ func _init() -> void:
 ## Takviye kipi (hedef kendi köyün) veya yağma/keşif kipi.
 func set_reinforce(on: bool) -> void:
 	_reinforce = on
+	_support = false
 	_attack.text = "Takviye gönder" if on else "Yağmaya gönder"
 	_row_key = "?"   # satırlar yeniden kurulsun (birlik yokken de; boş anahtar "" ile karışmasın)
+
+
+## Destek kipi (hedef müttefikin köyü).
+func set_support(on: bool) -> void:
+	_support = on
+	_reinforce = false
+	_attack.text = "Destek gönder" if on else "Yağmaya gönder"
+	_row_key = "?"
 
 
 func set_target(x: int, y: int) -> void:
@@ -75,7 +86,10 @@ func set_target(x: int, y: int) -> void:
 func refresh(db: GameDb, s: GameStateData) -> void:
 	var available: Array[String] = []
 	for unit_id in db.unit_ids:
-		if s.troops.get(unit_id, 0) > 0 and (_reinforce or not db.units[unit_id].settler):
+		if s.troops.get(unit_id, 0) <= 0:
+			continue
+		if (_support and Support.is_supportable(db, unit_id)) or (not _support
+				and (_reinforce or not db.units[unit_id].settler)):
 			available.append(unit_id)
 	var key := ",".join(PackedStringArray(available))
 	if key != _row_key:
@@ -85,7 +99,7 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 		var home: int = s.troops.get(unit_id, 0)
 		_counts[unit_id].text = "köyde %s" % UiText.number(home)
 		_spins[unit_id].max_value = home
-	var hero_home := Hero.is_home(s)
+	var hero_home := Hero.is_home(s) and not _support
 	_hero.visible = hero_home
 	_hero.text = "%s katılsın (kahraman)" % s.hero_name
 	if not hero_home:
@@ -100,7 +114,7 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	var has_scouts := false
 	for unit_id in available:
 		has_scouts = has_scouts or db.units[unit_id].scout
-	_scout.visible = has_scouts and not _reinforce
+	_scout.visible = has_scouts and not _reinforce and not _support
 	_update_info()
 
 
@@ -176,6 +190,8 @@ func _send(type: String) -> void:
 	release_input_focus()
 	if _reinforce and type == Expedition.TYPE_ATTACK:
 		type = Expedition.TYPE_REINFORCE
+	elif _support and type == Expedition.TYPE_ATTACK:
+		type = Expedition.TYPE_SUPPORT
 	var troops := _selected(type == Expedition.TYPE_SCOUT)
 	var with_hero := type != Expedition.TYPE_SCOUT and _hero.visible and _hero.button_pressed
 	if GameState.request_send(type, _x, _y, troops, with_hero):

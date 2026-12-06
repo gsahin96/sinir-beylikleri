@@ -90,6 +90,9 @@ static func army_upkeep(db: GameDb, s: GameStateData) -> float:
 	for move in s.moves:
 		if s.village_or_capital(move.from_village) == s.village:
 			total += _troops_upkeep(db, s, move.troops)
+	# Müttefik köylerinde duran destekler: tahıllarını çıktıkları köy öder.
+	for pair in Support.abroad(s, s.player.id, s.village.id):
+		total += _troops_upkeep(db, s, (pair[1] as SupportGroup).troops)
 	return total
 
 
@@ -133,12 +136,38 @@ static func accumulate(db: GameDb, s: GameStateData, dt: float) -> Array[String]
 	while s.starvation >= per:
 		var unit_id := _hungriest_unit(db, s)
 		if unit_id.is_empty():
-			s.starvation = 0.0
-			break
+			# Köyde birlik yoksa bu köyün müttefik köylerindeki desteklerinden biri terk eder.
+			if not _desert_from_support(db, s, deserted):
+				s.starvation = 0.0
+				break
+			s.starvation -= per
+			continue
 		s.troops[unit_id] -= 1
 		s.starvation -= per
 		deserted.append(unit_id)
 	return deserted
+
+
+## Bu köyden çıkmış desteklerden birim başına en çok tüketen bir birlik terk eder. Terk eden olduysa true.
+static func _desert_from_support(db: GameDb, s: GameStateData, deserted: Array[String]) -> bool:
+	var best_group: SupportGroup = null
+	var best_host: VillageState = null
+	var best_unit := ""
+	for pair in Support.abroad(s, s.player.id, s.village.id):
+		var group: SupportGroup = pair[1]
+		for unit_id: String in group.troops:
+			if group.troops[unit_id] > 0 and (best_unit.is_empty()
+					or unit_upkeep(db, s, unit_id) > unit_upkeep(db, s, best_unit)):
+				best_group = group
+				best_host = pair[0]
+				best_unit = unit_id
+	if best_group == null:
+		return false
+	best_group.troops[best_unit] -= 1
+	if Combat.total(best_group.troops) <= 0:
+		best_host.support.erase(best_group)
+	deserted.append(best_unit)
+	return true
 
 
 ## Köydeki birlikler içinde birim başına en çok tüketeni (eşitlikte verideki ilk sıradaki); yoksa "".

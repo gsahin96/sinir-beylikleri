@@ -34,6 +34,8 @@ var starvation: float = 0.0
 ## toparlanır (rivals.json › conquest; hesap Pvp.loyalty_at).
 var loyalty: float = 100.0
 var loyalty_time: float = 0.0
+## Müttefiklerin bu köyde duran destek birlikleri (bkz. Support).
+var support: Array[SupportGroup] = []
 
 
 ## Verideki başlangıç ayarlarıyla yeni bir köy.
@@ -66,6 +68,9 @@ func to_dict() -> Dictionary:
 	var plan_list := []
 	for item in plan:
 		plan_list.append(item.to_dict())
+	var support_list := []
+	for group in support:
+		support_list.append(group.to_dict())
 	return {
 		"id": id, "name": name, "x": x, "y": y, "capital": capital,
 		"resources": resources.duplicate(),
@@ -77,4 +82,5 @@ func to_dict() -> Dictionary:
 		"governor": {"appointed": governor, "plan": plan_list},
 		"starvation": starvation,
 		"loyalty": {"value": loyalty, "time": loyalty_time},
+		"support": support_list,
 	}

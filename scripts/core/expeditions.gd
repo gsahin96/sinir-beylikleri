@@ -75,6 +75,8 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 		return _check_reinforce(db, s, x, y, troops, with_hero)
 	if type == Expedition.TYPE_SETTLE:
 		return _check_settle(db, s, x, y, troops, with_hero)
+	if type == Expedition.TYPE_SUPPORT:
+		return Support.check_send(db, s, x, y, troops, with_hero)
 	if type != Expedition.TYPE_ATTACK and type != Expedition.TYPE_SCOUT:
 		return FAIL_INVALID_TARGET
 	var site := s.site_at(x, y)
@@ -236,6 +238,8 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 			s.hero_village = target.id
 		results.append({"kind": "reinforced", "move": move, "village": target})
 		return results
+	if move.type == Expedition.TYPE_SUPPORT:
+		return Support.arrive(s, move)
 	if move.type == Expedition.TYPE_SETTLE:
 		if Villages.check_found(db, s, move.x, move.y) != Villages.RESULT_OK:
 			send_back(s, move, move.troops, {}, false)

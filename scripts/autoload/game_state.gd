@@ -247,9 +247,25 @@ func _notify_new_player_reports(old_reports: Array, new_reports: Array) -> void:
 		if entry is Dictionary:
 			known[int(entry.get("id", 0))] = true
 	for entry: Variant in new_reports:
-		if entry is Dictionary and str(entry.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER \
-				and not known.has(int(entry.get("id", 0))):
+		if not entry is Dictionary or known.has(int(entry.get("id", 0))):
+			continue
+		if entry.get("support_copy", false):
+			_notify_support_report(entry)
+		elif str(entry.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER:
 			_notify_player_report(entry)
+
+
+## Destek birliklerinin katıldığı savunmanın raporu (kopyası sunucudan gelir).
+func _notify_support_report(report: Dictionary) -> void:
+	var lost := 0
+	for entry: Variant in report.get("support", []):
+		if entry is Dictionary and int(entry.get("owner", 0)) == data.player.id:
+			for count: Variant in (entry.get("losses", {}) as Dictionary).values():
+				lost += int(count)
+	EventBus.notification_posted.emit("Desteğin %s köyünü %s (%s asker düştü)" % [report.get("village_name", ""),
+			"savundu" if report.get("win", false) else "savunamadı", UiText.number(lost)],
+			"success" if report.get("win", false) else "error")
+	EventBus.reports_changed.emit()
 
 
 ## Oyuncu köyüne keşif/yağma raporu veya oyuncu saldırısına karşı savunma raporu bildirimi.
@@ -353,7 +369,8 @@ func _command(command: String, args: Dictionary = {}) -> Dictionary:
 	if not online:
 		return Commands.execute(db, data, data.player.id, command, args, now, true)
 	var send_args := args.duplicate()
-	send_args["village"] = data.village.id
+	if not send_args.has("village"):
+		send_args["village"] = data.village.id
 	var local := Commands.execute(db, data, data.player.id, command, send_args, now, false)
 	_cmd_seq += 1
 	_pending[_cmd_seq] = {"cmd": command, "local_ok": local["ok"]}
@@ -526,6 +543,29 @@ func request_kick_from_alliance(player_id: int) -> bool:
 	var p := data.player_by_id(player_id) if data != null else null
 	return _alliance_command("kick_from_alliance", {"player_id": player_id},
 			"%s ittifaktan çıkarıldı" % (PlayerColors.display_name(p) if p != null else "Oyuncu"))
+
+
+## Müttefik köyündeki desteği geri çağırır (`from_village_id`: desteğin çıktığı kendi köyün).
+func request_recall_support(host_village_id: int, from_village_id: int) -> bool:
+	var result := _command("recall_support", {"host_village": host_village_id, "village": from_village_id})
+	if not result["ok"]:
+		EventBus.notification_posted.emit("Geri çağrılacak destek yok", "error")
+		return false
+	EventBus.moves_changed.emit()
+	EventBus.troops_changed.emit()
+	EventBus.notification_posted.emit("Destek birlikleri geri çağrıldı", "info")
+	return true
+
+
+## Kendi köyündeki (`host_village_id`) bir müttefik desteğini evine yollar.
+func request_send_back_support(host_village_id: int, from_village_id: int) -> bool:
+	var result := _command("send_back_support", {"from_village": from_village_id, "village": host_village_id})
+	if not result["ok"]:
+		EventBus.notification_posted.emit("Geri yollanacak destek yok", "error")
+		return false
+	EventBus.troops_changed.emit()
+	EventBus.notification_posted.emit("Destek birlikleri evine yollandı", "info")
+	return true
 
 
 func request_leave_alliance() -> bool:
@@ -879,7 +919,14 @@ func _handle_expedition(result: Dictionary) -> void:
 			else:
 				EventBus.notification_posted.emit("Birlikler köye döndü", "info")
 		"bounced":
-			EventBus.notification_posted.emit("Hedefte savaşacak kimse yok, birlikler dönüyor", "info")
+			if move.type == Expedition.TYPE_SUPPORT:
+				EventBus.notification_posted.emit("Hedef artık müttefikin değil; destek birlikleri dönüyor", "warning")
+			else:
+				EventBus.notification_posted.emit("Hedefte savaşacak kimse yok, birlikler dönüyor", "info")
+		"supported":
+			var host_village: VillageState = result["village"]
+			EventBus.troops_changed.emit()
+			EventBus.notification_posted.emit("Destek birlikleri %s köyüne ulaştı" % host_village.name, "success")
 		"founded":
 			var founded: VillageState = result["village"]
 			EventBus.villages_changed.emit()

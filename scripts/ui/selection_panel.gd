@@ -477,7 +477,15 @@ func _fill_other_village(db: GameDb, s: GameStateData, v: VillageState) -> void:
 	if alliance != null:
 		_add_detail("İttifak", "%s [%s]" % [alliance.name, alliance.tag])
 	if Alliances.are_allied(s, s.player.id, owner.id):
-		_add_detail("İlişki", "Müttefikin: ona sefer gönderilemez")
+		_add_detail("İlişki", "Müttefikin: saldırı yok; destek birliği gönderebilirsin (orada kalır, köyü savunur, "
+				+ "tahılını sen ödersin)")
+		var mine := Support.find(v, s.player.id, s.village.id)
+		if mine != null:
+			_add_detail("Desteğin", UiText.troops_text(db, mine.troops))
+		_send.visible = true
+		_send.set_support(true)
+		_send.set_target(v.x, v.y)
+		_send.refresh(db, s)
 		return
 	var now := GameClock.now()
 	if Pvp.is_protected(owner, now):
@@ -491,7 +499,7 @@ func _fill_other_village(db: GameDb, s: GameStateData, v: VillageState) -> void:
 				break
 	_fill_player_intel(db, s, v)
 	_send.visible = true
-	_send.set_reinforce(false)
+	_send.set_support(false)
 	_send.set_target(v.x, v.y)
 	_send.refresh(db, s)
 
