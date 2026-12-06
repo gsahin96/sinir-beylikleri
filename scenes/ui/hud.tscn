@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://scripts/ui/help_page.gd" id="14_help"]
 [ext_resource type="Script" path="res://scripts/ui/title_screen.gd" id="15_title"]
 [ext_resource type="Script" path="res://scripts/ui/round_end_window.gd" id="16_round_end"]
+[ext_resource type="Script" path="res://scripts/ui/overview_page.gd" id="17_overview"]
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -187,6 +188,14 @@ layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
 script = ExtResource("14_help")
+
+[node name="OverviewPage" type="PanelContainer" parent="Layout/Body/Columns/Left"]
+visible = false
+custom_minimum_size = Vector2(900, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+script = ExtResource("17_overview")
 
 [node name="Spacer" type="Control" parent="Layout/Body/Columns"]
 layout_mode = 2

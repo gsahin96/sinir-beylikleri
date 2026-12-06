@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Piyadeye karşı savunma: kalkan -->
+<path d="M32 4 L56 12 Q56 44 32 60 Q8 44 8 12 Z" fill="#687690"/>
+<path d="M32 4 L56 12 Q56 44 32 60 Z" fill="#56627A" stroke="none"/>
+<path d="M32 4 L56 12 Q56 44 32 60 Q8 44 8 12 Z" fill="none"/>
+<path d="M32 10 L32 54 M14 24 L50 24" fill="none" stroke="#D9A441" stroke-width="4"/>
+<circle cx="32" cy="24" r="5" fill="#D9A441" stroke-width="2.5"/>
+</g>
+</svg>

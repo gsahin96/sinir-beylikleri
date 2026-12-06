@@ -1,8 +1,13 @@
 {
   "_aciklama": "Her varlığın (bina, arazi türü veya harita karesi 'map_tile') hangi seviyeden itibaren hangi sahneyle çizileceği. Bir varlık için birden çok kural olabilir; seviyeye uyan en yüksek min_level kuralı seçilir. İlk kuralın min_level'ı 0 olmalı. Listede olmayan varlıklar 'default' kuralını kullanır. params isteğe bağlıdır ve sahneye iletilir (building_block: color; <bina>_model (stil denemesi, low-poly; BuildingModel; tüm binalar): stage 1–3, isteğe bağlı colors {plot, stone, stone_dark, plaster, timber, roof, roof_dark, trim, glass, door, lead, flag, awning, goods, earth, grass, hay, brick, iron, water, horse, ember}; wall_model (low-poly sur): stage 1–3 (ahşap çit / mazgallı taş / yuvarlak burçlu), radius_x, radius_z, segments, towers, isteğe bağlı colors; wall_ring: color, radius_x, radius_z, segments, towers; field_hex: color; <tür>_field_model (low-poly arazi; FieldModel): stage 0–3 (0 işlenmemiş), isteğe bağlı colors; map_tile (map_tile_model: low-poly kare; yer tutucu placeholders/map_tile.tscn): tile_size, terrain_colors, terrain_heights, camp_color, home_color (kendi köylerin), player_colors (çok oyunculuda diğer oyuncuların köy bayrağı ve bölge sınırı; oyuncu kimliğine göre sırayla), annexed_color, adventure_color, tree_color, move_colors; bölge sınırı şeridi: region_border_width m genişlik, region_border_lift m arazinin üstünde, rengi merkezi tutanınki — oyuncu home_color). village_hex (Araziler'in ortasındaki köy minyatürü): Konak'ın aşaması Konak kurallarından, sur aşaması Sur kurallarından alınır; ev sayısı = sınırla(houses_min + inşa edilmiş bina sayısı / buildings_per_house, houses_min, houses_max); isteğe bağlı colors. village_life (enabled: false ise köy yaşamı hiç kurulmaz): köyde yürüyen köylüler ve surdaki nöbetçiler (yalnızca görsel): köylü = sınırla(villagers_base + nüfus / population_per_villager, villagers_min, villagers_max), nöbetçi = min(köydeki birlik, guards_max), hızlar m/sn, figure_height m; yolda chat_distance'tan yakın iki köylü chat_min–chat_max sn sohbet eder (sonra chat_cooldown sn beklenir), idle_chance saniye başına tek başına durma olasılığı; süreler sn. Yerinde yaşam: bench_groups [x, z, eksen açısı (rad), A bankındaki, B bankındaki oturan sayısı] (iki bank karşılıklı, aralarında bench_spacing m), talk_min/max konuşma sırası (sn), laugh_chance saniye başına gülme olasılığı; yük taşıyanlar: carriers_max, population_per_carrier, carry_speed m/sn, gate_carries_field_resources (kapıdan işlenen arazilerin ürünü gelir), carry_props kaynak → {style: shoulder|front, shape: log|sack|crate, color}; pazar: market_merchants / market_customers aşama → [[dx, dz, bakış açısı]] (arsa merkezine göre), market_path müşterinin yol sonundan tezgâhlara dolandığı ara noktalar, shop_min/max alışveriş süresi, market_weight köylülerin Pazar yolunu seçme ağırlığı (diğer yollar 1), beckon_min/max tüccarın el sallama aralığı, bag_color alışveriş bohçası. Yumuşatma: follow_rate/turn_rate (1/sn) konum ve yön takibi, corner_blend köşe yumuşatma (m), fade_time belirme/kaybolma (sn), fade_distance yol sonunda solma (m). Kaçınma: avoid_look önüne bakma (m), avoid_clearance yan boşluk, follow_gap arkada kalma mesafesi, road_half_width yolun yürünebilir yarı genişliği, sidestep_rate yan kayma hızı. Nöbetçiler kulelerin guard_tower_clearance m uzağında kalır, guard_min_arc m'den kısa boşluklara konmaz. Gerçek modeller geldiğinde yalnızca bu dosya değişir.",
   "icons": {
-    "_aciklama": "Arayüz simgeleri (SVG, 64×64 tasarım; arayüz istediği boyutta keskin çizer): kaynak kimlikleri (üst çubuk, maliyetler, üretim), population, time, vp (Zafer Puanı), settings, build (inşaat), tab_<sekme> (sekme çubuğu ve sağ panel başlıkları), unit_<birlik kimliği> ve unit_hero (birliğin küçük silah/işaret simgesi: raporlarda sütun başlığı). Olmayan simgenin yerinde kaynak renginde kare kalır.",
+    "_aciklama": "Arayüz simgeleri (SVG, 64×64 tasarım; arayüz istediği boyutta keskin çizer): kaynak kimlikleri (üst çubuk, maliyetler, üretim), population, time, vp (Zafer Puanı), settings, build (inşaat), tab_<sekme> (sekme çubuğu ve sağ panel başlıkları), unit_<birlik kimliği> ve unit_hero (birliğin küçük silah/işaret simgesi: raporlarda sütun başlığı), stat_attack / stat_def_inf / stat_def_cav / stat_speed / stat_carry (Genel Bakış'ta birlik değerleri). Olmayan simgenin yerinde kaynak renginde kare kalır.",
     "wood": "res://assets/icons/wood.svg",
+    "stat_attack": "res://assets/icons/stat_attack.svg",
+    "stat_def_inf": "res://assets/icons/stat_def_inf.svg",
+    "stat_def_cav": "res://assets/icons/stat_def_cav.svg",
+    "stat_speed": "res://assets/icons/stat_speed.svg",
+    "stat_carry": "res://assets/icons/stat_carry.svg",
     "unit_mizrakci": "res://assets/icons/unit_mizrakci.svg",
     "unit_gozcu": "res://assets/icons/unit_gozcu.svg",
     "unit_kilic": "res://assets/icons/unit_kilic.svg",
@@ -45,6 +50,20 @@
     "kurt": "res://assets/portraits/kurt.svg",
     "domuz": "res://assets/portraits/domuz.svg",
     "ayi": "res://assets/portraits/ayi.svg"
+  },
+  "figures": {
+    "_aciklama": "Genel Bakış sayfasındaki tam boy birlik çizimleri (SVG, 200×300 tasarım, saydam arka plan; tools/figur_uret.py üretir). Birlik kimliği veya 'hero' → dosya. Olmayan birliğin kaydında çizim alanı boş kalır.",
+    "mizrakci": "res://assets/figures/mizrakci.svg",
+    "gozcu": "res://assets/figures/gozcu.svg",
+    "kilic": "res://assets/figures/kilic.svg",
+    "akinci": "res://assets/figures/akinci.svg",
+    "gocer": "res://assets/figures/gocer.svg",
+    "subasi": "res://assets/figures/subasi.svg",
+    "eskiya": "res://assets/figures/eskiya.svg",
+    "okcu": "res://assets/figures/okcu.svg",
+    "kurt": "res://assets/figures/kurt.svg",
+    "domuz": "res://assets/figures/domuz.svg",
+    "ayi": "res://assets/figures/ayi.svg"
   },
   "default": [
     { "min_level": 0, "scene": "res://scenes/placeholders/building_block.tscn", "params": { "color": "#9A8F7A" } }

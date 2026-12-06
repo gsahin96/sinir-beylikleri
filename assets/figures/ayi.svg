@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <!-- Ayı: arka ayakları üstünde duran iri kahverengi ayı -->
+  <ellipse cx="100" cy="288" rx="66" ry="9" fill="#2A1B12" opacity="0.16"/>
+  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <path d="M66 220 Q58 262 62 284 L96 284 L94 236 Z" fill="#6A4128"/>
+    <path d="M134 220 Q142 262 138 284 L104 284 L106 236 Z" fill="#6A4128"/>
+    <path d="M58 282 L96 282 M104 282 L142 282" fill="none" stroke-width="5"/>
+    <path d="M50 150 Q46 92 100 86 Q154 92 150 150 Q156 230 100 240 Q44 230 50 150 Z" fill="#7E5133"/>
+    <path d="M74 140 Q100 128 126 140 Q132 200 100 222 Q68 200 74 140 Z" fill="#A8774F" stroke="none"/>
+    <path d="M50 150 Q46 92 100 86 Q154 92 150 150 Q156 230 100 240 Q44 230 50 150 Z" fill="none"/>
+    <path d="M56 108 Q24 120 26 168 L44 172 Q46 140 66 128 Z" fill="#7E5133"/>
+    <path d="M144 108 Q176 120 174 168 L156 172 Q154 140 134 128 Z" fill="#7E5133"/>
+    <circle cx="34" cy="172" r="12" fill="#6A4128"/>
+    <circle cx="166" cy="172" r="12" fill="#6A4128"/>
+    <path d="M26 178 L22 186 M32 182 L30 190 M38 182 L38 190 M174 178 L178 186 M168 182 L170 190 M162 182 L162 190" fill="none" stroke-width="3"/>
+    <circle cx="68" cy="34" r="16" fill="#7E5133"/>
+    <circle cx="68" cy="34" r="8" fill="#B88A64" stroke-width="2.5"/>
+    <circle cx="132" cy="34" r="16" fill="#7E5133"/>
+    <circle cx="132" cy="34" r="8" fill="#B88A64" stroke-width="2.5"/>
+    <path d="M60 64 Q60 26 100 24 Q140 26 140 64 Q142 100 100 106 Q58 100 60 64 Z" fill="#8A5A38"/>
+    <path d="M80 80 Q80 62 100 60 Q120 62 120 80 Q120 98 100 100 Q80 98 80 80 Z" fill="#C9A27A"/>
+    <path d="M90 70 Q100 64 110 70 Q110 80 100 81 Q90 80 90 70 Z" fill="#2A1B12"/>
+    <path d="M100 81 L100 88 M92 92 Q96 96 100 88 Q104 96 108 92" fill="none" stroke-width="3"/>
+    <circle cx="84" cy="56" r="3.8" fill="#2A1B12"/>
+    <circle cx="116" cy="56" r="3.8" fill="#2A1B12"/>
+  </g>
+</svg>

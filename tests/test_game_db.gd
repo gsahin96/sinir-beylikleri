@@ -284,3 +284,25 @@ func test_heal_per_level_above_one_is_reported() -> void:
 	files["buildings"]["buildings"]["hamam"]["effects"]["heal_per_level"] = 1.5
 	var db := GameDb.from_dicts(files)
 	check_error_contains(db.errors, ["hamam.effects.heal_per_level"])
+
+
+func test_npc_units_have_description_and_animal_flag() -> void:
+	var db := real_db()
+	for id in db.npc_unit_ids:
+		check(not db.units[id].description.is_empty(), "%s açıklaması" % id)
+	check(db.units["kurt"].animal and db.units["domuz"].animal and db.units["ayi"].animal, "hayvanlar")
+	check(not db.units["eskiya"].animal and not db.units["okcu"].animal, "eşkıyalar hayvan değil")
+
+
+func test_every_unit_has_figure_and_icon() -> void:
+	var db := real_db()
+	for id in db.units:
+		check(db.visuals.figures.has(id), "%s tam boy çizimi" % id)
+		check(db.visuals.icons.has("unit_" + id), "%s simgesi" % id)
+
+
+func test_unknown_figure_unit_is_reported() -> void:
+	var files := _raw()
+	files["visuals"]["figures"]["ejderha"] = "res://assets/figures/kurt.svg"
+	var db := GameDb.from_dicts(files)
+	check_error_contains(db.errors, ["figures.ejderha"])

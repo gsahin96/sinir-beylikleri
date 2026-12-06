@@ -107,6 +107,12 @@ func _build() -> void:
 	help.focus_mode = Control.FOCUS_NONE
 	help.pressed.connect(func() -> void: EventBus.view_requested.emit("help"))
 	help_row.add_child(help)
+	var overview := Button.new()
+	overview.text = "Genel bakış (birlikler ve binalar)"
+	overview.theme_type_variation = &"GhostButton"
+	overview.focus_mode = Control.FOCUS_NONE
+	overview.pressed.connect(func() -> void: EventBus.overview_requested.emit("", ""))
+	help_row.add_child(overview)
 	column.add_child(help_row)
 	column.add_child(HSeparator.new())
 

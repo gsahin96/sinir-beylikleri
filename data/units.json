@@ -64,10 +64,10 @@
     }
   },
   "npc_units": {
-    "eskiya": { "name": "Eşkıya", "attack": 25, "defense_infantry": 20, "defense_cavalry": 15, "carry": 50 },
-    "okcu": { "name": "Eşkıya Okçusu", "attack": 15, "defense_infantry": 30, "defense_cavalry": 35, "carry": 40 },
-    "kurt": { "name": "Kurt", "attack": 12, "defense_infantry": 18, "defense_cavalry": 12, "carry": 0 },
-    "domuz": { "name": "Yaban Domuzu", "attack": 20, "defense_infantry": 28, "defense_cavalry": 24, "carry": 0 },
-    "ayi": { "name": "Ayı", "attack": 35, "defense_infantry": 55, "defense_cavalry": 45, "carry": 0 }
+    "eskiya": { "description": "Dağlarda obalar kuran haydut. Köylere baskın yapar, kervanları soyar; ganimet taşır.", "name": "Eşkıya", "attack": 25, "defense_infantry": 20, "defense_cavalry": 15, "carry": 50 },
+    "okcu": { "description": "Eşkıya obalarının okçusu. Arkada kalıp savunmayı güçlendirir; atlılara karşı iyi savunur.", "name": "Eşkıya Okçusu", "attack": 15, "defense_infantry": 30, "defense_cavalry": 35, "carry": 40 },
+    "kurt": { "description": "Vahalarda sürüyle dolaşan kurt. Tek başına zayıf ama kalabalık gelir.", "animal": true, "name": "Kurt", "attack": 12, "defense_infantry": 18, "defense_cavalry": 12, "carry": 0 },
+    "domuz": { "description": "Sazlıklarda yaşayan yaban domuzu. Dişleriyle saldıranı yaralar.", "animal": true, "name": "Yaban Domuzu", "attack": 20, "defense_infantry": 28, "defense_cavalry": 24, "carry": 0 },
+    "ayi": { "description": "Vahaların en güçlü bekçisi. İri ve dayanıklıdır; ancak kalabalık bir ordu baş eder.", "animal": true, "name": "Ayı", "attack": 35, "defense_infantry": 55, "defense_cavalry": 45, "carry": 0 }
   }
 }

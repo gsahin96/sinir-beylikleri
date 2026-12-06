@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Hız: çizme ve hareket çizgileri -->
+<path d="M28 8 L46 8 L46 40 Q58 42 58 52 L58 56 L24 56 L24 40 Z" fill="#8A5A38"/>
+<path d="M26 18 L46 18" fill="none" stroke="#D9A441" stroke-width="3"/>
+<path d="M24 56 L58 56 L58 50 L24 50" fill="#5A3A22" stroke-width="2.5"/>
+<path d="M4 24 L18 24 M8 34 L20 34 M4 44 L18 44" fill="none" stroke-width="3.5"/>
+</g>
+</svg>

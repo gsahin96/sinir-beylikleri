@@ -34,11 +34,13 @@ const HERO_PORTRAIT := "hero"
 var portraits: Dictionary[String, String] = {}
 ## Arayüz simgeleri: simge kimliği (kaynak kimliği, population, time, vp, settings, build, tab_<sekme>) → yol. Icons.
 var icons: Dictionary[String, String] = {}
+## Tam boy birlik çizimleri (Genel Bakış sayfası): birlik kimliği veya HERO_PORTRAIT → SVG yolu.
+var figures: Dictionary[String, String] = {}
 
 
 static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
 		portrait_ids: Array[String] = []) -> VisualsDef:
-	check.check_keys(d, "", ["default", "entities", "portraits", "icons"])
+	check.check_keys(d, "", ["default", "entities", "portraits", "icons", "figures"])
 	var def := VisualsDef.new()
 	if d.has("icons"):
 		var icon_src := check.get_dict(d, "icons", "")
@@ -62,6 +64,20 @@ static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
 				check.error(p, "portre dosyası bulunamadı: '%s'" % path)
 				continue
 			def.portraits[id] = path
+	if d.has("figures"):
+		var fig_src := check.get_dict(d, "figures", "")
+		var fig_allowed: Array[String] = portrait_ids.duplicate()
+		fig_allowed.append(HERO_PORTRAIT)
+		for id in DataCheck.data_keys(fig_src):
+			var fp := DataCheck.join("figures", id)
+			if id not in fig_allowed:
+				check.error(fp, "'%s' tanımlı bir birlik veya '%s' değil" % [id, HERO_PORTRAIT])
+				continue
+			var fig_path := check.get_string(fig_src, id, "figures")
+			if not fig_path.begins_with("res://") or not FileAccess.file_exists(fig_path):
+				check.error(fp, "çizim dosyası bulunamadı: '%s'" % fig_path)
+				continue
+			def.figures[id] = fig_path
 	def.default_rules = _parse_rules(d, "default", "", check)
 	var entities := check.get_dict(d, "entities", "")
 	for entity_id in DataCheck.data_keys(entities):

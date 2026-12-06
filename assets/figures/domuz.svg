@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <!-- Yaban Domuzu: yan görünüş, koyu kıllı post, kıvrık dişler -->
+  <ellipse cx="100" cy="288" rx="66" ry="9" fill="#2A1B12" opacity="0.16"/>
+  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <g transform="translate(6 22) scale(0.92)">
+    <path d="M30 170 Q20 176 22 190" fill="none" stroke-width="4"/>
+    <path d="M52 216 L48 260 L56 284 L68 284 L66 256 L72 220 Z" fill="#4A3424"/>
+    <path d="M128 216 L132 258 L128 284 L140 284 L144 256 L144 214 Z" fill="#4A3424"/>
+    <path d="M30 186 Q28 228 70 230 L140 228 Q178 224 176 176 Q172 140 130 136 L70 140 Q30 146 30 186 Z" fill="#6E4E3A"/>
+    <path d="M70 140 L76 122 L84 138 L92 118 L100 136 L108 116 L116 134 L124 118 L130 136" fill="#3E2A1E" stroke-width="2.5"/>
+    <path d="M70 222 L66 262 L74 284 L86 284 L84 258 L90 226 Z" fill="#5A4030"/>
+    <path d="M118 224 L120 260 L116 284 L128 284 L132 258 L134 222 Z" fill="#5A4030"/>
+    <path d="M164 150 Q190 160 196 190 Q198 202 188 204 L166 200 Q156 186 160 166 Z" fill="#6E4E3A"/>
+    <ellipse cx="192" cy="196" rx="7" ry="9" fill="#C99A84"/>
+    <circle cx="192" cy="194" r="1.8" fill="#2A1B12" stroke="none"/>
+    <path d="M182 200 Q184 180 196 176 Q190 188 188 200 Z" fill="#F6EEDC" stroke-width="2.5"/>
+    <path d="M166 148 L162 128 L176 144 Z" fill="#5A4030"/>
+    <circle cx="176" cy="166" r="3.5" fill="#2A1B12"/>
+    </g>
+  </g>
+</svg>

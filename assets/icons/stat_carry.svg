@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Taşıma: bağlı çuval -->
+<path d="M22 18 Q8 30 10 46 Q12 58 32 58 Q52 58 54 46 Q56 30 42 18 Z" fill="#D8BC86"/>
+<path d="M22 18 Q26 12 22 6 L42 6 Q38 12 42 18 Z" fill="#C9A061"/>
+<path d="M20 18 L44 18" fill="none" stroke="#7A4A2A" stroke-width="4"/>
+<path d="M24 34 Q32 30 40 34 M22 44 Q32 40 42 44" fill="none" stroke="#B0915A" stroke-width="2.5"/>
+</g>
+</svg>

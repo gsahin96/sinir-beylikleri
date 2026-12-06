@@ -93,6 +93,9 @@ signal selection_requested(kind: String, id: String)
 ## arayüz sayfası ("army"). "" son 3B görünüme döner (sayfayı kapatır).
 signal view_requested(view_id: String)
 
+## Genel Bakış sayfasının bir kaydı açılsın: kind "unit" / "building" (id kimlik) veya "" (ana sayfa).
+signal overview_requested(kind: String, id: String)
+
 ## Etkin sekme değişti (3B görünüm veya sayfa kimliği).
 signal view_changed(view_id: String)
 

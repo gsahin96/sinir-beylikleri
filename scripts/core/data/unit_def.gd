@@ -27,6 +27,8 @@ var scout: bool = false
 var settler: bool = false
 ## Fetih birimi mi (Subaşı): rakip beyliğin sadakatini düşürür (bkz. Rivals, rivals.json › conquest).
 var conqueror: bool = false
+## NPC hayvanı (kurt, domuz, ayı): Genel Bakış'ta "Doğa" grubunda; diğer NPC'ler "Eşkıyalar".
+var animal: bool = false
 
 
 static func parse_player(p_id: String, d: Dictionary, path: String, check: DataCheck,
@@ -57,8 +59,11 @@ func upgradable() -> bool:
 
 
 static func parse_npc(p_id: String, d: Dictionary, path: String, check: DataCheck) -> UnitDef:
-	check.check_keys(d, path, ["name", "attack", "defense_infantry", "defense_cavalry", "carry"])
-	return _parse_common(p_id, d, path, check)
+	check.check_keys(d, path, ["name", "description", "attack", "defense_infantry", "defense_cavalry", "carry", "animal"])
+	var def := _parse_common(p_id, d, path, check)
+	def.description = check.get_string(d, "description", path, true) if d.has("description") else ""
+	def.animal = check.get_bool(d, "animal", path) if d.has("animal") else false
+	return def
 
 
 static func _parse_common(p_id: String, d: Dictionary, path: String, check: DataCheck) -> UnitDef:

@@ -39,7 +39,13 @@ func _build() -> void:
 	close.focus_mode = Control.FOCUS_NONE
 	close.tooltip_text = "Kapat (Esc)"
 	close.pressed.connect(func() -> void: EventBus.view_requested.emit(""))
+	var overview := Button.new()
+	overview.text = "Genel bakış: birlikler ve binalar"
+	overview.theme_type_variation = &"GhostButton"
+	overview.focus_mode = Control.FOCUS_NONE
+	overview.pressed.connect(func() -> void: EventBus.overview_requested.emit("", ""))
 	header.add_child(title)
+	header.add_child(overview)
 	header.add_child(close)
 	column.add_child(header)
 	column.add_child(HSeparator.new())

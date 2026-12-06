@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Atlıya karşı savunma: nal işaretli kalkan -->
+<path d="M32 4 L56 12 Q56 44 32 60 Q8 44 8 12 Z" fill="#8A5A38"/>
+<path d="M32 4 L56 12 Q56 44 32 60 Z" fill="#76492D" stroke="none"/>
+<path d="M32 4 L56 12 Q56 44 32 60 Q8 44 8 12 Z" fill="none"/>
+<path d="M22 44 Q16 20 32 18 Q48 20 42 44 L36 44 Q40 26 32 25 Q24 26 28 44 Z" fill="#C9D1DE" stroke-width="2.5"/>
+<circle cx="22" cy="32" r="1.6" fill="#2A1B12" stroke="none"/><circle cx="42" cy="32" r="1.6" fill="#2A1B12" stroke="none"/>
+</g>
+</svg>
