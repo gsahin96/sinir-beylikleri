@@ -215,3 +215,9 @@ static func _start(s: GameStateData, job: ConstructionJob, cost: Dictionary[Stri
 	job.start_time = now
 	job.end_time = now + duration
 	s.queue[job.slot] = job
+
+
+## Bina, arazi ve unvan gereksinimlerinin hepsi bağlam köyünde karşılanıyor mu.
+static func requirements_met(db: GameDb, s: GameStateData, building_id: String) -> bool:
+	return unmet_requirements(db, s, building_id).is_empty() and unmet_field_requirements(db, s, building_id).is_empty() \
+			and missing_title(db, s, building_id).is_empty()

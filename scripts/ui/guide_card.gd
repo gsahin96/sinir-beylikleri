@@ -90,7 +90,8 @@ func _refresh() -> void:
 	if _complete and not was_complete and _sound_ready:
 		EventBus.sound_requested.emit("quest_done")
 	_sound_ready = true
-	_eyebrow.text = "REHBER  ·  GÖREV %d / %d" % [Quests.number(db, quest), db.quests.size()]
+	_eyebrow.text = "REHBER  ·  GÖREV %d / %d  ·  %s" % [Quests.number(db, quest), db.quests.size(),
+			UiText.upper_tr(str(db.quest_category_names.get(quest.category, "")))]
 	_title.text = quest.title
 	_description.text = quest.description
 	_claim.visible = _complete

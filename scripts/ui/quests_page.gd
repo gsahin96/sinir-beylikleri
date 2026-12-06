@@ -1,12 +1,16 @@
 extends PanelContainer
-## Görevler sekmesi (yalnızca arayüz): sıralı görev listesi; her görevde durum (alındı / ödül
-## hazır / devam ediyor), açıklama, ödül ve hazırsa "Ödülü al". Esc veya × önceki sekmeye döner.
+## Görevler sekmesi (yalnızca arayüz): üstte kategori sekmeleri (Tümü + quests.json › categories; her birinde
+## tamamlanan / toplam ve alınabilir ödül sayısı), altında seçili kategorinin sıralı görev listesi; her görevde
+## durum (alındı / ödül hazır / devam ediyor), açıklama, ödül ve hazırsa "Ödülü al". Esc veya × önceki sekmeye döner.
 
 const PAGE_ID := "quests"
 
 var _list := VBoxContainer.new()
 var _progress := Label.new()
 var _guide_toggle := Button.new()
+var _tabs := HFlowContainer.new()
+## Seçili kategori ("" = tümü).
+var _category := ""
 
 
 func _ready() -> void:
@@ -60,10 +64,14 @@ func _build() -> void:
 	header.add_child(_guide_toggle)
 	header.add_child(close)
 	column.add_child(header)
+	_tabs.add_theme_constant_override("h_separation", 6)
+	_tabs.add_theme_constant_override("v_separation", 6)
+	_tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_tabs)
 	column.add_child(HSeparator.new())
 	# Görevler 1080 piksele sığmayabilir: liste kaydırılır.
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 760)
+	scroll.custom_minimum_size = Vector2(0, 700)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_list.add_theme_constant_override("separation", 8)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -80,14 +88,24 @@ func _refresh() -> void:
 		_list.remove_child(child)
 		child.queue_free()
 	var claimed := 0
+	var stats := {"": [0, 0, 0]}   # kategori → [alınan, toplam, alınabilir]
+	for cat_id in db.quest_category_ids:
+		stats[cat_id] = [0, 0, 0]
 	for i in db.quests.size():
 		var quest := db.quests[i]
 		var is_claimed := Quests.is_claimed(s, quest.id)
 		var complete := Quests.is_complete(db, s, quest)
+		for key: String in ["", quest.category]:
+			var st: Array = stats[key]
+			st[0] += 1 if is_claimed else 0
+			st[1] += 1
+			st[2] += 1 if complete and not is_claimed else 0
 		if is_claimed:
 			claimed += 1
-		_list.add_child(_row(i + 1, quest, is_claimed, complete))
+		if _category.is_empty() or quest.category == _category:
+			_list.add_child(_row(i + 1, quest, is_claimed, complete))
 	_progress.text = "%d / %d tamamlandı" % [claimed, db.quests.size()]
+	_refresh_tabs(db, stats)
 	_guide_toggle.text = "Rehberi göster" if s.guide_hidden else "Rehberi gizle"
 
 
@@ -137,3 +155,28 @@ func _row(number: int, quest: QuestDef, is_claimed: bool, complete: bool) -> Con
 		pending.theme_type_variation = &"WarningLabel"
 		row.add_child(pending)
 	return card
+
+
+
+func _refresh_tabs(db: GameDb, stats: Dictionary) -> void:
+	for child in _tabs.get_children():
+		_tabs.remove_child(child)
+		child.queue_free()
+	var ids: Array[String] = [""]
+	ids.append_array(db.quest_category_ids)
+	for cat_id in ids:
+		var st: Array = stats[cat_id]
+		var button := Button.new()
+		button.theme_type_variation = &"TabButton"
+		button.toggle_mode = true
+		button.focus_mode = Control.FOCUS_NONE
+		button.button_pressed = cat_id == _category
+		var cat_name: String = "Tümü" if cat_id.is_empty() else db.quest_category_names[cat_id]
+		button.text = "%s  %d/%d%s" % [cat_name, st[0], st[1], "  ● %d" % st[2] if st[2] > 0 else ""]
+		if st[2] > 0:
+			button.tooltip_text = "%d görevin ödülü alınabilir" % st[2]
+		button.pressed.connect(func() -> void:
+			_category = cat_id
+			_refresh())
+		_tabs.add_child(button)
+

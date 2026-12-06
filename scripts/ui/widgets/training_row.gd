@@ -8,7 +8,7 @@ const PORTRAIT_SIZE := 44
 
 var unit_id: String = ""
 
-var _name := Label.new()
+var _name := LinkButton.new()
 var _counts := Label.new()
 var _chips := CostChips.new()
 var _time := Label.new()
@@ -35,7 +35,11 @@ func setup(p_unit_id: String, unit_name: String) -> void:
 	_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_counts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_name.text = unit_name
+	_name.tooltip_text = "Genel bakışta aç"
+	_name.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
+	_name.focus_mode = Control.FOCUS_NONE
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name.pressed.connect(func() -> void: EventBus.overview_requested.emit("unit", unit_id))
 	_counts.theme_type_variation = &"MutedLabel"
 	header.add_child(_name)
 	header.add_child(_counts)
@@ -86,7 +90,6 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	_locked.text = "Gerekli: %s" % UiText.unit_lock_text(db, s, unit_id)
 	_cost_row.visible = not locked
 	_controls.visible = not locked
-	_name.theme_type_variation = &"MutedLabel" if locked else &""
 	_time.text = "%s / birlik" % UiText.duration(Training.unit_time(db, s, unit_id))
 	refresh_live(db, s)
 

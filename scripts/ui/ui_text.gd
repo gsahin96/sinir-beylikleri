@@ -652,3 +652,22 @@ static func sound_name(sound_id: String) -> String:
 			"quest_done": "Görev tamamlandı", "fanfare": "Unvan / seviye"}
 	return str(NAMES.get(sound_id, sound_id))
 
+
+## Binanın gereksinimleri, her biri bir satır, bağlam köyündeki durumla: "✓ Merkez Konak 4" / "✗ Kışla 1 (şu an 0)".
+static func building_requirement_lines(db: GameDb, s: GameStateData, building_id: String) -> PackedStringArray:
+	var building := db.buildings[building_id]
+	var lines: PackedStringArray = []
+	for req_id: String in building.requires:
+		var have := s.building_level(req_id)
+		var need: int = building.requires[req_id]
+		lines.append("%s %s %d%s" % ["✓" if have >= need else "✗", db.buildings[req_id].name, need,
+				"" if have >= need else " (şu an %d)" % have])
+	for type_id: String in building.requires_fields:
+		var have := Construction.highest_field_level(db, s, type_id)
+		var need: int = building.requires_fields[type_id]
+		lines.append("%s Bir %s %d%s" % ["✓" if have >= need else "✗", db.fields.types[type_id].name, need,
+				"" if have >= need else " (en yükseği %d)" % have])
+	if not building.requires_title.is_empty():
+		var missing := Construction.missing_title(db, s, building_id)
+		lines.append("%s %s unvanı" % ["✓" if missing.is_empty() else "✗", Titles.title_name(db, building.requires_title)])
+	return lines

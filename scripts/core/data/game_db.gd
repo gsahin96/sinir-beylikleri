@@ -43,6 +43,9 @@ var titles: TitlesDef = TitlesDef.new()
 var audio: AudioDef = AudioDef.new()
 ## Görevler (verideki sırayla).
 var quests: Array[QuestDef] = []
+## Görev kategorileri (sıralı): kimlik → ad. quests.json › categories.
+var quest_category_ids: Array[String] = []
+var quest_category_names: Dictionary[String, String] = {}
 
 
 func is_valid() -> bool:
@@ -253,7 +256,17 @@ func _parse_buildings(check: DataCheck, d: Dictionary) -> void:
 
 
 func _parse_quests(check: DataCheck, d: Dictionary) -> void:
-	check.check_keys(d, "", ["quests"])
+	check.check_keys(d, "", ["categories", "quests"])
+	var cats := check.get_array(d, "categories", "", -1, 1)
+	for i in cats.size():
+		var cp := "categories[%d]" % i
+		var src := check.as_dict(cats[i], cp)
+		check.check_keys(src, cp, ["id", "name"])
+		var cat_id := check.get_string(src, "id", cp)
+		if cat_id in quest_category_ids:
+			check.error(DataCheck.join(cp, "id"), "'%s' kategorisi iki kez tanımlı" % cat_id)
+		quest_category_ids.append(cat_id)
+		quest_category_names[cat_id] = check.get_string(src, "name", cp)
 	var list := check.get_array(d, "quests", "")
 	var seen := {}
 	for i in list.size():

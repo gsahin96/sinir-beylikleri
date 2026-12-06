@@ -22,6 +22,8 @@ const CONDITION_KEYS := {
 const KNOWN_FLAGS: Array[String] = ["scouted", "camp_won", "raid_repelled", "traded", "adventure_done"]
 
 var id: String = ""
+## Görevler sayfasındaki sekme (quests.json › categories).
+var category: String = ""
 var title: String = ""
 var description: String = ""
 var reward_each: int = 0
@@ -29,9 +31,10 @@ var condition: Dictionary = {}
 
 
 static func parse(d: Dictionary, path: String, check: DataCheck, db: GameDb) -> QuestDef:
-	check.check_keys(d, path, ["id", "title", "description", "reward_each", "condition"])
+	check.check_keys(d, path, ["id", "category", "title", "description", "reward_each", "condition"])
 	var def := QuestDef.new()
 	def.id = check.get_string(d, "id", path)
+	def.category = _get_id(check, d, "category", path, db.quest_category_ids)
 	def.title = check.get_string(d, "title", path)
 	def.description = check.get_string(d, "description", path, true)
 	def.reward_each = check.get_int(d, "reward_each", path, 0)

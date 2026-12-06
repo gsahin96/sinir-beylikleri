@@ -36,23 +36,15 @@ func setup(db: GameDb, p_unit_id: String) -> void:
 
 	var header := HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var title := Label.new()
+	var title := LinkButton.new()
 	title.text = unit.name
-	title.theme_type_variation = &"ValueLabel"
+	title.tooltip_text = "Genel bakışta aç"
+	title.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
+	title.focus_mode = Control.FOCUS_NONE
+	title.add_theme_font_size_override("font_size", 19)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.pressed.connect(func() -> void: EventBus.overview_requested.emit("unit", unit_id))
 	header.add_child(title)
-	var details := LinkButton.new()
-	details.text = "Ayrıntı"
-	details.tooltip_text = "Genel bakışta aç"
-	details.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
-	details.focus_mode = Control.FOCUS_NONE
-	details.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	details.pressed.connect(func() -> void: EventBus.overview_requested.emit("unit", unit_id))
-	header.add_child(details)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(12, 0)
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.add_child(gap)
 	header.add_child(_status)
 	column.add_child(header)
 

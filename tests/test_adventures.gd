@@ -36,7 +36,13 @@ func test_new_game_schedules_first_adventure() -> void:
 	var db := real_db()
 	var s := GameStateData.create_new(db, 1000.0, 7)
 	check(s.adventures.is_empty())
-	check_approx(s.adventure_next, 1000.0 + INTERVAL / s.speed, 0.001, "8 oyun saati ÷ hız")
+	check_approx(s.adventure_next, 1000.0 + db.hero.adventures.first_after_hours * 3600.0 / s.speed, 0.001,
+			"ilk macera first_after_hours sonra (0 = hemen)")
+	Simulation.advance(db, s, s.adventure_next + 0.001)
+	check_eq(s.adventures.size(), 1, "oyunun başında bir macera")
+	var a := s.adventures[0]
+	check(World.village_distance(s, a.x, a.y) <= db.hero.adventures.first_max_distance, "ilk macera köye yakın")
+	check_approx(s.adventure_next, s.last + INTERVAL / s.speed, 1.0, "sonrakiler 8 oyun saati arayla")
 
 
 func test_spawn_on_free_tile_and_expire() -> void:

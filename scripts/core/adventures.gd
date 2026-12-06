@@ -11,8 +11,17 @@ extends RefCounted
 ## Rastgelelik kayıtta saklanan tohumlu üreteçle (s.adventure_rng): çevrimdışı ilerlemede de aynı sonuç.
 
 
+## Oyuncunun ilk macerası çıktı mı (s.flags; ilk macera köye yakın çıkar).
+const FIRST_FLAG := "first_adventure"
+
+
 static func interval_sec(db: GameDb, s: GameStateData) -> float:
 	return db.hero.adventures.interval_hours * 3600.0 / s.speed
+
+
+## Yeni oyuncunun ilk macerasına kalan süre (oyun saati ÷ hız; 0 = ilk ilerlemede çıkar).
+static func first_delay_sec(db: GameDb, s: GameStateData) -> float:
+	return db.hero.adventures.first_after_hours * 3600.0 / s.speed
 
 
 static func lifetime_sec(db: GameDb, s: GameStateData) -> float:
@@ -79,7 +88,16 @@ static func tick(db: GameDb, s: GameStateData, t: float) -> Array[Dictionary]:
 		s.adventure_next = t + interval_sec(db, s)
 		if s.adventures.size() < db.hero.adventures.max_active:
 			var tiles := free_tiles(db, s)
+			if not s.flags.get(FIRST_FLAG, false):
+				# İlk macera köye yakın: kahraman erkenden deneyim kazanabilsin.
+				var near: Array[Vector2i] = []
+				for tile in tiles:
+					if World.village_distance(s, tile.x, tile.y) <= db.hero.adventures.first_max_distance:
+						near.append(tile)
+				if not near.is_empty():
+					tiles = near
 			if not tiles.is_empty():
+				s.flags[FIRST_FLAG] = true
 				var rng := SeededRandom.new(s.adventure_rng)
 				var tile := tiles[rng.next_int(tiles.size())]
 				s.adventure_rng = rng.state()

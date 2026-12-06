@@ -314,6 +314,23 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 		if from_level < building.max_level:
 			_add_detail("İnşaat süresi", UiText.duration(Construction.building_time_at(db, s, _id, from_level)))
 	_add_plan_detail(db, s, level, from_level)
+	var requirements := UiText.building_requirement_lines(db, s, _id)
+	if not requirements.is_empty() and not Construction.requirements_met(db, s, _id):
+		# Satır satır: karşılananlar yeşil (✓), eksikler kırmızı (✗).
+		var label := Label.new()
+		label.text = "Gereksinimler"
+		label.theme_type_variation = &"MutedLabel"
+		label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var lines := VBoxContainer.new()
+		lines.add_theme_constant_override("separation", 2)
+		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for line in requirements:
+			var item := Label.new()
+			item.text = line
+			item.theme_type_variation = &"SuccessLabel" if line.begins_with("✓") else &"DangerLabel"
+			lines.add_child(item)
+		_details.add_child(label)
+		_details.add_child(lines)
 	_set_upgrade_button(level, level < building.max_level, level == 0)
 	if building.has_effect("governor_plan"):
 		_fill_governor(db, s)
