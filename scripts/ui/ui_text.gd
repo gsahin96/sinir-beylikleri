@@ -539,6 +539,8 @@ static func report_title(db: GameDb, report: Dictionary) -> String:
 			place = "desteğin, %s köyünde" % report.get("village_name", "")
 		elif report.get("ally_copy", false):
 			place = "müttefikin %s, %s köyü" % [report.get("host_name", ""), report.get("village_name", "")]
+		if str(report.get("site_kind", "")) == MapSite.KIND_CAMP:
+			return "Eşkıya baskını %s: %s" % [coord(int(report.get("x", 0)), int(report.get("y", 0))), place]
 		if not str(report.get("site_name", "")).is_empty():
 			return "%s saldırısı: %s" % [report["site_name"], place]
 		return "Eşkıya baskını: %s" % place

@@ -831,6 +831,9 @@ func _handle_event(event: Dictionary) -> void:
 			_handle_expedition(event["result"])
 		Simulation.EVENT_RAID:
 			var report: Dictionary = event["report"]
+			if report.is_empty():   # askerli oba yok: baskın ertelendi
+				EventBus.raid_changed.emit()
+				return
 			EventBus.troops_changed.emit()
 			EventBus.resources_changed.emit()
 			EventBus.reports_changed.emit()

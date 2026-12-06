@@ -344,11 +344,12 @@ func _update_raid_marker(now: float) -> void:
 	_raid_marker.visible = active
 	if not active:
 		return
-	var angle := SeededRandom.hash2(s.raid_count, 0, s.map_seed) * TAU
-	var edge := Vector3(cos(angle), 0.0, sin(angle)) * (World.radius(db, s) + 0.5) * _tile_size
+	# Eşkıyalar baskının çıktığı obadan köye yürür (Raids.source).
+	var camp := Raids.source(db, s, s.raid_next)
 	var t := 1.0 - clampf((s.raid_next - now) / db.raids.warning_seconds, 0.0, 1.0)
 	var home := _village_position(Raids.target(s))
-	_place_marker(_raid_marker, home + edge, home, t)
+	var from := Vector3(camp.x * _tile_size, 0.0, camp.y * _tile_size) if camp != null else home
+	_place_marker(_raid_marker, from, home, t)
 
 
 func _update_markers(now: float) -> void:

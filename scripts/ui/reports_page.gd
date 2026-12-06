@@ -174,6 +174,8 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			var attacker_name := str(report.get("site_name", ""))
 			var npc_attacker := attacker_name.is_empty()
 			var title := "Eşkıyalar" if npc_attacker else attacker_name
+			if str(report.get("site_kind", "")) == MapSite.KIND_CAMP:
+				title = "Eşkıyalar  ·  oba %s" % UiText.coord(int(report.get("x", 0)), int(report.get("y", 0)))
 			if not str(report.get("attacker_village_name", "")).is_empty():
 				title += "  ·  köyü: %s" % report["attacker_village_name"]
 			attacker.set_header(ReportSide.ROLE_ATTACKER, "Saldıran", title)

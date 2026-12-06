@@ -209,3 +209,44 @@ func test_raid_growth_is_capped_and_timing_is_game_hours() -> void:
 	check_approx(Raids.first_delay(db, s), 5.0 * 3600.0 / 25.0, 0.001, "×25'te ilk baskın 12 dk")
 	s.speed = 1
 	check_approx(Raids.interval(db, s, 0.0), db.raids.interval_hours * 3600.0, 0.001, "×1'de aralık oyun saati")
+
+
+func test_raid_comes_from_nearest_camp_and_stops_when_cleared() -> void:
+	var db := real_db()
+	var s := _raid_state()
+	var home := Raids.target(s)
+	var camps: Array[MapSite] = []
+	for k: String in s.sites:
+		if s.sites[k].is_camp():
+			camps.append(s.sites[k])
+	camps.sort_custom(func(a: MapSite, b: MapSite) -> bool:
+		return Vector2(a.x - home.x, a.y - home.y).length() < Vector2(b.x - home.x, b.y - home.y).length())
+	check(camps.size() >= 2)
+	check_eq(Raids.source(db, s, s.last), camps[0], "en yakın oba")
+	# En yakın oba temizlendi (yeniden dolmayı bekliyor): sıradaki en yakın.
+	camps[0].troops.clear()
+	camps[0].respawn_at = s.last + 1.0e6
+	check_eq(Raids.source(db, s, s.last), camps[1])
+	check_eq(Raids.source(db, s, s.last + 2.0e6), camps[0], "yeniden dolunca yine o")
+	# Baskın raporu obanın konumunu taşır.
+	var t := s.raid_next
+	var report := Raids.resolve(db, s, t, t)
+	check_eq(report["site_kind"], MapSite.KIND_CAMP)
+	check_eq(Vector2i(int(report["x"]), int(report["y"])), Vector2i(camps[1].x, camps[1].y))
+	check(UiText.report_title(db, report).contains(UiText.coord(camps[1].x, camps[1].y)))
+
+
+func test_no_camp_postpones_raid() -> void:
+	var db := real_db()
+	var s := _raid_state()
+	for k: String in s.sites.keys():
+		if s.sites[k].is_camp():
+			s.sites.erase(k)
+	check(not Raids.warning_active(db, s, s.raid_next - 10.0), "oba yokken uyarı yok")
+	var t := s.raid_next
+	var count := s.raid_count
+	var report := Raids.resolve(db, s, t, t)
+	check(report.is_empty(), "baskın olmadı")
+	check_eq(s.raid_count, count, "sayı artmaz")
+	check(s.raid_next > t, "ertelendi")
+	check(s.reports.is_empty())

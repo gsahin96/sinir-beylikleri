@@ -48,9 +48,11 @@ func _on_tick(now: float) -> void:
 	_was_warning = warning
 	if warning:
 		var raid_target := Raids.target(s)
-		lines.append("Eşkıya baskını yaklaşıyor%s!  %s  ·  %s geliyor  ·  Köydeki savunma: %s" % [
+		var camp := Raids.source(db, s, s.raid_next)
+		lines.append("Eşkıya baskını yaklaşıyor%s!  %s  ·  %s geliyor (oba %s)  ·  Köydeki savunma: %s" % [
 				": %s" % raid_target.name if many else "", UiText.duration(s.raid_next - now),
-				UiText.troops_text(db, Raids.attackers(db, s)), _defense_text(raid_target)])
+				UiText.troops_text(db, Raids.attackers(db, s)), UiText.coord(camp.x, camp.y) if camp != null else "?",
+				_defense_text(raid_target)])
 	visible = not lines.is_empty()
 	_label.text = "\n".join(lines)
 

@@ -11,6 +11,9 @@ extends RefCounted
 ##   Eşkıyalar kazanırsa: gizlenen miktarın (Σ hide_by_level, Sığınak) üstündeki kaynaklardan
 ##   taşıyabildikleri kadarını orantılı çalarlar.
 ##   Sonraki baskın: en erken (baskın anı + aralık + rastgele), ama şimdiden en az min_gap sonra.
+##   Kaynak (Görkem'in isteği, 2026-12-06): baskın haritadaki gerçek bir eşkıya obasından gelir — hedef köye en yakın,
+##   askerleri olan (veya yeniden dolma anı gelmiş) oba (source). Uyarı, rapor ve harita sancağı obanın konumunu
+##   gösterir. Askerli oba yoksa baskın olmaz, bir aralık sonraya ertelenir (obaları temizlemek baskınları durdurur).
 
 
 ## Yeni oyunda (veya zamanlayıcısı olmayan eski kayıtta) ilk baskına kadar (gerçek saniye).
@@ -71,16 +74,44 @@ static func hidden_per_resource(db: GameDb, s: GameStateData) -> int:
 
 ## Uyarı süresinde miyiz (baskın açık ve `warning_seconds` içinde).
 static func warning_active(db: GameDb, s: GameStateData, now: float) -> bool:
-	return s.raid_enabled and now < s.raid_next and s.raid_next - now <= db.raids.warning_seconds
+	return s.raid_enabled and now < s.raid_next and s.raid_next - now <= db.raids.warning_seconds \
+			and source(db, s, s.raid_next) != null
+
+
+## Sıradaki baskının çıkacağı oba: hedef köye en yakın, `t` anında askerleri olan eşkıya obası (yoksa null).
+static func source(_db: GameDb, s: GameStateData, t: float) -> MapSite:
+	var home := target(s)
+	var best: MapSite = null
+	var best_distance := INF
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if not site.is_camp():
+			continue
+		var ready := site.troop_count() > 0 or (site.respawn_at > 0.0 and t >= site.respawn_at)
+		if not ready:
+			continue
+		var d := Vector2(site.x - home.x, site.y - home.y).length()
+		if d < best_distance:
+			best_distance = d
+			best = site
+	return best
 
 
 ## Baskını `t` anında sonuçlandırır (köy o ana ilerletilmiş olmalı). Savunma raporunu döndürür.
 ## `now`: gerçek şimdiki an (sonraki baskının en erken zamanı buna göre).
 ## Hedef köy (raid_target) savunur; sonraki baskının hedefi nüfusla ağırlıklı seçilir.
 static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dictionary:
+	var camp := source(db, s, t)
+	if camp == null:
+		# Askerli oba yok: baskın olmaz, bir aralık sonraya ertelenir (boş sözlük döner).
+		var wait_rng := SeededRandom.new(s.raid_rng)
+		s.raid_next = maxf(t + interval(db, s, wait_rng.next_float()), now + db.raids.min_gap_minutes * 60.0)
+		s.raid_rng = wait_rng.state()
+		return {}
+	World.update_site(db, s, camp, t)
 	var attacking := attackers(db, s)
 	var previous := s.use_village(target(s))
-	var report: Dictionary = defend(db, s, t, attacking, null)["report"]
+	var report: Dictionary = defend(db, s, t, attacking, camp)["report"]
 	if report.get("win", false):
 		s.flags["raid_repelled"] = true
 		Quests.count(s, Quests.COUNTER_RAIDS)
