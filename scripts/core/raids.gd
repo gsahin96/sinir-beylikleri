@@ -138,6 +138,7 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	var healed: Dictionary[String, int] = {}
 	if not fight["attacker_won"]:
 		healed = Combat.healed(defender_losses, Combat.heal_ratio(db, s))
+		Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
 	for unit_id: String in defender_losses:
 		s.troops[unit_id] = maxi(0, s.troops.get(unit_id, 0) - defender_losses[unit_id] + healed.get(unit_id, 0))
 

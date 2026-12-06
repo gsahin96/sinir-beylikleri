@@ -127,6 +127,9 @@ func _build() -> void:
 
 	_button.focus_mode = Control.FOCUS_NONE
 	_button.custom_minimum_size = Vector2(0, 44)
+	# Basınca tetiklenir: panel yüksek hızda sık yenilenir ve içerik kayabilir; bırakınca tetiklenen düğme,
+	# basma ile bırakma arasında yerinden oynarsa tıklama kayboluyordu ("Sıraya ekle bazen çalışmıyor").
+	_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	_button.pressed.connect(_on_button_pressed)
 	column.add_child(_button)
 
@@ -337,6 +340,10 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 	# Savunma binası (Sur): sıradaki baskın. Takas binası (Pazar): takas bölümü.
 	if building.has_effect("defense"):
 		_raid_value = _add_detail("Sonraki baskın", _raid_text(s))
+	if building.has_effect("heal_per_level") and level > 0:
+		_add_detail("Nasıl çalışır", "Kazandığın savaşlarda (yağma veya köy savunması) düşen askerlerin bu oranı "
+				+ "kendiliğinden iyileşir: seferde orduyla döner, savunmada köyde kalır. Raporda \"İyileşen\" satırında görünür.")
+		_add_detail("Şimdiye kadar", "%s asker iyileşti" % UiText.number(int(s.counters.get(Quests.COUNTER_HEALED, 0))))
 	if building.has_effect("trade_rate"):
 		_trade.visible = true
 		_trade.refresh(db)

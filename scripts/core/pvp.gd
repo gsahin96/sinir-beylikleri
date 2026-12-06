@@ -112,6 +112,7 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	var healed: Dictionary[String, int] = {}
 	if fight["attacker_won"]:
 		healed = Combat.healed(attacker_losses, Combat.heal_ratio(db, s))
+		Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
 	var gained := Victory.battle_points(db, defender_losses)
 	s.attack_points += gained
 	var report := _report(Expeditions.REPORT_ATTACK, t, target, defender)

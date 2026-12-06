@@ -37,7 +37,7 @@ func test_trade_checks() -> void:
 
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
-	check_eq(db.quests.size(), 148, "prototipin 10 görevi + sonradan eklenen zincir görevleri")
+	check_eq(db.quests.size(), 171, "prototipin 10 görevi + sonradan eklenen zincir görevleri")
 	check_eq(db.quests[0].id, "q1")
 	check_eq(Quests.find(db, "q10").reward_each, 800)
 	check_eq(db.quests[db.quests.size() - 1].id, "q42")
@@ -348,4 +348,31 @@ func test_counter_chains() -> void:
 			return Quests.chain_threshold(db, a) < Quests.chain_threshold(db, b))
 		for i in range(1, list.size()):
 			check(list[i].reward_each >= list[i - 1].reward_each, "%s: %s ödülü azalmamalı" % [key, list[i].id])
+
+
+func test_population_vp_and_hero_chains() -> void:
+	var db := real_db()
+	var s := new_state()
+	var pop50: QuestDef = null
+	var vp10: QuestDef = null
+	var hero2: QuestDef = null
+	for quest in db.quests:
+		var c := quest.condition
+		if c["type"] == "population" and int(c["count"]) == 50:
+			pop50 = quest
+		if c["type"] == "vp" and int(c["count"]) == 10:
+			vp10 = quest
+		if c["type"] == "hero_level" and int(c["level"]) == 2:
+			hero2 = quest
+	check(pop50 != null and vp10 != null and hero2 != null)
+	check(not Quests.is_complete(db, s, pop50))
+	for i in s.field_levels.size():
+		s.field_levels[i] = 3
+	check(Quests.is_complete(db, s, pop50), "nüfus 54 ≥ 50")
+	check(Quests.is_available(db, s, hero2), "kahraman 2 zincirin ilk adımı")
+	check(not Quests.is_available(db, s, Quests.find(db, "q31")), "seviye 5, seviye 2–4 alınmadan görünmez")
+	check_eq(Quests.chain_key(db, Quests.find(db, "q61")), "counter:hero_camps", "beyle ganimet sayaç zincirinin ilk adımı")
+	Quests.count(s, Quests.COUNTER_HEALED, 3)
+	Quests.count(s, Quests.COUNTER_HEALED, 0)
+	check_eq(int(s.counters[Quests.COUNTER_HEALED]), 3, "iyileşen sayacı")
 

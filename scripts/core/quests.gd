@@ -11,9 +11,12 @@ const FAIL_LOCKED := "locked"
 const COUNTER_CAMPS := "camps_won"
 const COUNTER_SCOUTS := "scouts"
 const COUNTER_RAIDS := "raids_repelled"
+## Hamamda iyileşen asker sayısı (gösterim; görev koşulu değil).
+const COUNTER_HEALED := "healed"
+const COUNTER_HERO_CAMPS := "hero_camps"
 ## İşaret görevleri sayaç zincirinin ilk adımıdır (ör. "ilk oba" → 3 → 10 oba): işaret → sayaç.
 const FLAG_COUNTERS := {"camp_won": "camps_won", "scouted": "scouts", "raid_repelled": "raids_repelled",
-		"traded": "trades", "adventure_done": "adventures"}
+		"traded": "trades", "adventure_done": "adventures", "hero_camp_won": "hero_camps"}
 
 
 static func find(db: GameDb, quest_id: String) -> QuestDef:
@@ -87,6 +90,10 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 			return int(s.counters.get(Market.COUNTER, 0)) >= int(c["count"])
 		"counter":
 			return int(s.counters.get(str(c["counter"]), 0)) >= int(c["count"])
+		"population":
+			return Titles.total_population(db, s) >= int(c["count"])
+		"vp":
+			return Victory.player_vp(s) >= float(c["count"])
 	return false
 
 
@@ -123,7 +130,8 @@ static func chain_key(db: GameDb, quest: QuestDef) -> String:
 			return "field:%s:%s" % [c["field_type"], c["count"]]
 		"unit_total":
 			return "unit:" + str(c["unit"])
-		"hero_level", "research_level", "fields_all", "annexed", "villages", "regions", "vassals", "hero_points", "title":
+		"hero_level", "research_level", "fields_all", "annexed", "villages", "regions", "vassals", "hero_points", "title", \
+				"population", "vp":
 			return type
 		"adventures", "trades":
 			return "counter:" + type
@@ -237,6 +245,7 @@ static func claim(db: GameDb, s: GameStateData, quest_id: String) -> Dictionary:
 
 
 ## Bağlam oyuncusunun görev sayacını bir artırır.
-static func count(s: GameStateData, counter: String) -> void:
-	s.counters[counter] = int(s.counters.get(counter, 0)) + 1
+static func count(s: GameStateData, counter: String, amount: int = 1) -> void:
+	if amount > 0:
+		s.counters[counter] = int(s.counters.get(counter, 0)) + amount
 

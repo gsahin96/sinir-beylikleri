@@ -122,7 +122,7 @@ func _on_show() -> void:
 		"unit_total":
 			EventBus.view_requested.emit("village")
 			EventBus.selection_requested.emit("building", Training.training_building(db, c["unit"]))
-		"title":
+		"title", "population", "vp":
 			EventBus.view_requested.emit("standings")
 		"governor":
 			_show_building_with_effect(db, "governor_plan")

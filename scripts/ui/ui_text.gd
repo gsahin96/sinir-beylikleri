@@ -174,7 +174,7 @@ static func healed_suffix(report: Dictionary) -> String:
 	var healed: Dictionary = report.get("healed", {})
 	for unit_id: Variant in healed:
 		n += int(healed[unit_id])
-	return " · %d asker iyileşti" % n if n > 0 else ""
+	return " · Hamam: %d asker iyileşti" % n if n > 0 else ""
 
 
 ## Bina yükseltilemiyorsa oyuncuya gösterilecek ayrıntılı neden; yükseltilebiliyorsa "".

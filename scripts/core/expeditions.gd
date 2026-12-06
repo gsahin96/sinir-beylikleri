@@ -305,11 +305,13 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	if fight["attacker_won"]:
 		loot = Combat.take_loot(db, site.stash, Combat.carry_capacity(db, survivors))
 		healed = Combat.healed(fight["attacker_losses"], Combat.heal_ratio(db, s))
+		Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
 		if site.is_camp():
 			s.flags["camp_won"] = true
 			Quests.count(s, Quests.COUNTER_CAMPS)
 			if move.hero:
 				s.flags["hero_camp_won"] = true
+				Quests.count(s, Quests.COUNTER_HERO_CAMPS)
 		site.intel = _intel(db, site, t)
 	# Rakip beylik: zaferde (savunanların tamamı düşer) orduda Subaşı varsa sadakat düşer (fetih), yoksa boş
 	# hak varsa tabi olur.

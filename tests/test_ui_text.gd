@@ -76,7 +76,7 @@ func test_building_effects_match_prototype() -> void:
 	check_eq(UiText.decimal(14.2), "14,2")
 	check_eq(UiText.decimal(1234.56), "1.234,6")
 	check_eq(UiText.decimal(0.04), "0")
-	check_eq(UiText.healed_suffix({"healed": {"kilic": 2, "mizrakci": 1}}), " · 3 asker iyileşti")
+	check_eq(UiText.healed_suffix({"healed": {"kilic": 2, "mizrakci": 1}}), " · Hamam: 3 asker iyileşti")
 	check_eq(UiText.healed_suffix({"healed": {}}), "")
 	check_eq(UiText.healed_suffix({}), "", "eski raporlarda alan yok")
 
