@@ -41,11 +41,13 @@ func test_new_game_has_hero_at_home() -> void:
 func test_levels_from_xp() -> void:
 	var db := real_db()
 	var s := _state()
-	check_approx(Hero.xp_for_level(db, 2), 100.0)
-	check_approx(Hero.xp_for_level(db, 3), 300.0, 0.0001, "100 + 200")
-	check_eq(Hero.gain_xp(db, s, 99.0), 0)
-	check_eq(Hero.gain_xp(db, s, 1.0), 1, "100 deneyim: seviye 2")
-	check_eq(Hero.gain_xp(db, s, 500.0), 2, "600: seviye 4")
+	var step := db.hero.xp_per_level
+	check_approx(step, 60.0, 0.0001, "tempo: 100'den 60'a (Görkem, 2026-12-06)")
+	check_approx(Hero.xp_for_level(db, 2), step)
+	check_approx(Hero.xp_for_level(db, 3), 3.0 * step, 0.0001, "60 + 120")
+	check_eq(Hero.gain_xp(db, s, step - 1.0), 0)
+	check_eq(Hero.gain_xp(db, s, 1.0), 1, "60 deneyim: seviye 2")
+	check_eq(Hero.gain_xp(db, s, 5.0 * step), 2, "6 × 60: seviye 4")
 	check_eq(Hero.level(db, s), 4)
 	check_eq(Hero.total_points(db, s), 16)
 	s.hero_xp = 1.0e9
@@ -107,7 +109,7 @@ func test_hero_with_army_wins_gains_xp_and_returns() -> void:
 	check_eq(int(report["attack"]), 528)
 	var hero: Dictionary = report["hero"]
 	check(hero["present"], "raporda kahraman")
-	check_approx(hero["xp"], 45.0, 0.0001, "10 eşkıya × (25 + 20) / 10")
+	check_approx(hero["xp"], 10.0 * 45.0 / db.hero.xp_divisor, 0.0001, "10 eşkıya × (25 + 20) / xp_divisor")
 	check_approx(hero["health_lost"], pow(200.0 / 528.0, 1.5) * 100.0, 0.001, "ordunun kayıp oranı kadar can")
 	check(not hero["died"])
 	var back := s.moves[0]
@@ -126,8 +128,8 @@ func test_hero_alone_loses_and_dies() -> void:
 	check(hero["died"], "tarafı tamamen yenilen kahraman ölür")
 	check(s.hero_dead)
 	check(s.moves.is_empty(), "kimse dönmez")
-	# Öldürülen: round(10 × (60/200)^1,5) = 2 eşkıya → 9 deneyim
-	check_approx(hero["xp"], 9.0, 0.0001, "yenilgide de öldürülenler sayılır")
+	# Öldürülen: round(10 × (60/200)^1,5) = 2 eşkıya → 2 × 45 / xp_divisor deneyim
+	check_approx(hero["xp"], 2.0 * 45.0 / db.hero.xp_divisor, 0.0001, "yenilgide de öldürülenler sayılır")
 
 
 func test_raid_defense_is_optional() -> void:
@@ -149,7 +151,7 @@ func test_raid_defense_is_optional() -> void:
 	var report2 := s2.reports[0]
 	check_eq(int(report2["defense"]), 10 + 350 + 60, "kahramanın savunması eklenir")
 	check(report2["win"])
-	check_approx(report2["hero"]["xp"], 3 * 4.5, 0.0001, "3 eşkıya öldürüldü")
+	check_approx(report2["hero"]["xp"], 3 * 45.0 / db.hero.xp_divisor, 0.0001, "3 eşkıya öldürüldü")
 	check_approx(report2["hero"]["health_lost"], pow(75.0 / 420.0, 1.5) * 100.0, 0.001)
 
 

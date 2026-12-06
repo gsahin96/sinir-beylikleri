@@ -196,7 +196,7 @@ func test_new_condition_types() -> void:
 	check(Quests.is_complete(db, s, governor), "vali atandı")
 	var hero := Quests.find(db, "q31")
 	check(not Quests.is_complete(db, s, hero))
-	s.hero_xp = 100 + 200 + 300 + 400
+	s.hero_xp = Hero.xp_for_level(db, 5)
 	check_eq(Hero.level(db, s), 5)
 	check(Quests.is_complete(db, s, hero), "kahraman seviye 5")
 	var research := Quests.find(db, "q36")

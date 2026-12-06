@@ -116,7 +116,7 @@ func test_adventure_rewards() -> void:
 	var hero: Dictionary = report["hero"]
 	var lost: float = hero["health_lost"]
 	check(lost >= 5.0 + 2.0 * d - 0.001 and lost <= 20.0 + 2.0 * d + 0.001, "can kaybı 5 + (0–15) + 2 × uzaklık: %f" % lost)
-	check_approx(hero["xp"], 15.0 + 5.0 * d, 0.0001)
+	check_approx(hero["xp"], db.hero.adventures.xp_base + db.hero.adventures.xp_per_distance * d, 0.0001)
 	check_eq(Combat.total(report["loot"]), floori(100.0 + 40.0 * d), "tek kaynaktan ödül")
 	check(Adventures.by_id(s, a.id) == null, "macera haritadan kalktı")
 	var back := s.moves[0]

@@ -8,8 +8,8 @@
   "carry": 0,
   "max_health": 100,
   "regen_per_hour": 5,
-  "xp_divisor": 10,
-  "xp_per_level": 100,
+  "xp_divisor": 4,
+  "xp_per_level": 60,
   "max_level": 30,
   "points_per_level": 4,
   "points": {
@@ -28,8 +28,8 @@
     "health_base": 5,
     "health_random": 15,
     "health_per_distance": 2,
-    "xp_base": 15,
-    "xp_per_distance": 5,
+    "xp_base": 50,
+    "xp_per_distance": 15,
     "reward_base": 100,
     "reward_per_distance": 40
   }
