@@ -1,6 +1,6 @@
 # Tasarım: Elçilik ve ittifaklar
 
-Durum: kararlar alındı (Görkem, 2026-12-06); **sayılar (§2, §6) onay bekliyor**.
+Durum: kararlar ve sayılar onaylandı (Görkem, 2026-12-06). Adım 1 (Elçilik binası) ✅.
 Amaç: çevrimiçide arkadaşlar ittifak kurup yapay zekâ beyliklerine ve diğer oyunculara karşı birlikte oynasın.
 
 ## 1. Alınan kararlar
@@ -60,7 +60,7 @@ Amaç: çevrimiçide arkadaşlar ittifak kurup yapay zekâ beyliklerine ve diğe
 
 ## 6. Uygulama adımları (her biri çalışır halde, ayrı commit)
 
-1. **Elçilik binası** (tek oyunculuda da çalışır): veri, arsa + yol, low-poly model, visuals, tabiiyet hakkı taşıma, görevler, Genel Bakış. Kayıt sürümü değişmez.
+1. ✅ **Elçilik binası** (tek oyunculuda da çalışır): veri, arsa + yol, low-poly model, visuals, tabiiyet hakkı taşıma, görevler, Genel Bakış. Kayıt sürümü değişmez.
 2. **İttifak çekirdeği + arayüz**: `alliances.json`, `Alliance`, `core/Alliances`, komutlar, saldırı yasağı, kayıt **v24** (`alliances`, oyuncuda `alliance`), sunucu görüntüsü; Elçilik panelinde ittifak bölümü (kur, davet et, kabul/ret, üyeler, çıkar, ayrıl), haritada müttefik rengi.
 3. **Destek birlikleri**: sefer türü, köyde destekler, savunma, tüketim, geri çağırma/yollama, kayıt **v25**; arayüz (gönderme, sağ panel, rapor satırları).
 4. **ZP takımları + İttifaklar sekmesi + ittifak raporları**; tur sonu penceresi.

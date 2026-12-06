@@ -80,7 +80,8 @@ func _fill() -> void:
 			+ "ilhak et (üretime bonus), gözcülerle keşif yap. Eşkıyalar ara sıra köyüne baskın yapar: Sur ve askerler "
 			+ "savunur, Sığınak kaynak saklar. Kahramanın (Bey) orduna katılır ve maceralara gider; Ordu sekmesinden yönetilir.")
 	_section("RAKİP BEYLİKLER", "Haritada %d beylik var; zamanla güçlenir ve köyüne saldırırlar. Savunmasını kırdığın "
-			% db.rivals.count + "beylik tabi olur ve haraç öder. Ordunda Subaşı varsa tabi etmek yerine sadakatini düşürür; "
+			% db.rivals.count + "beylik, boş tabiiyet hakkın varsa (%s) tabi olur ve haraç öder. Ordunda" % UiText.vassal_slot_hint(db)
+			+ " Subaşı varsa tabi etmek yerine sadakatini düşürür; "
 			+ "sadakati sıfırlanan beylik köyün olur.")
 	_section("KÖYLER VE UNVANLAR", "Köylerinin toplam nüfusu arttıkça unvan alırsın: %s. Her unvan daha fazla köy hakkı "
 			% " → ".join(titles) + "verir. Göçer (%s) haritada boş bir kareye yeni köy kurar; Subaşı (%s) beylikleri fetheder. "

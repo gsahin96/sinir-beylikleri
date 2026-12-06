@@ -18,11 +18,13 @@ extends RefCounted
 ##                                                Birlik donanımı araştırması (bkz. Research)
 ##   governor_plan: {base: int, levels_per_slot: int}   Vali buradan atanır; yuva başına sıra uzunluğu
 ##                                                = base + taban(seviye / levels_per_slot) (bkz. Governor)
+##   alliance: {join_level: int, found_level: int}  Çevrimiçi oyunda ittifaka katılma / ittifak kurma için gereken
+##                                                seviye (oyuncunun köylerindeki en yüksek seviye; en fazla bir binada)
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
 		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "vassal_levels_per_slot", "production_bonus",
 		"heal_per_level", "cavalry_upkeep_reduction", "unit_upgrades",
-		"governor_plan"]
+		"governor_plan", "alliance"]
 
 var id: String = ""
 var name: String = ""
@@ -155,5 +157,15 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 			"base": check.get_int(src, "base", p, 0),
 			"levels_per_slot": check.get_int(src, "levels_per_slot", p, 1),
 		}
+
+	if d.has("alliance"):
+		var p := DataCheck.join(path, "alliance")
+		var src := check.get_dict(d, "alliance", path)
+		check.check_keys(src, p, ["join_level", "found_level"])
+		var join_level := check.get_int(src, "join_level", p, 1)
+		var found_level := check.get_int(src, "found_level", p, 1)
+		if found_level < join_level:
+			check.error(DataCheck.join(p, "found_level"), "join_level'dan küçük olamaz")
+		result["alliance"] = {"join_level": join_level, "found_level": found_level}
 
 	return result

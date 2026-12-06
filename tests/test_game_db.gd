@@ -42,7 +42,7 @@ func test_fields_match_prototype() -> void:
 func test_buildings_match_prototype() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
 	check_eq(db.building_ids, ["konak", "depo", "ambar", "kisla", "sur", "pazar", "siginak",
-			"degirmen", "hizarhane", "kiremithane", "dokumhane", "hamam", "ahir", "silahhane"] as Array[String])
+			"degirmen", "hizarhane", "kiremithane", "dokumhane", "hamam", "ahir", "silahhane", "elcilik"] as Array[String])
 	check_eq(db.buildings["kisla"].base_cost["iron"], 260)
 	check_eq(db.buildings["kisla"].requires, {"konak": 3} as Dictionary[String, int])
 	check_eq(db.buildings["pazar"].requires, {"konak": 3, "depo": 1} as Dictionary[String, int])
@@ -322,3 +322,17 @@ func test_audio_data_is_validated() -> void:
 	check_error_contains(bad.errors, ["sounds.patlama", "bilinmeyen ses"])
 	check_error_contains(bad.errors, ["sounds.click", "eksik"])
 	check_error_contains(bad.errors, ["ambience.map.file", "bulunamadı"])
+
+
+func test_alliance_effect_is_validated() -> void:
+	var db := real_db()
+	check_eq(db.buildings_with_effect("alliance").size(), 1, "ittifak tek binada")
+	check_eq(db.buildings_with_effect("vassal_levels_per_slot")[0].id, "elcilik", "tabiiyet hakkı Elçilik'te")
+	var errors := PackedStringArray()
+	var files := GameDb.read_files("res://data", errors).duplicate(true)
+	var fx: Dictionary = files["buildings"]["buildings"]["elcilik"]["effects"]
+	fx["alliance"]["found_level"] = 0
+	files["buildings"]["buildings"]["pazar"]["effects"]["alliance"] = {"join_level": 1, "found_level": 3}
+	var bad := GameDb.from_dicts(files)
+	check_error_contains(bad.errors, ["elcilik.effects.alliance.found_level"])
+	check_error_contains(bad.errors, ["alliance", "en fazla bir binada"])

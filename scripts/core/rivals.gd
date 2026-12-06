@@ -18,7 +18,7 @@ extends RefCounted
 ## sıradaki denemesi en az attack_min_gap_minutes gerçek dakika sonraya kayar. Olay Simulation.EVENT_RIVAL_ATTACK.
 ##
 ## Tabi etme (Adım 3; rivals.json › vassals): yağma zaferinde (savunanların tamamı düşer) boş hak varsa
-## (vassal_levels_per_slot, Konak) rakip tabi olur: seviyesi donar, büyümez, saldırmaz, hedef olamaz; haracı
+## (vassal_levels_per_slot, Elçilik) rakip tabi olur: seviyesi donar, büyümez, saldırmaz, hedef olamaz; haracı
 ## (tribute_per_level_hour × seviye × hız, her kaynaktan) üretime eklenir. İsyan: her rebellion_check_hours'da
 ## oyuncunun ordu gücü < beyliğin ordu gücü × rebellion_power_ratio ise yeniden rakip olur; kontrolden
 ## rebellion_warning_hours önce o an zayıfsa "huzursuz" uyarısı. Olay Simulation.EVENT_VASSAL.

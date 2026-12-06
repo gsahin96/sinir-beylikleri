@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Köy binaları. Maliyet = base_cost x cost_growth^mevcut_seviye (balance.cost_rounding'e yuvarlanır). Süre = base_time_sec x time_growth^mevcut_seviye x construction_time_factor^(Konak seviyesi) / hız. requires: inşa için gereken bina seviyeleri. requires_fields (isteğe bağlı): arazi türü → o türden en az bir alanın ulaşması gereken seviye. requires_title (isteğe bağlı): gereken unvan (titles.json). effects: binanın etkileri; geçerli anahtarlar: construction_time_factor, storage, training_time_factor (yalnızca o binada eğitilen birliklere: değer^(seviye−1)), defense, trade_rate, hide_by_level, annex_levels_per_slot (her N seviye bir vaha ilhak hakkı), vassal_levels_per_slot (her N seviye bir rakip beyliği tabi etme hakkı; vaha haklarından ayrı), production_bonus ({resource, per_level}: o kaynağın alan üretimine seviye başına eklenen oran; vaha bonusuyla toplanır), heal_per_level (oyuncunun kazandığı savaşta — yağma veya baskın savunması — düşen birliklerin seviye başına bu oranı iyileşir; toplam en fazla 1; seferde orduyla döner, savunmada köyde kalır), cavalry_upkeep_reduction (atlıların tahıl tüketimi × (1 − değer × seviye)), governor_plan (vali buradan atanır, en fazla bir binada; yuva başına sıra uzunluğu = base + taban(seviye / levels_per_slot)), unit_upgrades (birlik donanımı araştırması, en fazla bir binada: per_level güç artışı/seviye, max_level, maliyet = birlik maliyeti × cost_multiplier × cost_growth^seviye, süre = eğitim süresi × time_multiplier × time_growth^seviye / hız; donanım seviyesi bina seviyesini aşamaz). Seviye tablolarının uzunluğu max_level + 1 olmalı (seviye 0 dahil).",
+  "_aciklama": "Köy binaları. Maliyet = base_cost x cost_growth^mevcut_seviye (balance.cost_rounding'e yuvarlanır). Süre = base_time_sec x time_growth^mevcut_seviye x construction_time_factor^(Konak seviyesi) / hız. requires: inşa için gereken bina seviyeleri. requires_fields (isteğe bağlı): arazi türü → o türden en az bir alanın ulaşması gereken seviye. requires_title (isteğe bağlı): gereken unvan (titles.json). effects: binanın etkileri; geçerli anahtarlar: construction_time_factor, storage, training_time_factor (yalnızca o binada eğitilen birliklere: değer^(seviye−1)), defense, trade_rate, hide_by_level, annex_levels_per_slot (her N seviye bir vaha ilhak hakkı), alliance ({join_level, found_level}: çevrimiçi oyunda ittifaka katılma ve ittifak kurma için gereken seviye; oyuncunun köylerindeki en yüksek seviye sayılır), vassal_levels_per_slot (her N seviye bir rakip beyliği tabi etme hakkı; vaha haklarından ayrı), production_bonus ({resource, per_level}: o kaynağın alan üretimine seviye başına eklenen oran; vaha bonusuyla toplanır), heal_per_level (oyuncunun kazandığı savaşta — yağma veya baskın savunması — düşen birliklerin seviye başına bu oranı iyileşir; toplam en fazla 1; seferde orduyla döner, savunmada köyde kalır), cavalry_upkeep_reduction (atlıların tahıl tüketimi × (1 − değer × seviye)), governor_plan (vali buradan atanır, en fazla bir binada; yuva başına sıra uzunluğu = base + taban(seviye / levels_per_slot)), unit_upgrades (birlik donanımı araştırması, en fazla bir binada: per_level güç artışı/seviye, max_level, maliyet = birlik maliyeti × cost_multiplier × cost_growth^seviye, süre = eğitim süresi × time_multiplier × time_growth^seviye / hız; donanım seviyesi bina seviyesini aşamaz). Seviye tablolarının uzunluğu max_level + 1 olmalı (seviye 0 dahil).",
   "cost_growth": 1.5,
   "time_growth": 1.45,
   "buildings": {
@@ -13,7 +13,6 @@
       "effects": {
         "construction_time_factor": 0.92,
         "annex_levels_per_slot": 3,
-        "vassal_levels_per_slot": 3,
         "governor_plan": { "base": 2, "levels_per_slot": 2 }
       }
     },
@@ -153,6 +152,15 @@
           "time_multiplier": 2, "time_growth": 1.3
         }
       }
+    },
+    "elcilik": {
+      "name": "Elçilik",
+      "description": "Başka beyliklerle ilişkilerin yürütüldüğü konak. Her 3 seviyede bir rakip beyliği tabi etme hakkı verir; çevrimiçi oyunda ittifaka katılmayı ve ittifak kurmayı açar.",
+      "max_level": 10,
+      "base_cost": { "wood": 180, "clay": 150, "iron": 110, "crop": 90 },
+      "base_time_sec": 330,
+      "requires": { "konak": 1 },
+      "effects": { "vassal_levels_per_slot": 3, "alliance": { "join_level": 1, "found_level": 3 } }
     }
   }
 }

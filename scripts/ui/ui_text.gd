@@ -87,6 +87,14 @@ static func date_time(unix_time: float) -> String:
 	return "%02d.%02d.%04d %02d:%02d" % [t["day"], t["month"], t["year"], t["hour"], t["minute"]]
 
 
+## Tabiiyet hakkının nereden geldiği, veriden: "Elçilik her 3 seviyede 1 hak".
+static func vassal_slot_hint(db: GameDb) -> String:
+	var parts := PackedStringArray()
+	for b in db.buildings_with_effect("vassal_levels_per_slot"):
+		parts.append("%s her %d seviyede 1 hak" % [b.name, int(b.effects["vassal_levels_per_slot"])])
+	return ", ".join(parts)
+
+
 ## Bir binanın verilen seviyedeki etkileri, her biri bir satır ("İnşaat süresi −%8").
 static func building_effects(db: GameDb, building: BuildingDef, level: int) -> PackedStringArray:
 	var lines: PackedStringArray = []
@@ -120,6 +128,14 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 		lines.append("Vaha ilhak hakkı %d" % floori(level / float(fx["annex_levels_per_slot"])))
 	if fx.has("vassal_levels_per_slot"):
 		lines.append("Tabiiyet hakkı %d" % floori(level / float(fx["vassal_levels_per_slot"])))
+	if fx.has("alliance"):
+		var alliance: Dictionary = fx["alliance"]
+		if level >= int(alliance["found_level"]):
+			lines.append("İttifak kurabilir (çevrimiçi)")
+		elif level >= int(alliance["join_level"]):
+			lines.append("İttifaka katılabilir (çevrimiçi; kurmak için seviye %d)" % alliance["found_level"])
+		else:
+			lines.append("İttifak kapalı")
 	if fx.has("hide_by_level"):
 		var hide: Array[int] = fx["hide_by_level"]
 		lines.append("Kaynak başına %s gizli" % number(hide[clampi(level, 0, hide.size() - 1)]))

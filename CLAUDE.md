@@ -307,6 +307,10 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Oyuncunun ayarları kayıttan ayrı: `user://settings.cfg [audio]` (dört seviye + `muted`). Ayarlar sayfasında "Ses": dört kaydırıcı, "Sesi kapat", "Sesleri dinle" (her olay sesini tek tek çalar; adlar `UiText.sound_name`).
 - Boyut: oyun paketi 1 MB → 28,8 MB (en büyükleri `music/exploration.mp3` 9,4 MB ve `ambience/wind.ogg` 8,2 MB). Seçimler dinlenmeden dosya adı/süreye göre yapıldı; beğenilmeyen ses `data/audio.json`'dan değiştirilir. `tests/test_game_db.gd › test_audio_data_is_validated`.
 
+### 4.30 Elçilik ve ittifaklar (Görkem'in isteği, 2026-12-06; tasarım `docs/TASARIM_ITTIFAK.md`)
+- **Adım 1 Elçilik binası (uygulandı):** `buildings.json › elcilik` (§5.4), arsa `[11, -9]` + yol `[5,-10] → [11,-9]`, model `elcilik_model` (`BuildingModel`, aşama 1 konuk evi + iki sancak, 2 iki katlı elçilik + avlu duvarı + üç sancak, 3 kubbeli elçilik + kemerli revak + yan kanat + sancak sırası + çeşme; sancak renkleri `BANNER_COLORS`), visuals 0/4/8. **Tabiiyet hakkı Konak'tan Elçilik'e taşındı** (`vassal_levels_per_slot` artık Elçilik'te; eski kayıtta fazla tabi beylik silinmez, yalnızca yenisi alınamaz). Yeni etki `alliance: {join_level, found_level}` (en fazla bir binada; `BuildingDef`, `UiText.building_effects`). "Hak yok" metinleri veriden (`UiText.vassal_slot_hint`). Görevler q172 kurulum 400, q173 seviye 3 500 (Tabi beylik görevinden önce), q174 seviye 5 700, q175 seviye 8 1.350, q176 seviye 10 3.050 (toplam 176). Genel Bakış'ta Altyapı grubunda. Kayıt sürümü değişmedi.
+- Sıradaki adımlar (belgede): 2 ittifak çekirdeği + arayüz (kayıt v24), 3 destek birlikleri (v25), 4 ZP takımları + İttifaklar sekmesi + ittifak raporları, 5 uçtan uca ağ denemesi + belgeler.
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
@@ -368,8 +372,9 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 | hamam | Hamam | 280/320/200/240 | 450 sn | Konak 4, Kışla 1 | Kazanılan savaşta düşenlerin %3·seviyesi iyileşir |
 | ahir | Ahır | 350/300/400/150 | 500 sn | Kışla 5 | Akıncıyı eğitir; atlı eğitimi × 0.9^(seviye−1); atlı tahıl tüketimi −%3·seviye |
 | silahhane | Silahhane | 320/280/480/160 | 550 sn | Konak 5, Kışla 3 | Birlik donanımı araştırması (seviye ≤ bina seviyesi), donanım başına +%2 saldırı/savunma |
+| elcilik | Elçilik | 180/150/110/90 | 330 sn | Konak 1 | Her 3 seviyede 1 tabiiyet hakkı (Konak'tan taşındı); çevrimiçi oyunda ittifaka katılma 1, kurma 3 |
 
-Son yedi bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar).
+Son sekiz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; Elçilik Görkem'in, 2026-12-06).
 
 - **İnşaat kuyruğu:** Aynı anda 1 arazi + 1 köy inşaatı (paralel). İptal edilince kaynakların tamamı iade edilir.
 

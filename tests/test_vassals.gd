@@ -30,11 +30,11 @@ func _rival(s: GameStateData, x: int, y: int, level: int) -> MapSite:
 	return site
 
 
-## Konak 3 (1 hak), (5,0)'da S3 rakip, köyde 200 Kılıç Ustası.
+## Elçilik 3 (1 hak), (5,0)'da S3 rakip, köyde 200 Kılıç Ustası.
 func _state() -> Array:
 	var s := new_state(1000.0)
 	s.sites.clear()
-	s.building_levels["konak"] = 3
+	s.building_levels["elcilik"] = 3
 	s.troops["kilic"] = 200
 	var site := _rival(s, 5, 0, 3)
 	return [s, site]
@@ -47,12 +47,15 @@ func _conquer(s: GameStateData) -> Dictionary:
 	return s.reports[0]
 
 
-func test_slots_from_konak() -> void:
+func test_slots_from_embassy() -> void:
 	var db := real_db()
 	var s := new_state()
 	for pair: Array in [[1, 0], [3, 1], [6, 2], [9, 3], [10, 3]]:
-		s.building_levels["konak"] = pair[0]
-		check_eq(Rivals.vassal_slots(db, s), pair[1], "Konak %d" % pair[0])
+		s.building_levels["elcilik"] = pair[0]
+		check_eq(Rivals.vassal_slots(db, s), pair[1], "Elçilik %d" % pair[0])
+	s.building_levels["elcilik"] = 0
+	s.building_levels["konak"] = 10
+	check_eq(Rivals.vassal_slots(db, s), 0, "Konak artık tabiiyet hakkı vermez")
 
 
 func test_victory_subjugates_with_free_slot() -> void:
@@ -70,7 +73,7 @@ func test_victory_without_slot_only_plunders() -> void:
 	var pair := _state()
 	var s: GameStateData = pair[0]
 	var site: MapSite = pair[1]
-	s.building_levels["konak"] = 2
+	s.building_levels["elcilik"] = 2
 	var report := _conquer(s)
 	check(report["win"])
 	check_eq(report.get("vassal", ""), "no_slot")

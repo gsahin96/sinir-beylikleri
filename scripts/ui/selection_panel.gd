@@ -559,7 +559,7 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	_rival_attack_value = _add_detail("Saldırı", _rival_attack_text(db, s, site))
 	var slots := Rivals.vassal_slots(db, s)
 	_add_detail("Tabiiyet", "%d / %d hak kullanılıyor" % [Rivals.vassal_count(s), slots] if slots > 0
-			else "Hakkın yok (Konak her 3 seviyede 1 hak)")
+			else "Hakkın yok (%s)" % UiText.vassal_slot_hint(db))
 	_rival_conquest_value = _add_detail("Sadakat", _rival_conquest_text(db, s, site))
 	var free := Rivals.has_conquest_slot(db, s, site)
 	_add_detail("Fetih", "Köy hakkı %d / %d%s" % [Villages.used(db, s), Villages.slots(db, s),

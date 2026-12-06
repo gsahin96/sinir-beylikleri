@@ -205,7 +205,7 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 				"vassal":
 					own.add_info_text("Tabiiyet", "Beylik sana tabi oldu: haraç ödeyecek, saldırmayacak.", &"SuccessLabel")
 				"no_slot":
-					own.add_info_text("Tabiiyet", "Tabi etmek için boş hakkın yoktu (Konak her 3 seviyede 1 hak verir).",
+					own.add_info_text("Tabiiyet", "Tabi etmek için boş hakkın yoktu (%s)." % UiText.vassal_slot_hint(db),
 							&"WarningLabel")
 			_add_points(own, report)
 			_detail.add_child(own)
