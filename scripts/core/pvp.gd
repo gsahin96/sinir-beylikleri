@@ -234,6 +234,7 @@ static func _scout(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	s.use_player(previous_player)
 
 	s.flags["scouted"] = true
+	Quests.count(s, Quests.COUNTER_SCOUTS)
 	var report := _report(Expeditions.REPORT_SCOUT, t, target, defender)
 	report["win"] = true
 	report["sent"] = move.troops.duplicate()

@@ -81,6 +81,7 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 	var report: Dictionary = defend(db, s, t, attacking, null)["report"]
 	if report.get("win", false):
 		s.flags["raid_repelled"] = true
+		Quests.count(s, Quests.COUNTER_RAIDS)
 	report["village"] = s.village.id
 	report["village_name"] = s.village.name
 	s.use_village(previous)

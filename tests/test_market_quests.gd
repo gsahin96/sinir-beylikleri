@@ -37,7 +37,7 @@ func test_trade_checks() -> void:
 
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
-	check_eq(db.quests.size(), 86, "prototipin 10 görevi + oyun planı + ara + bina + kahraman + ekonomi + seviye 5 görevleri")
+	check_eq(db.quests.size(), 148, "prototipin 10 görevi + sonradan eklenen zincir görevleri")
 	check_eq(db.quests[0].id, "q1")
 	check_eq(Quests.find(db, "q10").reward_each, 800)
 	check_eq(db.quests[db.quests.size() - 1].id, "q42")
@@ -132,7 +132,7 @@ func test_claim_gives_reward_once() -> void:
 	check_approx(outcome["lost"], 130.0)
 	check_eq(Quests.claim(db, s, "q3")["result"], Quests.FAIL_ALREADY_CLAIMED)
 	check_eq(Quests.claimable_count(db, s), 0)
-	check_eq(Quests.claim(db, s, "q99")["result"], Quests.FAIL_UNKNOWN)
+	check_eq(Quests.claim(db, s, "q_yok")["result"], Quests.FAIL_UNKNOWN)
 
 
 func test_unit_flag_and_annex_quests() -> void:
@@ -312,4 +312,40 @@ func test_quest_chains_unlock_in_order() -> void:
 	check(not Quests.is_available(db, s, Quests.find(db, "q14")))
 	s.quests_claimed["q11"] = true
 	check(Quests.is_available(db, s, Quests.find(db, "q14")))
+
+
+func test_counter_chains() -> void:
+	var db := real_db()
+	var s := new_state()
+	var first := Quests.find(db, "q8")       # ilk oba (işaret) = sayaç zincirinin ilk adımı
+	var three := Quests.find(db, "q104")     # 3 oba
+	check_eq(Quests.chain_key(db, first), Quests.chain_key(db, three))
+	check(not Quests.is_available(db, s, three), "ilk oba ödülü alınmadan 3 oba görünmez")
+	s.quests_claimed["q8"] = true
+	check(Quests.is_available(db, s, three))
+	check(not Quests.is_complete(db, s, three))
+	for i in 3:
+		Quests.count(s, Quests.COUNTER_CAMPS)
+	check(Quests.is_complete(db, s, three), "3 oba sayıldı")
+	# Birlik zinciri: 5 → 10 → 15 Mızrakçı
+	s.troops["mizrakci"] = 12
+	var ten := Quests.find(db, "q87")
+	check(not Quests.is_available(db, s, ten), "5 Mızrakçı ödülü alınmadan 10 görünmez")
+	s.quests_claimed["q6"] = true
+	check(Quests.is_available(db, s, ten) and Quests.is_complete(db, s, ten))
+	# Zincirlerde ödül azalmaz.
+	var by_chain := {}
+	for quest in db.quests:
+		var key := Quests.chain_key(db, quest)
+		if key.is_empty():
+			continue
+		if not by_chain.has(key):
+			by_chain[key] = []
+		by_chain[key].append(quest)
+	for key: String in by_chain:
+		var list: Array = by_chain[key]
+		list.sort_custom(func(a: QuestDef, b: QuestDef) -> bool:
+			return Quests.chain_threshold(db, a) < Quests.chain_threshold(db, b))
+		for i in range(1, list.size()):
+			check(list[i].reward_each >= list[i - 1].reward_each, "%s: %s ödülü azalmamalı" % [key, list[i].id])
 

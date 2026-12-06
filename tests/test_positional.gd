@@ -199,7 +199,7 @@ func test_quests_count_any_village() -> void:
 		var c: Dictionary = quest.condition
 		if c.get("type") == "building_level" and c.get("building") == "depo" and int(c.get("level")) <= 1:
 			check(Quests.is_complete(db, s, quest), "başka köydeki Depo sayılır")
-		if c.get("type") == "unit_total" and c.get("unit") == "mizrakci":
+		if c.get("type") == "unit_total" and c.get("unit") == "mizrakci" and int(c.get("count")) <= 5:
 			check(Quests.is_complete(db, s, quest), "tüm köylerin birlikleri sayılır")
 	check(s.village == s.capital(), "bağlam geri konur")
 

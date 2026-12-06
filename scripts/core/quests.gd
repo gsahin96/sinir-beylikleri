@@ -8,6 +8,12 @@ const FAIL_ALREADY_CLAIMED := "already_claimed"
 const FAIL_INCOMPLETE := "incomplete"
 ## Zincirdeki önceki adımın ödülü alınmadı (görev henüz görünmüyor).
 const FAIL_LOCKED := "locked"
+const COUNTER_CAMPS := "camps_won"
+const COUNTER_SCOUTS := "scouts"
+const COUNTER_RAIDS := "raids_repelled"
+## İşaret görevleri sayaç zincirinin ilk adımıdır (ör. "ilk oba" → 3 → 10 oba): işaret → sayaç.
+const FLAG_COUNTERS := {"camp_won": "camps_won", "scouted": "scouts", "raid_repelled": "raids_repelled",
+		"traded": "trades", "adventure_done": "adventures"}
 
 
 static func find(db: GameDb, quest_id: String) -> QuestDef:
@@ -79,6 +85,8 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 			return int(s.counters.get(Adventures.COUNTER, 0)) >= int(c["count"])
 		"trades":
 			return int(s.counters.get(Market.COUNTER, 0)) >= int(c["count"])
+		"counter":
+			return int(s.counters.get(str(c["counter"]), 0)) >= int(c["count"])
 	return false
 
 
@@ -115,9 +123,15 @@ static func chain_key(db: GameDb, quest: QuestDef) -> String:
 			return "field:%s:%s" % [c["field_type"], c["count"]]
 		"unit_total":
 			return "unit:" + str(c["unit"])
-		"hero_level", "research_level", "fields_all", "annexed", "villages", "regions", "vassals", "adventures", \
-				"trades", "hero_points", "title":
+		"hero_level", "research_level", "fields_all", "annexed", "villages", "regions", "vassals", "hero_points", "title":
 			return type
+		"adventures", "trades":
+			return "counter:" + type
+		"counter":
+			return "counter:" + str(c["counter"])
+		"flag":
+			var counter: String = FLAG_COUNTERS.get(str(c["flag"]), "")
+			return "counter:" + counter if not counter.is_empty() else ""
 	return ""
 
 
@@ -128,6 +142,8 @@ static func chain_threshold(db: GameDb, quest: QuestDef) -> int:
 		return int(c["level"])
 	if str(c.get("type", "")) == "title":
 		return db.titles.rank_of(str(c["title"]))
+	if str(c.get("type", "")) == "flag":
+		return 1   # işaret = sayacın ilk adımı
 	return int(c.get("count", 0)) if str(c.get("count", "")).is_valid_int() else 0
 
 
@@ -218,3 +234,9 @@ static func claim(db: GameDb, s: GameStateData, quest_id: String) -> Dictionary:
 		reward[res_id] = quest.reward_each
 	s.quests_claimed[quest_id] = true
 	return {"result": RESULT_OK, "lost": Economy.gain(db, s, reward)}
+
+
+## Bağlam oyuncusunun görev sayacını bir artırır.
+static func count(s: GameStateData, counter: String) -> void:
+	s.counters[counter] = int(s.counters.get(counter, 0)) + 1
+

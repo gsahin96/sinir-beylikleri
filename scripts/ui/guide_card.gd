@@ -128,6 +128,14 @@ func _on_show() -> void:
 			_show_building_with_effect(db, "governor_plan")
 		"trades":
 			_show_building_with_effect(db, "trade_rate")
+		"counter":
+			match str(c["counter"]):
+				"trades":
+					_show_building_with_effect(db, "trade_rate")
+				"raids_repelled":
+					_show_building_with_effect(db, "defense")
+				_:
+					EventBus.view_requested.emit("map")
 		"fields_all":
 			var lowest := 0
 			for i in s.field_levels.size():

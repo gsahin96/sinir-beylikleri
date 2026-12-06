@@ -276,6 +276,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	if move.type == Expedition.TYPE_SCOUT:
 		site.intel = _intel(db, site, t)
 		s.flags["scouted"] = true
+		Quests.count(s, Quests.COUNTER_SCOUTS)
 		var report := make_report(REPORT_SCOUT, t, site)
 		report["win"] = true
 		report["sent"] = move.troops.duplicate()
@@ -306,6 +307,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		healed = Combat.healed(fight["attacker_losses"], Combat.heal_ratio(db, s))
 		if site.is_camp():
 			s.flags["camp_won"] = true
+			Quests.count(s, Quests.COUNTER_CAMPS)
 			if move.hero:
 				s.flags["hero_camp_won"] = true
 		site.intel = _intel(db, site, t)
