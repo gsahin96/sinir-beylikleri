@@ -17,6 +17,9 @@ var _quick_buttons: Dictionary[String, Button] = {}
 ## Diğer köylere otomatik hammadde (kervan; bkz. Caravans).
 var _supply := CheckBox.new()
 var _supply_info := Label.new()
+var _reserve := OptionButton.new()
+var _reserve_row := HBoxContainer.new()
+var _reserve_options: Array[float] = []
 
 
 func _init() -> void:
@@ -80,6 +83,18 @@ func _init() -> void:
 	_supply_info.theme_type_variation = &"MutedLabel"
 	_supply_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_supply_info)
+	_reserve_row.add_theme_constant_override("separation", 8)
+	_reserve_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var reserve_label := Label.new()
+	reserve_label.text = "Köyde bırak"
+	reserve_label.theme_type_variation = &"MutedLabel"
+	_reserve.focus_mode = Control.FOCUS_NONE
+	_reserve.tooltip_text = "Kervanlar her kaynakta deponun bu oranını bu köyde bırakır, fazlasını gönderir."
+	_reserve.item_selected.connect(func(i: int) -> void:
+		GameState.request_set_supply_reserve(roundi(_reserve_options[i] * 100.0)))
+	_reserve_row.add_child(reserve_label)
+	_reserve_row.add_child(_reserve)
+	add_child(_reserve_row)
 
 
 func refresh(db: GameDb) -> void:
@@ -122,12 +137,20 @@ func _update() -> void:
 	var multi := s.villages.size() > 1 and Caravans.building(db) != null
 	_supply.visible = multi
 	_supply_info.visible = multi
+	_reserve_row.visible = multi
 	if multi:
 		_supply.set_pressed_no_signal(s.village.auto_supply)
-		var rules := Caravans.rules(db)
+		var ratio := Caravans.reserve_of(db, s.village)
 		_supply_info.text = ("Valisi kaynak bekleyen köylerine eksiğini kervanla yollar (bir kervan en fazla %s; "
 				+ "deponun %%%d'si bu köye kalır).") % [UiText.number(Caravans.capacity(db, s.village)),
-				roundi(float(rules["reserve_ratio"]) * 100.0)]
+				roundi(ratio * 100.0)]
+		if _reserve_options.is_empty():
+			_reserve_options = Caravans.reserve_options(db)
+			for option in _reserve_options:
+				_reserve.add_item("%%%d" % roundi(option * 100.0))
+		for i in _reserve_options.size():
+			if is_equal_approx(_reserve_options[i], ratio) and _reserve.selected != i:
+				_reserve.select(i)
 	# Tek tıkla takas düğmeleri.
 	var quick := Market.quick_amount(db)
 	_quick_title.visible = quick > 0

@@ -32,6 +32,8 @@ var plan: Array[PlanItem] = []
 var auto_develop: bool = false
 ## Diğer köylere otomatik hammadde yollar (Pazar paneli; bkz. Caravans).
 var auto_supply: bool = false
+## Gönderenin kendine ayırdığı depo oranı (−1: veri varsayılanı caravan.reserve_ratio; bkz. Caravans.reserve_of).
+var supply_reserve: float = -1.0
 ## Köy emri: bu birimi sürekli üret ("" = emir yok; bkz. AutoTrain).
 var auto_train: String = ""
 ## Emrin sipariş veremediği an (kayda yazılmaz): o anda yeniden denenmez (sonsuz döngüye karşı).
@@ -92,5 +94,6 @@ func to_dict() -> Dictionary:
 		"loyalty": {"value": loyalty, "time": loyalty_time},
 		"support": support_list,
 		"auto_supply": auto_supply,
+		"supply_reserve": supply_reserve,
 		"auto_train": auto_train,
 	}

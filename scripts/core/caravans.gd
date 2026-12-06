@@ -80,11 +80,23 @@ static func needs(db: GameDb, s: GameStateData, v: VillageState) -> Dictionary[S
 	return result
 
 
-## Gönderenin verebileceği (deposunun reserve_ratio'sunun üstü).
+## Gönderenin kendine ayırdığı depo oranı (oyuncunun seçtiği; seçmediyse veri varsayılanı).
+static func reserve_of(db: GameDb, v: VillageState) -> float:
+	return v.supply_reserve if v.supply_reserve >= 0.0 else float(rules(db).get("reserve_ratio", 0.5))
+
+
+## Seçilebilecek oranlar (caravan.reserve_options).
+static func reserve_options(db: GameDb) -> Array[float]:
+	var options: Array[float] = []
+	options.assign(rules(db).get("reserve_options", [0.5]))
+	return options
+
+
+## Gönderenin verebileceği (deposunun seçili oranının üstü).
 static func spare(db: GameDb, s: GameStateData, v: VillageState) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
 	var previous := s.use_village(v)
-	var ratio := float(rules(db)["reserve_ratio"])
+	var ratio := reserve_of(db, v)
 	for res_id in db.resource_ids:
 		var amount := floori(s.resources[res_id] - ratio * Economy.capacity(db, s, res_id))
 		if amount > 0:

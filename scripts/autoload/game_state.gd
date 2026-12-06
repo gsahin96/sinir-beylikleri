@@ -458,6 +458,14 @@ func request_dismiss_governor() -> bool:
 	return true
 
 
+## Kervan gönderen köyün kendine ayırdığı depo oranı (yüzde; caravan.reserve_options'tan).
+func request_set_supply_reserve(percent: int) -> void:
+	if not _command("set_supply_reserve", {"percent": percent})["ok"]:
+		return
+	EventBus.governor_changed.emit()
+	EventBus.notification_posted.emit("Kervanlar bu köyün deposunun %%%d'sini köyde bırakacak" % percent, "info")
+
+
 ## Köy emri: bu birimi sürekli üret ("" kapatır; etkin köyde).
 func request_set_auto_train(unit_id: String) -> void:
 	if not _command("set_auto_train", {"unit_id": unit_id})["ok"]:

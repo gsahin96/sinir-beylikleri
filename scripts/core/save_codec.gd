@@ -36,7 +36,8 @@ extends RefCounted
 ##   26: Otomatik geliştirme (köyün "governor" kaydında "auto")
 ##   27: Kervanlar (köyde "auto_supply", oyuncuda "caravan_check_at", sefer türü "caravan")
 ##   28: Köy emri: sürekli birlik üretimi (köyde "auto_train")
-const CURRENT_VERSION := 28
+##   29: Kervan yedek oranı (köyde "supply_reserve")
+const CURRENT_VERSION := 29
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -248,6 +249,8 @@ static func _decode_village(db: GameDb, s: GameStateData, d: Dictionary, warning
 			if _is_number(loyalty.get("value")) else db.rivals.loyalty_max
 	s.village.loyalty_time = float(loyalty["time"]) if _is_number(loyalty.get("time")) else 0.0
 	s.village.auto_supply = d.get("auto_supply") is bool and d["auto_supply"]
+	var reserve := float(d["supply_reserve"]) if _is_number(d.get("supply_reserve")) else -1.0
+	s.village.supply_reserve = reserve if reserve in Caravans.reserve_options(db) else -1.0
 	var order := str(d.get("auto_train", "")) if d.get("auto_train") is String else ""
 	s.village.auto_train = order if AutoTrain.is_orderable(db, order) else ""
 	# Destekler burada ham okunur; sahipleri ve köyleri tüm oyuncular okununca denetlenir (_fix_support).
@@ -644,6 +647,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		28:
+			pass  # v28 → v29: kervan yedek oranı; eski köylerde veri varsayılanı.
 		27:
 			pass  # v27 → v28: köy emri; eski köylerde yok.
 		26:

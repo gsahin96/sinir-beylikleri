@@ -39,6 +39,7 @@ const SPECS := {
 	"dismiss_governor": {},
 	"set_auto_develop": {"enabled": TYPE_BOOL},
 	"set_auto_supply": {"enabled": TYPE_BOOL},
+	"set_supply_reserve": {"percent": TYPE_INT},
 	"set_auto_train": {"unit_id": TYPE_STRING},
 	"remove_plan_item": {"slot": TYPE_STRING, "index": TYPE_INT},
 	"set_raids_enabled": {"enabled": TYPE_BOOL},
@@ -174,6 +175,18 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			if s.village.auto_train == a["unit_id"]:
 				return _fail(FAIL_NO_CHANGE)
 			return _code(AutoTrain.set_order(db, s, a["unit_id"]))
+		"set_supply_reserve":
+			var ratio: float = a["percent"] / 100.0
+			var chosen := -1.0
+			for option in Caravans.reserve_options(db):
+				if is_equal_approx(option, ratio):
+					chosen = option
+			if chosen < 0.0:
+				return _fail(FAIL_BAD_ARGS)
+			if is_equal_approx(Caravans.reserve_of(db, s.village), chosen):
+				return _fail(FAIL_NO_CHANGE)
+			s.village.supply_reserve = chosen
+			return _ok()
 		"set_auto_supply":
 			if Caravans.building(db) == null or s.building_level(Caravans.building(db).id) <= 0:
 				return _fail(FAIL_NOT_ALLOWED)

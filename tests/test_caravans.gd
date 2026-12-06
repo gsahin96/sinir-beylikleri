@@ -119,3 +119,21 @@ func test_lost_receiver_returns_cargo() -> void:
 	var before := capital.resources["wood"]
 	Expeditions.arrive(db, s, move)
 	check_approx(capital.resources["wood"], before + move.loot.get("wood", 0), 0.001, "yük gönderene döner")
+
+
+func test_reserve_options() -> void:
+	var db := real_db()
+	var s := _state()
+	var capital := s.capital()
+	check_eq(Caravans.reserve_options(db), [0.5, 0.25, 0.1] as Array[float])
+	check_approx(Caravans.reserve_of(db, capital), 0.5, 0.0001, "varsayılan")
+	check(Commands.execute(db, s, 1, "set_supply_reserve", {"percent": 10}, s.last)["ok"])
+	check_approx(Caravans.reserve_of(db, capital), 0.1, 0.0001)
+	check_eq(Commands.execute(db, s, 1, "set_supply_reserve", {"percent": 33}, s.last)["code"], Commands.FAIL_BAD_ARGS)
+	s.use_village(capital)
+	var cap := Economy.capacity(db, s, "wood")
+	check_eq(Caravans.spare(db, s, capital)["wood"], floori(cap - 0.1 * cap), "%10 kalır")
+	var restored := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), s.last,
+			PackedStringArray())
+	check_approx(Caravans.reserve_of(db, restored.capital()), 0.1, 0.0001, "kayda yazılır")
+	check(SaveCodec.CURRENT_VERSION >= 29)

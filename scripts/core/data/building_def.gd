@@ -175,12 +175,21 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 	if d.has("caravan"):
 		var p := DataCheck.join(path, "caravan")
 		var src := check.get_dict(d, "caravan", path)
-		var keys: Array[String] = ["capacity_per_level", "speed", "reserve_ratio", "check_interval_hours"]
+		var keys: Array[String] = ["capacity_per_level", "speed", "reserve_ratio", "reserve_options", "check_interval_hours"]
 		check.check_keys(src, p, keys)
+		var ratio := check.get_number(src, "reserve_ratio", p, 0.0, 1.0)
+		var options: Array[float] = []
+		if src.has("reserve_options"):
+			options = check.get_number_list(src, "reserve_options", p, -1, 0.0, 1.0)
+		if options.is_empty():
+			options = [ratio]
+		if ratio not in options:
+			check.error(DataCheck.join(p, "reserve_ratio"), "reserve_options içinde olmalı")
 		result["caravan"] = {
 			"capacity_per_level": check.get_int(src, "capacity_per_level", p, 1),
 			"speed": check.get_number(src, "speed", p, 0.001),
-			"reserve_ratio": check.get_number(src, "reserve_ratio", p, 0.0, 1.0),
+			"reserve_ratio": ratio,
+			"reserve_options": options,
 			"check_interval_hours": check.get_number(src, "check_interval_hours", p, 0.001),
 		}
 
