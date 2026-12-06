@@ -16,7 +16,9 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 - **Ardından (Görkem'in test isteği, 2026-12-06):** kahraman daha hızlı seviye atlar (eşik 60×L, savaş ÷4, macera
   50+15×uzaklık), **otomatik geliştirme** (vali sırası boşken köyü kendisi kurar; Konak panelinde kutu; kayıt v26; CLAUDE.md
   §4.17 sonu), **kasaba** (8 yönde bitişik kendi köyler tek surla, en yüksek Sur, birlikte savunma; §4.31); ×200 test
-  hızı, Pazar'da 500'lük tek tıkla takas, **kervanlar** (Pazar'dan otomatik hammadde; kayıt v27; §4.32). 443 test.
+  hızı, Pazar'da 500'lük tek tıkla takas, **kervanlar** (Pazar'dan otomatik hammadde; kayıt v27; §4.32); sağ panel
+  kaydırılır; köy geçişinde harita yeniden kurulmaz (~5 sn → ~0,3 sn); **köy emri: sürekli üretim** (kayıt v28; §4.13).
+  449 test.
 - **Sıradaki öneri:** yeni sürüm (v0.3.0?): dışa aktar → `python tools/paketle.py X.Y.Z` → zip'i çıkarıp exe ile
   sunucu + `net_smoke` denemesi → GitHub Release (önce Görkem'e sor; yayın dışa açık işlem). Kayıt v25 ve veri
   değişti: herkes ve sunucu yeni sürüme geçmeli.

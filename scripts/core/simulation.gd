@@ -29,6 +29,8 @@ const EVENT_ROUND_END := "round_end"
 const EVENT_TITLE := "title"
 ## Kervan denetimi: kaynak bekleyen köylere kervan yollandı (bkz. Caravans.tick).
 const EVENT_CARAVAN := "caravan"
+## Köy emri: sürekli üretim bir sipariş verdi (bkz. AutoTrain.act; "unit_id", "count").
+const EVENT_AUTO_TRAIN := "auto_train"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -62,6 +64,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var delivery_at: Array = []
 		var governor_time := INF
 		var governor_at: Array = []
+		var order_time := INF
+		var order_at: Array = []
 		for p in s.players:
 			s.player = p
 			for v in p.villages:
@@ -79,6 +83,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 				if action <= now and action < governor_time:
 					governor_time = action
 					governor_at = [p, v]
+				var order := AutoTrain.next_action_time(db, s)
+				if order <= now and order < order_time:
+					order_time = order
+					order_at = [p, v]
 		# Oyuncu olayları (seferler, baskın, araştırma, kahraman, maceralar): tüm oyunculardaki en erkeni.
 		var arrival_time := INF
 		var arrival_player: PlayerState = null
@@ -135,7 +143,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			round_time = INF
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
-				minf(minf(rival_time, rival_attack_time), minf(minf(vassal_time, round_time), caravan_time))))
+				minf(minf(rival_time, rival_attack_time), minf(minf(vassal_time, round_time), minf(caravan_time,
+				order_time)))))
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -180,6 +189,15 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			for result in Governor.act(db, s, event_time):
 				events.append({"type": EVENT_GOVERNOR, "time": event_time, "result": result, "village": governor_at[1].id,
 						"player": governor_at[0].id})
+		elif order_time == first:
+			_use(s, order_at[0], order_at[1])
+			var ordered := AutoTrain.act(db, s, event_time)
+			if not ordered.is_empty():
+				events.append({"type": EVENT_AUTO_TRAIN, "time": event_time, "unit_id": ordered["unit_id"],
+						"count": ordered["count"], "village": order_at[1].id, "player": order_at[0].id})
+			else:
+				# Sipariş verilemedi (beklenmedik): aynı ana takılmamak için emir bir sonraki olaya kadar bekler.
+				s.village.auto_train_hold = event_time
 		elif caravan_time == first:
 			_use(s, caravan_player, null)
 			for result in Caravans.tick(db, s, event_time):

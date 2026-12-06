@@ -266,6 +266,12 @@ func _refresh_training() -> void:
 	_clear(_training_box)
 	_training_rows.clear()
 	_training_box.add_child(_eyebrow("EĞİTİM"))
+	var order := GameState.data.village.auto_train
+	if not order.is_empty() and GameState.db.units.has(order):
+		var order_label := _muted("Köy emri: sürekli %s" % GameState.db.units[order].name)
+		order_label.tooltip_text = "Eğitim binasının sırası boşaldıkça kaynak yettiği kadar eğitilir."
+		order_label.mouse_filter = Control.MOUSE_FILTER_PASS
+		_training_box.add_child(order_label)
 	var queue := GameState.data.training_queue
 	if queue.is_empty():
 		_training_box.add_child(_muted("Eğitim kuyruğu boş"))

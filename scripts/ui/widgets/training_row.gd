@@ -18,6 +18,8 @@ var _train_button := Button.new()
 var _locked := Label.new()
 var _cost_row := HBoxContainer.new()
 var _controls := HBoxContainer.new()
+## Köy emri: bu birimi sürekli üret (köy başına tek tür; bkz. AutoTrain).
+var _auto := CheckBox.new()
 
 
 func setup(p_unit_id: String, unit_name: String) -> void:
@@ -76,6 +78,14 @@ func setup(p_unit_id: String, unit_name: String) -> void:
 	_controls.add_child(_train_button)
 	column.add_child(_controls)
 
+	_auto.text = "Sürekli üret (köy emri)"
+	_auto.tooltip_text = ("Eğitim sırası boşaldıkça kaynak yettiği kadar bu birimden eğitilir; valinin sıradaki "
+			+ "inşaatına ayrılan kaynağa dokunulmaz, net tahıl sıfırın altına inmez. Köy başına tek tür.")
+	_auto.focus_mode = Control.FOCUS_NONE
+	_auto.theme_type_variation = &"GhostButton"
+	_auto.toggled.connect(func(on: bool) -> void: GameState.request_set_auto_train(unit_id if on else ""))
+	column.add_child(_auto)
+
 	_locked.theme_type_variation = &"DangerLabel"
 	column.add_child(_locked)
 
@@ -90,6 +100,8 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	_locked.text = "Gerekli: %s" % UiText.unit_lock_text(db, s, unit_id)
 	_cost_row.visible = not locked
 	_controls.visible = not locked
+	_auto.visible = not locked and AutoTrain.is_orderable(db, unit_id)
+	_auto.set_pressed_no_signal(s.village.auto_train == unit_id)
 	_time.text = "%s / birlik" % UiText.duration(Training.unit_time(db, s, unit_id))
 	refresh_live(db, s)
 

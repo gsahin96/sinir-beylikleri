@@ -83,7 +83,9 @@ func _fill() -> void:
 			+ "boşken köyü kendisi kurar (araziler, depolar, tüm binalar). Pazar'dan \"Diğer köylere otomatik hammadde "
 			+ "yolla\"yı açtığın köy, valisi kaynak bekleyen köylerine eksiğini kervanla gönderir (kendine deposunun "
 			+ "yarısını ayırır; bir kervan Pazar seviyesi kadar taşır, yol süresi uzaklıkla). Pazar'daki hızlı takas "
-			+ "düğmeleri tek tıkla 500 kaynak takas eder.")
+			+ "düğmeleri tek tıkla 500 kaynak takas eder. Kışla/Ahır'daki \"Sürekli üret\" köy emriyle o köy seçtiğin "
+			+ "birimi, eğitim sırası boşaldıkça kaynak yettiği kadar (valinin inşaatına dokunmadan, tahılı eksiye "
+			+ "düşürmeden) kendisi eğitir.")
 	_section("KASABA", "Bitişik karelere (çaprazlar dahil) kurduğun köyler bir kasaba olur: haritada tek surla "
 			+ "çevrilir, kasabadaki en yüksek Sur hepsini korur (yan köyde Sur kurmana gerek yok) ve bir köye saldırılınca "
 			+ "kasabanın tüm askerleri birlikte savunur. Ganimet yalnızca saldırılan köyden çalınır.")

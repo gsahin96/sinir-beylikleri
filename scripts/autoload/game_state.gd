@@ -458,6 +458,17 @@ func request_dismiss_governor() -> bool:
 	return true
 
 
+## Köy emri: bu birimi sürekli üret ("" kapatır; etkin köyde).
+func request_set_auto_train(unit_id: String) -> void:
+	if not _command("set_auto_train", {"unit_id": unit_id})["ok"]:
+		return
+	advance(GameClock.now())   # emir hemen sipariş verebilsin
+	EventBus.training_changed.emit()
+	EventBus.troops_changed.emit()
+	EventBus.notification_posted.emit("Köy emri: %s" % ("yalnız %s üret (kaynak yettikçe)" % db.units[unit_id].name
+			if not unit_id.is_empty() else "sürekli üretim kapatıldı"), "info")
+
+
 ## Bu köyden diğer köylere otomatik hammadde gönderimini açar/kapatır (Pazar; bkz. Caravans).
 func request_set_auto_supply(enabled: bool) -> void:
 	if not _command("set_auto_supply", {"enabled": enabled})["ok"]:
@@ -917,6 +928,9 @@ func _handle_event(event: Dictionary) -> void:
 			else:
 				EventBus.notification_posted.emit("Vali sıradan çıkardı: %s (yapılamıyor)" % UiText.plan_item_name(
 						db, result["item"]), "warning")
+		Simulation.EVENT_AUTO_TRAIN:
+			EventBus.training_changed.emit()
+			EventBus.resources_changed.emit()
 		Simulation.EVENT_CARAVAN:
 			EventBus.moves_changed.emit()
 			EventBus.resources_changed.emit()

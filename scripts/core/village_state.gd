@@ -32,6 +32,10 @@ var plan: Array[PlanItem] = []
 var auto_develop: bool = false
 ## Diğer köylere otomatik hammadde yollar (Pazar paneli; bkz. Caravans).
 var auto_supply: bool = false
+## Köy emri: bu birimi sürekli üret ("" = emir yok; bkz. AutoTrain).
+var auto_train: String = ""
+## Emrin sipariş veremediği an (kayda yazılmaz): o anda yeniden denenmez (sonsuz döngüye karşı).
+var auto_train_hold: float = -1.0
 ## Açlık sayacı: karşılanamayan tahıl açığı (bkz. balance.starvation_deficit_per_desertion).
 var starvation: float = 0.0
 ## Sadakat (çok oyunculu fetih; Pvp): `loyalty_time` anındaki değer, sonra saatte loyalty_regen_per_hour × hız
@@ -88,4 +92,5 @@ func to_dict() -> Dictionary:
 		"loyalty": {"value": loyalty, "time": loyalty_time},
 		"support": support_list,
 		"auto_supply": auto_supply,
+		"auto_train": auto_train,
 	}
