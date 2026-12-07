@@ -23,6 +23,7 @@ var _plan_head_status: Dictionary[String, Label] = {}
 var _plan_auto_titles: Dictionary[String, Label] = {}
 var _research_box := VBoxContainer.new()
 var _research_card := QueueCard.new()
+var _tree_card := QueueCard.new()
 var _column := VBoxContainer.new()
 ## Uzun içerik ekranın altına taşmasın: panel ekranın altına kadar uzar, fazlası kaydırılır.
 var _scroll := ScrollContainer.new()
@@ -79,6 +80,16 @@ func _ready() -> void:
 	_research_card.set_texts("Araştırma yok", "Araştırmayı iptal et; kaynakların tamamı iade edilir.")
 	_research_card.cancel_pressed.connect(func(_slot: String) -> void: GameState.request_cancel_research())
 	_research_box.add_child(_research_card)
+	_tree_card.setup("tree", "Medrese")
+	_tree_card.set_texts("Medrese boş", "Araştırmayı iptal et; kaynakların tamamı iade edilir.")
+	_tree_card.cancel_pressed.connect(func(_slot: String) -> void: GameState.request_cancel_tree_research())
+	_tree_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tree_card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_tree_card.tooltip_text = "Araştırma ağacını aç"
+	_tree_card.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			EventBus.view_requested.emit(TreePage.PAGE_ID))
+	_research_box.add_child(_tree_card)
 	_column.add_child(_research_box)
 
 	for box: VBoxContainer in [_training_box, _moves_box, _army_box, _production_box]:
@@ -93,6 +104,7 @@ func _ready() -> void:
 	EventBus.field_level_changed.connect(func(_index: int, _level: int) -> void: _refresh_plan())
 	EventBus.training_changed.connect(_refresh_training)
 	EventBus.research_changed.connect(_refresh_research)
+	EventBus.tree_changed.connect(_refresh_research)
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void:
 		_refresh_research()
 		_refresh_plan())
@@ -139,6 +151,7 @@ func _on_tick(now: float) -> void:
 	for slot: String in _cards:
 		_cards[slot].update_time(now)
 	_research_card.update_time(now)
+	_tree_card.update_time(now)
 	_update_plan_status()
 	for row in _training_rows:
 		var batch: TrainingBatch = row["batch"]
@@ -251,11 +264,16 @@ func _refresh_research() -> void:
 	var db := GameState.db
 	var s := GameState.data
 	var building := Research.building(db)
-	_research_box.visible = s.research != null or (building != null and s.building_level(building.id) > 0)
+	_research_card.visible = s.research != null or (building != null and s.building_level(building.id) > 0)
 	if building != null:
 		_research_card.set_texts("%s boş" % building.name, "Araştırmayı iptal et; kaynakların tamamı iade edilir.")
 	_research_card.show_research(s.research, db.units[s.research.unit_id].name if s.research != null else "",
 			GameClock.now())
+	# Medrese ağacı oyuncuya ait: herhangi bir köyde Medrese varsa görünür.
+	_tree_card.visible = s.tree_job != null or ResearchTree.building_level(db, s) > 0
+	_tree_card.show_tree(s.tree_job, db.research_tree.nodes[s.tree_job.node_id].name if s.tree_job != null else "",
+			GameClock.now())
+	_research_box.visible = _research_card.visible or _tree_card.visible
 
 
 # --- Eğitim ---

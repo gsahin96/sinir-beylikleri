@@ -36,6 +36,8 @@ var _training_box := VBoxContainer.new()
 var _training_rows: Array[TrainingRow] = []
 var _research_box := VBoxContainer.new()
 var _research_rows: Array[ResearchRow] = []
+## Medrese seçiliyken ağacın özeti (null: başka bina).
+var _tree_summary: Label = null
 var _tile_box := VBoxContainer.new()
 var _scroll := ScrollContainer.new()
 ## Panelin altında ekran kenarına kadar bırakılan boşluk (Body'nin alt kenar payı ve panel iç payı).
@@ -70,6 +72,7 @@ func _ready() -> void:
 	EventBus.troops_changed.connect(_refresh)
 	EventBus.training_changed.connect(_refresh)
 	EventBus.research_changed.connect(_refresh)
+	EventBus.tree_changed.connect(_refresh)
 	EventBus.governor_changed.connect(_refresh)
 	EventBus.adventures_changed.connect(_refresh)
 	EventBus.hero_changed.connect(_refresh)
@@ -263,10 +266,14 @@ func _build_research_rows() -> void:
 		_research_box.remove_child(child)
 		child.queue_free()
 	_research_rows.clear()
+	_tree_summary = null
 	_research_box.visible = false
 	if _kind != KIND_BUILDING or not GameState.is_running():
 		return
 	var db := GameState.db
+	if db.buildings[_id].has_effect("research_tree"):
+		_build_tree_box()
+		return
 	if not db.buildings[_id].has_effect("unit_upgrades"):
 		return
 	_research_box.visible = true
@@ -282,6 +289,43 @@ func _build_research_rows() -> void:
 		row.setup(unit_id, db.units[unit_id].name)
 		_research_box.add_child(row)
 		_research_rows.append(row)
+
+
+## Medrese seçiliyken: ağacın özeti ve "Araştırma ağacını aç".
+func _build_tree_box() -> void:
+	_research_box.visible = true
+	_research_box.add_child(HSeparator.new())
+	var title := Label.new()
+	title.text = "ARAŞTIRMA AĞACI"
+	title.theme_type_variation = &"EyebrowLabel"
+	_research_box.add_child(title)
+	_tree_summary = Label.new()
+	_tree_summary.theme_type_variation = &"MutedLabel"
+	_tree_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_research_box.add_child(_tree_summary)
+	var open := Button.new()
+	open.text = "Araştırma ağacını aç"
+	open.focus_mode = Control.FOCUS_NONE
+	open.pressed.connect(func() -> void: EventBus.view_requested.emit(TreePage.PAGE_ID))
+	_research_box.add_child(open)
+
+
+func _refresh_tree_summary(db: GameDb, s: GameStateData) -> void:
+	if _tree_summary == null:
+		return
+	var done := 0
+	var total := 0
+	for node_id in db.research_tree.node_ids:
+		done += ResearchTree.level(s, node_id)
+		total += db.research_tree.nodes[node_id].max_level
+	var open := 0
+	for tier in range(1, db.research_tree.tiers.size() + 1):
+		if ResearchTree.is_tier_open(db, s, tier):
+			open += 1
+	var job := "Şu an: %s → %d" % [db.research_tree.nodes[s.tree_job.node_id].name, s.tree_job.to_level] 			if s.tree_job != null else "Şu an araştırma yok."
+	_tree_summary.text = "Ekonomi, Askerî ve Lojistik dallarında genel gelişmeler; ağaç tüm köylerinde geçerli.
+" 			+ "Açık kademe %d / %d · araştırılan %d / %d seviye.
+%s" % [open, db.research_tree.tiers.size(), done, total, job]
 
 
 ## Seçim, seviye, hız, ordu veya kuyruk değişince tüm içeriği yeniden yazar.
@@ -310,6 +354,7 @@ func _refresh() -> void:
 		row.refresh(GameState.db, GameState.data)
 	for row in _research_rows:
 		row.refresh(GameState.db, GameState.data)
+	_refresh_tree_summary(GameState.db, GameState.data)
 	_refresh_live()
 
 

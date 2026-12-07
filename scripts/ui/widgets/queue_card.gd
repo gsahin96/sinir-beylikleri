@@ -1,7 +1,7 @@
 class_name QueueCard
 extends PanelContainer
 ## Zamanlı bir iş yuvası: hedef → seviye, geri sayım, ilerleme çubuğu, bitiş saati, iptal.
-## İnşaat kuyruğu (show_job) ve Silahhane araştırması (show_research) için kullanılır.
+## İnşaat kuyruğu (show_job), Silahhane (show_research) ve Medrese araştırması (show_tree) için kullanılır.
 ## Yuva boşsa yalnızca "… kuyruğu boş" yazar.
 
 signal cancel_pressed(slot: String)
@@ -88,6 +88,14 @@ func show_research(job: ResearchJob, unit_name: String, now: float) -> void:
 		_show_timed("", "", 0.0, 0.0, now, false)
 		return
 	_show_timed("%s donanımı → %d" % [unit_name, job.to_level], _slot_title, job.start_time, job.end_time, now, true)
+
+
+## Medrese araştırmasını gösterir (`job` null ise boş yuva). `node_name` ör. "Bereket".
+func show_tree(job: TreeJob, node_name: String, now: float) -> void:
+	if job == null:
+		_show_timed("", "", 0.0, 0.0, now, false)
+		return
+	_show_timed("%s → %d" % [node_name, job.to_level], _slot_title, job.start_time, job.end_time, now, true)
 
 
 func _show_timed(title: String, footer_prefix: String, start: float, end: float, now: float, busy: bool) -> void:

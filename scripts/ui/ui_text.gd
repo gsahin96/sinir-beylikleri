@@ -419,6 +419,68 @@ static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code
 			return "Bu birlik güçlendirilemez"
 
 
+## Medrese araştırmasının neden başlatılamadığı.
+static func tree_failure(db: GameDb, s: GameStateData, node_id: String, code: String) -> String:
+	match code:
+		ResearchTree.FAIL_BUSY:
+			return "Medresede zaten bir araştırma sürüyor"
+		ResearchTree.FAIL_MAX_LEVEL:
+			return "En yüksek seviyede"
+		ResearchTree.FAIL_TIER:
+			var b := ResearchTree.building(db)
+			var tier := db.research_tree.nodes[node_id].tier
+			return "Kademe %d için %s seviye %d olmalı" % [tier, b.name if b != null else "Medrese",
+					ResearchTree.tier_level(db, tier)]
+		ResearchTree.FAIL_REQUIREMENTS:
+			return "Gerekli: %s" % tree_requirements_text(db, ResearchTree.unmet(db, s, node_id))
+		ResearchTree.FAIL_CAPACITY:
+			return "Bedel depo kapasitesini aşıyor"
+		ResearchTree.FAIL_RESOURCES:
+			return "Yeterli kaynak yok"
+		_:
+			return "Bu araştırma yapılamaz"
+
+
+## Düğüm gereksinimleri: {"hucum": 3} → "Hücum 3"
+static func tree_requirements_text(db: GameDb, requires: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for node_id: Variant in requires:
+		parts.append("%s %d" % [db.research_tree.nodes[str(node_id)].name, int(requires[node_id])])
+	return ", ".join(parts)
+
+
+## Düğümün `level` seviyesindeki etkileri ("Tahıl üretimi +%10"). Seviye 0'da etki yok.
+static func tree_effect_lines(db: GameDb, node: TreeNodeDef, level: int) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	for e in node.effects:
+		var type := str(e["type"])
+		var label: String = TREE_EFFECT_LABELS.get(type, type)
+		if type == ResearchTree.PRODUCTION:
+			label = "%s üretimi" % db.resources[str(e["resource"])].name
+		var sign := "−" if type in ResearchTreeDef.REDUCING_TYPES else "+"
+		lines.append("%s %s%%%s" % [label, sign, percent(float(e["per_level"]) * level)])
+	return lines
+
+
+## Etki türlerinin oyuncuya görünen adları (production kaynağın adıyla yazılır).
+const TREE_EFFECT_LABELS := {
+	"construction_time": "İnşaat süresi", "storage": "Depo ve ambar kapasitesi", "caravan_capacity": "Kervan yükü",
+	"caravan_speed": "Kervan hızı", "attack": "Tüm birliklerin saldırısı", "defense": "Tüm birliklerin savunması",
+	"training_time": "Eğitim süresi", "upkeep": "Ordunun tahıl tüketimi", "carry": "Taşıma kapasitesi",
+	"cavalry_attack": "Atlıların saldırısı", "infantry_defense": "Piyadelerin savunması", "march_speed": "Yürüyüş hızı",
+	"hide": "Sığınak'ın gizlediği", "village_defense": "Köy savunma bonusu", "revive_time": "Kahraman diriltme süresi",
+	"hero_regen": "Kahraman iyileşmesi",
+}
+
+
+## Oran → yüzde metni, gerekirse bir ondalık: 0.015 → "1,5", 0.1 → "10".
+static func percent(ratio: float) -> String:
+	var value := ratio * 100.0
+	if is_equal_approx(value, roundf(value)):
+		return str(roundi(value))
+	return ("%.1f" % value).replace(".", ",")
+
+
 ## Bina gereksinimlerini yazar: {"kisla": 3} → "Kışla 3"
 ## Çevrimiçi bağlantı/giriş hata kodunun açıklaması (ServerCore, ServerAccounts, GameState kodları).
 static func net_error(code: String) -> String:

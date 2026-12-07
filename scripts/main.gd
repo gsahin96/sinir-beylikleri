@@ -14,7 +14,7 @@ const SERVER_FLAG := "--server"
 const SERVER_SCENE := "res://scenes/server.tscn"
 const DEFAULT_VIEW := "fields"
 ## 3B görünümü olmayan, yalnızca arayüz paneli olan sekmeler.
-const PAGE_TABS: Array[String] = ["army", "reports", "quests", "settings", "standings", "help", "overview"]
+const PAGE_TABS: Array[String] = ["army", "reports", "quests", "settings", "standings", "help", "overview", "tree"]
 
 ## Etkin sekme (3B görünüm veya sayfa).
 var active_view: String = ""
