@@ -38,9 +38,9 @@ func test_trade_checks() -> void:
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
 	check_eq(db.quests.size(), 182, "prototipin 10 görevi + sonradan eklenen zincir görevleri + Elçilik + Medrese")
-	check_eq(db.quests[0].id, "q1")
+	check_eq(db.quests[0].id, "q59", "rehber en kolaydan başlar (Bey'in adı)")
 	check_eq(Quests.find(db, "q10").reward_each, 800)
-	check_eq(db.quests[db.quests.size() - 1].id, "q42")
+	check_eq(db.quests[db.quests.size() - 1].id, "q171", "en zor görev en sonda (Zafer Puanı 100)")
 	var ids := {}
 	for quest in db.quests:
 		check(not ids.has(quest.id), "kimlik tekil: %s" % quest.id)
@@ -75,10 +75,10 @@ func test_late_game_quest_conditions() -> void:
 func test_current_quest_is_first_unclaimed() -> void:
 	var db := real_db()
 	var s := new_state()
-	check_eq(Quests.current(db, s).id, "q1")
+	check_eq(Quests.current(db, s).id, db.quests[0].id)
 	check_eq(Quests.number(db, Quests.current(db, s)), 1)
-	s.quests_claimed["q1"] = true
-	check_eq(Quests.current(db, s).id, "q2")
+	s.quests_claimed[db.quests[0].id] = true
+	check_eq(Quests.current(db, s).id, db.quests[1].id)
 	for quest in db.quests:
 		s.quests_claimed[quest.id] = true
 	check(Quests.current(db, s) == null, "hepsi alındıysa rehber yok")
@@ -380,6 +380,24 @@ func test_population_vp_and_hero_chains() -> void:
 
 ## Rehber sırası (dosya sırası) yeni oyuncuyu takmamalı: bina ve birlik görevlerinin bina/arazi gereksinimleri,
 ## başlangıç seviyeleri ve listede DAHA ÖNCE gelen görevlerle karşılanmış olmalı.
+## Rehber en kolaydan en zora dizili (tools/quest_order.gd ile; yeni görev eklenince `-- --write` çalıştır).
+func test_guide_is_sorted_by_difficulty() -> void:
+	var db := real_db()
+	var est: Variant = load("res://tools/quest_difficulty.gd").new(db)
+	var days := {}
+	for q in db.quests:
+		days[q.id] = est.day(q)
+	var order: Array = load("res://tools/quest_order.gd").sorted_order(db, days)
+	var expected := PackedStringArray()
+	for q: QuestDef in order:
+		expected.append(q.id)
+	var actual := PackedStringArray()
+	for q in db.quests:
+		actual.append(q.id)
+	check_eq(actual, expected, "quests.json sırası: godot --headless --path . -s res://tools/quest_order.gd -- --write")
+	check(Quests.number(db, Quests.find(db, "q2")) > 10, "altı tarlanın hepsi seviye 1 erken bir görev değil")
+
+
 func test_guide_order_respects_requirements() -> void:
 	var db := real_db()
 	var levels: Dictionary[String, int] = {}
