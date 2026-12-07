@@ -102,6 +102,10 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	var hero_home := Hero.is_home(s) and not _support
 	_hero.visible = hero_home
 	_hero.text = "%s katılsın (kahraman)" % s.hero_name
+	if _hero.icon == null:
+		_hero.icon = Icons.texture(db, "unit_hero", 52)
+		_hero.expand_icon = true
+		_hero.add_theme_constant_override("icon_max_width", 26)
 	if not hero_home:
 		_hero.set_pressed_no_signal(false)
 	var anything := not available.is_empty() or hero_home

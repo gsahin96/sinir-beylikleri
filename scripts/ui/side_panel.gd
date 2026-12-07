@@ -109,6 +109,7 @@ func _ready() -> void:
 		_refresh_research()
 		_refresh_plan())
 	EventBus.troops_changed.connect(_refresh_troops)
+	EventBus.hero_changed.connect(_refresh_army)
 	EventBus.villages_changed.connect(_refresh_army)   # çevrimiçi: müttefik köylerindeki desteklerim
 	EventBus.alliances_changed.connect(_refresh_army)
 	EventBus.moves_changed.connect(_refresh_moves)
@@ -397,6 +398,34 @@ func _refresh_moves() -> void:
 
 # --- Köydeki ordu ---
 
+## Kahraman satırı: köydeyse can, seferdeyse "seferde", ölüyse "ölü / diriliyor". Kahraman başka köyündeyse null.
+func _hero_row(db: GameDb, s: GameStateData) -> Control:
+	if s.hero_village != s.village.id:
+		return null
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon := Icons.unit_rect(db, "hero", UNIT_ICON_SIZE)
+	icon.tooltip_text = "Kahraman"
+	row.add_child(icon)
+	var name_label := Label.new()
+	name_label.text = s.hero_name
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.clip_text = true
+	row.add_child(name_label)
+	var state := Label.new()
+	state.theme_type_variation = &"MutedLabel"
+	if s.hero_dead:
+		state.text = "diriliyor" if Hero.is_reviving(s) else "ölü"
+		state.theme_type_variation = &"DangerLabel"
+	elif not Hero.is_home(s):
+		state.text = "seferde"
+	else:
+		state.text = "can %d" % roundi(s.hero_health)
+	row.add_child(state)
+	return row
+
+
 func _refresh_army() -> void:
 	if not GameState.is_running():
 		return
@@ -404,6 +433,10 @@ func _refresh_army() -> void:
 	var s := GameState.data
 	_clear(_army_box)
 	_army_box.add_child(_eyebrow("KÖYDEKİ ORDU"))
+	# Kahraman bu köye aitse ordunun başında (simgesi, adı ve durumu).
+	var hero_row := _hero_row(db, s)
+	if hero_row != null:
+		_army_box.add_child(hero_row)
 	var any := false
 	for unit_id in db.unit_ids:
 		var count: int = s.troops.get(unit_id, 0)
