@@ -7,7 +7,8 @@ extends RefCounted
 ##     araziler + gereksinim zinciri (binalar, arazi gereksinimleri, unvanın istediği nüfus için en ucuz seviyeler,
 ##     gerekirse yeni köyler) + birlikler, ordular (hedefi 2 kat güçle yenecek en ucuz birlik), araştırma bedelleri.
 ##     Toplam, tempo ölçümünün (CLAUDE.md §4.26) nüfus kilometre taşlarıyla aynı ölçüyle güne çevrilir.
-##   Süre kapısı: kaynakla hızlanmayan işler (kahraman deneyimi = macera sayısı, maceralar, baskınlar, ZP birikimi).
+##   Süre kapısı: kaynakla hızlanmayan işler (kahraman deneyimi = macera sayısı, maceralar, baskınlar, ZP birikimi,
+##     keşif sayısı: her ek keşif bir oba dolma süresi).
 ## Kaba bir tahmindir; amacı görevleri birbirine göre sıralamak.
 
 ## Tempo ölçümünden (2. tur, oyun günü): toplam nüfus → gün. Kaynak ölçüsü bu nüfusların ölçüsüyle eşlenir.
@@ -118,7 +119,9 @@ func plan_for(quest: QuestDef) -> Dictionary:
 				"camps_won", "hero_camps":
 					_army(plan, _camp_defense(1 if n <= 3 else (2 if n <= 10 else 3)), n)
 				"scouts":
+					# Bir yer ancak yeniden dolunca (respawn_hours) yeniden gözlemeye değer: her ek keşif bir dolma süresi.
 					_units(plan, _scout_unit(), 1)
+					plan["hours"] = (n - 1) * db.world.respawn_hours
 				"raids_repelled":
 					_raids(plan, n)
 				"trades":
