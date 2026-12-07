@@ -60,16 +60,17 @@ static func village_defense(db: GameDb, s: GameStateData) -> Dictionary:
 		var level: int = levels.get(b.id, 0)
 		flat += float(b.effects["defense"]["flat_per_level"]) * level
 		bonus += float(b.effects["defense"]["bonus_per_level"]) * level
+	bonus += ResearchTree.bonus(db, s, ResearchTree.VILLAGE_DEFENSE)   # Medrese › Nöbet (köyün sahibi)
 	return {"flat": flat, "bonus": bonus}
 
 
-## Baskında kaynak başına gizlenen miktar.
+## Baskında kaynak başına gizlenen miktar (Medrese › Gizli mahzen × (1 + toplam)).
 static func hidden_per_resource(db: GameDb, s: GameStateData) -> int:
 	var hidden := 0
 	for b in db.buildings_with_effect("hide_by_level"):
 		var table: Array[int] = b.effects["hide_by_level"]
 		hidden += table[clampi(s.building_level(b.id), 0, table.size() - 1)]
-	return hidden
+	return floori(hidden * ResearchTree.factor(db, s, ResearchTree.HIDE) + 0.0001)
 
 
 ## Uyarı süresinde miyiz (baskın açık ve `warning_seconds` içinde).
@@ -151,7 +152,7 @@ static func _pick_target(db: GameDb, s: GameStateData, roll: float) -> int:
 ## Sur, isteğe bağlı kahraman, Hamam iyileşmesi; saldıran kazanırsa Sığınak'ın üstündeki kaynaklardan
 ## taşıyabildiği kadarı çalınır. Savunma raporu yazılır (`site`: saldıranın yeri, eşkıyada ve oyuncuda null).
 ## `attacker` (oyuncu saldırısı, Pvp): {"factors": birim güç çarpanları, "multiplier": kahraman saldırı bonusu,
-## "hero_attack": kahramanın saldırısı}.
+## "hero_attack": kahramanın saldırısı, "carry": taşıma çarpanı}.
 ## Dönen: {"report": Dictionary, "survivors": {birim: adet}, "stolen": {kaynak: adet}, "fight": Combat.fight sonucu}
 static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary[String, int],
 		site: MapSite, attacker: Dictionary = {}) -> Dictionary:
@@ -244,7 +245,7 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 		var available: Dictionary[String, float] = {}
 		for res_id in db.resource_ids:
 			available[res_id] = maxf(0.0, s.resources[res_id] - hidden)
-		stolen = Combat.take_loot(db, available, Combat.carry_capacity(db, survivors))
+		stolen = Combat.take_loot(db, available, Combat.carry_capacity(db, survivors, float(attacker.get("carry", 1.0))))
 		for res_id: String in stolen:
 			s.resources[res_id] -= stolen[res_id]
 
@@ -258,6 +259,8 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	report["defender_losses"] = defender_losses
 	report["healed"] = healed
 	report["loot"] = stolen
+	if float(attacker.get("carry", 1.0)) != 1.0:
+		report["carry_factor"] = float(attacker["carry"])
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
 	report["points"] = {"defense": roundi(own_gain)}

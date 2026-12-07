@@ -25,6 +25,8 @@ const SPECS := {
 	"train": {"unit_id": TYPE_STRING, "count": TYPE_INT},
 	"research": {"unit_id": TYPE_STRING},
 	"cancel_research": {},
+	"research_tree": {"node_id": TYPE_STRING},
+	"cancel_tree_research": {},
 	"send": {"type": TYPE_STRING, "x": TYPE_INT, "y": TYPE_INT, "troops": TYPE_DICTIONARY, "with_hero": TYPE_BOOL},
 	"annex": {"x": TYPE_INT, "y": TYPE_INT},
 	"release_vassal": {"x": TYPE_INT, "y": TYPE_INT},
@@ -119,6 +121,13 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return research
 		"cancel_research":
 			return _bool(Research.cancel(db, s))
+		"research_tree":
+			var started := _code(ResearchTree.start(db, s, a["node_id"], now))
+			if started["ok"]:
+				started["to_level"] = s.tree_job.to_level
+			return started
+		"cancel_tree_research":
+			return _bool(ResearchTree.cancel(db, s))
 		"send":
 			var troops: Dictionary[String, int] = {}
 			for unit_id: Variant in a["troops"]:

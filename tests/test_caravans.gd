@@ -51,7 +51,7 @@ func test_tick_sends_one_caravan_and_it_delivers() -> void:
 	check_eq(move.type, Expedition.TYPE_CARAVAN)
 	check_eq(move.target_id, receiver.id)
 	check_eq(move.from_village, capital.id)
-	check(Combat.total(move.loot) <= Caravans.capacity(db, capital), "Pazar seviyesiyle sınırlı")
+	check(Combat.total(move.loot) <= Caravans.capacity(db, s, capital), "Pazar seviyesiyle sınırlı")
 	check_approx(capital.resources["wood"], before - move.loot.get("wood", 0))
 	check_approx(move.end_time - move.start_time, 4.0 / 12.0 * 3600.0 / s.speed, 0.01, "uzaklık ÷ kervan hızı")
 	check(s.player.caravan_check_at > s.last, "sonraki denetim kuruldu")

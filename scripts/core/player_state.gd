@@ -16,6 +16,9 @@ var active_village: int = 0
 ## Birlik donanım seviyeleri: oyuncu birimi → seviye; süren araştırma (yoksa null).
 var unit_levels: Dictionary[String, int] = {}
 var research: ResearchJob = null
+## Medrese araştırma ağacı: düğüm → seviye (yalnızca araştırılmışlar); süren ağaç araştırması (yoksa null).
+var tree_levels: Dictionary[String, int] = {}
+var tree_job: TreeJob = null
 ## Kahraman (bkz. Hero).
 var hero_name: String = ""
 var hero_xp: float = 0.0
@@ -78,6 +81,7 @@ func to_dict() -> Dictionary:
 		"active_village": active_village,
 		"unit_levels": unit_levels.duplicate(),
 		"research": research.to_dict() if research != null else null,
+		"tree": {"levels": tree_levels.duplicate(), "job": tree_job.to_dict() if tree_job != null else null},
 		"hero": {
 			"name": hero_name, "xp": hero_xp, "points": hero_points.duplicate(), "health": hero_health,
 			"dead": hero_dead, "revive_start": hero_revive_start, "revive_end": hero_revive_end,

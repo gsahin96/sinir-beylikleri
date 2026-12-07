@@ -181,7 +181,7 @@ func _update_info() -> void:
 	else:
 		_info.text = "Yol süresi %s  ·  Taşıma %s" % [
 				UiText.duration(Expeditions.travel_time(db, GameState.data, troops, _x, _y, with_hero)),
-				UiText.number(Combat.carry_capacity(db, troops))]
+				UiText.number(Combat.carry_capacity(db, troops, Combat.carry_factor(db, GameState.data)))]
 		_attack.disabled = false
 	_scout.disabled = _selected(true).is_empty()
 

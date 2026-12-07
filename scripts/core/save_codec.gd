@@ -37,7 +37,8 @@ extends RefCounted
 ##   27: Kervanlar (köyde "auto_supply", oyuncuda "caravan_check_at", sefer türü "caravan")
 ##   28: Köy emri: sürekli birlik üretimi (köyde "auto_train")
 ##   29: Kervan yedek oranı (köyde "supply_reserve")
-const CURRENT_VERSION := 29
+##   30: Medrese araştırma ağacı (oyuncuda "tree": {levels, job})
+const CURRENT_VERSION := 30
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -148,6 +149,7 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 	s.active_village = s.village_or_capital(int(pd["active_village"]) if _is_number(pd.get("active_village")) else 0).id
 	s.use_village(s.capital())
 	_decode_research(db, s, pd, warnings)
+	_decode_tree(db, s, pd, warnings)
 	_decode_hero(db, s, pd, warnings)
 	_decode_player_world(db, s, pd, now, warnings)
 	s.title_rank = clampi(int(pd["title_rank"]), 0, db.titles.titles.size() - 1) \
@@ -338,6 +340,27 @@ static func _decode_research(db: GameDb, s: GameStateData, d: Dictionary, warnin
 			Economy.gain(db, s, _known_amounts(db, job.cost))
 		return
 	s.research = job
+
+
+## Araştırma ağacı: bilinmeyen düğümler atılır, seviyeler sınırlanır; geçersiz araştırmanın bedeli iade edilir.
+static func _decode_tree(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+	var tree: Dictionary = d.get("tree") if d.get("tree") is Dictionary else {}
+	var levels: Dictionary = tree.get("levels") if tree.get("levels") is Dictionary else {}
+	for node_id: Variant in levels:
+		var id := str(node_id)
+		if db.research_tree.nodes.has(id) and _is_number(levels[node_id]):
+			var value := clampi(int(levels[node_id]), 0, db.research_tree.nodes[id].max_level)
+			if value > 0:
+				s.tree_levels[id] = value
+	if not (tree.get("job") is Dictionary):
+		return
+	var job := TreeJob.from_dict(tree["job"])
+	if job == null or not db.research_tree.nodes.has(job.node_id) 			or job.to_level != ResearchTree.level(s, job.node_id) + 1 			or job.to_level > db.research_tree.nodes[job.node_id].max_level:
+		warnings.append("Süren Medrese araştırması geçersizdi, kaldırıldı.")
+		if job != null:
+			Economy.gain(db, s, _known_amounts(db, job.cost))
+		return
+	s.tree_job = job
 
 
 ## Vali ve sırası. Geçersiz işler (bilinmeyen bina, yanlış yuva) atılır; kaynak ayrılmadığı için iade yoktur.
@@ -647,6 +670,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		29:
+			pass  # v29 → v30: araştırma ağacı; eski oyuncularda boş.
 		28:
 			pass  # v28 → v29: kervan yedek oranı; eski köylerde veri varsayılanı.
 		27:

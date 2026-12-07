@@ -483,7 +483,7 @@ static func player_power(db: GameDb, s: GameStateData) -> float:
 				troops[unit_id] = troops.get(unit_id, 0) + v.troops[unit_id]
 	for move in s.moves:
 		troops = Combat.plus(troops, move.troops)
-	var factors := Research.factors(db, s, troops)
+	var factors := Research.factors(db, s, troops, true)
 	var power := 0.0
 	for unit_id: String in troops:
 		power += db.units[unit_id].attack * troops[unit_id] * factors.get(unit_id, 1.0)

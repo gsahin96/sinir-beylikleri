@@ -142,7 +142,7 @@ func _update() -> void:
 		_supply.set_pressed_no_signal(s.village.auto_supply)
 		var ratio := Caravans.reserve_of(db, s.village)
 		_supply_info.text = ("Valisi kaynak bekleyen köylerine eksiğini kervanla yollar (bir kervan en fazla %s; "
-				+ "deponun %%%d'si bu köye kalır).") % [UiText.number(Caravans.capacity(db, s.village)),
+				+ "deponun %%%d'si bu köye kalır).") % [UiText.number(Caravans.capacity(db, s, s.village)),
 				roundi(ratio * 100.0)]
 		if _reserve_options.is_empty():
 			_reserve_options = Caravans.reserve_options(db)

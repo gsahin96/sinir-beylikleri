@@ -41,7 +41,8 @@ static func slowest_speed(db: GameDb, troops: Dictionary[String, int]) -> float:
 	return slowest
 
 
-## Bağlam köyünden (x, y) karesine gidiş süresi (saniye). Birlik ve kahraman yoksa 0.
+## Bağlam köyünden (x, y) karesine gidiş süresi (saniye; Medrese › Yol bilgisi hızlandırır). Birlik ve kahraman
+## yoksa 0.
 static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String, int], x: int, y: int,
 		with_hero: bool = false) -> float:
 	var speed := slowest_speed(db, troops)
@@ -49,6 +50,7 @@ static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String,
 		speed = minf(speed, db.hero.speed)
 	if speed == INF or speed <= 0.0:
 		return 0.0
+	speed *= 1.0 + ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)
 	return World.village_distance(s, x, y) / speed * 3600.0 / s.speed
 
 
@@ -300,7 +302,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	var defenders := site.troops.duplicate()
 	# Rakip beyliğin suru var (Rivals.defense); obalar ve vahalar surusuz.
 	var wall := Rivals.defense(db, site) if site.is_rival() else Vector2(0.0, 1.0)
-	var fight := Combat.fight(db, move.troops, site.troops, wall.y, wall.x, Research.factors(db, s, move.troops), {},
+	var fight := Combat.fight(db, move.troops, site.troops, wall.y, wall.x, Research.factors(db, s, move.troops, true), {},
 			1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0), Hero.attack(db, s) if move.hero else 0.0)
 	site.troops = Combat.minus(site.troops, fight["defender_losses"])
 	var survivors := Combat.minus(move.troops, fight["attacker_losses"])
@@ -313,7 +315,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	var loot: Dictionary[String, int] = {}
 	var healed: Dictionary[String, int] = {}
 	if fight["attacker_won"]:
-		loot = Combat.take_loot(db, site.stash, Combat.carry_capacity(db, survivors))
+		loot = Combat.take_loot(db, site.stash, Combat.carry_capacity(db, survivors, Combat.carry_factor(db, s)))
 		healed = Combat.healed(fight["attacker_losses"], Combat.heal_ratio(db, s))
 		Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
 		if site.is_camp():
@@ -344,6 +346,8 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	report["defenders"] = defenders
 	report["defender_losses"] = fight["defender_losses"]
 	report["loot"] = loot
+	if Combat.carry_factor(db, s) != 1.0:
+		report["carry_factor"] = Combat.carry_factor(db, s)
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
 	report["points"] = {"attack": gained}

@@ -34,11 +34,13 @@ static func is_supplier(db: GameDb, v: VillageState) -> bool:
 
 
 ## Bir kervanın taşıyabileceği toplam (gönderen köyün Pazar seviyesiyle).
-static func capacity(db: GameDb, v: VillageState) -> int:
+static func capacity(db: GameDb, s: GameStateData, v: VillageState) -> int:
 	var b := building(db)
 	if b == null:
 		return 0
-	return int(rules(db)["capacity_per_level"]) * int(v.building_levels.get(b.id, 0))
+	var base := int(rules(db)["capacity_per_level"]) * int(v.building_levels.get(b.id, 0))
+	# Medrese › Kervan yolları (bağlam: köyün sahibi).
+	return roundi(base * ResearchTree.factor(db, s, ResearchTree.CARAVAN_CAPACITY))
 
 
 ## Bağlam oyuncusunun bir sonraki kervan denetimi anı (gönderen köy yoksa veya tek köy varsa INF).
@@ -141,7 +143,7 @@ static func _dispatch(db: GameDb, s: GameStateData, receiver: VillageState, want
 				total += amount
 		if total <= 0:
 			continue
-		var cap := capacity(db, supplier)
+		var cap := capacity(db, s, supplier)
 		if total > cap:
 			var scale := float(cap) / total
 			for res_id: String in load.keys():
@@ -167,9 +169,10 @@ static func _dispatch(db: GameDb, s: GameStateData, receiver: VillageState, want
 	return null
 
 
-## Kervanın yol süresi (gerçek saniye).
+## Kervanın yol süresi (gerçek saniye); Medrese › Yol bilgisi ve Ulak hızlandırır.
 static func travel_time(db: GameDb, s: GameStateData, from: VillageState, to: VillageState) -> float:
-	var speed := float(rules(db).get("speed", 1.0))
+	var speed := float(rules(db).get("speed", 1.0)) * (1.0 + ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)
+			+ ResearchTree.bonus(db, s, ResearchTree.CARAVAN_SPEED))
 	return Vector2(to.x - from.x, to.y - from.y).length() / speed * 3600.0 / maxf(s.speed, 0.001)
 
 

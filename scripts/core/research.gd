@@ -55,11 +55,19 @@ static func stat_factor(db: GameDb, s: GameStateData, unit_id: String) -> float:
 	return 1.0 + float(rules(db).get("per_level", 0.0)) * level(s, unit_id)
 
 
-## Birlikler için güç çarpanları (Combat.fight'a verilir).
-static func factors(db: GameDb, s: GameStateData, troops: Dictionary[String, int]) -> Dictionary[String, float]:
+## Savaştaki çarpan: donanım + Medrese ağacının yüzdeleri (toplanır). `attacking`: saldırı (Hücum, Akın) mı,
+## savunma (Siper, Kale muhafızı) mı.
+static func battle_factor(db: GameDb, s: GameStateData, unit_id: String, attacking: bool) -> float:
+	var tree := ResearchTree.unit_factors(db, s, unit_id)
+	return stat_factor(db, s, unit_id) + (tree.x if attacking else tree.y) - 1.0
+
+
+## Birlikler için güç çarpanları (Combat.fight'a verilir; bağlam: birliklerin sahibi).
+static func factors(db: GameDb, s: GameStateData, troops: Dictionary[String, int],
+		attacking: bool) -> Dictionary[String, float]:
 	var result: Dictionary[String, float] = {}
 	for unit_id: String in troops:
-		result[unit_id] = stat_factor(db, s, unit_id)
+		result[unit_id] = battle_factor(db, s, unit_id, attacking)
 	return result
 
 

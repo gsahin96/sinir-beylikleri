@@ -10,7 +10,9 @@ static func capacity(db: GameDb, s: GameStateData, res_id: String) -> int:
 		var stored: Array[String] = storage["resources"]
 		if res_id in stored:
 			var table: Array[int] = storage["capacity_by_level"]
-			return table[clampi(s.building_level(b.id), 0, table.size() - 1)]
+			var base := table[clampi(s.building_level(b.id), 0, table.size() - 1)]
+			# Medrese › Ambarcılık: kapasite × (1 + toplam).
+			return roundi(base * ResearchTree.factor(db, s, ResearchTree.STORAGE))
 	return 0
 
 
@@ -47,6 +49,11 @@ static func production_bonus(db: GameDb, s: GameStateData) -> Dictionary[String,
 	for b in db.buildings_with_effect("production_bonus"):
 		var fx: Dictionary = b.effects["production_bonus"]
 		bonus[fx["resource"]] = bonus.get(fx["resource"], 0.0) + fx["per_level"] * s.building_level(b.id)
+	# Medrese (Bereket, Baltacılık, …): oyuncunun tüm köylerinde.
+	for res_id in db.resource_ids:
+		var tree_bonus := ResearchTree.bonus(db, s, ResearchTree.PRODUCTION, res_id)
+		if tree_bonus > 0.0:
+			bonus[res_id] = bonus.get(res_id, 0.0) + tree_bonus
 	var hero_bonus := Hero.production_bonus(db, s) if Hero.belongs_here(s) else 0.0
 	if hero_bonus > 0.0:
 		for res_id in db.resource_ids:
@@ -72,12 +79,14 @@ static func production_per_hour(db: GameDb, s: GameStateData) -> Dictionary[Stri
 ## × (1 − Σ cavalry_upkeep_reduction × seviye), en az 0 (Ahır).
 static func unit_upkeep(db: GameDb, s: GameStateData, unit_id: String) -> float:
 	var unit := db.units[unit_id]
+	# Medrese › Erzak: tüm birliklerin tüketimi × (1 − toplam).
+	var tree := ResearchTree.reduction(db, s, ResearchTree.UPKEEP) if unit.trainable else 1.0
 	if not unit.cavalry:
-		return float(unit.upkeep)
+		return unit.upkeep * tree
 	var reduction := 0.0
 	for b in db.buildings_with_effect("cavalry_upkeep_reduction"):
 		reduction += float(b.effects["cavalry_upkeep_reduction"]) * s.building_level(b.id)
-	return unit.upkeep * maxf(0.0, 1.0 - reduction)
+	return unit.upkeep * maxf(0.0, 1.0 - reduction) * tree
 
 
 ## Ordunun saatlik tüketimi, oyun hızı hariç: Σ adet × birim tüketimi + kahraman (yaşıyorsa).

@@ -170,6 +170,15 @@
       "base_time_sec": 330,
       "requires": { "konak": 1 },
       "effects": { "vassal_levels_per_slot": 3, "alliance": { "join_level": 1, "found_level": 3 } }
+    },
+    "medrese": {
+      "name": "Medrese",
+      "description": "Âlimlerin ve müderrislerin okulu. Araştırma ağacını açar (Ekonomi, Askerî, Lojistik); kademeler 1, 4 ve 7. seviyede açılır, her seviye araştırmaları kısaltır.",
+      "max_level": 10,
+      "base_cost": { "wood": 260, "clay": 240, "iron": 180, "crop": 120 },
+      "base_time_sec": 450,
+      "requires": { "konak": 4, "kisla": 1 },
+      "effects": { "research_tree": { "tier_levels": [1, 4, 7], "time_reduction_per_level": 0.04 } }
     }
   }
 }

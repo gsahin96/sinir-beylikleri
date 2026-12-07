@@ -31,6 +31,8 @@ const EVENT_TITLE := "title"
 const EVENT_CARAVAN := "caravan"
 ## Köy emri: sürekli üretim bir sipariş verdi (bkz. AutoTrain.act; "unit_id", "count").
 const EVENT_AUTO_TRAIN := "auto_train"
+## Medrese araştırması bitti ("job": TreeJob; bkz. ResearchTree).
+const EVENT_TREE_FINISHED := "tree_finished"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -41,6 +43,7 @@ const EVENT_AUTO_TRAIN := "auto_train"
 ##   {"type": EVENT_RAID, "time": float, "report": Dictionary}         eşkıya baskını sonuçlandı
 ##   {"type": EVENT_DESERTION, "time": float, "unit_id": String}        açlıktan bir birlik köyü terk etti
 ##   {"type": EVENT_RESEARCH_FINISHED, "time": float, "job": ResearchJob} donanım araştırması bitti
+##   {"type": EVENT_TREE_FINISHED, "time": float, "job": TreeJob}        Medrese araştırması bitti
 ##   {"type": EVENT_GOVERNOR, "time": float, "result": Dictionary}     vali bir işi başlattı/düşürdü (bkz. Governor.act)
 ##   {"type": EVENT_HERO_REVIVED, "time": float}                       kahraman dirildi
 ##   {"type": EVENT_ADVENTURE, "time": float, "result": Dictionary}     macera çıktı/kayboldu (bkz. Adventures.tick)
@@ -94,6 +97,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var raid_player: PlayerState = null
 		var research_time := INF
 		var research_player: PlayerState = null
+		var tree_time := INF
+		var tree_player: PlayerState = null
 		var revive_time := INF
 		var revive_player: PlayerState = null
 		var adventure_time := INF
@@ -115,6 +120,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			if research <= now and research < research_time:
 				research_time = research
 				research_player = p
+			var tree := ResearchTree.next_time(s)
+			if tree <= now and tree < tree_time:
+				tree_time = tree
+				tree_player = p
 			var revive := Hero.revive_due_time(s)
 			if revive <= now and revive < revive_time:
 				revive_time = revive
@@ -144,7 +153,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
 				minf(minf(rival_time, rival_attack_time), minf(minf(vassal_time, round_time), minf(caravan_time,
-				order_time)))))
+				minf(order_time, tree_time))))))
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -164,6 +173,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			_use(s, research_player, null)
 			events.append({"type": EVENT_RESEARCH_FINISHED, "time": event_time, "job": Research.complete(s),
 					"player": research_player.id})
+		elif tree_time == first:
+			_use(s, tree_player, null)
+			events.append({"type": EVENT_TREE_FINISHED, "time": event_time, "job": ResearchTree.complete(s),
+					"player": tree_player.id})
 		elif adventure_time == first:
 			_use(s, adventure_player, null)
 			for result in Adventures.tick(db, s, event_time):

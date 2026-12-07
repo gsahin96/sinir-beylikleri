@@ -22,11 +22,14 @@ extends RefCounted
 ##                                                (en fazla bir binada; bkz. Caravans)
 ##   alliance: {join_level: int, found_level: int}  Çevrimiçi oyunda ittifaka katılma / ittifak kurma için gereken
 ##                                                seviye (oyuncunun köylerindeki en yüksek seviye; en fazla bir binada)
+##   research_tree: {tier_levels: [int], time_reduction_per_level: float}   Araştırma ağacı (Medrese; en fazla bir
+##                                                binada): kademe k bu binanın tier_levels[k−1] seviyesinde açılır,
+##                                                araştırma süresi × (1 − değer × seviye) (bkz. ResearchTree)
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
 		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "vassal_levels_per_slot", "production_bonus",
 		"heal_per_level", "cavalry_upkeep_reduction", "unit_upgrades",
-		"governor_plan", "alliance", "caravan"]
+		"governor_plan", "alliance", "caravan", "research_tree"]
 
 var id: String = ""
 var name: String = ""
@@ -202,5 +205,21 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 		if found_level < join_level:
 			check.error(DataCheck.join(p, "found_level"), "join_level'dan küçük olamaz")
 		result["alliance"] = {"join_level": join_level, "found_level": found_level}
+
+	if d.has("research_tree"):
+		var p := DataCheck.join(path, "research_tree")
+		var src := check.get_dict(d, "research_tree", path)
+		check.check_keys(src, p, ["tier_levels", "time_reduction_per_level"])
+		var tier_levels := check.get_int_list(src, "tier_levels", p, -1, 1)
+		for i in range(1, tier_levels.size()):
+			if tier_levels[i] < tier_levels[i - 1]:
+				check.error(DataCheck.join(p, "tier_levels"), "seviyeler artan sırada olmalı")
+		for level in tier_levels:
+			if level > max_level:
+				check.error(DataCheck.join(p, "tier_levels"), "%d, binanın en yüksek seviyesini (%d) aşıyor" % [level, max_level])
+		var reduction := check.get_number(src, "time_reduction_per_level", p, 0.0, 1.0)
+		if reduction * max_level >= 1.0:
+			check.error(DataCheck.join(p, "time_reduction_per_level"), "en yüksek seviyede süre sıfıra iner")
+		result["research_tree"] = {"tier_levels": tier_levels, "time_reduction_per_level": reduction}
 
 	return result

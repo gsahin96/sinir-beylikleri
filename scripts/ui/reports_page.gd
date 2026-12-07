@@ -182,7 +182,7 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			var raid_sent: Dictionary = report.get("sent", {})
 			var raid_lost: Dictionary = report.get("lost", {})
 			attacker.set_troops(db, _columns(db, raid_sent, npc_attacker, false), raid_sent, raid_lost)
-			_add_loot(db, attacker, "Çalınan", report.get("loot", {}), _capacity(db, raid_sent, raid_lost))
+			_add_loot(db, attacker, "Çalınan", report.get("loot", {}), _capacity(db, raid_sent, raid_lost, report))
 			_detail.add_child(attacker)
 			# Destek kopyasında savunan köy müttefikin (başlık onun adıyla).
 			var host_title := "%s  ·  köyü: %s" % [report.get("host_name", ""), report.get("village_name", "")] \
@@ -211,7 +211,7 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			var sent: Dictionary = report.get("sent", {})
 			var lost: Dictionary = report.get("lost", {})
 			var own := _own_side(db, report, ReportSide.ROLE_ATTACKER, "Saldıran", sent, lost, report.get("healed", {}))
-			_add_loot(db, own, "Ganimet", report.get("loot", {}), _capacity(db, sent, lost))
+			_add_loot(db, own, "Ganimet", report.get("loot", {}), _capacity(db, sent, lost, report))
 			var conquest_note := UiText.conquest_note(report)
 			if not conquest_note.is_empty():
 				var result := str(report["conquest"].get("result", ""))
@@ -305,13 +305,13 @@ static func _columns(db: GameDb, troops: Dictionary, npc: bool, with_hero: bool)
 	return columns
 
 
-## Sağ kalanların taşıma kapasitesi (iyileşenler ganimet taşımaz).
-static func _capacity(db: GameDb, troops: Dictionary, losses: Dictionary) -> int:
+## Sağ kalanların taşıma kapasitesi (iyileşenler ganimet taşımaz; saldıranın Medrese › Heybe çarpanıyla).
+static func _capacity(db: GameDb, troops: Dictionary, losses: Dictionary, report: Dictionary) -> int:
 	var total := 0
 	for id: Variant in troops:
 		if db.units.has(str(id)):
 			total += maxi(0, int(troops[id]) - int(losses.get(id, 0))) * db.units[str(id)].carry
-	return total
+	return floori(total * float(report.get("carry_factor", 1.0)) + 0.0001)
 
 
 ## Kaynak satırı: kaynak çipleri ve toplam (kapasite verilirse "toplam / kapasite"). Hepsi sıfırsa yazmaz.

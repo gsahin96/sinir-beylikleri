@@ -11,7 +11,7 @@ extends RefCounted
 const VIEW_ENTITY_IDS: Array[String] = ["map_tile", "village_life", "village_hex", "fields_scenery", "village_scenery", "map_scenery"]
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "alliances"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "alliances", "research_tree"]
 
 var errors: PackedStringArray = []
 ## Veri dosyalarının parmak izi (çok oyunculu: istemci ve sunucu aynı veriyi kullanmalı). from_dicts'te boş.
@@ -42,6 +42,7 @@ var victory: VictoryDef = VictoryDef.new()
 var titles: TitlesDef = TitlesDef.new()
 var audio: AudioDef = AudioDef.new()
 var alliances: AlliancesDef = AlliancesDef.new()
+var research_tree: ResearchTreeDef = ResearchTreeDef.new()
 ## Görevler (verideki sırayla).
 var quests: Array[QuestDef] = []
 ## Görev kategorileri (sıralı): kimlik → ad. quests.json › categories.
@@ -133,6 +134,15 @@ func _parse_all(files: Dictionary) -> void:
 	for id in building_ids:
 		_check_title(buildings_check, DataCheck.join(DataCheck.join("buildings", id), "requires_title"),
 				buildings[id].requires_title)
+
+	var tree_check := _check_for("research_tree")
+	research_tree = ResearchTreeDef.parse(files["research_tree"], tree_check, resource_ids)
+	for b in buildings_with_effect("research_tree"):
+		var count: int = b.effects["research_tree"]["tier_levels"].size()
+		if count != research_tree.tiers.size():
+			tree_check.error("tiers", "%d kademe var ama %s binasının research_tree.tier_levels listesinde %d seviye" % [
+					research_tree.tiers.size(), b.id, count])
+	_collect(tree_check)
 
 	var balance_check := _check_for("balance")
 	balance = BalanceDef.parse(files["balance"], balance_check, resource_ids, building_ids)
@@ -237,7 +247,7 @@ func _parse_buildings(check: DataCheck, d: Dictionary) -> void:
 				check.error(p, "köyde '%s' türünde alan yok, gereksinim karşılanamaz" % type_id)
 
 	# Araştırma (unit_upgrades), vali (governor_plan) ve ittifak (alliance) en fazla birer binada olabilir.
-	for effect_key: String in ["unit_upgrades", "governor_plan", "alliance", "caravan"]:
+	for effect_key: String in ["unit_upgrades", "governor_plan", "alliance", "caravan", "research_tree"]:
 		var owners_of := buildings_with_effect(effect_key)
 		if owners_of.size() > 1:
 			var ids := PackedStringArray()

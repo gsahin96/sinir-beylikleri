@@ -91,9 +91,9 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 
 	var attacker_name := display_name(s.player)
 	var attacker_village := s.village.name
-	var attacker := {"factors": Research.factors(db, s, move.troops),
+	var attacker := {"factors": Research.factors(db, s, move.troops, true),
 			"multiplier": 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0),
-			"hero_attack": Hero.attack(db, s) if move.hero else 0.0}
+			"hero_attack": Hero.attack(db, s) if move.hero else 0.0, "carry": Combat.carry_factor(db, s)}
 	var previous_player := s.use_player(defender)
 	var previous_village := s.use_village(target)
 	var outcome := Raids.defend(db, s, t, move.troops, null, attacker)
@@ -133,6 +133,8 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	report["defenders"] = defense_report["defenders"]
 	report["defender_losses"] = defender_losses
 	report["loot"] = loot
+	if Combat.carry_factor(db, s) != 1.0:
+		report["carry_factor"] = Combat.carry_factor(db, s)
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
 	report["points"] = {"attack": gained}

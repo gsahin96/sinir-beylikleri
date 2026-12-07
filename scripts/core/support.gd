@@ -167,7 +167,7 @@ static func defender_factors(db: GameDb, s: GameStateData, home: Dictionary[Stri
 		var troops: Dictionary[String, int] = part[1]
 		if part[0] != null:
 			s.use_player(part[0])
-		var f := Research.factors(db, s, troops)
+		var f := Research.factors(db, s, troops, false)
 		s.use_player(previous)
 		for unit_id: String in troops:
 			weighted[unit_id] = weighted.get(unit_id, 0.0) + troops[unit_id] * float(f.get(unit_id, 1.0))

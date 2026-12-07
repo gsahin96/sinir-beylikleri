@@ -67,6 +67,16 @@ var research: ResearchJob:
 		return player.research
 	set(value):
 		player.research = value
+var tree_levels: Dictionary[String, int]:
+	get:
+		return player.tree_levels
+	set(value):
+		player.tree_levels = value
+var tree_job: TreeJob:
+	get:
+		return player.tree_job
+	set(value):
+		player.tree_job = value
 var hero_name: String:
 	get:
 		return player.hero_name

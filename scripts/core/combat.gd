@@ -108,12 +108,17 @@ static func total(troops: Dictionary[String, int]) -> int:
 	return n
 
 
-## Birliklerin toplam taşıma kapasitesi.
-static func carry_capacity(db: GameDb, troops: Dictionary[String, int]) -> int:
+## Birliklerin toplam taşıma kapasitesi; `factor`: sahibinin Medrese › Heybe çarpanı (bkz. carry_factor).
+static func carry_capacity(db: GameDb, troops: Dictionary[String, int], factor: float = 1.0) -> int:
 	var capacity := 0
 	for unit_id: String in troops:
 		capacity += db.units[unit_id].carry * troops[unit_id]
-	return capacity
+	return floori(capacity * factor + 0.0001)
+
+
+## Bağlam oyuncusunun taşıma çarpanı (Medrese › Heybe).
+static func carry_factor(db: GameDb, s: GameStateData) -> float:
+	return ResearchTree.factor(db, s, ResearchTree.CARRY)
 
 
 ## Ganimeti kaynaklardan orantılı alır (stash'ten düşer). Alınan miktarları döndürür.

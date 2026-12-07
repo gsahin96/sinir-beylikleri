@@ -21,9 +21,9 @@ static func time_factor(db: GameDb, s: GameStateData, unit_id: String) -> float:
 	return pow(db.buildings[building_id].effects["training_time_factor"], maxi(s.building_level(building_id) - 1, 0))
 
 
-## Birim başına eğitim süresi (saniye).
+## Birim başına eğitim süresi (saniye); Medrese › Talimhane tüm birlikleri kısaltır.
 static func unit_time(db: GameDb, s: GameStateData, unit_id: String) -> float:
-	return db.units[unit_id].train_time_sec * time_factor(db, s, unit_id) / s.speed
+	return db.units[unit_id].train_time_sec * time_factor(db, s, unit_id) 			* ResearchTree.reduction(db, s, ResearchTree.TRAINING_TIME) / s.speed
 
 
 ## Karşılanmamış gereksinimler: bina kimliği → gereken seviye.

@@ -1,0 +1,122 @@
+{
+  "_aciklama": "Medrese araştırma ağacı (docs/TASARIM_MEDRESE.md). Ağaç oyuncuya aittir: araştırılan düğüm tüm köylerde geçerli. Aynı anda tek araştırma (Silahhane'nin donanım araştırmasıyla paralel); bedel etkin köyden ödenir, iptalde tam iade. tiers: kademeler sırayla (1, 2, 3); her kademe Medrese'nin research_tree.tier_levels seviyesinde açılır. Bedel (her kaynaktan) = tiers[k].cost × cost_growth^seviye (balance.cost_rounding'e yuvarlanır). Süre = tiers[k].time_sec × time_growth^seviye × (1 − Medrese seviyesi × time_reduction_per_level) ÷ oyun hızı. branches: dallar (ekranda sütunlar, sırayla). nodes: düğümler (ekranda bu sırayla); requires: düğüm kimliği → o düğümün ulaşması gereken seviye. effects: seviye başına etkiler; type değerleri: production (resource ile: o kaynağın arazi üretimi +), construction_time (inşaat süresi −), storage (depo ve ambar kapasitesi +), caravan_capacity (kervan yükü +), caravan_speed (kervan hızı +), attack (tüm birliklerin saldırısı +), defense (tüm birliklerin savunması +), training_time (eğitim süresi −), upkeep (ordunun tahıl tüketimi −), carry (taşıma +), cavalry_attack (atlıların saldırısı +), infantry_defense (piyadelerin savunması +), march_speed (sefer ve dönüş hızı +), hide (Sığınak'ın gizlediği +), village_defense (köy savunma bonusu +, Sur'unkine eklenir), revive_time (kahraman diriltme süresi −), hero_regen (kahramanın iyileşmesi +).",
+  "cost_growth": 1.3,
+  "time_growth": 1.25,
+  "tiers": [
+    {"cost": 300, "time_sec": 1200},
+    {"cost": 700, "time_sec": 2400},
+    {"cost": 1500, "time_sec": 4800}
+  ],
+  "branches": [
+    {"id": "economy", "name": "Ekonomi"},
+    {"id": "military", "name": "Askerî"},
+    {"id": "logistics", "name": "Lojistik"}
+  ],
+  "nodes": {
+    "bereket": {
+      "name": "Bereket", "branch": "economy", "tier": 1, "max_level": 10,
+      "description": "Tarım bilgisi. Tüm köylerde tahıl üretimini artırır.",
+      "effects": [{"type": "production", "resource": "crop", "per_level": 0.02}]
+    },
+    "baltacilik": {
+      "name": "Baltacılık", "branch": "economy", "tier": 1, "max_level": 10,
+      "description": "Ormancılık bilgisi. Tüm köylerde kereste üretimini artırır.",
+      "effects": [{"type": "production", "resource": "wood", "per_level": 0.02}]
+    },
+    "kerpiccilik": {
+      "name": "Kerpiççilik", "branch": "economy", "tier": 1, "max_level": 10,
+      "description": "Toprak işleme bilgisi. Tüm köylerde kil üretimini artırır.",
+      "effects": [{"type": "production", "resource": "clay", "per_level": 0.02}]
+    },
+    "madencilik": {
+      "name": "Madencilik", "branch": "economy", "tier": 1, "max_level": 10,
+      "description": "Maden arama ve işleme bilgisi. Tüm köylerde demir üretimini artırır.",
+      "effects": [{"type": "production", "resource": "iron", "per_level": 0.02}]
+    },
+    "mimarlik": {
+      "name": "Mimarlık", "branch": "economy", "tier": 2, "max_level": 10,
+      "requires": {"baltacilik": 3, "kerpiccilik": 3},
+      "description": "Usta mimarların bilgisi. Bina ve arazi inşaatlarını kısaltır.",
+      "effects": [{"type": "construction_time", "per_level": 0.015}]
+    },
+    "ambarcilik": {
+      "name": "Ambarcılık", "branch": "economy", "tier": 2, "max_level": 10,
+      "requires": {"bereket": 3, "madencilik": 3},
+      "description": "Mal saklama bilgisi. Depo ve Tahıl Ambarı kapasitesini artırır.",
+      "effects": [{"type": "storage", "per_level": 0.03}]
+    },
+    "kervan_yollari": {
+      "name": "Kervan yolları", "branch": "economy", "tier": 3, "max_level": 5,
+      "requires": {"ambarcilik": 5},
+      "description": "Hanlar ve kervansaraylar. Kervanların taşıdığı yükü artırır.",
+      "effects": [{"type": "caravan_capacity", "per_level": 0.1}]
+    },
+    "hucum": {
+      "name": "Hücum", "branch": "military", "tier": 1, "max_level": 10,
+      "description": "Saldırı talimleri. Tüm birliklerin saldırısını artırır.",
+      "effects": [{"type": "attack", "per_level": 0.01}]
+    },
+    "siper": {
+      "name": "Siper", "branch": "military", "tier": 1, "max_level": 10,
+      "description": "Savunma talimleri. Tüm birliklerin savunmasını artırır.",
+      "effects": [{"type": "defense", "per_level": 0.01}]
+    },
+    "talimhane": {
+      "name": "Talimhane", "branch": "military", "tier": 1, "max_level": 10,
+      "description": "Düzenli talim. Tüm birliklerin eğitim süresini kısaltır.",
+      "effects": [{"type": "training_time", "per_level": 0.02}]
+    },
+    "erzak": {
+      "name": "Erzak", "branch": "military", "tier": 2, "max_level": 5,
+      "requires": {"talimhane": 3},
+      "description": "Kuru erzak ve tutumlu dağıtım. Ordunun tahıl tüketimini azaltır.",
+      "effects": [{"type": "upkeep", "per_level": 0.02}]
+    },
+    "heybe": {
+      "name": "Heybe", "branch": "military", "tier": 2, "max_level": 10,
+      "requires": {"hucum": 3},
+      "description": "Sağlam heybeler ve yük hayvanları. Birliklerin taşıma kapasitesini artırır.",
+      "effects": [{"type": "carry", "per_level": 0.04}]
+    },
+    "akin": {
+      "name": "Akın", "branch": "military", "tier": 3, "max_level": 10,
+      "requires": {"hucum": 5},
+      "description": "Akıncı töresi. Atlı birliklerin saldırısını artırır.",
+      "effects": [{"type": "cavalry_attack", "per_level": 0.02}]
+    },
+    "kale_muhafizi": {
+      "name": "Kale muhafızı", "branch": "military", "tier": 3, "max_level": 10,
+      "requires": {"siper": 5},
+      "description": "Kale savunma düzeni. Piyade birliklerin savunmasını artırır.",
+      "effects": [{"type": "infantry_defense", "per_level": 0.02}]
+    },
+    "yol_bilgisi": {
+      "name": "Yol bilgisi", "branch": "logistics", "tier": 1, "max_level": 10,
+      "description": "Kılavuzlar ve kestirme yollar. Seferlerin ve kervanların yürüyüşünü hızlandırır.",
+      "effects": [{"type": "march_speed", "per_level": 0.02}]
+    },
+    "gizli_mahzen": {
+      "name": "Gizli mahzen", "branch": "logistics", "tier": 1, "max_level": 10,
+      "description": "Gizli geçitler ve mahzenler. Sığınak'ın baskında gizlediği kaynağı artırır.",
+      "effects": [{"type": "hide", "per_level": 0.05}]
+    },
+    "nobet": {
+      "name": "Nöbet", "branch": "logistics", "tier": 2, "max_level": 10,
+      "requires": {"gizli_mahzen": 3},
+      "description": "Gece gündüz nöbet. Köylerin savunma bonusunu artırır (Sur'unkine eklenir).",
+      "effects": [{"type": "village_defense", "per_level": 0.01}]
+    },
+    "hekimlik": {
+      "name": "Hekimlik", "branch": "logistics", "tier": 2, "max_level": 5,
+      "requires": {"yol_bilgisi": 3},
+      "description": "Hekimler ve şifahaneler. Kahramanın diriltme süresini kısaltır, iyileşmesini hızlandırır.",
+      "effects": [{"type": "revive_time", "per_level": 0.05}, {"type": "hero_regen", "per_level": 0.1}]
+    },
+    "ulak": {
+      "name": "Ulak", "branch": "logistics", "tier": 3, "max_level": 5,
+      "requires": {"yol_bilgisi": 5},
+      "description": "Menzil teşkilatı. Kervanları hızlandırır.",
+      "effects": [{"type": "caravan_speed", "per_level": 0.1}]
+    }
+  }
+}
