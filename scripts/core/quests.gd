@@ -77,6 +77,11 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 			return false
 		"vassals":
 			return own_vassals(s) >= int(c["count"])
+		"tree_total":
+			var total := 0
+			for node_id: String in s.tree_levels:
+				total += s.tree_levels[node_id]
+			return total >= int(c["count"])
 		"hero_named":
 			return s.hero_name != db.hero.name
 		"hero_points":
@@ -131,7 +136,7 @@ static func chain_key(db: GameDb, quest: QuestDef) -> String:
 		"unit_total":
 			return "unit:" + str(c["unit"])
 		"hero_level", "research_level", "fields_all", "annexed", "villages", "regions", "vassals", "hero_points", "title", \
-				"population", "vp":
+				"population", "vp", "tree_total":
 			return type
 		"adventures", "trades":
 			return "counter:" + type

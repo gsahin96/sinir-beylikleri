@@ -145,6 +145,8 @@ func _on_show() -> void:
 			EventBus.selection_requested.emit("field", str(lowest))
 		"research_level":
 			_show_building_with_effect(db, "unit_upgrades")
+		"tree_total":
+			_show_building_with_effect(db, "research_tree")
 		"hero_level", "hero_named", "hero_points":
 			EventBus.view_requested.emit("army")
 		"adventures":

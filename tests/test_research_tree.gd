@@ -348,3 +348,16 @@ func test_caravan_capacity_and_speed() -> void:
 	s.tree_levels["yol_bilgisi"] = 5
 	check_eq(Caravans.capacity(db, s, a), roundi(cap * 1.5), "kervan yükü +%50")
 	check_approx(Caravans.travel_time(db, s, a, b), travel / 1.6, 0.001, "Ulak +%50, Yol bilgisi +%10")
+
+
+func test_first_research_quest() -> void:
+	var db := real_db()
+	var s := _state()
+	var quest: QuestDef = null
+	for q in db.quests:
+		if q.id == "q178":
+			quest = q
+	check(quest != null)
+	check(not Quests.is_complete(db, s, quest))
+	s.tree_levels["bereket"] = 1
+	check(Quests.is_complete(db, s, quest), "bir düğüm araştırıldı")

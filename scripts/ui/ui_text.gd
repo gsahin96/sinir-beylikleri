@@ -136,6 +136,16 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 			lines.append("İttifaka katılabilir (çevrimiçi; kurmak için seviye %d)" % alliance["found_level"])
 		else:
 			lines.append("İttifak kapalı")
+	if fx.has("research_tree"):
+		var tree: Dictionary = fx["research_tree"]
+		var tiers: Array[int] = tree["tier_levels"]
+		var open := 0
+		for needed in tiers:
+			if level >= needed:
+				open += 1
+		lines.append("Araştırma ağacı: %d / %d kademe açık" % [open, tiers.size()] if open > 0 else "Araştırma ağacı kapalı")
+		if level > 0:
+			lines.append("Araştırma süresi −%%%d" % roundi(minf(float(tree["time_reduction_per_level"]) * level, 1.0) * 100.0))
 	if fx.has("hide_by_level"):
 		var hide: Array[int] = fx["hide_by_level"]
 		lines.append("Kaynak başına %s gizli" % number(hide[clampi(level, 0, hide.size() - 1)]))

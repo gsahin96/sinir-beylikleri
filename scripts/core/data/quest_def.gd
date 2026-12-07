@@ -24,6 +24,7 @@ const CONDITION_KEYS := {
 	"counter": ["counter", "count"],
 	"population": ["count"],
 	"vp": ["count"],
+	"tree_total": ["count"],
 }
 ## Görev sayaçları (s.counters): adventures (sağ dönülen macera), trades (takas), camps_won (yağmalanan oba),
 ## scouts (keşif raporu), raids_repelled (püskürtülen eşkıya baskını).
@@ -91,6 +92,8 @@ static func parse(d: Dictionary, path: String, check: DataCheck, db: GameDb) -> 
 			def.condition["count"] = check.get_int(src, "count", cp, 1)
 		"research_level":
 			def.condition["level"] = check.get_int(src, "level", cp, 1)
+		"tree_total":
+			def.condition["count"] = check.get_int(src, "count", cp, 1)
 		"title":
 			def.condition["title"] = _get_id(check, src, "title", cp, db.titles.ids)
 	return def
