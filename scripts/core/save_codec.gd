@@ -39,7 +39,8 @@ extends RefCounted
 ##   29: Kervan yedek oranı (köyde "supply_reserve")
 ##   30: Medrese araştırma ağacı (oyuncuda "tree": {levels, job})
 ##   31: Kahraman eşyaları (kahramanda "items", "equipped", "item_rng")
-const CURRENT_VERSION := 31
+##   32: Macera sırası (oyuncunun "adventures" kaydında "queue")
+const CURRENT_VERSION := 32
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -463,6 +464,12 @@ static func _decode_adventures(db: GameDb, s: GameStateData, d: Dictionary, now:
 			else now + Adventures.interval_sec(db, s)
 	s.adventure_rng = int(src["rng"]) & SeededRandom.MASK if _is_number(src.get("rng")) \
 			else GameStateData.adventure_seed(s.map_seed)
+	# Macera sırası: yalnızca var olan, tekrarsız maceralar.
+	var queue: Array = src.get("queue") if src.get("queue") is Array else []
+	for entry: Variant in queue:
+		if _is_number(entry) and Adventures.by_id(s, int(entry)) != null and int(entry) not in s.adventure_queue \
+				and s.adventure_queue.size() < db.hero.adventures.max_active:
+			s.adventure_queue.append(int(entry))
 
 
 ## Seferlerdeki kahraman bayrağını tutarlı kılar: kahraman ölüyse hiçbirinde, değilse en fazla birinde.
@@ -702,6 +709,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		31:
+			pass  # v31 → v32: macera sırası; eski kayıtlarda boş.
 		30:
 			pass  # v30 → v31: kahraman eşyaları; eski kahramanlarda çanta boş.
 		29:

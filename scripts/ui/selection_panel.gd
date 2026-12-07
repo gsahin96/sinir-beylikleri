@@ -215,7 +215,13 @@ func _on_button_pressed() -> void:
 			elif GameState.data.site_at(xy.x, xy.y) == null and Adventures.at(GameState.data, xy.x, xy.y) == null:
 				GameState.request_send(Expedition.TYPE_SETTLE, xy.x, xy.y, _settler_party(GameState.db, GameState.data))
 			elif Adventures.at(GameState.data, xy.x, xy.y) != null:
-				GameState.request_send(Expedition.TYPE_ADVENTURE, xy.x, xy.y, {} as Dictionary[String, int], true)
+				var a := Adventures.at(GameState.data, xy.x, xy.y)
+				if not _adventure_queue_mode(GameState.data):
+					GameState.request_send(Expedition.TYPE_ADVENTURE, xy.x, xy.y, {} as Dictionary[String, int], true)
+				elif Adventures.is_queued(GameState.data, a.id):
+					GameState.request_unqueue_adventure(a.id)
+				else:
+					GameState.request_queue_adventure(a.id)
 			elif GameState.data.site_at(xy.x, xy.y) != null and GameState.data.site_at(xy.x, xy.y).vassal:
 				GameState.request_release_vassal(xy.x, xy.y)
 			else:
@@ -715,6 +721,25 @@ func _fill_adventure(db: GameDb, s: GameStateData, a: Adventure) -> void:
 			UiText.number(rules.reward_base + rules.reward_per_distance * d)])
 	_button.visible = true
 	_button.text = "%s maceraya gönder" % s.hero_name
+	# Kahraman seferde veya ölüyken: sıraya koy (dönünce, yeterince iyileşince kendiliğinden gider).
+	if Adventures._targeted(s, a.id):
+		_add_detail("Kahraman", "%s bu maceraya gidiyor" % s.hero_name)
+		_button.visible = false
+	elif _adventure_queue_mode(s):
+		var position := Adventures.queue_position(s, a.id)
+		_add_detail("Kahraman", "ölü (dirilince gider)" if s.hero_dead else "seferde")
+		if position > 0:
+			_add_detail("Macera sırası", "%d. sırada" % position)
+			_button.text = "Sıradan çıkar"
+		else:
+			_button.text = "%s dönünce yolla (sıraya ekle)" % s.hero_name
+	if not s.adventure_queue.is_empty() and Adventures.queue_position(s, a.id) == 0:
+		_add_detail("Sırada", "%d macera" % Adventures.queued(s).size())
+
+
+## Kahraman şimdi gönderilemiyor (seferde veya ölü): macera düğmesi sıraya koyar.
+static func _adventure_queue_mode(s: GameStateData) -> bool:
+	return s.hero_dead or Hero.is_away(s)
 
 
 static func _as_troops(src: Variant) -> Dictionary[String, int]:
@@ -829,6 +854,10 @@ func _refresh_live() -> void:
 				else:
 					var settle := Expeditions.check_send(db, s, Expedition.TYPE_SETTLE, xy.x, xy.y, party)
 					reason = "" if settle == Expeditions.RESULT_OK else UiText.send_failure(settle)
+			elif Adventures.at(s, xy.x, xy.y) != null and _button.visible and _adventure_queue_mode(s):
+				var queue_full := s.adventure_queue.size() >= db.hero.adventures.max_active
+				reason = "Macera sırası dolu (en fazla %d)" % db.hero.adventures.max_active \
+						if queue_full and not Adventures.is_queued(s, Adventures.at(s, xy.x, xy.y).id) else ""
 			elif Adventures.at(s, xy.x, xy.y) != null and _button.visible:
 				var send_result := Expeditions.check_send(db, s, Expedition.TYPE_ADVENTURE, xy.x, xy.y,
 						{} as Dictionary[String, int], true)

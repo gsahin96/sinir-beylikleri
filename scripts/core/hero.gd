@@ -176,6 +176,12 @@ static func die(s: GameStateData) -> void:
 	s.hero_health = 0.0
 
 
+## Saniyede iyileşme (oyun hızı dahil).
+static func regen_per_second(db: GameDb, s: GameStateData) -> float:
+	return db.hero.regen_per_hour * ResearchTree.factor(db, s, ResearchTree.HERO_REGEN) \
+			* (1.0 + HeroItems.bonus(db, s, "regen")) * s.speed / 3600.0
+
+
 ## `dt` saniye boyunca iyileşir (yaşıyorsa; seferde de).
 static func regenerate(db: GameDb, s: GameStateData, dt: float) -> void:
 	if s.hero_dead or dt <= 0.0:

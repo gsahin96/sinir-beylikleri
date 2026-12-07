@@ -37,6 +37,8 @@ const SPECS := {
 	"revive_hero": {},
 	"set_hero_defends": {"enabled": TYPE_BOOL},
 	"rename_hero": {"name": TYPE_STRING},
+	"queue_adventure": {"adventure_id": TYPE_INT},
+	"unqueue_adventure": {"adventure_id": TYPE_INT},
 	"equip_item": {"index": TYPE_INT},
 	"unequip_item": {"slot": TYPE_STRING},
 	"sell_item": {"index": TYPE_INT},
@@ -124,6 +126,13 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return research
 		"cancel_research":
 			return _bool(Research.cancel(db, s))
+		"queue_adventure":
+			var queued := _code(Adventures.enqueue(db, s, a["adventure_id"]))
+			if queued["ok"]:
+				queued["position"] = Adventures.queue_position(s, a["adventure_id"])
+			return queued
+		"unqueue_adventure":
+			return _bool(Adventures.dequeue(s, a["adventure_id"]))
 		"equip_item":
 			return _code(HeroItems.equip(db, s, a["index"]))
 		"unequip_item":

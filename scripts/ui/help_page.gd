@@ -79,7 +79,8 @@ func _fill() -> void:
 	_section("ORDU VE HARİTA", "Kışla ve Ahır'da asker eğit. Haritada eşkıya obalarını yağmala, vahaları temizleyip "
 			+ "ilhak et (üretime bonus), gözcülerle keşif yap. Eşkıyalar ara sıra köyüne en yakın obadan baskın yapar (uyarıda "
 			+ "obanın konumu yazar; obayı temizlersen baskınlar durur, yeniden dolunca sürer): Sur ve askerler "
-			+ "savunur, Sığınak kaynak saklar. Kahramanın (Bey) orduna katılır ve maceralara gider; Kahraman sekmesinden yönetilir.")
+			+ "savunur, Sığınak kaynak saklar. Kahramanın (Bey) orduna katılır ve maceralara gider; Kahraman sekmesinden yönetilir. Kahraman seferdeyken "
+			+ "başka maceralara \"dönünce yolla\" diyerek sıra kurabilirsin: dönünce yeterince iyileşip kendisi gider.")
 	_section("KAHRAMAN VE TEÇHİZAT", _items_text(db))
 	_section("MEDRESE VE ARAŞTIRMA AĞACI", _tree_text(db))
 	_section("KERVANLAR VE OTOMATİK GELİŞTİRME", "Konak'ta vali atayıp \"Otomatik geliştir\"i açarsan vali, sıran "

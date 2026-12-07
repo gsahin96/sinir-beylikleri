@@ -298,11 +298,19 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 			"(%s)" % GROUP_NAMES[group])
 	# Değer tablosu: saldırı, iki savunma ve (eğitilebilirse) maliyet.
 	var columns: Array = []
-	var values: Array[String] = []
+	var values: Array = []
 	for stat: Array in STAT_COLUMNS:
 		columns.append(stat)
-	values.append_array([UiText.number(unit.attack), UiText.number(unit.defense_infantry),
-			UiText.number(unit.defense_cavalry)])
+	if unit.trainable:
+		# Oyuncunun geliştirmeleriyle: temel değer + yeşil artış (Silahhane donanımı + Medrese ağacı).
+		var attack_factor := Research.battle_factor(db, s, unit.id, true)
+		var defense_factor := Research.battle_factor(db, s, unit.id, false)
+		values.append(_boosted(unit.attack, attack_factor, _combat_breakdown(db, s, unit, true)))
+		values.append(_boosted(unit.defense_infantry, defense_factor, _combat_breakdown(db, s, unit, false)))
+		values.append(_boosted(unit.defense_cavalry, defense_factor, _combat_breakdown(db, s, unit, false)))
+	else:
+		values.append_array([UiText.number(unit.attack), UiText.number(unit.defense_infantry),
+				UiText.number(unit.defense_cavalry)])
 	if unit.trainable:
 		for res_id in db.resource_ids:
 			columns.append([res_id, "Maliyet: %s" % db.resources[res_id].name])
@@ -321,13 +329,31 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 	facts.add_theme_constant_override("h_separation", 10)
 	facts.add_theme_constant_override("v_separation", 8)
 	if unit.trainable:
-		_fact(db, facts, "stat_speed", "Hız", "%s kare/sa" % UiText.decimal(unit.speed))
-	_fact(db, facts, "stat_carry", "Taşıma", "%s kaynak" % UiText.number(unit.carry) if unit.carry > 0 else "Ganimet taşımaz")
-	if unit.trainable:
-		_fact(db, facts, "crop", "Tüketim", "%s tahıl/sa" % UiText.number(unit.upkeep))
-		_fact(db, facts, "time", "Eğitim süresi", "%s  (×%s hızda)" % [UiText.duration(unit.train_time_sec / s.speed),
-				UiText.decimal(s.speed)])
+		var march := ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)
+		_fact_bonus(db, facts, "stat_speed", "Hız", UiText.decimal(unit.speed),
+				"+" + UiText.decimal(unit.speed * march) if march > 0.0 else "", " kare/sa",
+				"Medrese › Yol bilgisi +%%%s" % UiText.percent(march))
+		var carry := Combat.carry_factor(db, s) - 1.0
+		if unit.carry > 0:
+			_fact_bonus(db, facts, "stat_carry", "Taşıma", UiText.number(unit.carry),
+					"+" + UiText.decimal(unit.carry * carry) if carry > 0.0 else "", " kaynak",
+					"Medrese › Heybe +%%%s" % UiText.percent(carry))
+		else:
+			_fact(db, facts, "stat_carry", "Taşıma", "Ganimet taşımaz")
+		var upkeep := Economy.unit_upkeep(db, s, unit.id)
+		_fact_bonus(db, facts, "crop", "Tüketim", UiText.decimal(unit.upkeep),
+				"−%%%s" % UiText.percent(1.0 - upkeep / unit.upkeep) if upkeep < unit.upkeep - 0.001 else "", " tahıl/sa",
+				"Medrese › Erzak%s" % (", Ahır" if unit.cavalry else ""))
+		var base_time := unit.train_time_sec / s.speed
+		var time := Training.unit_time(db, s, unit.id)
+		_fact_bonus(db, facts, "time", "Eğitim süresi", UiText.duration(base_time),
+				"−" + UiText.duration(base_time - time) if time < base_time - 0.5 else "",
+				"  (×%s hızda)" % UiText.decimal(s.speed), "Eğitim binasının seviyesi ve Medrese › Talimhane")
+	else:
+		_fact(db, facts, "stat_carry", "Taşıma", "%s kaynak" % UiText.number(unit.carry) if unit.carry > 0 else "Ganimet taşımaz")
 	info.add_child(facts)
+	if unit.trainable:
+		info.add_child(_upgrade_buttons(db, s, unit))
 	info.add_child(_paragraph(unit.description if not unit.description.is_empty() else "—"))
 	info.add_child(_heading("GEREKSİNİMLER" if unit.trainable else "NEREDE KARŞILAŞILIR"))
 	if unit.trainable:
@@ -492,8 +518,88 @@ func _set_header(icon: Texture2D, title: String, group: String) -> void:
 	_group_label.text = group
 
 
+## Temel değer + geliştirmelerden gelen artış: [temel, "+artış" ("" = yok), ipucu] (_stat_table hücresi).
+func _boosted(base: float, factor: float, tooltip: String) -> Array:
+	var extra := base * (factor - 1.0)
+	return [UiText.number(base), "+" + UiText.decimal(extra) if extra > 0.04 else "", tooltip]
+
+
+## Savaş değeri artışının kaynakları: Silahhane donanımı ve Medrese düğümleri.
+func _combat_breakdown(db: GameDb, s: GameStateData, unit: UnitDef, attacking: bool) -> String:
+	var parts := PackedStringArray()
+	var level := Research.level(s, unit.id)
+	var armory := Research.building(db)
+	if armory != null and unit.upgradable():
+		parts.append("%s donanımı seviye %d: +%%%s" % [armory.name, level,
+				UiText.percent(Research.stat_factor(db, s, unit.id) - 1.0)])
+	var tree := ResearchTree.unit_factors(db, s, unit.id)
+	var tree_bonus := (tree.x if attacking else tree.y) - 1.0
+	if tree_bonus > 0.0:
+		parts.append("Medrese: +%%%s" % UiText.percent(tree_bonus))
+	return "\n".join(parts) if not parts.is_empty() else "Henüz geliştirme yok"
+
+
+## Silahhane (donanım) ve Medrese (araştırma ağacı) düğmeleri: geliştirmeyi yapıp etkisini burada görmek için.
+func _upgrade_buttons(db: GameDb, s: GameStateData, unit: UnitDef) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var armory := Research.building(db)
+	if armory != null and unit.upgradable():
+		var b := Button.new()
+		b.text = "%s · donanım %d / %d" % [armory.name, Research.level(s, unit.id), Research.max_level(db)]
+		b.tooltip_text = "Köyde %s'yi aç: bu birliğin donanımını güçlendir (her seviye +%%%s)" % [armory.name,
+				UiText.percent(float(Research.rules(db).get("per_level", 0.0)))]
+		b.theme_type_variation = &"GhostButton"
+		b.focus_mode = Control.FOCUS_NONE
+		b.icon = Icons.texture(db, "stat_attack", 40)
+		b.expand_icon = true
+		b.add_theme_constant_override("icon_max_width", 20)
+		b.pressed.connect(func() -> void:
+			EventBus.view_requested.emit("village")
+			EventBus.selection_requested.emit("building", armory.id))
+		row.add_child(b)
+	var medrese := ResearchTree.building(db)
+	if medrese != null:
+		var m := Button.new()
+		m.text = "%s · araştırma ağacı" % medrese.name
+		m.tooltip_text = "Hücum, Siper, Akın, Kale muhafızı, Yol bilgisi, Heybe, Erzak, Talimhane tüm birlikleri güçlendirir"
+		m.theme_type_variation = &"GhostButton"
+		m.focus_mode = Control.FOCUS_NONE
+		m.pressed.connect(func() -> void: EventBus.view_requested.emit(TreePage.PAGE_ID))
+		row.add_child(m)
+	return row
+
+
+## Değer satırı: temel değer, yeşil artış (varsa; ipucunda kaynağı) ve birim.
+func _fact_bonus(db: GameDb, grid: GridContainer, icon_id: String, label: String, base: String, bonus: String,
+		unit_text: String, tooltip: String) -> void:
+	grid.add_child(_icon(db, icon_id, 20))
+	var name_label := Label.new()
+	name_label.text = label
+	name_label.theme_type_variation = &"MutedLabel"
+	grid.add_child(name_label)
+	var value := HBoxContainer.new()
+	value.add_theme_constant_override("separation", 4)
+	var base_label := Label.new()
+	base_label.text = base
+	value.add_child(base_label)
+	if not bonus.is_empty():
+		var bonus_label := Label.new()
+		bonus_label.text = bonus
+		bonus_label.theme_type_variation = &"SuccessLabel"
+		bonus_label.mouse_filter = Control.MOUSE_FILTER_STOP
+		bonus_label.tooltip_text = tooltip
+		value.add_child(bonus_label)
+	var tail := Label.new()
+	tail.text = unit_text
+	value.add_child(tail)
+	grid.add_child(value)
+
+
 ## Simge başlıklı tek satırlık değer tablosu (rapor tablosunun stilleriyle). `columns`: [simge kimliği, ipucu].
-func _stat_table(db: GameDb, columns: Array, values: Array[String]) -> Control:
+## Değer metin veya [temel, "+artış", ipucu] (artış yeşil).
+func _stat_table(db: GameDb, columns: Array, values: Array) -> Control:
 	var table := PanelContainer.new()
 	table.theme_type_variation = &"ReportTable"
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -515,10 +621,27 @@ func _stat_table(db: GameDb, columns: Array, values: Array[String]) -> Control:
 		cell.theme_type_variation = &"ReportCell"
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := Label.new()
-		label.text = value
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cell.add_child(label)
+		if value is Array:
+			var parts: Array = value
+			var line := HBoxContainer.new()
+			line.alignment = BoxContainer.ALIGNMENT_CENTER
+			line.add_theme_constant_override("separation", 4)
+			var base := Label.new()
+			base.text = str(parts[0])
+			line.add_child(base)
+			if not str(parts[1]).is_empty():
+				var bonus := Label.new()
+				bonus.text = str(parts[1])
+				bonus.theme_type_variation = &"SuccessLabel"
+				line.add_child(bonus)
+			cell.tooltip_text = str(parts[2])
+			cell.mouse_filter = Control.MOUSE_FILTER_PASS
+			cell.add_child(line)
+		else:
+			var label := Label.new()
+			label.text = str(value)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cell.add_child(label)
 		grid.add_child(cell)
 	table.add_child(grid)
 	return table

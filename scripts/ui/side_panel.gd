@@ -110,6 +110,7 @@ func _ready() -> void:
 		_refresh_plan())
 	EventBus.troops_changed.connect(_refresh_troops)
 	EventBus.hero_changed.connect(_refresh_army)
+	EventBus.adventures_changed.connect(_refresh_army)
 	EventBus.villages_changed.connect(_refresh_army)   # çevrimiçi: müttefik köylerindeki desteklerim
 	EventBus.alliances_changed.connect(_refresh_army)
 	EventBus.moves_changed.connect(_refresh_moves)
@@ -420,6 +421,8 @@ func _hero_row(db: GameDb, s: GameStateData) -> Control:
 		state.theme_type_variation = &"DangerLabel"
 	elif not Hero.is_home(s):
 		state.text = "seferde"
+	if not s.adventure_queue.is_empty():
+		state.text += " · sırada %d macera" % Adventures.queued(s).size()
 	else:
 		state.text = "can %d" % roundi(s.hero_health)
 	row.add_child(state)

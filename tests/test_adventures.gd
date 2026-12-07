@@ -193,3 +193,91 @@ func test_adventure_data_is_validated() -> void:
 	files["hero"]["adventures"]["terrains"] = ["grass", "lava"]
 	var db := GameDb.from_dicts(files)
 	check_error_contains(db.errors, ["hero.json", "adventures.terrains[1]", "'lava' tanımlı değil"])
+
+
+# --- Macera sırası ---
+
+## Durumda verilen kareye macera koyar.
+func _place_at(s: GameStateData, x: int, y: int) -> Adventure:
+	var a := Adventure.new()
+	a.id = s.take_id()
+	a.x = x
+	a.y = y
+	a.expires_at = 1.0e12
+	s.adventures.append(a)
+	return a
+
+
+func test_queue_sends_hero_when_back() -> void:
+	var db := real_db()
+	var s := _state()
+	var tiles := Adventures.free_tiles(db, s)
+	var first := _place_at(s, tiles[0].x, tiles[0].y)
+	var second := _place_at(s, tiles[1].x, tiles[1].y)
+	check_eq(Expeditions.send(db, s, Expedition.TYPE_ADVENTURE, first.x, first.y, {} as Dictionary[String, int], 1000.0,
+			true), Expeditions.RESULT_OK)
+	check_eq(Adventures.enqueue(db, s, first.id), Adventures.FAIL_QUEUE_INVALID, "gidilen macera sıraya girmez")
+	check_eq(Adventures.enqueue(db, s, second.id), "")
+	check_eq(Adventures.queue_position(s, second.id), 1)
+	check_eq(Adventures.enqueue(db, s, second.id), Adventures.FAIL_QUEUE_INVALID, "iki kez girmez")
+	# İlk macera ve dönüş; kahraman yeterince canlıysa hemen ikinciye çıkar.
+	var arrival := s.moves[0].end_time
+	Simulation.advance(db, s, arrival + 0.001)
+	s.hero_health = db.hero.max_health
+	var back := s.moves[0]
+	var events := Simulation.advance(db, s, back.end_time + 0.001)
+	check(events.any(func(e: Dictionary) -> bool:
+		return e["type"] == Simulation.EVENT_ADVENTURE and e["result"]["kind"] == "dispatched"), "sıradan gönderildi")
+	check(s.adventure_queue.is_empty())
+	check_eq(s.moves.size(), 1)
+	check_eq(s.moves[0].type, Expedition.TYPE_ADVENTURE)
+	check_eq(s.moves[0].target_id, second.id)
+
+
+func test_queue_waits_for_health() -> void:
+	var db := real_db()
+	var s := _state()
+	var tiles := Adventures.free_tiles(db, s)
+	var a := _place_at(s, tiles[0].x, tiles[0].y)
+	s.hero_health = 5.0
+	check_eq(Adventures.enqueue(db, s, a.id), "")
+	var need := Adventures.safe_health(db, s, a)
+	var wait := Adventures.queue_dispatch_time(db, s) - s.last
+	check_approx(wait, (need - 5.0) / Hero.regen_per_second(db, s), 0.01, "iyileşince gider")
+	Simulation.advance(db, s, s.last + wait - 1.0)
+	check(s.moves.is_empty(), "henüz gitmedi")
+	Simulation.advance(db, s, s.last + 2.0)
+	check_eq(s.moves.size(), 1, "yeterince iyileşince yola çıktı")
+	check(s.hero_health >= need - 0.01)
+
+
+func test_queue_drops_expired_and_dead_hero_waits() -> void:
+	var db := real_db()
+	var s := _state()
+	var tiles := Adventures.free_tiles(db, s)
+	var a := _place_at(s, tiles[0].x, tiles[0].y)
+	a.expires_at = s.last + 100.0
+	Hero.die(s)
+	check_eq(Adventures.enqueue(db, s, a.id), "")
+	check(Adventures.queue_dispatch_time(db, s) == INF, "ölü kahraman gitmez")
+	Simulation.advance(db, s, s.last + 200.0)
+	check(s.adventure_queue.is_empty(), "kaybolan macera sıradan düştü")
+	check(Commands.execute(db, s, s.player.id, "queue_adventure", {"adventure_id": a.id}, s.last, false)["code"] \
+			== Adventures.FAIL_QUEUE_INVALID)
+
+
+func test_queue_saved() -> void:
+	var db := real_db()
+	var s := _state()
+	var tiles := Adventures.free_tiles(db, s)
+	var a := _place_at(s, tiles[0].x, tiles[0].y)
+	var move := Expedition.new()
+	move.hero = true
+	move.type = Expedition.TYPE_ADVENTURE
+	move.end_time = 1.0e9
+	s.moves.append(move)
+	check(Commands.execute(db, s, s.player.id, "queue_adventure", {"adventure_id": a.id}, 1000.0, false)["ok"])
+	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), 1000.0, PackedStringArray())
+	check_eq(loaded.adventure_queue, [a.id] as Array[int])
+	check(Commands.execute(db, loaded, loaded.player.id, "unqueue_adventure", {"adventure_id": a.id}, 1000.0, false)["ok"])
+	check(loaded.adventure_queue.is_empty())

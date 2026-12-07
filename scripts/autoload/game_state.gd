@@ -439,6 +439,27 @@ func request_rename_hero(new_name: String) -> bool:
 	return true
 
 
+## Maceraya kahraman dönünce gitmek üzere sıraya koyar.
+func request_queue_adventure(adventure_id: int) -> bool:
+	var result := _command("queue_adventure", {"adventure_id": adventure_id})
+	if not result["ok"]:
+		EventBus.notification_posted.emit("Macera sırası dolu" if result["code"] == Adventures.FAIL_QUEUE_FULL
+				else "Bu macera sıraya konamaz", "error")
+		return false
+	EventBus.adventures_changed.emit()
+	EventBus.notification_posted.emit("Macera sıraya kondu (%d.): %s dönünce yola çıkacak" % [result["position"],
+			data.hero_name], "info")
+	EventBus.sound_requested.emit("confirm")
+	return true
+
+
+func request_unqueue_adventure(adventure_id: int) -> bool:
+	if not _command("unqueue_adventure", {"adventure_id": adventure_id})["ok"]:
+		return false
+	EventBus.adventures_changed.emit()
+	return true
+
+
 ## Çantadaki eşyayı kahramana takar (yuvadaki eşya çantaya geçer).
 func request_equip_item(index: int) -> bool:
 	var item_id: String = data.hero_items[index] if data != null and index >= 0 and index < data.hero_items.size() else ""
@@ -930,6 +951,13 @@ func _handle_event(event: Dictionary) -> void:
 		Simulation.EVENT_ADVENTURE:
 			var result: Dictionary = event["result"]
 			EventBus.adventures_changed.emit()
+			if result["kind"] == "dispatched":
+				var sent: Adventure = result["adventure"]
+				EventBus.moves_changed.emit()
+				EventBus.hero_changed.emit()
+				EventBus.notification_posted.emit("%s sıradaki maceraya yola çıktı: %s" % [data.hero_name,
+						UiText.coord(sent.x, sent.y)], "info")
+				EventBus.sound_requested.emit("march")
 			if result["kind"] == "spawned":
 				var a: Adventure = result["adventure"]
 				EventBus.notification_posted.emit("Yeni macera: %s" % UiText.coord(a.x, a.y), "info")

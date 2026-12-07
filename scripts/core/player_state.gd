@@ -38,6 +38,8 @@ var hero_item_rng: int = 0
 var adventures: Array[Adventure] = []
 var adventure_next: float = 0.0
 var adventure_rng: int = 0
+## Kahraman dönünce sırayla gidilecek maceralar (kimlikler; bkz. Adventures).
+var adventure_queue: Array[int] = []
 ## Oyuncunun yoldaki seferleri (gidiş ve dönüş).
 var moves: Array[Expedition] = []
 ## Raporlar (yeniler başta) ve görevler için kalıcı işaretler.
@@ -92,7 +94,7 @@ func to_dict() -> Dictionary:
 			"revive_cost": hero_revive_cost.duplicate(), "defends": hero_defends, "village": hero_village,
 			"items": hero_items.duplicate(), "equipped": hero_equipped.duplicate(), "item_rng": hero_item_rng,
 		},
-		"adventures": {"list": adventure_list, "next": adventure_next, "rng": adventure_rng},
+		"adventures": {"list": adventure_list, "next": adventure_next, "rng": adventure_rng, "queue": adventure_queue.duplicate()},
 		"moves": moves_list,
 		"reports": reports.duplicate(true),
 		"flags": flags.duplicate(),

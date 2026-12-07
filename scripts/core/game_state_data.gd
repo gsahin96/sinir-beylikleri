@@ -122,6 +122,11 @@ var hero_defends: bool:
 		return player.hero_defends
 	set(value):
 		player.hero_defends = value
+var adventure_queue: Array[int]:
+	get:
+		return player.adventure_queue
+	set(value):
+		player.adventure_queue = value
 var hero_items: Array[String]:
 	get:
 		return player.hero_items

@@ -46,7 +46,7 @@ const EVENT_TREE_FINISHED := "tree_finished"
 ##   {"type": EVENT_TREE_FINISHED, "time": float, "job": TreeJob}        Medrese araştırması bitti
 ##   {"type": EVENT_GOVERNOR, "time": float, "result": Dictionary}     vali bir işi başlattı/düşürdü (bkz. Governor.act)
 ##   {"type": EVENT_HERO_REVIVED, "time": float}                       kahraman dirildi
-##   {"type": EVENT_ADVENTURE, "time": float, "result": Dictionary}     macera çıktı/kayboldu (bkz. Adventures.tick)
+##   {"type": EVENT_ADVENTURE, "time": float, "result": Dictionary}     macera çıktı/kayboldu/sıradan gönderildi (bkz. Adventures.tick)
 ##   {"type": EVENT_RIVAL, "time": float, "site": MapSite, "level": int} rakip beylik seviye atladı
 ##   {"type": EVENT_RIVAL_ATTACK, "time": float, "result": Dictionary} rakip ordusu yola çıktı/vardı (bkz. Rivals.attack_tick)
 ##   {"type": EVENT_VASSAL, "time": float, "result": Dictionary}  tabi beylik huzursuz / isyan etti / sadık kaldı (bkz. Rivals.vassal_tick)
@@ -128,7 +128,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			if revive <= now and revive < revive_time:
 				revive_time = revive
 				revive_player = p
-			var adventure := Adventures.next_event_time(s)
+			var adventure := Adventures.next_event_time(db, s)
 			if adventure <= now and adventure < adventure_time:
 				adventure_time = adventure
 				adventure_player = p

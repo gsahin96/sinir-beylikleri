@@ -69,12 +69,88 @@ static func free_tiles(db: GameDb, s: GameStateData) -> Array[Vector2i]:
 	return result
 
 
-## Sıradaki olay anı: en erken kaybolma veya bir sonraki çıkış; yoksa INF.
-static func next_event_time(s: GameStateData) -> float:
+## Sıradaki olay anı: en erken kaybolma, bir sonraki çıkış veya macera sırasından gönderme; yoksa INF.
+static func next_event_time(db: GameDb, s: GameStateData) -> float:
 	var best := s.adventure_next if s.adventure_next > 0.0 else INF
 	for a in s.adventures:
 		best = minf(best, a.expires_at)
-	return best
+	return minf(best, queue_dispatch_time(db, s))
+
+
+# --- Macera sırası (Görkem'in isteği, 2026-12-07) ---
+# Kahraman seferdeyken (veya ölüyken) oyuncu maceraları sıraya koyar; kahraman köyüne dönüp sıradaki maceradan
+# sağ çıkacak kadar iyileşince (en kötü can kaybı + 1) kendiliğinden yola çıkar. Kaybolan macera sıradan düşer.
+
+const FAIL_QUEUE_INVALID := "queue_invalid"
+const FAIL_QUEUE_FULL := "queue_full"
+
+
+## Sıradaki maceralar (sırayla; kaybolanlar atlanır).
+static func queued(s: GameStateData) -> Array[Adventure]:
+	var result: Array[Adventure] = []
+	for id in s.adventure_queue:
+		var a := by_id(s, id)
+		if a != null:
+			result.append(a)
+	return result
+
+
+static func is_queued(s: GameStateData, adventure_id: int) -> bool:
+	return adventure_id in s.adventure_queue
+
+
+## Maceranın sıradaki yeri (1'den; sırada değilse 0).
+static func queue_position(s: GameStateData, adventure_id: int) -> int:
+	return s.adventure_queue.find(adventure_id) + 1
+
+
+static func enqueue(db: GameDb, s: GameStateData, adventure_id: int) -> String:
+	if by_id(s, adventure_id) == null or is_queued(s, adventure_id) or _targeted(s, adventure_id):
+		return FAIL_QUEUE_INVALID
+	if s.adventure_queue.size() >= db.hero.adventures.max_active:
+		return FAIL_QUEUE_FULL
+	s.adventure_queue.append(adventure_id)
+	return ""
+
+
+static func dequeue(s: GameStateData, adventure_id: int) -> bool:
+	if not is_queued(s, adventure_id):
+		return false
+	s.adventure_queue.erase(adventure_id)
+	return true
+
+
+## Kahramanın şu an gittiği macera mı.
+static func _targeted(s: GameStateData, adventure_id: int) -> bool:
+	for move in s.moves:
+		if move.type == Expedition.TYPE_ADVENTURE and move.target_id == adventure_id:
+			return true
+	return false
+
+
+## Maceradan sağ çıkmak için gereken can: en kötü can kaybı (zırhla) + 1, en fazla tam can.
+static func safe_health(db: GameDb, s: GameStateData, a: Adventure) -> float:
+	var rules := db.hero.adventures
+	var home := s.hero_home_village()
+	var distance := Vector2(a.x - home.x, a.y - home.y).length()
+	var worst := (rules.health_base + rules.health_random + rules.health_per_distance * distance) \
+			* maxf(0.0, 1.0 - HeroItems.bonus(db, s, "adventure_damage"))
+	return minf(worst + 1.0, db.hero.max_health)
+
+
+## Sıradan gönderme anı: kahraman köyünde, yaşıyor ve sıradaki maceraya yetecek canı varsa şimdi (s.last), canı
+## azsa iyileşeceği an; aksi halde INF.
+static func queue_dispatch_time(db: GameDb, s: GameStateData) -> float:
+	if s.adventure_queue.is_empty() or s.hero_dead or Hero.is_away(s):
+		return INF
+	var next := queued(s)
+	if next.is_empty():
+		return s.last   # yalnızca kaybolmuş kayıtlar: tick temizler
+	var missing := safe_health(db, s, next[0]) - s.hero_health
+	if missing <= 0.0:
+		return s.last
+	var rate := Hero.regen_per_second(db, s)
+	return s.last + missing / rate if rate > 0.0 else INF
 
 
 ## `t` anındaki macera olaylarını uygular. Olayları döndürür:
@@ -85,7 +161,16 @@ static func tick(db: GameDb, s: GameStateData, t: float) -> Array[Dictionary]:
 	for a in s.adventures.duplicate():
 		if a.expires_at <= t:
 			s.adventures.erase(a)
+			s.adventure_queue.erase(a.id)
 			results.append({"kind": "expired", "adventure": a})
+	# Kaybolmuş kayıtlar sıradan düşer; kahraman hazırsa sıradaki maceraya gönderilir.
+	for id in s.adventure_queue.duplicate():
+		if by_id(s, id) == null:
+			s.adventure_queue.erase(id)
+	if queue_dispatch_time(db, s) <= t:
+		var sent := _dispatch(db, s, t)
+		if not sent.is_empty():
+			results.append(sent)
 	if s.adventure_next > 0.0 and s.adventure_next <= t:
 		s.adventure_next = t + interval_sec(db, s)
 		if s.adventures.size() < db.hero.adventures.max_active:
@@ -111,6 +196,24 @@ static func tick(db: GameDb, s: GameStateData, t: float) -> Array[Dictionary]:
 				s.adventures.append(a)
 				results.append({"kind": "spawned", "adventure": a})
 	return results
+
+
+## Sıranın başındaki maceraya kahramanı gönderir (kahramanın köyünden). Gönderilemeyen macera sıradan düşer.
+## Dönen: {"kind": "dispatched", "adventure": Adventure} veya {} (gönderilemedi).
+static func _dispatch(db: GameDb, s: GameStateData, t: float) -> Dictionary:
+	var previous := s.use_village(s.hero_home_village())
+	var result := {}
+	while not s.adventure_queue.is_empty():
+		var a := by_id(s, s.adventure_queue[0])
+		s.adventure_queue.remove_at(0)
+		if a == null:
+			continue
+		var empty: Dictionary[String, int] = {}
+		if Expeditions.send(db, s, Expedition.TYPE_ADVENTURE, a.x, a.y, empty, t, true) == Expeditions.RESULT_OK:
+			result = {"kind": "dispatched", "adventure": a}
+			break
+	s.use_village(previous)
+	return result
 
 
 ## Varışta maceranın sonucu. Kahraman ölürse ödülsüz. Rapor sözlüğü döndürür
