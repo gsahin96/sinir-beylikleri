@@ -31,6 +31,8 @@ const EVENT_TITLE := "title"
 const EVENT_CARAVAN := "caravan"
 ## Köy emri: sürekli üretim bir sipariş verdi (bkz. AutoTrain.act; "unit_id", "count").
 const EVENT_AUTO_TRAIN := "auto_train"
+## Vali yağmaya gönderdi (Saldırı odağı; bkz. AutoRaid.act; "site", "move").
+const EVENT_AUTO_RAID := "auto_raid"
 ## Medrese araştırması bitti ("job": TreeJob; bkz. ResearchTree).
 const EVENT_TREE_FINISHED := "tree_finished"
 
@@ -69,6 +71,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var governor_at: Array = []
 		var order_time := INF
 		var order_at: Array = []
+		var auto_raid_time := INF
+		var auto_raid_at: Array = []
 		for p in s.players:
 			s.player = p
 			for v in p.villages:
@@ -90,6 +94,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 				if order <= now and order < order_time:
 					order_time = order
 					order_at = [p, v]
+				var auto_raid := AutoRaid.next_action_time(db, s)
+				if auto_raid <= now and auto_raid < auto_raid_time:
+					auto_raid_time = auto_raid
+					auto_raid_at = [p, v]
 		# Oyuncu olayları (seferler, baskın, araştırma, kahraman, maceralar): tüm oyunculardaki en erkeni.
 		var arrival_time := INF
 		var arrival_player: PlayerState = null
@@ -153,7 +161,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
 				minf(minf(rival_time, rival_attack_time), minf(minf(vassal_time, round_time), minf(caravan_time,
-				minf(order_time, tree_time))))))
+				minf(minf(order_time, tree_time), auto_raid_time))))))
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -211,6 +219,12 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			else:
 				# Sipariş verilemedi (beklenmedik): aynı ana takılmamak için emir bir sonraki olaya kadar bekler.
 				s.village.auto_train_hold = event_time
+		elif auto_raid_time == first:
+			_use(s, auto_raid_at[0], auto_raid_at[1])
+			var raid := AutoRaid.act(db, s, event_time)
+			if not raid.is_empty():
+				events.append({"type": EVENT_AUTO_RAID, "time": event_time, "site": raid["site"], "move": raid["move"],
+						"village": auto_raid_at[1].id, "player": auto_raid_at[0].id})
 		elif caravan_time == first:
 			_use(s, caravan_player, null)
 			for result in Caravans.tick(db, s, event_time):
