@@ -11,7 +11,7 @@ extends RefCounted
 ## binası için ilk açılmış birim sipariş edilir (binalar paralel). Odak siparişlerinde ordunun tahıl tüketimi
 ## tarlaların brüt tahılının army_crop_share'ini geçmez (army_limit). Odak eğitimi her eğitim binasında
 ## train_batch_hours oyun saatinde bir sipariş verir; sipariş en fazla köyün saatlik gelirinin train_share'i kadardır
-## (en az 1 birlik) ve yalnız arazi yuvasının sıradaki işine kaynak ayırır (köy yuvası binaları yarışmaz).
+## (en az 1 birlik); vakti gelince valinin kendi seçtiği inşaatlar ona yer bırakır (Governor.effective_cost).
 
 const RESULT_OK := ""
 const FAIL_INVALID := "invalid"
@@ -38,10 +38,12 @@ static func reserve(db: GameDb, s: GameStateData, focus_order: bool = false) -> 
 	var result: Dictionary[String, int] = {}
 	if not Governor.is_appointed(s):
 		return result
-	var slots: Array = [GameStateData.SLOT_FIELD] if focus_order else GameStateData.SLOTS
-	for slot: String in slots:
-		if focus_order and s.queue.has(slot):
-			continue   # odak eğitimi: yalnız boş arazi yuvasının işine ayrılır
+	for slot: String in GameStateData.SLOTS:
+		if focus_order:
+			# Odak eğitimi yalnız oyuncunun kendi sırasındaki işlere ayırır; valinin seçtikleri ona yer bırakır.
+			var planned := Governor.items_in(s, slot)
+			if planned.is_empty() or s.queue.has(slot):
+				continue
 		var item := Governor.head(db, s, slot)
 		if item == null:
 			continue

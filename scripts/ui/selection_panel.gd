@@ -30,6 +30,10 @@ var _governor_box := VBoxContainer.new()
 var _governor_text := Label.new()
 var _governor_button := Button.new()
 var _auto_develop := CheckBox.new()
+## Valinin odağı: mod kimliği → düğme; açıklama satırı.
+var _focus_box := VBoxContainer.new()
+var _focus_buttons: Dictionary[String, Button] = {}
+var _focus_text := Label.new()
 ## _set_upgrade_button'ın kurduğu düğme metni (sıraya ekleme kipinde geçici olarak değişir).
 var _button_default_text := ""
 var _training_box := VBoxContainer.new()
@@ -161,6 +165,8 @@ func _build() -> void:
 	_auto_develop.theme_type_variation = &"GhostButton"
 	_auto_develop.toggled.connect(func(on: bool) -> void: GameState.request_set_auto_develop(on))
 	_governor_box.add_child(_auto_develop)
+	_build_focus_picker()
+	_governor_box.add_child(_focus_box)
 	column.add_child(_governor_box)
 
 	_training_box.add_theme_constant_override("separation", 8)
@@ -762,6 +768,38 @@ func _set_upgrade_button(level: int, can_grow: bool, not_built: bool) -> void:
 	_button.text = _button_default_text
 
 
+## Valinin odak seçici (AutoBuild.focus): her mod bir düğme, altında seçilenin açıklaması.
+func _build_focus_picker() -> void:
+	_focus_box.add_theme_constant_override("separation", 4)
+	_focus_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := Label.new()
+	title.text = "VALİNİN ODAĞI"
+	title.theme_type_variation = &"EyebrowLabel"
+	_focus_box.add_child(title)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_focus_box.add_child(row)
+	if GameData.is_valid():
+		var group := ButtonGroup.new()
+		for mode: Dictionary in AutoBuild.focus_config(GameData.db).get("modes", []):
+			var b := Button.new()
+			b.text = str(mode["name"])
+			b.tooltip_text = str(mode["description"])
+			b.toggle_mode = true
+			b.button_group = group
+			b.theme_type_variation = &"TabButton"
+			b.focus_mode = Control.FOCUS_NONE
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var id := str(mode["id"])
+			b.pressed.connect(func() -> void: GameState.request_set_auto_focus(id))
+			row.add_child(b)
+			_focus_buttons[id] = b
+	_focus_text.theme_type_variation = &"MutedLabel"
+	_focus_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_focus_box.add_child(_focus_text)
+
+
 ## Vali bölümü (Merkez Konak): atanmadıysa açıklama + "Vali ata", atandıysa sıra bilgisi + "Görevden al".
 func _fill_governor(db: GameDb, s: GameStateData) -> void:
 	_governor_box.visible = true
@@ -772,14 +810,20 @@ func _fill_governor(db: GameDb, s: GameStateData) -> void:
 		_governor_button.theme_type_variation = &"GhostButton"
 		_auto_develop.visible = true
 		_auto_develop.set_pressed_no_signal(s.village.auto_develop)
-		_auto_develop.tooltip_text = ("Senin sıran hep önce gelir. Sıra boşken vali en düşük arazileri, depoları ve "
-				+ "tüm binaları en yüksek seviyeye kadar kendisi seçip kurar (asker eğitmez).")
+		_auto_develop.tooltip_text = ("Senin sıran hep önce gelir. Sıra boşken vali seçtiğin odağa göre kurar; "
+				+ "Savunma ve Saldırı'da asker de eğitir, Saldırı'da yakındaki obaları ve vahaları yağmalar.")
+		_focus_box.visible = s.village.auto_develop and not _focus_buttons.is_empty()
+		var mode := AutoBuild.focus(db, s)
+		for id: String in _focus_buttons:
+			_focus_buttons[id].set_pressed_no_signal(id == mode)
+		_focus_text.text = str(AutoBuild.focus_rules(db, mode).get("description", ""))
 	else:
 		_governor_text.text = ("Bir vali ata: sen yokken (ör. uyurken) köyünü senin belirlediğin sırayla "
 				+ "geliştirir. Ücretsizdir.")
 		_governor_button.text = "Vali ata"
 		_governor_button.theme_type_variation = &""
 		_auto_develop.visible = false
+		_focus_box.visible = false
 
 
 ## Seçilen alan veya bina için valinin sıra işi.

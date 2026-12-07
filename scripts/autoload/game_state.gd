@@ -555,6 +555,16 @@ func request_set_auto_develop(enabled: bool) -> void:
 			if enabled else "kapatıldı"), "info")
 
 
+## Valinin odağını değiştirir (etkin köyde).
+func request_set_auto_focus(mode: String) -> void:
+	if not _command("set_auto_focus", {"mode": mode})["ok"]:
+		return
+	advance(GameClock.now())
+	EventBus.governor_changed.emit()
+	EventBus.training_changed.emit()
+	EventBus.notification_posted.emit("Valinin odağı: %s" % AutoBuild.focus_rules(db, mode).get("name", mode), "info")
+
+
 ## Yuvanın sırasındaki `index`. işi çıkarır.
 func request_remove_plan_item(slot: String, index: int) -> bool:
 	if not _command("remove_plan_item", {"slot": slot, "index": index})["ok"]:
@@ -1037,6 +1047,12 @@ func _handle_event(event: Dictionary) -> void:
 		Simulation.EVENT_AUTO_TRAIN:
 			EventBus.training_changed.emit()
 			EventBus.resources_changed.emit()
+		Simulation.EVENT_AUTO_RAID:
+			var raid_site: MapSite = event["site"]
+			EventBus.moves_changed.emit()
+			EventBus.troops_changed.emit()
+			EventBus.notification_posted.emit("Vali yağmaya gönderdi: %s %s" % [UiText.site_name(db, raid_site),
+					UiText.coord(raid_site.x, raid_site.y)], "info")
 		Simulation.EVENT_CARAVAN:
 			EventBus.moves_changed.emit()
 			EventBus.resources_changed.emit()

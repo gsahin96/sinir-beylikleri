@@ -1,6 +1,9 @@
 # Tasarım: Valinin odağı (Ekonomi / Savunma / Saldırı)
 
-Durum: **öneri, Görkem'in onayını bekliyor** (2026-12-07).
+Durum: **uygulandı** (Görkem onayladı, 2026-12-07; açık sorular önerideki gibi). Bir fark: eğitim "valinin
+sıradaki inşaatına ayrılan kaynağa dokunmadan" çalışınca hiç asker çıkmadı; bunun yerine her oyun saatinde bir sipariş,
+gelirin en fazla %40'ı (`train_share`), vakti gelince valinin kendi seçtiği inşaatlar bir birliklik yer bırakır.
+Ayrıntı CLAUDE.md §4.17 sonu.
 
 ## 1. İstek (Görkem)
 

@@ -84,7 +84,9 @@ func _fill() -> void:
 	_section("KAHRAMAN VE TEÇHİZAT", _items_text(db))
 	_section("MEDRESE VE ARAŞTIRMA AĞACI", _tree_text(db))
 	_section("KERVANLAR VE OTOMATİK GELİŞTİRME", "Konak'ta vali atayıp \"Otomatik geliştir\"i açarsan vali, sıran "
-			+ "boşken köyü kendisi kurar (araziler, depolar, tüm binalar). Pazar'dan \"Diğer köylere otomatik hammadde "
+			+ "boşken köyü kendisi kurar. Odağını seç: Ekonomi (önce araziler ve üretim binaları), Savunma (Sur, Sığınak, "
+			+ "Mızrakçı), Saldırı (Kışla, Ahır, Kılıç Ustası ve Akıncı; yakındaki obaları ve vahaları kendisi yağmalar) "
+			+ "veya Rehber (görev sırası). Askere gelirin en fazla %40'ını harcar. Pazar'dan \"Diğer köylere otomatik hammadde "
 			+ "yolla\"yı açtığın köy, valisi kaynak bekleyen köylerine eksiğini kervanla gönderir (kendine deposunun "
 			+ "yarısını ayırır; bir kervan Pazar seviyesi kadar taşır, yol süresi uzaklıkla). Pazar'daki hızlı takas "
 			+ "düğmeleri tek tıkla 500 kaynak takas eder. Kışla/Ahır'daki \"Sürekli üret\" köy emriyle o köy seçtiğin "

@@ -166,14 +166,15 @@ static func head_status(db: GameDb, s: GameStateData, item: PlanItem) -> String:
 			else Construction.check_building_upgrade(db, s, item.building_id)
 	if result == Construction.FAIL_RESOURCES and _affordable_with_epsilon(s, item_cost(db, s, item)):
 		result = Construction.RESULT_OK
-	# Valinin kendi seçtiği köy işi, vakti gelmiş odak eğitimine (en az bir birlik) yer bırakır (AutoTrain).
+	# Valinin kendi seçtiği işler (oyuncunun sırası değil), vakti gelmiş odak eğitimine (en az bir birlik) yer
+	# bırakır (AutoTrain).
 	if result == Construction.RESULT_OK and _waits_for_troops(db, s, item) \
 			and not _affordable_with_epsilon(s, effective_cost(db, s, item)):
 		return Construction.FAIL_RESOURCES
 	return result
 
 
-## Kaynak beklemesinde hesaba katılan bedel: valinin kendi seçtiği köy işinde vakti gelmiş odak eğitiminin payı da.
+## Kaynak beklemesinde hesaba katılan bedel: valinin kendi seçtiği işlerde vakti gelmiş odak eğitiminin payı da.
 static func effective_cost(db: GameDb, s: GameStateData, item: PlanItem) -> Dictionary[String, int]:
 	var cost := item_cost(db, s, item)
 	if not _waits_for_troops(db, s, item):
@@ -185,7 +186,7 @@ static func effective_cost(db: GameDb, s: GameStateData, item: PlanItem) -> Dict
 
 
 static func _waits_for_troops(db: GameDb, s: GameStateData, item: PlanItem) -> bool:
-	return not item.is_field() and not s.plan.has(item) and not AutoTrain.due_batch_cost(db, s).is_empty()
+	return not s.plan.has(item) and not AutoTrain.due_batch_cost(db, s).is_empty()
 
 
 ## Kaynaklar mevcut net üretimle bu maliyete kaç saniyede ulaşır (ulaşamazsa INF).

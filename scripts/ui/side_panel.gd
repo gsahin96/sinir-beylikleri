@@ -250,8 +250,10 @@ func _update_plan_status() -> void:
 		var item := Governor.head(db, s, slot)
 		var auto_title: Label = _plan_auto_titles.get(slot, null)
 		if auto_title != null and is_instance_valid(auto_title):
-			auto_title.text = "Otomatik: %s → %d" % [UiText.plan_item_name(db, item), Governor.target_level(s, item)] \
-					if item != null else "Otomatik: yapılacak iş kalmadı"
+			var focus_name := str(AutoBuild.focus_rules(db, AutoBuild.focus(db, s)).get("name", ""))
+			var prefix := focus_name if not focus_name.is_empty() else "Otomatik"
+			auto_title.text = "%s: %s → %d" % [prefix, UiText.plan_item_name(db, item), Governor.target_level(s, item)] \
+					if item != null else "%s: yapılacak iş kalmadı" % prefix
 		if item == null:
 			_plan_head_status[slot].text = ""
 			continue

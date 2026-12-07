@@ -181,7 +181,32 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   rehberin işi kaynak bekliyorken %90 dolduysa köy yuvası; rehberde iş kalmayınca. Durum kontrolleri inşaat kuyruğuna
   bakmaz (`_building_status`, `_field_status`; önceden yuva doluyken sağ panelde "iş kalmadı" görünüyordu). Ölçüm
   (×1, 10 oyun günü, ödüller alınarak): rehber sırasıyla ilerler, Zaim 4. gün, Konak 8 6,5. gün. Sağ panelde sıra
-  boşken "Otomatik: X → N · durum". Kayıt **v26** (köyün `governor` kaydında `auto`). Testler `tests/test_auto_build.gd`.
+  boşken "Otomatik: X → N · durum".
+- **Valinin odağı (Görkem'in isteği, 2026-12-07; `docs/TASARIM_VALI_ODAK.md`):** Konak panelinde "VALİNİN ODAĞI":
+  Rehber / Ekonomi / Savunma / Saldırı (`VillageState.auto_focus`, "" = veri varsayılanı **Ekonomi**; komut
+  `set_auto_focus`, `GameState.request_set_auto_focus`; kayıt **v33**, köyün `governor` kaydında `focus`). Kurallar
+  `governor_plan.auto.focus` (buildings.json): `modes` (her biri `buildings` öncelik listesi, `train` birimleri,
+  `crop_lead`, `raid`), `storage_ratio` 0,8, `army_crop_share` 0,5, `train_share` 0,4, `train_batch_hours` 1,
+  `raid_radius` 6, `raid_power_ratio` 2, `raid_keep_share` 0,25, `raid_max_active` 2 (`GameDb._check_focus` kimlikleri
+  doğrular). **İnşaat** `AutoBuild.focus_job`: arazi yuvası en düşük arazi; köy yuvası önce dolmak üzere olan kaynağın
+  deposu, sonra listedeki ilk bina (Konak dışındakiler köyün Konak seviyesine kadar; gereksinim eksikse önce o,
+  `_plan_need`), sonra açgözlü kural; Rehber modu `guide_job`. Ekonomi: Değirmen, Hızarhane, Kiremithane, Dökümhane,
+  Konak; Savunma: Sur, Sığınak, Kışla, Konak; Saldırı: Kışla, Ahır, Silahhane, Hamam, Konak. **Eğitim**
+  `AutoTrain.orders`: oyuncunun köy emri yoksa odağın `train` listesinden her eğitim binasında ilk açılmış birim
+  (Savunma Mızrakçı; Saldırı Kılıç (kilitliyse Mızrakçı) + Akıncı). Odak siparişi her eğitim binasında
+  `train_batch_hours` oyun saatinde bir (`VillageState.auto_train_last`), en fazla saatlik gelirin `train_share`'i
+  (`share_limit`, en az 1), ordu tahıl tüketimi tarla tahılının `army_crop_share`'ini geçmez (`army_limit`); vakti
+  gelen sipariş için valinin kendi seçtiği işler (oyuncunun sırası değil) bir birliklik yer bırakır
+  (`AutoTrain.due_batch_cost`, `Governor.effective_cost`; öneride "inşaata ayrılana dokunmadan" yazıyordu, bu durumda
+  asker hiç çıkmadığı için değiştirildi). **Yağma** `core/AutoRaid` (Saldırı): `raid_radius` içindeki oba ve vahalar
+  (beylik/oyuncu değil; ilhaklı, tabi, dolmamış ve yolda vali yağması olan atlanır), en kötü savunma
+  (`worst_defense`: verideki en çok asker), saldırısı savunmasından yüksek birimlerin `raid_keep_share` düşülmüş
+  payından %10 adımlarla 2 kat saldırıya yeten en küçük ordu (`army_for`), ganimet ÷ yol süresi en iyi hedef; köyden en
+  fazla `raid_max_active` gidiş. Olay `Simulation.EVENT_AUTO_RAID` (köy olayı; `auto_raid_hold` aynı anda tekrar
+  denemez); seferde `Expedition.auto` (dönüşe de geçer, kayıtta `auto`). Arayüz: sağ panel "Ekonomi: X → N",
+  "Vali yağmaya gönderdi: Eşkıya Obası (x|y)" bildirimi. Ölçüm (×1, 10 oyun günü): Rehber üretim 292/292/223/334,
+  Ekonomi 480/560/400/840, Savunma aynı ekonomi + 42 Mızrakçı, Saldırı 298/264/264/430 + 86 Mızrakçı, 16 Kılıç, 14
+  kazanılan yağma. Testler `test_auto_build.gd`, `test_auto_train.gd` sonu, `tests/test_auto_raid.gd`. Kayıt **v26** (köyün `governor` kaydında `auto`). Testler `tests/test_auto_build.gd`.
 
 ### 4.18 Kahraman (uygulandı)
 - **Kararlar (Onur):** oyunun başından köyde, ücretsiz kahraman ("Bey", ad değiştirilebilir). Savaşta **güçlü birlik + ordu bonusu**: kendi saldırı/savunması (piyade; Silahhane donanımı uygulanmaz), katıldığı seferde ordunun saldırısına, köydeyken köy savunma bonusuna yüzde. **Can + diriltme:** tarafının kayıp oranı kadar can kaybı, tarafı tamamen yenilirse veya can 0'da ölür; Merkez Konak'tan bedelli/süreli diriltme, seviye ve puanlar korunur. **Puan dağıtımı:** deneyim öldürülen düşmanlardan, her seviye 4 puan (güç, saldırı bonusu, savunma bonusu, üretim). **Maceralar** olacak (Adım 2). **Baskın savunması oyuncunun seçimi, varsayılan kapalı** (kapalıyken kahraman baskında saklanır; aksi halde birliksiz yeni oyuncunun kahramanı ilk baskında ölürdü). **Tüketim 4/sa × hız en baştan.**
