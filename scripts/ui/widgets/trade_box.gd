@@ -126,9 +126,17 @@ func _update() -> void:
 	var give := _ids[_give.selected]
 	var get_res := _ids[_get.selected]
 	var amount := int(_amount.value)
-	var rate := Market.rate(db, s)
-	_preview.text = "Alacağın: %s %s  (oran %%%d)" % [UiText.number(Market.received(db, s, amount)),
+	var rate := Market.rate(db, s) * Market.price_factor(db, s, get_res)
+	_preview.text = "Alacağın: %s %s  (oran %%%d)" % [UiText.number(Market.received(db, s, amount, get_res)),
 			db.resources[get_res].name, roundi(rate * 100)]
+	# Enflasyon: çok alınan kaynakların fiyatı (zamanla düzelir).
+	var dear := PackedStringArray()
+	for res_id in db.resource_ids:
+		var factor := Market.price_factor(db, s, res_id)
+		if factor < 0.995:
+			dear.append("%s −%%%d" % [db.resources[res_id].name, roundi((1.0 - factor) * 100.0)])
+	if not dear.is_empty():
+		_preview.text += "\nÇok alındığı için pahalı: %s (zamanla düzelir)" % ", ".join(dear)
 	var result := Market.check_trade(db, s, give, get_res, amount)
 	_button.disabled = result != Market.RESULT_OK
 	_reason.visible = result != Market.RESULT_OK and result != Market.FAIL_AMOUNT
@@ -157,7 +165,7 @@ func _update() -> void:
 	_quick_row.visible = quick > 0
 	if quick > 0:
 		_quick_title.text = "Hızlı takas: %s ver → %s %s al" % [UiText.number(quick),
-				UiText.number(Market.received(db, s, quick)), db.resources[get_res].name]
+				UiText.number(Market.received(db, s, quick, get_res)), db.resources[get_res].name]
 		for res_id: String in _quick_buttons:
 			var button := _quick_buttons[res_id]
 			button.visible = res_id != get_res
@@ -165,7 +173,7 @@ func _update() -> void:
 			button.disabled = Market.check_trade(db, s, res_id, get_res, quick) != Market.RESULT_OK
 	# Alınacak miktar depoya sığmayacaksa uyar (takası engellemez).
 	var space := maxi(0, floori(Economy.capacity(db, s, get_res) - s.resources.get(get_res, 0.0)))
-	if result == Market.RESULT_OK and Market.received(db, s, amount) > space:
+	if result == Market.RESULT_OK and Market.received(db, s, amount, get_res) > space:
 		_reason.visible = true
 		_reason.text = "%s deposunda yalnızca %s yer var; fazlası kaybolur." % [db.resources[get_res].name,
 				UiText.number(space)]

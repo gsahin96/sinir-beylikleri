@@ -122,6 +122,11 @@ var hero_defends: bool:
 		return player.hero_defends
 	set(value):
 		player.hero_defends = value
+var market_pressure: Dictionary[String, Dictionary]:
+	get:
+		return player.market_pressure
+	set(value):
+		player.market_pressure = value
 var adventure_queue: Array[int]:
 	get:
 		return player.adventure_queue

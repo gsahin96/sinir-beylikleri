@@ -41,7 +41,8 @@ extends RefCounted
 ##   31: Kahraman eşyaları (kahramanda "items", "equipped", "item_rng")
 ##   32: Macera sırası (oyuncunun "adventures" kaydında "queue")
 ##   33: Valinin odağı (köyün "governor" kaydında "focus"; seferde "auto": vali yağması)
-const CURRENT_VERSION := 33
+##   34: Pazar enflasyonu (oyuncuda "market_pressure": kaynak → {value, time})
+const CURRENT_VERSION := 34
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -167,6 +168,12 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 	p.protected_until = maxf(0.0, float(pd["protected_until"])) if _is_number(pd.get("protected_until")) else 0.0
 	p.alliance_cooldown_until = maxf(0.0, float(pd["alliance_cooldown_until"])) if _is_number(pd.get("alliance_cooldown_until")) else 0.0
 	p.caravan_check_at = maxf(0.0, float(pd["caravan_check_at"])) if _is_number(pd.get("caravan_check_at")) else 0.0
+	var pressure: Dictionary = pd.get("market_pressure") if pd.get("market_pressure") is Dictionary else {}
+	for res_id: Variant in pressure:
+		var entry: Variant = pressure[res_id]
+		if str(res_id) in db.resource_ids and entry is Dictionary and _is_number(entry.get("value")) \
+				and _is_number(entry.get("time")):
+			p.market_pressure[str(res_id)] = {"value": maxf(0.0, float(entry["value"])), "time": float(entry["time"])}
 	_fix_hero_moves(s, warnings)
 	s.use_player(previous)
 
@@ -716,6 +723,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		33:
+			pass  # v33 → v34: Pazar enflasyonu; eski oyuncularda baskı yok.
 		32:
 			pass  # v32 → v33: valinin odağı; eski köylerde veri varsayılanı (Ekonomi).
 		31:

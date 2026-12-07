@@ -66,6 +66,8 @@ var help_seen: bool = false
 var protected_until: float = 0.0
 ## İttifaktan ayrılan/çıkarılan oyuncu bu ana kadar yeni ittifak kuramaz/katılamaz (bkz. Alliances).
 var alliance_cooldown_until: float = 0.0
+## Pazar enflasyonu: kaynak → {"value": alım baskısı, "time": an} (bkz. Market).
+var market_pressure: Dictionary[String, Dictionary] = {}
 ## Bir sonraki kervan denetimi (bkz. Caravans).
 var caravan_check_at: float = 0.0
 
@@ -107,4 +109,5 @@ func to_dict() -> Dictionary:
 		"protected_until": protected_until,
 		"alliance_cooldown_until": alliance_cooldown_until,
 		"caravan_check_at": caravan_check_at,
+		"market_pressure": market_pressure.duplicate(true),
 	}

@@ -7,7 +7,8 @@ extends RefCounted
 ##   storage: {resources: [kaynak], capacity_by_level: [int]}
 ##   training_time_factor: float                  Eğitim süresi × değer^(seviye−1)
 ##   defense: {bonus_per_level: float, flat_per_level: float}
-##   trade_rate: {base: float, per_level: float, quick_amount?: int}   quick_amount: tek tıkla takas miktarı
+##   trade_rate: {base: float, per_level: float, quick_amount?: int, inflation?: {per_amount, step, min_factor,
+##                half_life_hours}}   quick_amount: tek tıkla takas miktarı; inflation: alım baskısı (Market)
 ##   hide_by_level: [int]                         Baskında kaynak başına gizlenen
 ##   annex_levels_per_slot: int                   Her bu kadar seviye bir vaha ilhak hakkı verir
 ##   vassal_levels_per_slot: int                  Her bu kadar seviye bir rakip beyliği tabi etme hakkı verir
@@ -106,13 +107,23 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 	if d.has("trade_rate"):
 		var p := DataCheck.join(path, "trade_rate")
 		var src := check.get_dict(d, "trade_rate", path)
-		check.check_keys(src, p, ["base", "per_level", "quick_amount"])
+		check.check_keys(src, p, ["base", "per_level", "quick_amount", "inflation"])
 		result["trade_rate"] = {
 			"base": check.get_number(src, "base", p, 0.0),
 			"per_level": check.get_number(src, "per_level", p, 0.0),
 		}
 		if src.has("quick_amount"):
 			result["trade_rate"]["quick_amount"] = check.get_int(src, "quick_amount", p, 1)
+		if src.has("inflation"):
+			var ip := DataCheck.join(p, "inflation")
+			var inf := check.get_dict(src, "inflation", p)
+			check.check_keys(inf, ip, ["per_amount", "step", "min_factor", "half_life_hours"])
+			result["trade_rate"]["inflation"] = {
+				"per_amount": check.get_number(inf, "per_amount", ip, 1.0),
+				"step": check.get_number(inf, "step", ip, 0.0, 1.0),
+				"min_factor": check.get_number(inf, "min_factor", ip, 0.0, 1.0),
+				"half_life_hours": check.get_number(inf, "half_life_hours", ip, 0.001),
+			}
 
 	if d.has("hide_by_level"):
 		result["hide_by_level"] = check.get_int_list(d, "hide_by_level", path, table_size, 0)

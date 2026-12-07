@@ -431,3 +431,40 @@ func test_guide_order_respects_requirements() -> void:
 				for field_type in db.fields.types:
 					fields[field_type] = maxi(int(fields.get(field_type, 0)), int(c["level"]))
 	check(problems.is_empty(), "rehber sırası:\n" + "\n".join(problems))
+
+
+# --- Pazar enflasyonu ---
+
+func _market_state() -> GameStateData:
+	var s := new_state(1000.0)
+	s.building_levels["pazar"] = 5   # oran 0,8
+	s.building_levels["depo"] = 10
+	s.building_levels["ambar"] = 10
+	for res_id in s.resources:
+		s.resources[res_id] = 10000.0
+	return s
+
+
+func test_buying_same_resource_raises_its_price() -> void:
+	var db := real_db()
+	var s := _market_state()
+	check_approx(Market.price_factor(db, s, "crop"), 1.0)
+	check_eq(Market.trade(db, s, "wood", "crop", 625)["received"], 500, "ilk alım tam oran")
+	check_approx(Market.price_factor(db, s, "crop"), 0.96, 0.0001, "500 tahıl: −%4")
+	check_approx(Market.price_factor(db, s, "clay"), 1.0, 0.0001, "başka kaynak etkilenmez")
+	check_eq(Market.received(db, s, 625, "crop"), 480, "ikinci alım daha pahalı")
+	s.resources["wood"] = 1.0e6
+	for i in 60:
+		Market.trade(db, s, "wood", "crop", 500)
+	check_approx(Market.price_factor(db, s, "crop"), 0.5, 0.0001, "en çok yarıya iner")
+
+
+func test_price_recovers_over_time() -> void:
+	var db := real_db()
+	var s := _market_state()
+	Market.trade(db, s, "wood", "crop", 2500)   # 2.000 tahıl: −%16
+	check_approx(Market.price_factor(db, s, "crop"), 0.84, 0.0001)
+	s.last += 6.0 * 3600.0 / s.speed   # 6 oyun saati: baskı yarıya
+	check_approx(Market.price_factor(db, s, "crop"), 0.92, 0.0001)
+	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), s.last, PackedStringArray())
+	check_approx(Market.price_factor(db, loaded, "crop"), 0.92, 0.0001, "kayıtta saklanır")
