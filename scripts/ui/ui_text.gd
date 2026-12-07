@@ -419,6 +419,53 @@ static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code
 			return "Bu birlik güçlendirilemez"
 
 
+## Eşyanın adı ve derecesi: "Yatağan (Usta işi)".
+static func item_name(db: GameDb, item_id: String) -> String:
+	var it := HeroItems.item(db, item_id)
+	if it.is_empty():
+		return item_id
+	return "%s (%s)" % [it["name"], db.hero.items.tiers[int(it["tier"])]["name"]]
+
+
+## Eşyanın etkileri: "Saldırı +35", "Savunma +40 · Macerada can kaybı −%20".
+static func item_effects_text(db: GameDb, item_id: String) -> String:
+	var it := HeroItems.item(db, item_id)
+	var parts := PackedStringArray()
+	var fx: Dictionary = it.get("effects", {})
+	for key: String in fx:
+		var v := float(fx[key])
+		match key:
+			"attack":
+				parts.append("Saldırı +%s" % decimal(v))
+			"defense":
+				parts.append("Savunma +%s" % decimal(v))
+			"speed":
+				parts.append("Hız +%s kare/sa" % decimal(v))
+			"adventure_damage":
+				parts.append("Macerada can kaybı −%%%s" % percent(v))
+			"regen":
+				parts.append("İyileşme +%%%s" % percent(v))
+	return " · ".join(parts)
+
+
+## Macera raporu / bildirimi: bulunan eşya.
+static func item_found_text(db: GameDb, found: Dictionary) -> String:
+	var name := item_name(db, str(found.get("item", "")))
+	return "Bulunan eşya: %s" % name if found.get("kept", false) else "Çanta dolu: %s bırakıldı" % name
+
+
+static func item_failure(code: String) -> String:
+	match code:
+		HeroItems.FAIL_AWAY:
+			return "Kahraman seferdeyken eşya değiştirilemez"
+		HeroItems.FAIL_BAG_FULL:
+			return "Çanta dolu: önce bir eşya bozdur"
+		HeroItems.FAIL_EMPTY_SLOT:
+			return "Bu yuvada eşya yok"
+		_:
+			return "Bu eşya kullanılamaz"
+
+
 ## Medrese araştırmasının neden başlatılamadığı.
 static func tree_failure(db: GameDb, s: GameStateData, node_id: String, code: String) -> String:
 	match code:

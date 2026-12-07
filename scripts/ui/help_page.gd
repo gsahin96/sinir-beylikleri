@@ -79,7 +79,8 @@ func _fill() -> void:
 	_section("ORDU VE HARİTA", "Kışla ve Ahır'da asker eğit. Haritada eşkıya obalarını yağmala, vahaları temizleyip "
 			+ "ilhak et (üretime bonus), gözcülerle keşif yap. Eşkıyalar ara sıra köyüne en yakın obadan baskın yapar (uyarıda "
 			+ "obanın konumu yazar; obayı temizlersen baskınlar durur, yeniden dolunca sürer): Sur ve askerler "
-			+ "savunur, Sığınak kaynak saklar. Kahramanın (Bey) orduna katılır ve maceralara gider; Ordu sekmesinden yönetilir.")
+			+ "savunur, Sığınak kaynak saklar. Kahramanın (Bey) orduna katılır ve maceralara gider; Kahraman sekmesinden yönetilir.")
+	_section("KAHRAMAN VE TEÇHİZAT", _items_text(db))
 	_section("MEDRESE VE ARAŞTIRMA AĞACI", _tree_text(db))
 	_section("KERVANLAR VE OTOMATİK GELİŞTİRME", "Konak'ta vali atayıp \"Otomatik geliştir\"i açarsan vali, sıran "
 			+ "boşken köyü kendisi kurar (araziler, depolar, tüm binalar). Pazar'dan \"Diğer köylere otomatik hammadde "
@@ -119,11 +120,28 @@ func _fill() -> void:
 				+ "sen ödersin; sağ panelden geri çağırırsın, ev sahibi de geri yollayabilir. İttifaktan ayrılınca destekler "
 				+ "evine döner ve ayrılan %s oyun günü yeni ittifaka katılamaz."
 				% UiText.number(db.alliances.leave_cooldown_days))
-	_section("KISAYOLLAR", "1–6 sekmeler · Esc kapat · Space seçili alanı/binayı yükselt · PageUp / PageDown köy "
+	_section("KISAYOLLAR", "1–8 sekmeler · Esc kapat · Space seçili alanı/binayı yükselt · PageUp / PageDown köy "
 			+ "değiştir · fare tekerleği yakınlaştır · sürükle kaydır.")
 
 
 ## "Merkez Konak 8" gibi: birimin bina gereksinimleri ve unvanı.
+## Kahraman eşyaları bölümü (sayılar veriden).
+static func _items_text(db: GameDb) -> String:
+	var rules := db.hero.items
+	var slots := PackedStringArray()
+	for slot_id in rules.slot_ids:
+		slots.append(rules.slot_names[slot_id])
+	var tiers := PackedStringArray()
+	for tier in rules.tiers:
+		tiers.append(str(tier["name"]))
+	return ("Kahraman sekmesinde Bey'in değerleri, puanları ve teçhizatı var. Sağ dönülen her macerada %%%s "
+			+ "olasılıkla bir eşya bulunur (%s); derecesi %s, uzak maceralarda daha iyidir. Silah saldırıyı, kalkan, zırh "
+			+ "ve miğfer savunmayı artırır (zırh macerada can kaybını azaltır, miğfer iyileşmeyi hızlandırır), binek "
+			+ "kahramanı hızlandırır. Her yuvaya bir eşya takılır; kahraman seferdeyken değiştirilemez. Çanta %d eşya "
+			+ "alır, doluyken bulunan eşya kaybolur; fazlasını bozdurup kaynağa çevirebilirsin.") % [
+			UiText.percent(rules.find_chance), ", ".join(slots), " / ".join(tiers), rules.bag_size]
+
+
 ## Medrese bölümü (sayılar veriden).
 static func _tree_text(db: GameDb) -> String:
 	var b := ResearchTree.building(db)

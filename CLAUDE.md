@@ -191,7 +191,29 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Kayıt **v7**: `hero {name, xp, points, health, dead, revive_start, revive_end, revive_cost, defends}`, seferlerde `hero`; v6'dan göçte kahraman köyde, tam can. Tutarsız kahraman seferi (ölüyken veya birden çok) okumada düzeltilir.
 - Testlerde `TestCase.new_state()` kahramanı **ölü** kurar (eski testlerin tüketim/savunma sayıları değişmesin); kahraman testleri `with_hero(s)` kullanır.
 - **Maceralar (uygulandı):** kurallar `hero.json › adventures` → `AdventuresDef` (**ilk macera oyunun başında** (`first_after_hours` 0, `Adventures.first_delay_sec`) köye en fazla `first_max_distance` 3 kare uzakta (`Adventures.FIRST_FLAG` işareti; Görkem'in isteği 2026-12-06), sonra her 3 oyun saatinde bir (2026-12-06'da 8'den), en fazla 5 aktif (3'ten), en fazla 3, 24 oyun saati sonra kaybolur; `terrains`: çayır/orman/tepe; can kaybı 5 + rastgele(0–15) + 2 × uzaklık; sağ kalırsa deneyim 50 + 15 × uzaklık (2026-12-06'da 15 + 5'ten) ve rastgele bir kaynaktan taban(100 + 40 × uzaklık), dönüşte depoya; ölürse ödül/deneyim yok). Kod `core/Adventures` + `Adventure`; durum `s.adventures`, `adventure_next` (0 = kapalı, yalnızca testlerde), `adventure_rng` (tohumlu, `GameStateData.adventure_seed`). Sefer türü `Expedition.TYPE_ADVENTURE` (yalnızca kahraman, `target_id` macera kimliği; macera varmadan kaybolduysa kahraman geri döner). Olay `Simulation.EVENT_ADVENTURE` (`spawned` / `expired`); rapor türü `Expeditions.REPORT_ADVENTURE` ("Macera" / "Kahraman düştü", ödül). Sinyal `adventures_changed`; yeni macera bildirimi. Kayıt **v8** (`adventures {list, next, rng}`, seferlerde `target_id`); v7'den göçte ilk macera şimdiden bir aralık sonra. Testlerde `new_state()` maceraları kapalı kurar.
-- **Arayüz:** Ordu sayfasının üstünde `HeroCard` (ad düzenlenir, durum, seviye + deneyim çubuğu, can çubuğu, değerler, puan dağıtma "+", "Baskınlarda köyü savunsun", ölüyken diriltme bedeli/süresi/düğmesi; `simulation_advanced` ile canlı). Diriltme buradan yapılır (Merkez Konak'tan değil). `SendTroops`'ta "… katılsın (kahraman)" (kahraman köydeyse; birlik yokken de tek başına gönderilebilir). Haritada macera karesi `site_kind "adventure"` (sandık + bayrak, `visuals.json › map_tile.params.adventure_color`, `move_colors.adventure`); seçilince seçim panelinde kaybolma, yol süresi, can kaybı aralığı, kazanç ve "… maceraya gönder". Raporlarda "KAHRAMAN" satırı (`UiText.hero_report_line`). Sağ panelde macera seferleri ve kahraman ipucu. İşaret kutuları `GhostButton` varyasyonuyla (aksi halde temanın mavi düğme stilini alır).
+- **Kahraman sekmesi ve envanter (Görkem'in isteği, 2026-12-07; `docs/TASARIM_ENVANTER.md`):** veri
+  `hero.json › items` → `HeroItemsDef` (`db.hero.items`): `find_chance` 0,3, `bag_size` 12, `tiers` (Sıradan /
+  Usta işi / Efsanevi; çerçeve `color`, bozdurma `sell` 100/300/800 her kaynak), `tier_by_distance` (≤3 kare
+  80/18/2, ≤5 60/32/8, ötesi 40/42/18), `slots` (weapon, shield, armor, helmet, mount), `list` 15 eşya (her yuva ×
+  derece bir eşya; etkiler `attack`, `defense`, `speed` kare/sa, `adventure_damage` oran, `regen` oran; her yuva ve
+  derecede en az bir eşya olmalı). Kod `core/HeroItems` (saf): `bonus`, `equip` (çantadan; yuvadaki eşya çantada
+  aynı yere), `unequip`, `sell` (bağlam köyüne), `roll` (oyuncunun ayrı eşya üreteci `hero_item_rng`: macera
+  sonuçları değişmez; çanta doluysa `kept: false`); takma/çıkarma kahraman seferde değilken (`FAIL_AWAY`), ölüyken
+  olur, takılı eşya ölümde kalır. Etkiler: `Hero.attack/defense` (+ eşya), yeni `Hero.speed` (seferde ve
+  `Expeditions.travel_time`'da), `Adventures.resolve` (can kaybı × (1 − zırh), sağ dönüşte `roll`, raporda
+  `item {item, kept}`), `Hero.regenerate` (× (1 + miğfer)). Oyuncuda `hero_items`, `hero_equipped`,
+  `hero_item_rng` (kayıtta `hero.items/equipped/item_rng`). Kayıt **v31** (okumada bilinmeyen eşya atılır, yanlış
+  yuvadaki çantaya döner, çanta sınırı). Komutlar `equip_item {index}`, `unequip_item {slot}`, `sell_item {index}`;
+  `GameState.request_equip_item/unequip_item/sell_item`. Arayüz: **Kahraman sekmesi** (`scripts/ui/hero_page.gd`,
+  `HeroPage.PAGE_ID "hero"`, sekme 5 — Raporlar 6, Görevler 7, İstatistikler 8; Input Map `tab_8`; sekme simgesi
+  `tab_hero`, rozet dağıtılmamış puan): `HeroCard` Ordu sayfasından buraya taşındı (Ordu sayfasında bağlantı),
+  TEÇHİZAT (beş `ItemTile`, `scripts/ui/widgets/item_tile.gd`: yuva simgesi, derece renginde çerçeve, boş yuva
+  soluk), ÇANTA n/12 (6 × 2), ayrıntı (ad, derece · yuva, etkiler `UiText.item_effects_text`, takılıyla
+  karşılaştırma, Tak / Çıkar / Bozdur). Simgeler `assets/icons/item_<yuva>.svg` (kılıç, kalkan, pullu zırh, sivri
+  miğfer, eyerli at başı; `importer="keep"`; visuals.json › icons). Bildirim ve macera raporunda "Bulunan eşya: X
+  (derece)" / "Çanta dolu: X bırakıldı" (`UiText.item_found_text`). Sağ paneldeki köy ordusunda kahraman satırı
+  (simge, ad, can / seferde / ölü). Nasıl Oynanır'da "KAHRAMAN VE TEÇHİZAT". Testler `tests/test_hero_items.gd`.
+- **Arayüz (eski, Ordu sayfası):** Ordu sayfasının üstünde `HeroCard` (ad düzenlenir, durum, seviye + deneyim çubuğu, can çubuğu, değerler, puan dağıtma "+", "Baskınlarda köyü savunsun", ölüyken diriltme bedeli/süresi/düğmesi; `simulation_advanced` ile canlı). Diriltme buradan yapılır (Merkez Konak'tan değil). `SendTroops`'ta "… katılsın (kahraman)" (kahraman köydeyse; birlik yokken de tek başına gönderilebilir). Haritada macera karesi `site_kind "adventure"` (sandık + bayrak, `visuals.json › map_tile.params.adventure_color`, `move_colors.adventure`); seçilince seçim panelinde kaybolma, yol süresi, can kaybı aralığı, kazanç ve "… maceraya gönder". Raporlarda "KAHRAMAN" satırı (`UiText.hero_report_line`). Sağ panelde macera seferleri ve kahraman ipucu. İşaret kutuları `GhostButton` varyasyonuyla (aksi halde temanın mavi düğme stilini alır).
 
 ### 4.19 Stil: low-poly modeller (uygulandı: tüm köy binaları)
 - **Kararlar (Onur):** ilk gerçek model Merkez Konak; Godot içinde Claude tarafından, basit parçalardan; **low-poly, düz renk** (doku yok); **3 aşama**.
@@ -487,7 +509,7 @@ Son dokuz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; 
 ## 6. Arayüz (PC greybox)
 
 - **Üst çubuk:** Oyun adı + köy adı, 4 kaynak (değer / kapasite, doluluk çubuğu, saatlik net üretim; tahıl eksideyse kırmızı), nüfus, oyun hızı, ayarlar düğmesi.
-- **Sekmeler:** Araziler, Köy, Harita, Ordu, Raporlar, Görevler, İstatistikler (+ Ayarlar).
+- **Sekmeler:** Araziler, Köy, Harita, Ordu, Kahraman, Raporlar, Görevler, İstatistikler (+ Ayarlar).
 - **Sağ kenar paneli:** İnşaat kuyrukları (geri sayım + ilerleme çubuğu + iptal), kışla eğitim kuyruğu, yoldaki seferler, köydeki ordu.
 - **Seçim paneli:** Seçilen alan, bina veya harita karesi için ayrıntı, maliyet (yetmeyen kaynak kırmızı), süre, işlem düğmesi ve düğmenin neden devre dışı olduğu.
 - Baskın uyarısı: üstte kırmızı şerit + geri sayım.

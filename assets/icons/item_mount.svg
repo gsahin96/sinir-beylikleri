@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Eşya: binek (eyerli at başı, sola bakar) -->
+<path d="M50 60 L46 36 Q44 22 36 14 L38 6 L30 11 Q20 12 12 26 Q8 32 10 38 Q14 42 20 38 L28 34 Q30 46 26 60 Z" fill="#8A5A34"/>
+<path d="M36 14 Q46 20 50 34 Q54 24 46 12 Q42 8 38 10 Z" fill="#3A2416"/>
+<circle cx="24" cy="21" r="2.2" fill="#2A1B12" stroke="none"/>
+<path d="M14 30 L30 24 L36 30" fill="none" stroke="#B23A2E" stroke-width="3"/>
+<path d="M30 24 L30 34" fill="none" stroke="#B23A2E" stroke-width="3"/>
+<circle cx="12.5" cy="34" r="1.8" fill="#2A1B12" stroke="none"/>
+</g>
+</svg>

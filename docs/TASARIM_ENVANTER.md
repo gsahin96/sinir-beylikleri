@@ -1,6 +1,7 @@
 # Tasarım: Kahraman sekmesi ve envanter
 
-Durum: **öneri, Görkem'in onayını bekliyor** (2026-12-07). Esin: kahramanın maceralardan eşya bulduğu strateji
+Durum: **uygulandı** (Görkem onayladı, 2026-12-07; açık sorular önerideki gibi: yeni sekme, takma yalnızca
+kahraman seferde değilken). Ayrıntı CLAUDE.md §4.18 sonu. Esin: kahramanın maceralardan eşya bulduğu strateji
 oyunları; eşya adları, görseller ve sayılar özgün.
 
 ## 1. İstek (Görkem)

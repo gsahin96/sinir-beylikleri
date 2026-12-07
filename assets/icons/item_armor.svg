@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Eşya: zırh (pullu yelek) -->
+<path d="M20 6 L26 12 Q32 16 38 12 L44 6 L56 14 L50 26 L50 58 L14 58 L14 26 L8 14 Z" fill="#8E98A3"/>
+<g fill="none" stroke="#5E6873" stroke-width="2">
+<path d="M18 30 Q22 34 26 30 Q30 34 34 30 Q38 34 42 30 Q46 34 48 31"/>
+<path d="M16 39 Q20 43 24 39 Q28 43 32 39 Q36 43 40 39 Q44 43 48 40"/>
+<path d="M16 48 Q20 52 24 48 Q28 52 32 48 Q36 52 40 48 Q44 52 48 49"/>
+</g>
+<path d="M26 12 Q32 16 38 12 L36 22 Q32 24 28 22 Z" fill="#B23A2E" stroke-width="2.5"/>
+</g>
+</svg>

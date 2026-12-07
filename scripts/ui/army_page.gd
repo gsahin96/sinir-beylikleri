@@ -1,5 +1,6 @@
 extends PanelContainer
-## Ordu sekmesi (yalnızca arayüz): üstte kahraman kartı (HeroCard), altında her birlik için kart (özellikler, köydeki/eğitimdeki adet,
+## Ordu sekmesi (yalnızca arayüz): üstte Kahraman sekmesine bağlantı (kahraman kartı ve envanter orada, HeroPage),
+## altında her birlik için kart (özellikler, köydeki/eğitimdeki adet,
 ## kilit) ve ordu özeti. Eğitim burada değil, eğitim binası (Kışla) seçilince seçim panelinden
 ## yapılır; karttaki düğme Köy'e geçip o binayı seçer. Esc veya × önceki sekmeye döner.
 
@@ -10,7 +11,6 @@ const CARD_COLUMNS := 2
 const SCROLL_HEIGHT := 740
 
 var _cards: Array[UnitCard] = []
-var _hero := HeroCard.new()
 var _grid := GridContainer.new()
 var _summary := Label.new()
 
@@ -25,10 +25,6 @@ func _ready() -> void:
 	EventBus.research_changed.connect(_refresh)
 	EventBus.hero_changed.connect(_refresh)
 	EventBus.moves_changed.connect(_refresh)
-	# Can iyileşmesi, diriltme geri sayımı ve kaynaklar (diriltme bedeli) sürekli değişir.
-	EventBus.simulation_advanced.connect(func(now: float) -> void:
-		if visible and GameState.is_running():
-			_hero.refresh(GameState.db, GameState.data, now))
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh())
 	EventBus.game_speed_changed.connect(func(_speed: int) -> void: _refresh())
 
@@ -57,7 +53,7 @@ func _build() -> void:
 	subtitle.theme_type_variation = &"MutedLabel"
 	titles.add_child(title)
 	titles.add_child(subtitle)
-	subtitle.text = "Kahraman, köydeki birlikler ve özellikleri. Eğitim için eğitim binasını seç."
+	subtitle.text = "Köydeki birlikler ve özellikleri. Eğitim için eğitim binasını seç."
 	var close := Button.new()
 	close.text = "×"
 	close.theme_type_variation = &"GhostButton"
@@ -69,7 +65,7 @@ func _build() -> void:
 	header.add_child(close)
 	column.add_child(header)
 	column.add_child(HSeparator.new())
-	# Kahraman ve birlik kartları (portreli) 1080 piksele sığmaz: kaydırılır.
+	# Birlik kartları (portreli) 1080 piksele sığmaz: kaydırılır.
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, SCROLL_HEIGHT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -79,7 +75,16 @@ func _build() -> void:
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scroll.add_child(content)
 	column.add_child(scroll)
-	content.add_child(_hero)
+	var hero_link := Button.new()
+	hero_link.text = "Kahraman, teçhizat ve çanta → Kahraman sekmesi (5)"
+	hero_link.theme_type_variation = &"GhostButton"
+	hero_link.focus_mode = Control.FOCUS_NONE
+	hero_link.icon = Icons.texture(GameData.db, "unit_hero", 48)
+	hero_link.expand_icon = true
+	hero_link.add_theme_constant_override("icon_max_width", 24)
+	hero_link.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	hero_link.pressed.connect(func() -> void: EventBus.view_requested.emit(HeroPage.PAGE_ID))
+	content.add_child(hero_link)
 
 	_grid.columns = CARD_COLUMNS
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -95,8 +100,6 @@ func _build() -> void:
 
 func _on_view_changed(view_id: String) -> void:
 	visible = view_id == PAGE_ID
-	if not visible:
-		_hero.release_input_focus()
 	_refresh()
 
 
@@ -114,7 +117,6 @@ func _refresh() -> void:
 			_cards.append(card)
 	for card in _cards:
 		card.refresh(db, s)
-	_hero.refresh(db, s, GameClock.now())
 	var total := 0
 	for unit_id: String in s.troops:
 		total += s.troops[unit_id]

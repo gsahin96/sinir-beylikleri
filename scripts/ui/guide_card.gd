@@ -148,7 +148,7 @@ func _on_show() -> void:
 		"tree_total":
 			_show_building_with_effect(db, "research_tree")
 		"hero_level", "hero_named", "hero_points":
-			EventBus.view_requested.emit("army")
+			EventBus.view_requested.emit(HeroPage.PAGE_ID)
 		"adventures":
 			EventBus.view_requested.emit("map")
 			if not s.adventures.is_empty():

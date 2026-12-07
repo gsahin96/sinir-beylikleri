@@ -439,6 +439,42 @@ func request_rename_hero(new_name: String) -> bool:
 	return true
 
 
+## Çantadaki eşyayı kahramana takar (yuvadaki eşya çantaya geçer).
+func request_equip_item(index: int) -> bool:
+	var item_id: String = data.hero_items[index] if data != null and index >= 0 and index < data.hero_items.size() else ""
+	var result := _command("equip_item", {"index": index})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.item_failure(result["code"]), "error")
+		return false
+	EventBus.hero_changed.emit()
+	EventBus.notification_posted.emit("%s takıldı" % UiText.item_name(db, item_id), "info")
+	EventBus.sound_requested.emit("confirm")
+	return true
+
+
+func request_unequip_item(slot: String) -> bool:
+	var result := _command("unequip_item", {"slot": slot})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.item_failure(result["code"]), "error")
+		return false
+	EventBus.hero_changed.emit()
+	return true
+
+
+## Çantadaki eşyayı bozdurur (kaynak etkin köye).
+func request_sell_item(index: int) -> bool:
+	var result := _command("sell_item", {"index": index})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.item_failure(result["code"]), "error")
+		return false
+	EventBus.hero_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("%s bozduruldu: +%s her kaynaktan" % [UiText.item_name(db, result["item"]),
+			UiText.number(HeroItems.sell_value(db, result["item"]))], "success")
+	EventBus.sound_requested.emit("trade")
+	return true
+
+
 ## Vali ata (ücretsiz).
 func request_appoint_governor() -> bool:
 	if not _command("appoint_governor")["ok"]:
@@ -1064,6 +1100,10 @@ func _handle_expedition(result: Dictionary) -> void:
 				if report["win"]:
 					EventBus.notification_posted.emit("Macera tamamlandı: +%s kaynak, +%s deneyim" % [
 							UiText.number(Combat.total(report["loot"])), UiText.number(report["hero"]["xp"])], "success")
+				if report.has("item"):
+					EventBus.hero_changed.emit()
+					EventBus.notification_posted.emit(UiText.item_found_text(db, report["item"]),
+							"success" if report["item"]["kept"] else "warning")
 			elif report["kind"] == Expeditions.REPORT_SCOUT:
 				EventBus.notification_posted.emit("Keşif raporu geldi: %s" % name, "info")
 				EventBus.sound_requested.emit("scout")

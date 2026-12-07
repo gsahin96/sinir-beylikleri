@@ -1,0 +1,249 @@
+class_name HeroPage
+extends PanelContainer
+## Kahraman sekmesi (docs/TASARIM_ENVANTER.md §3): üstte kahraman kartı (HeroCard: ad, seviye, can, puanlar,
+## diriltme, baskın savunması), altında teçhizat (beş yuva) ve çanta; seçilen eşyanın ayrıntısı (etki, takılı
+## eşyayla karşılaştırma) ve "Tak" / "Çıkar" / "Bozdur". Esc veya × kapatır.
+
+const PAGE_ID := "hero"
+const SLOT_SIZE := 84
+const BAG_SIZE_PX := 64
+const BAG_COLUMNS := 6
+
+var _card := HeroCard.new()
+var _slots: Dictionary[String, ItemTile] = {}
+var _bag_grid := GridContainer.new()
+var _bag_tiles: Array[ItemTile] = []
+var _bag_title := Label.new()
+var _note := Label.new()
+## Seçim: {"where": "slot" | "bag", "slot": yuva, "index": çanta sırası}; boşsa {}.
+var _selected := {}
+
+var _detail_title := Label.new()
+var _detail_tier := Label.new()
+var _detail_effects := Label.new()
+var _detail_compare := Label.new()
+var _equip := Button.new()
+var _unequip := Button.new()
+var _sell := Button.new()
+
+
+func _ready() -> void:
+	_build()
+	hide()
+	EventBus.view_changed.connect(_on_view_changed)
+	EventBus.state_loaded.connect(_refresh)
+	EventBus.hero_changed.connect(_refresh)
+	EventBus.moves_changed.connect(_refresh)
+	EventBus.resources_changed.connect(_refresh)
+	EventBus.game_speed_changed.connect(func(_speed: int) -> void: _refresh())
+	# Can iyileşmesi, diriltme geri sayımı sürekli değişir.
+	EventBus.simulation_advanced.connect(func(now: float) -> void:
+		if visible and GameState.is_running():
+			_card.refresh(GameState.db, GameState.data, now))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("clear_selection"):
+		get_viewport().set_input_as_handled()
+		EventBus.view_requested.emit("")
+
+
+func _build() -> void:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(column)
+
+	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var titles := VBoxContainer.new()
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := Label.new()
+	title.text = "Kahraman"
+	title.theme_type_variation = &"TitleLabel"
+	var subtitle := Label.new()
+	subtitle.theme_type_variation = &"MutedLabel"
+	subtitle.text = "Bey'in değerleri, puanları ve teçhizatı. Eşyalar maceralardan bulunur."
+	titles.add_child(title)
+	titles.add_child(subtitle)
+	var close := Button.new()
+	close.text = "×"
+	close.theme_type_variation = &"GhostButton"
+	close.focus_mode = Control.FOCUS_NONE
+	close.tooltip_text = "Kapat (Esc)"
+	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	close.pressed.connect(func() -> void: EventBus.view_requested.emit(""))
+	header.add_child(titles)
+	header.add_child(close)
+	column.add_child(header)
+	column.add_child(HSeparator.new())
+	column.add_child(_card)
+
+	var lower := HBoxContainer.new()
+	lower.add_theme_constant_override("separation", 24)
+	lower.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(lower)
+
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 8)
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lower.add_child(left)
+	var gear_title := Label.new()
+	gear_title.text = "TEÇHİZAT"
+	gear_title.theme_type_variation = &"EyebrowLabel"
+	left.add_child(gear_title)
+	var slots_row := HBoxContainer.new()
+	slots_row.add_theme_constant_override("separation", 10)
+	slots_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(slots_row)
+	if GameData.is_valid():
+		var rules := GameData.db.hero.items
+		for slot_id in rules.slot_ids:
+			var tile := ItemTile.new()
+			tile.setup(SLOT_SIZE, rules.slot_names[slot_id])
+			tile.pressed.connect(_select.bind({"where": "slot", "slot": slot_id}))
+			slots_row.add_child(tile)
+			_slots[slot_id] = tile
+	left.add_child(HSeparator.new())
+	_bag_title.theme_type_variation = &"EyebrowLabel"
+	left.add_child(_bag_title)
+	_bag_grid.columns = BAG_COLUMNS
+	_bag_grid.add_theme_constant_override("h_separation", 8)
+	_bag_grid.add_theme_constant_override("v_separation", 8)
+	_bag_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(_bag_grid)
+	if GameData.is_valid():
+		for i in GameData.db.hero.items.bag_size:
+			var tile := ItemTile.new()
+			tile.setup(BAG_SIZE_PX)
+			tile.pressed.connect(_select.bind({"where": "bag", "index": i}))
+			_bag_grid.add_child(tile)
+			_bag_tiles.append(tile)
+	_note.theme_type_variation = &"MutedLabel"
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.custom_minimum_size = Vector2(480, 0)
+	left.add_child(_note)
+
+	var detail := PanelContainer.new()
+	detail.theme_type_variation = &"CardPanel"
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	lower.add_child(detail)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	detail.add_child(box)
+	_detail_title.theme_type_variation = &"TitleLabel"
+	box.add_child(_detail_title)
+	box.add_child(_detail_tier)
+	_detail_effects.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_detail_effects)
+	_detail_compare.theme_type_variation = &"MutedLabel"
+	_detail_compare.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_detail_compare)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(buttons)
+	for b: Button in [_equip, _unequip, _sell]:
+		b.focus_mode = Control.FOCUS_NONE
+		buttons.add_child(b)
+	_equip.text = "Tak"
+	_unequip.text = "Çıkar"
+	_sell.theme_type_variation = &"GhostButton"
+	_equip.pressed.connect(func() -> void:
+		var slot := _slot_of_selection()
+		if _selected.get("where") == "bag" and GameState.request_equip_item(int(_selected["index"])):
+			_selected = {"where": "slot", "slot": slot})
+	_unequip.pressed.connect(func() -> void:
+		if _selected.get("where") == "slot" and GameState.request_unequip_item(str(_selected["slot"])):
+			_selected = {})
+	_sell.pressed.connect(func() -> void:
+		if _selected.get("where") == "bag" and GameState.request_sell_item(int(_selected["index"])):
+			_selected = {})
+
+
+func _on_view_changed(view_id: String) -> void:
+	visible = view_id == PAGE_ID
+	if not visible:
+		_card.release_input_focus()
+	_refresh()
+
+
+func _select(selection: Dictionary) -> void:
+	_selected = selection
+	_refresh()
+
+
+## Seçimin işaret ettiği eşya ("" = boş).
+func _selected_item(s: GameStateData) -> String:
+	match str(_selected.get("where", "")):
+		"slot":
+			return HeroItems.equipped(s, str(_selected["slot"]))
+		"bag":
+			var i := int(_selected["index"])
+			return s.hero_items[i] if i < s.hero_items.size() else ""
+	return ""
+
+
+func _slot_of_selection() -> String:
+	var it := HeroItems.item(GameState.db, _selected_item(GameState.data))
+	return str(it.get("slot", ""))
+
+
+func _refresh() -> void:
+	if not visible or not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	_card.refresh(db, s, GameClock.now())
+	for slot_id: String in _slots:
+		_slots[slot_id].show_item(db, HeroItems.equipped(s, slot_id), slot_id,
+				_selected.get("where") == "slot" and _selected.get("slot") == slot_id)
+	for i in _bag_tiles.size():
+		_bag_tiles[i].show_item(db, s.hero_items[i] if i < s.hero_items.size() else "", "",
+				_selected.get("where") == "bag" and int(_selected.get("index", -1)) == i)
+	_bag_title.text = "ÇANTA  %d / %d" % [s.hero_items.size(), db.hero.items.bag_size]
+	var away := Hero.is_away(s)
+	_note.text = ("Kahraman seferde: eşyalar dönünce değiştirilebilir. " if away else "") \
+			+ "Sağ dönülen her macerada %%%s olasılıkla eşya bulunur; uzak maceralarda daha iyisi. Çanta doluyken bulunan eşya kaybolur." \
+			% UiText.percent(db.hero.items.find_chance)
+	_refresh_detail(db, s, away)
+
+
+func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
+	var item_id := _selected_item(s)
+	var it := HeroItems.item(db, item_id)
+	_equip.visible = false
+	_unequip.visible = false
+	_sell.visible = false
+	if it.is_empty():
+		_detail_title.text = "Eşya seç"
+		_detail_tier.text = ""
+		_detail_effects.text = "Teçhizattaki veya çantadaki bir eşyaya tıkla."
+		if _selected.get("where") == "slot":
+			_detail_effects.text = "%s yuvası boş. Çantadan bir eşya tak." % db.hero.items.slot_names[str(_selected["slot"])]
+		_detail_compare.text = ""
+		return
+	var tier: Dictionary = db.hero.items.tiers[int(it["tier"])]
+	_detail_title.text = str(it["name"])
+	_detail_tier.text = "%s · %s" % [tier["name"], db.hero.items.slot_names[str(it["slot"])]]
+	_detail_tier.add_theme_color_override("font_color", tier["color"])
+	_detail_effects.text = UiText.item_effects_text(db, item_id)
+	if _selected.get("where") == "slot":
+		_detail_compare.text = "Takılı."
+		_unequip.visible = true
+		_unequip.disabled = away or HeroItems.bag_full(db, s)
+		_unequip.tooltip_text = UiText.item_failure(HeroItems.FAIL_AWAY) if away else (
+				UiText.item_failure(HeroItems.FAIL_BAG_FULL) if HeroItems.bag_full(db, s) else "Çantaya koy")
+		return
+	var current := HeroItems.equipped(s, str(it["slot"]))
+	_detail_compare.text = "Takılı: %s · %s" % [UiText.item_name(db, current), UiText.item_effects_text(db, current)] \
+			if not current.is_empty() else "Bu yuva boş."
+	_equip.visible = true
+	_equip.text = "Tak (değiştir)" if not current.is_empty() else "Tak"
+	_equip.disabled = away
+	_equip.tooltip_text = UiText.item_failure(HeroItems.FAIL_AWAY) if away else ""
+	_sell.visible = true
+	_sell.text = "Bozdur (+%s her kaynak)" % UiText.number(HeroItems.sell_value(db, item_id))

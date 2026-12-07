@@ -5,6 +5,10 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
 ### ▶ Yeni oturum buradan başlar (2026-12-07 gecesi)
+- **Kahraman sekmesi ve envanter tamamlandı** (Görkem onayladı; `docs/TASARIM_ENVANTER.md`, CLAUDE.md §4.18 sonu):
+  maceralardan eşya (5 yuva, 3 derece, 15 eşya), tak/çıkar/bozdur, kayıt v31, yeni sekme 5 "Kahraman" (sekme
+  numaraları kaydı: Raporlar 6, Görevler 7, İstatistikler 8). Sağ panelde köy ordusunda kahraman satırı.
+  Rehber sırası: yeni görev eklenince `tools/quest_order.gd -- --write`.
 - **Rehber en kolaydan en zora + vali rehberi izler** (Görkem'in isteği; CLAUDE.md §4.27 ve §4.17): sıra
   `tools/quest_difficulty.gd` tahminine göre (`tools/quest_order.gd -- --write`; yeni görev eklenince çalıştır, test
   denetler), otomatik geliştiren vali `AutoBuild.guide_job` ile rehber sırasındaki ilk inşaat işini (gereksinimleriyle)

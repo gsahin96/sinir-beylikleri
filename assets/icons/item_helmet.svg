@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Eşya: miğfer (sivri, burunluklu, zincir ense) -->
+<path d="M32 3 L36 14 Q52 18 52 38 H12 Q12 18 28 14 Z" fill="#C9D1DE"/>
+<path d="M36 14 Q50 20 50 36 L52 38 Q52 18 36 14 Z" fill="#9AA3AE" stroke="none"/>
+<path d="M10 38 H54 L52 44 H12 Z" fill="#D9A441"/>
+<path d="M30 44 H34 L33 56 H31 Z" fill="#C9D1DE" stroke-width="2.5"/>
+<path d="M12 44 Q10 56 20 58 L24 44 Z" fill="#8E98A3"/>
+<path d="M52 44 Q54 56 44 58 L40 44 Z" fill="#8E98A3"/>
+</g>
+</svg>
