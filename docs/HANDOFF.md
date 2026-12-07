@@ -4,7 +4,17 @@ Son güncelleme: 2026-12-06 (gece) · Durum: **Faz 1–5 (prototipin birebir kar
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-06 gecesi, Elçilik + ittifak işinden sonra)
+### ▶ Yeni oturum buradan başlar (2026-12-07)
+- **SIRADAKİ İŞ: Medrese + araştırma ağacı** (Görkem istedi; Lords Mobile tarzı yetenek ağacı ama özgün). Kararlar alındı,
+  **düğüm listesi ve sayılar onay bekliyor:** `docs/TASARIM_MEDRESE.md` (19 düğüm, 3 dal, 3 kademe, Medrese binası,
+  5 uygulama adımı). Yeni oturumda belgeyi Görkem'e kısaca hatırlat, onay al, 1. adımdan başla. High effort işi.
+- Bu oturumun son işleri (hepsi commit'li, 454 test): kervan yedek oranı, baskınlar en yakın obadan, beylik büyümesi 1,3,
+  rehber sırası + denetim testi, Sancakbeyi köy hakkı 5, Silahhane demiri 410 + bedel-depo testi, köy emri (sürekli
+  üretim), sağ panel kaydırma, köy geçişi donması (harita yeniden kurulmuyor), otomatik geliştirme, kasaba, kervanlar.
+- **Kayıt dosyası:** Görkem oyunu açık tutarak test ediyor; her Godot çalıştırmasından hemen önce `save.json`'ı al, hemen
+  sonra geri koy (eski yedeği değil).
+
+### ▶ Önceki not (2026-12-06 gecesi, Elçilik + ittifak işinden sonra)
 - **Elçilik ve ittifaklar tamamlandı** (Görkem'in isteği; tasarım ve kararlar `docs/TASARIM_ITTIFAK.md`, ayrıntı
   CLAUDE.md §4.30; 5 adım, her biri ayrı commit): Elçilik binası (arsa `[11,-9]`, low-poly 3 aşama, tabiiyet hakkı
   Konak'tan Elçilik'e, 5 görev; toplam 176 görev), ittifak kurma/davet/katılma/ayrılma/çıkarma (Elçilik 3 kurar, 1
