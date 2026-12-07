@@ -150,6 +150,7 @@ func _parse_all(files: Dictionary) -> void:
 	_collect(balance_check)
 
 	_parse_units(_check_for("units"), files["units"])
+	_check_focus(_check_for("buildings"))
 
 	var world_check := _check_for("world")
 	world = WorldDef.parse(files["world"], world_check, npc_unit_ids)
@@ -323,6 +324,23 @@ func _parse_units(check: DataCheck, d: Dictionary) -> void:
 				check.error("player_units.%s.requires.%s" % [id, req_id],
 						"%d istenmiş ama %s en fazla seviye %d olabilir" % [
 						units[id].requires[req_id], req_id, buildings[req_id].max_level])
+	_collect(check)
+
+
+## Valinin odaklarındaki bina ve birim kimlikleri (birimler binalardan sonra okunur).
+func _check_focus(check: DataCheck) -> void:
+	for b in buildings_with_effect("governor_plan"):
+		var auto: Dictionary = b.effects["governor_plan"].get("auto", {})
+		if not auto.has("focus"):
+			continue
+		var p := "buildings.%s.effects.governor_plan.auto.focus" % b.id
+		for mode: Dictionary in auto["focus"]["modes"]:
+			for id: String in mode["buildings"]:
+				if not buildings.has(id):
+					check.error("%s.%s.buildings" % [p, mode["id"]], "'%s' tanımlı bir bina değil" % id)
+			for id: String in mode["train"]:
+				if id not in unit_ids:
+					check.error("%s.%s.train" % [p, mode["id"]], "'%s' tanımlı bir oyuncu birimi değil" % id)
 	_collect(check)
 
 

@@ -30,6 +30,10 @@ var governor: bool = false
 var plan: Array[PlanItem] = []
 ## Otomatik geliştirme: sıra boşken vali işi kendisi seçer (bkz. AutoBuild).
 var auto_develop: bool = false
+## Valinin odağı (governor_plan.auto.focus.modes kimliği; "" = veri varsayılanı; bkz. AutoBuild.focus).
+var auto_focus: String = ""
+## Valinin yağma göndermeyi denediği ama gönderemediği an (kayda yazılmaz; bkz. AutoRaid).
+var auto_raid_hold: float = -1.0
 ## Diğer köylere otomatik hammadde yollar (Pazar paneli; bkz. Caravans).
 var auto_supply: bool = false
 ## Gönderenin kendine ayırdığı depo oranı (−1: veri varsayılanı caravan.reserve_ratio; bkz. Caravans.reserve_of).
@@ -89,7 +93,7 @@ func to_dict() -> Dictionary:
 		"queue": queue_dict,
 		"troops": troops.duplicate(),
 		"training_queue": training,
-		"governor": {"appointed": governor, "plan": plan_list, "auto": auto_develop},
+		"governor": {"appointed": governor, "plan": plan_list, "auto": auto_develop, "focus": auto_focus},
 		"starvation": starvation,
 		"loyalty": {"value": loyalty, "time": loyalty_time},
 		"support": support_list,

@@ -169,10 +169,14 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 			var auto := check.get_dict(src, "auto", p)
 			var keys: Array[String] = ["crop_margin_per_hour", "crop_field_priority", "konak_weight", "storage_weight",
 					"storage_urgent_weight", "storage_full_ratio"]
-			check.check_keys(auto, ap, keys)
+			var allowed: Array[String] = keys.duplicate()
+			allowed.append("focus")
+			check.check_keys(auto, ap, allowed)
 			var parsed := {}
 			for key in keys:
 				parsed[key] = check.get_number(auto, key, ap, 0.0)
+			if auto.has("focus"):
+				parsed["focus"] = _parse_focus(check.get_dict(auto, "focus", ap), DataCheck.join(ap, "focus"), check)
 			result["governor_plan"]["auto"] = parsed
 
 	if d.has("caravan"):
@@ -222,4 +226,42 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 			check.error(DataCheck.join(p, "time_reduction_per_level"), "en yüksek seviyede süre sıfıra iner")
 		result["research_tree"] = {"tier_levels": tier_levels, "time_reduction_per_level": reduction}
 
+	return result
+
+
+## Valinin odakları (governor_plan.auto.focus). Bina ve birim kimlikleri GameDb'de doğrulanır.
+static func _parse_focus(d: Dictionary, path: String, check: DataCheck) -> Dictionary:
+	check.check_keys(d, path, ["default", "storage_ratio", "army_crop_share", "raid_radius", "raid_power_ratio",
+			"raid_keep_share", "raid_max_active", "modes"])
+	var result := {
+		"default": check.get_string(d, "default", path),
+		"storage_ratio": check.get_number(d, "storage_ratio", path, 0.0, 1.0),
+		"army_crop_share": check.get_number(d, "army_crop_share", path, 0.0, 1.0),
+		"raid_radius": check.get_number(d, "raid_radius", path, 0.0),
+		"raid_power_ratio": check.get_number(d, "raid_power_ratio", path, 1.0),
+		"raid_keep_share": check.get_number(d, "raid_keep_share", path, 0.0, 1.0),
+		"raid_max_active": check.get_int(d, "raid_max_active", path, 0),
+		"modes": [],
+	}
+	var modes := check.get_array(d, "modes", path, -1, 1)
+	var ids: Array[String] = []
+	for i in modes.size():
+		var p := "%s.modes[%d]" % [path, i]
+		var src := check.as_dict(modes[i], p)
+		check.check_keys(src, p, ["id", "name", "description", "crop_lead", "buildings", "train", "raid"])
+		var id := check.get_string(src, "id", p)
+		if id in ids:
+			check.error(DataCheck.join(p, "id"), "'%s' iki kez tanımlı" % id)
+		ids.append(id)
+		(result["modes"] as Array).append({
+			"id": id,
+			"name": check.get_string(src, "name", p),
+			"description": check.get_string(src, "description", p, true),
+			"crop_lead": check.get_number(src, "crop_lead", p, 0.0),
+			"buildings": check.get_string_list(src, "buildings", p),
+			"train": check.get_string_list(src, "train", p),
+			"raid": check.get_bool(src, "raid", p),
+		})
+	if not str(result["default"]).is_empty() and str(result["default"]) not in ids:
+		check.error(DataCheck.join(path, "default"), "'%s' tanımlı bir mod değil" % result["default"])
 	return result

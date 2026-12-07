@@ -32,6 +32,8 @@ var hero: bool = false
 var target_id: int = 0
 ## Seferin çıktığı (dönüşte döneceği) köyün kimliği; 0 = başkent (eski kayıtlar).
 var from_village: int = 0
+## Valinin gönderdiği yağma (bkz. AutoRaid; dönüşü de taşır).
+var auto: bool = false
 var start_time: float = 0.0
 var end_time: float = 0.0
 
@@ -50,7 +52,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "type": type, "x": x, "y": y,
 		"troops": troops.duplicate(), "loot": loot.duplicate(), "hero": hero, "target_id": target_id,
-		"from": from_village,
+		"from": from_village, "auto": auto,
 		"start_time": start_time, "end_time": end_time,
 	}
 
@@ -72,6 +74,7 @@ static func from_dict(d: Dictionary) -> Expedition:
 	move.hero = d.get("hero") is bool and d["hero"]
 	move.target_id = int(d.get("target_id", 0)) if typeof(d.get("target_id")) in [TYPE_INT, TYPE_FLOAT] else 0
 	move.from_village = int(d.get("from", 0)) if typeof(d.get("from")) in [TYPE_INT, TYPE_FLOAT] else 0
+	move.auto = d.get("auto") is bool and d["auto"]
 	move.start_time = float(d["start_time"])
 	move.end_time = float(d["end_time"])
 	return move

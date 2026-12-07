@@ -97,6 +97,7 @@ func test_dismiss_command_and_save() -> void:
 
 ## Rehberde yalnızca `quest_id` açık kalsın (diğerlerinin ödülü alınmış sayılır).
 func _only_quest(db: GameDb, s: GameStateData, quest_id: String) -> void:
+	s.village.auto_focus = AutoBuild.FOCUS_GUIDE
 	for quest in db.quests:
 		if quest.id != quest_id:
 			s.quests_claimed[quest.id] = true
@@ -105,6 +106,7 @@ func _only_quest(db: GameDb, s: GameStateData, quest_id: String) -> void:
 func test_follows_guide_order() -> void:
 	var db := real_db()
 	var s := _auto_state()
+	s.village.auto_focus = AutoBuild.FOCUS_GUIDE
 	var guide := AutoBuild.guide_job(db, s)
 	# İlk inşaat görevleri: Sığınak (köy) ve İlk kereste (arazi).
 	var first_building := ""
@@ -154,5 +156,70 @@ func test_guide_builds_storage_when_cost_does_not_fit() -> void:
 func test_pick_while_slot_is_busy() -> void:
 	var db := real_db()
 	var s := _auto_state()
+	s.village.auto_focus = AutoBuild.FOCUS_GUIDE
 	check_eq(Construction.start_building_upgrade(db, s, "depo", 1000.0), Construction.RESULT_OK)
 	check(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE) != null, "yuva doluyken de sıradaki işi bilir")
+
+
+# --- Odak ---
+
+## Odaklı durum: depo baskısı olmasın diye kaynaklar az.
+func _focus_state(mode: String) -> GameStateData:
+	var db := real_db()
+	var s := _auto_state()
+	s.village.auto_focus = mode
+	for res_id in db.resource_ids:
+		s.resources[res_id] = 100.0
+	return s
+
+
+func test_default_focus_is_economy() -> void:
+	var db := real_db()
+	var s := _auto_state()
+	check_eq(AutoBuild.focus(db, s), "economy")
+	check(Commands.execute(db, s, s.player.id, "set_auto_focus", {"mode": "attack"}, 1000.0, false)["ok"])
+	check_eq(AutoBuild.focus(db, s), "attack")
+	check_eq(Commands.execute(db, s, s.player.id, "set_auto_focus", {"mode": "yok"}, 1000.0, false)["code"],
+			Commands.FAIL_BAD_ARGS)
+	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), 1000.0, PackedStringArray())
+	check_eq(AutoBuild.focus(db, loaded), "attack", "kayıtta saklanır")
+
+
+func test_economy_focus() -> void:
+	var db := real_db()
+	var s := _focus_state("economy")
+	s.field_levels[5] = 0
+	for i in s.field_levels.size():
+		if i != 5:
+			s.field_levels[i] = 2
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_FIELD).field_index, 5, "en düşük arazi")
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "konak", "Değirmen için önce Konak 5")
+	s.building_levels["konak"] = 5
+	s.field_levels[1] = 5   # bir tarla 5: Değirmen açılır
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "degirmen")
+
+
+func test_defense_focus() -> void:
+	var db := real_db()
+	var s := _focus_state("defense")
+	s.building_levels["konak"] = 3
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "sur")
+	s.building_levels["sur"] = 3   # Konak seviyesine kadar
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "siginak")
+	s.building_levels["siginak"] = 3
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "kisla")
+
+
+func test_attack_focus() -> void:
+	var db := real_db()
+	var s := _focus_state("attack")
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "konak", "Kışla için Konak 3")
+	s.building_levels["konak"] = 3
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "kisla")
+
+
+func test_focus_builds_storage_when_full() -> void:
+	var db := real_db()
+	var s := _focus_state("attack")
+	s.resources["crop"] = float(Economy.capacity(db, s, "crop"))
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "ambar")

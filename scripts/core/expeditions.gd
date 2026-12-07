@@ -450,6 +450,7 @@ static func send_back(s: GameStateData, move: Expedition, troops: Dictionary[Str
 	back.loot = loot.duplicate()
 	back.hero = hero
 	back.from_village = move.from_village
+	back.auto = move.auto
 	back.start_time = move.end_time
 	back.end_time = move.end_time + (move.end_time - move.start_time)
 	s.moves.append(back)

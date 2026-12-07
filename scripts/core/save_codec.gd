@@ -40,7 +40,8 @@ extends RefCounted
 ##   30: Medrese araştırma ağacı (oyuncuda "tree": {levels, job})
 ##   31: Kahraman eşyaları (kahramanda "items", "equipped", "item_rng")
 ##   32: Macera sırası (oyuncunun "adventures" kaydında "queue")
-const CURRENT_VERSION := 32
+##   33: Valinin odağı (köyün "governor" kaydında "focus"; seferde "auto": vali yağması)
+const CURRENT_VERSION := 33
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -374,6 +375,8 @@ static func _decode_governor(db: GameDb, s: GameStateData, d: Dictionary, warnin
 	if not s.governor:
 		return
 	s.village.auto_develop = src.get("auto") is bool and src["auto"]
+	var focus := str(src.get("focus", "")) if src.get("focus") is String else ""
+	s.village.auto_focus = focus if AutoBuild.focus_rules(db, focus).size() > 0 else ""
 	var items: Array = src.get("plan") if src.get("plan") is Array else []
 	for entry: Variant in items:
 		var item: PlanItem = PlanItem.from_dict(entry) if entry is Dictionary else null
@@ -709,6 +712,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		32:
+			pass  # v32 → v33: valinin odağı; eski köylerde veri varsayılanı (Ekonomi).
 		31:
 			pass  # v31 → v32: macera sırası; eski kayıtlarda boş.
 		30:

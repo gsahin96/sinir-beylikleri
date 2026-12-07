@@ -17,6 +17,11 @@ extends RefCounted
 ##     (inşaatı hızlandıran bina × konak_weight; depolama × storage_weight, bir kaynak storage_full_ratio'ya
 ##     dolduysa veya seçilen arazi depoya sığmıyorsa × storage_urgent_weight). Tüm binalar en yüksek seviyeye kadar.
 ##   Kasabada (Towns) başka bir köyün Sur'u daha yüksekse bu köyde Sur kurulmaz.
+## Odak (Görkem'in isteği, 2026-12-07; docs/TASARIM_VALI_ODAK.md): köy başına guide (yukarıdaki rehber kuralı),
+## economy, defense veya attack (governor_plan.auto.focus.modes). Rehber dışındaki odaklarda arazi yuvası en düşük
+## araziyi yükseltir (tahıl darken tarlalar crop_lead seviye önde); köy yuvası önce depo (bir kaynak storage_ratio'ya
+## dolunca veya sıradaki arazi sığmayınca), sonra odağın bina listesindeki ilk yükseltilebilen bina (Konak dışındakiler
+## en fazla köyün Konak seviyesine kadar; gereksinim eksikse önce gereksinim), sonra açgözlü kural (focus_job).
 ## Saf ve belirlenimci: aynı durumda aynı işi seçer; seçim sıraya yazılmaz, her seferinde yeniden hesaplanır.
 
 
@@ -31,16 +36,42 @@ static func rules(db: GameDb) -> Dictionary:
 	return b.effects["governor_plan"].get("auto", {}) if b != null else {}
 
 
+const FOCUS_GUIDE := "guide"
+
+
+## Odak kuralları (governor_plan.auto.focus; yoksa {}).
+static func focus_config(db: GameDb) -> Dictionary:
+	return rules(db).get("focus", {})
+
+
+## Odağın kuralları (modes içindeki kayıt; yoksa {}).
+static func focus_rules(db: GameDb, mode: String) -> Dictionary:
+	for entry: Dictionary in focus_config(db).get("modes", []):
+		if entry["id"] == mode:
+			return entry
+	return {}
+
+
+## Bağlam köyünün odağı (seçilmemişse veri varsayılanı; odak verisi yoksa rehber).
+static func focus(db: GameDb, s: GameStateData) -> String:
+	if not s.village.auto_focus.is_empty() and not focus_rules(db, s.village.auto_focus).is_empty():
+		return s.village.auto_focus
+	return str(focus_config(db).get("default", FOCUS_GUIDE))
+
+
 ## Yuva için otomatik seçilen iş (yoksa null).
 static func pick(db: GameDb, s: GameStateData, slot: String) -> PlanItem:
 	if not is_active(s) or rules(db).is_empty():
 		return null
+	var mode := focus(db, s)
+	var job := guide_job(db, s) if mode == FOCUS_GUIDE else focus_job(db, s)
 	if slot == GameStateData.SLOT_FIELD:
-		var field := -1 if _crop_tight(db, s) else int(guide_job(db, s)["field"])
+		var lead := float(focus_rules(db, mode).get("crop_lead", rules(db)["crop_field_priority"]))
+		var field := -1 if _crop_tight(db, s) else int(job["field"])
 		if field < 0:
-			field = _pick_field(db, s)
+			field = _pick_field(db, s, lead)
 		return PlanItem.for_field(field) if field >= 0 else null
-	var building_id := str(guide_job(db, s)["village"])
+	var building_id := str(job["village"])
 	# Üretim boşa gitmesin: bir kaynak deposu tamamen dolduysa veya rehberin işi kaynak bekliyorken dolmak üzereyse
 	# açgözlü kural (depo önde).
 	if not building_id.is_empty() and (_storage_urgent(db, s, 1.0) or (_storage_urgent(db, s)
@@ -49,6 +80,40 @@ static func pick(db: GameDb, s: GameStateData, slot: String) -> PlanItem:
 	if building_id.is_empty():
 		building_id = _pick_building(db, s)
 	return PlanItem.for_building(building_id) if not building_id.is_empty() else null
+
+
+# --- Odak ---
+
+## Odağın işleri: {"village": bina kimliği ("" = yok), "field": alan sırası (-1 = yok)}.
+static func focus_job(db: GameDb, s: GameStateData) -> Dictionary:
+	var out := {"village": "", "field": -1}
+	var config := focus_config(db)
+	var mode := focus_rules(db, focus(db, s))
+	# Arazi yuvası: en düşük arazi (sığmıyorsa deposu köy yuvasına). Binaların arazi gereksinimi de böylece gelir.
+	var lowest := db.fields.max_level
+	for level in s.field_levels:
+		lowest = mini(lowest, level)
+	if lowest < db.fields.max_level:
+		_plan_need(db, s, {"kind": "fields_all", "level": lowest + 1}, out, 0)
+	# Depo: dolmak üzere olan kaynağın deposu.
+	var ratio := float(config.get("storage_ratio", 1.0))
+	for res_id in db.resource_ids:
+		if s.resources[res_id] >= ratio * Economy.capacity(db, s, res_id) - 0.5:
+			for b in db.buildings_with_effect("storage"):
+				if res_id in (b.effects["storage"]["resources"] as Array):
+					_plan_need(db, s, {"kind": "building", "id": b.id, "level": s.building_level(b.id) + 1}, out, 0)
+	# Odağın binaları sırayla (Konak dışındakiler köyün Konak seviyesine kadar).
+	var konak_level := 0
+	for b in db.buildings_with_effect("construction_time_factor"):
+		konak_level = maxi(konak_level, s.building_level(b.id))
+	for id: String in mode.get("buildings", []):
+		var b := db.buildings[id]
+		var cap := b.max_level if b.has_effect("construction_time_factor") else mini(b.max_level, konak_level)
+		if s.building_level(id) < cap:
+			_plan_need(db, s, {"kind": "building", "id": id, "level": cap}, out, 0)
+		if not str(out["village"]).is_empty():
+			break
+	return out
 
 
 # --- Rehber ---
@@ -247,8 +312,10 @@ static func _storage_urgent(db: GameDb, s: GameStateData, ratio: float = -1.0) -
 	return false
 
 
-static func _pick_field(db: GameDb, s: GameStateData) -> int:
+static func _pick_field(db: GameDb, s: GameStateData, lead: float = -1.0) -> int:
 	var r := rules(db)
+	if lead < 0.0:
+		lead = float(r["crop_field_priority"])
 	var crop_tight := _crop_tight(db, s)
 	var best := -1
 	var best_key := Vector2(INF, INF)
@@ -256,7 +323,7 @@ static func _pick_field(db: GameDb, s: GameStateData) -> int:
 		if s.field_levels[i] >= db.fields.max_level:
 			continue
 		var is_crop := Construction.field_type(db, i).resource == db.balance.upkeep_resource
-		var key := Vector2(s.field_levels[i] - (float(r["crop_field_priority"]) if crop_tight and is_crop else 0.0),
+		var key := Vector2(s.field_levels[i] - (lead if crop_tight and is_crop else 0.0),
 				_sum(Construction.field_cost(db, s, i)))
 		if key < best_key:
 			best_key = key

@@ -45,6 +45,7 @@ const SPECS := {
 	"appoint_governor": {},
 	"dismiss_governor": {},
 	"set_auto_develop": {"enabled": TYPE_BOOL},
+	"set_auto_focus": {"mode": TYPE_STRING},
 	"set_auto_supply": {"enabled": TYPE_BOOL},
 	"set_supply_reserve": {"percent": TYPE_INT},
 	"set_auto_train": {"unit_id": TYPE_STRING},
@@ -233,6 +234,13 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			if s.village.auto_develop == a["enabled"]:
 				return _fail(FAIL_NO_CHANGE)
 			s.village.auto_develop = a["enabled"]
+			return _ok()
+		"set_auto_focus":
+			if AutoBuild.focus_rules(db, a["mode"]).is_empty():
+				return _fail(FAIL_BAD_ARGS)
+			if AutoBuild.focus(db, s) == a["mode"]:
+				return _fail(FAIL_NO_CHANGE)
+			s.village.auto_focus = a["mode"]
 			return _ok()
 		"remove_plan_item":
 			return _bool(Governor.remove(s, a["slot"], a["index"]))
