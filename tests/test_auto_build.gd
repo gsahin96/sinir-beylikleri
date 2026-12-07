@@ -93,3 +93,66 @@ func test_dismiss_command_and_save() -> void:
 	Governor.dismiss(s)
 	check(not s.village.auto_develop, "vali gidince kapanır")
 	check(SaveCodec.CURRENT_VERSION >= 26)
+
+
+## Rehberde yalnızca `quest_id` açık kalsın (diğerlerinin ödülü alınmış sayılır).
+func _only_quest(db: GameDb, s: GameStateData, quest_id: String) -> void:
+	for quest in db.quests:
+		if quest.id != quest_id:
+			s.quests_claimed[quest.id] = true
+
+
+func test_follows_guide_order() -> void:
+	var db := real_db()
+	var s := _auto_state()
+	var guide := AutoBuild.guide_job(db, s)
+	# İlk inşaat görevleri: Sığınak (köy) ve İlk kereste (arazi).
+	var first_building := ""
+	var first_field := ""
+	for quest in db.quests:
+		var c := quest.condition
+		if first_building.is_empty() and c["type"] == "building_level":
+			first_building = str(c["building"])
+		if first_field.is_empty() and c["type"] == "field_level":
+			first_field = str(c["field_type"])
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, first_building)
+	check_eq(db.fields.layout[AutoBuild.pick(db, s, GameStateData.SLOT_FIELD).field_index], first_field)
+	check_eq(guide["village"], first_building)
+
+
+func test_guide_builds_requirements_first() -> void:
+	var db := real_db()
+	var s := _auto_state()
+	_only_quest(db, s, "q5")   # Kışla kur: Merkez Konak 3 ister
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "konak")
+	s.building_levels["konak"] = 3
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "kisla")
+	# Değirmen: Konak 5 ve bir Tarla 5 ister; köy yuvası Konak'ı, arazi yuvası en yüksek tarlayı yükseltir.
+	s.quests_claimed.clear()
+	_only_quest(db, s, "q32")
+	s.field_levels[3] = 2
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "konak")
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_FIELD).field_index, 3, "en yüksek tarla")
+
+
+func test_guide_units_need_their_building() -> void:
+	var db := real_db()
+	var s := _auto_state()
+	_only_quest(db, s, "q29")   # 10 Kılıç Ustası: Kışla 3
+	s.building_levels["konak"] = 3
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "kisla")
+
+
+func test_guide_builds_storage_when_cost_does_not_fit() -> void:
+	var db := real_db()
+	var s := _auto_state()
+	_only_quest(db, s, "q117")   # Ormanlık 10
+	s.field_levels[0] = 9         # 9 → 10 bedeli 800'lük depoya sığmaz
+	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "depo")
+
+
+func test_pick_while_slot_is_busy() -> void:
+	var db := real_db()
+	var s := _auto_state()
+	check_eq(Construction.start_building_upgrade(db, s, "depo", 1000.0), Construction.RESULT_OK)
+	check(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE) != null, "yuva doluyken de sıradaki işi bilir")

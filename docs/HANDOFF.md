@@ -1,10 +1,14 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-07 (gece) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
+Son güncelleme: 2026-12-07 (gece, rehber sırası) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
 ### ▶ Yeni oturum buradan başlar (2026-12-07 gecesi)
+- **Rehber en kolaydan en zora + vali rehberi izler** (Görkem'in isteği; CLAUDE.md §4.27 ve §4.17): sıra
+  `tools/quest_difficulty.gd` tahminine göre (`tools/quest_order.gd -- --write`; yeni görev eklenince çalıştır, test
+  denetler), otomatik geliştiren vali `AutoBuild.guide_job` ile rehber sırasındaki ilk inşaat işini (gereksinimleriyle)
+  seçer. Görkem henüz oyunda denemedi.
 - **Medrese + araştırma ağacı tamamlandı** (Görkem sayıları onayladı; CLAUDE.md §4.33, `docs/TASARIM_MEDRESE.md`):
   `data/research_tree.json` (19 düğüm, 3 dal, 3 kademe), `ResearchTree` çekirdeği (kayıt v30), 17 etki türü kurallara
   bağlı (üretim, depo, inşaat/eğitim süresi, tüketim, saldırı/savunma donanıma eklenir, taşıma, yürüyüş, Sığınak, Sur
