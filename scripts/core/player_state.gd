@@ -30,6 +30,10 @@ var hero_revive_end: float = 0.0
 var hero_revive_cost: Dictionary[String, int] = {}
 var hero_defends: bool = false
 var hero_village: int = 0
+## Kahramanın eşyaları (bkz. HeroItems): çanta (eşya kimlikleri), takılı eşyalar (yuva → eşya kimliği), eşya üreteci.
+var hero_items: Array[String] = []
+var hero_equipped: Dictionary[String, String] = {}
+var hero_item_rng: int = 0
 ## Oyuncunun maceraları, bir sonrakinin çıkış anı (0: kapalı) ve üreteç durumu.
 var adventures: Array[Adventure] = []
 var adventure_next: float = 0.0
@@ -86,6 +90,7 @@ func to_dict() -> Dictionary:
 			"name": hero_name, "xp": hero_xp, "points": hero_points.duplicate(), "health": hero_health,
 			"dead": hero_dead, "revive_start": hero_revive_start, "revive_end": hero_revive_end,
 			"revive_cost": hero_revive_cost.duplicate(), "defends": hero_defends, "village": hero_village,
+			"items": hero_items.duplicate(), "equipped": hero_equipped.duplicate(), "item_rng": hero_item_rng,
 		},
 		"adventures": {"list": adventure_list, "next": adventure_next, "rng": adventure_rng},
 		"moves": moves_list,

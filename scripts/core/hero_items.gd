@@ -1,0 +1,132 @@
+class_name HeroItems
+extends RefCounted
+## Kahramanın eşyaları (docs/TASARIM_ENVANTER.md). Saf fonksiyonlar; bağlam oyuncusu üzerinde çalışır.
+## Kurallar data/hero.json › items:
+##   Sağ dönülen macerada find_chance olasılıkla bir eşya: yuva rastgele, derece maceranın uzaklığına göre
+##   (tier_by_distance). Rastgelelik oyuncunun eşya üretecinden (s.hero_item_rng): macera sonuçlarını değiştirmez.
+##   Çanta bag_size; doluyken bulunan eşya kaybolur. Her yuvaya bir eşya takılır; takma/çıkarma kahraman seferde
+##   değilken (ölüyken de olur). Takılı eşya ölümde kaybolmaz. Çantadaki eşya bozdurulunca derecenin `sell`'i kadar
+##   her kaynaktan bağlam köyüne.
+## Etkiler: attack/defense (Hero.attack/defense), speed (Hero.speed), adventure_damage (Adventures, can kaybı ×
+## (1 − değer)), regen (Hero.regenerate, × (1 + değer)).
+
+const RESULT_OK := ""
+const FAIL_INVALID := "invalid"
+## Kahraman seferde: eşya değişmez.
+const FAIL_AWAY := "away"
+const FAIL_BAG_FULL := "bag_full"
+const FAIL_EMPTY_SLOT := "empty_slot"
+
+
+## Takılı eşyaların bu etkideki toplamı.
+static func bonus(db: GameDb, s: GameStateData, effect: String) -> float:
+	var total := 0.0
+	for slot: String in s.hero_equipped:
+		var item: Dictionary = db.hero.items.items.get(s.hero_equipped[slot], {})
+		if not item.is_empty():
+			total += float((item["effects"] as Dictionary).get(effect, 0.0))
+	return total
+
+
+static func item(db: GameDb, item_id: String) -> Dictionary:
+	return db.hero.items.items.get(item_id, {})
+
+
+## Yuvadaki takılı eşyanın kimliği ("" = boş).
+static func equipped(s: GameStateData, slot: String) -> String:
+	return s.hero_equipped.get(slot, "")
+
+
+static func bag_full(db: GameDb, s: GameStateData) -> bool:
+	return s.hero_items.size() >= db.hero.items.bag_size
+
+
+## Çantadaki `index`. eşyayı yuvasına takar; yuvada eşya varsa o çantada aynı yere geçer.
+static func equip(db: GameDb, s: GameStateData, index: int) -> String:
+	if index < 0 or index >= s.hero_items.size() or item(db, s.hero_items[index]).is_empty():
+		return FAIL_INVALID
+	if Hero.is_away(s):
+		return FAIL_AWAY
+	var item_id := s.hero_items[index]
+	var slot: String = item(db, item_id)["slot"]
+	var previous := equipped(s, slot)
+	s.hero_equipped[slot] = item_id
+	if previous.is_empty():
+		s.hero_items.remove_at(index)
+	else:
+		s.hero_items[index] = previous
+	return RESULT_OK
+
+
+## Yuvadaki eşyayı çantaya koyar.
+static func unequip(db: GameDb, s: GameStateData, slot: String) -> String:
+	if slot not in db.hero.items.slot_ids:
+		return FAIL_INVALID
+	if equipped(s, slot).is_empty():
+		return FAIL_EMPTY_SLOT
+	if Hero.is_away(s):
+		return FAIL_AWAY
+	if bag_full(db, s):
+		return FAIL_BAG_FULL
+	s.hero_items.append(s.hero_equipped[slot])
+	s.hero_equipped.erase(slot)
+	return RESULT_OK
+
+
+## Bozdurma bedeli (her kaynaktan).
+static func sell_value(db: GameDb, item_id: String) -> int:
+	var it := item(db, item_id)
+	return int(db.hero.items.tiers[int(it["tier"])]["sell"]) if not it.is_empty() else 0
+
+
+## Çantadaki eşyayı bozdurur: her kaynaktan sell_value bağlam köyüne (depoya sığdığı kadar).
+static func sell(db: GameDb, s: GameStateData, index: int) -> String:
+	if index < 0 or index >= s.hero_items.size():
+		return FAIL_INVALID
+	var value := sell_value(db, s.hero_items[index])
+	s.hero_items.remove_at(index)
+	var amounts: Dictionary[String, int] = {}
+	for res_id in db.resource_ids:
+		amounts[res_id] = value
+	Economy.gain(db, s, amounts)
+	return RESULT_OK
+
+
+## Uzaklığa göre derece ağırlıkları.
+static func tier_weights(db: GameDb, distance: float) -> Array[float]:
+	var rows := db.hero.items.tier_by_distance
+	for row in rows:
+		if distance <= float(row["max_distance"]):
+			return row["weights"]
+	return rows[rows.size() - 1]["weights"]
+
+
+## Maceradan dönüşte eşya bulma. Dönen: {} (bulunmadı) veya {"item": kimlik, "kept": çantaya girdi mi}.
+static func roll(db: GameDb, s: GameStateData, distance: float) -> Dictionary:
+	var rules := db.hero.items
+	if rules.item_ids.is_empty():
+		return {}
+	var rng := SeededRandom.new(s.hero_item_rng)
+	var found := rng.next_float() < rules.find_chance
+	var slot := rules.slot_ids[rng.next_int(rules.slot_ids.size())]
+	var weights := tier_weights(db, distance)
+	var total := 0.0
+	for w in weights:
+		total += w
+	var pick := rng.next_float() * total
+	var tier := 0
+	for i in weights.size():
+		if pick < weights[i]:
+			tier = i
+			break
+		pick -= weights[i]
+		tier = i
+	var candidates := rules.items_for(slot, tier)
+	var item_id := candidates[rng.next_int(candidates.size())] if not candidates.is_empty() else ""
+	s.hero_item_rng = rng.state()
+	if not found or item_id.is_empty():
+		return {}
+	var kept := not bag_full(db, s)
+	if kept:
+		s.hero_items.append(item_id)
+	return {"item": item_id, "kept": kept}

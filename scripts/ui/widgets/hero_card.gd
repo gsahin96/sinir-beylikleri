@@ -147,7 +147,7 @@ func refresh(db: GameDb, s: GameStateData, now: float) -> void:
 	_health_bar.value = s.hero_health / db.hero.max_health
 	_health_text.text = "%s / %s can" % [UiText.number(ceilf(s.hero_health)), UiText.number(db.hero.max_health)]
 	_stats.text = "Saldırı %s  ·  Savunma %s  ·  Hız %s kare/sa  ·  Tüketim %s/sa" % [
-			UiText.number(Hero.attack(db, s)), UiText.number(Hero.defense(db, s)), UiText.number(db.hero.speed),
+			UiText.number(Hero.attack(db, s)), UiText.number(Hero.defense(db, s)), UiText.decimal(Hero.speed(db, s)),
 			UiText.decimal(db.hero.upkeep * s.speed)]
 	_defends.set_pressed_no_signal(s.hero_defends)
 

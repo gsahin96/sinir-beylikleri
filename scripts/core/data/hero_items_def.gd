@@ -1,0 +1,92 @@
+class_name HeroItemsDef
+extends RefCounted
+## Kahraman eşyaları. Kaynak: data/hero.json › items (açıklama orada). Kurallar: HeroItems.
+
+## Eşya etkileri (kod bunları okur).
+const EFFECT_KEYS: Array[String] = ["attack", "defense", "speed", "adventure_damage", "regen"]
+
+var find_chance: float = 0.0
+var bag_size: int = 0
+## Dereceler sırayla: {"name": String, "color": Color, "sell": int}.
+var tiers: Array[Dictionary] = []
+## Uzaklığa göre derece ağırlıkları: {"max_distance": float, "weights": Array[float]} (max_distance artan).
+var tier_by_distance: Array[Dictionary] = []
+var slot_ids: Array[String] = []
+var slot_names: Dictionary[String, String] = {}
+## Eşyalar (verideki sırayla): kimlik → {"id", "name", "slot", "tier": int, "effects": {etki: değer}}.
+var item_ids: Array[String] = []
+var items: Dictionary[String, Dictionary] = {}
+
+
+static func parse(d: Dictionary, path: String, check: DataCheck) -> HeroItemsDef:
+	check.check_keys(d, path, ["find_chance", "bag_size", "tiers", "tier_by_distance", "slots", "list"])
+	var def := HeroItemsDef.new()
+	def.find_chance = check.get_number(d, "find_chance", path, 0.0, 1.0)
+	def.bag_size = check.get_int(d, "bag_size", path, 1)
+	var tier_list := check.get_array(d, "tiers", path, -1, 1)
+	for i in tier_list.size():
+		var p := "%s.tiers[%d]" % [path, i]
+		var src := check.as_dict(tier_list[i], p)
+		check.check_keys(src, p, ["name", "color", "sell"])
+		def.tiers.append({"name": check.get_string(src, "name", p), "color": check.get_color(src, "color", p),
+				"sell": check.get_int(src, "sell", p, 0)})
+	var rows := check.get_array(d, "tier_by_distance", path, -1, 1)
+	var last := -INF
+	for i in rows.size():
+		var p := "%s.tier_by_distance[%d]" % [path, i]
+		var src := check.as_dict(rows[i], p)
+		check.check_keys(src, p, ["max_distance", "weights"])
+		var max_distance := check.get_number(src, "max_distance", p, 0.0)
+		if max_distance <= last:
+			check.error(DataCheck.join(p, "max_distance"), "artan sırada olmalı")
+		last = max_distance
+		var weights := check.get_number_list(src, "weights", p, def.tiers.size(), 0.0)
+		var total := 0.0
+		for w in weights:
+			total += w
+		if weights.size() == def.tiers.size() and total <= 0.0:
+			check.error(DataCheck.join(p, "weights"), "en az bir ağırlık sıfırdan büyük olmalı")
+		def.tier_by_distance.append({"max_distance": max_distance, "weights": weights})
+	var slot_list := check.get_array(d, "slots", path, -1, 1)
+	for i in slot_list.size():
+		var p := "%s.slots[%d]" % [path, i]
+		var src := check.as_dict(slot_list[i], p)
+		check.check_keys(src, p, ["id", "name"])
+		var slot_id := check.get_string(src, "id", p)
+		if slot_id in def.slot_ids:
+			check.error(DataCheck.join(p, "id"), "'%s' yuvası iki kez tanımlı" % slot_id)
+		def.slot_ids.append(slot_id)
+		def.slot_names[slot_id] = check.get_string(src, "name", p)
+	var list := check.get_dict(d, "list", path)
+	var lp := DataCheck.join(path, "list")
+	def.item_ids = DataCheck.data_keys(list)
+	for id in def.item_ids:
+		var p := DataCheck.join(lp, id)
+		var src := check.as_dict(list[id], p)
+		check.check_keys(src, p, ["name", "slot", "tier", "effects"])
+		var slot := check.get_string(src, "slot", p)
+		if not slot.is_empty() and slot not in def.slot_ids:
+			check.error(DataCheck.join(p, "slot"), "'%s' tanımlı bir yuva değil. Geçerli: %s" % [slot, ", ".join(def.slot_ids)])
+		var effects_src := check.get_dict(src, "effects", p)
+		check.check_keys(effects_src, DataCheck.join(p, "effects"), EFFECT_KEYS)
+		var effects: Dictionary[String, float] = {}
+		for key: String in DataCheck.data_keys(effects_src):
+			var max_value := 0.99 if key == "adventure_damage" else INF
+			effects[key] = check.get_number(effects_src, key, DataCheck.join(p, "effects"), 0.0, max_value)
+		def.items[id] = {"id": id, "name": check.get_string(src, "name", p), "slot": slot,
+				"tier": check.get_int(src, "tier", p, 0, maxi(0, def.tiers.size() - 1)), "effects": effects}
+	# Her yuva ve derece için en az bir eşya olmalı (macerada her biri bulunabilir).
+	for slot_id in def.slot_ids:
+		for tier in def.tiers.size():
+			if def.items_for(slot_id, tier).is_empty():
+				check.error(lp, "'%s' yuvasında %d. derece (%s) eşyası yok" % [slot_id, tier + 1, def.tiers[tier]["name"]])
+	return def
+
+
+## Yuva ve derecedeki eşya kimlikleri (verideki sırayla).
+func items_for(slot_id: String, tier: int) -> Array[String]:
+	var result: Array[String] = []
+	for id in item_ids:
+		if items[id]["slot"] == slot_id and int(items[id]["tier"]) == tier:
+			result.append(id)
+	return result

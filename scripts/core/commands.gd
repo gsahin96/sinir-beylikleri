@@ -37,6 +37,9 @@ const SPECS := {
 	"revive_hero": {},
 	"set_hero_defends": {"enabled": TYPE_BOOL},
 	"rename_hero": {"name": TYPE_STRING},
+	"equip_item": {"index": TYPE_INT},
+	"unequip_item": {"slot": TYPE_STRING},
+	"sell_item": {"index": TYPE_INT},
 	"appoint_governor": {},
 	"dismiss_governor": {},
 	"set_auto_develop": {"enabled": TYPE_BOOL},
@@ -121,6 +124,16 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return research
 		"cancel_research":
 			return _bool(Research.cancel(db, s))
+		"equip_item":
+			return _code(HeroItems.equip(db, s, a["index"]))
+		"unequip_item":
+			return _code(HeroItems.unequip(db, s, a["slot"]))
+		"sell_item":
+			var item_id: String = s.hero_items[a["index"]] if a["index"] >= 0 and a["index"] < s.hero_items.size() else ""
+			var sold := _code(HeroItems.sell(db, s, a["index"]))
+			if sold["ok"]:
+				sold["item"] = item_id
+			return sold
 		"research_tree":
 			var started := _code(ResearchTree.start(db, s, a["node_id"], now))
 			if started["ok"]:

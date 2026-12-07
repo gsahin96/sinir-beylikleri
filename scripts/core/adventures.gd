@@ -124,6 +124,7 @@ static func resolve(db: GameDb, s: GameStateData, a: Adventure, t: float) -> Dic
 	s.adventure_rng = rng.state()
 	s.adventures.erase(a)
 
+	damage *= maxf(0.0, 1.0 - HeroItems.bonus(db, s, "adventure_damage"))   # zırh
 	var before := s.hero_health
 	var died := Hero.lose_health(s, damage)
 	var xp := 0.0
@@ -136,6 +137,7 @@ static func resolve(db: GameDb, s: GameStateData, a: Adventure, t: float) -> Dic
 		xp = rules.xp_base + rules.xp_per_distance * distance
 		levels = Hero.gain_xp(db, s, xp)
 		loot[reward_res] = floori(rules.reward_base + rules.reward_per_distance * distance)
+	var found := HeroItems.roll(db, s, distance) if not died else {}
 
 	s.flags["adventure_done"] = true
 	var report := Expeditions.make_report(Expeditions.REPORT_ADVENTURE, t, null)
@@ -145,4 +147,6 @@ static func resolve(db: GameDb, s: GameStateData, a: Adventure, t: float) -> Dic
 	report["loot"] = loot
 	report["hero"] = {"present": true, "xp": xp, "health_lost": before - s.hero_health, "died": died,
 			"levels": levels, "level": Hero.level(db, s)}
+	if not found.is_empty():
+		report["item"] = found   # {"item": kimlik, "kept": çantaya girdi mi}
 	return report

@@ -88,12 +88,20 @@ static func xp_from_kills(db: GameDb, killed: Dictionary[String, int]) -> float:
 
 # --- Savaş değerleri ---
 
+## Saldırı = taban + güç puanları + takılı eşyalar (HeroItems).
 static func attack(db: GameDb, s: GameStateData) -> float:
-	return db.hero.attack + db.hero.point_values[HeroDef.POINT_STRENGTH] * points(s, HeroDef.POINT_STRENGTH)
+	return db.hero.attack + db.hero.point_values[HeroDef.POINT_STRENGTH] * points(s, HeroDef.POINT_STRENGTH) \
+			+ HeroItems.bonus(db, s, "attack")
 
 
 static func defense(db: GameDb, s: GameStateData) -> float:
-	return db.hero.defense + db.hero.point_values[HeroDef.POINT_STRENGTH] * points(s, HeroDef.POINT_STRENGTH)
+	return db.hero.defense + db.hero.point_values[HeroDef.POINT_STRENGTH] * points(s, HeroDef.POINT_STRENGTH) \
+			+ HeroItems.bonus(db, s, "defense")
+
+
+## Hız (kare/sa, oyun hızı hariç): taban + binek.
+static func speed(db: GameDb, s: GameStateData) -> float:
+	return db.hero.speed + HeroItems.bonus(db, s, "speed")
 
 
 ## Katıldığı seferde ordunun saldırısına eklenen oran (0.05 = +%5).
@@ -173,7 +181,8 @@ static func regenerate(db: GameDb, s: GameStateData, dt: float) -> void:
 	if s.hero_dead or dt <= 0.0:
 		return
 	s.hero_health = minf(db.hero.max_health, s.hero_health + db.hero.regen_per_hour \
-			* ResearchTree.factor(db, s, ResearchTree.HERO_REGEN) * s.speed * dt / 3600.0)
+			* ResearchTree.factor(db, s, ResearchTree.HERO_REGEN) \
+			* (1.0 + HeroItems.bonus(db, s, "regen")) * s.speed * dt / 3600.0)
 
 
 # --- Diriltme ---

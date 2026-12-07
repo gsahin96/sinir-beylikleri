@@ -47,7 +47,7 @@ static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String,
 		with_hero: bool = false) -> float:
 	var speed := slowest_speed(db, troops)
 	if with_hero:
-		speed = minf(speed, db.hero.speed)
+		speed = minf(speed, Hero.speed(db, s))
 	if speed == INF or speed <= 0.0:
 		return 0.0
 	speed *= 1.0 + ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)

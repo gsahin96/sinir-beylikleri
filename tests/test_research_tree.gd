@@ -169,7 +169,7 @@ func test_save_round_trip_and_migration() -> void:
 	var warnings := PackedStringArray()
 	var loaded := SaveCodec.decode(db, JSON.parse_string(text), 1500.0, warnings)
 	check(warnings.is_empty(), str(warnings))
-	check_eq(SaveCodec.CURRENT_VERSION, 30)
+	check(SaveCodec.CURRENT_VERSION >= 30)
 	check_eq(ResearchTree.level(loaded, "bereket"), 2)
 	check(loaded.tree_job != null, "süren araştırma korunur")
 	check_eq(loaded.tree_job.node_id, "madencilik")

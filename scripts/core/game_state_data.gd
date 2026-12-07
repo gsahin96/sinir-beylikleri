@@ -122,6 +122,21 @@ var hero_defends: bool:
 		return player.hero_defends
 	set(value):
 		player.hero_defends = value
+var hero_items: Array[String]:
+	get:
+		return player.hero_items
+	set(value):
+		player.hero_items = value
+var hero_equipped: Dictionary[String, String]:
+	get:
+		return player.hero_equipped
+	set(value):
+		player.hero_equipped = value
+var hero_item_rng: int:
+	get:
+		return player.hero_item_rng
+	set(value):
+		player.hero_item_rng = value
 var hero_village: int:
 	get:
 		return player.hero_village
@@ -432,6 +447,7 @@ static func add_player(db: GameDb, s: GameStateData, x: int, y: int, now: float)
 	p.hero_defends = db.hero.defends_raids_by_default
 	p.adventure_next = now + Adventures.first_delay_sec(db, s)
 	p.adventure_rng = adventure_seed(s.map_seed + p.id - 1)
+	p.hero_item_rng = ((s.map_seed + p.id - 1) * 104729 + 31) & SeededRandom.MASK
 	p.raid_enabled = db.raids.enabled_by_default
 	p.raid_next = now + Raids.first_delay(db, s)
 	p.raid_rng = ((s.map_seed + p.id - 1) * 7919 + 17) & SeededRandom.MASK

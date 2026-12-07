@@ -1,0 +1,201 @@
+extends TestCase
+## Kahraman eşyaları: veri, takma/çıkarma/bozdurma, etkiler (savaş, hız, macera can kaybı, iyileşme), maceradan
+## bulma, kayıt v31 ve komutlar.
+
+
+func _state() -> GameStateData:
+	return with_hero(new_state(1000.0))
+
+
+func test_data() -> void:
+	var db := real_db()
+	var items := db.hero.items
+	check_eq(items.slot_ids, ["weapon", "shield", "armor", "helmet", "mount"] as Array[String])
+	check_eq(items.tiers.size(), 3)
+	check_eq(items.item_ids.size(), 15)
+	check_eq(items.bag_size, 12)
+	for slot in items.slot_ids:
+		for tier in items.tiers.size():
+			check(not items.items_for(slot, tier).is_empty(), "%s / %d" % [slot, tier])
+
+
+func test_equip_swap_and_unequip() -> void:
+	var db := real_db()
+	var s := _state()
+	s.hero_items = ["pala", "yatagan", "kalkan"] as Array[String]
+	check_eq(HeroItems.equip(db, s, 0), HeroItems.RESULT_OK)
+	check_eq(HeroItems.equipped(s, "weapon"), "pala")
+	check_eq(s.hero_items, ["yatagan", "kalkan"] as Array[String])
+	check_eq(HeroItems.equip(db, s, 0), HeroItems.RESULT_OK, "yatağan palanın yerine")
+	check_eq(HeroItems.equipped(s, "weapon"), "yatagan")
+	check_eq(s.hero_items, ["pala", "kalkan"] as Array[String], "eski eşya çantada aynı yere")
+	check_eq(HeroItems.unequip(db, s, "weapon"), HeroItems.RESULT_OK)
+	check_eq(HeroItems.equipped(s, "weapon"), "")
+	check_eq(s.hero_items.size(), 3)
+	check_eq(HeroItems.unequip(db, s, "weapon"), HeroItems.FAIL_EMPTY_SLOT)
+	check_eq(HeroItems.unequip(db, s, "yok"), HeroItems.FAIL_INVALID)
+	check_eq(HeroItems.equip(db, s, 9), HeroItems.FAIL_INVALID)
+
+
+func test_bag_full_and_away() -> void:
+	var db := real_db()
+	var s := _state()
+	s.hero_equipped["weapon"] = "pala"
+	for i in db.hero.items.bag_size:
+		s.hero_items.append("kalkan")
+	check_eq(HeroItems.unequip(db, s, "weapon"), HeroItems.FAIL_BAG_FULL)
+	s.hero_items.clear()
+	var move := Expedition.new()
+	move.hero = true
+	s.moves.append(move)
+	s.hero_items.append("yatagan")
+	check_eq(HeroItems.equip(db, s, 0), HeroItems.FAIL_AWAY, "seferde eşya değişmez")
+	check_eq(HeroItems.unequip(db, s, "weapon"), HeroItems.FAIL_AWAY)
+
+
+func test_sell() -> void:
+	var db := real_db()
+	var s := _state()
+	s.hero_items = ["yatagan"] as Array[String]
+	var wood := s.resources["wood"]
+	check_eq(HeroItems.sell(db, s, 0), HeroItems.RESULT_OK)
+	check(s.hero_items.is_empty())
+	check_approx(s.resources["wood"], minf(wood + 300.0, Economy.capacity(db, s, "wood")))
+
+
+func test_effects() -> void:
+	var db := real_db()
+	var s := _state()
+	var attack := Hero.attack(db, s)
+	var defense := Hero.defense(db, s)
+	s.hero_equipped = {"weapon": "ejder_kilici", "shield": "kalkan", "armor": "zincir_zirh", "helmet": "bork",
+			"mount": "akinci_ati"} as Dictionary[String, String]
+	check_approx(Hero.attack(db, s), attack + 60.0)
+	check_approx(Hero.defense(db, s), defense + 15.0 + 40.0 + 10.0)
+	check_approx(Hero.speed(db, s), db.hero.speed + 6.0)
+	s.hero_health = 10.0
+	Hero.regenerate(db, s, 3600.0)
+	check_approx(s.hero_health, 10.0 + db.hero.regen_per_hour * 1.2, 0.0001, "börk: iyileşme +%20")
+
+
+func test_mount_speeds_up_adventures() -> void:
+	var db := real_db()
+	var s := _state()
+	var empty: Dictionary[String, int] = {}
+	var slow := Expeditions.travel_time(db, s, empty, 4, 0, true)
+	s.hero_equipped["mount"] = "kuheylan"
+	check_approx(Expeditions.travel_time(db, s, empty, 4, 0, true), slow * db.hero.speed / (db.hero.speed + 10.0), 0.01)
+
+
+func test_roll_distribution() -> void:
+	var db := real_db()
+	var s := _state()
+	var found := 0
+	var tiers := [0, 0, 0]
+	for i in 3000:
+		s.hero_items.clear()
+		var r := HeroItems.roll(db, s, 2.0)
+		if not r.is_empty():
+			found += 1
+			tiers[int(HeroItems.item(db, r["item"])["tier"])] += 1
+	check(absf(found / 3000.0 - 0.3) < 0.04, "bulma oranı ~%%30 (%d)" % found)
+	check(absf(tiers[0] / float(found) - 0.8) < 0.06, "yakın macerada çoğu Sıradan: %s" % str(tiers))
+	var far := [0, 0, 0]
+	for i in 3000:
+		s.hero_items.clear()
+		var r := HeroItems.roll(db, s, 8.0)
+		if not r.is_empty():
+			far[int(HeroItems.item(db, r["item"])["tier"])] += 1
+	check(far[2] > tiers[2] * 3, "uzak macerada daha çok Efsanevi: %s / %s" % [str(far), str(tiers)])
+
+
+func test_roll_with_full_bag_loses_item() -> void:
+	var db := real_db()
+	var s := _state()
+	for i in db.hero.items.bag_size:
+		s.hero_items.append("kalkan")
+	for i in 50:
+		var r := HeroItems.roll(db, s, 3.0)
+		if not r.is_empty():
+			check(not r["kept"], "çanta dolu: eşya kaybolur")
+			check_eq(s.hero_items.size(), db.hero.items.bag_size)
+			return
+	check(false, "50 denemede eşya bulunmadı")
+
+
+func test_adventure_finds_item_and_armor_reduces_damage() -> void:
+	var db := real_db()
+	var s := _state()
+	var reports := 0
+	var with_item := 0
+	for i in 40:
+		var a := Adventure.new()
+		a.id = s.take_id()
+		a.x = 2
+		a.y = 0
+		a.expires_at = 1.0e12
+		s.adventures.append(a)
+		s.hero_health = db.hero.max_health
+		var report := Adventures.resolve(db, s, a, 1000.0)
+		reports += 1
+		if report.has("item"):
+			with_item += 1
+			check(db.hero.items.items.has(report["item"]["item"]))
+	check(with_item > 3 and with_item < 25, "40 macerada %d eşya" % with_item)
+	# Zırh can kaybını azaltır (aynı üreteç durumundan iki kez dene).
+	var rng := s.adventure_rng
+	var a2 := Adventure.new()
+	a2.id = s.take_id()
+	a2.x = 2
+	a2.y = 0
+	s.adventures.append(a2)
+	s.hero_health = db.hero.max_health
+	var plain: float = Adventures.resolve(db, s, a2, 1000.0)["hero"]["health_lost"]
+	s.adventure_rng = rng
+	s.adventures.append(a2)
+	s.hero_equipped["armor"] = "pullu_zirh"
+	s.hero_health = db.hero.max_health
+	var armored: float = Adventures.resolve(db, s, a2, 1000.0)["hero"]["health_lost"]
+	check_approx(armored, plain * 0.7, 0.001, "pullu zırh: can kaybı −%30")
+
+
+func test_commands_and_save() -> void:
+	var db := real_db()
+	var s := _state()
+	s.hero_items = ["pala", "kalkan", "yuk_ati"] as Array[String]
+	check(Commands.execute(db, s, s.player.id, "equip_item", {"index": 0}, 1000.0, false)["ok"])
+	var sold := Commands.execute(db, s, s.player.id, "sell_item", {"index": 0}, 1000.0, false)
+	check(sold["ok"])
+	check_eq(sold["item"], "kalkan")
+	var bad := Commands.execute(db, s, s.player.id, "unequip_item", {"slot": "shield"}, 1000.0, false)
+	check_eq(bad["code"], HeroItems.FAIL_EMPTY_SLOT)
+	var text := JSON.stringify(SaveCodec.encode(s), "", false, true)
+	var warnings := PackedStringArray()
+	var loaded := SaveCodec.decode(db, JSON.parse_string(text), 1500.0, warnings)
+	check(warnings.is_empty(), str(warnings))
+	check_eq(loaded.hero_items, ["yuk_ati"] as Array[String])
+	check_eq(loaded.hero_equipped, {"weapon": "pala"} as Dictionary[String, String])
+	check_eq(loaded.hero_item_rng, s.hero_item_rng)
+	check_eq(SaveCodec.CURRENT_VERSION, 31)
+
+
+func test_decode_fixes_bad_items() -> void:
+	var db := real_db()
+	var s := _state()
+	var d := SaveCodec.encode(s)
+	d["players"][0]["hero"]["items"] = ["pala", "uydurma"]
+	d["players"][0]["hero"]["equipped"] = {"weapon": "kalkan", "mount": "yuk_ati", "shield": "yok"}
+	var warnings := PackedStringArray()
+	var loaded := SaveCodec.decode(db, d, 1500.0, warnings)
+	check_eq(loaded.hero_items, ["pala", "kalkan"] as Array[String], "yanlış yuvadaki eşya çantaya döner")
+	check_eq(loaded.hero_equipped, {"mount": "yuk_ati"} as Dictionary[String, String])
+	check(not warnings.is_empty())
+	# v30 kaydı: çanta boş.
+	var old := SaveCodec.encode(new_state())
+	old["version"] = 30
+	(old["players"][0]["hero"] as Dictionary).erase("items")
+	(old["players"][0]["hero"] as Dictionary).erase("equipped")
+	warnings.clear()
+	var migrated := SaveCodec.decode(db, old, 2000.0, warnings)
+	check(warnings.is_empty(), str(warnings))
+	check(migrated.hero_items.is_empty())

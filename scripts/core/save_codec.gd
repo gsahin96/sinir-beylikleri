@@ -38,7 +38,8 @@ extends RefCounted
 ##   28: Köy emri: sürekli birlik üretimi (köyde "auto_train")
 ##   29: Kervan yedek oranı (köyde "supply_reserve")
 ##   30: Medrese araştırma ağacı (oyuncuda "tree": {levels, job})
-const CURRENT_VERSION := 30
+##   31: Kahraman eşyaları (kahramanda "items", "equipped", "item_rng")
+const CURRENT_VERSION := 31
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -416,6 +417,35 @@ static func _decode_hero(db: GameDb, s: GameStateData, d: Dictionary, warnings: 
 					s.hero_revive_cost[str(res_id)] = int(cost_src[res_id])
 	elif s.hero_health <= Hero.DEATH_EPSILON:
 		s.hero_health = db.hero.max_health
+	_decode_hero_items(db, s, src, warnings)
+
+
+## Kahramanın eşyaları: bilinmeyen eşya atılır, yanlış yuvadaki takılı eşya çantaya döner, çanta sınırı aşılırsa
+## fazlası atılır (uyarıyla).
+static func _decode_hero_items(db: GameDb, s: GameStateData, src: Dictionary, warnings: PackedStringArray) -> void:
+	var rules := db.hero.items
+	if _is_number(src.get("item_rng")):
+		s.hero_item_rng = int(src["item_rng"]) & SeededRandom.MASK
+	var bag: Array[String] = []
+	var list: Array = src.get("items") if src.get("items") is Array else []
+	for entry: Variant in list:
+		if entry is String and rules.items.has(entry):
+			bag.append(entry)
+		else:
+			warnings.append("Kahramanın çantasında bilinmeyen bir eşya vardı, atıldı.")
+	var equipped: Dictionary = src.get("equipped") if src.get("equipped") is Dictionary else {}
+	for slot: Variant in equipped:
+		var item_id := str(equipped[slot])
+		if not rules.items.has(item_id):
+			warnings.append("Kahramanın takılı bilinmeyen bir eşyası vardı, atıldı.")
+		elif rules.items[item_id]["slot"] != str(slot):
+			bag.append(item_id)
+		else:
+			s.hero_equipped[str(slot)] = item_id
+	if bag.size() > rules.bag_size:
+		warnings.append("Kahramanın çantası doluydu, fazla eşyalar atıldı.")
+		bag.resize(rules.bag_size)
+	s.hero_items = bag
 
 
 ## Maceralar. Kayıtta yoksa (eski kayıt) ilk macera şimdiden bir aralık sonra çıkar.
@@ -672,6 +702,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		30:
+			pass  # v30 → v31: kahraman eşyaları; eski kahramanlarda çanta boş.
 		29:
 			pass  # v29 → v30: araştırma ağacı; eski oyuncularda boş.
 		28:
