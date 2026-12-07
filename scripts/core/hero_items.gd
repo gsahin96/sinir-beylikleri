@@ -7,7 +7,8 @@ extends RefCounted
 ##   Çanta bag_size; doluyken bulunan eşya kaybolur. Her yuvaya bir eşya takılır; takma/çıkarma kahraman seferde
 ##   değilken (ölüyken de olur). Takılı eşya ölümde kaybolmaz. Çantadaki eşya bozdurulunca derecenin `sell`'i kadar
 ##   her kaynaktan bağlam köyüne.
-## Etkiler: attack/defense (Hero.attack/defense), speed (Hero.speed), adventure_damage (Adventures, can kaybı ×
+## Etkiler: attack_pct/defense_pct (kahramanın kendi değerinin yüzdesi) ve attack/defense (düz; Hero.attack/
+## defense), speed (Hero.speed), adventure_damage (Adventures, can kaybı ×
 ## (1 − değer)), regen (Hero.regenerate, × (1 + değer)).
 
 const RESULT_OK := ""

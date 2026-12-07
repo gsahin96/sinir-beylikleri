@@ -70,8 +70,10 @@ func test_effects() -> void:
 	var defense := Hero.defense(db, s)
 	s.hero_equipped = {"weapon": "ejder_kilici", "shield": "kalkan", "armor": "zincir_zirh", "helmet": "bork",
 			"mount": "akinci_ati"} as Dictionary[String, String]
-	check_approx(Hero.attack(db, s), attack + 60.0)
-	check_approx(Hero.defense(db, s), defense + 15.0 + 40.0 + 10.0)
+	check_approx(Hero.attack(db, s), attack * 1.35, 0.0001, "ejder kılıcı +%35")
+	check_approx(Hero.defense(db, s), defense * (1.0 + 0.1 + 0.25 + 0.05), 0.0001, "kalkan + zincir zırh + börk")
+	s.hero_points["strength"] = 10   # yüzde puanlarla büyür
+	check_approx(Hero.attack(db, s), Hero.base_attack(db, s) * 1.35)
 	check_approx(Hero.speed(db, s), db.hero.speed + 6.0)
 	s.hero_health = 10.0
 	Hero.regenerate(db, s, 3600.0)

@@ -88,15 +88,22 @@ static func xp_from_kills(db: GameDb, killed: Dictionary[String, int]) -> float:
 
 # --- Savaş değerleri ---
 
-## Saldırı = taban + güç puanları + takılı eşyalar (HeroItems).
+## Eşyasız saldırı: taban + güç puanları.
+static func base_attack(db: GameDb, s: GameStateData) -> float:
+	return db.hero.attack + db.hero.point_values[HeroDef.POINT_STRENGTH] * points(s, HeroDef.POINT_STRENGTH)
+
+
+static func base_defense(db: GameDb, s: GameStateData) -> float:
+	return db.hero.defense + db.hero.point_values[HeroDef.POINT_STRENGTH] * points(s, HeroDef.POINT_STRENGTH)
+
+
+## Saldırı = (taban + güç puanları) × (1 + eşyaların yüzdesi) + eşyaların düz eki (HeroItems).
 static func attack(db: GameDb, s: GameStateData) -> float:
-	return db.hero.attack + db.hero.point_values[HeroDef.POINT_STRENGTH] * points(s, HeroDef.POINT_STRENGTH) \
-			+ HeroItems.bonus(db, s, "attack")
+	return base_attack(db, s) * (1.0 + HeroItems.bonus(db, s, "attack_pct")) + HeroItems.bonus(db, s, "attack")
 
 
 static func defense(db: GameDb, s: GameStateData) -> float:
-	return db.hero.defense + db.hero.point_values[HeroDef.POINT_STRENGTH] * points(s, HeroDef.POINT_STRENGTH) \
-			+ HeroItems.bonus(db, s, "defense")
+	return base_defense(db, s) * (1.0 + HeroItems.bonus(db, s, "defense_pct")) + HeroItems.bonus(db, s, "defense")
 
 
 ## Hız (kare/sa, oyun hızı hariç): taban + binek.

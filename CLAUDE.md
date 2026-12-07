@@ -220,11 +220,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `hero.json › items` → `HeroItemsDef` (`db.hero.items`): `find_chance` 0,3, `bag_size` 12, `tiers` (Sıradan /
   Usta işi / Efsanevi; çerçeve `color`, bozdurma `sell` 100/300/800 her kaynak), `tier_by_distance` (≤3 kare
   80/18/2, ≤5 60/32/8, ötesi 40/42/18), `slots` (weapon, shield, armor, helmet, mount), `list` 15 eşya (her yuva ×
-  derece bir eşya; etkiler `attack`, `defense`, `speed` kare/sa, `adventure_damage` oran, `regen` oran; her yuva ve
+  derece bir eşya; etkiler `attack_pct`/`defense_pct` (kahramanın kendi değerinin — taban + güç puanları — yüzdesi;
+  Görkem'in kararı 2026-12-07, düz +15…+70 güç puanlarının yanında görünmüyordu): Silah saldırı %10/20/35, Kalkan
+  savunma %10/20/30, Zırh savunma %12/25/40, Miğfer savunma %5/10/20; düz `attack`/`defense` (kullanılmıyor),
+  `speed` kare/sa, `adventure_damage` oran, `regen` oran; her yuva ve
   derecede en az bir eşya olmalı). Kod `core/HeroItems` (saf): `bonus`, `equip` (çantadan; yuvadaki eşya çantada
   aynı yere), `unequip`, `sell` (bağlam köyüne), `roll` (oyuncunun ayrı eşya üreteci `hero_item_rng`: macera
   sonuçları değişmez; çanta doluysa `kept: false`); takma/çıkarma kahraman seferde değilken (`FAIL_AWAY`), ölüyken
-  olur, takılı eşya ölümde kalır. Etkiler: `Hero.attack/defense` (+ eşya), yeni `Hero.speed` (seferde ve
+  olur, takılı eşya ölümde kalır. Etkiler: `Hero.attack/defense` = `base_attack/base_defense` × (1 + yüzde) + düz, yeni `Hero.speed` (seferde ve
   `Expeditions.travel_time`'da), `Adventures.resolve` (can kaybı × (1 − zırh), sağ dönüşte `roll`, raporda
   `item {item, kept}`), `Hero.regenerate` (× (1 + miğfer)). Oyuncuda `hero_items`, `hero_equipped`,
   `hero_item_rng` (kayıtta `hero.items/equipped/item_rng`). Kayıt **v31** (okumada bilinmeyen eşya atılır, yanlış

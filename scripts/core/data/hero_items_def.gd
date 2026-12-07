@@ -3,7 +3,8 @@ extends RefCounted
 ## Kahraman eşyaları. Kaynak: data/hero.json › items (açıklama orada). Kurallar: HeroItems.
 
 ## Eşya etkileri (kod bunları okur).
-const EFFECT_KEYS: Array[String] = ["attack", "defense", "speed", "adventure_damage", "regen"]
+const EFFECT_KEYS: Array[String] = ["attack", "defense", "attack_pct", "defense_pct", "speed", "adventure_damage",
+		"regen"]
 
 var find_chance: float = 0.0
 var bag_size: int = 0

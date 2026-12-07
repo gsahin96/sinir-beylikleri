@@ -24,10 +24,13 @@ oyunları; eşya adları, görseller ve sayılar özgün.
 
 | Yuva | Eşya (Sıradan / Usta işi / Efsanevi) | Etki (Sıradan / Usta / Efsanevi) |
 |---|---|---|
-| Silah | Pala / Yatağan / Ejder kılıcı | Saldırı +15 / +35 / +60 |
-| Kalkan | Kalkan / Sarmal kalkan / Tunç kalkan | Savunma +15 / +30 / +50 |
-| Zırh | Keçe zırh / Zincir zırh / Pullu zırh | Savunma +20 / +40 / +70, macerada can kaybı −%10 / −%20 / −%30 |
-| Miğfer | Börk / Sivri miğfer / Sorguçlu miğfer | Savunma +10 / +20 / +35, iyileşme +%20 / +%40 / +%70 |
+| Silah | Pala / Yatağan / Ejder kılıcı | Saldırı +%10 / +%20 / +%35 |
+| Kalkan | Kalkan / Sarmal kalkan / Tunç kalkan | Savunma +%10 / +%20 / +%30 |
+| Zırh | Keçe zırh / Zincir zırh / Pullu zırh | Savunma +%12 / +%25 / +%40, macerada can kaybı −%10 / −%20 / −%30 |
+| Miğfer | Börk / Sivri miğfer / Sorguçlu miğfer | Savunma +%5 / +%10 / +%20, iyileşme +%20 / +%40 / +%70 |
+
+Yüzdeler kahramanın kendi saldırısına/savunmasına (taban + güç puanları) uygulanır (Görkem'in kararı, 2026-12-07;
+ilk sürümde düz +15…+70 idi, güç puanları büyüdükçe görünmez oluyordu).
 | Binek | Yük atı / Akıncı atı / Küheylan | Hız +3 / +6 / +10 kare/sa (kahramanın hızı 8) |
 
 Karşılaştırma: kahramanın taban saldırı ve savunması 60, puan başına güç +15. Tam Efsanevi takım: saldırı +60,

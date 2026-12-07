@@ -439,6 +439,10 @@ static func item_effects_text(db: GameDb, item_id: String) -> String:
 				parts.append("Saldırı +%s" % decimal(v))
 			"defense":
 				parts.append("Savunma +%s" % decimal(v))
+			"attack_pct":
+				parts.append("Saldırı +%%%s" % percent(v))
+			"defense_pct":
+				parts.append("Savunma +%%%s" % percent(v))
 			"speed":
 				parts.append("Hız +%s kare/sa" % decimal(v))
 			"adventure_damage":

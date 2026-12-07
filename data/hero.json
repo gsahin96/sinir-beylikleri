@@ -34,7 +34,7 @@
     "reward_per_distance": 40
   },
   "items": {
-    "_aciklama": "Kahramanın eşyaları (docs/TASARIM_ENVANTER.md). Sağ dönülen macerada find_chance olasılıkla bir eşya bulunur: yuva rastgele, derece maceranın uzaklığına göre (tier_by_distance: uzaklık max_distance'a kadar olan ilk satırın weights'i, derece sırasıyla göreli ağırlık). Çanta bag_size eşya alır; doluyken bulunan eşya kaybolur. Takma/çıkarma kahraman seferde değilken; takılı eşya ölümde kaybolmaz. Eşya bozdurulunca derecenin sell kadar her kaynaktan bozduran köye. tiers: dereceler (sırayla; color çerçeve rengi). slots: yuvalar (sırayla). list: eşyalar; effects: attack ve defense (kahramanın değerine eklenir), speed (kare/sa, kahramanın hızına eklenir), adventure_damage (macerada can kaybı × (1 − değer)), regen (iyileşme × (1 + değer)).",
+    "_aciklama": "Kahramanın eşyaları (docs/TASARIM_ENVANTER.md). Sağ dönülen macerada find_chance olasılıkla bir eşya bulunur: yuva rastgele, derece maceranın uzaklığına göre (tier_by_distance: uzaklık max_distance'a kadar olan ilk satırın weights'i, derece sırasıyla göreli ağırlık). Çanta bag_size eşya alır; doluyken bulunan eşya kaybolur. Takma/çıkarma kahraman seferde değilken; takılı eşya ölümde kaybolmaz. Eşya bozdurulunca derecenin sell kadar her kaynaktan bozduran köye. tiers: dereceler (sırayla; color çerçeve rengi). slots: yuvalar (sırayla). list: eşyalar; effects: attack_pct ve defense_pct (kahramanın kendi saldırısı/savunması — taban + güç puanları — bu oranda artar; Görkem'in kararı 2026-12-07, önceden düz attack/defense), attack ve defense (düz ek, şu an kullanılmıyor), speed (kare/sa, kahramanın hızına eklenir), adventure_damage (macerada can kaybı × (1 − değer)), regen (iyileşme × (1 + değer)).",
     "find_chance": 0.3,
     "bag_size": 12,
     "tiers": [
@@ -55,18 +55,18 @@
       { "id": "mount", "name": "Binek" }
     ],
     "list": {
-      "pala": { "name": "Pala", "slot": "weapon", "tier": 0, "effects": { "attack": 15 } },
-      "yatagan": { "name": "Yatağan", "slot": "weapon", "tier": 1, "effects": { "attack": 35 } },
-      "ejder_kilici": { "name": "Ejder kılıcı", "slot": "weapon", "tier": 2, "effects": { "attack": 60 } },
-      "kalkan": { "name": "Kalkan", "slot": "shield", "tier": 0, "effects": { "defense": 15 } },
-      "sarmal_kalkan": { "name": "Sarmal kalkan", "slot": "shield", "tier": 1, "effects": { "defense": 30 } },
-      "tunc_kalkan": { "name": "Tunç kalkan", "slot": "shield", "tier": 2, "effects": { "defense": 50 } },
-      "kece_zirh": { "name": "Keçe zırh", "slot": "armor", "tier": 0, "effects": { "defense": 20, "adventure_damage": 0.1 } },
-      "zincir_zirh": { "name": "Zincir zırh", "slot": "armor", "tier": 1, "effects": { "defense": 40, "adventure_damage": 0.2 } },
-      "pullu_zirh": { "name": "Pullu zırh", "slot": "armor", "tier": 2, "effects": { "defense": 70, "adventure_damage": 0.3 } },
-      "bork": { "name": "Börk", "slot": "helmet", "tier": 0, "effects": { "defense": 10, "regen": 0.2 } },
-      "sivri_migfer": { "name": "Sivri miğfer", "slot": "helmet", "tier": 1, "effects": { "defense": 20, "regen": 0.4 } },
-      "sorguclu_migfer": { "name": "Sorguçlu miğfer", "slot": "helmet", "tier": 2, "effects": { "defense": 35, "regen": 0.7 } },
+      "pala": { "name": "Pala", "slot": "weapon", "tier": 0, "effects": { "attack_pct": 0.1 } },
+      "yatagan": { "name": "Yatağan", "slot": "weapon", "tier": 1, "effects": { "attack_pct": 0.2 } },
+      "ejder_kilici": { "name": "Ejder kılıcı", "slot": "weapon", "tier": 2, "effects": { "attack_pct": 0.35 } },
+      "kalkan": { "name": "Kalkan", "slot": "shield", "tier": 0, "effects": { "defense_pct": 0.1 } },
+      "sarmal_kalkan": { "name": "Sarmal kalkan", "slot": "shield", "tier": 1, "effects": { "defense_pct": 0.2 } },
+      "tunc_kalkan": { "name": "Tunç kalkan", "slot": "shield", "tier": 2, "effects": { "defense_pct": 0.3 } },
+      "kece_zirh": { "name": "Keçe zırh", "slot": "armor", "tier": 0, "effects": { "defense_pct": 0.12, "adventure_damage": 0.1 } },
+      "zincir_zirh": { "name": "Zincir zırh", "slot": "armor", "tier": 1, "effects": { "defense_pct": 0.25, "adventure_damage": 0.2 } },
+      "pullu_zirh": { "name": "Pullu zırh", "slot": "armor", "tier": 2, "effects": { "defense_pct": 0.4, "adventure_damage": 0.3 } },
+      "bork": { "name": "Börk", "slot": "helmet", "tier": 0, "effects": { "defense_pct": 0.05, "regen": 0.2 } },
+      "sivri_migfer": { "name": "Sivri miğfer", "slot": "helmet", "tier": 1, "effects": { "defense_pct": 0.1, "regen": 0.4 } },
+      "sorguclu_migfer": { "name": "Sorguçlu miğfer", "slot": "helmet", "tier": 2, "effects": { "defense_pct": 0.2, "regen": 0.7 } },
       "yuk_ati": { "name": "Yük atı", "slot": "mount", "tier": 0, "effects": { "speed": 3 } },
       "akinci_ati": { "name": "Akıncı atı", "slot": "mount", "tier": 1, "effects": { "speed": 6 } },
       "kuheylan": { "name": "Küheylan", "slot": "mount", "tier": 2, "effects": { "speed": 10 } }

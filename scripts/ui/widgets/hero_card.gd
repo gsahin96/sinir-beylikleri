@@ -152,13 +152,14 @@ func refresh(db: GameDb, s: GameStateData, now: float) -> void:
 	_health_text.text = "%s / %s can" % [UiText.number(ceilf(s.hero_health)), UiText.number(db.hero.max_health)]
 	var muted := get_theme_color("font_color", &"MutedLabel").to_html(false)
 	var green := get_theme_color("font_color", &"SuccessLabel").to_html(false)
-	var gear := func(key: String) -> String:
-		var v := HeroItems.bonus(db, s, key)
-		return " [color=#%s]+%s[/color]" % [green, UiText.decimal(v)] if v > 0.0 else ""
+	var gear := func(v: float) -> String:
+		return " [color=#%s]+%s[/color]" % [green, UiText.decimal(v)] if v > 0.04 else ""
+	var base_attack := Hero.base_attack(db, s)
+	var base_defense := Hero.base_defense(db, s)
 	var text := "[color=#%s]Saldırı %s%s  ·  Savunma %s%s  ·  Hız %s%s kare/sa  ·  Tüketim %s/sa[/color]" % [muted,
-			UiText.number(Hero.attack(db, s) - HeroItems.bonus(db, s, "attack")), gear.call("attack"),
-			UiText.number(Hero.defense(db, s) - HeroItems.bonus(db, s, "defense")), gear.call("defense"),
-			UiText.decimal(Hero.speed(db, s) - HeroItems.bonus(db, s, "speed")), gear.call("speed"),
+			UiText.number(base_attack), gear.call(Hero.attack(db, s) - base_attack),
+			UiText.number(base_defense), gear.call(Hero.defense(db, s) - base_defense),
+			UiText.decimal(db.hero.speed), gear.call(Hero.speed(db, s) - db.hero.speed),
 			UiText.decimal(db.hero.upkeep * s.speed)]
 	var extras := PackedStringArray()
 	if HeroItems.bonus(db, s, "adventure_damage") > 0.0:
