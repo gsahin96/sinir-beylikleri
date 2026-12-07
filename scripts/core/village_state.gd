@@ -34,6 +34,8 @@ var auto_develop: bool = false
 var auto_focus: String = ""
 ## Valinin yağma göndermeyi denediği ama gönderemediği an (kayda yazılmaz; bkz. AutoRaid).
 var auto_raid_hold: float = -1.0
+## Odak eğitiminin son sipariş anı (birim → an; bkz. AutoTrain).
+var auto_train_last: Dictionary[String, float] = {}
 ## Diğer köylere otomatik hammadde yollar (Pazar paneli; bkz. Caravans).
 var auto_supply: bool = false
 ## Gönderenin kendine ayırdığı depo oranı (−1: veri varsayılanı caravan.reserve_ratio; bkz. Caravans.reserve_of).
@@ -100,4 +102,5 @@ func to_dict() -> Dictionary:
 		"auto_supply": auto_supply,
 		"supply_reserve": supply_reserve,
 		"auto_train": auto_train,
+		"auto_train_last": auto_train_last.duplicate(),
 	}

@@ -90,3 +90,60 @@ func test_save_and_migration() -> void:
 	d["players"][0]["villages"][0]["auto_train"] = "gocer"
 	check_eq(SaveCodec.decode(db, d, s.last, PackedStringArray()).village.auto_train, "", "geçersiz emir atılır")
 	check(SaveCodec.CURRENT_VERSION >= 28)
+
+
+# --- Valinin odağı ---
+
+func _focus(mode: String) -> GameStateData:
+	var db := real_db()
+	var s := new_state(1000.0)
+	Governor.appoint(db, s)
+	s.village.auto_develop = true
+	s.village.auto_focus = mode
+	return s
+
+
+func test_focus_orders() -> void:
+	var db := real_db()
+	var s := _focus("defense")
+	check(AutoTrain.orders(db, s).is_empty(), "Kışla yok")
+	s.building_levels["kisla"] = 1
+	check_eq(AutoTrain.orders(db, s), ["mizrakci"] as Array[String])
+	s.village.auto_focus = "attack"
+	check_eq(AutoTrain.orders(db, s), ["mizrakci"] as Array[String], "Kılıç kilitliyken Mızrakçı")
+	s.building_levels["kisla"] = 5
+	s.building_levels["ahir"] = 1
+	check_eq(AutoTrain.orders(db, s), ["kilic", "akinci"] as Array[String], "Kışla ve Ahır paralel")
+	s.village.auto_focus = "economy"
+	check(AutoTrain.orders(db, s).is_empty(), "Ekonomi asker eğitmez")
+	s.village.auto_train = "gozcu"
+	check_eq(AutoTrain.orders(db, s), ["gozcu"] as Array[String], "oyuncunun köy emri önce")
+	s.village.auto_develop = false
+	s.village.auto_train = ""
+	s.village.auto_focus = "attack"
+	check(AutoTrain.orders(db, s).is_empty(), "otomatik geliştirme kapalı")
+
+
+func test_focus_army_limit() -> void:
+	var db := real_db()
+	var s := _focus("defense")
+	s.building_levels["kisla"] = 1
+	for i in s.field_levels.size():
+		s.field_levels[i] = 5
+	var limit := AutoTrain.army_limit(db, s, "mizrakci")
+	check(limit > 0)
+	s.troops["mizrakci"] = limit
+	check_eq(AutoTrain.army_limit(db, s, "mizrakci"), 0, "ordu tahıl payını doldurdu")
+	check_eq(AutoTrain.count(db, s, "mizrakci"), 0)
+
+
+func test_focus_trains_in_simulation() -> void:
+	var db := real_db()
+	var s := _focus("defense")
+	s.building_levels["kisla"] = 1
+	for i in s.field_levels.size():
+		s.field_levels[i] = 3
+	for res_id in db.resource_ids:
+		s.resources[res_id] = 700.0
+	Simulation.advance(db, s, s.last + 6.0 * 3600.0)
+	check(Quests.unit_total(s, "mizrakci") > 0, "Savunma odağı Mızrakçı eğitti")

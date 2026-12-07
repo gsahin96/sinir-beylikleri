@@ -258,6 +258,10 @@ static func _decode_village(db: GameDb, s: GameStateData, d: Dictionary, warning
 	s.village.supply_reserve = reserve if reserve in Caravans.reserve_options(db) else -1.0
 	var order := str(d.get("auto_train", "")) if d.get("auto_train") is String else ""
 	s.village.auto_train = order if AutoTrain.is_orderable(db, order) else ""
+	var last: Dictionary = d.get("auto_train_last") if d.get("auto_train_last") is Dictionary else {}
+	for unit_id: Variant in last:
+		if AutoTrain.is_orderable(db, str(unit_id)) and _is_number(last[unit_id]):
+			s.village.auto_train_last[str(unit_id)] = float(last[unit_id])
 	# Destekler burada ham okunur; sahipleri ve köyleri tüm oyuncular okununca denetlenir (_fix_support).
 	s.village.support.clear()
 	for entry: Variant in (d.get("support") if d.get("support") is Array else []):

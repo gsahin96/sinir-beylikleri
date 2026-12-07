@@ -231,12 +231,14 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 
 ## Valinin odakları (governor_plan.auto.focus). Bina ve birim kimlikleri GameDb'de doğrulanır.
 static func _parse_focus(d: Dictionary, path: String, check: DataCheck) -> Dictionary:
-	check.check_keys(d, path, ["default", "storage_ratio", "army_crop_share", "raid_radius", "raid_power_ratio",
-			"raid_keep_share", "raid_max_active", "modes"])
+	check.check_keys(d, path, ["default", "storage_ratio", "army_crop_share", "train_share", "train_batch_hours",
+			"raid_radius", "raid_power_ratio", "raid_keep_share", "raid_max_active", "modes"])
 	var result := {
 		"default": check.get_string(d, "default", path),
 		"storage_ratio": check.get_number(d, "storage_ratio", path, 0.0, 1.0),
 		"army_crop_share": check.get_number(d, "army_crop_share", path, 0.0, 1.0),
+		"train_share": check.get_number(d, "train_share", path, 0.0, 1.0),
+		"train_batch_hours": check.get_number(d, "train_batch_hours", path, 0.001),
 		"raid_radius": check.get_number(d, "raid_radius", path, 0.0),
 		"raid_power_ratio": check.get_number(d, "raid_power_ratio", path, 1.0),
 		"raid_keep_share": check.get_number(d, "raid_keep_share", path, 0.0, 1.0),
