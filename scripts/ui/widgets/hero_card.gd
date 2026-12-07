@@ -14,7 +14,8 @@ var _xp_bar := ProgressBar.new()
 var _xp_text := Label.new()
 var _health_bar := ProgressBar.new()
 var _health_text := Label.new()
-var _stats := Label.new()
+## Değerler: temel + puanlar, takılı eşyaların katkısı yeşil (Görkem'in isteği, 2026-12-07).
+var _stats := RichTextLabel.new()
 var _free_points := Label.new()
 var _point_values: Dictionary[String, Label] = {}
 var _point_buttons: Dictionary[String, Button] = {}
@@ -68,7 +69,10 @@ func _init() -> void:
 	left.add_child(_level)
 	left.add_child(_bar_row(_xp_bar, _xp_text))
 	left.add_child(_bar_row(_health_bar, _health_text))
-	_stats.theme_type_variation = &"MutedLabel"
+	_stats.bbcode_enabled = true
+	_stats.fit_content = true
+	_stats.scroll_active = false
+	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(_stats)
 
@@ -146,9 +150,24 @@ func refresh(db: GameDb, s: GameStateData, now: float) -> void:
 		_xp_text.text = "%s / %s deneyim" % [UiText.number(s.hero_xp - floor_xp), UiText.number(next_xp - floor_xp)]
 	_health_bar.value = s.hero_health / db.hero.max_health
 	_health_text.text = "%s / %s can" % [UiText.number(ceilf(s.hero_health)), UiText.number(db.hero.max_health)]
-	_stats.text = "Saldırı %s  ·  Savunma %s  ·  Hız %s kare/sa  ·  Tüketim %s/sa" % [
-			UiText.number(Hero.attack(db, s)), UiText.number(Hero.defense(db, s)), UiText.decimal(Hero.speed(db, s)),
+	var muted := get_theme_color("font_color", &"MutedLabel").to_html(false)
+	var green := get_theme_color("font_color", &"SuccessLabel").to_html(false)
+	var gear := func(key: String) -> String:
+		var v := HeroItems.bonus(db, s, key)
+		return " [color=#%s]+%s[/color]" % [green, UiText.decimal(v)] if v > 0.0 else ""
+	var text := "[color=#%s]Saldırı %s%s  ·  Savunma %s%s  ·  Hız %s%s kare/sa  ·  Tüketim %s/sa[/color]" % [muted,
+			UiText.number(Hero.attack(db, s) - HeroItems.bonus(db, s, "attack")), gear.call("attack"),
+			UiText.number(Hero.defense(db, s) - HeroItems.bonus(db, s, "defense")), gear.call("defense"),
+			UiText.decimal(Hero.speed(db, s) - HeroItems.bonus(db, s, "speed")), gear.call("speed"),
 			UiText.decimal(db.hero.upkeep * s.speed)]
+	var extras := PackedStringArray()
+	if HeroItems.bonus(db, s, "adventure_damage") > 0.0:
+		extras.append("macerada can kaybı −%%%s" % UiText.percent(HeroItems.bonus(db, s, "adventure_damage")))
+	if HeroItems.bonus(db, s, "regen") > 0.0:
+		extras.append("iyileşme +%%%s" % UiText.percent(HeroItems.bonus(db, s, "regen")))
+	if not extras.is_empty():
+		text += "\n[color=#%s]Teçhizat: %s[/color]" % [green, ", ".join(extras)]
+	_stats.text = text
 	_defends.set_pressed_no_signal(s.hero_defends)
 
 	var free := Hero.free_points(db, s)

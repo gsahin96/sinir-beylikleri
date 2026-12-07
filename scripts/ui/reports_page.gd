@@ -1,10 +1,19 @@
+class_name ReportsPage
 extends PanelContainer
 ## Raporlar sekmesi (yalnızca arayüz): solda rapor listesi (yeniler üstte, okunmamışlar "●"),
 ## sağda seçili raporun ayrıntısı. Sayfa açılınca raporlar okundu sayılır; açılış anındaki
-## "yeni" işaretleri sayfa açık kaldıkça görünür. Esc veya × önceki sekmeye döner.
+## "yeni" işaretleri sayfa açık kaldıkça görünür. Üstte kategoriler (Görkem'in isteği, 2026-12-07): Tümü, Keşif,
+## Kahraman (maceralar ve kahramanın katıldığı savaşlar), Saldırı (yağma), Savunma (baskın, saldırı, isyan); her
+## sekmede rapor sayısı ve yenilerin sayısı. Esc veya × önceki sekmeye döner.
 
 const PAGE_ID := "reports"
 const LIST_WIDTH := 400.0
+## [kimlik, ad]; kimliğe göre raporlar `categories_of` ile ayrılır.
+const CATEGORIES: Array = [["all", "Tümü"], ["scout", "Keşif"], ["hero", "Kahraman"], ["attack", "Saldırı"],
+		["defense", "Savunma"]]
+
+var _category := "all"
+var _category_buttons: Dictionary[String, Button] = {}
 
 var _selected_id: int = -1
 ## Sayfa açıldığında okunmamış olan raporların kimlikleri.
@@ -58,6 +67,24 @@ func _build() -> void:
 	header.add_child(titles)
 	header.add_child(close)
 	column.add_child(header)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var group := ButtonGroup.new()
+	for entry: Array in CATEGORIES:
+		var b := Button.new()
+		b.theme_type_variation = &"TabButton"
+		b.toggle_mode = true
+		b.button_group = group
+		b.focus_mode = Control.FOCUS_NONE
+		var id: String = entry[0]
+		b.pressed.connect(func() -> void:
+			_category = id
+			_selected_id = -1
+			_refresh())
+		tabs.add_child(b)
+		_category_buttons[id] = b
+	column.add_child(tabs)
 	column.add_child(HSeparator.new())
 
 	_empty.theme_type_variation = &"MutedLabel"
@@ -102,8 +129,14 @@ func _refresh() -> void:
 	if not visible or not GameState.is_running():
 		return
 	var db := GameState.db
-	var reports := GameState.data.reports
+	_refresh_tabs(GameState.data.reports)
+	var reports: Array[Dictionary] = []
+	for report in GameState.data.reports:
+		if _category == "all" or _category in categories_of(report):
+			reports.append(report)
 	_empty.visible = reports.is_empty()
+	_empty.text = "Henüz rapor yok. Keşifçi gönderdiğinde ya da yağmaya çıktığında raporlar burada birikir." \
+			if GameState.data.reports.is_empty() else "Bu kategoride rapor yok."
 	_body.visible = not reports.is_empty()
 	for child in _list.get_children():
 		_list.remove_child(child)
@@ -131,6 +164,40 @@ func _refresh() -> void:
 		selected = reports[0]
 		_selected_id = int(selected["id"])
 	_show_detail(db, selected)
+
+
+## Raporun kategorileri (bir rapor birden çoğunda olabilir: kahramanın katıldığı yağma hem Kahraman hem Saldırı).
+static func categories_of(report: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	match str(report.get("kind", "")):
+		Expeditions.REPORT_SCOUT:
+			result.append("scout")
+		Expeditions.REPORT_ADVENTURE:
+			result.append("hero")
+		Expeditions.REPORT_ATTACK:
+			result.append("attack")
+		Expeditions.REPORT_DEFENSE, Expeditions.REPORT_REBELLION:
+			result.append("defense")
+	var hero: Dictionary = report.get("hero", {}) if report.get("hero") is Dictionary else {}
+	if not hero.is_empty() and "hero" not in result:
+		result.append("hero")
+	return result
+
+
+## Kategori düğmeleri: ad, rapor sayısı ve (varsa) yeni rapor sayısı.
+func _refresh_tabs(all_reports: Array[Dictionary]) -> void:
+	for entry: Array in CATEGORIES:
+		var id: String = entry[0]
+		var total := 0
+		var fresh := 0
+		for report in all_reports:
+			if id == "all" or id in categories_of(report):
+				total += 1
+				if _fresh.has(int(report["id"])):
+					fresh += 1
+		var b := _category_buttons[id]
+		b.text = "%s  %d%s" % [entry[1], total, "  ●%d" % fresh if fresh > 0 else ""]
+		b.set_pressed_no_signal(id == _category)
 
 
 func _show_detail(db: GameDb, report: Dictionary) -> void:

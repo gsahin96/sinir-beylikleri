@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <!-- Sorguçlu miğfer: altın işlemeli çelik, kırmızı sorguç, yanaklık -->
+  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <path d="M100 6 Q92 -6 106 -10 Q122 -12 118 4 Q110 0 104 8 Z" fill="#B23A2E" stroke-width="2.5"/>
+    <path d="M76 52 Q74 20 100 8 Q126 20 124 52 Z" fill="#C9D1DE"/>
+    <path d="M100 8 Q116 22 118 50 L124 52 Q126 20 100 8 Z" fill="#AEB7C0" stroke="none"/>
+    <path d="M80 34 Q100 26 120 34" fill="none" stroke="#D9A441" stroke-width="3"/>
+    <path d="M72 46 Q100 56 128 46 L128 54 Q100 65 72 54 Z" fill="#D9A441"/>
+    <path d="M74 54 L72 74 Q78 78 82 72 L82 58 Z M126 54 L128 74 Q122 78 118 72 L118 58 Z" fill="#C9D1DE"/>
+    <path d="M98 58 L102 58 L101.6 72 L98.4 72 Z" fill="#D9A441" stroke-width="2"/>
+  </g>
+</svg>

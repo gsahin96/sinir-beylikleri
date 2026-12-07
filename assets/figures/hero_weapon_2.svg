@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <!-- Ejder kılıcı: geniş ağız, altın balçak, mavi taş -->
+  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <path d="M150 10 Q178 60 150 132 L142 130 Q166 64 140 16 Z" fill="#E4EAF2"/>
+    <path d="M145 20 Q168 66 147 126" fill="none" stroke="#8C959E" stroke-width="2"/>
+    <path d="M128 134 L162 128" fill="none" stroke="#2A1B12" stroke-width="8"/>
+    <path d="M128 134 L162 128" fill="none" stroke="#D9A441" stroke-width="4"/>
+    <path d="M146 132 L148 152" fill="none" stroke="#2A1B12" stroke-width="7"/>
+    <path d="M146 132 L148 152" fill="none" stroke="#B23A2E" stroke-width="3"/>
+    <circle cx="146" cy="128" r="3.5" fill="#2F6FBF" stroke-width="2"/>
+  </g>
+</svg>

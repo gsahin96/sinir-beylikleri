@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <!-- Pala: kısa eğri kılıç -->
+  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <path d="M150 56 Q168 106 150 132 L142 130 Q156 110 140 62 Z" fill="#C9D1DE"/>
+    <path d="M145 66 Q158 112 147 126" fill="none" stroke="#8C959E" stroke-width="2"/>
+    <path d="M128 134 L162 128" fill="none" stroke="#2A1B12" stroke-width="8"/>
+    <path d="M128 134 L162 128" fill="none" stroke="#7A4A2A" stroke-width="4"/>
+    <path d="M146 132 L148 152" fill="none" stroke="#2A1B12" stroke-width="7"/>
+    <path d="M146 132 L148 152" fill="none" stroke="#5A3A22" stroke-width="3"/>
+  </g>
+</svg>

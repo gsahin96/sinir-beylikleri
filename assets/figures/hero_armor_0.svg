@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <!-- Keçe zırh: kapitone keçe yelek -->
+  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <path d="M76 100 Q100 94 124 100 L128 150 Q100 158 72 150 Z" fill="#A07A50"/>
+    <path d="M84 100 L82 150 M100 97 L100 156 M116 100 L118 150 M75 116 Q100 122 125 116 M74 133 Q100 139 126 133"
+          fill="none" stroke="#7A5A36" stroke-width="2.5"/>
+    <path d="M76 100 Q100 94 124 100 L128 150 Q100 158 72 150 Z" fill="none"/>
+  </g>
+</svg>

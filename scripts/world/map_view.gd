@@ -284,7 +284,10 @@ func _rebuild_markers() -> void:
 	for move in GameState.data.moves:
 		live[move.id] = true
 		if not _markers.has(move.id):
-			var marker := _make_marker(move.type, Color(0, 0, 0, 0), _army_size(move.troops, move.hero))
+			var soldiers := _army_size(move.troops, false) if Combat.total(move.troops) > 0 else 0
+			var marker := _make_marker(move.type, Color(0, 0, 0, 0), soldiers)
+			if move.hero:
+				_add_hero(marker)
 			_markers_root.add_child(marker)
 			_markers[move.id] = marker
 	for id: int in _markers.keys():
@@ -445,6 +448,62 @@ func _add_army(root: Node3D, color: Color, count: int) -> void:
 		root.add_child(figure)
 		figures.append(figure)
 	root.set_meta("soldiers", figures)
+
+
+## Kahraman: bölüğün önünde, altın renkli; binek takılıysa (HeroItems) bineğin renginde low-poly atın üstünde
+## (Görkem'in isteği, 2026-12-07). Renkler visuals.json › map_tile.params.hero_color / hero_mount_colors (derece
+## sırasıyla). Figür "soldiers" metasına eklenir (yürüyüş sallantısı).
+func _add_hero(root: Node3D) -> void:
+	var params: Dictionary = GameData.db.visuals.params_for(VISUAL_ID, 0)
+	var hero_mat := StandardMaterial3D.new()
+	hero_mat.albedo_color = Color.from_string(str(params.get("hero_color", "#D9A441")), Color.GOLD)
+	var skin_mat := StandardMaterial3D.new()
+	skin_mat.albedo_color = SKIN
+	var figure := Node3D.new()
+	figure.position = Vector3(0.0, 0.0, -0.15)
+	figure.scale = Vector3.ONE * ARMY_SCALE * 1.15
+	var parts: Array = []
+	var mount := HeroItems.item(GameState.db, HeroItems.equipped(GameState.data, "mount"))
+	var rider_y := 0.0
+	if not mount.is_empty():
+		var colors: Array = params.get("hero_mount_colors", [])
+		var tier := int(mount["tier"])
+		var horse_mat := StandardMaterial3D.new()
+		horse_mat.albedo_color = Color.from_string(str(colors[tier]) if tier < colors.size() else "#8A5A38", Color.SADDLE_BROWN)
+		parts.append([_box(Vector3(0.12, 0.13, 0.32)), Vector3(0, 0.2, 0), horse_mat])          # gövde
+		parts.append([_box(Vector3(0.08, 0.16, 0.08)), Vector3(0, 0.3, 0.16), horse_mat])       # boyun
+		parts.append([_box(Vector3(0.07, 0.07, 0.14)), Vector3(0, 0.37, 0.22), horse_mat])      # baş
+		for leg: Vector3 in [Vector3(0.04, 0.07, 0.12), Vector3(-0.04, 0.07, 0.12), Vector3(0.04, 0.07, -0.12),
+				Vector3(-0.04, 0.07, -0.12)]:
+			parts.append([_box(Vector3(0.035, 0.14, 0.035)), leg, horse_mat])
+		rider_y = 0.2
+	else:
+		parts.append([_box(Vector3(0.09, 0.1, 0.07)), Vector3(0, 0.05, 0), hero_mat])          # bacaklar
+	parts.append([_box(Vector3(0.12, 0.18, 0.1)), Vector3(0, 0.19 + rider_y, 0), hero_mat])     # gövde
+	var head := SphereMesh.new()
+	head.radius = 0.055
+	head.height = 0.11
+	head.radial_segments = 8
+	head.rings = 4
+	parts.append([head, Vector3(0, 0.33 + rider_y, 0), skin_mat])
+	parts.append([_box(Vector3(0.13, 0.04, 0.13)), Vector3(0, 0.38 + rider_y, 0), hero_mat])   # miğfer
+	for part: Array in parts:
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = part[0]
+		mesh.position = part[1]
+		mesh.material_override = part[2]
+		figure.add_child(mesh)
+	figure.set_meta("phase", 0.4)
+	root.add_child(figure)
+	var figures: Array = root.get_meta("soldiers", [])
+	figures.append(figure)
+	root.set_meta("soldiers", figures)
+
+
+static func _box(size: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return mesh
 
 
 ## Bölük büyüklüğü: birlik sayısının log2'si (sınırlı); kahraman tek başınaysa bir figür.

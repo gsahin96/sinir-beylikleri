@@ -1,15 +1,18 @@
 class_name HeroPage
 extends PanelContainer
 ## Kahraman sekmesi (docs/TASARIM_ENVANTER.md §3): üstte kahraman kartı (HeroCard: ad, seviye, can, puanlar,
-## diriltme, baskın savunması), altında teçhizat (beş yuva) ve çanta; seçilen eşyanın ayrıntısı (etki, takılı
+## diriltme, baskın savunması), altında kahramanın takılı eşyalarıyla tam boy çizimi (HeroFigure; binek varsa atı),
+## teçhizat (beş yuva) ve çanta; seçilen eşyanın ayrıntısı (etki, takılı
 ## eşyayla karşılaştırma) ve "Tak" / "Çıkar" / "Bozdur". Esc veya × kapatır.
 
 const PAGE_ID := "hero"
 const SLOT_SIZE := 84
 const BAG_SIZE_PX := 64
 const BAG_COLUMNS := 6
+const FIGURE_WIDTH := 150
 
 var _card := HeroCard.new()
+var _figure := HeroFigure.new()
 var _slots: Dictionary[String, ItemTile] = {}
 var _bag_grid := GridContainer.new()
 var _bag_tiles: Array[ItemTile] = []
@@ -85,6 +88,9 @@ func _build() -> void:
 	lower.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(lower)
 
+	_figure.setup(FIGURE_WIDTH)
+	_figure.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	lower.add_child(_figure)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -198,6 +204,7 @@ func _refresh() -> void:
 	var db := GameState.db
 	var s := GameState.data
 	_card.refresh(db, s, GameClock.now())
+	_figure.refresh(db, s)
 	for slot_id: String in _slots:
 		_slots[slot_id].show_item(db, HeroItems.equipped(s, slot_id), slot_id,
 				_selected.get("where") == "slot" and _selected.get("slot") == slot_id)

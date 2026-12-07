@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <!-- Zincir zırh: gri halka örgü, omuzlarda deri -->
+  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <path d="M74 100 Q100 94 126 100 L130 160 Q100 168 70 160 Z" fill="#9AA3AD"/>
+    <path d="M78 112 L122 112 M76 124 L124 124 M75 136 L125 136 M74 148 L126 148" fill="none" stroke="#6E7883"
+          stroke-width="2" stroke-dasharray="3 3"/>
+    <path d="M70 102 Q74 92 86 96 L84 108 Z M130 102 Q126 92 114 96 L116 108 Z" fill="#7A4A2A"/>
+  </g>
+</svg>

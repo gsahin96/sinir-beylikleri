@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <!-- Börk: keçe başlık, kırmızı şerit -->
+  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <path d="M76 50 Q72 14 100 10 Q128 14 124 50 Z" fill="#B5864A"/>
+    <path d="M100 10 Q120 16 120 48 L124 50 Q128 14 100 10 Z" fill="#9C6E3A" stroke="none"/>
+    <path d="M74 44 Q100 52 126 44 L126 52 Q100 61 74 52 Z" fill="#B23A2E"/>
+  </g>
+</svg>

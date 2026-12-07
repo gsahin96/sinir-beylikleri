@@ -79,7 +79,7 @@ scenes/
   models/             low-poly bina ve arazi modelleri (<id>_model, <tür>_field_model, wall_model)
   placeholders/       yer tutucular (building_block/field_hex/wall_ring/map_tile; yalnızca geri dönüş)
 tests/                basit mantık testleri (headless çalıştırılabilir)
-tools/                geliştirme araçları (oyuna dahil değil): tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
+tools/                geliştirme araçları (oyuna dahil değil): tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_figur.py (kahramanın katmanlı çizimi), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
 ```
 Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`, `Sound` (ses, §4.29).
 
@@ -134,7 +134,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Arazi kayıtta tutulmaz, `map_seed`'den hesaplanır; yerler, seferler, raporlar, işaretler (`flags.scouted`, `flags.camp_won` — Faz 5 görevleri için) ve `next_id` kayıttadır (kayıt v3; v2'den göçte yerler tohumdan üretilir).
 - Sefer varışları `Simulation` olayıdır (`EVENT_EXPEDITION`); seferdeki birlikler tüketime, ilhaklı vahalar üretime dahildir.
 - Komutlar: `GameState.request_send(type, x, y, troops)`, `request_annex(x, y)`, `request_mark_reports_read()`. Sinyaller: `moves_changed`, `sites_changed`, `reports_changed`.
-- Arayüz: harita karesi seçilince seçim paneli (yer, son keşif bilgisi, ilhak, `SendTroops`), sağ panelde Yoldaki seferler, Raporlar sayfası (`reports_page.gd`: liste + ayrıntı; açılınca okundu sayılır, sekmede okunmamış rozeti). Rapor türü `defense` (baskın) Faz 5 için hazır.
+- Arayüz: harita karesi seçilince seçim paneli (yer, son keşif bilgisi, ilhak, `SendTroops`), sağ panelde Yoldaki seferler, Raporlar sayfası (`reports_page.gd`: liste + ayrıntı; açılınca okundu sayılır, sekmede okunmamış rozeti; üstte kategoriler Tümü / Keşif / Kahraman (maceralar ve kahramanın katıldığı savaşlar) / Saldırı / Savunma (baskın, saldırı, isyan), her birinde sayı ve yeni sayısı — `ReportsPage.categories_of`, Görkem'in isteği 2026-12-07). Rapor türü `defense` (baskın) Faz 5 için hazır.
 - Arayüz durumu değiştirmez: panel yer bilgisini yalnızca okur (`World.update_site` yalnızca çekirdek/komutlarda).
 - **Rapor düzeni (Görkem'in isteği, 2026-12-06; Travian raporlarına benzer tablo, görseller özgün):** ayrıntı üstte Konu / Gönderildi (tarih + saat, `UiText.date_time`) / Sonuç tablosu, sonra her taraf için `ReportSide` (`scripts/ui/widgets/report_side.gd`): kırmızı "Saldıran" / yeşil "Savunan" etiketi + "Ad · köyü: X" (veya yerin adı ve koordinatı), birliklerin küçük silah/işaret simgeleri sütun başlığı (`assets/icons/unit_<kimlik>.svg`, kahraman `unit_hero`; visuals.json › icons; NPC'ler dahil; simgesi olmayan birlikte adı; kahraman katıldıysa sonda kahraman sütunu), satırlar Askerler / Kayıplar / İyileşen, sıfırlar soluk; altında iki sütunlu satırlar: Kahraman, Ganimet/Çalınan/Kaynaklar/Ödül (çipler + "toplam / sağ kalanların taşıma kapasitesi"), Fetih, Tabiiyet, Sadakat, Puan; en altta güç satırı. Oyuncu birlikleriyle savaşan tarafta tüm oyuncu birlikleri (sıfırlar dahil), oba/vaha/eşkıya tarafında yalnızca bulunan NPC birlikleri; maceralarda yalnızca kahraman. Tema varyasyonları `ReportTable, ReportCell, ReportHeadCell, AttackerBadge, DefenderBadge, BadgeLabel, ZeroLabel`. Raporlara eklenen alanlar (kayıt sürümü değişmedi, eskilerde yok): `own_village_name` (keşif/yağma/macera, çıkış köyü; `Expeditions.add_report`), `attacker_village_name` (oyuncu saldırısında savunanın raporu).
 
@@ -238,6 +238,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   miğfer, eyerli at başı; `importer="keep"`; visuals.json › icons). Bildirim ve macera raporunda "Bulunan eşya: X
   (derece)" / "Çanta dolu: X bırakıldı" (`UiText.item_found_text`). Sağ paneldeki köy ordusunda kahraman satırı
   (simge, ad, can / seferde / ölü). Nasıl Oynanır'da "KAHRAMAN VE TEÇHİZAT". Testler `tests/test_hero_items.gd`.
+- **Kahramanın görünümü (Görkem'in isteği, 2026-12-07):** Kahraman sekmesinde tam boy çizim `HeroFigure`
+  (`scripts/ui/widgets/hero_figure.gd`): `assets/figures/hero_<katman>.svg` katmanları üst üste (body → armor_<d> →
+  weapon_<d> → top → helmet_<d> → shield_<d>; d = derece), boş yuvanın katmanı yok (başta sade gömlekli); binek
+  takılıysa yanında atı (`hero_mount_<d>`). Katmanları `tools/kahraman_figur.py` üretir (figür kalıbıyla aynı tarz;
+  `importer="keep"`; dışa aktarma `assets/figures/*.svg`). Haritada kahramanlı seferde bölüğün önünde altın renkli
+  kahraman (`map_view._add_hero`); binek takılıysa bineğin renginde low-poly atın üstünde (`visuals.json ›
+  map_tile.params.hero_color`, `hero_mount_colors`); kahraman tek başınaysa yalnız o. Kahraman kartında değerler
+  "Saldırı 180 +60" (eşya katkısı yeşil) ve "Teçhizat: macerada can kaybı −%20, iyileşme +%70".
 - **Macera sırası (Görkem'in isteği, 2026-12-07):** kahraman seferdeyken veya ölüyken macera karesinde "Bey dönünce
   yolla (sıraya ekle)" / "Sıradan çıkar" (`Adventures.enqueue/dequeue`, en fazla `max_active`; gidilen macera
   girmez). Kahraman köyüne dönünce (ölüyse dirilince) sıradaki maceradan sağ çıkacak kadar canı varsa (en kötü can

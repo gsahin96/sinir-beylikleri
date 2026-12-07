@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <!-- Pullu zırh: çelik pullar, altın kenar ve göğüs plakası -->
+  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <path d="M74 100 Q100 94 126 100 L130 162 Q100 170 70 162 Z" fill="#AEB7C0"/>
+    <path d="M78 114 Q84 120 90 114 Q96 120 102 114 Q108 120 114 114 Q120 120 124 116 M76 128 Q82 134 88 128 Q94 134 100 128 Q106 134 112 128 Q118 134 126 130 M74 142 Q80 148 86 142 Q92 148 98 142 Q104 148 110 142 Q116 148 128 144"
+          fill="none" stroke="#6E7883" stroke-width="2.5"/>
+    <path d="M74 100 Q100 94 126 100 L130 162 Q100 170 70 162 Z" fill="none" stroke="#D9A441" stroke-width="2"/>
+    <path d="M88 104 Q100 100 112 104 L110 122 Q100 128 90 122 Z" fill="#D9A441"/>
+  </g>
+</svg>
