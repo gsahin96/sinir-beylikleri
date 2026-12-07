@@ -1,6 +1,6 @@
 # Tasarım: Medrese ve araştırma ağacı
 
-Durum: kararlar alındı (Görkem, 2026-12-07); **sayılar ve düğüm listesi onay bekliyor**.
+Durum: **uygulandı** (Görkem sayıları ve düğüm listesini onayladı, 2026-12-07). Ayrıntı CLAUDE.md §4.33.
 Esin: strateji oyunlarındaki geliştirme ağaçları (bağlı düğümler, her düğümün seviyesi). Görseller, adlar ve sayılar özgün.
 
 ## 1. Alınan kararlar
@@ -19,7 +19,7 @@ Esin: strateji oyunlarındaki geliştirme ağaçları (bağlı düğümler, her 
 - **Aynı anda tek araştırma** (Silahhane'nin donanım araştırmasıyla paralel). Bedel etkin köyden ödenir, iptalde tam iade.
 - Ağaç üç **kademe**den oluşur. Kademe Medrese seviyesiyle açılır: **1. kademe Medrese 1, 2. kademe Medrese 4, 3. kademe
   Medrese 7.**
-- Bir düğüm, okla bağlı olduğu önceki düğümler belirli seviyeye ulaşınca açılır (aşağıdaki tabloda "Gerekir").
+- Bir düğüm, çizgiyle bağlı olduğu önceki düğümler belirli seviyeye ulaşınca açılır (aşağıdaki tabloda "Gerekir").
 - Bedel (her kaynaktan) = kademe tabanı × 1,3^seviye: 1. kademe 300, 2. kademe 700, 3. kademe 1.500. En pahalısı (3. kademe
   9 → 10) 15.905; en büyük depoya (16.000) sığar.
 - Süre = kademe tabanı × 1,25^seviye ÷ oyun hızı × Medrese çarpanı (seviye başına −%4): 1. kademe 20 dk, 2. kademe 40 dk,
@@ -60,7 +60,7 @@ Toplam 19 düğüm, 170 seviye. Hepsi tamamlanınca örn. üretim +%20, saldır�
 | Taban maliyet | 260 / 240 / 180 / 120, süre 450 sn |
 | Gereksinim | Merkez Konak 4, Kışla 1 |
 | Etki | `research_tree`: kademeler Medrese 1 / 4 / 7, araştırma süresi seviye başına −%4 |
-| Arsa | `[0, -12.5]` (Değirmen ile Kiremithane arası), yol Konak'tan kuzeye |
+| Arsa | `[0, -11]` (Değirmen ile Kiremithane arası; `-12.5` sura değiyordu), yol Konak'tan |
 | Model | Low-poly 3 aşama: 1 kubbeli tek oda + avlu, 2 revaklı avlu + iki kubbe, 3 büyük kubbe + minare + çeşme |
 | Görevler | kurulum, 3, 5, 8, 10 (diğer binalardaki kural) + "ilk araştırma" görevi |
 

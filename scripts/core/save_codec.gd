@@ -355,7 +355,9 @@ static func _decode_tree(db: GameDb, s: GameStateData, d: Dictionary, warnings: 
 	if not (tree.get("job") is Dictionary):
 		return
 	var job := TreeJob.from_dict(tree["job"])
-	if job == null or not db.research_tree.nodes.has(job.node_id) 			or job.to_level != ResearchTree.level(s, job.node_id) + 1 			or job.to_level > db.research_tree.nodes[job.node_id].max_level:
+	if job == null or not db.research_tree.nodes.has(job.node_id) \
+			or job.to_level != ResearchTree.level(s, job.node_id) + 1 \
+			or job.to_level > db.research_tree.nodes[job.node_id].max_level:
 		warnings.append("Süren Medrese araştırması geçersizdi, kaldırıldı.")
 		if job != null:
 			Economy.gain(db, s, _known_amounts(db, job.cost))

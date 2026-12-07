@@ -96,7 +96,8 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 			var noise := SeededRandom.value_noise(p.x / noise_scale, p.y / noise_scale, _seed) * 2.0 - 1.0
 			var near_factor := clampf((near - clearance) / field_fade, 0.0, 1.0)
 			var density := (float(params.get("density_base", 0.3)) + float(params.get("density_noise", 0.6)) * noise
-					+ float(params.get("density_edge", 0.6)) * edge_factor) * lerpf(0.35, 1.0, near_factor) 					* _ring_factor(p)
+					+ float(params.get("density_edge", 0.6)) * edge_factor) * lerpf(0.35, 1.0, near_factor) \
+					* _ring_factor(p)
 			if _rand(i, 3) > density:
 				_meadow(at, i)
 				continue

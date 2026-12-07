@@ -172,7 +172,8 @@ static func die(s: GameStateData) -> void:
 static func regenerate(db: GameDb, s: GameStateData, dt: float) -> void:
 	if s.hero_dead or dt <= 0.0:
 		return
-	s.hero_health = minf(db.hero.max_health, s.hero_health + db.hero.regen_per_hour 			* ResearchTree.factor(db, s, ResearchTree.HERO_REGEN) * s.speed * dt / 3600.0)
+	s.hero_health = minf(db.hero.max_health, s.hero_health + db.hero.regen_per_hour \
+			* ResearchTree.factor(db, s, ResearchTree.HERO_REGEN) * s.speed * dt / 3600.0)
 
 
 # --- Diriltme ---
@@ -185,7 +186,8 @@ static func revive_cost(db: GameDb, s: GameStateData) -> Dictionary[String, int]
 
 
 static func revive_time(db: GameDb, s: GameStateData) -> float:
-	return db.hero.revive_time_sec * (1.0 + db.hero.revive_time_per_level * level(db, s)) 			* ResearchTree.reduction(db, s, ResearchTree.REVIVE_TIME) / s.speed   # Medrese › Hekimlik
+	return db.hero.revive_time_sec * (1.0 + db.hero.revive_time_per_level * level(db, s)) \
+			* ResearchTree.reduction(db, s, ResearchTree.REVIVE_TIME) / s.speed   # Medrese › Hekimlik
 
 
 static func is_reviving(s: GameStateData) -> bool:

@@ -1,13 +1,18 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-06 (gece) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
+Son güncelleme: 2026-12-07 (gece) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-07)
-- **SIRADAKİ İŞ: Medrese + araştırma ağacı** (Görkem istedi; Lords Mobile tarzı yetenek ağacı ama özgün). Kararlar alındı,
-  **düğüm listesi ve sayılar onay bekliyor:** `docs/TASARIM_MEDRESE.md` (19 düğüm, 3 dal, 3 kademe, Medrese binası,
-  5 uygulama adımı). Yeni oturumda belgeyi Görkem'e kısaca hatırlat, onay al, 1. adımdan başla. High effort işi.
+### ▶ Yeni oturum buradan başlar (2026-12-07 gecesi)
+- **Medrese + araştırma ağacı tamamlandı** (Görkem sayıları onayladı; CLAUDE.md §4.33, `docs/TASARIM_MEDRESE.md`):
+  `data/research_tree.json` (19 düğüm, 3 dal, 3 kademe), `ResearchTree` çekirdeği (kayıt v30), 17 etki türü kurallara
+  bağlı (üretim, depo, inşaat/eğitim süresi, tüketim, saldırı/savunma donanıma eklenir, taşıma, yürüyüş, Sığınak, Sur
+  bonusu, kahraman, kervan), Medrese binası (arsa `[0,-11]`, low-poly 3 aşama, 6 görev; toplam 182 görev), ağaç
+  sayfası (`TreePage`; Medrese panelinden ve sağ paneldeki Medrese kartından açılır). 4 commit; 478 test geçiyor.
+- **Kalan:** Görkem'in oyunda denemesi (sayfa düzeni, denge hissi); sonra yeni sürüm (dışa aktar →
+  `python tools/paketle.py X.Y.Z` → exe ile sunucu + `net_smoke` → GitHub Release, önce sor). Kayıt v30, veri değişti.
+- Öğrenilen: Windows'ta Python metin kipinde yazınca dosyalar CRLF olur; `open(..., newline='')` (okuyup yazarken) kullan.
 - Bu oturumun son işleri (hepsi commit'li, 454 test): kervan yedek oranı, baskınlar en yakın obadan, beylik büyümesi 1,3,
   rehber sırası + denetim testi, Sancakbeyi köy hakkı 5, Silahhane demiri 410 + bedel-depo testi, köy emri (sürekli
   üretim), sağ panel kaydırma, köy geçişi donması (harita yeniden kurulmuyor), otomatik geliştirme, kasaba, kervanlar.

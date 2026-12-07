@@ -80,6 +80,7 @@ func _fill() -> void:
 			+ "ilhak et (üretime bonus), gözcülerle keşif yap. Eşkıyalar ara sıra köyüne en yakın obadan baskın yapar (uyarıda "
 			+ "obanın konumu yazar; obayı temizlersen baskınlar durur, yeniden dolunca sürer): Sur ve askerler "
 			+ "savunur, Sığınak kaynak saklar. Kahramanın (Bey) orduna katılır ve maceralara gider; Ordu sekmesinden yönetilir.")
+	_section("MEDRESE VE ARAŞTIRMA AĞACI", _tree_text(db))
 	_section("KERVANLAR VE OTOMATİK GELİŞTİRME", "Konak'ta vali atayıp \"Otomatik geliştir\"i açarsan vali, sıran "
 			+ "boşken köyü kendisi kurar (araziler, depolar, tüm binalar). Pazar'dan \"Diğer köylere otomatik hammadde "
 			+ "yolla\"yı açtığın köy, valisi kaynak bekleyen köylerine eksiğini kervanla gönderir (kendine deposunun "
@@ -123,6 +124,27 @@ func _fill() -> void:
 
 
 ## "Merkez Konak 8" gibi: birimin bina gereksinimleri ve unvanı.
+## Medrese bölümü (sayılar veriden).
+static func _tree_text(db: GameDb) -> String:
+	var b := ResearchTree.building(db)
+	if b == null:
+		return "Araştırma ağacı bu sürümde kapalı."
+	var tiers := PackedStringArray()
+	for tier in range(1, db.research_tree.tiers.size() + 1):
+		tiers.append(str(ResearchTree.tier_level(db, tier)))
+	var branches := PackedStringArray()
+	for branch_id in db.research_tree.branch_ids:
+		branches.append(db.research_tree.branch_names[branch_id])
+	return ("%s (%s) araştırma ağacını açar: %s dallarında genel gelişmeler (üretim, depo, inşaat ve eğitim süresi, "
+			+ "saldırı ve savunma, taşıma, yürüyüş, Sığınak, kahraman, kervan). Kademeler %s seviye %s açılır; bir "
+			+ "düğüm, çizgiyle bağlı olduğu düğümler istenen seviyeye gelince açılır. Aynı anda bir araştırma yapılır "
+			+ "(Silahhane'yle paralel), bedel o an baktığın köyden ödenir, iptalde tamamı iade edilir. Ağaç senindir: "
+			+ "araştırdığın her şey tüm köylerinde geçerli. Silahhane'nin donanımı birliğe özeldir, ağacın yüzdeleri "
+			+ "ona eklenir. Medrese panelindeki \"Araştırma ağacını aç\" ile açılır.") % [b.name,
+			"gerekir: " + UiText.requirements_text(db, b.requires),
+			", ".join(branches), b.name, "%s%s" % [" / ".join(tiers), UiText.locative_suffix(int(tiers[tiers.size() - 1]))]]
+
+
 static func _requirement_text(db: GameDb, unit_ids: Array[String]) -> String:
 	if unit_ids.is_empty():
 		return ""

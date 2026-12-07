@@ -322,10 +322,10 @@ func _refresh_tree_summary(db: GameDb, s: GameStateData) -> void:
 	for tier in range(1, db.research_tree.tiers.size() + 1):
 		if ResearchTree.is_tier_open(db, s, tier):
 			open += 1
-	var job := "Şu an: %s → %d" % [db.research_tree.nodes[s.tree_job.node_id].name, s.tree_job.to_level] 			if s.tree_job != null else "Şu an araştırma yok."
-	_tree_summary.text = "Ekonomi, Askerî ve Lojistik dallarında genel gelişmeler; ağaç tüm köylerinde geçerli.
-" 			+ "Açık kademe %d / %d · araştırılan %d / %d seviye.
-%s" % [open, db.research_tree.tiers.size(), done, total, job]
+	var job := "Şu an: %s → %d" % [db.research_tree.nodes[s.tree_job.node_id].name, s.tree_job.to_level] \
+			if s.tree_job != null else "Şu an araştırma yok."
+	_tree_summary.text = "Ekonomi, Askerî ve Lojistik dallarında genel gelişmeler; ağaç tüm köylerinde geçerli.\n" \
+			+ "Açık kademe %d / %d · araştırılan %d / %d seviye.\n%s" % [open, db.research_tree.tiers.size(), done, total, job]
 
 
 ## Seçim, seviye, hız, ordu veya kuyruk değişince tüm içeriği yeniden yazar.
@@ -551,7 +551,8 @@ func _fill_other_village(db: GameDb, s: GameStateData, v: VillageState) -> void:
 		_add_detail("Fetih", "Başkent fethedilemez")
 	else:
 		for report in s.reports:
-			if report.has("conquest") and int(report.get("x", 0)) == v.x and int(report.get("y", 0)) == v.y 					and str(report.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER:
+			if report.has("conquest") and int(report.get("x", 0)) == v.x and int(report.get("y", 0)) == v.y \
+					and str(report.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER:
 				_add_detail("Sadakat", "%d son saldırında (sonra saatte toparlanır)" % int(report["conquest"]["after"]))
 				break
 	_fill_player_intel(db, s, v)
