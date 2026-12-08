@@ -14,6 +14,10 @@ uygunsa ve tarzı beğenirsen gerisine geç. Sonradan her şeyi yeniden yaptırm
   promptları teker teker gönder.
 - **Sohbet B: binalar** (3B referans). Önce §4'teki stil mesajını gönder.
 
+**İnternetten bulduğun resimleri Gemini'ye yükleme.** Çoğu lisanslı eser (Shutterstock, sanatçı imzası) veya
+başka bir oyundan; tarzı kelimelerle tarif ediyoruz. Örnek olarak yalnızca Gemini'nin kendi ürettiği ve beğendiğin
+resimleri kullan.
+
 **Tutarlılık için:**
 - İlk beğendiğin portreyi sonraki her portre promptuna ekle ve başına şunu yaz:
   `Match the style of the attached image exactly.` Tam boy çizimlerde ve binalarda da aynısını yap.
@@ -42,12 +46,14 @@ temizce silebiliyorum. Yeşil olmaz, çünkü Gözcü'nün kaftanı yeşil.
 You will make character art for a medieval/ancient strategy game. Every image in this conversation must follow these rules exactly:
 
 STYLE
-- Stylized 2D cartoon illustration, like a high-quality board game or mobile strategy game card.
-- Flat colors with simple two-tone cel shading (one light tone, one shadow tone per color). No painterly texture, no noise, no photorealism, no 3D render look.
-- Thick, uniform, dark-brown outlines (#2A1B12) around every shape.
+- Clean flat vector illustration, like a tidy educational / infographic character drawing (the look of a simple SVG clip-art figure made in Illustrator).
+- Every shape is a flat color fill with at most ONE darker shadow tone laid as a simple hard-edged shape; only tiny highlights. No gradients, no painterly brush strokes, no texture, no noise, no photorealism, no 3D render look.
+- Bold, smooth, uniform dark outlines (#2A1B12) around every shape, slightly thinner lines for inner details (folds, buttons, straps).
+- Faces are simple and clean: small dark eyes, a few lines for brows, nose and mouth, clear moustache or beard shapes; serious and dignified, not funny, not childish.
+- Adults with realistic proportions (about 7 heads tall), standing upright and calm, like a costume reference figure. Not chibi, not muscular superheroes.
+- Warm, slightly muted historical palette: brick red, khaki, sand, leather brown, steel grey, dark green, deep blue, gold accents.
+- Clothing and gear simplified into large readable shapes with only the most characteristic details (a few buttons, a sash, a crest), so the figure still reads clearly when shown very small.
 - Light comes from the upper left in every image.
-- Earthy, slightly muted colors; faces with simple but expressive features, serious and confident, not childish.
-- Characters are adults with believable proportions (about 6 heads tall), not chibi.
 
 ALWAYS
 - No text, letters, numbers, logos, signatures, watermarks, borders or frames anywhere.

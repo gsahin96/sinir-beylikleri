@@ -12,6 +12,10 @@ Görkem'in isteği: yeni oyun kurulumunda medeniyet seçimi. Şimdilik Osmanlı 
    promptlarla yeniden yaptırılır. Küçük simgeleri (64 px) Claude SVG olarak yazar. Bina görselleri yalnızca
    **referans**: oyundaki binalar yine kodla kurulan low-poly 3B modellerdir (§4.19 kalıbı).
 4. **Rakipler karışık:** haritadaki yapay zekâ rakiplerinin bir kısmı beylik, bir kısmı Roma şehri.
+6. **Çizim tarzı: düz vektör** (Görkem'in örneklerinden, 2026-12-08): koyu konturlu, düz renkli, tek gölge tonlu,
+   sade yüzlü, gerçekçi oranlı "kostüm figürü" çizimi. Gerçekçi boya ve 3B render seçilmedi (küçük boyutta
+   okunmaz, 50 resimde tutarlılık zor, low-poly dünyayla zıtlaşır). İnternetteki örnekler yalnızca tarz tarifi
+   için kullanıldı; Gemini'ye yüklenmez, oyuna girmez. Ateşli silah yok (dönem).
 5. **Çevrimiçide** her oyuncu kendi medeniyetini seçer (katılırken); kurucu yalnızca kendininkini seçer.
 
 Promptlar: `docs/GEMINI_PROMPTLARI.md`.
