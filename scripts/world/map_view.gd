@@ -37,12 +37,33 @@ var _incoming_markers: Dictionary[int, Node3D] = {}
 var _tile_size := 4.0
 ## Bölge sınırları (tek mesh; merkezi tutanın renginde).
 var _regions_mesh := MeshInstance3D.new()
-## Zeminin kurulduğu harita yarıçapı (kip değişince zemin yeniden kurulur).
+## Zeminin kurulduğu harita yarıçapı (boyut değişince zemin yeniden kurulur).
 var _built_radius := -1
+
+## Düz kareler (yer, köy, macera taşımayan ve seçili olmayan) tek tek düğüm değildir: arazi × çeşit başına bir
+## MultiMesh (PLAIN_VARIANTS çeşit, karenin kimliğinden; 4 yöne döndürülür). Çeşidin meshi bir kez kurulur
+## (map_tile_model, kimlik "plain:N"). Yer taşıyan veya seçilen kare ayrıntılı düğüm olur (eski yol), düz örneği
+## gizlenir. Düz karelere tıklama haritayı kaplayan zemin gövdesinden, konumdan bulunur. 51×51 haritada 2.601
+## düğüm yerine ~210 (kurulum ~1 dakikadan ~2 saniyeye, çizim çağrısı ~27.000'den ~2.000'e).
+const PLAIN_VARIANTS := 6
+const GROUND_META := &"map_ground"
+var _plain_root := Node3D.new()
+## Kare kimliği → [MultiMesh, örnek sırası, dönüşüm].
+var _plain_slots: Dictionary[String, Array] = {}
+## Düz örneği gizlenmiş kareler (ayrıntılı düğümü var).
+var _plain_hidden: Dictionary[String, bool] = {}
+## "arazi|çeşit|kare boyu" → mesh (görünümler arasında ortak; arazi süsü veriden ve kimlikten).
+static var _variant_meshes: Dictionary[String, Mesh] = {}
+## Kurulmayı bekleyen ayrıntılı kareler: yer taşıyan bir kare ~35 ms'de kurulur (51×51'de ~210 yer); kameraya
+## yakın olandan başlayarak kare başına DETAIL_BUDGET_MS kadar kurulur, kurulana dek düz görünür.
+const DETAIL_BUDGET_MS := 8
+var _pending_details: Dictionary[String, bool] = {}
 
 
 func _ready() -> void:
 	_tile_size = float(GameData.db.visuals.params_for(VISUAL_ID, 0).get("tile_size", 4.0)) if GameData.is_valid() else 4.0
+	_plain_root.name = "PlainTiles"
+	add_child(_plain_root)
 	super()
 	_markers_root.name = "Markers"
 	add_child(_markers_root)
@@ -147,6 +168,213 @@ func _on_entity_clicked(id: String) -> void:
 	select(id)
 
 
+# --- Düz kareler (MultiMesh) ve ayrıntılı kareler ---
+
+## Tüm haritayı kurar: düz karelerin MultiMesh'leri, sonra yer/köy/macera taşıyan (ve seçili) karelerin düğümleri.
+func _rebuild() -> void:
+	for child in _entities_root.get_children():
+		child.queue_free()
+	_slots.clear()
+	_scene_paths.clear()
+	_pending_details.clear()
+	_rebuild_plain()
+	for id in _detail_candidates():
+		_refresh(id)
+
+
+func _refresh_all() -> void:
+	for id in _detail_candidates():
+		_refresh(id)
+
+
+## Ayrıntılı olabilecek kareler: şu an düğümü olanlar, yerler, köyler, maceralar, seçili kare.
+func _detail_candidates() -> Array[String]:
+	var ids: Dictionary[String, bool] = {}
+	for id: String in _slots:
+		ids[id] = true
+	if GameState.is_running():
+		var s := GameState.data
+		for k: String in s.sites:
+			ids[k] = true
+		for v in s.all_villages():
+			ids[MapSite.key_of(v.x, v.y)] = true
+		for a in s.adventures:
+			ids[MapSite.key_of(a.x, a.y)] = true
+	if not selected_id.is_empty():
+		ids[selected_id] = true
+	return ids.keys()
+
+
+func _is_plain(id: String) -> bool:
+	if id == selected_id:
+		return false
+	var s := GameState.data
+	var xy := id.split(",")
+	var x := int(xy[0])
+	var y := int(xy[1])
+	return s.site_at(x, y) == null and s.any_village_at(x, y) == null and Adventures.at(s, x, y) == null
+
+
+## Karenin düz örneği ya da ayrıntılı düğümü; düz kare olunca düğüm kaldırılır.
+func _refresh(id: String) -> void:
+	if not GameState.is_running() or not _plain_slots.has(id):
+		return
+	var plain := _is_plain(id)
+	if plain:
+		_pending_details.erase(id)
+		_set_plain_visible(id, true)
+		if _slots.has(id):
+			_slots[id].queue_free()
+			_slots.erase(id)
+			_scene_paths.erase(id)
+		return
+	if not _slots.has(id) and id != selected_id:
+		_pending_details[id] = true
+		return
+	_build_detail(id)
+
+
+## Karenin ayrıntılı düğümünü kurar (yoksa) ve görselini eşitler; düz örneği gizlenir.
+func _build_detail(id: String) -> void:
+	_pending_details.erase(id)
+	_set_plain_visible(id, false)
+	if not _slots.has(id):
+		var slot := Node3D.new()
+		slot.name = id
+		slot.set_meta(META_ENTITY_ID, id)
+		slot.position = _entity_position(id)
+		_entities_root.add_child(slot)
+		_slots[id] = slot
+	super._refresh(id)
+
+
+## Bekleyen ayrıntılı kareleri kameraya yakın olandan başlayarak süre bütçesi kadar kurar.
+func _build_pending_details() -> void:
+	var start := Time.get_ticks_msec()
+	var ids: Array = _pending_details.keys()
+	var focus := camera.target
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return _entity_position(a).distance_squared_to(focus) < _entity_position(b).distance_squared_to(focus))
+	for id: String in ids:
+		if _is_plain(id):
+			_pending_details.erase(id)
+			continue
+		_build_detail(id)
+		if Time.get_ticks_msec() - start >= DETAIL_BUDGET_MS:
+			break
+
+
+func _set_plain_visible(id: String, shown: bool) -> void:
+	if _plain_hidden.has(id) != shown:
+		return
+	var entry: Array = _plain_slots[id]
+	var mm: MultiMesh = entry[0]
+	var xf: Transform3D = entry[2]
+	if shown:
+		_plain_hidden.erase(id)
+		mm.set_instance_transform(entry[1], xf)
+	else:
+		_plain_hidden[id] = true
+		mm.set_instance_transform(entry[1], Transform3D(Basis.from_scale(Vector3.ZERO), xf.origin))
+
+
+func _rebuild_plain() -> void:
+	for child in _plain_root.get_children():
+		child.queue_free()
+	_plain_slots.clear()
+	_plain_hidden.clear()
+	if not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	var groups: Dictionary[String, Array] = {}
+	for id in _entity_ids():
+		var xy := id.split(",")
+		var h := id.hash()
+		var key := "%s|%d" % [World.terrain(db, s.map_seed, int(xy[0]), int(xy[1])), h % PLAIN_VARIANTS]
+		var xf := Transform3D(Basis(Vector3.UP, ((h >> 8) % 4) * PI / 2.0), _entity_position(id))
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append([id, xf])
+	for key: String in groups:
+		var list: Array = groups[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _variant_mesh(key)
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i][1])
+			_plain_slots[list[i][0]] = [mm, i, list[i][1]]
+		var instance := MultiMeshInstance3D.new()
+		instance.name = key.replace("|", "_")
+		instance.multimesh = mm
+		_plain_root.add_child(instance)
+
+
+## Bir arazi çeşidinin meshi: kare modeli bir kez kurulur, levhası ve birleştirilmiş süsü tek meshe alınır.
+func _variant_mesh(key: String) -> Mesh:
+	var cache_key := "%s|%s" % [key, _tile_size]
+	if _variant_meshes.has(cache_key):
+		return _variant_meshes[cache_key]
+	var parts := key.split("|")
+	var db := GameData.db
+	var tile := (load(db.visuals.scene_for(VISUAL_ID, 0)) as PackedScene).instantiate() as Node3D
+	add_child(tile)
+	tile.call("apply_visual", {"id": "plain:" + parts[1], "level": 0, "params": db.visuals.params_for(VISUAL_ID, 0),
+			"selected": false, "under_construction": false, "target_level": 1, "terrain": parts[0],
+			"tile_size": _tile_size, "site_kind": "", "label": ""})
+	var mesh := ArrayMesh.new()
+	for node in tile.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null or not _shown_within(mi, tile):
+			continue
+		var xf := tile.global_transform.affine_inverse() * mi.global_transform
+		for surface in mi.mesh.get_surface_count():
+			var arrays := mi.mesh.surface_get_arrays(surface)
+			arrays[Mesh.ARRAY_VERTEX] = xf * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			if arrays[Mesh.ARRAY_NORMAL] != null:
+				var normals := Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO) \
+						* (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array)
+				for i in normals.size():
+					normals[i] = normals[i].normalized()
+				arrays[Mesh.ARRAY_NORMAL] = normals
+			arrays[Mesh.ARRAY_TANGENT] = null
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			var material := mi.material_override if mi.material_override != null else mi.mesh.surface_get_material(surface)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, material)
+	remove_child(tile)
+	tile.queue_free()
+	_variant_meshes[cache_key] = mesh
+	return mesh
+
+
+## Düğüm ve `root`'a kadar ataları görünür ve silinmeyi beklemiyor mu (birleştirilen parçalar sırada bekler).
+static func _shown_within(node: Node, root: Node) -> bool:
+	var n := node
+	while n != null and n != root:
+		if n.is_queued_for_deletion() or (n is Node3D and not (n as Node3D).visible):
+			return false
+		n = n.get_parent()
+	return true
+
+
+func _on_selection_requested(kind: String, id: String) -> void:
+	if is_active() and kind == _selection_kind() and _plain_slots.has(id):
+		select(id)
+		return
+	super(kind, id)
+
+
+## Zemin gövdesine (düz kareler) çarpan ışın: kare konumdan.
+func _entity_id_at(hit: Dictionary) -> String:
+	var collider := hit.get("collider") as Node
+	if collider != null and collider.has_meta(GROUND_META):
+		var p: Vector3 = hit["position"]
+		var id := MapSite.key_of(roundi(p.x / _tile_size), roundi(p.z / _tile_size))
+		return id if _plain_slots.has(id) else ""
+	return super(hit)
+
+
 ## Oyuncu köylerinin karelerini yeniler (ad, bina değişince).
 func _refresh_villages() -> void:
 	if not GameState.is_running():
@@ -165,6 +393,17 @@ func _build_static() -> void:
 	var extent := (2 * r + 1) * _tile_size
 	_add_slab(Vector3.ZERO, Vector3(extent + 4.0, 0.2, extent + 4.0), ground_color, -0.05)
 	camera.pan_bounds = Rect2(-extent / 2.0, -extent / 2.0, extent, extent)
+	# Düz karelerin tıklama alanı: haritayı kaplayan tek alçak gövde (kare konumdan bulunur).
+	var body := StaticBody3D.new()
+	body.name = "Ground"
+	body.set_meta(GROUND_META, true)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(extent, 0.3, extent)
+	shape.shape = box
+	shape.position.y = 0.15
+	body.add_child(shape)
+	_static_root.add_child(body)
 	_build_scenery(extent)
 
 
@@ -198,7 +437,7 @@ func _on_state_loaded() -> void:
 	if GameState.data == null:
 		return
 	var signature := "%d|%s" % [GameState.data.map_seed, GameState.data.mode]
-	if signature == _built_for and _slots.size() == _entity_ids().size():
+	if signature == _built_for and _plain_slots.size() == _entity_ids().size():
 		_refresh_all()
 		return
 	_built_for = signature
@@ -325,6 +564,8 @@ func _rebuild_markers() -> void:
 
 
 func _process(_delta: float) -> void:
+	if not _pending_details.is_empty():
+		_build_pending_details()
 	var now := GameClock.now()
 	if not _markers.is_empty() or not _rival_markers.is_empty() or not _incoming_markers.is_empty():
 		_update_markers(now)

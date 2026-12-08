@@ -231,11 +231,16 @@ func _physics_process(_delta: float) -> void:
 	var from := camera.project_ray_origin(_click_position)
 	var to := from + camera.project_ray_normal(_click_position) * RAY_LENGTH
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
-	var id := _entity_id_of(hit.get("collider")) if not hit.is_empty() else ""
+	var id := _entity_id_at(hit) if not hit.is_empty() else ""
 	if id.is_empty():
 		select("")
 	else:
 		_on_entity_clicked(id)
+
+
+## Işının çarptığı yerin varlık kimliği (varsayılan: çarpan nesneden; MapView zemine çarpınca kareyi konumdan bulur).
+func _entity_id_at(hit: Dictionary) -> String:
+	return _entity_id_of(hit.get("collider"))
 
 
 ## Çarpan nesneden yukarı çıkarak ait olduğu varlığın kimliğini bulur.
