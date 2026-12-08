@@ -118,6 +118,7 @@ func _build() -> void:
 	_title.theme_type_variation = &"TitleLabel"
 	column.add_child(_title)
 	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_image.custom_minimum_size = Vector2(0, 150)
 	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE

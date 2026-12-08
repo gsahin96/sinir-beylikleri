@@ -259,8 +259,8 @@ func _fill_home(db: GameDb) -> void:
 	var figures := HBoxContainer.new()
 	figures.add_theme_constant_override("separation", 0)
 	figures.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for unit_id in HOME_FIGURES:
-		var fig := _figure(db, unit_id, 130)
+	for role in HOME_FIGURES:
+		var fig := _figure(db, Civilizations.unit_for_role(db, GameState.data, role), 130)
 		if fig != null:
 			figures.add_child(fig)
 	row.add_child(figures)
@@ -413,6 +413,7 @@ func _add_stage_images(db: GameDb, s: GameStateData, building_id: String) -> voi
 		var cell := VBoxContainer.new()
 		var image := TextureRect.new()
 		image.texture = texture
+		image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		image.custom_minimum_size = Vector2(190, 140)
@@ -751,6 +752,7 @@ func _figure(db: GameDb, unit_id: String, width: int) -> TextureRect:
 		return null
 	var rect := TextureRect.new()
 	rect.texture = tex
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # büyük PNG küçültülünce pürüzsüz
 	rect.custom_minimum_size = Vector2(width, width * tex.get_height() / float(tex.get_width()))
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

@@ -539,6 +539,13 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   **Castra** (`castra_model`: çadırlı kamp → kazık çitli kamp + kapı kulesi → köşe kuleli mazgallı taş kale + koğuşlar),
   **Murus** (`wall_model` + `params.style: "roma"` ve Roma renkleri: aşama 1 toprak sırt üstünde çit, aşama 3 kulelerde ve
   surda kırmızı kuşak, kapıda sancaklar). Kalan 11 Roma binası Gemini çizimleri gelince.
+- **Tam boy birlik çizimleri Gemini'den (2026-12-09):** Osmanlı 6 + Roma 6 oyuncu birliği PNG
+  (`assets/figures/<kimlik>.png`, 600×900 saydam tuval, ayaklar altta); `tools/figur_resimleri.py` ham
+  `art/gemini/figur_<osm|roma>_<rol>.(png|jpg)` dosyalarının magenta zeminini siler, kırpar ve yerleştirir
+  (`hero_roma.png` alındı, henüz kullanılmıyor). Eski Osmanlı birlik SVG çizimleri silindi; NPC çizimleri hâlâ SVG.
+  Büyük PNG'ler mipmap'li içe aktarılır, Genel Bakış ve bina resimleri `TEXTURE_FILTER_LINEAR_WITH_MIPMAPS` ile
+  çizilir. Genel Bakış ana sayfasındaki çizimler oyuncunun medeniyetinden (rol). Görsel durumu (✅/☑️/⏳)
+  `docs/GEMINI_PROMPTLARI.md` › DURUM; yeni görsel gelince orası güncellenir.
 - **Roma köyü haritada ve Araziler'de (Görkem, 2026-12-09):** `BuildingModel.ROMAN_SKIN` + `_apply_roman_skin(on)`
   (taş krem, sıva aşı boyası, kiremit çatı; kapalıyken modelin kendi renkleri). Harita karesi: `info.site_civ`
   (kendi köyün `s.civilization`, başka oyuncunun `owner.civilization`); `map_tile_model._village_center` Roma'da sütunlu

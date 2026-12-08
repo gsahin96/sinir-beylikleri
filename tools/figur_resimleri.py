@@ -1,0 +1,79 @@
+"""Gemini tam boy birlik çizimlerini oyun içi resimlere çevirir (oyuna dahil değil).
+
+Girdi: art/gemini/figur_<medeniyet>_<rol>.(png|jpg) — saydam PNG veya düz magenta (#FF00FF) zeminli.
+Çıktı: assets/figures/<birlik kimliği>.png — 600 × 900 (2:3) saydam tuval, figür ortada ve ayakları altta
+(eski SVG çizimlerle aynı kalıp). Rol → kimlik: osm_<rol> = <rol>, roma_<rol> = Roma'nın o roldeki birimi.
+
+  python tools/figur_resimleri.py            # tümü
+  python tools/figur_resimleri.py osm_akinci # yalnızca biri
+"""
+import os
+import sys
+
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "art", "gemini")
+OUT = os.path.join(ROOT, "assets", "figures")
+CANVAS = (600, 900)
+BOX = (560, 850)          # figürün sığacağı en büyük alan
+FOOT_MARGIN = 24          # ayakların tuvalin altından uzaklığı
+ROMA = {"mizrakci": "triarius", "gozcu": "explorator", "kilic": "legionarius", "akinci": "eques",
+        "gocer": "colonus", "subasi": "legatus", "hero": "hero_roma"}
+KEY_HARD = 150            # magenta-lık (min(R,B) − G) bunun üstündeyse tamamen saydam
+KEY_SOFT = 60             # bunun üstünde kısmi saydamlık ve renk arındırma
+
+
+def unit_id(name):
+    civ, role = name.split("_", 1)
+    return role if civ == "osm" else ROMA[role]
+
+
+def key_magenta(im):
+    """Magenta zemini saydam yapar; kenarlardaki pembe sızıntıyı giderir."""
+    im = im.convert("RGBA")
+    px = im.load()
+    w, h = im.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            m = min(r, b) - g
+            if m >= KEY_HARD:
+                px[x, y] = (0, 0, 0, 0)
+            elif m > KEY_SOFT:
+                t = (m - KEY_SOFT) / (KEY_HARD - KEY_SOFT)
+                # Pembe payı çıkar: R ve B'yi G'ye doğru çek.
+                r = int(r - (r - g) * t)
+                b = int(b - (b - g) * t)
+                px[x, y] = (r, g, b, int(a * (1.0 - t)))
+    return im
+
+
+def convert(name, path):
+    im = Image.open(path)
+    im = im.convert("RGBA") if im.mode == "RGBA" else key_magenta(im)
+    box = im.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
+    im = im.crop(box)
+    scale = min(BOX[0] / im.width, BOX[1] / im.height)
+    im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
+    canvas = Image.new("RGBA", CANVAS, (0, 0, 0, 0))
+    canvas.alpha_composite(im, ((CANVAS[0] - im.width) // 2, CANVAS[1] - FOOT_MARGIN - im.height))
+    os.makedirs(OUT, exist_ok=True)
+    target = os.path.join(OUT, "%s.png" % unit_id(name))
+    canvas.save(target, optimize=True)
+    print("%s -> %s" % (name, os.path.relpath(target, ROOT)))
+
+
+def main():
+    wanted = sys.argv[1:]
+    for f in sorted(os.listdir(SRC)):
+        if not f.startswith("figur_") or not f.lower().endswith((".png", ".jpg", ".jpeg")):
+            continue
+        name = f[len("figur_"):].rsplit(".", 1)[0]
+        if wanted and name not in wanted:
+            continue
+        convert(name, os.path.join(SRC, f))
+
+
+if __name__ == "__main__":
+    main()
