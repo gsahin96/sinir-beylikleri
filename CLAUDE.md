@@ -543,6 +543,11 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   (`assets/figures/<kimlik>.png`, 600×900 saydam tuval, ayaklar altta); `tools/figur_resimleri.py` ham
   `art/gemini/figur_<osm|roma>_<rol>.(png|jpg)` dosyalarının magenta zeminini siler, kırpar ve yerleştirir
   (`hero_roma.png` alındı, henüz kullanılmıyor). Eski Osmanlı birlik SVG çizimleri silindi; NPC çizimleri hâlâ SVG.
+  **Portreler de Gemini'den:** `tools/portre_resimleri.py` → `assets/portraits/<kimlik>.png` (512 × 512, yuvarlak
+  köşe ve koyu kontur eski SVG'lerle aynı); Osmanlı 6 + kahraman (`hero`), Roma 6 + `hero_roma`. Medeniyetin
+  kahraman portresi `"hero_<medeniyet>"` anahtarıyla (`VisualsDef` izin verir; `Portraits.hero_id(db, civ)`; kahraman
+  kartı ve İstatistikler › Kahramanlar oyuncunun medeniyetine göre). `Portraits.rect` mipmap'li süzgeçle çizer. Eski
+  birlik ve kahraman SVG portreleri silindi; NPC portreleri SVG.
   Büyük PNG'ler mipmap'li içe aktarılır, Genel Bakış ve bina resimleri `TEXTURE_FILTER_LINEAR_WITH_MIPMAPS` ile
   çizilir. Genel Bakış ana sayfasındaki çizimler oyuncunun medeniyetinden (rol). Görsel durumu (✅/☑️/⏳)
   `docs/GEMINI_PROMPTLARI.md` › DURUM; yeni görsel gelince orası güncellenir.

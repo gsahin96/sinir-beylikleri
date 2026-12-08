@@ -27,6 +27,9 @@ var _revive_box := VBoxContainer.new()
 var _revive_chips := CostChips.new()
 var _revive_info := Label.new()
 var _revive_button := Button.new()
+## Kahraman portresi (oyuncunun medeniyetine göre; refresh'te seçilir).
+var _portrait: TextureRect = null
+var _portrait_id := ""
 
 
 func _init() -> void:
@@ -37,7 +40,9 @@ func _init() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	if GameData.is_valid():
-		root.add_child(Portraits.rect(GameData.db, Portraits.HERO, PORTRAIT_SIZE))
+		_portrait = Portraits.rect(GameData.db, Portraits.HERO, PORTRAIT_SIZE)
+		_portrait_id = Portraits.HERO
+		root.add_child(_portrait)
 
 	# Sol: ad, durum, seviye, can, değerler, seçenek, diriltme.
 	var left := VBoxContainer.new()
@@ -140,6 +145,10 @@ func _init() -> void:
 
 
 func refresh(db: GameDb, s: GameStateData, now: float) -> void:
+	var portrait_id := Portraits.hero_id(db, s.civilization)
+	if _portrait != null and portrait_id != _portrait_id:
+		_portrait_id = portrait_id
+		_portrait.texture = Portraits.texture(db, portrait_id, PORTRAIT_SIZE)
 	if not _name_edit.has_focus():
 		_name_edit.text = s.hero_name
 	# max_length'i her yenilemede atamak metni yeniden yazar ve imleci sıfırlar (yazarken ad bozuluyordu).

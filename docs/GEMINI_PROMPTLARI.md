@@ -13,12 +13,11 @@ STATUS OF THE IMAGES — read before generating anything:
 - Files marked ☑️ are received and approved (waiting for the rest of their set). Do NOT generate them again.
 - Files marked ➖ are no longer needed. Skip them.
 - Generate ONLY files marked ⏳, keeping exactly the same style as the approved images.
-Already done: all 6 Ottoman full-body figures, all 7 Roman full-body figures (incl. the Roman hero/tribune),
-4 Ottoman portraits (mizrakci, gozcu, kilic, akinci), Roman building references konak, depo, ambar, kisla, sur.
-Still needed: portraits portre_osm_gocer, portre_osm_subasi, portre_osm_hero; all 7 Roman portraits
-(portre_roma_mizrakci, _gozcu, _kilic, _akinci, _gocer, _subasi, _hero); NPC portraits and full-body figures
-(eskiya, okcu, kurt, domuz, ayi); emblems amblem_osm, amblem_roma; Roman building references pazar, siginak,
-degirmen, hizarhane, kiremithane, dokumhane, hamam, ahir, silahhane, elcilik, medrese.
+Already done: all 13 full-body unit figures (6 Ottoman, 7 Roman incl. the tribune) and all 14 unit/hero portraits
+(7 Ottoman, 7 Roman); Roman building references konak, depo, ambar, kisla, sur.
+Still needed: NPC portraits and full-body figures (eskiya, okcu, kurt, domuz, ayi — 10 images); emblems amblem_osm,
+amblem_roma; Roman building references pazar, siginak, degirmen, hizarhane, kiremithane, dokumhane, hamam, ahir,
+silahhane, elcilik, medrese.
 ```
 
 | İşaret | Anlamı |
@@ -30,12 +29,13 @@ degirmen, hizarhane, kiremithane, dokumhane, hamam, ahir, silahhane, elcilik, me
 
 - **Tam boy çizimler:** 13 / 13 ✅ (Osmanlı 6, Roma 7). Roma kahramanının (Tribunus) tam boy çizimi alındı; kahraman
   sekmesindeki çizim teçhizata göre katmanlı olduğu için şimdilik kullanılmıyor.
-- **Portreler:** Osmanlı 4 / 7 ☑️ (yeni tarz hepsi gelince birlikte oyuna girecek), Roma 0 / 7, NPC 0 / 5.
-- **NPC tam boy çizimleri:** 0 / 5 (oyunda şimdilik eski SVG çizimler).
+- **Portreler:** 14 / 14 ✅ (Osmanlı 7, Roma 7; kahraman portresi oyuncunun medeniyetine göre). NPC 0 / 5.
+- **NPC tam boy çizimleri:** 0 / 5 (oyunda şimdilik eski SVG çizimler ve portreler).
 - **Amblemler:** 0 / 2.
 - **Roma bina referansları:** 5 / 16 ✅.
 - **Notlar:** Eques kare resimde küçük çizilmişti, kırpıldı (sorun değil). Explorator tarifteki deri başlık yerine
-  miğferli geldi; kabul edildi.
+  miğferli geldi; kabul edildi. Triarius ve Eques portreleri birbirine çok benziyor (ikisi de sorguçlu tunç miğfer,
+  zincir zırh); kabul edildi, istenirse Eques'e pelerin/at yelesi ayrıntısıyla yeniden yaptırılabilir.
 
 ## 0. Nasıl çalışalım
 
@@ -123,25 +123,25 @@ Her konu için iki resim yap: portre (§1.1 + konu) ve tam boy (§1.2 + konu). K
 
 | Dosya adı (portre / tam boy) | Konu (FORMAT satırından sonra yapıştır) |
 |---|---|
-| ☑️ `portre_osm_mizrakci` / ✅ `figur_osm_mizrakci` | `SUBJECT: Ottoman frontier spearman (defensive infantry). Pointed steel helmet with mail aventail, red kaftan over mail, round shield with a red-and-gold spiral pattern, long spear held upright. Clean-shaven young man, alert expression.` |
-| ☑️ `portre_osm_gozcu` / ✅ `figur_osm_gozcu` | `SUBJECT: Ottoman scout. Soft felt cap (börk), green kaftan, light leather belt with pouches, short composite bow on his back; one hand raised to his brow, shading his eyes as he looks into the distance. Thin moustache, lean build.` |
-| ☑️ `portre_osm_kilic` / ✅ `figur_osm_kilic` | `SUBJECT: Ottoman swordmaster (elite infantry). Turban-wrapped steel helmet, scale armor over a blue kaftan, curved sword (pala) raised, small round shield. Full dark beard, fierce look.` |
-| ☑️ `portre_osm_akinci` / ✅ `figur_osm_akinci` | `SUBJECT: Ottoman akıncı light cavalryman on horseback. Fur kalpak hat, orange kaftan, composite bow in hand and a quiver at the hip, riding a bay (reddish-brown) horse with simple red saddle cloth. Moustache, confident grin. For the full-body image show the whole horse and rider.` |
-| ⏳ `portre_osm_gocer` / ✅ `figur_osm_gocer` | `SUBJECT: Turkmen settler who founds new villages. Tall felt hat, thick woolen cloak over plain clothes, a travel bundle tied to a wooden staff over his shoulder. Older man with a grey beard, kind but tough face.` |
-| ⏳ `portre_osm_subasi` / ✅ `figur_osm_subasi` | `SUBJECT: Ottoman subaşı (governor-commander who conquers towns). Large white turban (kavuk), purple kaftan with a fur collar, golden sash, a heavy mace (gürz) resting on his shoulder. Middle-aged, trimmed beard, stern authority.` |
-| ⏳ `portre_osm_hero` | `SUBJECT: the player's hero, a young Turkish bey (lord). Pointed steel helmet with a feather plume, mail shirt under a rich blue kaftan with gold trim, a red cape over one shoulder. Short dark beard, noble and determined face.` |
+| ✅ `portre_osm_mizrakci` / ✅ `figur_osm_mizrakci` | `SUBJECT: Ottoman frontier spearman (defensive infantry). Pointed steel helmet with mail aventail, red kaftan over mail, round shield with a red-and-gold spiral pattern, long spear held upright. Clean-shaven young man, alert expression.` |
+| ✅ `portre_osm_gozcu` / ✅ `figur_osm_gozcu` | `SUBJECT: Ottoman scout. Soft felt cap (börk), green kaftan, light leather belt with pouches, short composite bow on his back; one hand raised to his brow, shading his eyes as he looks into the distance. Thin moustache, lean build.` |
+| ✅ `portre_osm_kilic` / ✅ `figur_osm_kilic` | `SUBJECT: Ottoman swordmaster (elite infantry). Turban-wrapped steel helmet, scale armor over a blue kaftan, curved sword (pala) raised, small round shield. Full dark beard, fierce look.` |
+| ✅ `portre_osm_akinci` / ✅ `figur_osm_akinci` | `SUBJECT: Ottoman akıncı light cavalryman on horseback. Fur kalpak hat, orange kaftan, composite bow in hand and a quiver at the hip, riding a bay (reddish-brown) horse with simple red saddle cloth. Moustache, confident grin. For the full-body image show the whole horse and rider.` |
+| ✅ `portre_osm_gocer` / ✅ `figur_osm_gocer` | `SUBJECT: Turkmen settler who founds new villages. Tall felt hat, thick woolen cloak over plain clothes, a travel bundle tied to a wooden staff over his shoulder. Older man with a grey beard, kind but tough face.` |
+| ✅ `portre_osm_subasi` / ✅ `figur_osm_subasi` | `SUBJECT: Ottoman subaşı (governor-commander who conquers towns). Large white turban (kavuk), purple kaftan with a fur collar, golden sash, a heavy mace (gürz) resting on his shoulder. Middle-aged, trimmed beard, stern authority.` |
+| ✅ `portre_osm_hero` | `SUBJECT: the player's hero, a young Turkish bey (lord). Pointed steel helmet with a feather plume, mail shirt under a rich blue kaftan with gold trim, a red cape over one shoulder. Short dark beard, noble and determined face.` |
 
 ## 3. Karakterler: Roma ve ortak NPC'ler
 
 | Dosya adı (portre / tam boy) | Konu |
 |---|---|
-| ⏳ `portre_roma_mizrakci` / ✅ `figur_roma_mizrakci` | `SUBJECT: Roman triarius, a veteran spearman (defensive infantry) of the Republic. Bronze Montefortino helmet with a short black plume, mail shirt (lorica hamata) over a red tunic, large oval red shield with a gold rim, long thrusting spear held upright. Weathered middle-aged face, clean-shaven.` |
-| ⏳ `portre_roma_gozcu` / ✅ `figur_roma_gozcu` | `SUBJECT: Roman explorator (scout). Light brown leather cap, short brown cloak pinned at the shoulder, plain tunic, belt with a small knife, a short bow on his back; one hand raised to his brow, shading his eyes as he looks into the distance. Young, lean, sharp eyes.` |
-| ⏳ `portre_roma_kilic` / ✅ `figur_roma_kilic` | `SUBJECT: Roman legionary of the early Empire. Imperial Gallic helmet with a red transverse crest, segmented plate armor (lorica segmentata), red tunic, large curved rectangular red shield (scutum) with gold wings-and-lightning pattern, short sword (gladius) raised. Clean-shaven, determined.` |
-| ⏳ `portre_roma_akinci` / ✅ `figur_roma_akinci` | `SUBJECT: Roman cavalryman (eques). Bronze cavalry helmet with cheek guards, mail shirt, red cloak, flat oval shield, a spear in hand, riding a dark brown horse with a red saddle cloth. For the full-body image show the whole horse and rider.` |
-| ⏳ `portre_roma_gocer` / ✅ `figur_roma_gocer` | `SUBJECT: Roman colonus, a settler who founds new towns. Simple wool tunic and hooded travel cloak (paenula), a bundle tied to a wooden staff over his shoulder, sandals. Older man with a grey beard, kind but tough face.` |
-| ⏳ `portre_roma_subasi` / ✅ `figur_roma_subasi` | `SUBJECT: Roman legatus (commander who conquers towns). Polished bronze muscle cuirass, leather pteruges, large red general's cloak (paludamentum), crested helmet held under one arm, a short sword at the hip. Middle-aged, short grey hair, stern authority.` |
-| ⏳ `portre_roma_hero` | `SUBJECT: the player's hero, a young Roman tribune. Bronze helmet with a tall red horsehair crest, muscle cuirass with gold trim, red cloak over one shoulder. Clean-shaven, short dark hair, noble and determined face.` |
+| ✅ `portre_roma_mizrakci` / ✅ `figur_roma_mizrakci` | `SUBJECT: Roman triarius, a veteran spearman (defensive infantry) of the Republic. Bronze Montefortino helmet with a short black plume, mail shirt (lorica hamata) over a red tunic, large oval red shield with a gold rim, long thrusting spear held upright. Weathered middle-aged face, clean-shaven.` |
+| ✅ `portre_roma_gozcu` / ✅ `figur_roma_gozcu` | `SUBJECT: Roman explorator (scout). Light brown leather cap, short brown cloak pinned at the shoulder, plain tunic, belt with a small knife, a short bow on his back; one hand raised to his brow, shading his eyes as he looks into the distance. Young, lean, sharp eyes.` |
+| ✅ `portre_roma_kilic` / ✅ `figur_roma_kilic` | `SUBJECT: Roman legionary of the early Empire. Imperial Gallic helmet with a red transverse crest, segmented plate armor (lorica segmentata), red tunic, large curved rectangular red shield (scutum) with gold wings-and-lightning pattern, short sword (gladius) raised. Clean-shaven, determined.` |
+| ✅ `portre_roma_akinci` / ✅ `figur_roma_akinci` | `SUBJECT: Roman cavalryman (eques). Bronze cavalry helmet with cheek guards, mail shirt, red cloak, flat oval shield, a spear in hand, riding a dark brown horse with a red saddle cloth. For the full-body image show the whole horse and rider.` |
+| ✅ `portre_roma_gocer` / ✅ `figur_roma_gocer` | `SUBJECT: Roman colonus, a settler who founds new towns. Simple wool tunic and hooded travel cloak (paenula), a bundle tied to a wooden staff over his shoulder, sandals. Older man with a grey beard, kind but tough face.` |
+| ✅ `portre_roma_subasi` / ✅ `figur_roma_subasi` | `SUBJECT: Roman legatus (commander who conquers towns). Polished bronze muscle cuirass, leather pteruges, large red general's cloak (paludamentum), crested helmet held under one arm, a short sword at the hip. Middle-aged, short grey hair, stern authority.` |
+| ✅ `portre_roma_hero` | `SUBJECT: the player's hero, a young Roman tribune. Bronze helmet with a tall red horsehair crest, muscle cuirass with gold trim, red cloak over one shoulder. Clean-shaven, short dark hair, noble and determined face.` |
 | ⏳ `portre_eskiya` / ⏳ `figur_eskiya` | `SUBJECT: a highway bandit. Patterned head scarf (yemeni), cloth mask over the lower face, patched brown vest, curved short sword (yatağan) in hand. Menacing eyes.` |
 | ⏳ `portre_okcu` / ⏳ `figur_okcu` | `SUBJECT: a bandit archer. Dark hooded cloak, leather bracers, a quiver of arrows on the hip, a bow with an arrow nocked. Face half in the hood's shadow.` |
 | ⏳ `portre_kurt` / ⏳ `figur_kurt` | `SUBJECT: a grey wolf, snarling, ears back. For the full-body image show the whole wolf standing in side view facing right.` |

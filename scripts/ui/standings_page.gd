@@ -291,7 +291,7 @@ func _fill_heroes(db: GameDb, s: GameStateData) -> void:
 		var mine := p == s.player
 		var variation := &"AccentLabel" if mine else &""
 		_cell(grid, "%d." % (i + 1), variation)
-		grid.add_child(Portraits.rect(db, Portraits.HERO, HERO_PORTRAIT_SIZE))
+		grid.add_child(Portraits.rect(db, Portraits.hero_id(db, p.civilization), HERO_PORTRAIT_SIZE))
 		_cell(grid, p.hero_name if not p.hero_name.is_empty() else db.hero.name, variation)
 		_cell(grid, "Sen" if mine else Pvp.display_name(p), variation)
 		_cell(grid, str(Hero.level_for_xp(db, p.hero_xp)), variation)

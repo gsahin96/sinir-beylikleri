@@ -71,6 +71,8 @@ static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
 		var src := check.get_dict(d, "portraits", "")
 		var allowed: Array[String] = portrait_ids.duplicate()
 		allowed.append(HERO_PORTRAIT)
+		for civ in civ_ids:
+			allowed.append("%s_%s" % [HERO_PORTRAIT, civ])   # medeniyetin kahramanı (ör. hero_roma)
 		for id in DataCheck.data_keys(src):
 			var p := DataCheck.join("portraits", id)
 			if id not in allowed:

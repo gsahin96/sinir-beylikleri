@@ -39,6 +39,12 @@ static func design_size(text: String) -> float:
 	return float(m.get_string(1)) if m != null else DESIGN_SIZE
 
 
+## Medeniyetin kahraman portresinin kimliği ("hero_roma"); yoksa ortak "hero".
+static func hero_id(db: GameDb, civ: String) -> String:
+	var key := "%s_%s" % [HERO, civ]
+	return key if db.visuals.portraits.has(key) else HERO
+
+
 ## Portre düğümü (boyut × boyut, tıklamayı geçirir); portre yoksa boş bir yer tutucu.
 static func rect(db: GameDb, id: String, size: int) -> TextureRect:
 	var r := TextureRect.new()
@@ -47,5 +53,6 @@ static func rect(db: GameDb, id: String, size: int) -> TextureRect:
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # büyük PNG portreler küçültülünce pürüzsüz
 	r.texture = texture(db, id, size)
 	return r
