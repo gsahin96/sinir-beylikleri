@@ -46,12 +46,20 @@ static func generate(db: GameDb, s: GameStateData, occupied: Dictionary, now: fl
 	var centers := World.site_centers(db, map_seed, s.mode, rules)
 	var rng := SeededRandom.new((map_seed + r.seed_offset) & SeededRandom.MASK)
 	var result: Array[MapSite] = []
-	# Ad havuzu boyutun beylik sayısı kadar (küçük haritada hep ilk adlar; eski haritalar değişmesin).
-	var names := r.names.slice(0, maxi(rules.rivals, 1))
-	for other in existing:
-		names.erase(other.name)
+	# Ad havuzları boyutun rakip sayısı kadar (küçük haritada hep ilk adlar). Medeniyet sırası civ_pattern'den.
+	var pools := {}
+	for civ in db.civilizations.ids:
+		var source: Array = r.names if civ == db.civilizations.default_id else r.civ_names.get(civ, [])
+		var pool := source.slice(0, maxi(rules.rivals, 1))
+		for other in existing:
+			pool.erase(other.name)
+		pools[civ] = pool
 	var attempts := 0
-	while existing.size() + result.size() < rules.rivals and attempts < r.max_attempts and not names.is_empty():
+	while existing.size() + result.size() < rules.rivals and attempts < r.max_attempts:
+		var civ := civ_at(db, existing.size() + result.size())
+		var names: Array = pools.get(civ, [])
+		if names.is_empty():
+			break
 		attempts += 1
 		var x := rng.next_int(2 * radius + 1) - radius
 		var y := rng.next_int(2 * radius + 1) - radius
@@ -71,10 +79,11 @@ static func generate(db: GameDb, s: GameStateData, occupied: Dictionary, now: fl
 		site.y = y
 		site.last = now
 		site.name = names.pop_at(rng.next_int(names.size()))
+		site.civ = civ
 		site.color = r.colors[(existing.size() + result.size()) % r.colors.size()]
 		site.level = clampi(roundi(d / r.level_distance_divisor + rng.next_float() * r.level_random),
 				r.level_min, r.level_max)
-		site.base_troops = base_troops(db, site.level)
+		site.base_troops = base_troops(db, site.level, site.civ)
 		site.troops = site.base_troops.duplicate()
 		for res_id in db.resource_ids:
 			site.stash[res_id] = r.loot_start_per_level * site.level
@@ -129,8 +138,20 @@ static func level_up_seconds(db: GameDb, level: int, speed: float) -> float:
 
 
 ## Seviyedeki tam güçteki birlikler.
-static func base_troops(db: GameDb, level: int) -> Dictionary[String, int]:
-	return World.troops_for(db.rivals.troops, level, null)
+## Rakibin seviyedeki tam gücü; rivals.json › troops'taki birimler rol sayılır, medeniyetin birimlerine çevrilir.
+static func base_troops(db: GameDb, level: int, civ: String = "") -> Dictionary[String, int]:
+	var by_role := World.troops_for(db.rivals.troops, level, null)
+	var result: Dictionary[String, int] = {}
+	for role: String in by_role:
+		var unit_id := db.unit_for_role(civ, role)
+		result[unit_id if not unit_id.is_empty() else role] = by_role[role]
+	return result
+
+
+## i. rakibin medeniyeti (rivals.json › civ_pattern; yoksa varsayılan).
+static func civ_at(db: GameDb, index: int) -> String:
+	var pattern := db.rivals.civ_pattern
+	return pattern[index % pattern.size()] if not pattern.is_empty() else db.civilizations.default_id
 
 
 ## Rakibin sur savunması: x = sabit savunma, y = savunma çarpanı.
@@ -186,7 +207,7 @@ static func _grow(db: GameDb, s: GameStateData, site: MapSite, hours: float) -> 
 static func _level_up(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	var old_base := site.base_troops
 	site.level += 1
-	site.base_troops = base_troops(db, site.level)
+	site.base_troops = base_troops(db, site.level, site.civ)
 	# Yeni seviyenin getirdiği birlikler hemen katılır; eksikler toparlanmaya devam eder.
 	for unit_id: String in site.base_troops:
 		var added: int = site.base_troops[unit_id] - old_base.get(unit_id, 0)

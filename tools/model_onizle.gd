@@ -4,6 +4,8 @@ extends SceneTree
 ## (en az 1) seviye olarak verilir. Pencere açar (görüntü için headless olmaz):
 ##   godot --path . -s res://tools/model_onizle.gd -- roma:konak cikti.png [anahtar=değer ...]
 ## anahtar=değer params'ı geçersiz kılar (sayı ise sayı), ör. radius_x=3 radius_z=3 segments=12 towers=4 size=12.
+## info.anahtar=değer apply_visual'ın info'suna eklenir; değer "a|b|c" ise her biri için ayrı model çizilir
+## (ör. harita karesi: -- map_tile cikti.png info.site_kind=rival info.site_civ=roma info.site_level=2|5|9).
 
 const WINDOW := Vector2i(1500, 640)
 const SPACING := 6.5
@@ -18,6 +20,9 @@ func _initialize() -> void:
 	var db := GameDb.load_from_dir("res://data")
 	var entity := args[0]
 	var overrides := {}
+	var info_extra := {}
+	var variants: Array = []
+	var variant_key := ""
 	var camera_size := 9.0
 	for a in args.slice(2):
 		var kv := a.split("=")
@@ -26,12 +31,27 @@ func _initialize() -> void:
 		if kv[0] == "size":
 			camera_size = float(kv[1])
 			continue
+		if kv[0].begins_with("info."):
+			var k := kv[0].substr(5)
+			if kv[1].contains("|"):
+				variant_key = k
+				variants = Array(kv[1].split("|")).map(func(v: String) -> Variant: return float(v) if v.is_valid_float() else v)
+			else:
+				info_extra[k] = float(kv[1]) if kv[1].is_valid_float() else kv[1]
+			continue
 		overrides[kv[0]] = float(kv[1]) if kv[1].is_valid_float() else kv[1]
 	var rules: Array = db.visuals.entity_rules.get(entity, [])
 	if rules.is_empty():
 		print("visuals.json'da yok: ", entity)
 		quit(1)
 		return
+	if not variants.is_empty():
+		var expanded: Array = []
+		for v: Variant in variants:
+			var rule: Dictionary = (rules[0] as Dictionary).duplicate(true)
+			rule["variant"] = v
+			expanded.append(rule)
+		rules = expanded
 	root.size = WINDOW
 	var world := Node3D.new()
 	root.add_child(world)
@@ -60,8 +80,12 @@ func _initialize() -> void:
 	for i in rules.size():
 		var params: Dictionary = (rules[i]["params"] as Dictionary).duplicate(true)
 		params.merge(overrides, true)
-		models[i].call("apply_visual", {"id": "onizleme", "name": "", "level": maxi(1, int(rules[i]["min_level"])),
-				"max_level": 10, "params": params, "selected": false, "under_construction": false})
+		var info := {"id": "onizleme", "name": "", "level": maxi(1, int(rules[i]["min_level"])),
+				"max_level": 10, "params": params, "selected": false, "under_construction": false}
+		info.merge(info_extra, true)
+		if rules[i].has("variant"):
+			info[variant_key] = rules[i]["variant"]
+		models[i].call("apply_visual", info)
 		var label := models[i].get_node_or_null("Label") as Label3D
 		if label != null:
 			label.visible = false

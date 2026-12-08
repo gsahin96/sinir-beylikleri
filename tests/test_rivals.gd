@@ -52,8 +52,9 @@ func test_new_game_has_rivals_placed_by_rules() -> void:
 		check(World.terrain(db, 42, site.x, site.y) not in db.world.blocked_terrain, "gölde değil")
 		check(World.in_bounds(db, s, site.x, site.y))
 		check(site.level >= db.rivals.level_min and site.level <= db.rivals.level_max, "başlangıç seviyesi")
-		check_eq(site.troops, Rivals.base_troops(db, site.level), "tam güçte başlar")
-		check(site.name in db.rivals.names, "ad listeden")
+		check_eq(site.troops, Rivals.base_troops(db, site.level, site.civ), "tam güçte başlar")
+		var pool: Array = db.rivals.civ_names.get(site.civ, db.rivals.names)
+		check(site.name in pool, "ad kendi medeniyetinin listesinden")
 		check(not names.has(site.name), "adlar farklı")
 		names[site.name] = true
 		check(Color.html_is_valid(site.color), "renk")
@@ -61,6 +62,9 @@ func test_new_game_has_rivals_placed_by_rules() -> void:
 		for other in rivals:
 			if other != site:
 				check(Vector2(site.x - other.x, site.y - other.y).length() >= db.rivals.min_spacing, "aralık")
+	var civs := rivals.map(func(site: MapSite) -> String: return site.civ)
+	check_eq(civs.count("roma"), rivals.size() / 2, "yarısı Roma şehri")
+	check_eq(civs.count("osmanli"), rivals.size() - rivals.size() / 2, "yarısı beylik")
 
 
 func test_rivals_do_not_move_camps_and_oases() -> void:
@@ -264,3 +268,18 @@ func test_rival_without_name_is_dropped() -> void:
 	var loaded := SaveCodec.decode(db, d, 1000.0, warnings)
 	check(_rivals(loaded).is_empty(), "adsız rakip atılır")
 	check(not warnings.is_empty(), "uyarı yazılır")
+
+
+func test_roman_city_defends_with_roman_units() -> void:
+	var db := real_db()
+	check_eq(Rivals.base_troops(db, 5, "roma"), _troops({"triarius": 40, "legionarius": 20, "eques": 10}))
+	check_eq(Rivals.base_troops(db, 5), _troops({"mizrakci": 40, "kilic": 20, "akinci": 10}), "beylik Osmanlı birimleriyle")
+	var s := GameStateData.create_new(db, 1000.0, 42)
+	for site in _rivals(s):
+		if site.civ == "roma":
+			check(site.name in db.rivals.civ_names["roma"], "gerçek şehir adı: " + site.name)
+	var site: MapSite = _rivals(s).filter(func(r: MapSite) -> bool: return r.civ == "roma")[0]
+	var warnings := PackedStringArray()
+	var back := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), 1000.0, warnings)
+	check_eq(back.site_at(site.x, site.y).civ, "roma", "medeniyet kayıtta")
+	check_eq(back.site_at(site.x, site.y).troops, site.troops)

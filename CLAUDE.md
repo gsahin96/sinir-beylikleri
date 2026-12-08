@@ -478,7 +478,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   ~7 sn içinde dolar), 0,3 → ~170 fps, çizim çağrısı 26.847 → ~720; 15×15 de hızlandı.
 - Testler `test_mp_world.gd` sonu, `test_server.gd` sonu.
 
-### 4.35 Medeniyetler: Osmanlı ve Roma (Görkem'in isteği, 2026-12-08; adım 1–2 uygulandı; `docs/TASARIM_MEDENIYET.md`)
+### 4.35 Medeniyetler: Osmanlı ve Roma (Görkem'in isteği, 2026-12-08; adım 1–3 uygulandı; `docs/TASARIM_MEDENIYET.md`)
 - **Kararlar (Görkem):** Osmanlı = akın ve yayılma, Roma = düzen ve savunma; Osmanlı'nın sayıları aynı kalır.
   Bonuslar: Osmanlı yağmada taşıma +%15, Göçer eğitimi −%25; Roma Sur'un savunma bonusu seviye başına +%2 (%5 → %7),
   inşaat süresi −%10. Roma birlikleri Triarius / Explorator / Legionarius / Eques / Colonus / Legatus (sayılar
@@ -514,6 +514,16 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `GameState.civ_text` (= `Civilizations.text`) ile; kesme işaretli ekli biçimler ("Pazar'dan") listede yoksa
   değişmez. Nasıl Oynanır'da "MEDENİYETLER". Kalan adımlar: (3) Roma rakipleri → (4) Gemini görselleri → (5) Roma
   bina modelleri.
+- **Adım 3 Roma rakipleri (Görkem, 2026-12-09: yarısı Roma, gerçek şehir adları):** `rivals.json › civ_pattern`
+  [osmanli, roma] (i. rakip `Rivals.civ_at(db, i)`), `civ_names.roma` 24 antik Anadolu şehri (Nicaea, Ancyra,
+  Ephesus, Pergamum, Sardis…); `GameDb` her medeniyetin ad havuzunun yettiğini denetler. Rakipte `MapSite.civ` (""
+  = beylik); `Rivals.base_troops(db, seviye, civ)`: `troops`'taki birimler rol, medeniyetin birimlerine çevrilir (Roma
+  şehri Triarius/Legionarius/Eques ile savunur ve saldırır). Eski dünyaların rakipleri beylik kalır. Kayıt **v37**
+  (yerde `civ`; bilinmeyen medeniyet beylik sayılır). Harita karesi `map_tile_model._roman_city` (`info.site_civ`):
+  krem taş sur, kırmızı kuşaklı kiremit külahlı kuleler, villa (8+ sütunlu bazilika), 5+ tapınak, kiremit çatılı
+  evler. Seçim panelinde "Medeniyet" satırı, Nasıl Oynanır'da "yarısı beylik, yarısı Roma şehri". `_gable`,
+  `_tri_mesh`, `_column`, `_colonnade`, `_steps` artık `BuildingModel`'de (harita kareleri de kullanır).
+  `tools/model_onizle.gd` `info.anahtar=değer` ve "a|b|c" çeşitleriyle harita karesi de çizer.
 - **Roma binaları (Görkem, 2026-12-09: Gemini bina çizimleri beğenildi; "3B model + arayüzde resim"):** ham çizimler
   `art/gemini/bina_roma_<bina>.png` (depoda değil), `tools/bina_resimleri.py` üç aşamaya böler, zemini saydam yapar →
   `assets/buildings/roma/<bina>_<aşama>.png`. `visuals.json`'da medeniyete özgü kurallar `"roma:<bina>"` anahtarıyla
@@ -718,8 +728,8 @@ Son dokuz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; 
 - Oyun planı §7.1, adım 1 — birden çok köy + fetih. Tasarım onaylandı: `docs/TASARIM_COKLU_KOY.md` (Göçer ile yeni köy, Subaşı + sadakat ile fetih, fethedilen köyde Konak ve Sur 1 düşer, başkent fethedilemez, kervan sonra, donanım oyuncuya ait; 4 uygulama adımı, ilki çekirdek ayrımı + kayıt v12). Tempo/denge planın 5. adımı. Eski not — **denge turu, öncelik tempo (Onur, 2026-09-30).** Hedef: ×1 hızda köyün büyük ölçüde tamamlanması (binalar ve araziler üst seviyelere yakın, rakipler tabi edilebilir) **~1 ay**; Onur gerçek oyunda **×10** oynamayı düşünüyor. Analizde bulunan kesin sorunlar: Silahhane 8'de, Hamam ve Ahır 9'da takılıyor (tek kaynak maliyeti en büyük depo kapasitesi 11.800'ü aşıyor); eşkıya baskınları sınırsız büyüyor (her baskın +3 eşkıya). Onur'un kaydında: tüm kaynaklar depoda dolu, 18 alanın 11'i seviye 0 (fark etmemiş), ordu 10 Mızrakçı. Sayılar Onur'a önerilecek, kendiliğinden değiştirilmeyecek.
 - **Elçilik ve ittifaklar tamamlandı (Görkem'in isteği, 2026-12-06; §4.30, `docs/TASARIM_ITTIFAK.md`):** Elçilik binası (tabiiyet hakkı Konak'tan taşındı), ittifak kurma/davet/ayrılma, müttefike sefer yasağı, destek birlikleri, ittifakın birlikte kazanması, İttifaklar sekmesi, müttefik raporları (kayıt v24–v25). Kalan: yeni sürüm (dışa aktar + `tools/paketle.py`) ve arkadaşlarla gerçek deneme.
 - **Medrese ve araştırma ağacı tamamlandı (Görkem'in isteği, 2026-12-07; §4.33, `docs/TASARIM_MEDRESE.md`):** Medrese binası (low-poly 3 aşama, 6 görev), 19 düğümlü 3 dallı 3 kademeli ağaç, 17 etki türü oyun kurallarına bağlı, ağaç sayfası (kayıt v30). Kalan: Görkem'in oyunda denemesi, yeni sürüm.
-- **Medeniyetler (Görkem'in isteği, 2026-12-08; §4.35):** adım 1 çekirdek ✅ (kayıt v36), adım 2 seçim ve adlar ✅.
-  Sırada Roma rakipleri; Görkem Gemini'yle görselleri hazırlıyor (`docs/GEMINI_PROMPTLARI.md`).
+- **Medeniyetler (Görkem'in isteği, 2026-12-08; §4.35):** adım 1 çekirdek ✅ (kayıt v36), adım 2 seçim ve adlar ✅, adım 3 Roma
+  rakipleri ✅ (kayıt v37), Roma binaları 5/16 ✅ (Gemini çizimleri bekleniyor). Sırada birlik görselleri; Görkem Gemini'yle görselleri hazırlıyor (`docs/GEMINI_PROMPTLARI.md`).
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.

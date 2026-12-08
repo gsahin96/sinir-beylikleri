@@ -425,6 +425,91 @@ func _build_scaffold(height: float) -> void:
 		_part(_scaffold, Vector3(0.06, 0.06, half * 2.0), Vector3(half, ry, 0), mat)
 
 
+## Beşik çatı (Roma binaları ve harita kareleri): taban w × d, sırt yüksekliği `rise`; `ridge_along_z` ise sırt z boyunca (alınlık +z ve −z'de).
+## Eğimli yüzler `material`, üçgen alınlıklar `gable_material`. Altında ince koyu saçak şeridi.
+func _gable(w: float, d: float, rise: float, y: float, offset: Vector3 = Vector3.ZERO, ridge_along_z: bool = true,
+		material: String = "roof", gable_material: String = "marble") -> void:
+	var hw := w / 2.0
+	var hd := d / 2.0
+	var p0 := Vector3(-hw, 0, -hd)
+	var p1 := Vector3(hw, 0, -hd)
+	var p2 := Vector3(hw, 0, hd)
+	var p3 := Vector3(-hw, 0, hd)
+	var slopes: Array[PackedVector3Array] = []
+	var ends: Array[PackedVector3Array] = []
+	if ridge_along_z:
+		var a := Vector3(0, rise, -hd)
+		var b := Vector3(0, rise, hd)
+		slopes = [PackedVector3Array([p0, p3, b]), PackedVector3Array([p0, b, a]),
+				PackedVector3Array([p2, p1, a]), PackedVector3Array([p2, a, b])]
+		ends = [PackedVector3Array([p3, p2, b]), PackedVector3Array([p1, p0, a])]
+	else:
+		var a := Vector3(-hw, rise, 0)
+		var b := Vector3(hw, rise, 0)
+		slopes = [PackedVector3Array([p3, p2, b]), PackedVector3Array([p3, b, a]),
+				PackedVector3Array([p1, p0, a]), PackedVector3Array([p1, a, b])]
+		ends = [PackedVector3Array([p0, p3, a]), PackedVector3Array([p2, p1, b])]
+	var center := Vector3(0, rise * 0.3, 0)
+	_mesh(_model, _tri_mesh(slopes, center, true), offset + Vector3(0, y, 0), _material(material))
+	_mesh(_model, _tri_mesh(ends, center, false), offset + Vector3(0, y, 0), _material(gable_material))
+	_box(Vector3(w, 0.08, d), offset + Vector3(0, y - 0.08, 0), "roof_dark")
+
+
+static func _tri_mesh(tris: Array[PackedVector3Array], center: Vector3, with_bottom: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for tri in tris:
+		var n := (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalized()
+		# Godot'da ön yüz saat yönünde: dışa bakan normalin tersine dolanan sırayla yazılır.
+		var verts := PackedVector3Array([tri[0], tri[2], tri[1]])
+		if n.dot((tri[0] + tri[1] + tri[2]) / 3.0 - center) < 0.0:
+			n = -n
+			verts = tri
+		for v in verts:
+			st.set_normal(n)
+			st.add_vertex(v)
+	if with_bottom and not tris.is_empty():
+		# Saçağın altı: eğimli yüzlerin alt köşelerinden düz yüz (aşağı bakar).
+		var xs: Array[float] = []
+		var zs: Array[float] = []
+		for tri in tris:
+			for v in tri:
+				if v.y == 0.0:
+					xs.append(v.x)
+					zs.append(v.z)
+		var q0 := Vector3(xs.min(), 0, zs.min())
+		var q1 := Vector3(xs.max(), 0, zs.min())
+		var q2 := Vector3(xs.max(), 0, zs.max())
+		var q3 := Vector3(xs.min(), 0, zs.max())
+		for v: Vector3 in [q0, q2, q1, q0, q3, q2]:
+			st.set_normal(Vector3.DOWN)
+			st.add_vertex(v)
+	return st.commit()
+
+
+## Sütun: kaide, gövde, başlık. `bottom` sütunun tabanı.
+func _column(bottom: Vector3, height: float, radius: float = 0.09, material: String = "marble") -> void:
+	_box(Vector3(radius * 2.6, 0.08, radius * 2.6), bottom, material)
+	_cylinder(bottom + Vector3(0, 0.08, 0), radius, height - 0.18, material, 8)
+	_box(Vector3(radius * 2.8, 0.1, radius * 2.8), bottom + Vector3(0, height - 0.1, 0), material)
+
+
+## `from`→`to` arasında eşit aralıklı `count` sütun (uçlar dahil).
+func _colonnade(from: Vector3, to: Vector3, count: int, height: float, radius: float = 0.09) -> void:
+	for i in count:
+		_column(from.lerp(to, i / float(maxi(count - 1, 1))), height, radius)
+
+
+## Merdiven: `front` en alt basamağın ön ortası; basamaklar `facing` yönünden binaya doğru yükselir.
+func _steps(front: Vector3, w: float, count: int, step_h: float = 0.1, step_d: float = 0.18,
+		facing: Vector3 = Vector3.BACK, material: String = "marble") -> void:
+	for i in count:
+		var depth := step_d * (count - i)
+		var center := front - facing * depth / 2.0 + Vector3(0, i * step_h, 0)
+		var size := Vector3(w, step_h, depth) if facing == Vector3.BACK else Vector3(depth, step_h, w)
+		_box(size, center, material)
+
+
 # --- Renkler ---
 
 func _apply_palette(overrides: Dictionary) -> void:

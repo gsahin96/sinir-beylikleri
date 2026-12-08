@@ -158,6 +158,7 @@ func _entity_info(id: String) -> Dictionary:
 		info["site_color"] = db.resources[site.resource].color.to_html(false)
 	elif site.is_rival():
 		info["site_color"] = site.color
+		info["site_civ"] = site.civ     # Roma şehri: taş, kiremit ve tapınak
 		info["annexed"] = site.vassal   # tabi beylik: kulelerde oyuncunun bayrağı
 	info["label"] = "%s\n%sSv %d" % ["Oba" if site.is_camp() else UiText.site_name(db, site),
 			"Tabi · " if site.is_rival() and site.vassal else "", site.level]

@@ -31,6 +31,8 @@ var owner_village: int = 0
 ## toparlanmadaki kesirli birlikler (birim → 0..1).
 var name: String = ""
 var color: String = ""
+## Rakibin medeniyeti (civilizations.json; "" = varsayılan). Birlikleri ve haritadaki görünümü buna göre.
+var civ: String = ""
 var next_level_at: float = 0.0
 var regen: Dictionary[String, float] = {}
 ## Rakibin sıradaki saldırı denemesinin anı (0 = kurulmadı).
@@ -79,7 +81,7 @@ func to_dict() -> Dictionary:
 		"x": x, "y": y, "kind": kind, "level": level, "resource": resource,
 		"base_troops": base_troops.duplicate(), "troops": troops.duplicate(), "stash": stash.duplicate(),
 		"last": last, "respawn_at": respawn_at, "intel": intel.duplicate(true), "annexed": annexed,
-		"name": name, "color": color, "next_level_at": next_level_at, "regen": regen.duplicate(),
+		"name": name, "color": color, "civ": civ, "next_level_at": next_level_at, "regen": regen.duplicate(),
 		"next_attack_at": next_attack_at, "vassal": vassal, "rebellion_check_at": rebellion_check_at,
 		"rebellion_warned": rebellion_warned, "owner": owner_village, "loyalty": loyalty,
 		"attack_points": attack_points, "defense_points": defense_points,
@@ -111,6 +113,7 @@ static func from_dict(d: Dictionary) -> MapSite:
 	site.owner_village = int(d.get("owner", 0)) if typeof(d.get("owner")) in [TYPE_INT, TYPE_FLOAT] else 0
 	site.name = str(d.get("name", ""))
 	site.color = str(d.get("color", ""))
+	site.civ = str(d.get("civ", "")) if d.get("civ") is String else ""
 	site.next_level_at = float(d.get("next_level_at", 0.0))
 	site.next_attack_at = float(d.get("next_attack_at", 0.0))
 	site.vassal = d.get("vassal") is bool and d["vassal"]

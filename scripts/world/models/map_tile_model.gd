@@ -43,6 +43,11 @@ const MAP_COLORS := {
 	"annexed": "#2F7D4E",
 	"home_flag": "#1F4E9C",
 	"chest": "#D98E04",
+	"roman_stone": "#D8C9A3",
+	"roman_plaster": "#D9A65A",
+	"marble": "#E8DFC8",
+	"terracotta": "#B5532E",
+	"roman_red": "#9B1B1B",
 	"vertex": "#FFFFFF",  # birleştirilmiş mesh (renkler köşe renginde)
 }
 
@@ -71,8 +76,9 @@ func apply_visual(info: Dictionary) -> void:
 	if kind == "rival":
 		# Beyliğin rengi; tabi beylikte (annexed) oyuncunun mavi bayrağı.
 		colors["flag"] = colors["home_flag"] if info.get("annexed", false) else colors["goods"]
-	var key := "%s|%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
-			info.get("annexed", false), info.get("site_color", ""), ",".join(PackedStringArray(info.get("town", [])))]
+	var key := "%s|%s|%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
+			info.get("annexed", false), info.get("site_color", ""), ",".join(PackedStringArray(info.get("town", []))),
+			info.get("site_civ", "")]
 	_info = info
 	var rebuilt := key != _key
 	if rebuilt:
@@ -232,7 +238,10 @@ func _build_stage(_stage: int, y: float) -> void:
 		"adventure":
 			_adventure(y)
 		"rival":
-			_rival(y, level)
+			if str(_info.get("site_civ", "")) == "roma":
+				_roman_city(y, level)
+			else:
+				_rival(y, level)
 
 
 ## Karenin içinde tohumlu nokta (kenardan `half` kadar), ortadaki `clear` yarıçaplı daireden kaçınır.
@@ -301,6 +310,84 @@ func _water(y: float, half: float) -> void:
 ## Oyuncu köyü: alçak taş sur halkası (kapı +z), ortada Konak, çevresinde evler, mavi bayrak.
 ## Rakip beylik: seviyeyle büyüyen surlu kasaba. 1–3 ahşap çit, 4+ taş sur ve burçlar; evler 2 + seviye/2;
 ## 5+ kubbeli cami ve minare; 8+ iki katlı büyük konak. Burçlarda beyliğin renginde bayraklar.
+## Roma şehri (rakip): 1–3 kazık çit + ahşap kuleler, 4+ krem taş mazgallı sur + kiremit külahlı yuvarlak
+## kuleler (kırmızı kuşak), ortada villa (8+ sütunlu bazilika), 5+ sütunlu tapınak, kiremit çatılı evler;
+## kulelerde şehrin renginde bayraklar. Referans: assets/buildings/roma/.
+func _roman_city(y: float, level: int) -> void:
+	var r := 1.6
+	var stone := level >= 4
+	var segments := 22
+	for i in segments:
+		var a0 := TAU * i / segments
+		var a1 := TAU * (i + 1) / segments
+		if absf(wrapf((a0 + a1) / 2.0 - PI / 2.0, -PI, PI)) < 0.28:
+			continue  # kapı (+z)
+		var p0 := Vector3(cos(a0) * r, y, sin(a0) * r)
+		var p1 := Vector3(cos(a1) * r, y, sin(a1) * r)
+		if stone:
+			var h := 0.32 + 0.03 * (level - 4)
+			var piece := _part(_model, Vector3(p0.distance_to(p1) + 0.04, h, 0.16), (p0 + p1) / 2.0,
+					_material("roman_stone"))
+			piece.rotation.y = atan2(-(p1.z - p0.z), p1.x - p0.x)
+			_merlons(p0, p1, y + h, "roman_stone", 0.07, 0.16)
+		else:
+			for k in 2:
+				var p := p0.lerp(p1, (k + 0.5) / 2.0)
+				_cylinder(p, 0.05, 0.36, "timber", 5)
+				_cone(p + Vector3(0, 0.36, 0), 0.05, 0.08, "timber", 5)
+	var towers := 2 + floori(mini(level, 8) / 2.0)
+	for i in towers:
+		var a := PI / 2.0 + 0.4 + (TAU - 0.8) * i / maxf(1.0, towers - 1.0)
+		var p := Vector3(cos(a) * r, y, sin(a) * r)
+		var th := 0.55 + 0.04 * level
+		if stone:
+			_cylinder(p, 0.15, th, "roman_stone", 8)
+			_cylinder(p + Vector3(0, th * 0.55, 0), 0.155, 0.05, "roman_red", 8)
+			_cone(p + Vector3(0, th, 0), 0.19, 0.24, "terracotta", 8)
+		else:
+			for sx: float in [-1.0, 1.0]:
+				for sz: float in [-1.0, 1.0]:
+					_box(Vector3(0.04, th, 0.04), p + Vector3(sx * 0.09, 0, sz * 0.09), "timber")
+			_box(Vector3(0.24, 0.06, 0.24), p + Vector3(0, th - 0.06, 0), "timber")
+			_cone(p + Vector3(0, th, 0), 0.18, 0.16, "terracotta", 4)
+		_flag(p + Vector3(0, th + (0.24 if stone else 0.16), 0), 0.4, Vector2(0.26, 0.17))
+	# Merkez: villa; 8+ sütunlu bazilika (alınlık önde).
+	var c := Vector3(-0.15, y, -0.25)
+	if level < 8:
+		_box(Vector3(0.8, 0.4, 0.7), c, "roman_plaster")
+		_box(Vector3(0.14, 0.22, 0.02), c + Vector3(0, 0, 0.36), "door")
+		_gable(0.95, 0.85, 0.28, y + 0.4, Vector3(c.x, 0, c.z), false, "terracotta", "roman_plaster")
+	else:
+		_box(Vector3(0.9, 0.08, 0.95), c, "marble")
+		_box(Vector3(0.8, 0.55, 0.65), c + Vector3(0, 0.08, -0.12), "marble")
+		_colonnade(c + Vector3(-0.34, 0.08, 0.36), c + Vector3(0.34, 0.08, 0.36), 4, 0.55, 0.04)
+		_gable(0.95, 1.0, 0.3, y + 0.63, Vector3(c.x, 0, c.z), true, "terracotta", "marble")
+	_top = 1.4 + 0.04 * level
+	# Tapınak (5+): kaide, dört sütun, alınlıklı çatı.
+	if level >= 5:
+		var m := Vector3(0.72, y, -0.5)
+		_box(Vector3(0.56, 0.12, 0.7), m, "marble")
+		_box(Vector3(0.42, 0.42, 0.36), m + Vector3(0, 0.12, -0.12), "marble")
+		_colonnade(m + Vector3(-0.2, 0.12, 0.24), m + Vector3(0.2, 0.12, 0.24), 4, 0.42, 0.035)
+		_box(Vector3(0.52, 0.05, 0.68), m + Vector3(0, 0.54, 0), "roman_red")
+		_gable(0.56, 0.72, 0.2, y + 0.59, Vector3(m.x, 0, m.z), true, "terracotta", "marble")
+		_top = maxf(_top, 1.5)
+	# Evler.
+	var houses := 2 + floori(level / 2.0)
+	for i in houses:
+		var a := TAU * (i + 0.5) / houses + 0.35
+		var p := Vector3(cos(a) * 1.05, y, sin(a) * 1.05)
+		if absf(p.x) < 0.25 and p.z > 0.0:
+			p.x += 0.35
+		if level >= 5 and Vector2(p.x - 0.72, p.z + 0.5).length() < 0.55:
+			continue
+		if Vector2(p.x + 0.15, p.z + 0.25).length() < 0.62:
+			continue
+		_box(Vector3(0.3, 0.22, 0.26), p, "roman_plaster")
+		_box(Vector3(0.07, 0.12, 0.02), p + Vector3(0.05, 0, 0.135), "door")
+		_gable(0.36, 0.32, 0.13, p.y + 0.22, Vector3(p.x, 0, p.z), i % 2 == 0, "terracotta", "roman_plaster")
+
+
 func _rival(y: float, level: int) -> void:
 	var r := 1.6
 	var stone := level >= 4

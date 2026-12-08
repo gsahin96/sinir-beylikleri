@@ -107,4 +107,5 @@ tarihsel olarak Triarius daha uygun.
 - Veri `data/civilizations.json` (kimlik, ad, bonuslar, bina adları, görsel kuralları); oyuncuda `civilization`
   (kayıt v36, eski kayıtlar Osmanlı); yeni oyun ve çevrimiçi katılımda seçim; rakiplerde medeniyet.
 - Adımlar: (1) ✅ çekirdek: veri, oyuncu medeniyeti, Roma birlikleri, bonuslar, rol eşlemesi, testler (CLAUDE.md
-  §4.35) → (2) ✅ kurulum ekranı ve çevrimiçi seçim, adlar → (3) Roma rakipleri → (4) Gemini görselleri → (5) Roma bina modelleri.
+  §4.35) → (2) ✅ kurulum ekranı ve çevrimiçi seçim, adlar → (3) ✅ Roma rakipleri (yarısı Roma,
+  gerçek şehir adları) → (4) Gemini görselleri → (5) Roma bina modelleri.

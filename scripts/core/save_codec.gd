@@ -43,7 +43,7 @@ extends RefCounted
 ##   33: Valinin odağı (köyün "governor" kaydında "focus"; seferde "auto": vali yağması)
 ##   34: Pazar enflasyonu (oyuncuda "market_pressure": kaynak → {value, time})
 ##   35: Harita boyutu (dünyada "map_size": kenar uzunluğu; eski dünyalar tek oyunculuda 15, çok oyunculuda 25)
-const CURRENT_VERSION := 36
+const CURRENT_VERSION := 37
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -737,6 +737,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		36:
+			pass  # v36 → v37: rakibin medeniyeti; eski rakipler varsayılan (beylik).
 		35:
 			pass  # v35 → v36: medeniyet; eski oyuncular varsayılan medeniyette (Osmanlı).
 		34:
@@ -859,7 +861,9 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 ## hesaplanır, fazla birlik kırpılır, seviye atlama zamanı eksikse kurulur.
 static func _fix_rival(db: GameDb, s: GameStateData, site: MapSite, now: float) -> void:
 	site.level = clampi(site.level, 1, db.rivals.max_level)
-	site.base_troops = Rivals.base_troops(db, site.level)
+	if not site.civ.is_empty() and not db.civilizations.has(site.civ):
+		site.civ = ""
+	site.base_troops = Rivals.base_troops(db, site.level, site.civ)
 	for unit_id: String in site.troops.keys():
 		site.troops[unit_id] = mini(site.troops[unit_id], site.base_troops.get(unit_id, 0))
 		if site.troops[unit_id] <= 0:

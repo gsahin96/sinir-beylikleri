@@ -8,6 +8,9 @@ var seed_offset: int = 0
 var max_attempts: int = 0
 var names: Array[String] = []
 var colors: Array[String] = []
+## Rakiplerin medeniyet sırası (i. rakip civ_pattern[i % boyut]) ve varsayılan dışındaki medeniyetlerin adları.
+var civ_pattern: Array[String] = []
+var civ_names: Dictionary[String, Array] = {}
 var level_distance_divisor: float = 1.0
 var level_random: float = 0.0
 var level_min: int = 1
@@ -52,12 +55,12 @@ var level_loss: Dictionary[String, int] = {}
 
 
 static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String],
-		building_ids: Array[String]) -> RivalsDef:
+		building_ids: Array[String], civ_ids: Array[String] = []) -> RivalsDef:
 	var numbers: Array[String] = ["min_distance", "min_spacing", "level_up_hours", "level_up_growth", "regen_hours",
 			"defense_flat_per_level", "defense_bonus_per_level", "loot_start_per_level",
 			"loot_growth_per_level_hour", "loot_cap_per_level"]
 	var keys: Array[String] = ["seed_offset", "max_attempts", "names", "colors", "level", "max_level", "troops",
-			"attacks", "vassals", "conquest"]
+			"attacks", "vassals", "conquest", "civ_pattern", "civ_names"]
 	keys.append_array(numbers)
 	check.check_keys(d, "", keys)
 	var def := RivalsDef.new()
@@ -72,6 +75,15 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 	if def.regen_hours <= 0.0:
 		check.error("regen_hours", "0'dan büyük olmalı")
 	def.names = check.get_string_list(d, "names", "")
+	if d.has("civ_pattern"):
+		def.civ_pattern = check.get_string_list(d, "civ_pattern", "", civ_ids)
+	if d.has("civ_names"):
+		var src := check.get_dict(d, "civ_names", "")
+		for civ in DataCheck.data_keys(src):
+			if not civ_ids.is_empty() and civ not in civ_ids:
+				check.error(DataCheck.join("civ_names", civ), "'%s' tanımlı bir medeniyet değil" % civ)
+				continue
+			def.civ_names[civ] = check.get_string_list(src, civ, "civ_names")
 	var color_list := check.get_array(d, "colors", "", -1, 1)
 	for i in color_list.size():
 		var p := "colors[%d]" % i

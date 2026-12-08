@@ -216,12 +216,20 @@ func _parse_all(files: Dictionary) -> void:
 	_collect(hero_check)
 
 	var rivals_check := _check_for("rivals")
-	rivals = RivalsDef.parse(files["rivals"], rivals_check, unit_ids, building_ids)
+	rivals = RivalsDef.parse(files["rivals"], rivals_check, unit_ids, building_ids, civilizations.ids)
 	var most_rivals := 0
 	for size_def in world.map_sizes:
 		most_rivals = maxi(most_rivals, size_def.rivals)
-	if rivals.names.size() < most_rivals:
-		rivals_check.error("names", "en az %d ad olmalı (world.json › map_sizes'taki en çok beylik)" % most_rivals)
+	var pattern: Array = rivals.civ_pattern if not rivals.civ_pattern.is_empty() else [civilizations.default_id]
+	for civ in civilizations.ids:
+		var share := pattern.count(civ)
+		if share == 0:
+			continue
+		var needed := ceili(most_rivals * share / float(pattern.size()))
+		var pool: Array = rivals.names if civ == civilizations.default_id else rivals.civ_names.get(civ, [])
+		if pool.size() < needed:
+			rivals_check.error("names" if civ == civilizations.default_id else "civ_names.%s" % civ,
+					"en az %d ad olmalı (world.json › map_sizes'taki en çok rakibin %s payı)" % [needed, civ])
 	_collect(rivals_check)
 
 	var victory_check := _check_for("victory")
