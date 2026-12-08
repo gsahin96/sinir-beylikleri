@@ -1,6 +1,6 @@
 """Gemini tam boy birlik çizimlerini oyun içi resimlere çevirir (oyuna dahil değil).
 
-Girdi: art/gemini/figur_<medeniyet>_<rol>.(png|jpg) — saydam PNG veya düz magenta (#FF00FF) zeminli.
+Girdi: art/gemini/figur_<medeniyet>_<rol>.(png|jpg) veya figur_<npc>.(png|jpg) — saydam PNG veya düz magenta (#FF00FF) zeminli.
 Çıktı: assets/figures/<birlik kimliği>.png — 600 × 900 (2:3) saydam tuval, figür ortada ve ayakları altta
 (eski SVG çizimlerle aynı kalıp). Rol → kimlik: osm_<rol> = <rol>, roma_<rol> = Roma'nın o roldeki birimi.
 
@@ -25,6 +25,8 @@ KEY_SOFT = 60             # bunun üstünde kısmi saydamlık ve renk arındırm
 
 
 def unit_id(name):
+    if "_" not in name:
+        return name   # NPC (eskiya, okcu, kurt, domuz, ayi)
     civ, role = name.split("_", 1)
     return role if civ == "osm" else ROMA[role]
 

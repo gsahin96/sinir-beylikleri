@@ -13,11 +13,11 @@ STATUS OF THE IMAGES — read before generating anything:
 - Files marked ☑️ are received and approved (waiting for the rest of their set). Do NOT generate them again.
 - Files marked ➖ are no longer needed. Skip them.
 - Generate ONLY files marked ⏳, keeping exactly the same style as the approved images.
-Already done: all 13 full-body unit figures (6 Ottoman, 7 Roman incl. the tribune) and all 14 unit/hero portraits
-(7 Ottoman, 7 Roman); Roman building references konak, depo, ambar, kisla, sur.
-Still needed: NPC portraits and full-body figures (eskiya, okcu, kurt, domuz, ayi — 10 images); emblems amblem_osm,
-amblem_roma; Roman building references pazar, siginak, degirmen, hizarhane, kiremithane, dokumhane, hamam, ahir,
-silahhane, elcilik, medrese.
+Already done: ALL character art — 13 full-body unit figures (6 Ottoman, 7 Roman incl. the tribune), 14 unit/hero
+portraits (7 Ottoman, 7 Roman), 5 NPC portraits and 5 NPC full-body figures; Roman building references konak, depo,
+ambar, kisla, sur (do NOT redo these five buildings).
+Still needed (11 buildings + 2 emblems): Roman building references pazar, siginak, degirmen, hizarhane, kiremithane,
+dokumhane, hamam, ahir, silahhane, elcilik, medrese; emblems amblem_osm, amblem_roma. harita_roma is NOT needed.
 ```
 
 | İşaret | Anlamı |
@@ -29,8 +29,8 @@ silahhane, elcilik, medrese.
 
 - **Tam boy çizimler:** 13 / 13 ✅ (Osmanlı 6, Roma 7). Roma kahramanının (Tribunus) tam boy çizimi alındı; kahraman
   sekmesindeki çizim teçhizata göre katmanlı olduğu için şimdilik kullanılmıyor.
-- **Portreler:** 14 / 14 ✅ (Osmanlı 7, Roma 7; kahraman portresi oyuncunun medeniyetine göre). NPC 0 / 5.
-- **NPC tam boy çizimleri:** 0 / 5 (oyunda şimdilik eski SVG çizimler ve portreler).
+- **Portreler:** 19 / 19 ✅ (Osmanlı 7, Roma 7, NPC 5; kahraman portresi oyuncunun medeniyetine göre).
+- **NPC tam boy çizimleri:** 5 / 5 ✅.
 - **Amblemler:** 0 / 2.
 - **Roma bina referansları:** 5 / 16 ✅.
 - **Notlar:** Eques kare resimde küçük çizilmişti, kırpıldı (sorun değil). Explorator tarifteki deri başlık yerine
@@ -142,11 +142,11 @@ Her konu için iki resim yap: portre (§1.1 + konu) ve tam boy (§1.2 + konu). K
 | ✅ `portre_roma_gocer` / ✅ `figur_roma_gocer` | `SUBJECT: Roman colonus, a settler who founds new towns. Simple wool tunic and hooded travel cloak (paenula), a bundle tied to a wooden staff over his shoulder, sandals. Older man with a grey beard, kind but tough face.` |
 | ✅ `portre_roma_subasi` / ✅ `figur_roma_subasi` | `SUBJECT: Roman legatus (commander who conquers towns). Polished bronze muscle cuirass, leather pteruges, large red general's cloak (paludamentum), crested helmet held under one arm, a short sword at the hip. Middle-aged, short grey hair, stern authority.` |
 | ✅ `portre_roma_hero` | `SUBJECT: the player's hero, a young Roman tribune. Bronze helmet with a tall red horsehair crest, muscle cuirass with gold trim, red cloak over one shoulder. Clean-shaven, short dark hair, noble and determined face.` |
-| ⏳ `portre_eskiya` / ⏳ `figur_eskiya` | `SUBJECT: a highway bandit. Patterned head scarf (yemeni), cloth mask over the lower face, patched brown vest, curved short sword (yatağan) in hand. Menacing eyes.` |
-| ⏳ `portre_okcu` / ⏳ `figur_okcu` | `SUBJECT: a bandit archer. Dark hooded cloak, leather bracers, a quiver of arrows on the hip, a bow with an arrow nocked. Face half in the hood's shadow.` |
-| ⏳ `portre_kurt` / ⏳ `figur_kurt` | `SUBJECT: a grey wolf, snarling, ears back. For the full-body image show the whole wolf standing in side view facing right.` |
-| ⏳ `portre_domuz` / ⏳ `figur_domuz` | `SUBJECT: a wild boar with tusks, bristly dark brown fur. For the full-body image show the whole boar in side view facing right.` |
-| ⏳ `portre_ayi` / ⏳ `figur_ayi` | `SUBJECT: a brown bear, roaring. For the full-body image show the bear standing up on its hind legs, front paws raised.` |
+| ✅ `portre_eskiya` / ✅ `figur_eskiya` | `SUBJECT: a highway bandit. Patterned head scarf (yemeni), cloth mask over the lower face, patched brown vest, curved short sword (yatağan) in hand. Menacing eyes.` |
+| ✅ `portre_okcu` / ✅ `figur_okcu` | `SUBJECT: a bandit archer. Dark hooded cloak, leather bracers, a quiver of arrows on the hip, a bow with an arrow nocked. Face half in the hood's shadow.` |
+| ✅ `portre_kurt` / ✅ `figur_kurt` | `SUBJECT: a grey wolf, snarling, ears back. For the full-body image show the whole wolf standing in side view facing right.` |
+| ✅ `portre_domuz` / ✅ `figur_domuz` | `SUBJECT: a wild boar with tusks, bristly dark brown fur. For the full-body image show the whole boar in side view facing right.` |
+| ✅ `portre_ayi` / ✅ `figur_ayi` | `SUBJECT: a brown bear, roaring. For the full-body image show the bear standing up on its hind legs, front paws raised.` |
 
 ### 3.1 Medeniyet amblemleri (kurulum ekranındaki medeniyet seçimi için)
 

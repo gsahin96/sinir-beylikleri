@@ -1,6 +1,6 @@
 """Gemini portrelerini oyun içi resimlere çevirir (oyuna dahil değil).
 
-Girdi: art/gemini/portre_<osm|roma>_<rol>.(jpg|png) — kare, gökyüzü ve tepe zeminli (aynı adla hem .jpg hem .png
+Girdi: art/gemini/portre_<osm|roma>_<rol>.(jpg|png) veya portre_<npc>.(jpg|png) — kare, gökyüzü ve tepe zeminli (aynı adla hem .jpg hem .png
 varsa .jpg kullanılır; eski deneme .png olarak duruyor).
 Çıktı: assets/portraits/<kimlik>.png — 512 × 512, yuvarlak köşeli (eski SVG portrelerle aynı: köşe yarıçapı
 %11, koyu kahve kontur). Rol → kimlik: osm_<rol> = <rol>, osm_hero = hero, roma_<rol> = Roma'nın o roldeki birimi,
@@ -25,6 +25,8 @@ ROMA = {"mizrakci": "triarius", "gozcu": "explorator", "kilic": "legionarius", "
 
 
 def unit_id(name):
+    if "_" not in name:
+        return name   # NPC (eskiya, okcu, kurt, domuz, ayi)
     civ, role = name.split("_", 1)
     if civ == "osm":
         return "hero" if role == "hero" else role
@@ -51,7 +53,7 @@ def main():
         if not f.startswith("portre_") or not f.lower().endswith((".png", ".jpg", ".jpeg")):
             continue
         name = f[len("portre_"):].rsplit(".", 1)[0]
-        if name.split("_", 1)[0] not in ("osm", "roma"):
+        if "_" in name and name.split("_", 1)[0] not in ("osm", "roma"):
             continue
         if name in sources and not f.lower().endswith((".jpg", ".jpeg")):
             continue   # aynı adla .jpg varsa o kullanılır
