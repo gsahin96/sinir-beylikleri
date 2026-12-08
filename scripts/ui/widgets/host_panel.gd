@@ -1,0 +1,402 @@
+class_name HostPanel
+extends VBoxContainer
+## Açılış ekranının "Oyun kur (sunucu ol)" paneli. Oyun ayarları (GameSetupForm, çevrimiçi kip), kuranın adı ve
+## şifresi, kaç arkadaş (davet kodu), bağlantı noktası. Bu bilgisayarda kayıtlı bir sunucu dünyası varsa özeti ve
+## "Devam ettir" / "Yeni dünya kur" (eski dünya ve hesaplar yedeklenir). "Sunucuyu başlat": oyunun kendi exe'si
+## sunucu kipinde ayrı bir konsol penceresinde açılır (Sunucu_Baslat.bat'taki pencerenin aynısı; o pencere açık
+## kaldıkça arkadaşlar bağlanabilir, oyun kapansa da çalışır); bağlantı noktası açılınca davet kodları sunucunun veri
+## klasöründen (user://server/accounts.json) okunur, kuran kendi koduyla (veya hesabı varsa koduz) bağlanır. Bağlanınca
+## arkadaşlara verilecek davet kodları ve bu bilgisayarın adresleri (Tailscale 100.x önde) kopyalanabilir gösterilir.
+
+signal back_requested()
+signal finished()
+
+const DATA_DIR := "user://server"
+const DEFAULT_PORT := 7777
+const READY_TIMEOUT_SEC := 30.0
+const POLL_SEC := 0.5
+
+var _setup := GameSetupForm.new()
+var _existing_box := VBoxContainer.new()
+var _existing_label := Label.new()
+var _continue_world := Button.new()
+var _new_world := Button.new()
+var _name := LineEdit.new()
+var _password := LineEdit.new()
+var _friends := SpinBox.new()
+var _port := LineEdit.new()
+var _start := Button.new()
+var _status := Label.new()
+var _form := VBoxContainer.new()
+var _done := VBoxContainer.new()
+var _codes_box := VBoxContainer.new()
+var _addresses_box := VBoxContainer.new()
+
+var _hosting := false
+var _summary: Dictionary = {}
+var _use_existing := false
+var _wait_left := 0.0
+var _poll_left := 0.0
+var _probe: StreamPeerTCP = null
+var _needs_invite := true
+## Bu panelin başlattığı sunucu sürecinin kimliği (0 = yok).
+var server_pid := 0
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 10)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build()
+	EventBus.net_status.connect(_on_net_status)
+	set_process(false)
+
+
+## Kurulumun sonunda (davet kodları gösterilirken) açılış ekranı kapanmasın.
+func is_hosting() -> bool:
+	return _hosting
+
+
+## Paneli yeniden doldurur (kayıtlı dünya, varsayılan ayarlar). Açılış ekranı panel açılırken çağırır.
+func open(player_name: String) -> void:
+	_hosting = false
+	_done.hide()
+	_form.show()
+	_status.text = ""
+	_start.disabled = false
+	_setup.setup(GameData.db, GameStateData.MODE_MULTIPLAYER)
+	if _name.text.is_empty():
+		_name.text = player_name
+	_summary = ServerSettings.summary(DATA_DIR + "/world.json")
+	_existing_box.visible = not _summary.is_empty()
+	if not _summary.is_empty():
+		_existing_label.text = "Bu bilgisayarda kayıtlı bir sunucu dünyası var: %d oyuncu · turun %d. günü · ×%d · %s" % [
+				int(_summary["players"]), int(_summary["day"]), int(_summary["speed"]),
+				UiText.map_size_name(int(_summary["map_size"]))]
+	_select_existing(not _summary.is_empty())
+
+
+func _build() -> void:
+	var heading := Label.new()
+	heading.text = "ÇEVRİMİÇİ OYUN KUR"
+	heading.theme_type_variation = &"TitleLabel"
+	add_child(heading)
+	_form.add_theme_constant_override("separation", 10)
+	_form.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_form)
+
+	_existing_box.add_theme_constant_override("separation", 6)
+	_existing_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_existing_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_existing_box.add_child(_existing_label)
+	var choice := HBoxContainer.new()
+	choice.add_theme_constant_override("separation", 6)
+	choice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for pair: Array in [[_continue_world, "Devam ettir", true], [_new_world, "Yeni dünya kur", false]]:
+		var b: Button = pair[0]
+		b.text = pair[1]
+		b.toggle_mode = true
+		b.theme_type_variation = &"TabButton"
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(0, 36)
+		b.pressed.connect(_select_existing.bind(pair[2]))
+		choice.add_child(b)
+	_existing_box.add_child(choice)
+	_form.add_child(_existing_box)
+	_form.add_child(_setup)
+
+	var fields := GridContainer.new()
+	fields.columns = 2
+	fields.add_theme_constant_override("h_separation", 10)
+	fields.add_theme_constant_override("v_separation", 6)
+	fields.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_name.placeholder_text = "Adın (%d–%d karakter)" % [ServerAccounts.NAME_MIN, ServerAccounts.NAME_MAX]
+	_password.placeholder_text = "Şifren (en az %d karakter)" % ServerAccounts.PASSWORD_MIN
+	_password.secret = true
+	_port.text = str(DEFAULT_PORT)
+	_friends.min_value = 1
+	_friends.max_value = 11
+	_friends.value = 3
+	_friends.tooltip_text = "Bu kadar davet kodu üretilir; her arkadaşın bir kodla ilk kez girer."
+	for pair: Array in [["Adın", _name], ["Şifren", _password], ["Kaç arkadaş", _friends], ["Bağlantı noktası", _port]]:
+		var label := Label.new()
+		label.text = pair[0]
+		label.theme_type_variation = &"MutedLabel"
+		fields.add_child(label)
+		var field: Control = pair[1]
+		field.custom_minimum_size = Vector2(300, 36)
+		field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fields.add_child(field)
+	_form.add_child(fields)
+
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.theme_type_variation = &"MutedLabel"
+	_form.add_child(_status)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_start.text = "Sunucuyu başlat"
+	_start.focus_mode = Control.FOCUS_NONE
+	_start.custom_minimum_size = Vector2(0, 44)
+	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_start.pressed.connect(_on_start)
+	var back := Button.new()
+	back.text = "Geri"
+	back.theme_type_variation = &"GhostButton"
+	back.focus_mode = Control.FOCUS_NONE
+	back.pressed.connect(func() -> void:
+		set_process(false)
+		back_requested.emit())
+	buttons.add_child(_start)
+	buttons.add_child(back)
+	_form.add_child(buttons)
+
+	_done.add_theme_constant_override("separation", 8)
+	_done.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_done.visible = false
+	var ok := Label.new()
+	ok.text = "Sunucu açık ve bağlandın. Sunucu ayrı bir pencerede çalışıyor: o pencere açık kaldıkça arkadaşların " \
+			+ "bağlanabilir (oyunu kapatsan da). Kapatmak için o pencereyi kapat."
+	ok.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ok.theme_type_variation = &"SuccessLabel"
+	_done.add_child(ok)
+	_done.add_child(_eyebrow("ARKADAŞLARINA VER: DAVET KODLARI (her biri bir kişi, yalnızca ilk girişte)"))
+	_done.add_child(_codes_box)
+	_done.add_child(_eyebrow("BU BİLGİSAYARIN ADRESİ (arkadaşların \"Çevrimiçi oyna\"da sunucu adresine yazar)"))
+	_done.add_child(_addresses_box)
+	var go := Button.new()
+	go.text = "Oyuna geç"
+	go.focus_mode = Control.FOCUS_NONE
+	go.custom_minimum_size = Vector2(0, 44)
+	go.pressed.connect(func() -> void:
+		_hosting = false
+		finished.emit())
+	_done.add_child(go)
+	add_child(_done)
+
+
+func _eyebrow(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = &"EyebrowLabel"
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
+func _select_existing(use_existing: bool) -> void:
+	_use_existing = use_existing and not _summary.is_empty()
+	_continue_world.set_pressed_no_signal(_use_existing)
+	_new_world.set_pressed_no_signal(not _use_existing)
+	_setup.visible = not _use_existing
+
+
+func _on_start() -> void:
+	var player_name := ServerAccounts.clean_name(_name.text)
+	if player_name.length() < ServerAccounts.NAME_MIN or player_name.length() > ServerAccounts.NAME_MAX:
+		_show_status(UiText.net_error(ServerAccounts.FAIL_BAD_NAME), true)
+		return
+	if _password.text.length() < ServerAccounts.PASSWORD_MIN:
+		_show_status(UiText.net_error(ServerAccounts.FAIL_BAD_PASSWORD), true)
+		return
+	var port := int(_port.text) if _port.text.is_valid_int() else 0
+	if port < 1024 or port > 65535:
+		_show_status("Bağlantı noktası 1024–65535 arasında bir sayı olmalı.", true)
+		return
+	_port.text = str(port)
+	# Bağlantı noktası doluysa bu bilgisayarda bir sunucu zaten çalışıyor: yalnızca bağlanılır.
+	var probe := TCPServer.new()
+	var free := probe.listen(port, "127.0.0.1") == OK
+	probe.stop()
+	if not free:
+		_show_status("Bu bilgisayarda %d portunda bir sunucu zaten çalışıyor; ona bağlanılıyor (ayarlar değişmez)…" % port, false)
+		_begin_wait(false)
+		return
+	var accounts := ServerAccounts.load_file(DATA_DIR + "/accounts.json")
+	_needs_invite = not _use_existing or not accounts.users.has(player_name.to_lower())
+	var invites := int(_friends.value) + (1 if _needs_invite else 0)
+	var options := _setup.options()
+	var err := _launch_server(port, int(options["speed"]), int(options["size"]), invites, not _use_existing)
+	if err != OK:
+		_show_status("Sunucu başlatılamadı (%s)." % error_string(err), true)
+		return
+	_show_status("Sunucu açılıyor…", false)
+	_begin_wait(true)
+
+
+## Oyunun kendi exe'sini sunucu kipinde, konsol penceresiyle başlatır.
+func _launch_server(port: int, speed: int, size: int, invites: int, new_world: bool) -> Error:
+	var path := OS.get_executable_path()
+	var args := PackedStringArray()
+	if OS.has_feature("template"):
+		var console := path.get_basename() + ".console.exe"
+		if FileAccess.file_exists(console):
+			path = console
+		args.append_array(["--headless", "--"])
+	else:
+		args.append_array(["--headless", "--path", ProjectSettings.globalize_path("res://"), "--"])
+	args.append_array([Main.SERVER_FLAG, "--port", str(port), "--speed", str(speed), "--map", str(size),
+			"--players", "--invite", str(invites)])
+	if new_world:
+		args.append("--new-world")
+	var pid := OS.create_process(path, args, true)
+	server_pid = maxi(pid, 0)
+	return OK if pid > 0 else FAILED
+
+
+func _begin_wait(launched: bool) -> void:
+	_hosting = true
+	_needs_invite = _needs_invite and launched
+	_start.disabled = true
+	_wait_left = READY_TIMEOUT_SEC
+	_poll_left = POLL_SEC if launched else 0.0
+	_probe = null
+	set_process(true)
+
+
+## Bağlantı noktası açılana kadar bekler, sonra bağlanır.
+func _process(delta: float) -> void:
+	_wait_left -= delta
+	if _wait_left <= 0.0:
+		set_process(false)
+		_hosting = false
+		_start.disabled = false
+		_show_status("Sunucu %d saniyede açılmadı. Açılan pencerede hata var mı bak." % roundi(READY_TIMEOUT_SEC), true)
+		return
+	if _probe != null:
+		_probe.poll()
+		match _probe.get_status():
+			StreamPeerTCP.STATUS_CONNECTED:
+				_probe.disconnect_from_host()
+				_probe = null
+				set_process(false)
+				_connect()
+				return
+			StreamPeerTCP.STATUS_ERROR, StreamPeerTCP.STATUS_NONE:
+				_probe = null
+	_poll_left -= delta
+	if _probe == null and _poll_left <= 0.0:
+		_poll_left = POLL_SEC
+		_probe = StreamPeerTCP.new()
+		if _probe.connect_to_host("127.0.0.1", int(_port.text)) != OK:
+			_probe = null
+
+
+func _connect() -> void:
+	var invite := ""
+	if _needs_invite:
+		var codes := _unused_codes()
+		if codes.is_empty():
+			_fail("Sunucu davet kodu üretmedi.")
+			return
+		invite = codes[0]
+	_show_status("Bağlanılıyor…", false)
+	var config := ConfigFile.new()
+	config.load(TitleScreen.CLIENT_CONFIG)
+	config.set_value("online", "url", _local_url())
+	config.set_value("online", "name", ServerAccounts.clean_name(_name.text))
+	config.save(TitleScreen.CLIENT_CONFIG)
+	GameState.connect_online(_local_url(), ServerAccounts.clean_name(_name.text), _password.text, invite)
+
+
+func _local_url() -> String:
+	return "ws://127.0.0.1:%s" % _port.text
+
+
+func _unused_codes() -> PackedStringArray:
+	var accounts := ServerAccounts.load_file(DATA_DIR + "/accounts.json")
+	var codes := PackedStringArray()
+	for code: String in accounts.invites:
+		if str(accounts.invites[code]) == "":
+			codes.append(code)
+	codes.sort()
+	return codes
+
+
+func _on_net_status(state: String, detail: String) -> void:
+	if not _hosting:
+		return
+	match state:
+		"online":
+			_password.text = ""
+			_show_done()
+		"error", "closed":
+			_fail(UiText.net_error(detail) if state == "error" else "Sunucuyla bağlantı koptu.")
+
+
+func _fail(text: String) -> void:
+	_hosting = false
+	set_process(false)
+	_start.disabled = false
+	_show_status(text, true)
+
+
+func _show_done() -> void:
+	_form.hide()
+	_done.show()
+	for box: VBoxContainer in [_codes_box, _addresses_box]:
+		for child in box.get_children():
+			box.remove_child(child)
+			child.queue_free()
+	var codes := _unused_codes()
+	if codes.is_empty():
+		_codes_box.add_child(_muted("Kullanılmamış davet kodu yok (Sunucu_Baslat.bat ile yenisi üretilebilir)."))
+	for code in codes:
+		_codes_box.add_child(_copy_row(code))
+	var addresses := host_addresses()
+	if addresses.is_empty():
+		_addresses_box.add_child(_muted("Ağ adresi bulunamadı."))
+	var port_suffix := "" if int(_port.text) == DEFAULT_PORT else ":%s" % _port.text
+	for address in addresses:
+		var note := " (Tailscale: internet üzerinden)" if address.begins_with("100.") else " (aynı ev ağı)"
+		_addresses_box.add_child(_copy_row(address + port_suffix, note))
+
+
+func _copy_row(text: String, note: String = "") -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = &"ValueLabel"
+	label.custom_minimum_size = Vector2(180, 0)
+	row.add_child(label)
+	var copy := Button.new()
+	copy.text = "Kopyala"
+	copy.theme_type_variation = &"GhostButton"
+	copy.focus_mode = Control.FOCUS_NONE
+	copy.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(text)
+		EventBus.notification_posted.emit("Kopyalandı: %s" % text, "info"))
+	row.add_child(copy)
+	if not note.is_empty():
+		row.add_child(_muted(note))
+	return row
+
+
+func _muted(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = &"MutedLabel"
+	return label
+
+
+func _show_status(text: String, error: bool) -> void:
+	_status.text = text
+	_status.theme_type_variation = &"DangerLabel" if error else &"MutedLabel"
+
+
+## Bu bilgisayarın IPv4 adresleri: Tailscale (100.64–100.127) önce, sonra ev ağı; geri döngü ve APIPA hariç.
+static func host_addresses() -> PackedStringArray:
+	var tailscale := PackedStringArray()
+	var local := PackedStringArray()
+	for address in IP.get_local_addresses():
+		if address.contains(":") or address.begins_with("127.") or address.begins_with("169.254."):
+			continue
+		var parts := address.split(".")
+		if parts.size() == 4 and parts[0] == "100" and int(parts[1]) >= 64 and int(parts[1]) <= 127:
+			tailscale.append(address)
+		else:
+			local.append(address)
+	tailscale.sort()
+	local.sort()
+	tailscale.append_array(local)
+	return tailscale

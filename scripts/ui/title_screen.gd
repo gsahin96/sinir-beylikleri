@@ -1,3 +1,4 @@
+class_name TitleScreen
 extends ColorRect
 ## Açılış ekranı: oyun açılınca dünyanın önünde (karartılmış) görünür. Kayıt varsa özeti (köy, unvan, turun günü,
 ## ZP) ve "Devam et"; ilk açılışta "Başla". "Yeni oyun" kurulum panelini açar (eski kayıt silinmez, kenara alınır),
@@ -9,6 +10,7 @@ extends ColorRect
 ## "Tek oyunculuya dön" yerel kayda döner.
 ## Yeni oyun (ilk açılıştaki "Başla" da) kurulum panelini açar: oyun modu, hız, harita (GameSetupForm); Ayarlar ve
 ## tur sonu penceresi de EventBus.new_game_setup_requested ile açar.
+## Çevrimiçi bölümünde "Oyun kur (sunucu ol)": HostPanel (sunucuyu bu bilgisayarda başlatır, kuranı bağlar).
 
 const CLIENT_CONFIG := "user://client.cfg"
 const DEFAULT_URL := "ws://127.0.0.1:7777"
@@ -19,6 +21,7 @@ var _new_game := Button.new()
 var _setup_box := VBoxContainer.new()
 var _setup_form := GameSetupForm.new()
 var _setup_warning := Label.new()
+var _host_panel := HostPanel.new()
 var _main_box := VBoxContainer.new()
 var _online_box := VBoxContainer.new()
 var _online_button := Button.new()
@@ -87,6 +90,15 @@ func _build() -> void:
 	column.add_child(_main_box)
 	_build_online(column)
 	_build_setup(column)
+	_host_panel.visible = false
+	_host_panel.back_requested.connect(func() -> void:
+		_host_panel.hide()
+		_online_box.show())
+	_host_panel.finished.connect(func() -> void:
+		_host_panel.hide()
+		_main_box.show()
+		_close())
+	column.add_child(_host_panel)
 	column = _main_box
 	_continue.focus_mode = Control.FOCUS_NONE
 	_continue.custom_minimum_size = Vector2(0, 48)
@@ -227,6 +239,21 @@ func _build_online(parent: VBoxContainer) -> void:
 	buttons.add_child(_connect)
 	buttons.add_child(back)
 	_online_box.add_child(buttons)
+	_online_box.add_child(HSeparator.new())
+	var host_note := Label.new()
+	host_note.text = "Arkadaşlarınla oynamak için sunucu sen olabilirsin: ayarları seç, sunucu bu bilgisayarda açılsın."
+	host_note.theme_type_variation = &"MutedLabel"
+	host_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_online_box.add_child(host_note)
+	var host := Button.new()
+	host.text = "Oyun kur (sunucu ol)"
+	host.theme_type_variation = &"GhostButton"
+	host.focus_mode = Control.FOCUS_NONE
+	host.pressed.connect(func() -> void:
+		_online_box.hide()
+		_host_panel.show()
+		_host_panel.open(_name.text.strip_edges()))
+	_online_box.add_child(host)
 
 
 func _show_online(status: String) -> void:
@@ -269,6 +296,8 @@ func _on_connect() -> void:
 
 
 func _on_net_status(state: String, detail: String) -> void:
+	if _host_panel.is_hosting():
+		return   # kurulum paneli kendisi gösterir (davet kodları, hata)
 	match state:
 		"connecting":
 			_status.text = "Bağlanıyor…"
