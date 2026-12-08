@@ -68,3 +68,42 @@ tarihsel olarak Triarius daha uygun.
 - Görev, rehber ve Nasıl Oynanır metinlerinde bina/birlik adları veriden gelmeli (şu an bazı metinlerde adlar
   sabit olabilir; uygulamada taranacak).
 - Kayıt: oyuncuya `civilization` alanı (yeni kayıt sürümü, eski kayıtlar Osmanlı).
+
+## Medeniyet farkları (Görkem'in kararları, 2026-12-08)
+
+- **Kimlik:** Osmanlı = akın ve yayılma (hızlı atlı, ganimet, çabuk köy kurma); Roma = düzen ve savunma (ağır
+  piyade, sur, yollar).
+- **Osmanlı sayıları aynı kalır** (bugünkü denge, görevler ve tempo ölçümleri bozulmaz); Roma ona göre dengelenir.
+- **Bonuslar:** Osmanlı "Akın geleneği": yağmada taşıma +%15, Göçer %25 daha kısa sürede eğitilir. Roma "Güçlü
+  sur": Sur'un savunma bonusu seviye başına %5 yerine %7. (Roma'nın ikinci bonusu açık: ölçüme bakılarak.)
+- **Roma birlikleri (onaylandı, ölçülerek ayarlanacak):**
+
+| Kimlik | Ad (rol) | Sal. | Piy. sav. | Atl. sav. | Hız | Taşıma | Tahıl | Maliyet | Süre |
+|---|---|---|---|---|---|---|---|---|---|
+| triarius | Triarius (mizrakci) | 10 | 45 | 55 | 6 | 35 | 1 | 110/85/50/45 | 1000 |
+| explorator | Explorator (gozcu) | 0 | 15 | 10 | 16 | 0 | 1 | 150/110/40/30 | 800 |
+| legionarius | Legionarius (kilic) | 50 | 40 | 30 | 5 | 45 | 1 | 120/130/160/45 | 1500 |
+| eques | Eques (akinci) | 80 | 30 | 45 | 13 | 70 | 2 | 320/280/360/100 | 2400 |
+| colonus | Colonus (gocer) | Göçer ile aynı | | | | | | | |
+| legatus | Legatus (subasi) | Subaşı ile aynı | | | | | | | |
+
+### Ölçüm (öneri sayılarıyla, 2026-12-08; `Combat` formülüyle eşit bütçe)
+
+- Kaynak başına (1.000 kaynakta): saldırı Kılıç 115 / Legionarius 110, Akıncı 91 / Eques 76; piyade savunması
+  Mızrakçı 140 / Triarius 155.
+- 60.000 kaynaklık saldırı, aynı bütçeli savunma + Sur 10: saldıranın yenmek için gereken güç katı (D/A).
+  Osmanlı Kılıç → Osmanlı savunması 1,85; Roma Legionarius → Osmanlı 1,94; Osmanlı Kılıç → Roma (Sur %7) 2,32;
+  Roma → Roma 2,43. **Roma savunması Osmanlı'dan ~%25 güçlü** (birlikten ~%11, Sur'dan ~%13); **Roma saldırısı
+  ~%5 (piyade) / ~%17 (atlı) zayıf.**
+- Yağma (10.000 kaynaklık ordu, 6 kare uzak oba, saatte taşınan ganimet): Akıncı 1.307 (bonusla), Kılıç 737,
+  Eques 715, Legionarius 412. **Osmanlı yağması ~1,8 kat verimli.**
+
+## Uygulama planı (teknik)
+
+- Roma birlikleri **ayrı kimlikli** birimler (`units.json`'da `civ: "roma"`, `role: "<osmanlı karşılığı>"`): savaş,
+  donanım, destek ve raporlar kimlikle çalıştığı için değişmez; eğitim listeleri oyuncunun medeniyetine göre
+  süzülür. Görev koşulları, valinin odak listeleri ve rakip birlik tabloları **rol** üzerinden okunur.
+- Veri `data/civilizations.json` (kimlik, ad, bonuslar, bina adları, görsel kuralları); oyuncuda `civilization`
+  (kayıt v36, eski kayıtlar Osmanlı); yeni oyun ve çevrimiçi katılımda seçim; rakiplerde medeniyet.
+- Adımlar: (1) çekirdek: veri, oyuncu medeniyeti, Roma birlikleri, bonuslar, rol eşlemesi, testler → (2) kurulum
+  ekranı ve çevrimiçi seçim, adlar arayüzde → (3) Roma rakipleri → (4) Gemini görselleri → (5) Roma bina modelleri.
