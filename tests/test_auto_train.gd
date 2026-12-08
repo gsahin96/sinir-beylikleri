@@ -146,4 +146,4 @@ func test_focus_trains_in_simulation() -> void:
 	for res_id in db.resource_ids:
 		s.resources[res_id] = 700.0
 	Simulation.advance(db, s, s.last + 6.0 * 3600.0)
-	check(Quests.unit_total(s, "mizrakci") > 0, "Savunma odağı Mızrakçı eğitti")
+	check(Quests.unit_total(db, s, "mizrakci") > 0, "Savunma odağı Mızrakçı eğitti")

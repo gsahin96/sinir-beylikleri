@@ -9,10 +9,19 @@ static var _db_cache: GameDb = null
 
 
 ## Gerçek data/ klasöründen yüklenmiş veri (testler arasında paylaşılır, değiştirilmemeli).
+## Testlerin ortak verisi. Medeniyet bonusları kapalıdır (Osmanlı'nın yağma ve göçer bonusu eski testlerin
+## sayılarını değiştirmesin); medeniyet testleri civ_db() kullanır.
 static func real_db() -> GameDb:
 	if _db_cache == null:
 		_db_cache = GameDb.load_from_dir("res://data")
+		for civ in _db_cache.civilizations.ids:
+			_db_cache.civilizations.bonuses[civ] = {}
 	return _db_cache
+
+
+## Gerçek veri, medeniyet bonuslarıyla (her çağrıda yeni).
+static func civ_db() -> GameDb:
+	return GameDb.load_from_dir("res://data")
 
 
 ## Test için yeni oyun durumu: hız ×1, zaman 1000, eşkıya baskınları kapalı

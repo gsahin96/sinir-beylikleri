@@ -256,7 +256,7 @@ func _build_training_rows() -> void:
 	_training_box.visible = false
 	if _kind != KIND_BUILDING or not GameState.is_running():
 		return
-	var unit_ids := Training.units_trained_at(GameState.db, _id)
+	var unit_ids := Training.units_trained_at(GameState.db, _id, GameState.data.civilization)
 	if unit_ids.is_empty():
 		return
 	_training_box.visible = true
@@ -294,7 +294,7 @@ func _build_research_rows() -> void:
 	title.text = "BİRLİK GÜÇLENDİR"
 	title.theme_type_variation = &"EyebrowLabel"
 	_research_box.add_child(title)
-	for unit_id in db.unit_ids:
+	for unit_id in Civilizations.units(db, GameState.data):
 		if not db.units[unit_id].upgradable():
 			continue
 		var row := ResearchRow.new()

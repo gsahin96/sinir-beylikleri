@@ -359,6 +359,14 @@ func _site_side(db: GameDb, report: Dictionary, troops: Dictionary, losses: Dict
 
 ## Tablo sütunları: NPC tarafında yalnızca bulunan NPC birlikleri; oyuncu birlikleriyle savaşan tarafta tüm
 ## oyuncu birlikleri (sıfırlar dahil, veri sırasıyla); `with_hero` ise sonda kahraman.
+## Birliklerin medeniyeti (ilk sıfırdan büyük oyuncu biriminin); hiç yoksa bakan oyuncununki.
+static func _troops_civ(db: GameDb, troops: Dictionary) -> String:
+	for id: String in troops:
+		if int(troops[id]) > 0 and db.units.has(id) and db.units[id].trainable:
+			return db.units[id].civ
+	return GameState.data.civilization if GameState.is_running() else ""
+
+
 static func _columns(db: GameDb, troops: Dictionary, npc: bool, with_hero: bool) -> Array[String]:
 	var columns: Array[String] = []
 	for id in db.npc_unit_ids:
@@ -369,7 +377,7 @@ static func _columns(db: GameDb, troops: Dictionary, npc: bool, with_hero: bool)
 			if int(troops.get(id, 0)) > 0:
 				columns.append(id)
 	else:
-		columns.append_array(db.unit_ids)
+		columns.append_array(db.units_of(_troops_civ(db, troops)))
 	if with_hero:
 		columns.append(ReportSide.HERO_COLUMN)
 	return columns

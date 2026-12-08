@@ -477,7 +477,7 @@ static func _entries(db: GameDb, group: String) -> Array[String]:
 	var result: Array[String] = []
 	match group:
 		GROUP_PLAYER:
-			result.assign(db.unit_ids)
+			result.assign(db.units_of(GameState.data.civilization if GameState.is_running() else ""))
 		GROUP_BANDITS, GROUP_NATURE:
 			for id in db.npc_unit_ids:
 				if db.units[id].animal == (group == GROUP_NATURE):

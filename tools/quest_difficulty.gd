@@ -332,7 +332,7 @@ func _add_regions(plan: Dictionary, count: int) -> void:
 		return
 	plan["regions"] = count
 	var conqueror := ""
-	for unit_id in db.unit_ids:
+	for unit_id in _civ_units():
 		if db.units[unit_id].conqueror:
 			conqueror = unit_id
 	_units(plan, conqueror, SUBASI_PER_CONQUEST * count)
@@ -346,7 +346,7 @@ func _add_regions(plan: Dictionary, count: int) -> void:
 func _army(plan: Dictionary, defense: Vector2, battles: int) -> void:
 	var best_extra := INF
 	var best_plan := {}
-	for unit_id in db.unit_ids:
+	for unit_id in _civ_units():
 		var unit := db.units[unit_id]
 		if unit.attack <= 0 or unit.settler or unit.conqueror:
 			continue
@@ -400,7 +400,7 @@ func _raids(plan: Dictionary, n: int) -> void:
 		attack += floorf(count_n) * db.units[str(entry["unit"])].attack
 	var best := ""
 	var best_cost := INF
-	for unit_id in db.unit_ids:
+	for unit_id in _civ_units():
 		var unit := db.units[unit_id]
 		if unit.settler or unit.conqueror or unit.defense_infantry <= 0:
 			continue
@@ -423,7 +423,7 @@ func _raids(plan: Dictionary, n: int) -> void:
 func _research(plan: Dictionary, level: int) -> void:
 	var b := Research.building(db)
 	_building(plan, b.id, level)
-	var unit_id := db.unit_ids[0]
+	var unit_id := _civ_units()[0]
 	_unit_requirements(plan, unit_id)
 	var r: Dictionary = b.effects["unit_upgrades"]
 	for lvl in level:
@@ -468,17 +468,17 @@ func _adventures_for_level(level: int) -> float:
 
 
 func _scout_unit() -> String:
-	for unit_id in db.unit_ids:
+	for unit_id in _civ_units():
 		if db.units[unit_id].scout:
 			return unit_id
-	return db.unit_ids[0]
+	return _civ_units()[0]
 
 
 func _settler_unit() -> String:
-	for unit_id in db.unit_ids:
+	for unit_id in _civ_units():
 		if db.units[unit_id].settler:
 			return unit_id
-	return db.unit_ids[0]
+	return _civ_units()[0]
 
 
 ## Kaynak ölçüsünü güne çevirir (kilometre taşları arasında doğrusal; sonrası son eğimle).
@@ -497,3 +497,8 @@ static func _sum(amounts: Dictionary) -> float:
 	for k: Variant in amounts:
 		total += float(amounts[k])
 	return total
+
+
+## Rehber sırası varsayılan medeniyete (Osmanlı) göre ölçülür; görevler birimi rolüyle tanır.
+func _civ_units() -> Array[String]:
+	return db.units_of(db.civilizations.default_id)

@@ -17,7 +17,8 @@ const FAIL_RESOURCES := "resources"
 ## İnşaat süresi çarpanı: construction_time_factor etkili tüm binalar için değer^seviye × Medrese › Mimarlık
 ## (1 − toplam).
 static func build_time_factor(db: GameDb, s: GameStateData) -> float:
-	var factor := ResearchTree.reduction(db, s, ResearchTree.CONSTRUCTION_TIME)
+	var factor := ResearchTree.reduction(db, s, ResearchTree.CONSTRUCTION_TIME) \
+			* (1.0 - Civilizations.bonus(db, s, "construction_time"))   # Roma: mühendislik
 	for b in db.buildings_with_effect("construction_time_factor"):
 		factor *= pow(b.effects["construction_time_factor"], s.building_level(b.id))
 	return factor

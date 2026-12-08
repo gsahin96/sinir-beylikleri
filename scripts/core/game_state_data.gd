@@ -59,6 +59,11 @@ var active_village: int:
 		return player.active_village
 	set(value):
 		player.active_village = value
+var civilization: String:
+	get:
+		return player.civilization
+	set(value):
+		player.civilization = value
 var unit_levels: Dictionary[String, int]:
 	get:
 		return player.unit_levels
@@ -426,7 +431,7 @@ func job_in(slot: String) -> ConstructionJob:
 ## ise dünyanın hızı: oyuncunun koruması, zamanlayıcıları ve beyliklerin büyümesi bu hızla kurulur. `p_size` > 0
 ## ise harita boyutu (kipte seçilebilen bir boyut olmalı; değilse kipin varsayılanı).
 static func create_new(db: GameDb, now: float, p_map_seed: int, p_mode: String = MODE_SINGLE,
-		p_speed: int = 0, p_size: int = 0) -> GameStateData:
+		p_speed: int = 0, p_size: int = 0, p_civ: String = "") -> GameStateData:
 	var s := GameStateData.new()
 	s.mode = p_mode
 	s.map_size = p_size if p_size in db.world.sizes_for(p_mode) else db.world.default_size(p_mode)
@@ -434,7 +439,7 @@ static func create_new(db: GameDb, now: float, p_map_seed: int, p_mode: String =
 	s.speed = p_speed if p_speed > 0 else db.balance.default_speed
 	s.last = now
 	var home := World.spawn_tile(db, s) if s.is_multiplayer() else Vector2i.ZERO
-	s.player = add_player(db, s, home.x, home.y, now)
+	s.player = add_player(db, s, home.x, home.y, now, p_civ)
 	s.sites = World.generate_sites(db, p_map_seed, now, p_mode, World.size_rules(db, s))
 	s.rival_attacks_enabled = db.rivals.attacks_enabled_by_default
 	s.rival_rng = (p_map_seed * 6007 + 29) & SeededRandom.MASK
@@ -445,8 +450,9 @@ static func create_new(db: GameDb, now: float, p_map_seed: int, p_mode: String =
 
 ## Yeni oyuncu ekler (kimlik en büyük + 1): (x, y)'de başkenti, kahramanı, baskın ve macera zamanlayıcıları yeni
 ## oyundaki gibi. Bağlam oyuncusu değişmez.
-static func add_player(db: GameDb, s: GameStateData, x: int, y: int, now: float) -> PlayerState:
+static func add_player(db: GameDb, s: GameStateData, x: int, y: int, now: float, civ: String = "") -> PlayerState:
 	var p := PlayerState.new()
+	p.civilization = db.civilizations.valid_or_default(civ)
 	for other in s.players:
 		p.id = maxi(p.id, other.id + 1)
 	var first := VillageState.create(db, s.next_village_id(), x, y, true)

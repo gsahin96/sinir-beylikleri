@@ -11,6 +11,8 @@ const CARD_COLUMNS := 2
 const SCROLL_HEIGHT := 740
 
 var _cards: Array[UnitCard] = []
+## Kartların kurulduğu medeniyet (yeni oyunda medeniyet değişirse kartlar yeniden kurulur).
+var _cards_civ: String = ""
 var _grid := GridContainer.new()
 var _summary := Label.new()
 
@@ -108,8 +110,13 @@ func _refresh() -> void:
 		return
 	var db := GameState.db
 	var s := GameState.data
+	if _cards_civ != s.civilization:
+		for card in _cards:
+			card.queue_free()
+		_cards.clear()
+		_cards_civ = s.civilization
 	if _cards.is_empty():
-		for unit_id in db.unit_ids:
+		for unit_id in Civilizations.units(db, s):
 			var card := UnitCard.new()
 			card.setup(db, unit_id)
 			card.train_pressed.connect(_on_train_pressed)

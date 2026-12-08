@@ -31,7 +31,7 @@ func _state() -> GameStateData:
 func test_settler_is_trained_at_konak_8() -> void:
 	var db := real_db()
 	var settlers := Villages.settler_units(db)
-	check_eq(settlers.size(), 1)
+	check_eq(settlers.size(), 2, "her medeniyetin bir göçeri")
 	var unit := db.units[settlers[0]]
 	check_eq(Training.training_building(db, unit.id), "konak", "Konak'ta eğitilir")
 	var s := new_state()

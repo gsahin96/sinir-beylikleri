@@ -328,7 +328,7 @@ func _fill_titles(db: GameDb, s: GameStateData) -> void:
 		if int(title["min_regions"]) > 0:
 			needs.append("%d bölge" % int(title["min_regions"]))
 		var unlocks: PackedStringArray = []
-		for unit_id in db.unit_ids:
+		for unit_id in Civilizations.units(db, GameState.data):
 			if db.units[unit_id].requires_title == title["id"]:
 				unlocks.append(db.units[unit_id].name)
 		for building_id in db.building_ids:

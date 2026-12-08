@@ -90,7 +90,8 @@ static func time(db: GameDb, s: GameStateData, unit_id: String) -> float:
 
 
 static func check(db: GameDb, s: GameStateData, unit_id: String) -> String:
-	if not db.units.has(unit_id) or not db.units[unit_id].upgradable() or rules(db).is_empty():
+	if not db.units.has(unit_id) or not db.units[unit_id].upgradable() or rules(db).is_empty() \
+			or unit_id not in Civilizations.units(db, s):
 		return FAIL_INVALID
 	if s.research != null:
 		return FAIL_BUSY

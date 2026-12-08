@@ -21,9 +21,11 @@ static func time_factor(db: GameDb, s: GameStateData, unit_id: String) -> float:
 	return pow(db.buildings[building_id].effects["training_time_factor"], maxi(s.building_level(building_id) - 1, 0))
 
 
-## Birim başına eğitim süresi (saniye); Medrese › Talimhane tüm birlikleri kısaltır.
+## Birim başına eğitim süresi (saniye); Medrese › Talimhane tüm birlikleri kısaltır, medeniyet bonusu
+## (Osmanlı) göçeri kısaltır.
 static func unit_time(db: GameDb, s: GameStateData, unit_id: String) -> float:
-	return db.units[unit_id].train_time_sec * time_factor(db, s, unit_id) \
+	var civ_factor := 1.0 - Civilizations.bonus(db, s, "settler_training_time") if db.units[unit_id].settler else 1.0
+	return db.units[unit_id].train_time_sec * time_factor(db, s, unit_id) * civ_factor \
 			* ResearchTree.reduction(db, s, ResearchTree.TRAINING_TIME) / s.speed
 
 
@@ -37,10 +39,11 @@ static func unmet_requirements(db: GameDb, s: GameStateData, unit_id: String) ->
 	return result
 
 
-## Bu binada eğitilen birlikler: gereksinimlerinde bu bina geçen oyuncu birimleri (verideki sırayla).
-static func units_trained_at(db: GameDb, building_id: String) -> Array[String]:
+## Bu binada eğitilen birlikler: medeniyetin, gereksinimlerinde ilk bina bu olan birimleri (verideki sırayla;
+## "" = varsayılan medeniyet).
+static func units_trained_at(db: GameDb, building_id: String, civ: String = "") -> Array[String]:
 	var result: Array[String] = []
-	for unit_id in db.unit_ids:
+	for unit_id in db.units_of(civ):
 		if training_building(db, unit_id) == building_id:
 			result.append(unit_id)
 	return result
@@ -84,7 +87,7 @@ static func max_affordable(db: GameDb, s: GameStateData, unit_id: String) -> int
 
 
 static func check_train(db: GameDb, s: GameStateData, unit_id: String, count: int) -> String:
-	if not db.units.has(unit_id) or not db.units[unit_id].trainable:
+	if not db.units.has(unit_id) or not db.units[unit_id].trainable or unit_id not in Civilizations.units(db, s):
 		return FAIL_INVALID
 	if not is_unlocked(db, s, unit_id):
 		return FAIL_LOCKED

@@ -75,7 +75,8 @@ tarihsel olarak Triarius daha uygun.
   piyade, sur, yollar).
 - **Osmanlı sayıları aynı kalır** (bugünkü denge, görevler ve tempo ölçümleri bozulmaz); Roma ona göre dengelenir.
 - **Bonuslar:** Osmanlı "Akın geleneği": yağmada taşıma +%15, Göçer %25 daha kısa sürede eğitilir. Roma "Güçlü
-  sur": Sur'un savunma bonusu seviye başına %5 yerine %7. (Roma'nın ikinci bonusu açık: ölçüme bakılarak.)
+  sur": Sur'un savunma bonusu seviye başına %5 yerine %7; "Mühendislik": inşaat süresi −%10 (araziler ve
+  binalar; Görkem, ölçümden sonra: zayıf yağma gelirini dengeler).
 - **Roma birlikleri (onaylandı, ölçülerek ayarlanacak):**
 
 | Kimlik | Ad (rol) | Sal. | Piy. sav. | Atl. sav. | Hız | Taşıma | Tahıl | Maliyet | Süre |
@@ -105,5 +106,6 @@ tarihsel olarak Triarius daha uygun.
   süzülür. Görev koşulları, valinin odak listeleri ve rakip birlik tabloları **rol** üzerinden okunur.
 - Veri `data/civilizations.json` (kimlik, ad, bonuslar, bina adları, görsel kuralları); oyuncuda `civilization`
   (kayıt v36, eski kayıtlar Osmanlı); yeni oyun ve çevrimiçi katılımda seçim; rakiplerde medeniyet.
-- Adımlar: (1) çekirdek: veri, oyuncu medeniyeti, Roma birlikleri, bonuslar, rol eşlemesi, testler → (2) kurulum
+- Adımlar: (1) ✅ çekirdek: veri, oyuncu medeniyeti, Roma birlikleri, bonuslar, rol eşlemesi, testler (CLAUDE.md
+  §4.35) → (2) kurulum
   ekranı ve çevrimiçi seçim, adlar arayüzde → (3) Roma rakipleri → (4) Gemini görselleri → (5) Roma bina modelleri.

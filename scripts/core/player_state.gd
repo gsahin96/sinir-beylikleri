@@ -8,6 +8,8 @@ extends RefCounted
 ## Dünyada tekil kimlik (1'den başlar) ve görünen ad (tek oyunculuda boş: arayüz başkentin adını gösterir).
 var id: int = 1
 var name: String = ""
+## Medeniyet (civilizations.json; birlikler ve bonuslar). Bkz. Civilizations.
+var civilization: String = ""
 ## Oyuncunun köyleri (en az bir; biri başkent) ve kuralların üzerinde çalıştığı köy (bağlam).
 var villages: Array[VillageState] = []
 var village: VillageState = null
@@ -85,6 +87,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id,
 		"name": name,
+		"civilization": civilization,
 		"villages": village_list,
 		"active_village": active_village,
 		"unit_levels": unit_levels.duplicate(),

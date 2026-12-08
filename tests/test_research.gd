@@ -25,7 +25,9 @@ func test_rules_come_from_data() -> void:
 	check_eq(Research.level_cap(db, s), 3, "donanım seviyesi Silahhane seviyesini aşamaz")
 	s.building_levels["silahhane"] = 10
 	check_eq(Research.level_cap(db, s), 10)
-	check_eq(new_state().unit_levels, {"mizrakci": 0, "gozcu": 0, "kilic": 0, "akinci": 0, "gocer": 0, "subasi": 0} as Dictionary[String, int])
+	var levels := new_state().unit_levels
+	for unit_id in db.unit_ids:
+		check_eq(levels.get(unit_id), 0, "her birimin donanımı 0'dan başlar: " + unit_id)
 
 
 func test_cost_and_time_by_level() -> void:

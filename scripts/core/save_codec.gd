@@ -43,7 +43,7 @@ extends RefCounted
 ##   33: Valinin odağı (köyün "governor" kaydında "focus"; seferde "auto": vali yağması)
 ##   34: Pazar enflasyonu (oyuncuda "market_pressure": kaynak → {value, time})
 ##   35: Harita boyutu (dünyada "map_size": kenar uzunluğu; eski dünyalar tek oyunculuda 15, çok oyunculuda 25)
-const CURRENT_VERSION := 35
+const CURRENT_VERSION := 36
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -157,6 +157,10 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 		p.id += 1
 	used_player_ids[p.id] = true
 	p.name = str(pd.get("name", "")) if pd.get("name") is String else ""
+	var civ := str(pd.get("civilization", "")) if pd.get("civilization") is String else ""
+	if not civ.is_empty() and not db.civilizations.has(civ):
+		warnings.append("Kayıttaki medeniyet (%s) bilinmiyor; %s sayıldı." % [civ, db.civilizations.names[db.civilizations.default_id]])
+	p.civilization = db.civilizations.valid_or_default(civ)
 	var previous := s.use_player(p)
 	_decode_villages(db, s, pd, warnings, used_village_ids, used_tiles)
 	s.active_village = s.village_or_capital(int(pd["active_village"]) if _is_number(pd.get("active_village")) else 0).id
@@ -733,6 +737,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		35:
+			pass  # v35 → v36: medeniyet; eski oyuncular varsayılan medeniyette (Osmanlı).
 		34:
 			# v34 → v35: harita boyutu; eski dünyalar kipin eski boyutunda (tek oyunculu 15×15, çok oyunculu 25×25).
 			if not d.has("map_size"):

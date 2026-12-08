@@ -118,7 +118,7 @@ static func carry_capacity(db: GameDb, troops: Dictionary[String, int], factor: 
 
 ## Bağlam oyuncusunun taşıma çarpanı (Medrese › Heybe).
 static func carry_factor(db: GameDb, s: GameStateData) -> float:
-	return ResearchTree.factor(db, s, ResearchTree.CARRY)
+	return ResearchTree.factor(db, s, ResearchTree.CARRY) + Civilizations.bonus(db, s, "raid_carry")
 
 
 ## Ganimeti kaynaklardan orantılı alır (stash'ten düşer). Alınan miktarları döndürür.

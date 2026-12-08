@@ -27,7 +27,7 @@ static func is_orderable(db: GameDb, unit_id: String) -> bool:
 
 ## Emri ayarlar ("" kapatır). Bağlam köyü.
 static func set_order(db: GameDb, s: GameStateData, unit_id: String) -> String:
-	if not unit_id.is_empty() and not is_orderable(db, unit_id):
+	if not unit_id.is_empty() and (not is_orderable(db, unit_id) or unit_id not in Civilizations.units(db, s)):
 		return FAIL_INVALID
 	s.village.auto_train = unit_id
 	return RESULT_OK
@@ -63,13 +63,14 @@ static func is_idle(db: GameDb, s: GameStateData, unit_id: String) -> bool:
 static func orders(db: GameDb, s: GameStateData) -> Array[String]:
 	var result: Array[String] = []
 	if not s.village.auto_train.is_empty():
-		if is_orderable(db, s.village.auto_train):
+		if is_orderable(db, s.village.auto_train) and s.village.auto_train in Civilizations.units(db, s):
 			result.append(s.village.auto_train)
 		return result
 	if not AutoBuild.is_active(s):
 		return result
 	var used_buildings := {}
-	for unit_id: String in AutoBuild.focus_rules(db, AutoBuild.focus(db, s)).get("train", []):
+	for role: String in AutoBuild.focus_rules(db, AutoBuild.focus(db, s)).get("train", []):
+		var unit_id := Civilizations.unit_for_role(db, s, role)   # odak listesi rolleri yazar (Osmanlı kimlikleri)
 		if not is_orderable(db, unit_id) or not Training.is_unlocked(db, s, unit_id):
 			continue
 		var building := Training.training_building(db, unit_id)

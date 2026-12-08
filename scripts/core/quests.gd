@@ -52,7 +52,7 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 		"building_level":
 			return s.building_level(c["building"]) >= int(c["level"])
 		"unit_total":
-			return unit_total(s, c["unit"]) >= int(c["count"])
+			return unit_total(db, s, c["unit"]) >= int(c["count"])
 		"flag":
 			return s.flags.get(c["flag"], false)
 		"annexed":
@@ -200,13 +200,14 @@ static func _village_condition(db: GameDb, s: GameStateData, c: Dictionary) -> b
 	return false
 
 
-## Tüm köylerdeki ve seferdeki toplam birlik.
-static func unit_total(s: GameStateData, unit_id: String) -> int:
+## Tüm köylerdeki ve seferdeki toplam birlik. Görevler birimi rolüyle tanır (rol = varsayılan medeniyetteki
+## kimlik): Roma oyuncusunda "mizrakci" Triarius'u sayar.
+static func unit_total(db: GameDb, s: GameStateData, role: String) -> int:
 	var total := 0
 	for v in s.villages:
-		total += v.troops.get(unit_id, 0)
+		total += Civilizations.role_count(db, v.troops, role)
 	for move in s.moves:
-		total += move.troops.get(unit_id, 0)
+		total += Civilizations.role_count(db, move.troops, role)
 	return total
 
 

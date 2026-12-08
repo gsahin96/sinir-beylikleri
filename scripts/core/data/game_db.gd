@@ -11,7 +11,7 @@ extends RefCounted
 const VIEW_ENTITY_IDS: Array[String] = ["map_tile", "village_life", "village_hex", "fields_scenery", "village_scenery", "map_scenery"]
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "alliances", "research_tree"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "alliances", "research_tree", "civilizations"]
 
 var errors: PackedStringArray = []
 ## Veri dosyalarının parmak izi (çok oyunculu: istemci ve sunucu aynı veriyi kullanmalı). from_dicts'te boş.
@@ -28,8 +28,11 @@ var balance: BalanceDef = BalanceDef.new()
 var visuals: VisualsDef = VisualsDef.new()
 var village_layout: VillageLayoutDef = VillageLayoutDef.new()
 var fields_layout: FieldsLayoutDef = FieldsLayoutDef.new()
-## Oyuncunun eğitebildiği birlikler (verideki sırayla).
+## Tüm medeniyetlerin oyuncu birlikleri (verideki sırayla). Bir oyuncunun eğitebildikleri: units_of(medeniyet).
 var unit_ids: Array[String] = []
+var civilizations: CivilizationsDef = CivilizationsDef.new()
+## Medeniyet → o medeniyetin birlikleri (verideki sırayla).
+var civ_unit_ids: Dictionary[String, Array] = {}
 ## Eşkıya ve hayvanlar.
 var npc_unit_ids: Array[String] = []
 ## Tüm birlikler (oyuncu + NPC).
@@ -52,6 +55,27 @@ var quest_category_names: Dictionary[String, String] = {}
 
 func is_valid() -> bool:
 	return errors.is_empty()
+
+
+## Medeniyetin birlikleri (bilinmeyen medeniyette varsayılanınkiler).
+func units_of(civ: String) -> Array[String]:
+	var result: Array[String] = []
+	result.assign(civ_unit_ids.get(civilizations.valid_or_default(civ), []))
+	return result
+
+
+## Medeniyetin bu roldeki birimi (rol = varsayılan medeniyetteki birim kimliği; yoksa "").
+func unit_for_role(civ: String, role: String) -> String:
+	for unit_id in units_of(civ):
+		if units[unit_id].role == role:
+			return unit_id
+	return ""
+
+
+## Birimin rolü (NPC'de kendi kimliği).
+func unit_role(unit_id: String) -> String:
+	var unit: UnitDef = units.get(unit_id)
+	return unit.role if unit != null and not unit.role.is_empty() else unit_id
 
 
 ## Bu etkiye sahip binalar (verideki sırayla).
@@ -148,6 +172,10 @@ func _parse_all(files: Dictionary) -> void:
 	balance = BalanceDef.parse(files["balance"], balance_check, resource_ids, building_ids)
 	_cross_check_balance(balance_check)
 	_collect(balance_check)
+
+	var civ_check := _check_for("civilizations")
+	civilizations = CivilizationsDef.parse(files["civilizations"], civ_check)
+	_collect(civ_check)
 
 	_parse_units(_check_for("units"), files["units"])
 	_check_focus(_check_for("buildings"))
@@ -322,6 +350,7 @@ func _parse_units(check: DataCheck, d: Dictionary) -> void:
 			check.error(path, "'%s' hem oyuncu hem NPC birimi olarak tanımlanmış" % id)
 			continue
 		units[id] = UnitDef.parse_npc(id, check.as_dict(npc[id], path), path, check)
+	_check_unit_civs(check)
 	# Gereksinimler, gereken binanın en yüksek seviyesini aşmamalı.
 	for id in unit_ids:
 		for req_id: String in units[id].requires:
@@ -330,6 +359,43 @@ func _parse_units(check: DataCheck, d: Dictionary) -> void:
 						"%d istenmiş ama %s en fazla seviye %d olabilir" % [
 						units[id].requires[req_id], req_id, buildings[req_id].max_level])
 	_collect(check)
+
+
+## Birimlerin medeniyetleri ve rolleri: her medeniyette varsayılan medeniyetin her rolünden tam bir birim, aynı
+## türde (keşif, göçer, fetih, atlı).
+func _check_unit_civs(check: DataCheck) -> void:
+	var default_civ: String = civilizations.default_id
+	for id in unit_ids:
+		var unit := units[id]
+		if unit.civ.is_empty():
+			unit.civ = default_civ
+		elif not civilizations.has(unit.civ):
+			check.error("player_units.%s.civ" % id, "'%s' tanımlı bir medeniyet değil. Geçerli: %s" % [
+					unit.civ, ", ".join(civilizations.ids)])
+			continue
+		if not civ_unit_ids.has(unit.civ):
+			civ_unit_ids[unit.civ] = []
+		civ_unit_ids[unit.civ].append(id)
+	var roles: Array[String] = []
+	for id in unit_ids:
+		if units[id].civ == default_civ:
+			if units[id].role != id:
+				check.error("player_units.%s.role" % id, "varsayılan medeniyetin birimlerinin rolü kendi kimliği olmalı")
+			roles.append(id)
+	for civ in civilizations.ids:
+		var list: Array = civ_unit_ids.get(civ, [])
+		for role in roles:
+			var matches := list.filter(func(u: String) -> bool: return units[u].role == role)
+			if matches.size() != 1:
+				check.error("player_units", "%s medeniyetinde '%s' rolünde tam bir birim olmalı (%d var)" % [civ, role, matches.size()])
+				continue
+			var u: UnitDef = units[matches[0]]
+			var r: UnitDef = units[role]
+			if u.scout != r.scout or u.settler != r.settler or u.conqueror != r.conqueror or u.cavalry != r.cavalry:
+				check.error("player_units.%s" % u.id, "'%s' rolündeki birimle aynı türde olmalı (keşif, göçer, fetih, atlı)" % role)
+		for id: String in list:
+			if units[id].role not in roles:
+				check.error("player_units.%s.role" % id, "'%s' varsayılan medeniyette bir birim değil" % units[id].role)
 
 
 ## Valinin odaklarındaki bina ve birim kimlikleri (birimler binalardan sonra okunur).

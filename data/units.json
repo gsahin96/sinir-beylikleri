@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Birlikler. player_units: oyuncunun eğitebildiği birlikler. attack: saldırı; defense_infantry / defense_cavalry: piyadeye / atlıya karşı savunma; speed: kare/saat (oyun hızıyla çarpılır); carry: taşıma kapasitesi; upkeep: saatlik tahıl tüketimi (oyun hızıyla çarpılır); cost: birim başına maliyet; train_time_sec: birim başına eğitim süresi (eğitildiği binanın etkisi ve oyun hızı uygulanır); requires: eğitim için gereken bina seviyeleri — İLK bina birliğin eğitildiği binadır, her binanın kendi eğitim sırası vardır; requires_title (isteğe bağlı): gereken unvan (titles.json); cavalry: atlı mı (savaşta atlı payına sayılır); scout: keşifçi mi (yalnızca keşif seferine çıkar); settler (isteğe bağlı): göçer mi (boş kareye tek başına gidip yeni köy kurar; donanım araştırılmaz). conqueror (isteğe bağlı): fetih birimi mi (Subaşı; rakip beyliğe yağma zaferinde hayatta kalan her biri sadakati düşürür, bkz. rivals.json › conquest; donanım araştırılmaz). npc_units: eşkıya ve hayvanlar (Faz 4'te obalar, vahalar ve baskınlar için).",
+  "_aciklama": "Birlikler. player_units: oyuncunun eğitebildiği birlikler. attack: saldırı; defense_infantry / defense_cavalry: piyadeye / atlıya karşı savunma; speed: kare/saat (oyun hızıyla çarpılır); carry: taşıma kapasitesi; upkeep: saatlik tahıl tüketimi (oyun hızıyla çarpılır); cost: birim başına maliyet; train_time_sec: birim başına eğitim süresi (eğitildiği binanın etkisi ve oyun hızı uygulanır); requires: eğitim için gereken bina seviyeleri — İLK bina birliğin eğitildiği binadır, her binanın kendi eğitim sırası vardır; requires_title (isteğe bağlı): gereken unvan (titles.json); cavalry: atlı mı (savaşta atlı payına sayılır); scout: keşifçi mi (yalnızca keşif seferine çıkar); settler (isteğe bağlı): göçer mi (boş kareye tek başına gidip yeni köy kurar; donanım araştırılmaz). conqueror (isteğe bağlı): fetih birimi mi (Subaşı; rakip beyliğe yağma zaferinde hayatta kalan her biri sadakati düşürür, bkz. rivals.json › conquest; donanım araştırılmaz). civ (isteğe bağlı): birimin medeniyeti (civilizations.json; yoksa varsayılan medeniyet); role (isteğe bağlı): varsayılan medeniyetteki karşılığı (görevler, vali ve rakipler birimi rolüyle tanır; varsayılan medeniyetin birimlerinde kendi kimliği). Her medeniyette her rolden tam bir birim olmalı. npc_units: eşkıya ve hayvanlar (Faz 4'te obalar, vahalar ve baskınlar için).",
   "player_units": {
     "mizrakci": {
       "name": "Mızrakçı",
@@ -53,6 +53,73 @@
     },
     "subasi": {
       "name": "Subaşı",
+      "description": "Rakip beyliğin veya başka bir oyuncunun başkent dışı köyünün sadakatini kırar; sadakati sıfırlanan yer köyün olur. Köy hakkı gerekir.",
+      "attack": 40, "defense_infantry": 50, "defense_cavalry": 40,
+      "speed": 4, "carry": 0, "upkeep": 4,
+      "cost": { "wood": 1800, "clay": 1600, "iron": 1400, "crop": 1800 },
+      "train_time_sec": 14400,
+      "requires": { "konak": 10, "kisla": 5 },
+      "requires_title": "alaybeyi",
+      "cavalry": false, "scout": false, "conqueror": true
+    },
+    "triarius": {
+      "civ": "roma", "role": "mizrakci",
+      "name": "Triarius",
+      "description": "Kıdemli mızraklı piyade. Pahalı ama savunmada çok sağlam; atlılara karşı duvar gibidir.",
+      "attack": 10, "defense_infantry": 45, "defense_cavalry": 55,
+      "speed": 6, "carry": 35, "upkeep": 1,
+      "cost": { "wood": 110, "clay": 85, "iron": 50, "crop": 45 },
+      "train_time_sec": 1000,
+      "requires": { "kisla": 1 },
+      "cavalry": false, "scout": false
+    },
+    "explorator": {
+      "civ": "roma", "role": "gozcu",
+      "name": "Explorator",
+      "description": "Lejyonun öncü keşifçisi. Hedefteki birlikleri ve ganimeti gizlice keşfeder.",
+      "attack": 0, "defense_infantry": 15, "defense_cavalry": 10,
+      "speed": 16, "carry": 0, "upkeep": 1,
+      "cost": { "wood": 150, "clay": 110, "iron": 40, "crop": 30 },
+      "train_time_sec": 800,
+      "requires": { "kisla": 2 },
+      "cavalry": false, "scout": true
+    },
+    "legionarius": {
+      "civ": "roma", "role": "kilic",
+      "name": "Legionarius",
+      "description": "Lejyonun ağır piyadesi. Yavaş ama hem saldırıda hem savunmada güçlü.",
+      "attack": 50, "defense_infantry": 40, "defense_cavalry": 30,
+      "speed": 5, "carry": 45, "upkeep": 1,
+      "cost": { "wood": 120, "clay": 130, "iron": 160, "crop": 45 },
+      "train_time_sec": 1500,
+      "requires": { "kisla": 3 },
+      "cavalry": false, "scout": false
+    },
+    "eques": {
+      "civ": "roma", "role": "akinci",
+      "name": "Eques",
+      "description": "Roma atlısı. Akıncıdan yavaş ve daha az taşır ama savunmada daha dayanıklı.",
+      "attack": 80, "defense_infantry": 30, "defense_cavalry": 45,
+      "speed": 13, "carry": 70, "upkeep": 2,
+      "cost": { "wood": 320, "clay": 280, "iron": 360, "crop": 100 },
+      "train_time_sec": 2400,
+      "requires": { "ahir": 1 },
+      "cavalry": true, "scout": false
+    },
+    "colonus": {
+      "civ": "roma", "role": "gocer",
+      "name": "Colonus",
+      "description": "Boş bir kareye gidip yeni bir koloni kurar. Köy hakkı gerekir.",
+      "attack": 0, "defense_infantry": 20, "defense_cavalry": 20,
+      "speed": 5, "carry": 0, "upkeep": 1,
+      "cost": { "wood": 1500, "clay": 1500, "iron": 1500, "crop": 1500 },
+      "train_time_sec": 10800,
+      "requires": { "konak": 8 },
+      "cavalry": false, "scout": false, "settler": true
+    },
+    "legatus": {
+      "civ": "roma", "role": "subasi",
+      "name": "Legatus",
       "description": "Rakip beyliğin veya başka bir oyuncunun başkent dışı köyünün sadakatini kırar; sadakati sıfırlanan yer köyün olur. Köy hakkı gerekir.",
       "attack": 40, "defense_infantry": 50, "defense_cavalry": 40,
       "speed": 4, "carry": 0, "upkeep": 4,

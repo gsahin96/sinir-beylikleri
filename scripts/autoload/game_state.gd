@@ -33,7 +33,7 @@ func is_running() -> bool:
 func boot(loaded: GameStateData, now: float, options: Dictionary = {}) -> void:
 	if loaded == null:
 		data = GameStateData.create_new(db, now, randi(), GameStateData.MODE_SINGLE, int(options.get("speed", 0)),
-				int(options.get("size", 0)))
+				int(options.get("size", 0)), str(options.get("civ", "")))
 		print("[GameState] Yeni oyun: %s (hız ×%d)" % [data.village_name, data.speed])
 		EventBus.state_loaded.emit()
 		EventBus.notification_posted.emit("Yeni oyun başladı: %s" % data.village_name, "info")

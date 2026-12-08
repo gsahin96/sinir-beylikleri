@@ -7,6 +7,10 @@ var name: String = ""
 var description: String = ""
 ## Oyuncu eğitebilir mi (player_units).
 var trainable: bool = false
+## Medeniyet (civilizations.json) ve varsayılan medeniyetteki karşılığı (rol). NPC'lerde boş. GameDb doldurur
+## ve doğrular: medeniyeti yazılmayan birim varsayılan medeniyetin, rolü yazılmayan birimin rolü kendi kimliği.
+var civ: String = ""
+var role: String = ""
 var attack: int = 0
 var defense_infantry: int = 0
 var defense_cavalry: int = 0
@@ -34,9 +38,12 @@ var animal: bool = false
 static func parse_player(p_id: String, d: Dictionary, path: String, check: DataCheck,
 		resource_ids: Array[String], building_ids: Array[String]) -> UnitDef:
 	check.check_keys(d, path, ["name", "description", "attack", "defense_infantry", "defense_cavalry",
-			"speed", "carry", "upkeep", "cost", "train_time_sec", "requires", "cavalry", "scout", "settler", "conqueror", "requires_title"])
+			"speed", "carry", "upkeep", "cost", "train_time_sec", "requires", "cavalry", "scout", "settler", "conqueror", "requires_title",
+			"civ", "role"])
 	var def := _parse_common(p_id, d, path, check)
 	def.trainable = true
+	def.civ = check.get_string(d, "civ", path) if d.has("civ") else ""
+	def.role = check.get_string(d, "role", path) if d.has("role") else p_id
 	def.description = check.get_string(d, "description", path, true)
 	def.speed = check.get_number(d, "speed", path, 0.01)
 	def.upkeep = check.get_int(d, "upkeep", path, 0)
