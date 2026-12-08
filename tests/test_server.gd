@@ -277,3 +277,26 @@ func test_support_reaches_host_view() -> void:
 	check_eq(host_view["players"][0]["villages"][0]["support"].size(), 1)
 	check(not owner_view.is_empty(), "sahibi görüntü alır")
 	check_eq(owner_view["players"][1]["villages"][0]["support"].size(), 1, "sahibi desteğini müttefik köyünde görür")
+
+
+func test_first_player_builds_world_with_chosen_size() -> void:
+	var accounts := ServerAccounts.new()
+	var core := ServerCore.new(real_db(), accounts, null, 5, 51)
+	var code := accounts.create_invites(1)[0]
+	core.handle_message(1, JSON.stringify(_hello(core, "Onur", "sifre1", code)), 1000.0)
+	check(core.world != null)
+	check_eq(core.world.map_size, 51)
+	check_eq(core.world.speed, 5)
+
+
+func test_server_settings_resolve() -> void:
+	var db := real_db()
+	var warnings := PackedStringArray()
+	var s := ServerSettings.resolve(db, {}, {}, warnings)
+	check_eq(s, {"speed": db.balance.multiplayer_default_speed, "map_size": db.world.default_multiplayer_size})
+	s = ServerSettings.resolve(db, {"map": "51"}, {"speed": 10, "map_size": 25}, warnings)
+	check_eq(s, {"speed": 10, "map_size": 51}, "komut satırı saklananı geçer")
+	check_eq(warnings.size(), 0)
+	s = ServerSettings.resolve(db, {"map": "15"}, {}, warnings)
+	check_eq(s["map_size"], db.world.default_multiplayer_size, "15×15 çevrimiçide yok")
+	check_eq(warnings.size(), 1)

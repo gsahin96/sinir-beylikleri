@@ -27,8 +27,9 @@ var db: GameDb
 var accounts: ServerAccounts
 ## Dünya (ilk oyuncu katılana kadar null).
 var world: GameStateData = null
-## Yeni dünyanın hızı.
+## Yeni dünyanın hızı ve harita boyutu (ServerSettings).
 var speed: int = 2
+var map_size: int = 0
 ## Bağlantı → oyuncu kimliği (giriş yapmış olanlar).
 var sessions: Dictionary = {}
 ## Görüntüsü gönderilecek oyuncular.
@@ -38,11 +39,13 @@ var _next_view_at := 0.0
 var accounts_changed := false
 
 
-func _init(p_db: GameDb, p_accounts: ServerAccounts, p_world: GameStateData, p_speed: int) -> void:
+func _init(p_db: GameDb, p_accounts: ServerAccounts, p_world: GameStateData, p_speed: int,
+		p_map_size: int = 0) -> void:
 	db = p_db
 	accounts = p_accounts
 	world = p_world
 	speed = p_speed
+	map_size = p_map_size
 
 
 ## Gelen bir mesajı işler. `now`: sunucu saati.
@@ -149,7 +152,7 @@ func _command(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) ->
 ## dünyalarda da aynı kural: doğma yeri o haritada aranır.
 func _new_player(now: float) -> PlayerState:
 	if world == null:
-		world = GameStateData.create_new(db, now, randi(), GameStateData.MODE_MULTIPLAYER, speed)
+		world = GameStateData.create_new(db, now, randi(), GameStateData.MODE_MULTIPLAYER, speed, map_size)
 		_next_view_at = now
 		return world.players[0]
 	var tile := World.spawn_tile(db, world)
