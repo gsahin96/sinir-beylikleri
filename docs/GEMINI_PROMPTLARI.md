@@ -1,0 +1,188 @@
+# Gemini promptları: medeniyet görselleri
+
+Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
+kalıyor. Açıklamalar Türkçe.
+
+## 0. Nasıl çalışalım
+
+**Önce stil denemesi (3 resim):** aşağıdaki stil mesajlarıyla yalnızca şunları yaptır:
+`portre_osm_mizrakci`, `portre_roma_mizrakci`, `bina_roma_konak`. Bunları bana ver. Boyut, kontur ve zemin
+uygunsa ve tarzı beğenirsen gerisine geç. Sonradan her şeyi yeniden yaptırmak zor olur.
+
+**İki ayrı Gemini sohbeti aç:**
+- **Sohbet A: karakterler** (portreler, tam boy çizimler, amblemler). Önce §1'deki stil mesajını gönder, sonra
+  promptları teker teker gönder.
+- **Sohbet B: binalar** (3B referans). Önce §4'teki stil mesajını gönder.
+
+**Tutarlılık için:**
+- İlk beğendiğin portreyi sonraki her portre promptuna ekle ve başına şunu yaz:
+  `Match the style of the attached image exactly.` Tam boy çizimlerde ve binalarda da aynısını yap.
+- Gemini kuralları unutursa (yazı ekler, çerçeve koyar, zemini değiştirirse) şunu yaz:
+  `Same image, but follow the style rules: no text, no frame, flat magenta background.`
+  Gerekirse stil mesajını yeniden gönder.
+
+**Kaydetme:** dosyaları `C:\Users\gsahi\Documents\beylikler\art\gemini\` klasörüne, aşağıdaki adlarla PNG olarak
+kaydet. Bu klasörü Godot görmez (`.gdignore`). Küçültme, zemini silme ve oyuna koyma işi bende.
+
+| Tür | En-boy | Zemin | Kaç tane |
+|---|---|---|---|
+| Portre (baş ve omuzlar) | 1:1 kare | basit manzara (gökyüzü + tepe) | 7 Osmanlı + 7 Roma + 5 NPC = 19 |
+| Tam boy çizim | 2:3 dikey | düz magenta `#FF00FF` | 6 Osmanlı + 6 Roma + 5 NPC = 17 |
+| Medeniyet amblemi | 1:1 kare | düz magenta `#FF00FF` | 2 |
+| Bina referansı (3 aşama yan yana) | 3:2 yatay | düz açık gri | 16 + 1 harita karesi = 17 |
+
+Neden magenta zemin: oyunda çizimin arkası saydam olmalı. Gemini saydam PNG'yi güvenilir veremiyor. Düz magentayı
+temizce silebiliyorum. Yeşil olmaz, çünkü Gözcü'nün kaftanı yeşil.
+
+---
+
+## 1. Sohbet A: stil mesajı (ilk mesaj olarak gönder)
+
+```
+You will make character art for a medieval/ancient strategy game. Every image in this conversation must follow these rules exactly:
+
+STYLE
+- Stylized 2D cartoon illustration, like a high-quality board game or mobile strategy game card.
+- Flat colors with simple two-tone cel shading (one light tone, one shadow tone per color). No painterly texture, no noise, no photorealism, no 3D render look.
+- Thick, uniform, dark-brown outlines (#2A1B12) around every shape.
+- Light comes from the upper left in every image.
+- Earthy, slightly muted colors; faces with simple but expressive features, serious and confident, not childish.
+- Characters are adults with believable proportions (about 6 heads tall), not chibi.
+
+ALWAYS
+- No text, letters, numbers, logos, signatures, watermarks, borders or frames anywhere.
+- One character per image, centered.
+- Historically inspired clothing and gear, simplified into clear readable shapes.
+
+I will tell you the format (portrait, full body or emblem) and the subject in each message.
+```
+
+### 1.1 Portre biçimi (her portre promptunun başına bu satır gelir)
+
+```
+FORMAT: square 1:1 image. Head-and-shoulders bust, the character turned three-quarters to the right and looking slightly toward the viewer; head in the upper middle, shoulders cut by the bottom edge. Background: a simple landscape filling the whole square — pale blue sky (#A9D3E8) with one or two soft white clouds, and a rolling green hill (#7FA35B) across the lower third. Nothing else in the background.
+```
+
+**NPC portrelerinde zemin farklı** (eşkıyalar ve hayvanlar ormanda):
+
+```
+FORMAT: square 1:1 image. Head-and-shoulders bust (for animals: head and neck), turned three-quarters to the right. Background: a dark forest at dusk filling the whole square — grey-blue sky (#6E7F8F), dark green rolling hills (#2F4A35) and a few simple pine silhouettes (#1E3326). Nothing else in the background.
+```
+
+### 1.2 Tam boy biçimi (her tam boy promptunun başına bu satır gelir)
+
+```
+FORMAT: portrait 2:3 image. Full-body standing figure, three-quarter view facing right, the whole character inside the frame with a small margin; feet resting on an invisible ground line near the bottom (about 6% above the bottom edge). Background: completely flat solid magenta (#FF00FF) — no ground, no shadow, no gradient, no other color. The character itself must not contain any magenta or pink.
+```
+
+---
+
+## 2. Karakterler: Osmanlı (yeniden çizim)
+
+Her konu için iki resim yap: portre (§1.1 + konu) ve tam boy (§1.2 + konu). Kahramanın yalnızca portresi yapılır
+(tam boy çizimi teçhizata göre katmanlı; o bende kalıyor).
+
+| Dosya adı (portre / tam boy) | Konu (FORMAT satırından sonra yapıştır) |
+|---|---|
+| `portre_osm_mizrakci` / `figur_osm_mizrakci` | `SUBJECT: Ottoman frontier spearman (defensive infantry). Pointed steel helmet with mail aventail, red kaftan over mail, round shield with a red-and-gold spiral pattern, long spear held upright. Clean-shaven young man, alert expression.` |
+| `portre_osm_gozcu` / `figur_osm_gozcu` | `SUBJECT: Ottoman scout. Soft felt cap (börk), green kaftan, light leather belt with pouches, short composite bow on his back; one hand raised to his brow, shading his eyes as he looks into the distance. Thin moustache, lean build.` |
+| `portre_osm_kilic` / `figur_osm_kilic` | `SUBJECT: Ottoman swordmaster (elite infantry). Turban-wrapped steel helmet, scale armor over a blue kaftan, curved sword (pala) raised, small round shield. Full dark beard, fierce look.` |
+| `portre_osm_akinci` / `figur_osm_akinci` | `SUBJECT: Ottoman akıncı light cavalryman on horseback. Fur kalpak hat, orange kaftan, composite bow in hand and a quiver at the hip, riding a bay (reddish-brown) horse with simple red saddle cloth. Moustache, confident grin. For the full-body image show the whole horse and rider.` |
+| `portre_osm_gocer` / `figur_osm_gocer` | `SUBJECT: Turkmen settler who founds new villages. Tall felt hat, thick woolen cloak over plain clothes, a travel bundle tied to a wooden staff over his shoulder. Older man with a grey beard, kind but tough face.` |
+| `portre_osm_subasi` / `figur_osm_subasi` | `SUBJECT: Ottoman subaşı (governor-commander who conquers towns). Large white turban (kavuk), purple kaftan with a fur collar, golden sash, a heavy mace (gürz) resting on his shoulder. Middle-aged, trimmed beard, stern authority.` |
+| `portre_osm_hero` | `SUBJECT: the player's hero, a young Turkish bey (lord). Pointed steel helmet with a feather plume, mail shirt under a rich blue kaftan with gold trim, a red cape over one shoulder. Short dark beard, noble and determined face.` |
+
+## 3. Karakterler: Roma ve ortak NPC'ler
+
+| Dosya adı (portre / tam boy) | Konu |
+|---|---|
+| `portre_roma_mizrakci` / `figur_roma_mizrakci` | `SUBJECT: Roman triarius, a veteran spearman (defensive infantry) of the Republic. Bronze Montefortino helmet with a short black plume, mail shirt (lorica hamata) over a red tunic, large oval red shield with a gold rim, long thrusting spear held upright. Weathered middle-aged face, clean-shaven.` |
+| `portre_roma_gozcu` / `figur_roma_gozcu` | `SUBJECT: Roman explorator (scout). Light brown leather cap, short brown cloak pinned at the shoulder, plain tunic, belt with a small knife, a short bow on his back; one hand raised to his brow, shading his eyes as he looks into the distance. Young, lean, sharp eyes.` |
+| `portre_roma_kilic` / `figur_roma_kilic` | `SUBJECT: Roman legionary of the early Empire. Imperial Gallic helmet with a red transverse crest, segmented plate armor (lorica segmentata), red tunic, large curved rectangular red shield (scutum) with gold wings-and-lightning pattern, short sword (gladius) raised. Clean-shaven, determined.` |
+| `portre_roma_akinci` / `figur_roma_akinci` | `SUBJECT: Roman cavalryman (eques). Bronze cavalry helmet with cheek guards, mail shirt, red cloak, flat oval shield, a spear in hand, riding a dark brown horse with a red saddle cloth. For the full-body image show the whole horse and rider.` |
+| `portre_roma_gocer` / `figur_roma_gocer` | `SUBJECT: Roman colonus, a settler who founds new towns. Simple wool tunic and hooded travel cloak (paenula), a bundle tied to a wooden staff over his shoulder, sandals. Older man with a grey beard, kind but tough face.` |
+| `portre_roma_subasi` / `figur_roma_subasi` | `SUBJECT: Roman legatus (commander who conquers towns). Polished bronze muscle cuirass, leather pteruges, large red general's cloak (paludamentum), crested helmet held under one arm, a short sword at the hip. Middle-aged, short grey hair, stern authority.` |
+| `portre_roma_hero` | `SUBJECT: the player's hero, a young Roman tribune. Bronze helmet with a tall red horsehair crest, muscle cuirass with gold trim, red cloak over one shoulder. Clean-shaven, short dark hair, noble and determined face.` |
+| `portre_eskiya` / `figur_eskiya` | `SUBJECT: a highway bandit. Patterned head scarf (yemeni), cloth mask over the lower face, patched brown vest, curved short sword (yatağan) in hand. Menacing eyes.` |
+| `portre_okcu` / `figur_okcu` | `SUBJECT: a bandit archer. Dark hooded cloak, leather bracers, a quiver of arrows on the hip, a bow with an arrow nocked. Face half in the hood's shadow.` |
+| `portre_kurt` / `figur_kurt` | `SUBJECT: a grey wolf, snarling, ears back. For the full-body image show the whole wolf standing in side view facing right.` |
+| `portre_domuz` / `figur_domuz` | `SUBJECT: a wild boar with tusks, bristly dark brown fur. For the full-body image show the whole boar in side view facing right.` |
+| `portre_ayi` / `figur_ayi` | `SUBJECT: a brown bear, roaring. For the full-body image show the bear standing up on its hind legs, front paws raised.` |
+
+### 3.1 Medeniyet amblemleri (kurulum ekranındaki medeniyet seçimi için)
+
+Biçim satırı:
+
+```
+FORMAT: square 1:1 image. A single heraldic emblem centered, filling about 80% of the square. Background: completely flat solid magenta (#FF00FF), no shadow. The emblem must not contain any magenta or pink.
+```
+
+| Dosya adı | Konu |
+|---|---|
+| `amblem_osm` | `SUBJECT: Ottoman frontier emblem: a horsetail standard (tuğ) with a golden finial, crossed behind a red war banner with a simple golden crescent, on a round blue (#1F4E9C) shield with a gold rim.` |
+| `amblem_roma` | `SUBJECT: Roman legion emblem: a golden eagle (aquila) with spread wings on top of a standard pole, in front of a red (#9B1B1B) square banner (vexillum) with a gold fringe and golden laurel wreath. No letters.` |
+
+---
+
+## 4. Sohbet B: bina stili (ilk mesaj olarak gönder)
+
+Bu resimler oyuna girmez. Ben oyundaki low-poly modelleri bunlara bakarak kodla kuracağım. Bu yüzden önemli olan
+şunlar: biçim, oranlar, renkler ve üç aşamanın birbirinden farkı. Ayrıntı değil.
+
+```
+You will make 3D reference images for the buildings of a low-poly strategy game. Every image in this conversation must follow these rules exactly:
+
+STYLE
+- Clean low-poly 3D look: simple geometric shapes (boxes, prisms, cylinders with few sides, simple domes), flat-shaded faces, solid colors. NO textures, no surface noise, no fine ornament, no grass blades — like a tidy low-poly diorama.
+- Soft daylight from the upper left, gentle shadows only directly under objects.
+
+CAMERA
+- Orthographic isometric view: looking down at 30 degrees, rotated 45 degrees so one corner of each plot points toward the viewer.
+- Entrances, doors and windows are on the two faces that face the viewer.
+
+LAYOUT
+- One wide 3:2 image showing the SAME building in three upgrade stages side by side, left to right: stage 1 (small, humble), stage 2 (medium), stage 3 (large, grand).
+- All three at the same scale. Each stands on its own identical flat square plot of pale sandstone (#CDBB94), 4 by 4 meters, slightly raised. Stage 3 fills its whole plot; stage 1 uses clearly less of it.
+- One tiny villager (1.7 m tall) in a plain tunic stands next to each stage for scale.
+- Background: plain flat light grey (#DDDDDD), nothing else.
+- No text, labels, numbers, logos or watermarks.
+
+PALETTE (Classical Rome)
+- marble / travertine cream #E8DFC8, warm stone #C8B48A, dark stone #8F7F66
+- terracotta roof tiles #B5532E, red brick #A0472F, ochre plaster #D9A65A
+- Roman red #9B1B1B, gold #C9A227, bronze #8C6A3A
+- dark timber #6B4A2E, cypress green #3E5B3A, water #4F8FB8
+
+I will name the building and describe the three stages in each message.
+```
+
+## 5. Roma binaları
+
+Her mesaj: `BUILDING: … STAGE 1: … STAGE 2: … STAGE 3: …` (aşağıdaki satırı olduğu gibi gönder).
+
+| Dosya adı | Prompt |
+|---|---|
+| `bina_roma_konak` | `BUILDING: Forum, the Roman town centre. STAGE 1: a small Roman villa (domus) — ochre plaster walls, terracotta tile roof, a columned entrance porch, a tiny courtyard. STAGE 2: a small forum — a basilica hall with a tiled gable roof and a row of columns in front, a paved square with a statue on a pedestal. STAGE 3: a grand forum — a temple on a high podium with six front columns and a triangular pediment, colonnades around a paved square, a bronze statue, red banners.` |
+| `bina_roma_depo` | `BUILDING: Horreum, the warehouse for timber, clay and iron. STAGE 1: an open timber shed with a tiled roof, logs and stacked bricks under it. STAGE 2: a long stone warehouse with a tiled roof, one arched doorway, crates and amphorae outside. STAGE 3: a two-storey brick warehouse with a row of arched doorways, a wooden loading crane, stacked goods.` |
+| `bina_roma_ambar` | `BUILDING: Granarium, the grain store. STAGE 1: a small timber granary raised on short stone stilts, a ladder, grain sacks. STAGE 2: a stone granary on a raised floor with buttresses along its sides and small vent openings. STAGE 3: a large buttressed stone granary with a row of vents, a loading ramp, carts of grain sacks.` |
+| `bina_roma_kisla` | `BUILDING: Castra, the barracks where infantry trains. STAGE 1: a training camp — two leather tents in neat rows, a wooden practice post, a standard pole. STAGE 2: a small fort with a timber palisade and a wooden gate tower, tents inside, a training post. STAGE 3: a stone fort with square corner towers, a gatehouse, long tiled barrack blocks inside, a red banner over the gate.` |
+| `bina_roma_sur` | `BUILDING: Murus, the town wall. Show a short straight wall segment with one corner tower and part of a gate. STAGE 1: an earth bank topped by a sharpened timber palisade, a wooden watchtower. STAGE 2: a crenellated stone wall with a square stone tower. STAGE 3: a tall crenellated stone wall with a round tower with a tiled conical roof, an arched stone gate with red banners.` |
+| `bina_roma_pazar` | `BUILDING: Macellum, the market. STAGE 1: a few wooden market stalls with striped red and cream awnings, baskets of goods. STAGE 2: a square courtyard surrounded by a tiled colonnade with shop openings, stalls in the middle. STAGE 3: a grand macellum — colonnaded courtyard with a round domed pavilion (tholos) and a fountain in the centre, shops all around.` |
+| `bina_roma_siginak` | `BUILDING: Cryptoporticus, the hidden cellar where goods are kept safe from raiders. STAGE 1: a small grassy mound with a wooden trapdoor. STAGE 2: a mound with a stone-framed stairway leading down to a door. STAGE 3: a larger mound with an arched stone entrance, a row of small arched vents, a small stone shrine on top.` |
+| `bina_roma_degirmen` | `BUILDING: Pistrinum, the mill and bakery. STAGE 1: an hourglass-shaped stone grain mill turned by a donkey walking in a circle, under an open timber roof. STAGE 2: a small bakery building with a domed bread oven and a chimney, the donkey mill beside it. STAGE 3: a watermill — a stone mill house with a large wooden water wheel and a small water channel, sacks of flour.` |
+| `bina_roma_hizarhane` | `BUILDING: Serraria, the sawmill. STAGE 1: two workers' sawhorse with a big hand saw under a timber lean-to, piles of logs. STAGE 2: a water-powered sawmill like the one at Hierapolis — a water wheel driving a frame saw inside an open stone-and-timber shed, a small channel. STAGE 3: a larger sawmill workshop with the water wheel, stacks of planks, a crane for logs.` |
+| `bina_roma_kiremithane` | `BUILDING: Figlina, the brick and tile works. STAGE 1: a small domed clay kiln with a fire opening, a pile of clay. STAGE 2: the kiln plus an open drying shed with rows of tiles and bricks on racks. STAGE 3: two kilns, a tall chimney, a drying shed, stacks of red roof tiles and amphorae.` |
+| `bina_roma_dokumhane` | `BUILDING: Fabrica, the iron foundry. STAGE 1: an open forge with a stone hearth, an anvil and bellows under a timber roof. STAGE 2: a stone smithy with an arched front glowing with embers, a short chimney. STAGE 3: a large foundry with a tall stone furnace tower, a chimney, ingots and tools stacked outside.` |
+| `bina_roma_hamam` | `BUILDING: Thermae, the bathhouse where wounded soldiers recover. STAGE 1: a small bathhouse with a tiled roof and a chimney for the furnace. STAGE 2: a bathhouse with a large dome over the hot room, smaller vaulted rooms, a columned entrance. STAGE 3: grand baths — a big central dome, two smaller domes, a colonnaded courtyard with an open-air pool.` |
+| `bina_roma_ahir` | `BUILDING: Stabulum, the stable where cavalry trains. STAGE 1: an open timber stable with one horse and a hay pile. STAGE 2: a stable with a fenced paddock, two horses. STAGE 3: a long stone stable with a tiled roof, a hayloft, a fenced paddock, three horses.` |
+| `bina_roma_silahhane` | `BUILDING: Armamentarium, the armory where equipment is upgraded. STAGE 1: a small workshop with an anvil, racks of spears and shields under a tiled lean-to. STAGE 2: a stone armory with red rectangular shields hung on the wall and spears in racks. STAGE 3: a fortified armory with a square tower, arched doors, displays of armor, a red banner.` |
+| `bina_roma_elcilik` | `BUILDING: Curia, the council house for diplomacy and alliances. STAGE 1: a small hall with a tiled gable roof and two banners at the door. STAGE 2: a hall with a columned porch and a triangular pediment, three banners, a low courtyard wall. STAGE 3: a grand curia with tall bronze doors, a wide stair, a portico, a row of colourful banners and a small fountain.` |
+| `bina_roma_medrese` | `BUILDING: Bibliotheca, the library and school where research is done. STAGE 1: a small reading hall with a columned porch and a few scroll shelves visible through the door. STAGE 2: a two-storey library with columns on both levels and a courtyard with a fountain. STAGE 3: a monumental library facade inspired by the Library of Celsus at Ephesus — two storeys of paired columns, statues in niches, a wide stair.` |
+
+### 5.1 Haritada Roma şehri (tek resim)
+
+```
+BUILDING: Roman settlements on the world map. Instead of three stages, show three square ground tiles (4 by 4 meters, grassy green #7FA35B) side by side: TILE 1: a small Roman village — a low stone wall ring, a small villa, three tiled houses, a red banner. TILE 2: a rival Roman town, small — a timber palisade with wooden watchtowers, a few houses, red banners on the towers. TILE 3: a rival Roman city, large — crenellated stone walls with round towers, a small temple with columns, tiled houses, an aqueduct arch, red and gold banners.
+```
+
+Dosya adı: `harita_roma`.

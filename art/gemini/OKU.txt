@@ -1,0 +1,1 @@
+Gemini çıktıları (ham PNG). Godot bu klasörü görmez (.gdignore); oyuna giren sürümleri assets/ altında.
