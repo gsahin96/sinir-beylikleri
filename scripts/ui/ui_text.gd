@@ -449,6 +449,34 @@ static func map_sizes_text(db: GameDb, mode: String) -> String:
 	return ", ".join(parts.slice(0, parts.size() - 1)) + " veya " + parts[parts.size() - 1]
 
 
+## Medeniyetin bonusları, okunur metin (kurulum ekranı, Nasıl Oynanır).
+static func civ_bonuses_text(db: GameDb, civ: String) -> String:
+	var parts: PackedStringArray = []
+	var totals: Dictionary = db.civilizations.bonuses.get(civ, {})
+	for type: String in CivilizationsDef.BONUS_TYPES:
+		var value := float(totals.get(type, 0.0))
+		if value <= 0.0:
+			continue
+		match type:
+			"raid_carry":
+				parts.append("yağmada taşıma +%%%s" % percent(value))
+			"settler_training_time":
+				var settler := ""
+				for unit_id in db.units_of(civ):
+					if db.units[unit_id].settler:
+						settler = db.units[unit_id].name
+				parts.append("%s %%%s daha kısa sürede eğitilir" % [settler, percent(value)])
+			"wall_bonus_per_level":
+				for b in db.buildings_with_effect("defense"):
+					var base := float(b.effects["defense"]["bonus_per_level"])
+					if base > 0.0:
+						parts.append("%s seviye başına savunma %%%s yerine %%%s" % [db.building_name_for(civ, b.id),
+								percent(base), percent(base + value)])
+			"construction_time":
+				parts.append("inşaat süresi −%%%s" % percent(value))
+	return ", ".join(parts) if not parts.is_empty() else "yok"
+
+
 static func map_size_name(size: int) -> String:
 	return "%d×%d" % [size, size]
 

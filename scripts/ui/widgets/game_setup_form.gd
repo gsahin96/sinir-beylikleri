@@ -14,6 +14,7 @@ var _speed_buttons: Dictionary[int, Button] = {}
 var _size_buttons: Dictionary[int, Button] = {}
 var _speed_info := Label.new()
 var _size_info := Label.new()
+var _civ := CivPicker.new()
 
 
 ## `mode`: GameStateData.MODE_SINGLE veya MODE_MULTIPLAYER (seçilebilen boyutlar ve varsayılanlar kipe göre).
@@ -41,6 +42,11 @@ func setup(db: GameDb, mode: String) -> void:
 	vp.pressed.connect(func() -> void: vp.set_pressed_no_signal(true))
 	_info("Haritadaki her beylik bir bölgenin merkezidir. %d oyun gününde en çok Zafer Puanı (ZP) toplayan kazanır."
 			% roundi(db.victory.round_days))
+
+	_heading("MEDENİYET" if not multiplayer_mode else "MEDENİYETİN (her oyuncu kendininkini seçer)")
+	_civ = CivPicker.new()
+	add_child(_civ)
+	_civ.setup(db)
 
 	_heading("OYUN HIZI")
 	var speeds := _button_row()
@@ -78,9 +84,13 @@ func game_mode() -> String:
 	return MODE_VP
 
 
+func civilization() -> String:
+	return _civ.selected()
+
+
 ## Seçilenler sunucu argümanı / yeni oyun seçenekleri olarak.
 func options() -> Dictionary:
-	return {"speed": _speed, "size": _size, "mode": MODE_VP}
+	return {"speed": _speed, "size": _size, "mode": MODE_VP, "civ": _civ.selected()}
 
 
 func _select_speed(option: int) -> void:

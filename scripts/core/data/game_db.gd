@@ -72,6 +72,29 @@ func unit_for_role(civ: String, role: String) -> String:
 	return ""
 
 
+## Arayüzün gösterdiği medeniyet: bina adlarını o medeniyetinkilere çevirir (civilizations.json › building_names;
+## olmayanlar verideki ad). Yalnızca görüntü içindir (istemci kendi oyuncusunun medeniyetini verir); kurallar adlara
+## bakmaz. Sunucu çağırmaz.
+func set_display_civ(civ: String) -> void:
+	if _base_building_names.is_empty():
+		for id in building_ids:
+			_base_building_names[id] = buildings[id].name
+	var names: Dictionary = civilizations.building_names.get(civilizations.valid_or_default(civ), {})
+	for id in building_ids:
+		buildings[id].name = str(names.get(id, _base_building_names[id]))
+
+
+var _base_building_names: Dictionary[String, String] = {}
+
+
+## Binanın bu medeniyetteki adı (set_display_civ'den bağımsız).
+func building_name_for(civ: String, building_id: String) -> String:
+	var names: Dictionary = civilizations.building_names.get(civilizations.valid_or_default(civ), {})
+	if names.has(building_id):
+		return str(names[building_id])
+	return _base_building_names.get(building_id, buildings[building_id].name)
+
+
 ## Birimin rolü (NPC'de kendi kimliği).
 func unit_role(unit_id: String) -> String:
 	var unit: UnitDef = units.get(unit_id)
@@ -174,7 +197,7 @@ func _parse_all(files: Dictionary) -> void:
 	_collect(balance_check)
 
 	var civ_check := _check_for("civilizations")
-	civilizations = CivilizationsDef.parse(files["civilizations"], civ_check)
+	civilizations = CivilizationsDef.parse(files["civilizations"], civ_check, building_ids)
 	_collect(civ_check)
 
 	_parse_units(_check_for("units"), files["units"])

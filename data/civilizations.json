@@ -1,21 +1,282 @@
 {
-  "_aciklama": "Medeniyetler (docs/TASARIM_MEDENIYET.md). default: ilk medeniyet; eski kayıtlar ve medeniyet belirtilmeyen birimler (units.json) bunun. Her medeniyet: name (görünen ad), description (kurulum ekranında kısa tanıtım), bonuses: [{type, value}] medeniyet bonusları. Bonus türleri: raid_carry (yağmada taşıma kapasitesi +oran), settler_training_time (Göçer/Colonus eğitim süresi −oran), wall_bonus_per_level (Sur'un seviye başına savunma bonusuna eklenen oran; 0,02 → %5 yerine %7), construction_time (arazi ve bina inşaat süresi −oran). Azaltan bonusların (settler_training_time, construction_time) toplamı 1'den küçük olmalı.",
+  "_aciklama": "Medeniyetler (docs/TASARIM_MEDENIYET.md). default: ilk medeniyet; eski kayıtlar ve medeniyet belirtilmeyen birimler (units.json) bunun. Her medeniyet: name (görünen ad), description (kurulum ekranında kısa tanıtım), bonuses: [{type, value}] medeniyet bonusları. Bonus türleri: raid_carry (yağmada taşıma kapasitesi +oran), settler_training_time (Göçer/Colonus eğitim süresi −oran), wall_bonus_per_level (Sur'un seviye başına savunma bonusuna eklenen oran; 0,02 → %5 yerine %7), construction_time (arazi ve bina inşaat süresi −oran). Azaltan bonusların (settler_training_time, construction_time) toplamı 1'den küçük olmalı. İsteğe bağlı görünen adlar: hero_name (yeni oyunda kahramanın adı; yoksa hero.json), building_names (bina kimliği → bu medeniyette görünen ad), text_replacements ([eski, yeni] çiftleri: görev ve yardım metinlerindeki varsayılan medeniyetin adları bu medeniyette yenisiyle değişir; yalnızca tam sözcük, sırayla, uzun/ekli biçimler önce yazılmalı).",
   "default": "osmanli",
   "civilizations": {
     "osmanli": {
       "name": "Osmanlı",
       "description": "Akın ve yayılma: hızlı atlılar, bol ganimet, çabuk köy kurma.",
       "bonuses": [
-        { "type": "raid_carry", "value": 0.15 },
-        { "type": "settler_training_time", "value": 0.25 }
+        {
+          "type": "raid_carry",
+          "value": 0.15
+        },
+        {
+          "type": "settler_training_time",
+          "value": 0.25
+        }
       ]
     },
     "roma": {
       "name": "Roma",
       "description": "Düzen ve savunma: ağır piyade, güçlü surlar, hızlı inşaat.",
       "bonuses": [
-        { "type": "wall_bonus_per_level", "value": 0.02 },
-        { "type": "construction_time", "value": 0.10 }
+        {
+          "type": "wall_bonus_per_level",
+          "value": 0.02
+        },
+        {
+          "type": "construction_time",
+          "value": 0.1
+        }
+      ],
+      "hero_name": "Tribunus",
+      "building_names": {
+        "konak": "Forum",
+        "depo": "Horreum",
+        "ambar": "Granarium",
+        "kisla": "Castra",
+        "sur": "Murus",
+        "pazar": "Macellum",
+        "siginak": "Cryptoporticus",
+        "degirmen": "Pistrinum",
+        "hizarhane": "Serraria",
+        "kiremithane": "Figlina",
+        "dokumhane": "Fabrica",
+        "hamam": "Thermae",
+        "ahir": "Stabulum",
+        "silahhane": "Armamentarium",
+        "elcilik": "Curia",
+        "medrese": "Bibliotheca"
+      },
+      "text_replacements": [
+        [
+          "Merkez Konak'ı",
+          "Forum'u"
+        ],
+        [
+          "Merkez Konak",
+          "Forum"
+        ],
+        [
+          "Konak'ı",
+          "Forum'u"
+        ],
+        [
+          "Konak'tan",
+          "Forum'dan"
+        ],
+        [
+          "Konak'ta",
+          "Forum'da"
+        ],
+        [
+          "Konak'ın",
+          "Forum'un"
+        ],
+        [
+          "konak",
+          "forum"
+        ],
+        [
+          "Konak",
+          "Forum"
+        ],
+        [
+          "Tahıl Ambarını",
+          "Granarium'u"
+        ],
+        [
+          "Tahıl Ambarı",
+          "Granarium"
+        ],
+        [
+          "Kılıç ustaları",
+          "Legionariuslar"
+        ],
+        [
+          "Kılıç Ustası",
+          "Legionarius"
+        ],
+        [
+          "Ahırı",
+          "Stabulum'u"
+        ],
+        [
+          "Ahır'da",
+          "Stabulum'da"
+        ],
+        [
+          "Ahır",
+          "Stabulum"
+        ],
+        [
+          "Akıncılar",
+          "Equesler"
+        ],
+        [
+          "Akıncı",
+          "Eques"
+        ],
+        [
+          "Depoyu",
+          "Horreum'u"
+        ],
+        [
+          "Depo",
+          "Horreum"
+        ],
+        [
+          "Değirmeni",
+          "Pistrinum'u"
+        ],
+        [
+          "Değirmen",
+          "Pistrinum"
+        ],
+        [
+          "Dökümhaneyi",
+          "Fabrica'yı"
+        ],
+        [
+          "Dökümhane",
+          "Fabrica"
+        ],
+        [
+          "Elçiliği",
+          "Curia'yı"
+        ],
+        [
+          "Elçilik",
+          "Curia"
+        ],
+        [
+          "Gözcüler",
+          "Exploratorlar"
+        ],
+        [
+          "Gözcü",
+          "Explorator"
+        ],
+        [
+          "Göçerlerin",
+          "Colonusların"
+        ],
+        [
+          "Göçerle",
+          "Colonus'la"
+        ],
+        [
+          "Göçer",
+          "Colonus"
+        ],
+        [
+          "Hamamı",
+          "Thermae'yi"
+        ],
+        [
+          "Hamam",
+          "Thermae"
+        ],
+        [
+          "Hızarhaneyi",
+          "Serraria'yı"
+        ],
+        [
+          "Hızarhane",
+          "Serraria"
+        ],
+        [
+          "Kiremithaneyi",
+          "Figlina'yı"
+        ],
+        [
+          "Kiremithane",
+          "Figlina"
+        ],
+        [
+          "Kışlayı",
+          "Castra'yı"
+        ],
+        [
+          "Kışla",
+          "Castra"
+        ],
+        [
+          "Medresede",
+          "Bibliotheca'da"
+        ],
+        [
+          "Medreseyi",
+          "Bibliotheca'yı"
+        ],
+        [
+          "Medrese",
+          "Bibliotheca"
+        ],
+        [
+          "Mızrakçılar",
+          "Triariuslar"
+        ],
+        [
+          "Mızrakçı",
+          "Triarius"
+        ],
+        [
+          "Pazarda",
+          "Macellum'da"
+        ],
+        [
+          "Pazarı",
+          "Macellum'u"
+        ],
+        [
+          "Pazar",
+          "Macellum"
+        ],
+        [
+          "Silahhanede",
+          "Armamentarium'da"
+        ],
+        [
+          "Silahhaneyi",
+          "Armamentarium'u"
+        ],
+        [
+          "Silahhane",
+          "Armamentarium"
+        ],
+        [
+          "Subaşılarla",
+          "Legatuslarla"
+        ],
+        [
+          "Subaşı",
+          "Legatus"
+        ],
+        [
+          "Sur'u",
+          "Murus'u"
+        ],
+        [
+          "Suru",
+          "Murus'u"
+        ],
+        [
+          "Sur",
+          "Murus"
+        ],
+        [
+          "Sığınağı",
+          "Cryptoporticus'u"
+        ],
+        [
+          "Sığınak",
+          "Cryptoporticus"
+        ],
+        [
+          "Ambar",
+          "Granarium"
+        ]
       ]
     }
   }

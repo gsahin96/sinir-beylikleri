@@ -120,3 +120,55 @@ func test_civilization_is_saved() -> void:
 	d["version"] = 35
 	back = SaveCodec.decode(db, d, 1000.0, warnings)
 	check_eq(back.civilization, "osmanli", "eski kayıtlar Osmanlı")
+
+
+func test_display_names_follow_civilization() -> void:
+	var db := civ_db()
+	var base := db.buildings["kisla"].name
+	db.set_display_civ("roma")
+	check_eq(db.buildings["kisla"].name, "Castra")
+	check_eq(db.buildings["konak"].name, "Forum")
+	db.set_display_civ("osmanli")
+	check_eq(db.buildings["kisla"].name, base, "geri döner")
+	check_eq(db.building_name_for("roma", "medrese"), "Bibliotheca")
+	check_eq(db.building_name_for("osmanli", "medrese"), db.buildings["medrese"].name)
+
+
+func test_texts_use_civilization_names() -> void:
+	var db := real_db()
+	check_eq(Civilizations.text(db, "roma", "Kışla inşa et, Kışlayı yükselt."), "Castra inşa et, Castra'yı yükselt.")
+	check_eq(Civilizations.text(db, "roma", "Merkez Konak'ı 3'e çıkar"), "Forum'u 3'e çıkar")
+	check_eq(Civilizations.text(db, "roma", "Toplam 5 Mızrakçı"), "Toplam 5 Triarius")
+	check_eq(Civilizations.text(db, "roma", "Pazartesi Surlar"), "Pazartesi Surlar", "yalnızca tam sözcük")
+	check_eq(Civilizations.text(db, "osmanli", "Kışla inşa et"), "Kışla inşa et")
+
+
+func test_roman_hero_name() -> void:
+	var db := real_db()
+	check_eq(_state(db, "roma").hero_name, "Tribunus")
+	check_eq(_state(db, "osmanli").hero_name, db.hero.name)
+
+
+func test_server_registers_player_with_civilization() -> void:
+	var accounts := ServerAccounts.new()
+	var codes := accounts.create_invites(2)
+	var core := ServerCore.new(real_db(), accounts, null, 2)
+	var hello := {"t": "hello", "protocol": ServerCore.PROTOCOL, "data": core.db.fingerprint,
+			"save_version": SaveCodec.CURRENT_VERSION, "name": "Onur", "password": "sifre1", "invite": codes[0], "civ": "roma"}
+	core.handle_message(1, JSON.stringify(hello), 1000.0)
+	hello["name"] = "Ali"
+	hello["invite"] = codes[1]
+	hello["civ"] = ""
+	core.handle_message(2, JSON.stringify(hello), 1000.0)
+	check_eq(core.world.players[0].civilization, "roma", "kurucu Roma")
+	check_eq(core.world.players[1].civilization, "osmanli", "seçmeyen varsayılan")
+	var view := ViewBuilder.build(core.world, core.world.players[1].id)
+	var other: Dictionary = view["players"][1]
+	check_eq(other["civilization"], "roma", "başkalarının medeniyeti görünür")
+
+
+func test_unknown_building_name_is_a_data_error() -> void:
+	var errors := PackedStringArray()
+	var files := GameDb.read_files("res://data", errors)
+	files["civilizations"]["civilizations"]["roma"]["building_names"]["kale"] = "Castellum"
+	check_error_contains(GameDb.from_dicts(files).errors, ["kale"] as Array[String])

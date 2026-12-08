@@ -24,22 +24,40 @@ var db: GameDb:
 		return GameData.db
 
 
+func _ready() -> void:
+	# Durum her yüklendiğinde (yeni oyun, kayıt, çevrimiçi görüntü, köy geçişi) bina adları oyuncunun medeniyetine
+	# göre (görünüm ve paneller bu sinyali sonra dinler).
+	EventBus.state_loaded.connect(_apply_display_civ)
+
+
+func _apply_display_civ() -> void:
+	if data != null and db != null:
+		db.set_display_civ(data.civilization)
+
+
+## Görev ve yardım metinleri oyuncunun medeniyetinin adlarıyla (Civilizations.text).
+func civ_text(source: String) -> String:
+	return Civilizations.text(db, data.civilization, source) if data != null else source
+
+
 func is_running() -> bool:
 	return data != null
 
 
 ## Oyunu başlatır: kayıt varsa onu kullanır ve çevrimdışı geçen süreyi işler, yoksa yeni oyun kurar.
-## `options` yalnızca yeni oyunda: {"speed": int, "size": int} (kurulum ekranı; yoksa varsayılanlar).
+## `options` yalnızca yeni oyunda: {"speed": int, "size": int, "civ": String} (kurulum ekranı; yoksa varsayılanlar).
 func boot(loaded: GameStateData, now: float, options: Dictionary = {}) -> void:
 	if loaded == null:
 		data = GameStateData.create_new(db, now, randi(), GameStateData.MODE_SINGLE, int(options.get("speed", 0)),
 				int(options.get("size", 0)), str(options.get("civ", "")))
+		_apply_display_civ()
 		print("[GameState] Yeni oyun: %s (hız ×%d)" % [data.village_name, data.speed])
 		EventBus.state_loaded.emit()
 		EventBus.notification_posted.emit("Yeni oyun başladı: %s" % data.village_name, "info")
 		return
 
 	data = loaded
+	_apply_display_civ()   # çevrimdışı ilerlemenin bildirimleri de doğru adlarla
 	data.use_village(data.village_or_capital(data.active_village))   # komutların ve görünümlerin köyü
 	var away := now - data.last
 	var events := Simulation.advance(db, data, now)
@@ -77,7 +95,8 @@ func new_game(now: float, options: Dictionary = {}) -> void:
 # --- Çevrimiçi kip ---
 
 ## Sunucuya bağlanır ve girer (ilk girişte davet koduyla hesap açılır). Sonuç EventBus.net_status ile gelir.
-func connect_online(url: String, player_name: String, password: String, invite: String) -> void:
+## `civ`: yeni hesapta (davet koduyla) oyuncunun medeniyeti; girişte yok sayılır.
+func connect_online(url: String, player_name: String, password: String, invite: String, civ: String = "") -> void:
 	if _net == null:
 		_net = NetClient.new()
 		_net.name = "Net"
@@ -86,7 +105,8 @@ func connect_online(url: String, player_name: String, password: String, invite: 
 		_net.message_received.connect(_on_net_message)
 		_net.closed.connect(_on_net_closed)
 	_hello = {"t": "hello", "protocol": ServerCore.PROTOCOL, "data": db.fingerprint,
-			"save_version": SaveCodec.CURRENT_VERSION, "name": player_name, "password": password, "invite": invite}
+			"save_version": SaveCodec.CURRENT_VERSION, "name": player_name, "password": password, "invite": invite,
+			"civ": civ}
 	EventBus.net_status.emit("connecting", "")
 	if _net.open(url) != OK:
 		EventBus.net_status.emit("error", "connect_failed")

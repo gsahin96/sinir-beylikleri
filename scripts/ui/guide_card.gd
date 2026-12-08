@@ -92,8 +92,8 @@ func _refresh() -> void:
 	_sound_ready = true
 	_eyebrow.text = "REHBER  ·  GÖREV %d / %d  ·  %s" % [Quests.number(db, quest), db.quests.size(),
 			UiText.upper_tr(str(db.quest_category_names.get(quest.category, "")))]
-	_title.text = quest.title
-	_description.text = quest.description
+	_title.text = GameState.civ_text(quest.title)
+	_description.text = GameState.civ_text(quest.description)
 	_claim.visible = _complete
 	_claim.text = "Ödülü al (+%s her kaynak)" % UiText.number(quest.reward_each)
 	_show.visible = not _complete

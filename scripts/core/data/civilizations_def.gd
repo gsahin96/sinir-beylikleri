@@ -13,6 +13,10 @@ var names: Dictionary[String, String] = {}
 var descriptions: Dictionary[String, String] = {}
 ## Medeniyet → bonus türü → toplam değer.
 var bonuses: Dictionary[String, Dictionary] = {}
+## Görünen adlar (isteğe bağlı): yeni oyunda kahramanın adı, bina kimliği → ad, metin değişimleri [[eski, yeni]].
+var hero_names: Dictionary[String, String] = {}
+var building_names: Dictionary[String, Dictionary] = {}
+var text_replacements: Dictionary[String, Array] = {}
 
 
 func has(civ: String) -> bool:
@@ -28,7 +32,7 @@ func bonus(civ: String, type: String) -> float:
 	return float(bonuses.get(valid_or_default(civ), {}).get(type, 0.0))
 
 
-static func parse(d: Dictionary, check: DataCheck) -> CivilizationsDef:
+static func parse(d: Dictionary, check: DataCheck, building_ids: Array[String] = []) -> CivilizationsDef:
 	check.check_keys(d, "", ["default", "civilizations"])
 	var def := CivilizationsDef.new()
 	var src := check.get_dict(d, "civilizations", "")
@@ -41,7 +45,27 @@ static func parse(d: Dictionary, check: DataCheck) -> CivilizationsDef:
 	for id in def.ids:
 		var path := DataCheck.join("civilizations", id)
 		var c := check.as_dict(src[id], path)
-		check.check_keys(c, path, ["name", "description", "bonuses"])
+		check.check_keys(c, path, ["name", "description", "bonuses", "hero_name", "building_names", "text_replacements"])
+		if c.has("hero_name"):
+			def.hero_names[id] = check.get_string(c, "hero_name", path)
+		var names := {}
+		var src_names := check.get_dict(c, "building_names", path) if c.has("building_names") else {}
+		for building_id: String in DataCheck.data_keys(src_names):
+			if not building_ids.is_empty() and building_id not in building_ids:
+				check.error(DataCheck.join(path, "building_names"), "'%s' tanımlı bir bina değil" % building_id)
+				continue
+			names[building_id] = check.get_string(src_names, building_id, DataCheck.join(path, "building_names"))
+		def.building_names[id] = names
+		var pairs: Array = []
+		var src_pairs := check.get_array(c, "text_replacements", path) if c.has("text_replacements") else []
+		for i in src_pairs.size():
+			var pair: Variant = src_pairs[i]
+			if not (pair is Array) or pair.size() != 2 or not (pair[0] is String) or not (pair[1] is String) \
+					or str(pair[0]).is_empty():
+				check.error("%s.text_replacements[%d]" % [path, i], "[\"eski\", \"yeni\"] biçiminde iki metin olmalı")
+				continue
+			pairs.append([str(pair[0]), str(pair[1])])
+		def.text_replacements[id] = pairs
 		def.names[id] = check.get_string(c, "name", path)
 		def.descriptions[id] = check.get_string(c, "description", path, true)
 		var totals := {}

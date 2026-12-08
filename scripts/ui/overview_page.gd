@@ -246,7 +246,7 @@ func _fill_home(db: GameDb) -> void:
 				continue
 			var line := HBoxContainer.new()
 			line.add_theme_constant_override("separation", 8)
-			line.add_child(_link("•  %s" % GROUP_NAMES[group], KIND_GROUP, group))
+			line.add_child(_link("•  %s" % _group_name(group), KIND_GROUP, group))
 			var n := Label.new()
 			n.text = "(%d)" % count
 			n.theme_type_variation = &"MutedLabel"
@@ -268,7 +268,7 @@ func _fill_home(db: GameDb) -> void:
 
 
 func _fill_group(db: GameDb, group: String) -> void:
-	_set_header(null, GROUP_NAMES[group], "")
+	_set_header(null, _group_name(group), "")
 	var units := group in UNIT_GROUPS
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -297,7 +297,7 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 	var s := GameState.data
 	var group := _group_of(db, KIND_UNIT, unit.id)
 	_set_header(Icons.texture(db, ReportSide.ICON_PREFIX + unit.id, HEAD_ICON * 2), unit.name,
-			"(%s)" % GROUP_NAMES[group])
+			"(%s)" % _group_name(group))
 	# Değer tablosu: saldırı, iki savunma ve (eğitilebilirse) maliyet.
 	var columns: Array = []
 	var values: Array = []
@@ -403,7 +403,7 @@ func _unit_requirements(db: GameDb, s: GameStateData, unit: UnitDef) -> Control:
 func _fill_building(db: GameDb, building: BuildingDef) -> void:
 	var s := GameState.data
 	var group := _group_of(db, KIND_BUILDING, building.id)
-	_set_header(Icons.texture(db, "build", HEAD_ICON * 2), building.name, "(%s)" % GROUP_NAMES[group])
+	_set_header(Icons.texture(db, "build", HEAD_ICON * 2), building.name, "(%s)" % _group_name(group))
 	var columns: Array = []
 	var values: Array[String] = []
 	var cost := Construction.building_cost_at(db, building.id, 0)
@@ -741,3 +741,11 @@ func _paragraph(text: String) -> Label:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return label
+
+
+## Grubun adı; oyuncu birlikleri oyuncunun medeniyetiyle ("Beylik askerleri" / "Roma askerleri").
+static func _group_name(group: String) -> String:
+	if group == GROUP_PLAYER and GameState.is_running() \
+			and GameState.data.civilization != GameState.db.civilizations.default_id:
+		return "%s askerleri" % Civilizations.name_of(GameState.db, GameState.data.civilization)
+	return GROUP_NAMES[group]

@@ -6,7 +6,8 @@ extends RefCounted
 ## veya bağlantıyı kapatmak için {"conn": int, "close": true}.
 ##
 ## Protokol (JSON metin):
-##   istemci → {"t": "hello", "protocol", "data", "save_version", "name", "password", "invite" (ilk girişte)}
+##   istemci → {"t": "hello", "protocol", "data", "save_version", "name", "password", "invite" ve "civ" (ilk girişte;
+##   civ: medeniyet, bilinmeyen/boş ise varsayılan)}
 ##             {"t": "cmd", "id": int, "cmd": String, "args": {...}}
 ##   sunucu  → {"t": "welcome", "player_id", "server_time", "name"}
 ##             {"t": "view", "state": {...}, "server_time"}   (ViewBuilder; her komuttan, oyuncuyu ilgilendiren
@@ -104,7 +105,7 @@ func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> v
 		if world != null and World.spawn_tile(db, world) == World.NO_TILE:
 			_reject(conn, FAIL_WORLD_FULL, out)
 			return
-		var player := _new_player(now)
+		var player := _new_player(now, str(msg.get("civ", "")))
 		player.name = ServerAccounts.clean_name(name)
 		accounts.register(invite, name, password, player.id)
 		accounts_changed = true
@@ -150,13 +151,13 @@ func _command(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) ->
 ## İlk oyuncu çok oyunculu dünyayı kurar (büyük harita, başkenti ilk doğma yerinde); sonrakiler sıradaki boş
 ## doğma yerine (World.spawn_tile; dünya doluysa çağrılmaz). Adım 3'te kurulmuş eski (tek oyunculu kipteki)
 ## dünyalarda da aynı kural: doğma yeri o haritada aranır.
-func _new_player(now: float) -> PlayerState:
+func _new_player(now: float, civ: String = "") -> PlayerState:
 	if world == null:
-		world = GameStateData.create_new(db, now, randi(), GameStateData.MODE_MULTIPLAYER, speed, map_size)
+		world = GameStateData.create_new(db, now, randi(), GameStateData.MODE_MULTIPLAYER, speed, map_size, civ)
 		_next_view_at = now
 		return world.players[0]
 	var tile := World.spawn_tile(db, world)
-	return GameStateData.add_player(db, world, tile.x, tile.y, now)
+	return GameStateData.add_player(db, world, tile.x, tile.y, now, civ)
 
 
 func _advance(now: float) -> void:

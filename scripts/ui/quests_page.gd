@@ -129,10 +129,10 @@ func _row(number: int, quest: QuestDef, is_claimed: bool, complete: bool) -> Con
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var title := Label.new()
-	title.text = quest.title
+	title.text = GameState.civ_text(quest.title)
 	title.theme_type_variation = &"MutedLabel" if is_claimed else &""
 	var info := Label.new()
-	info.text = "%s  Ödül: her kaynaktan %s." % [quest.description, UiText.number(quest.reward_each)]
+	info.text = "%s  Ödül: her kaynaktan %s." % [GameState.civ_text(quest.description), UiText.number(quest.reward_each)]
 	info.theme_type_variation = &"MutedLabel"
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texts.add_child(title)

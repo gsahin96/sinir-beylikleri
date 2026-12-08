@@ -81,6 +81,7 @@ func _fill() -> void:
 			+ "obanın konumu yazar; obayı temizlersen baskınlar durur, yeniden dolunca sürer): Sur ve askerler "
 			+ "savunur, Sığınak kaynak saklar. Kahramanın (Bey) orduna katılır ve maceralara gider; Kahraman sekmesinden yönetilir. Kahraman seferdeyken "
 			+ "başka maceralara \"dönünce yolla\" diyerek sıra kurabilirsin: dönünce yeterince iyileşip kendisi gider.")
+	_section("MEDENİYETLER", _civ_text(db))
 	_section("KAHRAMAN VE TEÇHİZAT", _items_text(db))
 	_section("MEDRESE VE ARAŞTIRMA AĞACI", _tree_text(db))
 	_section("KERVANLAR VE OTOMATİK GELİŞTİRME", "Konak'ta vali atayıp \"Otomatik geliştir\"i açarsan vali, sıran "
@@ -167,6 +168,16 @@ static func _tree_text(db: GameDb) -> String:
 			", ".join(branches), b.name, "%s%s" % [" / ".join(tiers), UiText.locative_suffix(int(tiers[tiers.size() - 1]))]]
 
 
+static func _civ_text(db: GameDb) -> String:
+	var parts: PackedStringArray = []
+	for civ in db.civilizations.ids:
+		parts.append("%s: %s Bonuslar: %s." % [db.civilizations.names[civ], db.civilizations.descriptions[civ],
+				UiText.civ_bonuses_text(db, civ)])
+	return ("Yeni oyunda medeniyetini seçersin; çevrimiçide her oyuncu kendininkini seçer. Binaların işleri ve görevler "
+			+ "aynıdır, birlikler ve bonuslar farklıdır. Senin medeniyetin: %s.\n" % Civilizations.name_of(db,
+			GameState.data.civilization)) + "\n".join(parts)
+
+
 static func _requirement_text(db: GameDb, unit_ids: Array[String]) -> String:
 	if unit_ids.is_empty():
 		return ""
@@ -179,11 +190,11 @@ static func _requirement_text(db: GameDb, unit_ids: Array[String]) -> String:
 
 func _section(title: String, text: String) -> void:
 	var heading := Label.new()
-	heading.text = title
+	heading.text = GameState.civ_text(title)
 	heading.theme_type_variation = &"EyebrowLabel"
 	_body.add_child(heading)
 	var body := Label.new()
-	body.text = text
+	body.text = text if title == "MEDENİYETLER" else GameState.civ_text(text)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_child(body)
 	var gap := Control.new()

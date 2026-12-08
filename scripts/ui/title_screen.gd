@@ -30,6 +30,9 @@ var _url := LineEdit.new()
 var _name := LineEdit.new()
 var _password := LineEdit.new()
 var _invite := LineEdit.new()
+## Yeni hesabın medeniyeti (davet kodu yazılınca görünür).
+var _civ_box := VBoxContainer.new()
+var _civ := CivPicker.new()
 var _connect := Button.new()
 var _status := Label.new()
 
@@ -191,7 +194,8 @@ func _start_new_game() -> void:
 	var s := GameState.data
 	_setup_box.hide()
 	_main_box.show()
-	if not (_is_fresh() and s.speed == int(options["speed"]) and s.map_size == int(options["size"])):
+	if not (_is_fresh() and s.speed == int(options["speed"]) and s.map_size == int(options["size"])
+			and s.civilization == str(options["civ"])):
 		GameState.request_new_game(options)
 	EventBus.view_requested.emit("fields")
 	_close()
@@ -219,6 +223,16 @@ func _build_online(parent: VBoxContainer) -> void:
 		_online_box.add_child(edit)
 	_password.secret = true
 	_password.text_submitted.connect(func(_text: String) -> void: _on_connect())
+	var civ_heading := Label.new()
+	civ_heading.text = "MEDENİYETİN (yeni hesapta)"
+	civ_heading.theme_type_variation = &"EyebrowLabel"
+	_civ_box.add_child(civ_heading)
+	_civ_box.add_child(_civ)
+	_civ_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_civ.setup(GameState.db, str(config.get_value("online", "civ", "")))
+	_civ_box.visible = not _invite.text.strip_edges().is_empty()
+	_invite.text_changed.connect(func(text: String) -> void: _civ_box.visible = not text.strip_edges().is_empty())
+	_online_box.add_child(_civ_box)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.theme_type_variation = &"MutedLabel"
 	_online_box.add_child(_status)
@@ -290,9 +304,11 @@ func _on_connect() -> void:
 	_url.text = normalize_url(_url.text)
 	config.set_value("online", "url", _url.text)
 	config.set_value("online", "name", _name.text.strip_edges())
+	config.set_value("online", "civ", _civ.selected())
 	config.save(CLIENT_CONFIG)
 	_connect.disabled = true
-	GameState.connect_online(_url.text.strip_edges(), _name.text.strip_edges(), _password.text, _invite.text.strip_edges())
+	GameState.connect_online(_url.text.strip_edges(), _name.text.strip_edges(), _password.text, _invite.text.strip_edges(),
+			_civ.selected())
 
 
 func _on_net_status(state: String, detail: String) -> void:

@@ -294,7 +294,8 @@ func _connect() -> void:
 	config.set_value("online", "url", _local_url())
 	config.set_value("online", "name", ServerAccounts.clean_name(_name.text))
 	config.save(TitleScreen.CLIENT_CONFIG)
-	GameState.connect_online(_local_url(), ServerAccounts.clean_name(_name.text), _password.text, invite)
+	GameState.connect_online(_local_url(), ServerAccounts.clean_name(_name.text), _password.text, invite,
+			_setup.civilization())
 
 
 func _local_url() -> String:

@@ -28,5 +28,44 @@ static func role_count(db: GameDb, troops: Dictionary, role: String) -> int:
 	return n
 
 
+## Varsayılan medeniyetin adlarıyla yazılmış metni (görevler, yardım) medeniyetin adlarına çevirir
+## (civilizations.json › text_replacements; yalnızca tam sözcük: önünde ve arkasında harf olmayan).
+static func text(db: GameDb, civ: String, source: String) -> String:
+	var pairs: Array = db.civilizations.text_replacements.get(db.civilizations.valid_or_default(civ), [])
+	if pairs.is_empty():
+		return source
+	var result := source
+	for pair: Array in pairs:
+		result = _replace_words(result, str(pair[0]), str(pair[1]))
+	return result
+
+
+static func _replace_words(source: String, old: String, new: String) -> String:
+	var out := ""
+	var from := 0
+	while true:
+		var i := source.find(old, from)
+		if i < 0:
+			break
+		var before_ok := i == 0 or not _is_letter(source[i - 1])
+		var after := i + old.length()
+		var after_ok := after >= source.length() or not _is_letter(source[after])
+		if before_ok and after_ok:
+			out += source.substr(from, i - from) + new
+		else:
+			out += source.substr(from, after - from)
+		from = after
+	return out + source.substr(from)
+
+
+static func _is_letter(c: String) -> bool:
+	return c.to_upper() != c.to_lower() or c == "'"
+
+
+## Yeni oyunda kahramanın adı (medeniyetin hero_name'i, yoksa hero.json).
+static func hero_name(db: GameDb, civ: String) -> String:
+	return db.civilizations.hero_names.get(db.civilizations.valid_or_default(civ), db.hero.name)
+
+
 static func name_of(db: GameDb, civ: String) -> String:
 	return db.civilizations.names[db.civilizations.valid_or_default(civ)]

@@ -62,7 +62,7 @@ static func public_player(pd: Dictionary) -> Dictionary:
 		villages.append({"id": vd["id"], "name": vd["name"], "x": vd["x"], "y": vd["y"], "capital": vd["capital"],
 				"field_levels": vd["field_levels"], "building_levels": vd["building_levels"]})
 	var hero: Dictionary = pd.get("hero", {})
-	return {"id": pd["id"], "name": pd.get("name", ""), "villages": villages,
+	return {"id": pd["id"], "name": pd.get("name", ""), "civilization": pd.get("civilization", ""), "villages": villages,
 			"protected_until": pd.get("protected_until", 0.0), "title_rank": pd.get("title_rank", 0),
 			"alliance_cooldown_until": pd.get("alliance_cooldown_until", 0.0),
 			"raid": {"enabled": false},

@@ -462,7 +462,7 @@ static func add_player(db: GameDb, s: GameStateData, x: int, y: int, now: float,
 	p.raid_target = first.id
 	for unit_id in db.unit_ids:
 		p.unit_levels[unit_id] = 0
-	p.hero_name = db.hero.name
+	p.hero_name = Civilizations.hero_name(db, p.civilization)
 	p.hero_health = db.hero.max_health
 	p.hero_defends = db.hero.defends_raids_by_default
 	p.adventure_next = now + Adventures.first_delay_sec(db, s)

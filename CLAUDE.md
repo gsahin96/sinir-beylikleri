@@ -478,7 +478,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   ~7 sn içinde dolar), 0,3 → ~170 fps, çizim çağrısı 26.847 → ~720; 15×15 de hızlandı.
 - Testler `test_mp_world.gd` sonu, `test_server.gd` sonu.
 
-### 4.35 Medeniyetler: Osmanlı ve Roma (Görkem'in isteği, 2026-12-08; adım 1 uygulandı; `docs/TASARIM_MEDENIYET.md`)
+### 4.35 Medeniyetler: Osmanlı ve Roma (Görkem'in isteği, 2026-12-08; adım 1–2 uygulandı; `docs/TASARIM_MEDENIYET.md`)
 - **Kararlar (Görkem):** Osmanlı = akın ve yayılma, Roma = düzen ve savunma; Osmanlı'nın sayıları aynı kalır.
   Bonuslar: Osmanlı yağmada taşıma +%15, Göçer eğitimi −%25; Roma Sur'un savunma bonusu seviye başına +%2 (%5 → %7),
   inşaat süresi −%10. Roma birlikleri Triarius / Explorator / Legionarius / Eques / Colonus / Legatus (sayılar
@@ -499,10 +499,21 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   (wall_bonus_per_level, köyün sahibinin), `Construction.build_time_factor` (construction_time).
 - Testlerde `real_db()` medeniyet bonuslarını kapatır (eski testlerin sayıları değişmesin); medeniyet testleri
   `civ_db()` kullanır (`tests/test_civilizations.gd`). `tools/quest_difficulty.gd` varsayılan medeniyetle ölçer.
-- Arayüz şimdilik: listeler oyuncunun medeniyetine göre süzülür (Ordu kartları, eğitim ve donanım satırları, Genel
-  Bakış, rapor sütunları birliklerin medeniyetinden). Roma birimlerinin simge/portre/çizimi geçici olarak Osmanlı
-  karşılığınınki (`visuals.json`). Kalan adımlar: (2) kurulum ekranında ve çevrimiçi katılımda seçim, adlar → (3)
-  Roma rakipleri → (4) Gemini görselleri → (5) Roma bina modelleri.
+- Arayüz: listeler oyuncunun medeniyetine göre süzülür (Ordu kartları, eğitim ve donanım satırları, Genel Bakış
+  ("Roma askerleri"), rapor sütunları birliklerin medeniyetinden). Roma birimlerinin simge/portre/çizimi geçici
+  olarak Osmanlı karşılığınınki (`visuals.json`).
+- **Adım 2 seçim ve adlar:** `CivPicker` (`scripts/ui/widgets/civ_picker.gd`: medeniyet düğmeleri + tanıtım +
+  bonuslar `UiText.civ_bonuses_text`) kurulum ekranında (`GameSetupForm` "MEDENİYET", `options().civ`), çevrimiçi
+  oyun kurmada (kurucunun) ve katılma formunda (davet kodu yazılınca; `client.cfg` › online.civ). Sunucuya hello'da
+  `civ` (yalnızca yeni hesapta; `ServerCore._new_player(now, civ)`), görüntüde başkalarının medeniyeti açık.
+  Görünen adlar `civilizations.json`: `building_names` (Roma: Forum, Horreum, Granarium, Castra, Murus, Macellum,
+  Cryptoporticus, Pistrinum, Serraria, Figlina, Fabrica, Thermae, Stabulum, Armamentarium, Curia, Bibliotheca),
+  `hero_name` (Tribunus; yeni oyunda), `text_replacements` ([eski, yeni], tam sözcük, ekli biçimler önce).
+  `GameDb.set_display_civ(civ)` bina adlarını değiştirir (yalnızca görüntü; `GameState` her `state_loaded`'da ve
+  boot'ta çağırır; sunucu çağırmaz), `building_name_for(civ, id)`. Görev başlık/açıklamaları ve Nasıl Oynanır
+  `GameState.civ_text` (= `Civilizations.text`) ile; kesme işaretli ekli biçimler ("Pazar'dan") listede yoksa
+  değişmez. Nasıl Oynanır'da "MEDENİYETLER". Kalan adımlar: (3) Roma rakipleri → (4) Gemini görselleri → (5) Roma
+  bina modelleri.
 
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
@@ -689,8 +700,8 @@ Son dokuz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; 
 - Oyun planı §7.1, adım 1 — birden çok köy + fetih. Tasarım onaylandı: `docs/TASARIM_COKLU_KOY.md` (Göçer ile yeni köy, Subaşı + sadakat ile fetih, fethedilen köyde Konak ve Sur 1 düşer, başkent fethedilemez, kervan sonra, donanım oyuncuya ait; 4 uygulama adımı, ilki çekirdek ayrımı + kayıt v12). Tempo/denge planın 5. adımı. Eski not — **denge turu, öncelik tempo (Onur, 2026-09-30).** Hedef: ×1 hızda köyün büyük ölçüde tamamlanması (binalar ve araziler üst seviyelere yakın, rakipler tabi edilebilir) **~1 ay**; Onur gerçek oyunda **×10** oynamayı düşünüyor. Analizde bulunan kesin sorunlar: Silahhane 8'de, Hamam ve Ahır 9'da takılıyor (tek kaynak maliyeti en büyük depo kapasitesi 11.800'ü aşıyor); eşkıya baskınları sınırsız büyüyor (her baskın +3 eşkıya). Onur'un kaydında: tüm kaynaklar depoda dolu, 18 alanın 11'i seviye 0 (fark etmemiş), ordu 10 Mızrakçı. Sayılar Onur'a önerilecek, kendiliğinden değiştirilmeyecek.
 - **Elçilik ve ittifaklar tamamlandı (Görkem'in isteği, 2026-12-06; §4.30, `docs/TASARIM_ITTIFAK.md`):** Elçilik binası (tabiiyet hakkı Konak'tan taşındı), ittifak kurma/davet/ayrılma, müttefike sefer yasağı, destek birlikleri, ittifakın birlikte kazanması, İttifaklar sekmesi, müttefik raporları (kayıt v24–v25). Kalan: yeni sürüm (dışa aktar + `tools/paketle.py`) ve arkadaşlarla gerçek deneme.
 - **Medrese ve araştırma ağacı tamamlandı (Görkem'in isteği, 2026-12-07; §4.33, `docs/TASARIM_MEDRESE.md`):** Medrese binası (low-poly 3 aşama, 6 görev), 19 düğümlü 3 dallı 3 kademeli ağaç, 17 etki türü oyun kurallarına bağlı, ağaç sayfası (kayıt v30). Kalan: Görkem'in oyunda denemesi, yeni sürüm.
-- **Medeniyetler (Görkem'in isteği, 2026-12-08; §4.35):** adım 1 çekirdek ✅ (kayıt v36). Sırada kurulum ekranında
-  seçim; Görkem Gemini'yle görselleri hazırlıyor (`docs/GEMINI_PROMPTLARI.md`).
+- **Medeniyetler (Görkem'in isteği, 2026-12-08; §4.35):** adım 1 çekirdek ✅ (kayıt v36), adım 2 seçim ve adlar ✅.
+  Sırada Roma rakipleri; Görkem Gemini'yle görselleri hazırlıyor (`docs/GEMINI_PROMPTLARI.md`).
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.
