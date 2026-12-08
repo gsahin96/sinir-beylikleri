@@ -1,24 +1,38 @@
 extends SceneTree
-## Bina modelinin üç aşamasını oyunun izometrik kamerasıyla yan yana çizip PNG'ye kaydeder (oyuna dahil değil).
-## Pencere açar (görüntü için headless olmaz):
-##   godot --path . -s res://tools/model_onizle.gd -- res://scenes/models/forum_model.tscn cikti.png [stage...]
+## Bir varlığın (visuals.json kimliği, ör. "roma:konak" veya "kisla") aşamalarını oyunun izometrik kamerasıyla yan
+## yana çizip PNG'ye kaydeder (oyuna dahil değil). Sahne ve params visuals.json'dan; her kuralın min_level'ı
+## (en az 1) seviye olarak verilir. Pencere açar (görüntü için headless olmaz):
+##   godot --path . -s res://tools/model_onizle.gd -- roma:konak cikti.png [anahtar=değer ...]
+## anahtar=değer params'ı geçersiz kılar (sayı ise sayı), ör. radius_x=3 radius_z=3 segments=12 towers=4 size=12.
 
-const SIZE := Vector2i(1500, 640)
+const WINDOW := Vector2i(1500, 640)
 const SPACING := 6.5
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 2:
-		print("Kullanım: -- <sahne.tscn> <çıktı.png> [aşama...]")
+		print("Kullanım: -- <varlık> <çıktı.png> [anahtar=değer ...]")
 		quit(1)
 		return
-	root.size = SIZE
-	var stages: Array[int] = []
+	var db := GameDb.load_from_dir("res://data")
+	var entity := args[0]
+	var overrides := {}
+	var camera_size := 9.0
 	for a in args.slice(2):
-		stages.append(int(a))
-	if stages.is_empty():
-		stages = [1, 2, 3]
+		var kv := a.split("=")
+		if kv.size() != 2:
+			continue
+		if kv[0] == "size":
+			camera_size = float(kv[1])
+			continue
+		overrides[kv[0]] = float(kv[1]) if kv[1].is_valid_float() else kv[1]
+	var rules: Array = db.visuals.entity_rules.get(entity, [])
+	if rules.is_empty():
+		print("visuals.json'da yok: ", entity)
+		quit(1)
+		return
+	root.size = WINDOW
 	var world := Node3D.new()
 	root.add_child(world)
 	var env := WorldEnvironment.new()
@@ -35,25 +49,27 @@ func _initialize() -> void:
 	sun.shadow_enabled = true
 	world.add_child(sun)
 	var right := Vector3(cos(deg_to_rad(45.0)), 0, -sin(deg_to_rad(45.0)))
-	var scene := load(args[0]) as PackedScene
-	for i in stages.size():
-		var model := scene.instantiate() as Node3D
-		model.position = right * (i - (stages.size() - 1) / 2.0) * SPACING
+	var spacing := SPACING * camera_size / 9.0
+	var models: Array[Node3D] = []
+	for i in rules.size():
+		var model := (load(str(rules[i]["scene"])) as PackedScene).instantiate() as Node3D
+		model.position = right * (i - (rules.size() - 1) / 2.0) * spacing
 		world.add_child(model)
+		models.append(model)
 	await process_frame
-	for i in stages.size():
-		var model := world.get_child(world.get_child_count() - stages.size() + i) as Node3D
-		model.call("apply_visual", {"id": "onizleme", "name": "", "level": 1, "max_level": 10,
-				"params": {"stage": stages[i], "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10},
-				"selected": false, "under_construction": false})
-		var label := model.get_node_or_null("Label") as Label3D
+	for i in rules.size():
+		var params: Dictionary = (rules[i]["params"] as Dictionary).duplicate(true)
+		params.merge(overrides, true)
+		models[i].call("apply_visual", {"id": "onizleme", "name": "", "level": maxi(1, int(rules[i]["min_level"])),
+				"max_level": 10, "params": params, "selected": false, "under_construction": false})
+		var label := models[i].get_node_or_null("Label") as Label3D
 		if label != null:
 			label.visible = false
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 9.0
+	camera.size = camera_size
 	camera.rotation_degrees = Vector3(-30, 45, 0)
-	camera.position = Vector3(0, 1.2, 0) + camera.basis.z * 40.0
+	camera.position = Vector3(0, 1.2, 0) + camera.basis.z * 60.0
 	world.add_child(camera)
 	camera.make_current()
 	for _i in 8:

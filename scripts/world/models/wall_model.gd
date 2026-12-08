@@ -7,7 +7,9 @@ extends Node3D
 ##   2 mazgallı taş sur + kare burçlar + iki burçlu kapı,
 ##   3 yüksek mazgallı sur + konik külahlı yuvarlak burçlar + bayraklı kapı.
 ## İnşaat sürerken bir sonraki aşamanın yarı saydam hayaleti görünür.
-## params: stage, radius_x, radius_z, segments, towers, colors (isteğe bağlı).
+## params: stage, radius_x, radius_z, segments, towers, colors (isteğe bağlı), style (isteğe bağlı; "roma": aşama 1'de
+## çit toprak sırtın üstünde, aşama 3'te kulelerde ve surun üstünde kırmızı kuşak, kapıda iki sancak; renkler
+## params.colors'tan; referans assets/buildings/roma/sur_*.png).
 ## Görsel sözleşme için building_block.gd'ye bakınız (apply_visual). Her duvar parçası tıklanabilir.
 
 @export var selected_color: Color = Color("#F2C94C")
@@ -18,6 +20,8 @@ extends Node3D
 	"roof": "#B4543A",
 	"door": "#5A3A24",
 	"flag": "#B8332E",
+	"trim": "#9B1B1B",
+	"earth": "#9C8462",
 }
 
 const LABEL_GAP := 1.0
@@ -38,6 +42,7 @@ var _ghost_material := StandardMaterial3D.new()
 var _built_key := ""
 var _pulse_time := 0.0
 var _height := 0.0
+var _style := ""
 
 @onready var _parts: Node3D = $Parts
 @onready var _ghost: Node3D = $Ghost
@@ -62,8 +67,9 @@ func apply_visual(info: Dictionary) -> void:
 	var segments := maxi(8, int(params.get("segments", 32)))
 	var towers := maxi(0, int(params.get("towers", 8)))
 	var stage := clampi(int(params.get("stage", 1)), 1, 3) if level > 0 else 0
+	_style = str(params.get("style", ""))
 
-	var key := "%d|%s|%s|%d|%d" % [stage, radius_x, radius_z, segments, towers]
+	var key := "%d|%s|%s|%d|%d|%s" % [stage, radius_x, radius_z, segments, towers, _style]
 	if key != _built_key:
 		_built_key = key
 		for child in _parts.get_children():
@@ -118,10 +124,15 @@ func _build(stage: int, rx: float, rz: float, segments: int, towers: int) -> voi
 			_add_box((p0 + p1) / 2.0, Vector3(length * 0.5, h, t), yaw, wall_material)
 			continue
 		if stage == 1:
+			if _style == "roma":
+				_add_box((p0 + p1) / 2.0, Vector3(length + 0.3, 0.45, 1.1), yaw, "earth", false)
 			_palisade(p0, p1, h)
 			_add_pick_body((p0 + p1) / 2.0, Vector3(length, h, t + 0.3), yaw)
 			continue
 		_add_box((p0 + p1) / 2.0, Vector3(length + t * 0.5, h, t), yaw, wall_material)
+		if _style == "roma" and stage == 3:
+			_add_box((p0 + p1) / 2.0 + Vector3(0, h - 0.35, 0), Vector3(length + t * 0.5 + 0.02, 0.14, t + 0.04), yaw,
+					"trim", false)
 		_merlons(p0, p1, h, yaw)
 
 	if stage == 0:
@@ -218,6 +229,9 @@ func _tower(stage: int, p: Vector3, w: float, h: float) -> void:
 			_add_box(p, Vector3(r * 1.6, h, r * 1.6), 0.0, "stone", true, false)  # yalnızca tıklama kutusu
 			_add_cylinder(p + Vector3(0, h, 0), r + 0.12, 0.2, "stone_dark", 10)
 			_add_cone(p + Vector3(0, h + 0.2, 0), r + 0.2, 1.1, "roof", 10)
+			if _style == "roma":
+				for band: float in [0.35, 0.7]:
+					_add_cylinder(p + Vector3(0, h * band, 0), r + 0.03, 0.14, "trim", 10)
 
 
 func _gate(stage: int, center: Vector3, h: float, t: float, tower_w: float, tower_h: float) -> void:
@@ -243,6 +257,12 @@ func _gate(stage: int, center: Vector3, h: float, t: float, tower_w: float, towe
 			# Kapı üstü köprü ve kemerli kanatlar.
 			_add_box(center + Vector3(0, h * 0.72, 0), Vector3(span, h * 0.28 + 0.2, t + 0.1), 0.0, "stone")
 			_add_box(center + Vector3(0, 0, t / 2.0 + 0.04), Vector3(span - 0.3, h * 0.7, 0.08), 0.0, "door", false)
+			if stage == 3 and _style == "roma":
+				# Kapının iki yanında asılı kırmızı sancaklar.
+				for sx: float in [-1.0, 1.0]:
+					var bp := center + Vector3(sx * (GATE_HALF - 0.35), h * 0.25, t / 2.0 + 0.1)
+					_add_box(bp, Vector3(0.42, h * 0.55, 0.05), 0.0, "flag", false)
+					_add_box(bp + Vector3(0, h * 0.55, 0), Vector3(0.5, 0.06, 0.08), 0.0, "door", false)
 			if stage == 3:
 				for sx: float in [-1.0, 1.0]:
 					var fp := center + Vector3(sx * (GATE_HALF + tw / 2.0), tower_h + 1.4, 0)

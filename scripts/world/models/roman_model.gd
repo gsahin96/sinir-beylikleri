@@ -159,3 +159,58 @@ func _cypress(ground: Vector3, height: float = 1.4) -> void:
 ## Döşeli zemin (avlu, meydan).
 func _paving(size: Vector2, center: Vector3) -> void:
 	_box(Vector3(size.x, 0.04, size.y), center, "paving")
+
+
+## Piramit çatı (kare kule külahı): taban w × w, tepe `rise` yukarıda.
+func _pyramid(w: float, rise: float, y: float, offset: Vector3, material: String = "roof") -> void:
+	var h := w / 2.0
+	var top := Vector3(0, rise, 0)
+	var c := [Vector3(-h, 0, -h), Vector3(h, 0, -h), Vector3(h, 0, h), Vector3(-h, 0, h)]
+	var tris: Array[PackedVector3Array] = []
+	for i in 4:
+		tris.append(PackedVector3Array([c[i], c[(i + 1) % 4], top]))
+	_mesh(_model, _tri_mesh(tris, Vector3(0, rise * 0.3, 0), true), offset + Vector3(0, y, 0), _material(material))
+
+
+## Mazgallı duvar: `from`→`to` (zemin noktaları) arasında kutu duvar + üstünde dişler.
+func _crenel_wall(from: Vector3, to: Vector3, h: float, t: float, material: String = "stone") -> void:
+	var length := from.distance_to(to)
+	var yaw := atan2(-(to.z - from.z), to.x - from.x)
+	var wall := _part(_model, Vector3(length, h, t), (from + to) / 2.0, _material(material))
+	wall.rotation.y = yaw
+	_merlons(from + Vector3(0, 0, 0), to, from.y + h, material, 0.18, 0.36)
+
+
+## Tuğla yığını (paletli).
+func _bricks(ground: Vector3) -> void:
+	_box(Vector3(0.42, 0.06, 0.42), ground, "timber")
+	_box(Vector3(0.36, 0.24, 0.36), ground + Vector3(0, 0.06, 0), "brick")
+
+
+## Demir külçe yığını.
+func _ingots(ground: Vector3) -> void:
+	for i in 3:
+		_box(Vector3(0.36, 0.07, 0.12), ground + Vector3(0, i * 0.07, (i % 2) * 0.06 - 0.06), "iron")
+
+
+## Tahıl çuvalları.
+func _sacks(ground: Vector3, count: int = 3) -> void:
+	for i in count:
+		var p := ground + Vector3((i % 2) * 0.24 - 0.12, floori(i / 2.0) * 0.14, (i % 2) * 0.05)
+		_box(Vector3(0.22, 0.14, 0.3), p, "canvas")
+
+
+## İki tekerlekli el arabası (yüklü).
+func _cart(ground: Vector3, load_material: String = "canvas") -> void:
+	_box(Vector3(0.7, 0.08, 0.45), ground + Vector3(0, 0.18, 0), "timber")
+	_box(Vector3(0.55, 0.16, 0.4), ground + Vector3(0, 0.26, 0), load_material)
+	for sz: float in [-1.0, 1.0]:
+		var wheel := CylinderMesh.new()
+		wheel.top_radius = 0.17
+		wheel.bottom_radius = 0.17
+		wheel.height = 0.05
+		wheel.radial_segments = 8
+		var w := _mesh(_model, wheel, ground + Vector3(0, 0.17, sz * 0.25), _material("timber"))
+		w.rotation.x = PI / 2.0
+	_box(Vector3(0.6, 0.04, 0.04), ground + Vector3(0.6, 0.2, 0.12), "timber")
+	_box(Vector3(0.6, 0.04, 0.04), ground + Vector3(0.6, 0.2, -0.12), "timber")

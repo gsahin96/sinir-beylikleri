@@ -522,8 +522,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   binanın şu anki aşamasının resmi (inşa edilmediyse ilk aşama, soluk), Genel Bakış'ta "GÖRÜNÜM" (üç aşama,
   "Seviye N+"); `BuildingImages.texture` önbellekli. 3B: `RomanModel` (`scripts/world/models/roman_model.gd`, Roma
   paleti ve `_gable` alınlıklı beşik çatı, `_column/_colonnade`, `_steps`, `_statue`, `_banner`, `_tent`, `_amphora`,
-  `_cypress`, `_paving`); **Forum** (`forum_model`: avlulu villa → sütunlu bazilika + kanat + heykel → kaide üstünde
-  tapınak, yan revaklar, sancaklar). Önizleme aracı `tools/model_onizle.gd` (pencere açar; üç aşamayı oyunun
+  `_cypress`, `_paving`, `_pyramid`, `_crenel_wall`, `_bricks`, `_ingots`, `_sacks`, `_cart`); **Forum** (`forum_model`:
+  avlulu villa → sütunlu bazilika + kanat + heykel → kaide üstünde tapınak, yan revaklar, sancaklar), **Horreum**
+  (`horreum_model`: açık sundurma → kemerli taş ambar → iki katlı kemerli tuğla depo + vinç), **Granarium**
+  (`granarium_model`: taş ayaklı ahşap ambar → payandalı taş ambar → kaide üstünde büyük ambar + arabalar),
+  **Castra** (`castra_model`: çadırlı kamp → kazık çitli kamp + kapı kulesi → köşe kuleli mazgallı taş kale + koğuşlar),
+  **Murus** (`wall_model` + `params.style: "roma"` ve Roma renkleri: aşama 1 toprak sırt üstünde çit, aşama 3 kulelerde ve
+  surda kırmızı kuşak, kapıda sancaklar). Kalan 11 Roma binası Gemini çizimleri gelince; Roma köyünün harita karesi ve
+  Araziler'deki köy minyatürü henüz Osmanlı. Önizleme aracı `tools/model_onizle.gd` (pencere açar; üç aşamayı oyunun
   kamerasıyla PNG'ye çizer). Not: Godot'da ön yüz saat yönünde dolanır; `_gable` buna göre (BuildingModel'in eski
   `_hip_roof_mesh`'i ters dolanıyor: dışı yerine iç yüzleri görünüyor, çatılar olduğundan koyu).
 
