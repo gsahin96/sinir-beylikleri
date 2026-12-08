@@ -3,7 +3,8 @@ extends FieldModel
 ## İznik mavisi altıgen kenar, içinde çayır; ortada Merkez Konak'ın küçüğü (aşaması Konak modelinin
 ## aşamasıyla aynı), çevresinde evler (sayı inşa edilmiş bina sayısından), ağaçlar, kapıya giden yol ve
 ## Sur inşa edildiyse aşamasına göre minyatür sur (ahşap çit / mazgallı taş / yuvarlak burçlu).
-## info'da ek olarak: `konak_stage` (0–3), `wall_stage` (0–3), `buildings_built` (seviyesi > 0 olan bina sayısı).
+## info'da ek olarak: `konak_stage` (0–3), `wall_stage` (0–3), `buildings_built` (seviyesi > 0 olan bina sayısı),
+## `civ` (Roma: kırmızı kenar, Forum minyatürü (villa / bazilika / tapınak), kiremit çatılı evler, krem taş sur).
 ## params: houses_min, houses_max, buildings_per_house → ev = sınırla(houses_min + inşa edilmiş /
 ## buildings_per_house, houses_min, houses_max).
 
@@ -16,6 +17,7 @@ const LABEL_OFFSET := 0.25
 var _key := ""
 var _wall_stage := 0
 var _houses := 0
+var _roman := false
 
 
 func apply_visual(info: Dictionary) -> void:
@@ -25,7 +27,10 @@ func apply_visual(info: Dictionary) -> void:
 	_houses = clampi(houses_min + floori(int(info.get("buildings_built", 0))
 			/ maxf(1.0, float(params.get("buildings_per_house", 2)))), houses_min, int(params.get("houses_max", 8)))
 	var konak_stage := clampi(int(info.get("konak_stage", 1)), 1, 3)
-	var key := "%d|%d|%d" % [konak_stage, _wall_stage, _houses]
+	_roman = str(info.get("civ", "")) == "roma"
+	_apply_roman_skin(_roman)
+	colors["trim"] = "#9B1B1B" if _roman else "#1F4E9C"
+	var key := "%d|%d|%d|%s" % [konak_stage, _wall_stage, _houses, _roman]
 	if key != _key:
 		_key = key
 		_built_stage = -1
@@ -53,7 +58,7 @@ func _build_stage(stage: int, y: float) -> void:
 	y += 0.04
 	_box(Vector3(0.2, 0.012, inner * 0.95), Vector3(0, y, inner * 0.5), "earth")
 	_box(Vector3(inner * 1.3, 0.012, 0.16), Vector3(0, y, -0.05), "earth")
-	var top := _mini_konak(stage, y)
+	var top := _mini_forum(stage, y) if _roman else _mini_konak(stage, y)
 	_place_houses(y)
 	if _wall_stage > 0:
 		top = maxf(top, _mini_wall(_wall_stage, y))
@@ -100,6 +105,34 @@ func _mini_konak(stage: int, y: float) -> float:
 			_box(Vector3(0.02, 0.3, 0.02), Vector3(0.3, y + 0.9, 0.2), "timber")
 			_box(Vector3(0.14, 0.09, 0.012), Vector3(0.37, y + 1.1, 0.2), "flag")
 			return y + 1.24
+
+
+## Forum'un küçüğü (Roma): 1 aşı boyalı villa, 2 sütunlu bazilika, 3 kaide üstünde tapınak; en yüksek nokta.
+func _mini_forum(stage: int, y: float) -> float:
+	match stage:
+		1:
+			_box(Vector3(0.62, 0.06, 0.52), Vector3(0, y, 0), "stone")
+			_box(Vector3(0.56, 0.34, 0.46), Vector3(0, y + 0.06, 0), "plaster")
+			_mini_door(Vector3(0.1, y + 0.06, 0.23), Vector3.BACK)
+			_gable(0.68, 0.58, 0.2, y + 0.4, Vector3.ZERO, false, "roof", "plaster")
+			return y + 0.62
+		2:
+			_box(Vector3(0.74, 0.06, 0.78), Vector3(0, y, 0.05), "marble")
+			_box(Vector3(0.66, 0.46, 0.5), Vector3(0, y + 0.06, -0.08), "marble")
+			_box(Vector3(0.67, 0.1, 0.51), Vector3(0, y + 0.06, -0.08), "roman_red")
+			_colonnade(Vector3(-0.28, y + 0.06, 0.3), Vector3(0.28, y + 0.06, 0.3), 4, 0.46, 0.035)
+			_gable(0.76, 0.84, 0.24, y + 0.52, Vector3(0, 0, 0.05), true, "roof", "marble")
+			return y + 0.78
+		_:
+			_box(Vector3(0.8, 0.14, 0.86), Vector3(0, y, 0.0), "marble")
+			_box(Vector3(0.6, 0.5, 0.44), Vector3(0, y + 0.14, -0.14), "marble")
+			_colonnade(Vector3(-0.3, y + 0.14, 0.3), Vector3(0.3, y + 0.14, 0.3), 5, 0.5, 0.035)
+			_box(Vector3(0.74, 0.05, 0.82), Vector3(0, y + 0.64, 0.0), "roman_red")
+			_box(Vector3(0.76, 0.03, 0.84), Vector3(0, y + 0.69, 0.0), "gold")
+			_gable(0.8, 0.88, 0.26, y + 0.72, Vector3.ZERO, true, "roof", "marble")
+			_box(Vector3(0.02, 0.3, 0.02), Vector3(0.32, y + 0.14, 0.42), "timber")
+			_box(Vector3(0.1, 0.14, 0.012), Vector3(0.32, y + 0.3, 0.43), "roman_red")
+			return y + 0.98
 
 
 ## +z ve +x yüzlerinde küçük pencereler (kamera bu yüzleri görür); `top` pencerelerin üstü.
@@ -154,7 +187,11 @@ func _mini_house(p: Vector3, i: int) -> void:
 		_box(Vector3(0.025, h, 0.025), p + Vector3(sx * w / 2.0, 0, d / 2.0), "timber")
 	_box(Vector3(0.06, 0.11, 0.015), p + Vector3(w * 0.2, 0, d / 2.0 + 0.005), "door")
 	_box(Vector3(0.05, 0.05, 0.015), p + Vector3(-w * 0.2, h * 0.5, d / 2.0 + 0.005), "glass")
-	_roof(w + 0.08, d + 0.08, 0.13, p.y + h, Vector3(p.x, 0, p.z), "roof" if _rand(i, 84) < 0.6 else "roof_dark")
+	if _roman:
+		_gable(w + 0.08, d + 0.08, 0.12, p.y + h, Vector3(p.x, 0, p.z), _rand(i, 85) < 0.5,
+				"roof" if _rand(i, 84) < 0.6 else "roof_dark", "plaster")
+	else:
+		_roof(w + 0.08, d + 0.08, 0.13, p.y + h, Vector3(p.x, 0, p.z), "roof" if _rand(i, 84) < 0.6 else "roof_dark")
 
 
 # --- Sur ---
@@ -209,5 +246,7 @@ func _mini_tower(stage: int, a: float, r: float, y: float, h: float) -> float:
 			return y + h + 0.18
 		_:
 			_cylinder(p, 0.09, h + 0.16, "stone", 8)
+			if _roman:
+				_cylinder(p + Vector3(0, (h + 0.16) * 0.55, 0), 0.093, 0.03, "roman_red", 8)
 			_cone(p + Vector3(0, h + 0.16, 0), 0.11, 0.16, "roof", 8)
 			return y + h + 0.32

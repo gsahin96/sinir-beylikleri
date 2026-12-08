@@ -512,6 +512,29 @@ func _steps(front: Vector3, w: float, count: int, step_h: float = 0.1, step_d: f
 
 # --- Renkler ---
 
+## Roma görünümü için palet (köy karesi, köy minyatürü): taş krem, sıva aşı boyası, kiremit çatı, kırmızı kuşak.
+const ROMAN_SKIN := {
+	"stone": "#D8C9A3",
+	"stone_dark": "#A8987A",
+	"plaster": "#D9A65A",
+	"roof": "#B5532E",
+	"roof_dark": "#8E3F22",
+	"marble": "#E8DFC8",
+	"terracotta": "#B5532E",
+	"roman_red": "#9B1B1B",
+	"gold": "#C9A227",
+}
+var _skin_base := {}
+
+
+## Roma paletini açar/kapatır (kapalıyken modelin kendi renkleri); malzemeler apply_visual'da yenilenir.
+func _apply_roman_skin(on: bool) -> void:
+	for key: String in ROMAN_SKIN:
+		if not _skin_base.has(key):
+			_skin_base[key] = colors.get(key, ROMAN_SKIN[key])
+		colors[key] = ROMAN_SKIN[key] if on else _skin_base[key]
+
+
 func _apply_palette(overrides: Dictionary) -> void:
 	for key: Variant in overrides:
 		colors[str(key)] = str(overrides[key])

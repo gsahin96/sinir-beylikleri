@@ -133,6 +133,7 @@ func _entity_info(id: String) -> Dictionary:
 	var own := s.village_at(x, y)
 	if own != null:
 		info["site_kind"] = "home"
+		info["site_civ"] = s.civilization
 		info["label"] = own.name
 		info["town"] = _town_dirs(s, own)
 		return info
@@ -141,6 +142,7 @@ func _entity_info(id: String) -> Dictionary:
 		var owner := s.owner_of(other)
 		info["town"] = _town_dirs(s, other)
 		info["site_kind"] = "player"
+		info["site_civ"] = owner.civilization
 		info["site_color"] = PlayerColors.of(db, s, owner.id).to_html(false)
 		info["label"] = "%s\n%s" % [other.name,
 				(PlayerColors.display_name(owner) + " " + UiText.alliance_tag(s, owner.id)).strip_edges()]

@@ -538,8 +538,13 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   (`granarium_model`: taş ayaklı ahşap ambar → payandalı taş ambar → kaide üstünde büyük ambar + arabalar),
   **Castra** (`castra_model`: çadırlı kamp → kazık çitli kamp + kapı kulesi → köşe kuleli mazgallı taş kale + koğuşlar),
   **Murus** (`wall_model` + `params.style: "roma"` ve Roma renkleri: aşama 1 toprak sırt üstünde çit, aşama 3 kulelerde ve
-  surda kırmızı kuşak, kapıda sancaklar). Kalan 11 Roma binası Gemini çizimleri gelince; Roma köyünün harita karesi ve
-  Araziler'deki köy minyatürü henüz Osmanlı. Önizleme aracı `tools/model_onizle.gd` (pencere açar; üç aşamayı oyunun
+  surda kırmızı kuşak, kapıda sancaklar). Kalan 11 Roma binası Gemini çizimleri gelince.
+- **Roma köyü haritada ve Araziler'de (Görkem, 2026-12-09):** `BuildingModel.ROMAN_SKIN` + `_apply_roman_skin(on)`
+  (taş krem, sıva aşı boyası, kiremit çatı; kapalıyken modelin kendi renkleri). Harita karesi: `info.site_civ`
+  (kendi köyün `s.civilization`, başka oyuncunun `owner.civilization`); `map_tile_model._village_center` Roma'da sütunlu
+  forum ve beşik çatılı evler (tek köy ve kasaba). Köy minyatürü: `fields_view` info'ya `civ` ekler;
+  `village_hex_model._mini_forum` (villa / sütunlu bazilika / altın kuşaklı tapınak), beşik çatılı evler, krem sur ve
+  kırmızı kuşaklı kuleler, altıgen kenarı Roma kırmızısı. Önizleme aracı `tools/model_onizle.gd` (pencere açar; üç aşamayı oyunun
   kamerasıyla PNG'ye çizer). Not: Godot'da ön yüz saat yönünde dolanır; `_gable` buna göre (BuildingModel'in eski
   `_hip_roof_mesh`'i ters dolanıyor: dışı yerine iç yüzleri görünüyor, çatılar olduğundan koyu).
 

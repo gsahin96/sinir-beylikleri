@@ -76,6 +76,8 @@ func apply_visual(info: Dictionary) -> void:
 	if kind == "rival":
 		# Beyliğin rengi; tabi beylikte (annexed) oyuncunun mavi bayrağı.
 		colors["flag"] = colors["home_flag"] if info.get("annexed", false) else colors["goods"]
+	# Roma oyuncusunun köyü: krem taş, aşı boyalı evler, kiremit çatılar, ortada forum.
+	_apply_roman_skin(kind in ["home", "player"] and str(info.get("site_civ", "")) == "roma")
 	var key := "%s|%s|%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
 			info.get("annexed", false), info.get("site_color", ""), ",".join(PackedStringArray(info.get("town", []))),
 			info.get("site_civ", "")]
@@ -477,18 +479,34 @@ func _home(y: float) -> void:
 		var p := Vector3(cos(a) * r, y, sin(a) * r)
 		_box(Vector3(0.26, 0.5, 0.26), p, "stone")
 		_cone(p + Vector3(0, 0.5, 0), 0.2, 0.25, "roof", 4)
-	# Konak.
-	_box(Vector3(0.9, 0.35, 0.8), Vector3(0, y, -0.1), "stone")
-	_box(Vector3(0.96, 0.32, 0.86), Vector3(0, y + 0.35, -0.1), "plaster")
-	_box(Vector3(0.1, 0.12, 0.02), Vector3(-0.2, y + 0.45, 0.34), "glass")
-	_box(Vector3(0.1, 0.12, 0.02), Vector3(0.2, y + 0.45, 0.34), "glass")
-	_box(Vector3(0.14, 0.22, 0.02), Vector3(0, y, 0.31), "door")
-	_roof(1.14, 1.04, 0.32, y + 0.67, Vector3(0, 0, -0.1))
-	# Evler.
-	for p: Vector3 in [Vector3(-0.8, y, 0.6), Vector3(0.85, y, 0.5), Vector3(0.75, y, -0.85), Vector3(-0.85, y, -0.75)]:
+	_village_center(y, [Vector3(-0.8, y, 0.6), Vector3(0.85, y, 0.5), Vector3(0.75, y, -0.85), Vector3(-0.85, y, -0.75)])
+
+
+## Köyün ortası: Konak (Roma'da sütunlu forum), evler, bayrak.
+func _village_center(y: float, houses: Array) -> void:
+	var roman := str(_info.get("site_civ", "")) == "roma"
+	if roman:
+		_box(Vector3(1.0, 0.12, 0.95), Vector3(0, y, -0.05), "marble")
+		_box(Vector3(0.84, 0.5, 0.6), Vector3(0, y + 0.12, -0.2), "marble")
+		_box(Vector3(0.86, 0.1, 0.62), Vector3(0, y + 0.12, -0.2), "roman_red")
+		_colonnade(Vector3(-0.36, y + 0.12, 0.25), Vector3(0.36, y + 0.12, 0.25), 4, 0.5, 0.045)
+		_box(Vector3(0.92, 0.06, 0.92), Vector3(0, y + 0.62, -0.05), "marble")
+		_gable(1.0, 1.0, 0.32, y + 0.68, Vector3(0, 0, -0.05), true, "terracotta", "marble")
+	else:
+		_box(Vector3(0.9, 0.35, 0.8), Vector3(0, y, -0.1), "stone")
+		_box(Vector3(0.96, 0.32, 0.86), Vector3(0, y + 0.35, -0.1), "plaster")
+		_box(Vector3(0.1, 0.12, 0.02), Vector3(-0.2, y + 0.45, 0.34), "glass")
+		_box(Vector3(0.1, 0.12, 0.02), Vector3(0.2, y + 0.45, 0.34), "glass")
+		_box(Vector3(0.14, 0.22, 0.02), Vector3(0, y, 0.31), "door")
+		_roof(1.14, 1.04, 0.32, y + 0.67, Vector3(0, 0, -0.1))
+	for i in houses.size():
+		var p: Vector3 = houses[i]
 		_box(Vector3(0.36, 0.26, 0.32), p, "plaster")
 		_box(Vector3(0.08, 0.14, 0.02), p + Vector3(0.06, 0, 0.165), "door")
-		_roof(0.46, 0.42, 0.18, p.y + 0.26, Vector3(p.x, 0, p.z), "roof_dark")
+		if roman:
+			_gable(0.44, 0.4, 0.16, p.y + 0.26, Vector3(p.x, 0, p.z), i % 2 == 0, "terracotta", "plaster")
+		else:
+			_roof(0.46, 0.42, 0.18, p.y + 0.26, Vector3(p.x, 0, p.z), "roof_dark")
 	_flag(Vector3(0.3, y + 0.99, -0.2), 0.7, Vector2(0.38, 0.24))
 	_top = 1.75
 
@@ -537,19 +555,8 @@ func _town(y: float, dirs: Array) -> void:
 		var road := _part(_model, Vector3(length, 0.02, 0.32), Vector3(mid.x, y, mid.y), _material("earth"))
 		road.rotation.y = atan2(-dir.y, dir.x)
 	# Konak, evler, bayrak (tek köydeki gibi).
-	_box(Vector3(0.9, 0.35, 0.8), Vector3(0, y, -0.1), "stone")
-	_box(Vector3(0.96, 0.32, 0.86), Vector3(0, y + 0.35, -0.1), "plaster")
-	_box(Vector3(0.1, 0.12, 0.02), Vector3(-0.2, y + 0.45, 0.34), "glass")
-	_box(Vector3(0.1, 0.12, 0.02), Vector3(0.2, y + 0.45, 0.34), "glass")
-	_box(Vector3(0.14, 0.22, 0.02), Vector3(0, y, 0.31), "door")
-	_roof(1.14, 1.04, 0.32, y + 0.67, Vector3(0, 0, -0.1))
-	for p: Vector3 in [Vector3(-0.95, y, 0.75), Vector3(1.0, y, 0.65), Vector3(0.95, y, -0.95), Vector3(-1.0, y, -0.9),
-			Vector3(-1.1, y, -0.05), Vector3(1.1, y, -0.15)]:
-		_box(Vector3(0.36, 0.26, 0.32), p, "plaster")
-		_box(Vector3(0.08, 0.14, 0.02), p + Vector3(0.06, 0, 0.165), "door")
-		_roof(0.46, 0.42, 0.18, p.y + 0.26, Vector3(p.x, 0, p.z), "roof_dark")
-	_flag(Vector3(0.3, y + 0.99, -0.2), 0.7, Vector2(0.38, 0.24))
-	_top = 1.75
+	_village_center(y, [Vector3(-0.95, y, 0.75), Vector3(1.0, y, 0.65), Vector3(0.95, y, -0.95), Vector3(-1.0, y, -0.9),
+			Vector3(-1.1, y, -0.05), Vector3(1.1, y, -0.15)])
 
 
 ## Düz sur parçası (iki nokta arası, yerde).

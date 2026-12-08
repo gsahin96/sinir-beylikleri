@@ -105,6 +105,7 @@ func _update_village_hex() -> void:
 		"konak_stage": _effect_building_stage("construction_time_factor"),
 		"wall_stage": _effect_building_stage("defense"),
 		"buildings_built": built,
+		"civ": s.civilization,
 	})
 
 
