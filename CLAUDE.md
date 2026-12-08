@@ -224,7 +224,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - **Kahraman sekmesi ve envanter (Görkem'in isteği, 2026-12-07; `docs/TASARIM_ENVANTER.md`):** veri
   `hero.json › items` → `HeroItemsDef` (`db.hero.items`): `find_chance` 0,3, `bag_size` 12, `tiers` (nadirlik
   **Genel / Sıradan / Nadir / Seçkin**, ad ve çerçeve rengi beyaz / yeşil / mavi / mor (Görkem'in isteği,
-  2026-12-08); bozdurma `sell` 50/100/300/800 her kaynak), `merge_count` 3, `tier_by_distance` (≤3 kare
+  2026-12-08; sayılar onaylandı); bozdurma `sell` 50/100/300/800 her kaynak), `merge_count` 3, `tier_by_distance` (≤3 kare
   55/35/9/1, ≤5 35/40/20/5, ötesi 20/40/28/12), `slots` (weapon, shield, armor, helmet, mount), `list` 20 eşya (her
   yuva × nadirlik bir eşya; Genel: Kama, Hasır kalkan, Deri zırh, Keçe külah, Katır; eski "Keçe zırh" artık
   "Demir zırh" (kimlik `kece_zirh` kaldı); etkiler `attack_pct`/`defense_pct` (kahramanın kendi değerinin — taban + güç puanları — yüzdesi;

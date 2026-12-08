@@ -33,7 +33,7 @@ oyunları; eşya adları, görseller ve sayılar özgün.
 Yüzdeler kahramanın kendi saldırısına/savunmasına (taban + güç puanları) uygulanır (Görkem'in kararı, 2026-12-07;
 ilk sürümde düz +15…+70 idi, güç puanları büyüdükçe görünmez oluyordu).
 
-**Nadirlik ve birleştirme (Görkem'in isteği, 2026-12-08):** dört nadirlik, adlar ve çerçeveler renkli: Genel beyaz,
+**Nadirlik ve birleştirme (Görkem'in isteği, 2026-12-08; sayılar onaylandı):** dört nadirlik, adlar ve çerçeveler renkli: Genel beyaz,
 Sıradan yeşil, Nadir mavi, Seçkin mor (ilk sürümde üç derece: Sıradan / Usta işi / Efsanevi). Aynı eşyadan 3 tane
 (çantada ve takılı) olunca birleşir: bir üst nadirlikteki aynı yuva eşyası olur (3 Kama → Pala, 3 Pala → Yatağan …;
 Seçkin birleşmez). Çanta doluyken bulunan eşya bir birleştirmeyi tamamlıyorsa yine alınır. Bozdurma 50 / 100 / 300 /
