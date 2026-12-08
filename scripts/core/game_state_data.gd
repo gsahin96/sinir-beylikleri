@@ -22,6 +22,8 @@ const MODE_SINGLE := "single"
 const MODE_MULTIPLAYER := "multiplayer"
 
 var mode: String = MODE_SINGLE
+## Haritanın kenar uzunluğu (kare; world.json › map_sizes). World.radius bundan hesaplanır.
+var map_size: int = 15
 ## İstemcinin sunucu görüntüsünden kurduğu kopya mı (kayda yazılmaz). Yerel tahminde başka oyuncuların gizli
 ## verisi yoktur; oyuncular arası savaş burada çözülmez (Pvp.arrive).
 var remote := false
@@ -421,17 +423,19 @@ func job_in(slot: String) -> ConstructionJob:
 
 ## Verideki başlangıç ayarlarıyla yeni bir oyun kurar: tek oyuncu, başkent (0,0); bağlam o oyuncu.
 ## Yeni dünya ve ilk oyuncusu. Tek oyunculuda başkent (0,0)'da; çok oyunculuda ilk doğma yerinde. `p_speed` > 0
-## ise dünyanın hızı (sunucu): oyuncunun koruması, zamanlayıcıları ve beyliklerin büyümesi bu hızla kurulur.
+## ise dünyanın hızı: oyuncunun koruması, zamanlayıcıları ve beyliklerin büyümesi bu hızla kurulur. `p_size` > 0
+## ise harita boyutu (kipte seçilebilen bir boyut olmalı; değilse kipin varsayılanı).
 static func create_new(db: GameDb, now: float, p_map_seed: int, p_mode: String = MODE_SINGLE,
-		p_speed: int = 0) -> GameStateData:
+		p_speed: int = 0, p_size: int = 0) -> GameStateData:
 	var s := GameStateData.new()
 	s.mode = p_mode
+	s.map_size = p_size if p_size in db.world.sizes_for(p_mode) else db.world.default_size(p_mode)
 	s.map_seed = p_map_seed
 	s.speed = p_speed if p_speed > 0 else db.balance.default_speed
 	s.last = now
 	var home := World.spawn_tile(db, s) if s.is_multiplayer() else Vector2i.ZERO
 	s.player = add_player(db, s, home.x, home.y, now)
-	s.sites = World.generate_sites(db, p_map_seed, now, p_mode)
+	s.sites = World.generate_sites(db, p_map_seed, now, p_mode, World.size_rules(db, s))
 	s.rival_attacks_enabled = db.rivals.attacks_enabled_by_default
 	s.rival_rng = (p_map_seed * 6007 + 29) & SeededRandom.MASK
 	Rivals.ensure(db, s, now)
@@ -503,6 +507,7 @@ func to_dict() -> Dictionary:
 		alliance_list.append(alliance.to_dict())
 	return {
 		"mode": mode,
+		"map_size": map_size,
 		"map_seed": map_seed,
 		"speed": speed,
 		"last": last,

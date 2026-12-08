@@ -3,7 +3,6 @@ extends RefCounted
 ## Bir harita yeri türünün (eşkıya obası veya vaha) üretim ve büyüme kuralları.
 ## Kaynak: data/world.json › camps / oases
 
-var count: int = 0
 var level_distance_divisor: float = 1.0
 var level_random: float = 0.0
 var level_min: int = 1
@@ -19,13 +18,12 @@ var production_bonus: float = 0.0
 
 static func parse(d: Dictionary, path: String, check: DataCheck, npc_unit_ids: Array[String],
 		with_bonus: bool) -> SiteRulesDef:
-	var keys: Array[String] = ["count", "level", "troops", "loot_start_per_level", "loot_growth_per_level_hour",
+	var keys: Array[String] = ["level", "troops", "loot_start_per_level", "loot_growth_per_level_hour",
 			"loot_cap_per_level"]
 	if with_bonus:
 		keys.append("production_bonus")
 	check.check_keys(d, path, keys)
 	var def := SiteRulesDef.new()
-	def.count = check.get_int(d, "count", path, 0)
 
 	var level_path := DataCheck.join(path, "level")
 	var level := check.get_dict(d, "level", path)

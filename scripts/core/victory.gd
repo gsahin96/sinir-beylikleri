@@ -37,7 +37,7 @@ static func ensure_regions(db: GameDb, s: GameStateData) -> void:
 		region.y = site.y
 		region.name = site.name
 		if s.is_multiplayer():
-			region.vp_per_day = db.victory.mp_region_vp(World.distance(site.x, site.y))
+			region.vp_per_day = db.victory.mp_region_vp(World.distance(site.x, site.y), World.radius(db, s))
 		else:
 			region.vp_per_day = db.victory.vp_per_day_per_level \
 					* clampi(site.level, db.rivals.level_min, db.rivals.level_max)

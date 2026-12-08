@@ -12,7 +12,7 @@ func _troops(d: Dictionary) -> Dictionary[String, int]:
 ## Boş kare arar (köy kurulabilecek).
 func _free_tile(s: GameStateData) -> Vector2i:
 	var db := real_db()
-	for d in range(2, db.world.radius + 1):
+	for d in range(2, db.world.size_def(db.world.default_single_size).radius() + 1):
 		for x in range(-d, d + 1):
 			for y in range(-d, d + 1):
 				if Villages.is_free_tile(db, s, x, y):

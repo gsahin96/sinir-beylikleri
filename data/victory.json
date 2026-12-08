@@ -4,10 +4,10 @@
   "vp_per_day_per_level": 1,
   "battle_points_divisor": 10,
   "multiplayer_region_vp": {
-    "_aciklama": "Çok oyunculu dünyada bölgenin günlük ZP'si merkezin harita ortasına (0,0) uzaklığından: uzaklık ≤ max_distance olan ilk bant; hiçbirine girmiyorsa beyond. (Tek oyunculuda vp_per_day_per_level × başlangıç seviyesi.)",
+    "_aciklama": "Çok oyunculu dünyada bölgenin günlük ZP'si merkezin harita ortasına (0,0) uzaklığından: uzaklık ≤ max_distance_ratio × harita yarıçapı olan ilk bant (25×25'te yarıçap 12: 0,34 → 4 kare, 0,67 → 8 kare; 51×51'de yarıçap 25: 8,5 ve 16,75 kare); hiçbirine girmiyorsa beyond. (Tek oyunculuda vp_per_day_per_level × başlangıç seviyesi.)",
     "bands": [
-      { "max_distance": 4, "vp_per_day": 3 },
-      { "max_distance": 8, "vp_per_day": 2 }
+      { "max_distance_ratio": 0.34, "vp_per_day": 3 },
+      { "max_distance_ratio": 0.67, "vp_per_day": 2 }
     ],
     "beyond": 1
   }

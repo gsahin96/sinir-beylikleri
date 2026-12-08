@@ -45,7 +45,7 @@ func test_new_game_has_rivals_placed_by_rules() -> void:
 	var db := real_db()
 	var s := GameStateData.create_new(db, 1000.0, 42)
 	var rivals := _rivals(s)
-	check_eq(rivals.size(), db.rivals.count)
+	check_eq(rivals.size(), db.world.size_def(15).rivals)
 	var names := {}
 	for site in rivals:
 		check(World.distance(site.x, site.y) >= db.rivals.min_distance, "köye uzaklık %s" % site.key())
@@ -66,8 +66,8 @@ func test_new_game_has_rivals_placed_by_rules() -> void:
 func test_rivals_do_not_move_camps_and_oases() -> void:
 	var db := real_db()
 	var s := GameStateData.create_new(db, 1000.0, 42)
-	var original := World.generate_sites(db, 42, 1000.0)
-	check_eq(s.sites.size(), original.size() + db.rivals.count)
+	var original := World.generate_sites(db, 42, 1000.0, GameStateData.MODE_SINGLE, db.world.size_def(15))
+	check_eq(s.sites.size(), original.size() + db.world.size_def(15).rivals)
 	for k: String in original:
 		check(s.sites.has(k) and s.sites[k].kind == original[k].kind, "oba/vaha yerinde: %s" % k)
 
@@ -230,7 +230,7 @@ func test_v8_save_gets_rivals_without_touching_sites() -> void:
 	var warnings := PackedStringArray()
 	var loaded := SaveCodec.decode(db, d, 2000.0, warnings)
 	check(warnings.is_empty(), str(warnings))
-	check_eq(_rivals(loaded).size(), db.rivals.count, "göçte rakipler eklenir")
+	check_eq(_rivals(loaded).size(), db.world.size_def(15).rivals, "göçte rakipler eklenir")
 	for k: String in camp_keys:
 		check(loaded.sites.has(k) and not loaded.sites[k].is_rival(), "oba/vaha korunur: %s" % k)
 	for site in _rivals(loaded):

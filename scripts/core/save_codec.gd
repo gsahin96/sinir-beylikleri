@@ -42,7 +42,8 @@ extends RefCounted
 ##   32: Macera sırası (oyuncunun "adventures" kaydında "queue")
 ##   33: Valinin odağı (köyün "governor" kaydında "focus"; seferde "auto": vali yağması)
 ##   34: Pazar enflasyonu (oyuncuda "market_pressure": kaynak → {value, time})
-const CURRENT_VERSION := 34
+##   35: Harita boyutu (dünyada "map_size": kenar uzunluğu; eski dünyalar tek oyunculuda 15, çok oyunculuda 25)
+const CURRENT_VERSION := 35
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -74,6 +75,14 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	# Kip önce: harita sınırları (köy, yer, macera denetimleri) ona bağlı.
 	s.mode = GameStateData.MODE_MULTIPLAYER if str(d.get("mode", "")) == GameStateData.MODE_MULTIPLAYER \
 			else GameStateData.MODE_SINGLE
+	# Harita boyutu da önce (sınırlar). Veride olmayan bir boyut da açılır (yalnızca tek sayı ve en az 5).
+	var size := int(d.get("map_size", 0)) if _is_number(d.get("map_size")) else 0
+	if size >= 5 and size % 2 == 1:
+		s.map_size = size
+	else:
+		s.map_size = db.world.default_size(s.mode)
+		if d.has("map_size"):
+			warnings.append("Geçersiz harita boyutu (%s), varsayılana (%d) dönüldü." % [d.get("map_size"), s.map_size])
 
 	if _is_number(d.get("map_seed")):
 		s.map_seed = int(d["map_seed"])
@@ -523,7 +532,7 @@ static func _decode_sites(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 			_fix_rival(db, s, site, now)
 		s.sites[site.key()] = site
 	if s.sites.is_empty():
-		s.sites = World.generate_sites(db, s.map_seed, now, s.mode)
+		s.sites = World.generate_sites(db, s.map_seed, now, s.mode, World.size_rules(db, s))
 
 
 ## Bağlam oyuncusunun seferleri, raporları, işaretleri, maceraları, baskın zamanlayıcısı ve alınmış görevleri.
@@ -724,6 +733,10 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		34:
+			# v34 → v35: harita boyutu; eski dünyalar kipin eski boyutunda (tek oyunculu 15×15, çok oyunculu 25×25).
+			if not d.has("map_size"):
+				d["map_size"] = 25 if str(d.get("mode", "")) == GameStateData.MODE_MULTIPLAYER else 15
 		33:
 			pass  # v33 → v34: Pazar enflasyonu; eski oyuncularda baskı yok.
 		32:

@@ -57,7 +57,7 @@ func test_sites_match_prototype() -> void:
 	var fixture := _fixture()
 	for seed_text: String in fixture:
 		var expected: Dictionary = fixture[seed_text]["sites"]
-		var sites := World.generate_sites(db, int(seed_text), 1000.0)
+		var sites := World.generate_sites(db, int(seed_text), 1000.0, GameStateData.MODE_SINGLE, db.world.size_def(15))
 		check_eq(sites.size(), expected.size(), "tohum %s: yer sayısı" % seed_text)
 		for k: String in expected:
 			var e: Dictionary = expected[k]
@@ -74,7 +74,7 @@ func test_sites_match_prototype() -> void:
 
 func test_generated_sites_respect_rules() -> void:
 	var db := real_db()
-	var sites := World.generate_sites(db, 42, 1000.0)
+	var sites := World.generate_sites(db, 42, 1000.0, GameStateData.MODE_SINGLE, db.world.size_def(15))
 	var camps := 0
 	for k: String in sites:
 		var site := sites[k]

@@ -1,6 +1,17 @@
 {
-  "_aciklama": "Dünya haritası. radius: köyün (0,0) çevresindeki kare yarıçapı (7 → 15×15). terrain_types: arazi türleri ve adları. terrain_noise: tohumdan arazi üretimi (değer gürültüsü; eşiklerle göl/orman/tepe). sites: oba ve vaha yerleşimi (köye en az uzaklık, yeniden dolma süresi saat ÷ hız). camps/oases: sayı, seviye = sınırla(yuvarla(uzaklık / distance_divisor + rastgele × random), min, max); birlikler: adet = base + per_level × seviye + rastgele(0..random−1), yalnızca min_level..max_level seviyelerinde; ganimet başlangıcı, saatlik büyümesi (× hız) ve üst sınırı seviye başına. Obalar her kaynaktan, vahalar yalnızca kendi kaynağından ganimet biriktirir. production_bonus: ilhak edilen vahanın kendi kaynağına üretim katkısı. max_reports: saklanan en fazla rapor.",
-  "radius": 7,
+  "_aciklama": "Dünya haritası. map_sizes: seçilebilen harita boyutları ve oba/vaha/beylik sayıları. terrain_types: arazi türleri ve adları. terrain_noise: tohumdan arazi üretimi (değer gürültüsü; eşiklerle göl/orman/tepe). sites: oba ve vaha yerleşimi (köye en az uzaklık, yeniden dolma süresi saat ÷ hız). camps/oases: seviye = sınırla(yuvarla(uzaklık / distance_divisor + rastgele × random), min, max); birlikler: adet = base + per_level × seviye + rastgele(0..random−1), yalnızca min_level..max_level seviyelerinde; ganimet başlangıcı, saatlik büyümesi (× hız) ve üst sınırı seviye başına. Obalar her kaynaktan, vahalar yalnızca kendi kaynağından ganimet biriktirir. production_bonus: ilhak edilen vahanın kendi kaynağına üretim katkısı. max_reports: saklanan en fazla rapor.",
+  "map_sizes": {
+    "_aciklama": "Harita boyutları (yeni oyunda ve sunucu kurarken seçilir). size: kenar uzunluğu (tek sayı; köy (0,0) ortada, 15 → 15×15). camps/oases/rivals: eşkıya obası, vaha ve rakip beylik (= bölge) sayısı. single/multiplayer: hangi kipte seçilebilir. Çok oyunculu boyutlarda spawn_ring_radius: oyuncu başkentlerinin merkeze uzaklığı (kare), halkada eşit açılı doğma yerleri; her yer ideal noktaya en yakın çayır karesi; spawn_order: yerlerin dolma sırası (uzunluğu = en fazla oyuncu; az oyuncu halkaya dağılsın). Çok oyunculuda obaların, vahaların ve beyliklerin uzaklığı en yakın doğma yerinden ölçülür. default_single/default_multiplayer: varsayılan boyutlar.",
+    "default_single": 15,
+    "default_multiplayer": 25,
+    "list": [
+      { "size": 15, "camps": 10, "oases": 6, "rivals": 6, "single": true, "multiplayer": false },
+      { "size": 25, "camps": 28, "oases": 16, "rivals": 6, "single": true, "multiplayer": true,
+        "spawn_ring_radius": 9, "spawn_order": [0, 3, 1, 4, 2, 5] },
+      { "size": 51, "camps": 116, "oases": 66, "rivals": 24, "single": true, "multiplayer": true,
+        "spawn_ring_radius": 19, "spawn_order": [0, 6, 3, 9, 1, 7, 4, 10, 2, 8, 5, 11] }
+    ]
+  },
   "terrain_types": {
     "grass": { "name": "Çayır" },
     "forest": { "name": "Orman" },
@@ -32,7 +43,6 @@
     "max_attempts": 2000
   },
   "camps": {
-    "count": 10,
     "level": { "distance_divisor": 2.4, "random": 0.8, "min": 1, "max": 4 },
     "troops": [
       { "unit": "eskiya", "base": 4, "per_level": 5, "random": 4 },
@@ -43,7 +53,6 @@
     "loot_cap_per_level": 700
   },
   "oases": {
-    "count": 6,
     "level": { "distance_divisor": 3, "random": 0.7, "min": 1, "max": 3 },
     "troops": [
       { "unit": "kurt", "base": 5, "random": 4, "max_level": 1 },
@@ -58,12 +67,7 @@
     "production_bonus": 0.25
   },
   "multiplayer": {
-    "_aciklama": "Çok oyunculu dünya (sunucu). Harita (2 × radius + 1)² kare (12 → 25×25). Oyuncu başkentleri merkezden spawn_ring_radius kare uzakta bir halkada, eşit açılı doğma yerlerinde (yer sayısı = spawn_order uzunluğu = en fazla oyuncu); her yer ideal noktaya en yakın çayır (home_terrain) karesi. Oyuncular yerlere spawn_order sırasıyla yerleşir (az oyuncu halkaya dağılsın). Obaların, vahaların ve rakip beyliklerin uzaklığı (en az uzaklık ve seviye) en yakın doğma yerinden ölçülür; sayıları camps/oases (rakip sayısı rivals.json › count). protection_days: başlangıç koruması (oyun günü): oyuncu katıldıktan sonra bu süre köylerine yağma gönderilemez (keşif serbest); kendisi başka bir oyuncuya yağma gönderirse koruması biter; rakip beylikler korumalı oyuncuya saldırmaz. Tek oyunculu dünya yukarıdaki radius ve sayıları kullanır, korumasızdır.",
-    "radius": 12,
-    "spawn_ring_radius": 9,
-    "spawn_order": [0, 3, 1, 4, 2, 5],
-    "camps": 28,
-    "oases": 16,
+    "_aciklama": "Çok oyunculu dünya (sunucu; boyutlar map_sizes'ta). protection_days: başlangıç koruması (oyun günü): oyuncu katıldıktan sonra bu süre köylerine yağma gönderilemez (keşif serbest); kendisi başka bir oyuncuya yağma gönderirse koruması biter; rakip beylikler korumalı oyuncuya saldırmaz. Tek oyunculu dünya korumasızdır.",
     "protection_days": 3
   },
   "max_reports": 40

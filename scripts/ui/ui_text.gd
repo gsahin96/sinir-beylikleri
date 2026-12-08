@@ -428,6 +428,20 @@ static func item_name(db: GameDb, item_id: String) -> String:
 
 
 ## Eşyanın nadirlik renginde adı (BBCode; koyu kenarlıkla, beyaz da okunur) ve nadirliği: "[renkli]Yatağan[/] (Nadir)".
+## Kipte seçilebilen harita boyutları: "25×25 veya 51×51".
+static func map_sizes_text(db: GameDb, mode: String) -> String:
+	var parts := PackedStringArray()
+	for size in db.world.sizes_for(mode):
+		parts.append(map_size_name(size))
+	if parts.size() <= 1:
+		return "".join(parts)
+	return ", ".join(parts.slice(0, parts.size() - 1)) + " veya " + parts[parts.size() - 1]
+
+
+static func map_size_name(size: int) -> String:
+	return "%d×%d" % [size, size]
+
+
 static func item_bbcode(db: GameDb, item_id: String) -> String:
 	var it := HeroItems.item(db, item_id)
 	if it.is_empty():

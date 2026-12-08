@@ -44,7 +44,7 @@ func _state() -> GameStateData:
 
 func test_new_game_has_six_rivals_and_regions() -> void:
 	var db := real_db()
-	check_eq(db.rivals.count, 6)
+	check_eq(db.world.size_def(15).rivals, 6)
 	var s := GameStateData.create_new(db, 1000.0, 42)
 	var rivals := 0
 	for k: String in s.sites:

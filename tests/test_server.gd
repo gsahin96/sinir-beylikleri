@@ -145,7 +145,7 @@ func test_json_safe_converts_objects() -> void:
 
 func test_first_player_creates_multiplayer_world_until_full() -> void:
 	var core := _core()
-	var n := core.db.world.mp_spawn_order.size()
+	var n := core.db.world.size_def(core.db.world.default_multiplayer_size).spawn_order.size()
 	var codes := core.accounts.create_invites(n + 1)
 	for i in n:
 		var out := _send(core, i + 1, _hello(core, "Oyuncu%d" % i, "sifre1", codes[i]))

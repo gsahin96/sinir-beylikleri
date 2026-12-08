@@ -69,9 +69,9 @@ func _selection_kind() -> String:
 	return "tile"
 
 
-## Haritanın yarıçapı: durum varsa dünyanın kipinden, yoksa tek oyunculu harita.
+## Haritanın yarıçapı: durum varsa dünyanın boyutundan, yoksa varsayılan tek oyunculu harita.
 func _map_radius() -> int:
-	return World.radius(GameState.db, GameState.data) if GameState.is_running() else GameData.db.world.radius
+	return World.radius(GameState.db, GameState.data) if GameState.is_running() 			else (GameData.db.world.default_single_size - 1) / 2
 
 
 func _entity_ids() -> Array[String]:

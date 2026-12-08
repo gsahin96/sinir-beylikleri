@@ -42,14 +42,16 @@ static func generate(db: GameDb, s: GameStateData, occupied: Dictionary, now: fl
 	var w := db.world
 	var map_seed := s.map_seed
 	var radius := World.radius(db, s)
-	var centers := World.site_centers(db, map_seed, s.mode)
+	var rules := World.size_rules(db, s)
+	var centers := World.site_centers(db, map_seed, s.mode, rules)
 	var rng := SeededRandom.new((map_seed + r.seed_offset) & SeededRandom.MASK)
 	var result: Array[MapSite] = []
-	var names := r.names.duplicate()
+	# Ad havuzu boyutun beylik sayısı kadar (küçük haritada hep ilk adlar; eski haritalar değişmesin).
+	var names := r.names.slice(0, maxi(rules.rivals, 1))
 	for other in existing:
 		names.erase(other.name)
 	var attempts := 0
-	while existing.size() + result.size() < r.count and attempts < r.max_attempts and not names.is_empty():
+	while existing.size() + result.size() < rules.rivals and attempts < r.max_attempts and not names.is_empty():
 		attempts += 1
 		var x := rng.next_int(2 * radius + 1) - radius
 		var y := rng.next_int(2 * radius + 1) - radius
@@ -109,7 +111,7 @@ static func top_up(db: GameDb, s: GameStateData, now: float) -> void:
 		occupied[k] = true
 		if s.sites[k].is_rival():
 			existing.append(s.sites[k])
-	if existing.size() >= db.rivals.count:
+	if existing.size() >= World.size_rules(db, s).rivals:
 		return
 	for v in s.all_villages():
 		occupied[MapSite.key_of(v.x, v.y)] = true

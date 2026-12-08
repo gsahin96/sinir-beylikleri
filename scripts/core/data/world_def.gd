@@ -8,7 +8,10 @@ const NOISE_NUMBERS: Array[String] = ["height_scale", "height_offset", "height_w
 const NOISE_TERRAINS: Array[String] = ["home_terrain", "water_terrain", "forest_terrain", "hill_terrain",
 		"default_terrain"]
 
-var radius: int = 0
+## Harita boyutları (world.json › map_sizes): kenar uzunluğuna göre sıralı; varsayılanlar kipe göre.
+var map_sizes: Array[MapSizeDef] = []
+var default_single_size: int = 0
+var default_multiplayer_size: int = 0
 var terrain_ids: Array[String] = []
 ## Arazi kimliği → ad ("Çayır").
 var terrain_names: Dictionary[String, String] = {}
@@ -21,21 +24,33 @@ var max_attempts: int = 0
 var camps: SiteRulesDef = SiteRulesDef.new()
 var oases: SiteRulesDef = SiteRulesDef.new()
 var max_reports: int = 0
-## Çok oyunculu dünya (world.json › multiplayer): yarıçap, doğma halkası, yer sırası, oba/vaha sayısı.
-var mp_radius: int = 0
-var mp_spawn_ring_radius: float = 0.0
-var mp_spawn_order: Array[int] = []
-var mp_camps: int = 0
-var mp_oases: int = 0
-## Başlangıç koruması (oyun günü).
+## Çok oyunculu dünya (world.json › multiplayer). Başlangıç koruması (oyun günü).
 var mp_protection_days: float = 0.0
 
 
 static func parse(d: Dictionary, check: DataCheck, npc_unit_ids: Array[String]) -> WorldDef:
-	check.check_keys(d, "", ["radius", "terrain_types", "terrain_noise", "sites", "camps", "oases",
+	check.check_keys(d, "", ["map_sizes", "terrain_types", "terrain_noise", "sites", "camps", "oases",
 			"multiplayer", "max_reports"])
 	var def := WorldDef.new()
-	def.radius = check.get_int(d, "radius", "", 1)
+	var sizes := check.get_dict(d, "map_sizes", "")
+	check.check_keys(sizes, "map_sizes", ["default_single", "default_multiplayer", "list"])
+	var list := check.get_array(sizes, "list", "map_sizes", -1, 1)
+	for i in list.size():
+		var sp := "map_sizes.list[%d]" % i
+		var size_def := MapSizeDef.parse(check.as_dict(list[i], sp), sp, check)
+		for other in def.map_sizes:
+			if other.size == size_def.size:
+				check.error(sp, "%d boyutu birden çok kez tanımlı" % size_def.size)
+		def.map_sizes.append(size_def)
+	def.map_sizes.sort_custom(func(a: MapSizeDef, b: MapSizeDef) -> bool: return a.size < b.size)
+	def.default_single_size = check.get_int(sizes, "default_single", "map_sizes", 1)
+	def.default_multiplayer_size = check.get_int(sizes, "default_multiplayer", "map_sizes", 1)
+	var single_def := def.size_def(def.default_single_size)
+	if single_def == null or not single_def.single:
+		check.error("map_sizes.default_single", "tek oyunculuda seçilebilen bir boyut olmalı")
+	var mp_def := def.size_def(def.default_multiplayer_size)
+	if mp_def == null or not mp_def.multiplayer:
+		check.error("map_sizes.default_multiplayer", "çok oyunculuda seçilebilen bir boyut olmalı")
 
 	var types := check.get_dict(d, "terrain_types", "")
 	def.terrain_ids = DataCheck.data_keys(types)
@@ -68,30 +83,35 @@ static func parse(d: Dictionary, check: DataCheck, npc_unit_ids: Array[String]) 
 	def.oases = SiteRulesDef.parse(check.get_dict(d, "oases", ""), "oases", check, npc_unit_ids, true)
 	def.max_reports = check.get_int(d, "max_reports", "", 1)
 
-	var cells := (2 * def.radius + 1) * (2 * def.radius + 1)
-	if def.camps.count + def.oases.count >= cells:
-		check.error("", "oba + vaha sayısı (%d) haritadaki kare sayısından (%d) az olmalı" % [
-				def.camps.count + def.oases.count, cells])
 
 	var mp := check.get_dict(d, "multiplayer", "")
-	check.check_keys(mp, "multiplayer", ["radius", "spawn_ring_radius", "spawn_order", "camps", "oases",
-			"protection_days"])
-	def.mp_radius = check.get_int(mp, "radius", "multiplayer", 1)
-	def.mp_spawn_ring_radius = check.get_number(mp, "spawn_ring_radius", "multiplayer", 1.0, def.mp_radius)
-	def.mp_spawn_order = check.get_int_list(mp, "spawn_order", "multiplayer", -1, 0)
-	var sorted := def.mp_spawn_order.duplicate()
-	sorted.sort()
-	for i in sorted.size():
-		if sorted[i] != i:
-			check.error("multiplayer.spawn_order", "0..%d sayılarının her biri bir kez geçmeli" % (sorted.size() - 1))
-			break
-	if def.mp_spawn_order.is_empty():
-		check.error("multiplayer.spawn_order", "en az bir doğma yeri olmalı")
-	def.mp_camps = check.get_int(mp, "camps", "multiplayer", 0)
-	def.mp_oases = check.get_int(mp, "oases", "multiplayer", 0)
+	check.check_keys(mp, "multiplayer", ["protection_days"])
 	def.mp_protection_days = check.get_number(mp, "protection_days", "multiplayer", 0.0)
-	var mp_cells := (2 * def.mp_radius + 1) * (2 * def.mp_radius + 1)
-	if def.mp_camps + def.mp_oases >= mp_cells:
-		check.error("multiplayer", "oba + vaha sayısı (%d) haritadaki kare sayısından (%d) az olmalı" % [
-				def.mp_camps + def.mp_oases, mp_cells])
 	return def
+
+
+## Kenar uzunluğu `size` olan boyut (yoksa null).
+func size_def(size: int) -> MapSizeDef:
+	for def in map_sizes:
+		if def.size == size:
+			return def
+	return null
+
+
+## Kipte seçilebilen boyutlar (küçükten büyüğe).
+func sizes_for(mode: String) -> Array[int]:
+	var result: Array[int] = []
+	for def in map_sizes:
+		if def.multiplayer if mode == GameStateData.MODE_MULTIPLAYER else def.single:
+			result.append(def.size)
+	return result
+
+
+func default_size(mode: String) -> int:
+	return default_multiplayer_size if mode == GameStateData.MODE_MULTIPLAYER else default_single_size
+
+
+## Kayıttaki boyutun kuralları; veride yoksa (boyut kaldırıldı) kipin varsayılanı.
+func size_rules(size: int, mode: String) -> MapSizeDef:
+	var def := size_def(size)
+	return def if def != null else size_def(default_size(mode))

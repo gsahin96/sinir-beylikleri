@@ -5,7 +5,7 @@ extends TestCase
 func _two_players() -> GameStateData:
 	var db := real_db()
 	var s := new_state(1000.0)
-	for d in range(4, db.world.radius + 1):
+	for d in range(4, db.world.size_def(db.world.default_single_size).radius() + 1):
 		for x in range(-d, d + 1):
 			if Villages.is_free_tile(db, s, x, d):
 				var p := GameStateData.add_player(db, s, x, d, 1000.0)

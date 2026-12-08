@@ -2,7 +2,6 @@ class_name RivalsDef
 extends RefCounted
 ## Rakip beylik kuralları (hafif model). Kaynak: data/rivals.json (açıklama orada).
 
-var count: int = 0
 var min_distance: float = 0.0
 var min_spacing: float = 0.0
 var seed_offset: int = 0
@@ -57,12 +56,11 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 	var numbers: Array[String] = ["min_distance", "min_spacing", "level_up_hours", "level_up_growth", "regen_hours",
 			"defense_flat_per_level", "defense_bonus_per_level", "loot_start_per_level",
 			"loot_growth_per_level_hour", "loot_cap_per_level"]
-	var keys: Array[String] = ["count", "seed_offset", "max_attempts", "names", "colors", "level", "max_level", "troops",
+	var keys: Array[String] = ["seed_offset", "max_attempts", "names", "colors", "level", "max_level", "troops",
 			"attacks", "vassals", "conquest"]
 	keys.append_array(numbers)
 	check.check_keys(d, "", keys)
 	var def := RivalsDef.new()
-	def.count = check.get_int(d, "count", "", 0)
 	def.seed_offset = check.get_int(d, "seed_offset", "")
 	def.max_attempts = check.get_int(d, "max_attempts", "", 1)
 	for key in numbers:
@@ -74,8 +72,6 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 	if def.regen_hours <= 0.0:
 		check.error("regen_hours", "0'dan büyük olmalı")
 	def.names = check.get_string_list(d, "names", "")
-	if def.names.size() < def.count:
-		check.error("names", "en az count (%d) ad olmalı" % def.count)
 	var color_list := check.get_array(d, "colors", "", -1, 1)
 	for i in color_list.size():
 		var p := "colors[%d]" % i

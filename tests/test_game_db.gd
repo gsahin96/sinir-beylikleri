@@ -162,7 +162,7 @@ func test_unknown_field_type_in_layout_is_reported() -> void:
 
 func test_default_speed_must_be_an_option() -> void:
 	var files := _raw()
-	files["balance"]["game_speed"]["default"] = 50
+	files["balance"]["game_speed"]["default"] = 7
 	var db := GameDb.from_dicts(files)
 	check_error_contains(db.errors, ["game_speed.default", "seçenekler listesinde değil"])
 
