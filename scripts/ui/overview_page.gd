@@ -400,6 +400,36 @@ func _unit_requirements(db: GameDb, s: GameStateData, unit: UnitDef) -> Control:
 # --- Bina -----------------------------------------------------------------------------------------------------
 
 
+## Binanın aşama resimleri (medeniyete özgü çizim varsa): her biri altında "Seviye N+".
+func _add_stage_images(db: GameDb, s: GameStateData, building_id: String) -> void:
+	var entity := db.visuals.entity_for(s.civilization, building_id)
+	var rules: Array = db.visuals.entity_rules.get(entity, [])
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	for rule: Dictionary in rules:
+		var texture := BuildingImages.texture(str(rule.get("params", {}).get("image", "")))
+		if texture == null:
+			continue
+		var cell := VBoxContainer.new()
+		var image := TextureRect.new()
+		image.texture = texture
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		image.custom_minimum_size = Vector2(190, 140)
+		cell.add_child(image)
+		var caption := Label.new()
+		caption.text = "Seviye %d+" % maxi(1, int(rule["min_level"]))
+		caption.theme_type_variation = &"MutedLabel"
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(caption)
+		row.add_child(cell)
+	if row.get_child_count() > 0:
+		_body.add_child(_heading("GÖRÜNÜM"))
+		_body.add_child(row)
+	else:
+		row.free()
+
+
 func _fill_building(db: GameDb, building: BuildingDef) -> void:
 	var s := GameState.data
 	var group := _group_of(db, KIND_BUILDING, building.id)
@@ -421,6 +451,7 @@ func _fill_building(db: GameDb, building: BuildingDef) -> void:
 	_fact(db, facts, "build", "En yüksek seviye", str(building.max_level))
 	_fact(db, facts, "build", "Bu köyde", "Seviye %d" % s.building_level(building.id))
 	_body.add_child(facts)
+	_add_stage_images(db, s, building.id)
 	_body.add_child(_paragraph(building.description if not building.description.is_empty() else "—"))
 	var first := UiText.building_effects(db, building, 1)
 	if not first.is_empty():
@@ -439,7 +470,7 @@ func _fill_building(db: GameDb, building: BuildingDef) -> void:
 			effects.add_child(_paragraph(first[i]))
 			effects.add_child(_paragraph(last[i] if i < last.size() else ""))
 		_body.add_child(effects)
-	var trains := Training.units_trained_at(db, building.id)
+	var trains := Training.units_trained_at(db, building.id, s.civilization)
 	if not trains.is_empty():
 		_body.add_child(_heading("EĞİTTİĞİ BİRLİKLER"))
 		var line := HBoxContainer.new()

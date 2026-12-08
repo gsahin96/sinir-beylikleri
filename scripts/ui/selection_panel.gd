@@ -20,6 +20,8 @@ var _id: String = ""
 
 var _eyebrow := Label.new()
 var _title := Label.new()
+## Binanın aşama resmi (medeniyete özgü çizim varsa; visuals.json › params.image).
+var _image := TextureRect.new()
 var _description := Label.new()
 var _details := GridContainer.new()
 var _cost_title := Label.new()
@@ -115,6 +117,12 @@ func _build() -> void:
 
 	_title.theme_type_variation = &"TitleLabel"
 	column.add_child(_title)
+	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_image.custom_minimum_size = Vector2(0, 150)
+	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_image.visible = false
+	column.add_child(_image)
 	_description.theme_type_variation = &"MutedLabel"
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_description)
@@ -352,6 +360,7 @@ func _refresh() -> void:
 	for child in _details.get_children():
 		child.queue_free()
 	_tile_box.visible = _kind == KIND_TILE
+	_image.visible = false
 	_trade.visible = false
 	_alliance.visible = false
 	_governor_box.visible = false
@@ -375,6 +384,7 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 	var level := s.building_level(_id)
 	_title.text = building.name
 	_description.text = building.description
+	_show_building_image(db, s, level)
 	_eyebrow.text = ("SEVİYE %d / %d" % [level, building.max_level]) if level > 0 else "İNŞA EDİLMEDİ"
 	_add_detail("Şu an", "\n".join(UiText.building_effects(db, building, level)))
 	var from_level := _from_level(db, s)
@@ -422,6 +432,16 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 	if building.has_effect("alliance"):
 		_alliance.visible = true
 		_alliance.refresh(db, s)
+
+
+## Binanın şu anki aşamasının resmi (inşa edilmediyse ilk aşaması); resim yoksa gizli.
+func _show_building_image(db: GameDb, s: GameStateData, level: int) -> void:
+	var entity := db.visuals.entity_for(s.civilization, _id)
+	var path := str(db.visuals.params_for(entity, maxi(level, 1)).get("image", ""))
+	var texture := BuildingImages.texture(path)
+	_image.texture = texture
+	_image.visible = texture != null
+	_image.modulate = Color(1, 1, 1, 1.0 if level > 0 else 0.55)
 
 
 func _fill_field(db: GameDb, s: GameStateData) -> void:

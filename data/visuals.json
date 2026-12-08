@@ -309,6 +309,31 @@
       "move_colors": { "caravan": "#C79E23", "attack": "#B8332E", "scout": "#2F7D4E", "return": "#1F4E9C", "raid": "#5A1410", "adventure": "#D98E04" },
       "hero_color": "#D9A441",
       "hero_mount_colors": ["#8A8580", "#9C8466", "#8A5A38", "#EDE7DA"]
-    } }]
+    } }],
+    "roma:konak": [
+      { "min_level": 0, "scene": "res://scenes/models/forum_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/roma/konak_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/forum_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/roma/konak_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/forum_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/roma/konak_3.png"} }
+    ],
+    "roma:depo": [
+      { "min_level": 0, "scene": "res://scenes/models/depo_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/roma/depo_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/depo_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/roma/depo_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/depo_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/roma/depo_3.png"} }
+    ],
+    "roma:ambar": [
+      { "min_level": 0, "scene": "res://scenes/models/ambar_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/roma/ambar_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/ambar_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/roma/ambar_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/ambar_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/roma/ambar_3.png"} }
+    ],
+    "roma:kisla": [
+      { "min_level": 0, "scene": "res://scenes/models/kisla_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/roma/kisla_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/kisla_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/roma/kisla_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/kisla_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/roma/kisla_3.png"} }
+    ],
+    "roma:sur": [
+      { "min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 1, "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10, "image": "res://assets/buildings/roma/sur_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 2, "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10, "image": "res://assets/buildings/roma/sur_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 3, "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10, "image": "res://assets/buildings/roma/sur_3.png"} }
+    ]
   }
 }

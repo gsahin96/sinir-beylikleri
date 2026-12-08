@@ -46,19 +46,18 @@ temizce silebiliyorum. Yeşil olmaz, çünkü Gözcü'nün kaftanı yeşil.
 You will make character art for a medieval/ancient strategy game. Every image in this conversation must follow these rules exactly:
 
 STYLE
-- Clean flat vector illustration, like a tidy educational / infographic character drawing (the look of a simple SVG clip-art figure made in Illustrator).
-- Every shape is a flat color fill with at most ONE darker shadow tone laid as a simple hard-edged shape; only tiny highlights. No gradients, no painterly brush strokes, no texture, no noise, no photorealism, no 3D render look.
-- Bold, smooth, uniform dark outlines (#2A1B12) around every shape, slightly thinner lines for inner details (folds, buttons, straps).
-- Faces are simple and clean: small dark eyes, a few lines for brows, nose and mouth, clear moustache or beard shapes; serious and dignified, not funny, not childish.
-- Adults with realistic proportions (about 7 heads tall), standing upright and calm, like a costume reference figure. Not chibi, not muscular superheroes.
-- Warm, slightly muted historical palette: brick red, khaki, sand, leather brown, steel grey, dark green, deep blue, gold accents.
-- Clothing and gear simplified into large readable shapes with only the most characteristic details (a few buttons, a sash, a crest), so the figure still reads clearly when shown very small.
-- Light comes from the upper left in every image.
+- Classic historical military encyclopedia color plate illustration (in the tradition of Osprey Publishing uniform plates), rendered in rich traditional hand-painted gouache and fine brushwork.
+- Semi-realistic, grounded historical painting: smooth tonal modeling with crisp specular glints on hammered steel, bronze, brass rivets, and leather; subtle battle wear, scratches, and natural patina on armor plates, wood, and painted shields; realistic fabric folds and wool/linen texture.
+- Fine, restrained dark structural contours that blend naturally into the painted form — NO thick cartoon black outlines, NO flat vector clip-art, NO glossy 3D CGI render, NO modern fantasy exaggeration, NO anime or chibi look.
+- Authentic, weathered, battle-hardened adult faces with realistic skin tones, stern and dignified expressions, natural realistic anatomy and proportions (about 7.5 heads tall), standing upright and poised like a museum costume reference figure.
+- Earthy, historically authentic pigment palette: weathered steel grey, aged bronze and brass gold, deep madder/crimson red, dark worn leather brown, muted ochre, forest green, deep indigo blue, unbleached linen.
+- Clear silhouette and strong value contrast so the character and signature gear remain instantly readable even when displayed small in a game UI.
+- Natural daylight coming from the upper left in every image, casting coherent form shadows.
 
 ALWAYS
-- No text, letters, numbers, logos, signatures, watermarks, borders or frames anywhere.
+- No text, letters, numbers, inscriptions on shields or banners, logos, artist signatures, watermarks, borders or frames anywhere.
 - One character per image, centered.
-- Historically inspired clothing and gear, simplified into clear readable shapes.
+- Historically authentic clothing, armor, and weapons with crisp, readable silhouette.
 
 I will tell you the format (portrait, full body or emblem) and the subject in each message.
 ```
@@ -66,19 +65,19 @@ I will tell you the format (portrait, full body or emblem) and the subject in ea
 ### 1.1 Portre biçimi (her portre promptunun başına bu satır gelir)
 
 ```
-FORMAT: square 1:1 image. Head-and-shoulders bust, the character turned three-quarters to the right and looking slightly toward the viewer; head in the upper middle, shoulders cut by the bottom edge. Background: a simple landscape filling the whole square — pale blue sky (#A9D3E8) with one or two soft white clouds, and a rolling green hill (#7FA35B) across the lower third. Nothing else in the background.
+FORMAT: square 1:1 image. Head-and-shoulders bust, the character turned three-quarters to the right and looking steadily slightly toward the viewer; head in the upper middle, shoulders cut by the bottom edge. Background: a softly painted, understated historical landscape in gouache filling the whole square — pale blue sky (#A9D3E8) with soft painted white clouds, and rolling green hills (#7FA35B) across the lower third, slightly muted so the character pops clearly. Nothing else in the background.
 ```
 
 **NPC portrelerinde zemin farklı** (eşkıyalar ve hayvanlar ormanda):
 
 ```
-FORMAT: square 1:1 image. Head-and-shoulders bust (for animals: head and neck), turned three-quarters to the right. Background: a dark forest at dusk filling the whole square — grey-blue sky (#6E7F8F), dark green rolling hills (#2F4A35) and a few simple pine silhouettes (#1E3326). Nothing else in the background.
+FORMAT: square 1:1 image. Head-and-shoulders bust (for animals: head and neck), turned three-quarters to the right. Background: a softly painted dark forest at dusk in gouache filling the whole square — grey-blue sky (#6E7F8F), dark green rolling hills (#2F4A35) and muted pine silhouettes (#1E3326). Nothing else in the background.
 ```
 
 ### 1.2 Tam boy biçimi (her tam boy promptunun başına bu satır gelir)
 
 ```
-FORMAT: portrait 2:3 image. Full-body standing figure, three-quarter view facing right, the whole character inside the frame with a small margin; feet resting on an invisible ground line near the bottom (about 6% above the bottom edge). Background: completely flat solid magenta (#FF00FF) — no ground, no shadow, no gradient, no other color. The character itself must not contain any magenta or pink.
+FORMAT: portrait 2:3 image. Full-body standing historical plate figure, three-quarter view facing right, the whole character inside the frame with a small clean margin; feet resting on an invisible ground line near the bottom (about 6% above the bottom edge). Background: completely flat solid magenta (#FF00FF) — strictly NO painted ground patch, NO dirt or grass under feet, NO drop shadow, NO vignette, NO gradient, NO other color. The character itself must not contain any magenta or pink.
 ```
 
 ---

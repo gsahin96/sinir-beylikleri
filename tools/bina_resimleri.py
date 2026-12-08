@@ -1,0 +1,116 @@
+"""Gemini bina referanslarını oyun içi resimlere çevirir (oyuna dahil değil).
+
+Girdi: art/gemini/bina_<medeniyet>_<bina>.png — üç aşama soldan sağa yan yana, düz açık gri zemin.
+Çıktı: assets/buildings/<medeniyet>/<bina>_<aşama>.png — her aşama ayrı, zemin saydam, kırpılmış, en fazla 420 px.
+
+  python tools/bina_resimleri.py            # tümü
+  python tools/bina_resimleri.py roma_sur   # yalnızca biri
+"""
+import os
+import sys
+from collections import deque
+
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "art", "gemini")
+OUT = os.path.join(ROOT, "assets", "buildings")
+MAX_SIDE = 420
+TOLERANCE = 16      # zemin rengine bu kadar yakın pikseller zemin sayılır (kenardan doldurarak)
+SOFT = 10           # bunun üstündeki farkta kenarlar yumuşak geçer
+STAGES = 3
+
+
+def background(im):
+    w, h = im.size
+    corners = [im.getpixel(p) for p in [(1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)]]
+    return tuple(sum(c[i] for c in corners) // 4 for i in range(3))
+
+
+def diff(a, b):
+    return max(abs(a[0] - b[0]), abs(a[1] - b[1]), abs(a[2] - b[2]))
+
+
+def remove_background(im, bg):
+    """Kenardan başlayıp zemine benzeyen pikselleri saydam yapar (iç boşluklar korunur)."""
+    w, h = im.size
+    px = im.load()
+    alpha = Image.new("L", (w, h), 255)
+    ap = alpha.load()
+    seen = bytearray(w * h)
+    queue = deque()
+    for x in range(w):
+        queue.append((x, 0))
+        queue.append((x, h - 1))
+    for y in range(h):
+        queue.append((0, y))
+        queue.append((w - 1, y))
+    while queue:
+        x, y = queue.popleft()
+        i = y * w + x
+        if seen[i]:
+            continue
+        seen[i] = 1
+        d = diff(px[x, y][:3], bg)
+        if d > TOLERANCE + SOFT:
+            continue
+        ap[x, y] = 0 if d <= TOLERANCE else int(255 * (d - TOLERANCE) / SOFT)
+        if d > TOLERANCE:
+            continue
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx]:
+                queue.append((nx, ny))
+    out = im.convert("RGBA")
+    out.putalpha(alpha)
+    return out
+
+
+def stage_columns(rgba):
+    """Saydam olmayan sütunların kümeleri: soldan sağa aşamalar."""
+    w, h = rgba.size
+    a = rgba.getchannel("A").load()
+    filled = [any(a[x, y] > 40 for y in range(0, h, 2)) for x in range(w)]
+    runs, start = [], None
+    for x, f in enumerate(filled + [False]):
+        if f and start is None:
+            start = x
+        elif not f and start is not None:
+            if x - start > 20:
+                runs.append([start, x])
+            start = None
+    # Yakın kümeleri birleştir (aynı aşamanın parçaları), en büyük STAGES küme kalana kadar.
+    while len(runs) > STAGES:
+        gaps = [runs[i + 1][0] - runs[i][1] for i in range(len(runs) - 1)]
+        i = gaps.index(min(gaps))
+        runs[i] = [runs[i][0], runs[i + 1][1]]
+        del runs[i + 1]
+    return runs
+
+
+def convert(name):
+    path = os.path.join(SRC, "bina_%s.png" % name)
+    civ, building = name.split("_", 1)
+    im = Image.open(path).convert("RGB")
+    rgba = remove_background(im, background(im))
+    runs = stage_columns(rgba)
+    if len(runs) != STAGES:
+        print("%s: %d aşama bulundu (%d bekleniyordu), atlandı" % (name, len(runs), STAGES))
+        return
+    os.makedirs(os.path.join(OUT, civ), exist_ok=True)
+    for stage, (x0, x1) in enumerate(runs, 1):
+        part = rgba.crop((x0, 0, x1, rgba.size[1]))
+        part = part.crop(part.getbbox())
+        part.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
+        target = os.path.join(OUT, civ, "%s_%d.png" % (building, stage))
+        part.save(target, optimize=True)
+        print("%s -> %s %s" % (name, os.path.relpath(target, ROOT), part.size))
+
+
+def main():
+    names = sys.argv[1:] or sorted(f[5:-4] for f in os.listdir(SRC) if f.startswith("bina_") and f.endswith(".png"))
+    for name in names:
+        convert(name)
+
+
+if __name__ == "__main__":
+    main()

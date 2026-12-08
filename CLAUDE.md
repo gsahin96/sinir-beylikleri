@@ -514,6 +514,18 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `GameState.civ_text` (= `Civilizations.text`) ile; kesme işaretli ekli biçimler ("Pazar'dan") listede yoksa
   değişmez. Nasıl Oynanır'da "MEDENİYETLER". Kalan adımlar: (3) Roma rakipleri → (4) Gemini görselleri → (5) Roma
   bina modelleri.
+- **Roma binaları (Görkem, 2026-12-09: Gemini bina çizimleri beğenildi; "3B model + arayüzde resim"):** ham çizimler
+  `art/gemini/bina_roma_<bina>.png` (depoda değil), `tools/bina_resimleri.py` üç aşamaya böler, zemini saydam yapar →
+  `assets/buildings/roma/<bina>_<aşama>.png`. `visuals.json`'da medeniyete özgü kurallar `"roma:<bina>"` anahtarıyla
+  (`VisualsDef.parse(..., civ_ids)`, `entity_for(civ, id)`, `images_for`); `params.image` aşamanın resmi. Köy
+  görünümü `_visual_entity` ile oyuncunun medeniyetinin modelini seçer (yoksa Osmanlı modeli). Arayüz: seçim panelinde
+  binanın şu anki aşamasının resmi (inşa edilmediyse ilk aşama, soluk), Genel Bakış'ta "GÖRÜNÜM" (üç aşama,
+  "Seviye N+"); `BuildingImages.texture` önbellekli. 3B: `RomanModel` (`scripts/world/models/roman_model.gd`, Roma
+  paleti ve `_gable` alınlıklı beşik çatı, `_column/_colonnade`, `_steps`, `_statue`, `_banner`, `_tent`, `_amphora`,
+  `_cypress`, `_paving`); **Forum** (`forum_model`: avlulu villa → sütunlu bazilika + kanat + heykel → kaide üstünde
+  tapınak, yan revaklar, sancaklar). Önizleme aracı `tools/model_onizle.gd` (pencere açar; üç aşamayı oyunun
+  kamerasıyla PNG'ye çizer). Not: Godot'da ön yüz saat yönünde dolanır; `_gable` buna göre (BuildingModel'in eski
+  `_hip_roof_mesh`'i ters dolanıyor: dışı yerine iç yüzleri görünüyor, çatılar olduğundan koyu).
 
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.

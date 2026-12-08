@@ -35,6 +35,11 @@ func _entity_level(id: String) -> int:
 	return GameState.data.building_level(id)
 
 
+## Oyuncunun medeniyetine özgü model varsa o (visuals.json › "roma:konak").
+func _visual_entity(id: String) -> String:
+	return GameData.db.visuals.entity_for(GameState.data.civilization, id) if GameState.is_running() else id
+
+
 func _entity_info(id: String) -> Dictionary:
 	var building := GameState.db.buildings[id]
 	var job := GameState.data.job_in(GameStateData.SLOT_VILLAGE)

@@ -19,6 +19,22 @@ func params_for(entity_id: String, level: int) -> Dictionary:
 	return rule_for(entity_id, level).get("params", {})
 
 
+## Medeniyete özgü görsel varsa onun kimliği ("roma:konak"), yoksa varlığın kendisi.
+func entity_for(civ: String, entity_id: String) -> String:
+	var key := "%s:%s" % [civ, entity_id]
+	return key if entity_rules.has(key) else entity_id
+
+
+## Varlığın aşama resimleri (arayüz; params.image, kurallar sırasıyla, tekrarsız). Yoksa boş.
+func images_for(entity_id: String) -> Array[String]:
+	var result: Array[String] = []
+	for rule: Dictionary in entity_rules.get(entity_id, []):
+		var image := str(rule.get("params", {}).get("image", ""))
+		if not image.is_empty() and image not in result:
+			result.append(image)
+	return result
+
+
 ## Seviyeye uyan en yüksek min_level'lı kural.
 func rule_for(entity_id: String, level: int) -> Dictionary:
 	var rules: Array = entity_rules.get(entity_id, default_rules)
@@ -38,8 +54,9 @@ var icons: Dictionary[String, String] = {}
 var figures: Dictionary[String, String] = {}
 
 
+## `civ_ids`: medeniyete özgü kurallar "<medeniyet>:<varlık>" anahtarıyla yazılabilir (ör. "roma:konak").
 static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
-		portrait_ids: Array[String] = []) -> VisualsDef:
+		portrait_ids: Array[String] = [], civ_ids: Array[String] = []) -> VisualsDef:
 	check.check_keys(d, "", ["default", "entities", "portraits", "icons", "figures"])
 	var def := VisualsDef.new()
 	if d.has("icons"):
@@ -81,6 +98,10 @@ static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
 	def.default_rules = _parse_rules(d, "default", "", check)
 	var entities := check.get_dict(d, "entities", "")
 	for entity_id in DataCheck.data_keys(entities):
+		var parts := entity_id.split(":")
+		if parts.size() == 2 and parts[0] in civ_ids and parts[1] in entity_ids:
+			def.entity_rules[entity_id] = _parse_rules(entities, entity_id, "entities", check)
+			continue
 		if entity_id not in entity_ids:
 			check.error(DataCheck.join("entities", entity_id),
 					"'%s' tanımlı bir bina, arazi türü veya görünüm varlığı değil" % entity_id)
