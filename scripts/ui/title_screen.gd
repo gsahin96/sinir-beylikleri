@@ -1,12 +1,14 @@
 extends ColorRect
 ## Açılış ekranı: oyun açılınca dünyanın önünde (karartılmış) görünür. Kayıt varsa özeti (köy, unvan, turun günü,
-## ZP) ve "Devam et"; ilk açılışta "Başla". "Yeni oyun" onay ister (eski kayıt silinmez, kenara alınır),
+## ZP) ve "Devam et"; ilk açılışta "Başla". "Yeni oyun" kurulum panelini açar (eski kayıt silinmez, kenara alınır),
 ## "Nasıl oynanır" yardım sayfasını açar. Oyun gerçek zamanlıdır: ekran açıkken de zaman akar.
 ## Kapanınca, oyuncu yardımı henüz görmediyse yardım bir kez açılır (GameState.request_mark_help_seen).
 ## Karartma rengi sahnede (hud.tscn › TitleScreen.color).
 ## Çevrimiçi (çok oyunculu adım 3): "Çevrimiçi oyna" formu (sunucu adresi, ad, şifre, ilk girişte davet kodu);
 ## adres ve ad user://client.cfg'de hatırlanır (şifre saklanmaz). Bağlantı koparsa ekran yeniden açılır;
 ## "Tek oyunculuya dön" yerel kayda döner.
+## Yeni oyun (ilk açılıştaki "Başla" da) kurulum panelini açar: oyun modu, hız, harita (GameSetupForm); Ayarlar ve
+## tur sonu penceresi de EventBus.new_game_setup_requested ile açar.
 
 const CLIENT_CONFIG := "user://client.cfg"
 const DEFAULT_URL := "ws://127.0.0.1:7777"
@@ -14,7 +16,9 @@ const DEFAULT_URL := "ws://127.0.0.1:7777"
 var _summary := Label.new()
 var _continue := Button.new()
 var _new_game := Button.new()
-var _confirm := HBoxContainer.new()
+var _setup_box := VBoxContainer.new()
+var _setup_form := GameSetupForm.new()
+var _setup_warning := Label.new()
 var _main_box := VBoxContainer.new()
 var _online_box := VBoxContainer.new()
 var _online_button := Button.new()
@@ -34,6 +38,10 @@ func _ready() -> void:
 	hide()
 	EventBus.state_loaded.connect(_on_first_load, CONNECT_ONE_SHOT)
 	EventBus.net_status.connect(_on_net_status)
+	EventBus.new_game_setup_requested.connect(func() -> void:
+		show()
+		_refresh()
+		_show_setup())
 
 
 func _on_first_load() -> void:
@@ -78,10 +86,15 @@ func _build() -> void:
 	_main_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_main_box)
 	_build_online(column)
+	_build_setup(column)
 	column = _main_box
 	_continue.focus_mode = Control.FOCUS_NONE
 	_continue.custom_minimum_size = Vector2(0, 48)
-	_continue.pressed.connect(_close)
+	_continue.pressed.connect(func() -> void:
+		if _is_fresh():
+			_show_setup()
+		else:
+			_close())
 	column.add_child(_continue)
 	_online_button.text = "Çevrimiçi oyna"
 	_online_button.theme_type_variation = &"GhostButton"
@@ -108,35 +121,68 @@ func _build() -> void:
 	_new_game.text = "Yeni oyun"
 	_new_game.theme_type_variation = &"GhostButton"
 	_new_game.focus_mode = Control.FOCUS_NONE
-	_new_game.pressed.connect(func() -> void:
-		_new_game.hide()
-		_confirm.show())
+	_new_game.tooltip_text = "Oyun modunu, hızı ve harita boyutunu seçip yeni oyun kur"
+	_new_game.pressed.connect(_show_setup)
 	column.add_child(_new_game)
-	_confirm.alignment = BoxContainer.ALIGNMENT_CENTER
-	_confirm.add_theme_constant_override("separation", 10)
-	_confirm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var warn := Label.new()
-	warn.text = "İlerleme sıfırlanacak (eski kayıt yedeklenir)."
-	warn.theme_type_variation = &"DangerLabel"
-	var yes := Button.new()
-	yes.text = "Evet, yeni oyun"
-	yes.focus_mode = Control.FOCUS_NONE
-	yes.pressed.connect(func() -> void:
-		GameState.request_new_game()
-		EventBus.view_requested.emit("fields")
-		_close())
-	var no := Button.new()
-	no.text = "Vazgeç"
-	no.theme_type_variation = &"GhostButton"
-	no.focus_mode = Control.FOCUS_NONE
-	no.pressed.connect(func() -> void:
-		_confirm.hide()
-		_new_game.show())
-	_confirm.add_child(warn)
-	_confirm.add_child(yes)
-	_confirm.add_child(no)
-	_confirm.hide()
-	column.add_child(_confirm)
+
+
+## Yeni oyun kurulum paneli (gizli başlar).
+func _build_setup(parent: VBoxContainer) -> void:
+	_setup_box.add_theme_constant_override("separation", 12)
+	_setup_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_setup_box.visible = false
+	parent.add_child(_setup_box)
+	var heading := Label.new()
+	heading.text = "YENİ OYUN"
+	heading.theme_type_variation = &"TitleLabel"
+	_setup_box.add_child(heading)
+	_setup_box.add_child(_setup_form)
+	_setup_warning.text = "Şu anki oyunun sıfırlanır (eski kayıt yedek olarak saklanır)."
+	_setup_warning.theme_type_variation = &"DangerLabel"
+	_setup_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_setup_box.add_child(_setup_warning)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var start := Button.new()
+	start.text = "Başla"
+	start.focus_mode = Control.FOCUS_NONE
+	start.custom_minimum_size = Vector2(0, 48)
+	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	start.pressed.connect(_start_new_game)
+	var back := Button.new()
+	back.text = "Vazgeç"
+	back.theme_type_variation = &"GhostButton"
+	back.focus_mode = Control.FOCUS_NONE
+	back.custom_minimum_size = Vector2(0, 48)
+	back.pressed.connect(func() -> void:
+		_setup_box.hide()
+		_main_box.show())
+	buttons.add_child(start)
+	buttons.add_child(back)
+	_setup_box.add_child(buttons)
+
+
+func _show_setup() -> void:
+	if GameState.online or not GameState.is_running():
+		return
+	_setup_form.setup(GameState.db, GameStateData.MODE_SINGLE)
+	_setup_warning.visible = not _is_fresh()
+	_main_box.hide()
+	_online_box.hide()
+	_setup_box.show()
+
+
+## Seçeneklerle yeni oyun. İlk açılışta seçilenler hazır oyunla aynıysa (varsayılanlar) yeniden kurmaz.
+func _start_new_game() -> void:
+	var options := _setup_form.options()
+	var s := GameState.data
+	_setup_box.hide()
+	_main_box.show()
+	if not (_is_fresh() and s.speed == int(options["speed"]) and s.map_size == int(options["size"])):
+		GameState.request_new_game(options)
+	EventBus.view_requested.emit("fields")
+	_close()
 
 
 ## Çevrimiçi giriş formu (gizli başlar).
@@ -252,8 +298,7 @@ func _refresh() -> void:
 		return
 	var db := GameState.db
 	var s := GameState.data
-	var fresh := Titles.total_population(db, s) <= 1 and s.round_elapsed_days < 0.01 and s.villages.size() == 1 \
-			and not GameState.online
+	var fresh := _is_fresh()
 	_continue.text = "Başla" if fresh else "Devam et"
 	_new_game.visible = not fresh and not GameState.online
 	_leave_online.visible = GameState.online
@@ -264,6 +309,13 @@ func _refresh() -> void:
 		var round_text := "tur bitti" if s.round_over else "turun %d. günü" % (floori(s.round_elapsed_days) + 1)
 		_summary.text = "%s  ·  %s  ·  %d köy  ·  %s  ·  ZP %s" % [s.capital().name, Titles.current(db, s)["name"],
 				s.villages.size(), round_text, UiText.number(floori(Victory.player_vp(s)))]
+
+
+## Henüz oynanmamış (ilk açılışta kendiliğinden kurulmuş) tek oyunculu oyun.
+func _is_fresh() -> bool:
+	var s := GameState.data
+	return Titles.total_population(GameState.db, s) <= 1 and s.round_elapsed_days < 0.01 and s.villages.size() == 1 \
+			and not GameState.online
 
 
 func _close() -> void:

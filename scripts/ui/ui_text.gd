@@ -33,6 +33,17 @@ static func duration(seconds: float) -> String:
 	return "%d:%02d" % [m, s]
 
 
+## Uzun süreyi kaba yazar: "45 dakika", "7 saat", "1,2 gün", "30 gün" (tur süresi gibi).
+static func long_duration(seconds: float) -> String:
+	var hours := seconds / 3600.0
+	if hours < 1.0:
+		return "%d dakika" % maxi(1, roundi(seconds / 60.0))
+	if hours < 36.0:
+		return "%s saat" % decimal(hours) if hours < 10.0 else "%d saat" % roundi(hours)
+	var days := hours / 24.0
+	return "%s gün" % decimal(days) if days < 10.0 else "%d gün" % roundi(days)
+
+
 ## Construction.FAIL_* kodunun oyuncuya gösterilecek açıklaması.
 static func construction_failure(code: String, slot: String = "") -> String:
 	match code:

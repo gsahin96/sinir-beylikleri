@@ -7,7 +7,6 @@ var _title := Label.new()
 var _place := Label.new()
 var _summary := Label.new()
 var _new_round := Button.new()
-var _confirm := HBoxContainer.new()
 
 
 func _ready() -> void:
@@ -70,34 +69,9 @@ func _build() -> void:
 	_new_round.theme_type_variation = &"GhostButton"
 	_new_round.focus_mode = Control.FOCUS_NONE
 	_new_round.pressed.connect(func() -> void:
-		_new_round.hide()
-		_confirm.show())
-	column.add_child(_new_round)
-	_confirm.alignment = BoxContainer.ALIGNMENT_CENTER
-	_confirm.add_theme_constant_override("separation", 10)
-	_confirm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var warn := Label.new()
-	warn.text = "Yeni bir oyun başlar (eski kayıt yedeklenir)."
-	warn.theme_type_variation = &"DangerLabel"
-	var yes := Button.new()
-	yes.text = "Evet, yeni tur"
-	yes.focus_mode = Control.FOCUS_NONE
-	yes.pressed.connect(func() -> void:
 		hide()
-		GameState.request_new_game()
-		EventBus.view_requested.emit("fields"))
-	var no := Button.new()
-	no.text = "Vazgeç"
-	no.theme_type_variation = &"GhostButton"
-	no.focus_mode = Control.FOCUS_NONE
-	no.pressed.connect(func() -> void:
-		_confirm.hide()
-		_new_round.show())
-	_confirm.add_child(warn)
-	_confirm.add_child(yes)
-	_confirm.add_child(no)
-	_confirm.hide()
-	column.add_child(_confirm)
+		EventBus.new_game_setup_requested.emit())
+	column.add_child(_new_round)
 
 
 func _open() -> void:
@@ -132,6 +106,4 @@ func _open() -> void:
 			Titles.current(db, s)["name"], s.villages.size(), UiText.number(Titles.total_population(db, s)),
 			int(player.get("regions", 0)), UiText.number(floori(float(player.get("attack", 0.0)))),
 			UiText.number(floori(float(player.get("defense", 0.0))))]
-	_confirm.hide()
-	_new_round.show()
 	show()

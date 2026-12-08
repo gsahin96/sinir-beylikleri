@@ -29,9 +29,11 @@ func is_running() -> bool:
 
 
 ## Oyunu başlatır: kayıt varsa onu kullanır ve çevrimdışı geçen süreyi işler, yoksa yeni oyun kurar.
-func boot(loaded: GameStateData, now: float) -> void:
+## `options` yalnızca yeni oyunda: {"speed": int, "size": int} (kurulum ekranı; yoksa varsayılanlar).
+func boot(loaded: GameStateData, now: float, options: Dictionary = {}) -> void:
 	if loaded == null:
-		data = GameStateData.create_new(db, now, randi())
+		data = GameStateData.create_new(db, now, randi(), GameStateData.MODE_SINGLE, int(options.get("speed", 0)),
+				int(options.get("size", 0)))
 		print("[GameState] Yeni oyun: %s (hız ×%d)" % [data.village_name, data.speed])
 		EventBus.state_loaded.emit()
 		EventBus.notification_posted.emit("Yeni oyun başladı: %s" % data.village_name, "info")
@@ -68,8 +70,8 @@ func boot(loaded: GameStateData, now: float) -> void:
 
 
 ## Yeni oyun kurar (mevcut durumu siler).
-func new_game(now: float) -> void:
-	boot(null, now)
+func new_game(now: float, options: Dictionary = {}) -> void:
+	boot(null, now, options)
 
 
 # --- Çevrimiçi kip ---
@@ -833,12 +835,13 @@ func request_rename(new_name: String) -> bool:
 
 
 ## Yeni oyun: eski kayıt kenara alınır (silinmez), yeni köy kurulur. (Yerel oyuna özgü; komut değil.)
-func request_new_game() -> void:
+## Yeni tek oyunculu oyun; `options` kurulum ekranından ({"speed", "size", "mode"}).
+func request_new_game(options: Dictionary = {}) -> void:
 	if online:
 		EventBus.notification_posted.emit("Çevrimiçi oyunda yeni oyun başlatılamaz", "warning")
 		return
 	SaveSystem.delete_save()
-	new_game(GameClock.now())
+	new_game(GameClock.now(), options)
 	SaveSystem.save_state(data)
 
 

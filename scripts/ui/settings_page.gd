@@ -10,7 +10,6 @@ var _speed := OptionButton.new()
 var _raids := CheckButton.new()
 var _rival_attacks := CheckButton.new()
 var _new_game := Button.new()
-var _confirm_row := HBoxContainer.new()
 var _test_row: HBoxContainer
 
 
@@ -19,8 +18,6 @@ func _ready() -> void:
 	hide()
 	EventBus.view_changed.connect(func(view_id: String) -> void:
 		visible = view_id == PAGE_ID
-		_confirm_row.hide()
-		_new_game.show()
 		_refresh())
 	EventBus.state_loaded.connect(_refresh)
 	EventBus.game_speed_changed.connect(func(_speed_value: int) -> void: _refresh())
@@ -133,34 +130,9 @@ func _build() -> void:
 	_new_game.theme_type_variation = &"GhostButton"
 	_new_game.focus_mode = Control.FOCUS_NONE
 	_new_game.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_new_game.pressed.connect(func() -> void:
-		_new_game.hide()
-		_confirm_row.show())
+	_new_game.tooltip_text = "Oyun modunu, hızı ve harita boyutunu seçip yeni oyun kurar (eski kayıt yedeklenir)."
+	_new_game.pressed.connect(func() -> void: EventBus.new_game_setup_requested.emit())
 	column.add_child(_new_game)
-
-	_confirm_row.add_theme_constant_override("separation", 10)
-	_confirm_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var warn := Label.new()
-	warn.text = "Tüm ilerleme sıfırlanacak (eski kayıt yedek olarak saklanır). Emin misin?"
-	warn.theme_type_variation = &"DangerLabel"
-	var yes := Button.new()
-	yes.text = "Evet, sıfırla"
-	yes.focus_mode = Control.FOCUS_NONE
-	yes.pressed.connect(func() -> void:
-		GameState.request_new_game()
-		EventBus.view_requested.emit("fields"))
-	var no := Button.new()
-	no.text = "Vazgeç"
-	no.theme_type_variation = &"GhostButton"
-	no.focus_mode = Control.FOCUS_NONE
-	no.pressed.connect(func() -> void:
-		_confirm_row.hide()
-		_new_game.show())
-	_confirm_row.add_child(warn)
-	_confirm_row.add_child(yes)
-	_confirm_row.add_child(no)
-	_confirm_row.hide()
-	column.add_child(_confirm_row)
 
 
 func _row(label_text: String) -> HBoxContainer:
