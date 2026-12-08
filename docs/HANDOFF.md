@@ -57,6 +57,9 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   al, hemen sonra geri koy; oturum başındaki eski yedeği geri koyma.
 - Önceki oturumun (2026-12-06 akşamı) notları aşağıda.
 - **Önceki SIRADAKİ İŞ notu (yapıldı):** köye yeni arsa + Elçilik + ittifak sistemi.
+- **v0.4.0 yayınlandı** (2026-12-08; `build/SinirBeylikleri_v0.4.0.zip`, kayıt v35: oyun kurulum ekranı, harita
+  boyutları 15/25/51, oyunun içinden çevrimiçi oyun kurma; dışa aktarılan exe 51×51 sunucu kipinde net_smoke'u geçti).
+  **GitHub Release:** https://github.com/gsahin96/sinir-beylikleri/releases/tag/v0.4.0.
 - **v0.3.0 yayınlandı** (2026-12-08; `build/SinirBeylikleri_v0.3.0.zip`, kayıt v34; dışa aktarılan exe sunucu kipinde
   net_smoke'u geçti). **GitHub Release olarak yayınlandı** (2026-12-08, https://github.com/gsahin96/sinir-beylikleri/releases/tag/v0.3.0).
 - **v0.2.0 yayınlandı** (2026-12-05; GitHub Release). O günden beri yapılanlar **GitHub'a gönderilmedi**; sonraki sürüm
