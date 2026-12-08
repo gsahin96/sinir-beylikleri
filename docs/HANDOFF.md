@@ -57,6 +57,8 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   al, hemen sonra geri koy; oturum başındaki eski yedeği geri koyma.
 - Önceki oturumun (2026-12-06 akşamı) notları aşağıda.
 - **Önceki SIRADAKİ İŞ notu (yapıldı):** köye yeni arsa + Elçilik + ittifak sistemi.
+- **v0.3.0 paketlendi** (2026-12-08; `build/SinirBeylikleri_v0.3.0.zip`, kayıt v34; dışa aktarılan exe sunucu kipinde
+  net_smoke'u geçti). GitHub'a gönderme ve Release Görkem'in onayını bekliyor.
 - **v0.2.0 yayınlandı** (2026-12-05; GitHub Release). O günden beri yapılanlar **GitHub'a gönderilmedi**; sonraki sürüm
   zip adı `SinirBeylikleri_vX.Y.Z.zip` (`python tools/paketle.py X.Y.Z`). Veri değişti → herkes ve sunucu yeni sürüme geçmeli.
 - **Bu oturumda yapılanlar (2026-12-05/06, hepsi commit'li, 395 test geçiyor):**
