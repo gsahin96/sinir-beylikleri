@@ -173,6 +173,20 @@ func _selected(scouts_only: bool) -> Dictionary[String, int]:
 	return troops
 
 
+## Ordu en yavaş birliğinin hızıyla yürür: "En yavaş: Kılıç Ustası (6 kare/sa)".
+func _slowest_text(db: GameDb, troops: Dictionary[String, int], with_hero: bool) -> String:
+	var name := ""
+	var speed := INF
+	for unit_id: String in troops:
+		if troops[unit_id] > 0 and db.units[unit_id].speed < speed:
+			speed = db.units[unit_id].speed
+			name = db.units[unit_id].name
+	if with_hero and Hero.speed(db, GameState.data) < speed:
+		speed = Hero.speed(db, GameState.data)
+		name = GameState.data.hero_name
+	return "En yavaş: %s (%s kare/sa)" % [name, UiText.decimal(speed)] if speed < INF else ""
+
+
 func _update_info() -> void:
 	if not GameState.is_running():
 		return
@@ -183,8 +197,9 @@ func _update_info() -> void:
 		_info.text = "Göndermek için adet gir."
 		_attack.disabled = true
 	else:
-		_info.text = "Yol süresi %s  ·  Taşıma %s" % [
+		_info.text = "Yol süresi %s  ·  %s  ·  Taşıma %s" % [
 				UiText.duration(Expeditions.travel_time(db, GameState.data, troops, _x, _y, with_hero)),
+				_slowest_text(db, troops, with_hero),
 				UiText.number(Combat.carry_capacity(db, troops, Combat.carry_factor(db, GameState.data)))]
 		_attack.disabled = false
 	_scout.disabled = _selected(true).is_empty()

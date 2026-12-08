@@ -7,6 +7,9 @@ extends RefCounted
 ##   Çanta bag_size; doluyken bulunan eşya kaybolur. Her yuvaya bir eşya takılır; takma/çıkarma kahraman seferde
 ##   değilken (ölüyken de olur). Takılı eşya ölümde kaybolmaz. Çantadaki eşya bozdurulunca derecenin `sell`'i kadar
 ##   her kaynaktan bağlam köyüne.
+## Birleştirme (Görkem'in isteği, 2026-12-08): aynı eşyadan merge_count tane olunca (çanta + takılı) bir üst
+## dereceden aynı yuvanın eşyası olur; birleşenlerden biri takılıysa sonuç takılı kalır; zincirleme sürer (merge).
+## Çanta doluyken bulunan eşya bir birleşmeyi tamamlıyorsa yine alınır.
 ## Etkiler: attack_pct/defense_pct (kahramanın kendi değerinin yüzdesi) ve attack/defense (düz; Hero.attack/
 ## defense), speed (Hero.speed), adventure_damage (Adventures, can kaybı ×
 ## (1 − değer)), regen (Hero.regenerate, × (1 + değer)).
@@ -127,7 +130,62 @@ static func roll(db: GameDb, s: GameStateData, distance: float) -> Dictionary:
 	s.hero_item_rng = rng.state()
 	if not found or item_id.is_empty():
 		return {}
-	var kept := not bag_full(db, s)
+	var kept := not bag_full(db, s) or completes_merge(db, s, item_id)
+	var merged: Array[Dictionary] = []
 	if kept:
 		s.hero_items.append(item_id)
-	return {"item": item_id, "kept": kept}
+		merged = merge(db, s)
+	return {"item": item_id, "kept": kept, "merged": merged}
+
+
+## Eşyanın kaç tanesi var (çanta + takılıysa 1).
+static func owned_count(db: GameDb, s: GameStateData, item_id: String) -> int:
+	var n := s.hero_items.count(item_id)
+	var it := item(db, item_id)
+	if not it.is_empty() and equipped(s, str(it["slot"])) == item_id:
+		n += 1
+	return n
+
+
+## Bu eşya bir tane daha gelince birleşir mi.
+static func completes_merge(db: GameDb, s: GameStateData, item_id: String) -> bool:
+	var rules := db.hero.items
+	var it := item(db, item_id)
+	return rules.merge_count > 1 and not it.is_empty() and int(it["tier"]) < rules.tiers.size() - 1 \
+			and owned_count(db, s, item_id) + 1 >= rules.merge_count
+
+
+## Aynı eşyadan merge_count tane olanları bir üst dereceye birleştirir (zincirleme). Önce çantadakiler harcanır;
+## takılı olan da gerekirse harcanır ve sonuç onun yerine takılır. Dönen: [{"from": kimlik, "to": kimlik}].
+static func merge(db: GameDb, s: GameStateData) -> Array[Dictionary]:
+	var rules := db.hero.items
+	var results: Array[Dictionary] = []
+	if rules.merge_count < 2:
+		return results
+	var changed := true
+	while changed:
+		changed = false
+		for item_id in rules.item_ids:
+			var it := item(db, item_id)
+			var tier := int(it["tier"])
+			if tier >= rules.tiers.size() - 1 or owned_count(db, s, item_id) < rules.merge_count:
+				continue
+			var targets := rules.items_for(str(it["slot"]), tier + 1)
+			if targets.is_empty():
+				continue
+			var need := rules.merge_count
+			var used_equipped := false
+			while need > 0 and s.hero_items.has(item_id):
+				s.hero_items.erase(item_id)
+				need -= 1
+			if need > 0:
+				s.hero_equipped.erase(str(it["slot"]))
+				used_equipped = true
+			if used_equipped:
+				s.hero_equipped[str(it["slot"])] = targets[0]
+			else:
+				s.hero_items.append(targets[0])
+			results.append({"from": item_id, "to": targets[0]})
+			changed = true
+			break
+	return results

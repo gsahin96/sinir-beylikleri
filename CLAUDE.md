@@ -222,16 +222,21 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Testlerde `TestCase.new_state()` kahramanı **ölü** kurar (eski testlerin tüketim/savunma sayıları değişmesin); kahraman testleri `with_hero(s)` kullanır.
 - **Maceralar (uygulandı):** kurallar `hero.json › adventures` → `AdventuresDef` (**ilk macera oyunun başında** (`first_after_hours` 0, `Adventures.first_delay_sec`) köye en fazla `first_max_distance` 3 kare uzakta (`Adventures.FIRST_FLAG` işareti; Görkem'in isteği 2026-12-06), sonra her 3 oyun saatinde bir (2026-12-06'da 8'den), en fazla 5 aktif (3'ten), en fazla 3, 24 oyun saati sonra kaybolur; `terrains`: çayır/orman/tepe; can kaybı 5 + rastgele(0–15) + 2 × uzaklık; sağ kalırsa deneyim 50 + 15 × uzaklık (2026-12-06'da 15 + 5'ten) ve rastgele bir kaynaktan taban(100 + 40 × uzaklık), dönüşte depoya; ölürse ödül/deneyim yok). Kod `core/Adventures` + `Adventure`; durum `s.adventures`, `adventure_next` (0 = kapalı, yalnızca testlerde), `adventure_rng` (tohumlu, `GameStateData.adventure_seed`). Sefer türü `Expedition.TYPE_ADVENTURE` (yalnızca kahraman, `target_id` macera kimliği; macera varmadan kaybolduysa kahraman geri döner). Olay `Simulation.EVENT_ADVENTURE` (`spawned` / `expired`); rapor türü `Expeditions.REPORT_ADVENTURE` ("Macera" / "Kahraman düştü", ödül). Sinyal `adventures_changed`; yeni macera bildirimi. Kayıt **v8** (`adventures {list, next, rng}`, seferlerde `target_id`); v7'den göçte ilk macera şimdiden bir aralık sonra. Testlerde `new_state()` maceraları kapalı kurar.
 - **Kahraman sekmesi ve envanter (Görkem'in isteği, 2026-12-07; `docs/TASARIM_ENVANTER.md`):** veri
-  `hero.json › items` → `HeroItemsDef` (`db.hero.items`): `find_chance` 0,3, `bag_size` 12, `tiers` (Sıradan /
-  Usta işi / Efsanevi; çerçeve `color`, bozdurma `sell` 100/300/800 her kaynak), `tier_by_distance` (≤3 kare
-  80/18/2, ≤5 60/32/8, ötesi 40/42/18), `slots` (weapon, shield, armor, helmet, mount), `list` 15 eşya (her yuva ×
-  derece bir eşya; etkiler `attack_pct`/`defense_pct` (kahramanın kendi değerinin — taban + güç puanları — yüzdesi;
-  Görkem'in kararı 2026-12-07, düz +15…+70 güç puanlarının yanında görünmüyordu): Silah saldırı %10/20/35, Kalkan
-  savunma %10/20/30, Zırh savunma %12/25/40, Miğfer savunma %5/10/20; düz `attack`/`defense` (kullanılmıyor),
+  `hero.json › items` → `HeroItemsDef` (`db.hero.items`): `find_chance` 0,3, `bag_size` 12, `tiers` (nadirlik
+  **Genel / Sıradan / Nadir / Seçkin**, ad ve çerçeve rengi beyaz / yeşil / mavi / mor (Görkem'in isteği,
+  2026-12-08); bozdurma `sell` 50/100/300/800 her kaynak), `merge_count` 3, `tier_by_distance` (≤3 kare
+  55/35/9/1, ≤5 35/40/20/5, ötesi 20/40/28/12), `slots` (weapon, shield, armor, helmet, mount), `list` 20 eşya (her
+  yuva × nadirlik bir eşya; Genel: Kama, Hasır kalkan, Deri zırh, Keçe külah, Katır; eski "Keçe zırh" artık
+  "Demir zırh" (kimlik `kece_zirh` kaldı); etkiler `attack_pct`/`defense_pct` (kahramanın kendi değerinin — taban + güç puanları — yüzdesi;
+  Görkem'in kararı 2026-12-07, düz +15…+70 güç puanlarının yanında görünmüyordu): Silah saldırı %5/10/20/35, Kalkan
+  savunma %5/10/20/30, Zırh savunma %6/12/25/40, Miğfer savunma %3/5/10/20, Binek hız +2/3/6/10; düz `attack`/`defense` (kullanılmıyor),
   `speed` kare/sa, `adventure_damage` oran, `regen` oran; her yuva ve
   derecede en az bir eşya olmalı). Kod `core/HeroItems` (saf): `bonus`, `equip` (çantadan; yuvadaki eşya çantada
   aynı yere), `unequip`, `sell` (bağlam köyüne), `roll` (oyuncunun ayrı eşya üreteci `hero_item_rng`: macera
-  sonuçları değişmez; çanta doluysa `kept: false`); takma/çıkarma kahraman seferde değilken (`FAIL_AWAY`), ölüyken
+  sonuçları değişmez; çanta doluysa `kept: false`, ama bulunan eşya bir birleştirmeyi tamamlıyorsa alınır),
+  **birleştirme** `merge` (aynı eşyadan 3 tane (çanta + takılı) → bir üst nadirlikteki aynı yuva eşyası; önce
+  çantadakiler harcanır, takılı olan harcandıysa sonuç takılır; zincirleme; Seçkin birleşmez; `roll` sonucunda
+  `merged [{from, to}]`, kayıt okumada da uygulanır), takma/çıkarma kahraman seferde değilken (`FAIL_AWAY`), ölüyken
   olur, takılı eşya ölümde kalır. Etkiler: `Hero.attack/defense` = `base_attack/base_defense` × (1 + yüzde) + düz, yeni `Hero.speed` (seferde ve
   `Expeditions.travel_time`'da), `Adventures.resolve` (can kaybı × (1 − zırh), sağ dönüşte `roll`, raporda
   `item {item, kept}`), `Hero.regenerate` (× (1 + miğfer)). Oyuncuda `hero_items`, `hero_equipped`,
@@ -240,21 +245,25 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `GameState.request_equip_item/unequip_item/sell_item`. Arayüz: **Kahraman sekmesi** (`scripts/ui/hero_page.gd`,
   `HeroPage.PAGE_ID "hero"`, sekme 5 — Raporlar 6, Görevler 7, İstatistikler 8; Input Map `tab_8`; sekme simgesi
   `tab_hero`, rozet dağıtılmamış puan): `HeroCard` Ordu sayfasından buraya taşındı (Ordu sayfasında bağlantı),
-  TEÇHİZAT (beş `ItemTile`, `scripts/ui/widgets/item_tile.gd`: yuva simgesi, derece renginde çerçeve, boş yuva
-  soluk), ÇANTA n/12 (6 × 2), ayrıntı (ad, derece · yuva, etkiler `UiText.item_effects_text`, takılıyla
+  TEÇHİZAT (beş `ItemTile`, `scripts/ui/widgets/item_tile.gd`: yuva simgesi, nadirlik renginde çerçeve (Genel'in
+  beyazı açık zeminde gri), renkli adlı ipucu, boş yuva soluk), ÇANTA n/12 (6 × 2), ayrıntı (ad nadirlik renginde
+  koyu konturlu, "Nadirlik: X · yuva · n / 3 → üst eşya", etkiler `UiText.item_effects_text`, takılıyla
   karşılaştırma, Tak / Çıkar / Bozdur). Simgeler `assets/icons/item_<yuva>.svg` (kılıç, kalkan, pullu zırh, sivri
   miğfer, eyerli at başı; `importer="keep"`; visuals.json › icons). Bildirim ve macera raporunda "Bulunan eşya: X
-  (derece)" / "Çanta dolu: X bırakıldı" (`UiText.item_found_text`). Sağ paneldeki köy ordusunda kahraman satırı
+  (nadirlik)" / "Çanta dolu: X bırakıldı" / "3 X birleşti → Y (nadirlik)" (`UiText.item_found_text`,
+  renkli ad `UiText.item_bbcode`). Sağ paneldeki köy ordusunda kahraman satırı
   (simge, ad, can / seferde / ölü). Nasıl Oynanır'da "KAHRAMAN VE TEÇHİZAT". Testler `tests/test_hero_items.gd`.
 - **Kahramanın görünümü (Görkem'in isteği, 2026-12-07):** Kahraman sekmesinde tam boy çizim `HeroFigure`
   (`scripts/ui/widgets/hero_figure.gd`): `assets/figures/hero_<katman>.svg` katmanları üst üste (body → armor_<d> →
-  weapon_<d> → top → helmet_<d> → shield_<d>; d = derece), boş yuvanın katmanı yok (başta sade gömlekli); binek
+  weapon_<d> → top → helmet_<d> → shield_<d>; d = nadirlik 0–3), boş yuvanın katmanı yok (başta sade gömlekli); binek
   takılıysa yanında atı (`hero_mount_<d>`). Katmanları `tools/kahraman_figur.py` üretir (figür kalıbıyla aynı tarz;
   `importer="keep"`; dışa aktarma `assets/figures/*.svg`). Haritada kahramanlı seferde bölüğün önünde altın renkli
   kahraman (`map_view._add_hero`); binek takılıysa bineğin renginde low-poly atın üstünde (`visuals.json ›
   map_tile.params.hero_color`, `hero_mount_colors`); kahraman tek başınaysa yalnız o. Kahraman kartında değerler
   toplam ("Saldırı 486"); fare üstüne gelince ipucu (`RichTooltipLabel`, renkli): "360 + 126 Ejder kılıcı bonusu"
   (eşyalar yeşil) ve "360 = taban 60 + güç puanları 300" (Görkem'in isteği 2026-12-08; önceden "180 +60") ve "Teçhizat: macerada can kaybı −%20, iyileşme +%70".
+- **Ordu hızı:** sefer en yavaş birimin (ve kahramanın) hızıyla yürür (`Expeditions.slowest_speed`); `SendTroops`
+  bilgi satırında "En yavaş: X (N kare/sa)".
 - **Macera sırası (Görkem'in isteği, 2026-12-07):** kahraman seferdeyken veya ölüyken macera karesinde "Bey dönünce
   yolla (sıraya ekle)" / "Sıradan çıkar" (`Adventures.enqueue/dequeue`, en fazla `max_active`; gidilen macera
   girmez). Kahraman köyüne dönünce (ölüyse dirilince) sıradaki maceradan sağ çıkacak kadar canı varsa (en kötü can
@@ -285,7 +294,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - **Genel Bakış sayfası (Görkem'in isteği, 2026-12-06; Travian'ın oyun içi yardımı gibi, görseller özgün):** `scripts/ui/overview_page.gd` (`PAGE_ID "overview"`, `PAGE_TABS` içinde, `hud.tscn › OverviewPage`). Ana sayfa → grup listesi → kayıt; altta « / Genel bakış / » (aynı grupta önceki/sonraki). Gruplar veriden: birlikler Beylik askerleri (`trainable`), Eşkıyalar ve Doğa (NPC'de yeni isteğe bağlı `animal` alanı; NPC'lere `description` da eklendi), binalar etkiden: Altyapı (`construction_time_factor`, önce bakılır), Kaynak ve üretim (`storage`, `production_bonus`), Askerî (eğittiği birlik veya `unit_upgrades/defense/heal_per_level/cavalry_upkeep_reduction/training_time_factor`), kalanı Altyapı. Birlik kaydı: başlıkta `unit_<id>` simgesi ve ad, rapor tablosu stillerinde değer tablosu (saldırı `stat_attack`, piyade/atlı savunması `stat_def_inf/stat_def_cav`, eğitilebilirse dört kaynak maliyeti), hız `stat_speed`, taşıma `stat_carry`, tüketim, eğitim süresi (şu anki hızla), açıklama, **oyuncunun
   geliştirmeleri (Görkem'in isteği, 2026-12-07):** oyuncu birliğinde değerler "10 +1,3" (artış yeşil, ipucunda
   kaynağı: Silahhane donanımı seviyesi ve Medrese yüzdesi; `Research.battle_factor`, ağaç `unit_factors`), hız
-  (Yol bilgisi), taşıma (Heybe), tüketim (Erzak, atlıda Ahır; yüzde), eğitim süresi (bina + Talimhane) aynı biçimde;
+  (Yol bilgisi; grup listesinde ve değer tablosunda her birliğin hızı, Görkem'in isteği 2026-12-08), taşıma (Heybe), tüketim (Erzak, atlıda Ahır; yüzde), eğitim süresi (bina + Talimhane) aynı biçimde;
   altında "Silahhane · donanım n / 10" (köye geçip Silahhane'yi seçer) ve "Medrese · araştırma ağacı" düğmeleri, gereksinimler (bina bağlantıları, bu köyde karşılandı mı), NPC'de nerede karşılaşıldığı; sağda tam boy çizim. Bina kaydı: seviye 1 maliyeti ve süresi (bu köyün Konak'ıyla), en yüksek seviye, bu köydeki seviye, açıklama, seviye 1 ve en yüksek seviye etkileri (`UiText.building_effects`), eğittiği birlikler, gereksinimler (bina, arazi, unvan). Başlıkta simgenin solunda "‹ Geri": sayfa içi geçmişte önceki kayda, geçmiş boşsa sayfanın açıldığı görünüme ve o andaki seçime döner (ör. Kışla eğitim satırından açıldıysa köy + Kışla seçili). Açılış: Ayarlar › Yardım "Genel bakış", Nasıl Oynanır başlığındaki düğme, Ordu sayfasında birlik kartının "Ayrıntı" bağlantısı; `EventBus.overview_requested(kind, id)` (`""` ana sayfa, `unit`, `building`). Bağlantılar `LinkButton` (temada turkuaz). **Tam boy çizimler** `assets/figures/<birlik>.svg` (200×300, saydam, ölçeğe göre; `tools/figur_uret.py` ortak gövde kalıbıyla üretir; `importer="keep"`; `visuals.json › figures`, `VisualsDef.figures`, birlik kimliği veya `hero` doğrulanır; dışa aktarma `include_filter`'da `assets/figures/*.svg`): Mızrakçı (sivri miğfer, zincir yakalık, kırmızı kaftan, sarmal kalkan, mızrak), Gözcü (keçe börk, yeşil kaftan, eli alnında, sırtta yay), Kılıç Ustası (sarıklı miğfer, pullu zırh, mavi kaftan, kalkık pala), Akıncı (kalpaklı, turuncu kaftanlı, yaylı süvari, doru at), Göçer (keçe külah, yün pelerin, bohçalı asa, kır sakal), Subaşı (beyaz kavuk, kürk yakalı mor kaftan, omzunda gürz), Eşkıya, Eşkıya Okçusu, Kurt, Yaban Domuzu (yan görünüş), Ayı (ayakta). Kahraman kaydı henüz yok. `tests/test_game_db.gd`: her birliğin simgesi ve çizimi var.
 - `visuals.json`: tüm binalar model kullanır; seviye 0/4/8 → stage 1/2/3, en fazla seviye 5 olan üretim binalarında 0/2/4. Yer tutucular (`building_block.tscn`, `wall_ring.tscn`) yalnızca `default` kuralı ve geri dönüş için duruyor.
 

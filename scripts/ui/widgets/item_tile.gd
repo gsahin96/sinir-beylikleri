@@ -11,6 +11,7 @@ const SELECTED_BORDER := 5
 var _icon := TextureRect.new()
 var _caption := Label.new()
 var _style := StyleBoxFlat.new()
+var _tooltip_bbcode := ""
 
 
 func setup(tile_size: int, caption: String = "") -> void:
@@ -45,10 +46,28 @@ func show_item(db: GameDb, item_id: String, slot_id: String, selected: bool) -> 
 	_icon.texture = Icons.texture(db, "item_" + slot, 96) if not slot.is_empty() else null
 	_icon.modulate = Color(1, 1, 1, 1) if not it.is_empty() else Color(0.4, 0.4, 0.45, 0.35)
 	var border: Color = db.hero.items.tiers[int(it["tier"])]["color"] if not it.is_empty() else Color(0.6, 0.6, 0.65, 0.5)
+	if border.get_luminance() > 0.85:
+		border = Color(0.62, 0.64, 0.68)   # beyaz (Genel) çerçeve açık zeminde görünsün
 	_style.border_color = border if not selected else border.darkened(0.25)
 	_style.set_border_width_all(SELECTED_BORDER if selected else BORDER)
 	tooltip_text = "%s\n%s" % [UiText.item_name(db, item_id), UiText.item_effects_text(db, item_id)] \
 			if not it.is_empty() else ""
+	_tooltip_bbcode = "%s\n%s" % [UiText.item_bbcode(db, item_id), UiText.item_effects_text(db, item_id)] \
+			if not it.is_empty() else ""
+
+
+## İpucunda eşyanın adı nadirlik renginde.
+func _make_custom_tooltip(_for_text: String) -> Object:
+	if _tooltip_bbcode.is_empty():
+		return null
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.fit_content = true
+	label.scroll_active = false
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size = Vector2(240, 0)
+	label.text = _tooltip_bbcode
+	return label
 
 
 func _gui_input(event: InputEvent) -> void:

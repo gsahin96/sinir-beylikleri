@@ -11,8 +11,10 @@ func test_data() -> void:
 	var db := real_db()
 	var items := db.hero.items
 	check_eq(items.slot_ids, ["weapon", "shield", "armor", "helmet", "mount"] as Array[String])
-	check_eq(items.tiers.size(), 3)
-	check_eq(items.item_ids.size(), 15)
+	check_eq(items.tiers.size(), 4, "Genel / Sıradan / Nadir / Seçkin")
+	check_eq(items.item_ids.size(), 20)
+	check_eq(items.merge_count, 3)
+	check_eq(HeroItems.item(db, "kece_zirh")["name"], "Demir zırh")
 	check_eq(items.bag_size, 12)
 	for slot in items.slot_ids:
 		for tier in items.tiers.size():
@@ -93,7 +95,7 @@ func test_roll_distribution() -> void:
 	var db := real_db()
 	var s := _state()
 	var found := 0
-	var tiers := [0, 0, 0]
+	var tiers := [0, 0, 0, 0]
 	for i in 3000:
 		s.hero_items.clear()
 		var r := HeroItems.roll(db, s, 2.0)
@@ -101,22 +103,22 @@ func test_roll_distribution() -> void:
 			found += 1
 			tiers[int(HeroItems.item(db, r["item"])["tier"])] += 1
 	check(absf(found / 3000.0 - 0.3) < 0.04, "bulma oranı ~%%30 (%d)" % found)
-	check(absf(tiers[0] / float(found) - 0.8) < 0.06, "yakın macerada çoğu Sıradan: %s" % str(tiers))
-	var far := [0, 0, 0]
+	check(absf(tiers[0] / float(found) - 0.55) < 0.07, "yakın macerada çoğu Genel: %s" % str(tiers))
+	var far := [0, 0, 0, 0]
 	for i in 3000:
 		s.hero_items.clear()
 		var r := HeroItems.roll(db, s, 8.0)
 		if not r.is_empty():
 			far[int(HeroItems.item(db, r["item"])["tier"])] += 1
-	check(far[2] > tiers[2] * 3, "uzak macerada daha çok Efsanevi: %s / %s" % [str(far), str(tiers)])
+	check(far[3] > tiers[3] * 3, "uzak macerada daha çok Seçkin: %s / %s" % [str(far), str(tiers)])
 
 
 func test_roll_with_full_bag_loses_item() -> void:
 	var db := real_db()
 	var s := _state()
 	for i in db.hero.items.bag_size:
-		s.hero_items.append("kalkan")
-	for i in 50:
+		s.hero_items.append(db.hero.items.item_ids[i])   # 12 farklı eşya: birleşme yok
+	for i in 200:
 		var r := HeroItems.roll(db, s, 3.0)
 		if not r.is_empty():
 			check(not r["kept"], "çanta dolu: eşya kaybolur")
@@ -201,3 +203,46 @@ func test_decode_fixes_bad_items() -> void:
 	var migrated := SaveCodec.decode(db, old, 2000.0, warnings)
 	check(warnings.is_empty(), str(warnings))
 	check(migrated.hero_items.is_empty())
+
+
+# --- Birleştirme ---
+
+func test_three_same_items_merge_up() -> void:
+	var db := real_db()
+	var s := _state()
+	s.hero_items = ["kama", "kama", "kama", "kalkan"] as Array[String]
+	var merged := HeroItems.merge(db, s)
+	check_eq(merged.size(), 1)
+	check_eq(merged[0], {"from": "kama", "to": "pala"})
+	check_eq(s.hero_items, ["kalkan", "pala"] as Array[String], "3 Kama → 1 Pala (Sıradan)")
+
+
+func test_merge_counts_equipped_and_chains() -> void:
+	var db := real_db()
+	var s := _state()
+	s.hero_equipped["weapon"] = "pala"
+	s.hero_items = ["pala", "pala"] as Array[String]
+	HeroItems.merge(db, s)
+	check_eq(HeroItems.equipped(s, "weapon"), "yatagan", "takılıysa sonuç takılı kalır")
+	check(s.hero_items.is_empty())
+	# Zincirleme: 3 Kama → Pala; böylece 3 Pala → Yatağan.
+	s.hero_equipped.clear()
+	s.hero_items = ["kama", "kama", "kama", "pala", "pala"] as Array[String]
+	var merged := HeroItems.merge(db, s)
+	check_eq(merged.size(), 2)
+	check_eq(s.hero_items, ["yatagan"] as Array[String])
+	# En üst derece birleşmez.
+	s.hero_items = ["ejder_kilici", "ejder_kilici", "ejder_kilici"] as Array[String]
+	check(HeroItems.merge(db, s).is_empty())
+
+
+func test_full_bag_accepts_item_that_completes_merge() -> void:
+	var db := real_db()
+	var s := _state()
+	for i in db.hero.items.bag_size - 2:
+		s.hero_items.append(db.hero.items.item_ids[i + 5])
+	s.hero_items.append("kama")
+	s.hero_items.append("kama")
+	check(HeroItems.bag_full(db, s))
+	check(HeroItems.completes_merge(db, s, "kama"))
+	check(not HeroItems.completes_merge(db, s, "pala"))

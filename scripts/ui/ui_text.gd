@@ -427,6 +427,16 @@ static func item_name(db: GameDb, item_id: String) -> String:
 	return "%s (%s)" % [it["name"], db.hero.items.tiers[int(it["tier"])]["name"]]
 
 
+## Eşyanın nadirlik renginde adı (BBCode; koyu kenarlıkla, beyaz da okunur) ve nadirliği: "[renkli]Yatağan[/] (Nadir)".
+static func item_bbcode(db: GameDb, item_id: String) -> String:
+	var it := HeroItems.item(db, item_id)
+	if it.is_empty():
+		return item_id
+	var tier: Dictionary = db.hero.items.tiers[int(it["tier"])]
+	return "[outline_size=5][outline_color=#2A1B12][color=#%s]%s[/color][/outline_color][/outline_size] (%s)" % [
+			(tier["color"] as Color).to_html(false), it["name"], tier["name"]]
+
+
 ## Eşyanın etkileri: "Saldırı +35", "Savunma +40 · Macerada can kaybı −%20".
 static func item_effects_text(db: GameDb, item_id: String) -> String:
 	var it := HeroItems.item(db, item_id)
@@ -455,7 +465,11 @@ static func item_effects_text(db: GameDb, item_id: String) -> String:
 ## Macera raporu / bildirimi: bulunan eşya.
 static func item_found_text(db: GameDb, found: Dictionary) -> String:
 	var name := item_name(db, str(found.get("item", "")))
-	return "Bulunan eşya: %s" % name if found.get("kept", false) else "Çanta dolu: %s bırakıldı" % name
+	var text := "Bulunan eşya: %s" % name if found.get("kept", false) else "Çanta dolu: %s bırakıldı" % name
+	for merged: Dictionary in found.get("merged", []):
+		text += " · %d %s birleşti → %s" % [db.hero.items.merge_count,
+				HeroItems.item(db, str(merged["from"])).get("name", ""), item_name(db, str(merged["to"]))]
+	return text
 
 
 static func item_failure(code: String) -> String:

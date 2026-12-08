@@ -1,6 +1,6 @@
 """Kahramanın katmanlı tam boy çizimi (Kahraman sekmesi): assets/figures/hero_<katman>.svg, viewBox 200×300, saydam.
 Katmanlar alttan üste: body (sade gömlek, şalvar, kemer; zırhsız) → armor_<d> → weapon_<d> → top (kollar, baş) →
-helmet_<d> → shield_<d>; d = eşya derecesi 0/1/2 (Sıradan/Usta işi/Efsanevi). Binek ayrı çizim: hero_mount_<d>.svg
+helmet_<d> → shield_<d>; d = eşya derecesi 0/1/2/3 (Genel/Sıradan/Nadir/Seçkin). Binek ayrı çizim: hero_mount_<d>.svg
 (yan görünüş at, 210×300). Kahraman sekmesi takılı eşyalara göre katmanları üst üste koyar (HeroFigure).
 Kullanım: python tools/kahraman_figur.py (oyuna dahil değil; .svg.import dosyalarını importer keep yazar)."""
 import os
@@ -41,19 +41,21 @@ LAYERS["body"] = ("Kahraman gövdesi: sade keten gömlek, şalvar, çizme, kemer
 """, True)
 
 # --- Zırh (gövdenin üstünde, kolların altında) ---------------------------------------------------------------
-LAYERS["armor_0"] = ("Keçe zırh: kapitone keçe yelek", """
-    <path d="M76 100 Q100 94 124 100 L128 150 Q100 158 72 150 Z" fill="#A07A50"/>
-    <path d="M84 100 L82 150 M100 97 L100 156 M116 100 L118 150 M75 116 Q100 122 125 116 M74 133 Q100 139 126 133"
-          fill="none" stroke="#7A5A36" stroke-width="2.5"/>
-    <path d="M76 100 Q100 94 124 100 L128 150 Q100 158 72 150 Z" fill="none"/>
+LAYERS["armor_1"] = ("Demir zırh: koyu demir levhalar, perçinler", """
+    <path d="M76 100 Q100 94 124 100 L128 152 Q100 160 72 152 Z" fill="#6E7680"/>
+    <path d="M76 116 L124 116 M75 132 L125 132 M100 98 L100 156" fill="none" stroke="#4A525C" stroke-width="2.5"/>
+    <circle cx="86" cy="108" r="2" fill="#C9D1DE" stroke="none"/><circle cx="114" cy="108" r="2" fill="#C9D1DE" stroke="none"/>
+    <circle cx="86" cy="124" r="2" fill="#C9D1DE" stroke="none"/><circle cx="114" cy="124" r="2" fill="#C9D1DE" stroke="none"/>
+    <circle cx="86" cy="142" r="2" fill="#C9D1DE" stroke="none"/><circle cx="114" cy="142" r="2" fill="#C9D1DE" stroke="none"/>
+    <path d="M76 100 Q100 94 124 100 L128 152 Q100 160 72 152 Z" fill="none"/>
 """)
-LAYERS["armor_1"] = ("Zincir zırh: gri halka örgü, omuzlarda deri", f"""
+LAYERS["armor_2"] = ("Zincir zırh: gri halka örgü, omuzlarda deri", f"""
     <path d="M74 100 Q100 94 126 100 L130 160 Q100 168 70 160 Z" fill="#9AA3AD"/>
     <path d="M78 112 L122 112 M76 124 L124 124 M75 136 L125 136 M74 148 L126 148" fill="none" stroke="#6E7883"
           stroke-width="2" stroke-dasharray="3 3"/>
     <path d="M70 102 Q74 92 86 96 L84 108 Z M130 102 Q126 92 114 96 L116 108 Z" fill="#7A4A2A"/>
 """)
-LAYERS["armor_2"] = ("Pullu zırh: çelik pullar, altın kenar ve göğüs plakası", f"""
+LAYERS["armor_3"] = ("Pullu zırh: çelik pullar, altın kenar ve göğüs plakası", f"""
     <path d="M74 100 Q100 94 126 100 L130 162 Q100 170 70 162 Z" fill="{STEEL}"/>
     <path d="M78 114 Q84 120 90 114 Q96 120 102 114 Q108 120 114 114 Q120 120 124 116 M76 128 Q82 134 88 128 Q94 134 100 128 Q106 134 112 128 Q118 134 126 130 M74 142 Q80 148 86 142 Q92 148 98 142 Q104 148 110 142 Q116 148 128 144"
           fill="none" stroke="#6E7883" stroke-width="2.5"/>
@@ -74,9 +76,9 @@ def blade(top_y, width, color, guard, grip, pommel_gem=None):
 {gem}"""
 
 
-LAYERS["weapon_0"] = ("Pala: kısa eğri kılıç", blade(56, 0, "#C9D1DE", "#7A4A2A", "#5A3A22"))
-LAYERS["weapon_1"] = ("Yatağan: uzun eğri kılıç, pirinç balçak", blade(30, 4, "#D5DCE6", GOLD, "#7A4A2A"))
-LAYERS["weapon_2"] = ("Ejder kılıcı: geniş ağız, altın balçak, mavi taş", blade(10, 10, "#E4EAF2", GOLD, "#B23A2E", "#2F6FBF"))
+LAYERS["weapon_1"] = ("Pala: kısa eğri kılıç", blade(56, 0, "#C9D1DE", "#7A4A2A", "#5A3A22"))
+LAYERS["weapon_2"] = ("Yatağan: uzun eğri kılıç, pirinç balçak", blade(30, 4, "#D5DCE6", GOLD, "#7A4A2A"))
+LAYERS["weapon_3"] = ("Ejder kılıcı: geniş ağız, altın balçak, mavi taş", blade(10, 10, "#E4EAF2", GOLD, "#B23A2E", "#2F6FBF"))
 
 # --- Kollar ve baş (sol kol aşağıda, sağ kol kılıç tutar) ----------------------------------------------------
 LAYERS["top"] = ("Kahraman: kollar, baş (kara sakal, bıyık, açık başlı)", f"""
@@ -98,19 +100,19 @@ LAYERS["top"] = ("Kahraman: kollar, baş (kara sakal, bıyık, açık başlı)",
 """)
 
 # --- Miğfer --------------------------------------------------------------------------------------------------
-LAYERS["helmet_0"] = ("Börk: keçe başlık, kırmızı şerit", """
+LAYERS["helmet_1"] = ("Börk: keçe başlık, kırmızı şerit", """
     <path d="M76 50 Q72 14 100 10 Q128 14 124 50 Z" fill="#B5864A"/>
     <path d="M100 10 Q120 16 120 48 L124 50 Q128 14 100 10 Z" fill="#9C6E3A" stroke="none"/>
     <path d="M74 44 Q100 52 126 44 L126 52 Q100 61 74 52 Z" fill="#B23A2E"/>
 """)
-LAYERS["helmet_1"] = ("Sivri miğfer: çelik, burunluk, pirinç kuşak", f"""
+LAYERS["helmet_2"] = ("Sivri miğfer: çelik, burunluk, pirinç kuşak", f"""
     <path d="M76 50 Q74 22 100 4 Q126 22 124 50 Z" fill="{STEEL}"/>
     <path d="M100 4 Q114 20 116 48 L124 50 Q126 22 100 4 Z" fill="{STEEL_DARK}" stroke="none"/>
     <path d="M73 44 Q100 54 127 44 L128 52 Q100 63 72 52 Z" fill="{GOLD}"/>
     <path d="M98 56 L102 56 L101.6 70 L98.4 70 Z" fill="{STEEL}" stroke-width="2"/>
     <circle cx="100" cy="4" r="3.5" fill="{GOLD}"/>
 """)
-LAYERS["helmet_2"] = ("Sorguçlu miğfer: altın işlemeli çelik, kırmızı sorguç, yanaklık", f"""
+LAYERS["helmet_3"] = ("Sorguçlu miğfer: altın işlemeli çelik, kırmızı sorguç, yanaklık", f"""
     <path d="M100 6 Q92 -6 106 -10 Q122 -12 118 4 Q110 0 104 8 Z" fill="#B23A2E" stroke-width="2.5"/>
     <path d="M76 52 Q74 20 100 8 Q126 20 124 52 Z" fill="#C9D1DE"/>
     <path d="M100 8 Q116 22 118 50 L124 52 Q126 20 100 8 Z" fill="{STEEL}" stroke="none"/>
@@ -121,19 +123,19 @@ LAYERS["helmet_2"] = ("Sorguçlu miğfer: altın işlemeli çelik, kırmızı so
 """)
 
 # --- Kalkan (sol kolda, en üstte) ----------------------------------------------------------------------------
-LAYERS["shield_0"] = ("Kalkan: ahşap yuvarlak kalkan, demir göbek", """
+LAYERS["shield_1"] = ("Kalkan: ahşap yuvarlak kalkan, demir göbek", """
     <circle cx="56" cy="160" r="30" fill="#9C6A3E"/>
     <path d="M30 150 L82 150 M28 166 L84 166" fill="none" stroke="#7A4E2C" stroke-width="2.5"/>
     <circle cx="56" cy="160" r="30" fill="none"/>
     <circle cx="56" cy="160" r="7" fill="#8E98A3"/>
 """)
-LAYERS["shield_1"] = ("Sarmal kalkan: kırmızı zemin, altın kenar, sarmal desen", f"""
+LAYERS["shield_2"] = ("Sarmal kalkan: kırmızı zemin, altın kenar, sarmal desen", f"""
     <circle cx="56" cy="160" r="32" fill="{GOLD}"/>
     <circle cx="56" cy="160" r="26" fill="#B23A2E"/>
     <path d="M56 160 m0 -20 a20 20 0 1 1 -16 9 a14 14 0 1 0 12 -6 a9 9 0 1 1 -8 5" fill="none" stroke="#F1E3BF" stroke-width="4"/>
     <circle cx="56" cy="160" r="6" fill="#C9D1D8"/>
 """)
-LAYERS["shield_2"] = ("Tunç kalkan: parlak tunç, perçinler, güneş kabartması", f"""
+LAYERS["shield_3"] = ("Tunç kalkan: parlak tunç, perçinler, güneş kabartması", f"""
     <circle cx="56" cy="160" r="34" fill="#C07A30"/>
     <circle cx="56" cy="160" r="28" fill="#E0A048"/>
     <path d="M56 140 L60 154 L74 152 L62 160 L74 168 L60 166 L56 180 L52 166 L38 168 L50 160 L38 152 L52 154 Z" fill="{GOLD}" stroke-width="2.5"/>
@@ -166,9 +168,37 @@ def horse(desc, coat, mane, saddle, blanket):
 """, 210, 300)
 
 
-LAYERS["mount_0"] = horse("Yük atı: kır-kahve, sade eyer", "#9C8466", "#5A4A36", "#6A4128", "#7A6A52")
-LAYERS["mount_1"] = horse("Akıncı atı: doru, kırmızı eyer örtüsü", "#8A5A38", "#3E2A1E", "#6A4128", "#B23A2E")
-LAYERS["mount_2"] = horse("Küheylan: beyaz Arap atı, lacivert-altın eyer örtüsü", "#EDE7DA", "#B8AE9E", "#7A4A2A", "#1F4E9C")
+LAYERS["mount_1"] = horse("Yük atı: kır-kahve, sade eyer", "#9C8466", "#5A4A36", "#6A4128", "#7A6A52")
+LAYERS["mount_2"] = horse("Akıncı atı: doru, kırmızı eyer örtüsü", "#8A5A38", "#3E2A1E", "#6A4128", "#B23A2E")
+LAYERS["mount_3"] = horse("Küheylan: beyaz Arap atı, lacivert-altın eyer örtüsü", "#EDE7DA", "#B8AE9E", "#7A4A2A", "#1F4E9C")
+
+
+# --- Genel (en alt derece) -----------------------------------------------------------------------------------
+LAYERS["armor_0"] = ("Deri zırh: sade deri yelek, bağcıklı", """
+    <path d="M80 102 Q100 96 120 102 L122 150 Q100 156 78 150 Z" fill="#9C6A3E"/>
+    <path d="M100 100 L100 154" fill="none" stroke="#6A4128" stroke-width="2.5"/>
+    <path d="M94 110 L106 114 M94 122 L106 126 M94 134 L106 138" fill="none" stroke="#E8D9B8" stroke-width="2"/>
+""")
+LAYERS["weapon_0"] = ("Kama: kısa düz hançer", f"""
+    <path d="M147 92 L153 92 L152 132 L146 132 Z" fill="#C9D1DE"/>
+    <path d="M150 84 L153 92 L147 92 Z" fill="#C9D1DE"/>
+    <path d="M136 134 L162 130" fill="none" stroke="{INK}" stroke-width="7"/>
+    <path d="M136 134 L162 130" fill="none" stroke="#6A4128" stroke-width="3"/>
+    <path d="M146 132 L148 150" fill="none" stroke="{INK}" stroke-width="7"/>
+    <path d="M146 132 L148 150" fill="none" stroke="#5A3A22" stroke-width="3"/>
+""")
+LAYERS["helmet_0"] = ("Keçe külah: yumuşak keçe başlık", """
+    <path d="M78 50 Q80 20 102 14 Q118 22 122 50 Z" fill="#C9B48A"/>
+    <path d="M102 14 Q116 24 116 48 L122 50 Q118 22 102 14 Z" fill="#B09A70" stroke="none"/>
+    <path d="M76 46 Q100 54 124 46 L124 52 Q100 60 76 52 Z" fill="#A08860"/>
+""")
+LAYERS["shield_0"] = ("Hasır kalkan: örme sepet kalkan", """
+    <circle cx="56" cy="160" r="26" fill="#D9B870"/>
+    <path d="M34 150 Q56 144 78 150 M32 160 Q56 154 80 160 M34 170 Q56 164 78 170" fill="none" stroke="#A88A48" stroke-width="2.5"/>
+    <path d="M46 136 L46 184 M56 134 L56 186 M66 136 L66 184" fill="none" stroke="#A88A48" stroke-width="2"/>
+    <circle cx="56" cy="160" r="26" fill="none"/>
+""")
+LAYERS["mount_0"] = horse("Katır: kül rengi, yular ve sade semer", "#8A8580", "#4E4A46", "#5A4A3A", "#7A6A58")
 
 os.makedirs(OUT, exist_ok=True)
 names = []

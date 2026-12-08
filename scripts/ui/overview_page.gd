@@ -281,6 +281,8 @@ func _fill_group(db: GameDb, group: String) -> void:
 				KIND_UNIT if units else KIND_BUILDING, id))
 		var desc := Label.new()
 		desc.text = db.units[id].description if units else db.buildings[id].description
+		if units and db.units[id].trainable:
+			desc.text = "Hız %s kare/sa  ·  %s" % [UiText.decimal(db.units[id].speed), desc.text]
 		desc.theme_type_variation = &"MutedLabel"
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		desc.custom_minimum_size = Vector2(560, 0)
@@ -312,6 +314,12 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 		values.append_array([UiText.number(unit.attack), UiText.number(unit.defense_infantry),
 				UiText.number(unit.defense_cavalry)])
 	if unit.trainable:
+		var march := ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)
+		columns.append(["stat_speed", "Hız (kare/sa); ordu en yavaş birliğinin hızıyla yürür"])
+		values.append([UiText.decimal(unit.speed), "+" + UiText.decimal(unit.speed * march) if march > 0.0 else "",
+				"Hız %s kare/sa%s\nOrdu, içindeki en yavaş birliğin (ve kahramanın) hızıyla yürür." % [
+				UiText.decimal(unit.speed * (1.0 + march)),
+				"  (Medrese › Yol bilgisi +%%%s)" % UiText.percent(march) if march > 0.0 else ""]])
 		for res_id in db.resource_ids:
 			columns.append([res_id, "Maliyet: %s" % db.resources[res_id].name])
 			values.append(UiText.number(unit.cost.get(res_id, 0)))

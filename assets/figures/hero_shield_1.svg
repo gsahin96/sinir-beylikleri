@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
-  <!-- Sarmal kalkan: kırmızı zemin, altın kenar, sarmal desen -->
+  <!-- Kalkan: ahşap yuvarlak kalkan, demir göbek -->
   <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
 
-    <circle cx="56" cy="160" r="32" fill="#D9A441"/>
-    <circle cx="56" cy="160" r="26" fill="#B23A2E"/>
-    <path d="M56 160 m0 -20 a20 20 0 1 1 -16 9 a14 14 0 1 0 12 -6 a9 9 0 1 1 -8 5" fill="none" stroke="#F1E3BF" stroke-width="4"/>
-    <circle cx="56" cy="160" r="6" fill="#C9D1D8"/>
+    <circle cx="56" cy="160" r="30" fill="#9C6A3E"/>
+    <path d="M30 150 L82 150 M28 166 L84 166" fill="none" stroke="#7A4E2C" stroke-width="2.5"/>
+    <circle cx="56" cy="160" r="30" fill="none"/>
+    <circle cx="56" cy="160" r="7" fill="#8E98A3"/>
   </g>
 </svg>

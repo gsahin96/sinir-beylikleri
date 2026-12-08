@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
-  <!-- Kalkan: ahşap yuvarlak kalkan, demir göbek -->
+  <!-- Hasır kalkan: örme sepet kalkan -->
   <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
 
-    <circle cx="56" cy="160" r="30" fill="#9C6A3E"/>
-    <path d="M30 150 L82 150 M28 166 L84 166" fill="none" stroke="#7A4E2C" stroke-width="2.5"/>
-    <circle cx="56" cy="160" r="30" fill="none"/>
-    <circle cx="56" cy="160" r="7" fill="#8E98A3"/>
+    <circle cx="56" cy="160" r="26" fill="#D9B870"/>
+    <path d="M34 150 Q56 144 78 150 M32 160 Q56 154 80 160 M34 170 Q56 164 78 170" fill="none" stroke="#A88A48" stroke-width="2.5"/>
+    <path d="M46 136 L46 184 M56 134 L56 186 M66 136 L66 184" fill="none" stroke="#A88A48" stroke-width="2"/>
+    <circle cx="56" cy="160" r="26" fill="none"/>
   </g>
 </svg>

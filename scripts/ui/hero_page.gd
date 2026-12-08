@@ -227,6 +227,8 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 	_sell.visible = false
 	if it.is_empty():
 		_detail_title.text = "Eşya seç"
+		_detail_title.remove_theme_color_override("font_color")
+		_detail_title.remove_theme_constant_override("outline_size")
 		_detail_tier.text = ""
 		_detail_effects.text = "Teçhizattaki veya çantadaki bir eşyaya tıkla."
 		if _selected.get("where") == "slot":
@@ -234,9 +236,19 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 		_detail_compare.text = ""
 		return
 	var tier: Dictionary = db.hero.items.tiers[int(it["tier"])]
+	# Ad nadirlik renginde (Genel beyaz, Sıradan yeşil, Nadir mavi, Seçkin mor); koyu kenarlıkla beyaz da okunur.
 	_detail_title.text = str(it["name"])
-	_detail_tier.text = "%s · %s" % [tier["name"], db.hero.items.slot_names[str(it["slot"])]]
-	_detail_tier.add_theme_color_override("font_color", tier["color"])
+	_detail_title.add_theme_color_override("font_color", tier["color"])
+	_detail_title.add_theme_constant_override("outline_size", 6)
+	_detail_title.add_theme_color_override("font_outline_color", Color("#2A1B12"))
+	_detail_tier.text = "Nadirlik: %s  ·  %s" % [tier["name"], db.hero.items.slot_names[str(it["slot"])]]
+	_detail_tier.remove_theme_color_override("font_color")
+	var merge := db.hero.items.merge_count
+	if merge > 1 and int(it["tier"]) < db.hero.items.tiers.size() - 1:
+		var next_id := db.hero.items.items_for(str(it["slot"]), int(it["tier"]) + 1)
+		if not next_id.is_empty():
+			_detail_tier.text += "  ·  %d / %d → %s" % [HeroItems.owned_count(db, s, item_id), merge,
+					UiText.item_name(db, next_id[0])]
 	_detail_effects.text = UiText.item_effects_text(db, item_id)
 	if _selected.get("where") == "slot":
 		_detail_compare.text = "Takılı."

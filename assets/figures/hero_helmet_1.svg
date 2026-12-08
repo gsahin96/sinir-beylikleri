@@ -1,11 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
-  <!-- Sivri miğfer: çelik, burunluk, pirinç kuşak -->
+  <!-- Börk: keçe başlık, kırmızı şerit -->
   <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
 
-    <path d="M76 50 Q74 22 100 4 Q126 22 124 50 Z" fill="#AEB7C0"/>
-    <path d="M100 4 Q114 20 116 48 L124 50 Q126 22 100 4 Z" fill="#8C959E" stroke="none"/>
-    <path d="M73 44 Q100 54 127 44 L128 52 Q100 63 72 52 Z" fill="#D9A441"/>
-    <path d="M98 56 L102 56 L101.6 70 L98.4 70 Z" fill="#AEB7C0" stroke-width="2"/>
-    <circle cx="100" cy="4" r="3.5" fill="#D9A441"/>
+    <path d="M76 50 Q72 14 100 10 Q128 14 124 50 Z" fill="#B5864A"/>
+    <path d="M100 10 Q120 16 120 48 L124 50 Q128 14 100 10 Z" fill="#9C6E3A" stroke="none"/>
+    <path d="M74 44 Q100 52 126 44 L126 52 Q100 61 74 52 Z" fill="#B23A2E"/>
   </g>
 </svg>

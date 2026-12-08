@@ -1,12 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
-  <!-- Tunç kalkan: parlak tunç, perçinler, güneş kabartması -->
+  <!-- Sarmal kalkan: kırmızı zemin, altın kenar, sarmal desen -->
   <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
 
-    <circle cx="56" cy="160" r="34" fill="#C07A30"/>
-    <circle cx="56" cy="160" r="28" fill="#E0A048"/>
-    <path d="M56 140 L60 154 L74 152 L62 160 L74 168 L60 166 L56 180 L52 166 L38 168 L50 160 L38 152 L52 154 Z" fill="#D9A441" stroke-width="2.5"/>
-    <circle cx="30" cy="160" r="2.5" fill="#8A5A20" stroke="none"/><circle cx="82" cy="160" r="2.5" fill="#8A5A20" stroke="none"/>
-    <circle cx="56" cy="134" r="2.5" fill="#8A5A20" stroke="none"/><circle cx="56" cy="186" r="2.5" fill="#8A5A20" stroke="none"/>
-    <circle cx="56" cy="160" r="6" fill="#F3D88A"/>
+    <circle cx="56" cy="160" r="32" fill="#D9A441"/>
+    <circle cx="56" cy="160" r="26" fill="#B23A2E"/>
+    <path d="M56 160 m0 -20 a20 20 0 1 1 -16 9 a14 14 0 1 0 12 -6 a9 9 0 1 1 -8 5" fill="none" stroke="#F1E3BF" stroke-width="4"/>
+    <circle cx="56" cy="160" r="6" fill="#C9D1D8"/>
   </g>
 </svg>

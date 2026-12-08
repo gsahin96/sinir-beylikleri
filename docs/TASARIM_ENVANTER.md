@@ -22,26 +22,32 @@ oyunları; eşya adları, görseller ve sayılar özgün.
 - Eşya etkisi kahramanın kendi değerine eklenir; Silahhane donanımı ve Medrese ağacı kahramanı zaten etkilemiyor,
   öyle kalır.
 
-| Yuva | Eşya (Sıradan / Usta işi / Efsanevi) | Etki (Sıradan / Usta / Efsanevi) |
+| Yuva | Eşya (Genel / Sıradan / Nadir / Seçkin) | Etki (Genel / Sıradan / Nadir / Seçkin) |
 |---|---|---|
-| Silah | Pala / Yatağan / Ejder kılıcı | Saldırı +%10 / +%20 / +%35 |
-| Kalkan | Kalkan / Sarmal kalkan / Tunç kalkan | Savunma +%10 / +%20 / +%30 |
-| Zırh | Keçe zırh / Zincir zırh / Pullu zırh | Savunma +%12 / +%25 / +%40, macerada can kaybı −%10 / −%20 / −%30 |
-| Miğfer | Börk / Sivri miğfer / Sorguçlu miğfer | Savunma +%5 / +%10 / +%20, iyileşme +%20 / +%40 / +%70 |
+| Silah | Kama / Pala / Yatağan / Ejder kılıcı | Saldırı +%5 / +%10 / +%20 / +%35 |
+| Kalkan | Hasır kalkan / Kalkan / Sarmal kalkan / Tunç kalkan | Savunma +%5 / +%10 / +%20 / +%30 |
+| Zırh | Deri zırh / Demir zırh / Zincir zırh / Pullu zırh | Savunma +%6 / +%12 / +%25 / +%40, macerada can kaybı −%5 / −%10 / −%20 / −%30 |
+| Miğfer | Keçe külah / Börk / Sivri miğfer / Sorguçlu miğfer | Savunma +%3 / +%5 / +%10 / +%20, iyileşme +%10 / +%20 / +%40 / +%70 |
+| Binek | Katır / Yük atı / Akıncı atı / Küheylan | Hız +2 / +3 / +6 / +10 kare/sa (kahramanın hızı 8) |
 
 Yüzdeler kahramanın kendi saldırısına/savunmasına (taban + güç puanları) uygulanır (Görkem'in kararı, 2026-12-07;
 ilk sürümde düz +15…+70 idi, güç puanları büyüdükçe görünmez oluyordu).
-| Binek | Yük atı / Akıncı atı / Küheylan | Hız +3 / +6 / +10 kare/sa (kahramanın hızı 8) |
+
+**Nadirlik ve birleştirme (Görkem'in isteği, 2026-12-08):** dört nadirlik, adlar ve çerçeveler renkli: Genel beyaz,
+Sıradan yeşil, Nadir mavi, Seçkin mor (ilk sürümde üç derece: Sıradan / Usta işi / Efsanevi). Aynı eşyadan 3 tane
+(çantada ve takılı) olunca birleşir: bir üst nadirlikteki aynı yuva eşyası olur (3 Kama → Pala, 3 Pala → Yatağan …;
+Seçkin birleşmez). Çanta doluyken bulunan eşya bir birleştirmeyi tamamlıyorsa yine alınır. Bozdurma 50 / 100 / 300 /
+800 her kaynaktan. "Keçe zırh"ın adı "Demir zırh" oldu.
 
 Karşılaştırma: kahramanın taban saldırı ve savunması 60, puan başına güç +15. Tam Efsanevi takım: saldırı +60,
 savunma +155. Binek yalnızca kahraman en yavaş olduğunda işe yarar (tek başına maceralar, Akıncı/Gözcü ile seferler);
 macera sayısını ve dolayısıyla kahramanın seviye atlamasını hızlandırır.
 
-| Macera uzaklığı | Sıradan | Usta işi | Efsanevi |
-|---|---|---|---|
-| ≤ 3 kare | %80 | %18 | %2 |
-| 4–5 kare | %60 | %32 | %8 |
-| ≥ 6 kare | %40 | %42 | %18 |
+| Macera uzaklığı | Genel | Sıradan | Nadir | Seçkin |
+|---|---|---|---|---|
+| ≤ 3 kare | %55 | %35 | %9 | %1 |
+| 4–5 kare | %35 | %40 | %20 | %5 |
+| ≥ 6 kare | %20 | %40 | %28 | %12 |
 
 Beklenti: macera başına ~0,3 eşya; 25 macerada ~7–8 eşya, ilk Efsanevi ~20–40. macerada.
 
