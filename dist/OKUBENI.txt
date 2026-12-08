@@ -43,7 +43,9 @@ Gereken: Windows 10/11 (64 bit). Ekran kartı çok eski değilse yeterli.
 2. TEK BAŞINA OYNAMAK (İNTERNETSİZ)
 ---------------------------------------------------------------------
 
-Açılış ekranında "Başla" (sonraki açılışlarda "Devam et").
+Açılış ekranında "Başla" (sonraki açılışlarda "Devam et"). Yeni oyunda oyun
+modu, hız (×1 … ×200; sonra Ayarlar'dan da değişir) ve harita (15×15,
+25×25 veya 51×51) seçilir.
   - Oyun kendini 3 saniyede bir ve kapatınca kaydeder.
   - "Nasıl oynanır" düğmesi kuralları anlatır (Ayarlar › Yardım'da da var).
   - Tek oyunculu oyun, çok oyunculu oyundan tamamen ayrıdır; ikisi birbirini
@@ -140,6 +142,19 @@ ve AYRI bir dünyadır; Görkem'in dünyasıyla karışmaz.
 Sunucuyu açacak kişiye "ev sahibi" diyelim.
 
 A) EV SAHİBİ: SUNUCUYU AÇ
+  EN KOLAYI (oyunun içinden):
+  1. SinirBeylikleri.exe'yi aç › "Çevrimiçi oyna" › "Oyun kur (sunucu ol)".
+  2. Oyun modunu, hızı (×1 … ×200) ve haritayı (25×25 veya 51×51) seç;
+     adını, şifreni, kaç arkadaş geleceğini yaz › "Sunucuyu başlat".
+  3. Ayrı bir siyah sunucu penceresi açılır ve sen otomatik bağlanırsın.
+     Ekranda arkadaşlarına vereceğin davet kodları ve bu bilgisayarın
+     adresleri ("Kopyala" düğmeleriyle; 100. ile başlayan Tailscale adresi)
+     görünür. Siyah pencere açık kaldıkça arkadaşların bağlanabilir (oyunu
+     kapatsan da). Bu bilgisayarda kayıtlı bir dünya varsa "Devam ettir"
+     veya "Yeni dünya kur" seçilir (yeni dünyada eski dünya ve hesaplar
+     yedeklenir; herkes yeni davet koduyla girer).
+
+  BAT DOSYASIYLA (eski yol, hâlâ çalışır):
   1. Oyunun klasöründe Sunucu_Baslat.bat'a çift tıkla. Siyah bir pencere
      açılır.
   2. "Kaç yeni davet kodu üretilsin?" sorusuna arkadaş sayısını yaz
@@ -161,10 +176,11 @@ A) EV SAHİBİ: SUNUCUYU AÇ
      "Çevrimiçi oyna" › adres ws://127.0.0.1:7777 › kendi ad/şifre ve
      bir davet kodu. (Sunucu penceresi ve oyun aynı anda açık olabilir.)
 
-  Oyun hızı: dünya ×2 hızla kurulur (bir tur ~15 gün). Hızlı denemek
-  için Sunucu_Baslat.bat'a sağ tık › "Düzenle" (Not Defteri) › iki yerdeki
-  "--speed 2" yazısını "--speed 10" yap (seçenekler: 1, 2, 10, 25, 100).
-  Hız yalnızca YENİ dünyada geçerli; mevcut dünya kendi hızında kalır.
+  Oyun hızı: bat dosyası dünyayı ×2 hızla kurar (bir tur ~15 gün). Başka
+  hız ve harita için "Oyun kur" ekranını kullan (veya Sunucu_Baslat.bat'a
+  sağ tık › "Düzenle" › "--speed 2" yazısını değiştir, harita için
+  "--map 51" ekle). Hız ve harita yalnızca YENİ dünyada geçerli; mevcut
+  dünya kendi ayarlarında kalır.
 
 B) DİĞERLERİ: EV SAHİBİNE BAĞLAN
   Aynı evdeyseniz (aynı modem/Wi-Fi):
@@ -185,7 +201,8 @@ C) EV SAHİBİ: ŞİFRE UNUTANA YARDIM
      yaz. Şifre değişir ve sunucu yeniden açılır (pencere açık kalsın).
 
 D) YENİ DÜNYA BAŞLATMAK (ev sahibi)
-  Sunucuyu kapat, şu klasördeki world.json'ı sil (veya adını değiştir):
+  En kolayı: "Oyun kur (sunucu ol)" › "Yeni dünya kur" (eski dünya ve
+  hesaplar otomatik yedeklenir). Elle: sunucuyu kapat, şu klasördeki world.json'ı sil (veya adını değiştir):
     %APPDATA%\Godot\app_userdata\Sınır Beylikleri\server
   (Dosya Gezgini adres çubuğuna yapıştırıp Enter.) Herkes yeniden kayıt
   olsun diye accounts.json'ı da sil; sonra Sunucu_Baslat.bat ile yeni

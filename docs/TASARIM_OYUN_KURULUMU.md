@@ -1,6 +1,6 @@
 # Tasarım: Oyun kurulum ekranı (yeni oyun ve çevrimiçi oyun)
 
-Durum: **öneri, sayılar onay bekliyor** (Görkem'in isteği, 2026-12-08).
+Durum: **uygulandı** (Görkem onayladı, 2026-12-08; ayrıntı CLAUDE.md §4.34). Ek seçenekler (tur süresi, baskınlar, köy adı) sonraya.
 
 ## 1. İstek (Görkem)
 

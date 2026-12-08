@@ -48,6 +48,12 @@ Not: şablonsuz yalnızca paket (`.pck`) üretilebilir; geliştirme denemesi iç
 
 Sunucu oyunun kendisidir: aynı exe (veya proje) `--server` bayrağıyla ekransız sunucu olarak açılır.
 
+**En kolayı: oyunun içinden.** Açılış ekranı › Çevrimiçi oyna › **Oyun kur (sunucu ol)** (`HostPanel`): mod, hız,
+harita (25×25 / 51×51), ad, şifre, arkadaş sayısı, port; kayıtlı dünya varsa "Devam ettir" / "Yeni dünya kur". Oyun
+sunucuyu ayrı bir konsol penceresinde aşağıdaki komutla açar (`--invite` arkadaşlar + kurucu, yeni dünyada
+`--new-world`), port açılınca davet kodlarını `user://server/accounts.json`'dan okuyup kurucuyu bağlar, kodları ve
+adresleri (Tailscale önce) gösterir. Port doluysa (sunucu zaten çalışıyor) yalnızca bağlanır.
+
 Dışa aktarılmış oyunla (klasörde, PowerShell; konsol sürümü çıktıyı pencerede gösterir):
 
 ```powershell
@@ -62,6 +68,10 @@ Proje klasöründen (editör ikilisiyle):
 
 - `--port` (varsayılan 7777): dinlenen port.
 - `--speed` (varsayılan 2): **yeni** dünyanın hızı (dünya ilk oyuncu katılınca kurulur; sonra kayıttaki hız geçerli).
+- `--map 25|51` (varsayılan 25): yeni dünyanın harita boyutu (`world.json › map_sizes`). Hız ve boyut veri
+  klasöründe `settings.json`'da saklanır (sunucu dünya kurulmadan yeniden açılırsa kaybolmaz).
+- `--new-world`: kayıtlı dünyayı ve hesapları `world.old-<zaman>.json` / `accounts.old-<zaman>.json` olarak kenara
+  alır; yeni dünya kurulur, herkes davet koduyla yeniden girer.
 - `--invite N`: N yeni davet kodu üretir ve ekrana yazar. Sunucu her açılışta kullanılmamış kodları yeniden yazar.
 - `--data <klasör>` (varsayılan `user://server` = `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\server`).
 - `--players`: açılışta oyuncuları listeler (köy sayısı, nüfus, başkent, kalan koruma).
@@ -75,8 +85,9 @@ bayrakla yeniden aç; açık kalır, oyun kaldığı yerden sürer.
 
 1. Açılış ekranında **Çevrimiçi oyna** → sunucu adresi (`ws://<sunucunun adresi>:7777`), ad, şifre ve **ilk girişte**
    davet kodu → Bağlan. Sonraki girişlerde davet kodu boş bırakılır. Adres ve ad hatırlanır; şifre saklanmaz.
-2. İlk katılan oyuncu dünyayı kurar: 25×25 harita, başkentler ortadan 9 kare uzakta bir halkadaki 6 doğma yerinde
-   (en fazla 6 oyuncu; dolu dünyada "Dünyada boş yer kalmadı" hatası).
+2. İlk katılan oyuncu dünyayı kurar: 25×25 haritada başkentler ortadan 9 kare uzakta bir halkadaki 6 doğma yerinde
+   (en fazla 6 oyuncu), 51×51'de 19 kare uzakta 12 doğma yerinde (en fazla 12 oyuncu); dolu dünyada "Dünyada boş
+   yer kalmadı" hatası.
 3. Çevrimiçiyken oyun **yerel kayda yazmaz**; açılış ekranındaki **Tek oyunculuya dön** yerel oyuna döner.
 
 Adresler:
@@ -101,7 +112,7 @@ Veri klasöründe (`--data`):
 - `world.<zaman>.json`: saatlik yedek, son 48'i tutulur. **Geri dönmek:** sunucuyu kapat, `world.json`'ı kenara al,
   istediğin yedeği `world.json` adıyla kopyala, sunucuyu aç.
 - `accounts.json`: hesaplar ve davet kodları (şifreler düz metin değil, tuzlu SHA-256 karması).
-- **Yeni tur / yeni dünya:** sunucuyu kapat, `world.json`'ı sil (veya yeniden adlandır). Hesaplar kalır ama eski
+- **Yeni tur / yeni dünya:** oyunda "Oyun kur" › "Yeni dünya kur" veya `--new-world`. Elle: sunucuyu kapat, `world.json`'ı sil (veya yeniden adlandır). Hesaplar kalır ama eski
   hesapların oyuncusu yeni dünyada yoktur; herkes için yeni davet kodu üret (`--invite N`), aynı adla yeniden kayıt
   için `accounts.json`'ı da silmek en temizidir.
 

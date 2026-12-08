@@ -47,13 +47,13 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 - **Kamera:** Ortografik, izometrik: X ekseni etrafında −30°, Y ekseni etrafında 45°. Yakınlaştırma = ortografik `size` değişimi. Kamera döndürme şimdilik yok.
 - Köy içi bina arsası: 4 × 4 m. Köy alanı 48 × 36 m (üretim binalarıyla 40 × 30'dan büyütüldü; sur elipsi 21 × 14,5 m).
 - Kaynak alanları: altıgen, köşeden köşeye 4 m (pointy-top), iki halka (6 + 12 = 18 alan), merkezde köy altıgeni.
-- Dünya haritası: 15 × 15 kare, her kare 4 × 4 m; oyuncu köyü (0,0) merkezde, koordinatlar −7..7.
+- Dünya haritası: her kare 4 × 4 m; boyut yeni oyunda seçilir (tek oyunculu 15×15 / 25×25 / 51×51, çevrimiçi 25×25 / 51×51; §4.34); tek oyunculuda oyuncu köyü (0,0) merkezde, 15×15'te koordinatlar −7..7.
 
 ### 4.5 Zaman ve simülasyon
 - Tüm zamanlar **Unix zaman damgası** (saniye, float) olarak tutulur: `Time.get_unix_time_from_system()`.
 - Simülasyon kare hızından bağımsızdır. `GameClock` belirli aralıklarla (ör. 4 kez/sn) `advance(now)` çağırır.
 - **Çevrimdışı ilerleme:** Oyun açıldığında kayıttaki `last` zamanından şimdiye kadar geçen süre hesaplanır (üretim, inşaat, eğitim, seferler, baskınlar).
-- **Oyun hızı** çarpanı (×1, ×2, ×10, ×25, ×100, ×200; ×200 Görkem'in test isteği, 2026-12-06; varsayılan ×25) üretime, inşaat/eğitim/yolculuk sürelerine ve NPC büyümesine uygulanır. Baskın aralığı da oyun saatidir (tempo turu, 2026-12-05; önceden gerçek dakika); en az aralık, uyarı ve aç/kapa süreleri gerçek zamandır.
+- **Oyun hızı** çarpanı (×1, ×2, ×5, ×10, ×25, ×50, ×100, ×200; ×200 Görkem'in test isteği, 2026-12-06, ×5 ve ×50 2026-12-08; varsayılan ×25, çevrimiçi kurarken ×2; yeni oyunda kurulum ekranında seçilir) üretime, inşaat/eğitim/yolculuk sürelerine ve NPC büyümesine uygulanır. Baskın aralığı da oyun saatidir (tempo turu, 2026-12-05; önceden gerçek dakika); en az aralık, uyarı ve aç/kapa süreleri gerçek zamandır.
 
 ### 4.6 Kayıt
 - `user://save.json`, içinde `version` alanı. Sürüm değişince eski kayıtlar bir **göç (migration) fonksiyonu** ile güncellenir, silinmez.
@@ -108,7 +108,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - **Sekme geçişi:** İki tür sekme var. (1) 3B görünümler (`Main._views`: `fields`, `village`, `map`): her birinin kendi `IsoCamera`'sı var (kaydırma/yakınlık konumunu hatırlar); etkin olmayan `visible = false` + `PROCESS_MODE_DISABLED` (çarpışma kutuları fizikten çıkar). (2) Arayüz sayfaları (`Main.PAGE_TABS`: `army`, `reports`, `quests`, `settings` — `settings` sekme değil, üst çubuktaki Ayarlar düğmesiyle açılır): son 3B görünüm arkada görünür kalır ama `EntityView.set_paused(true)` ile girdiye kapanır, `PageBackdrop` karartır ve boş alan tıklamalarını keser. `main.gd` `EventBus.view_requested` ile geçer (`""` = son 3B görünüme dön), `view_changed` yayınlar; geçişte seçim kaldırılır. Sayfalar Esc/× ile kapanır. Açılış görünümü `fields` (prototip gibi).
 - **Araziler** (`fields_view.gd/tscn`): kimlikler alan sırası (`"0".."17"`), yerleşim `data/fields_layout.json` + `HexLayout` (sivri tepeli, prototipteki halka sırası). Ortadaki köy altıgeni köyün minyatürüdür (`village_hex_model`, §4.19) ve tıklanınca Köy'e geçer (`VillageHex` düğümünde `entity_id = "village"`). Model: `<tür>_field_model` (§4.19; eski yer tutucu `field_hex.tscn`).
 - **Köy** (`village_view.gd/tscn`): zemin, yollar, binalar. Konumlar `data/village_layout.json`'dan (her binanın arsası; Sur'un arsası surun merkezi).
-- **Harita** (`map_view.gd/tscn`): 15×15 kare, kimlik `"x,y"`, dünyada `(x × kare, 0, y × kare)`. Tüm kareler tek görsel varlık `map_tile` (visuals.json; low-poly `map_tile_model`, §4.19; eski yer tutucu `placeholders/map_tile.tscn`). Yoldaki seferler ilerleyen sancaklar (kodda çizilir, seçilemez); sancağın arkasında gittiği yöne bakıp yürüyen low-poly bölük (Görkem'in isteği, 2026-12-06; `map_view._add_army`, asker sayısı = sınırla(yuvarla(log2(birlik + 1)), 1, 9), gövde sancak renginin koyusu; zemine `terrain_heights`'e göre oturur, yürürken sallanır). `GameDb.VIEW_ENTITY_IDS` visuals.json'daki bina/arazi dışı varlıkları listeler.
+- **Harita** (`map_view.gd/tscn`): (boyut)² kare (§4.34; düz kareler MultiMesh, yer kareleri düğüm), kimlik `"x,y"`, dünyada `(x × kare, 0, y × kare)`. Tüm kareler tek görsel varlık `map_tile` (visuals.json; low-poly `map_tile_model`, §4.19; eski yer tutucu `placeholders/map_tile.tscn`). Yoldaki seferler ilerleyen sancaklar (kodda çizilir, seçilemez); sancağın arkasında gittiği yöne bakıp yürüyen low-poly bölük (Görkem'in isteği, 2026-12-06; `map_view._add_army`, asker sayısı = sınırla(yuvarla(log2(birlik + 1)), 1, 9), gövde sancak renginin koyusu; zemine `terrain_heights`'e göre oturur, yürürken sallanır). `GameDb.VIEW_ENTITY_IDS` visuals.json'daki bina/arazi dışı varlıkları listeler.
 - **Görsel sözleşme:** Her bina sahnesi `apply_visual(info: Dictionary)` uygular. `info`: `id, name, level, max_level, params, selected, under_construction, target_level`. Seçilebilmek için sahnede bir `CollisionObject3D` bulunur. `params` `visuals.json`'dan gelir (ör. `color`, sur için `radius_x/radius_z/segments/towers`). Seviye farklı bir sahne gerektirirse görünüm sahneyi kendisi değiştirir.
 - Yer tutucular: `scenes/placeholders/building_block.tscn` (arsa + blok + etiket + inşaat hayaleti), `wall_ring.tscn` (elips sur + kuleler), `field_hex.tscn`; artık yalnızca `default` kuralı/geri dönüş. Modeller §4.19.
 - `scripts/world/iso_camera.gd` (`IsoCamera`): ortografik −30°/45°, sürükleyince zemin imleçle kayar, tekerlek imlece doğru yakınlaştırır, touchpad hareketleri desteklenir, hedef zemin sınırında tutulur. Tıklama `clicked` sinyaliyle görünüme gider; fizik ışını `_physics_process` içinde atılır.
@@ -442,6 +442,42 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Bina: `buildings.json › medrese` (260/240/180/120, 450 sn, Konak 4 + Kışla 1), arsa `[0, -11]` + Konak'tan yol, model `medrese_model` (`BuildingModel`: 1 kubbeli dershane + avlu duvarı + havuz, 2 iki kubbeli dershane + kurşun damlı revak + şadırvan, 3 büyük kubbe + kubbeli revak + minare + çeşme), visuals 0/4/8. Görevler q177 Medrese 600, q178 İlk araştırma 600 (yeni koşul `tree_total`: tüm düğüm seviyelerinin toplamı; zincir anahtarı `tree_total`; rehber "Göster" Medrese'yi seçer), q179 Medrese 3 750, q180 Medrese 5 1.000, q181 Medrese 8 2.050, q182 Medrese 10 4.600 (toplam 182 görev). Genel Bakış'ta Altyapı grubunda; bina etkisi metni "Araştırma ağacı: n / 3 kademe açık", "Araştırma süresi −%N".
 - Arayüz: **Araştırma ağacı sayfası** `scripts/ui/tree_page.gd` (`TreePage`, `PAGE_ID "tree"`, `Main.PAGE_TABS`, `hud.tscn › TreePage`, 1100 px): üç dal sütunu, kademe çipleri ("Kademe 3 · Medrese 7 gerekir" turuncu), düğüm kartları `TreeNodeCard` (`scripts/ui/widgets/tree_node_card.gd`: ad, seviye/kilitli/araştırılıyor, çubuk, kısa etki; kilitliyse opak gri), bağ çizgileri `TreePage.LinkedColumns._draw` (kartların arkasında; kaynağın altından kartlar arasındaki şeride, şeritte hedef satırın üstüne, karşılandıysa yeşil). Altta ayrıntı: açıklama, şimdi / sonraki / en yüksek etki (`UiText.tree_effect_lines`, `UiText.percent`), gereksinimler (✓/✗), bedel (bu köyden), süre, "Araştır → seviye N" veya neden (`UiText.tree_failure`), süren araştırma ilerlemesi + İptal. Açılış: Medrese seçilince seçim panelinde "ARAŞTIRMA AĞACI" özeti + "Araştırma ağacını aç"; sağ panel ARAŞTIRMA'da Medrese kartı (`QueueCard.show_tree`; tıklayınca ağaç). EventBus `tree_changed`; bildirimler (başladı, "Medrese: X seviye N oldu", iptal); çevrimiçi görüntüde `tree` değişince sinyal. Nasıl Oynanır'da "MEDRESE VE ARAŞTIRMA AĞACI". Testler `tests/test_research_tree.gd`.
 
+### 4.34 Oyun kurulumu ve harita boyutları (Görkem'in isteği, 2026-12-08; uygulandı; `docs/TASARIM_OYUN_KURULUMU.md`)
+- **Harita boyutları** `world.json › map_sizes` → `MapSizeDef` (`scripts/core/data/map_size_def.gd`; `db.world.map_sizes`,
+  `size_def`, `sizes_for(mode)`, `default_size(mode)`, `size_rules`): 15×15 (10 oba, 6 vaha, 6 beylik; yalnızca tek
+  oyunculu), 25×25 (28 / 16 / 6; çevrimiçide halka 9, en fazla 6 oyuncu), 51×51 (116 / 66 / 24; halka 19, en fazla 12
+  oyuncu; `spawn_order` 12 yer). Eski `world.radius`, `camps/oases.count`, `multiplayer.radius/spawn_*/camps/oases`
+  ve `rivals.json › count` kaldırıldı (sayılar boyutta). Beylik adları ve renkleri 24'e çıktı (18 yeni ad); ad havuzu
+  boyutun beylik sayısı kadar (küçük haritada hep ilk 6 ad; eski haritalar değişmez). Çevrimiçi bölge ZP bantları
+  yarıçapa oranla (`victory.json › multiplayer_region_vp.bands[].max_distance_ratio` 0,34 / 0,67: 25×25'te 4 / 8
+  kare, 51×51'de 8,5 / 16,75; `mp_region_vp(uzaklık, yarıçap)`).
+- Durum: dünyada `map_size` (kenar; `World.radius` = (boyut − 1) / 2, `World.size_rules`). `GameStateData.create_new(db,
+  now, seed, mode, speed, size)` (geçersiz boyut kipin varsayılanı). `generate_sites`, `site_centers`, `spawn_slots`
+  boyut kurallarını alır. Kayıt **v35** (göçte tek oyunculu 15, çevrimiçi 25; veride olmayan tek sayı boyut da açılır).
+- **Yeni oyun kurulum ekranı** (`GameSetupForm`, `scripts/ui/widgets/game_setup_form.gd`): oyun modu (şimdilik yalnızca
+  Zafer Puanı), hız düğmeleri (`balance.game_speed.options`; altında tahmini tur süresi `UiText.long_duration`),
+  harita düğmeleri (altında kare, oba, vaha, beylik ve çevrimiçide en fazla oyuncu). Açılış ekranında "Yeni oyun" ve
+  ilk açılıştaki "Başla" açar; Ayarlar'daki "Yeni oyuna başla" ve tur sonu "Yeni tur başlat" `EventBus.new_game_setup_requested`
+  ile açar. `GameState.request_new_game(options)` → `boot(null, now, options)`. Hız sonra Ayarlar'dan değişebilir.
+- **Çevrimiçi oyun kur** (`HostPanel`, `scripts/ui/widgets/host_panel.gd`; açılış ekranı › Çevrimiçi oyna › "Oyun kur
+  (sunucu ol)"): ayarlar (`GameSetupForm` çevrimiçi kipte; hız varsayılanı `balance.game_speed.multiplayer_default` 2),
+  ad, şifre, arkadaş sayısı, port; `user://server`'da dünya varsa özeti (`ServerSettings.summary`) ve "Devam ettir" /
+  "Yeni dünya kur". Port boşsa oyun kendi exe'sini (dışa aktarılmışta `.console.exe`) `--headless -- --server --port
+  --speed --map --players --invite N [--new-world]` ile `OS.create_process(..., true)` ayrı konsol penceresinde açar
+  (oyun kapansa da çalışır), port açılınca davet kodlarını `accounts.json`'dan okur, kurucuyu (hesabı yoksa bir kodla)
+  bağlar; sonra kalan kodlar ve adresler (`HostPanel.host_addresses`: Tailscale 100.64–127 önce) "Kopyala"
+  düğmeleriyle. Port doluysa yalnızca bağlanır. Kurucunun adresi ve adı `client.cfg`'ye yazılır.
+- **Sunucu:** `--map 25|51`, `--new-world` (`ServerSettings.retire_world`: `world.json` ve `accounts.json` →
+  `*.old-<zaman>.json`); ayarlar `settings.json` (`ServerSettings.resolve/load_file/save_file`; komut satırı saklananı
+  geçer; dünya kurulduysa etkisiz); `ServerCore.new(..., speed, map_size)`. Hazır satırında boyut.
+- **Harita performansı:** düz kareler (yer/köy/macera taşımayan, seçili olmayan) arazi × 6 çeşit başına bir
+  `MultiMeshInstance3D` (çeşit ve 4 yön karenin kimliğinden; çeşidin meshi bir kez `map_tile_model` ile kurulur,
+  `MapView._variant_mesh`, statik önbellek); yer kareleri ve seçili kare eskisi gibi düğüm (düz örneği gizlenir),
+  kameraya yakından kare başına 8 ms bütçeyle kurulur (`_pending_details`). Düz karelere tıklama haritayı kaplayan
+  zemin gövdesinden (`GROUND_META`, `EntityView._entity_id_at`). Ölçüm 51×51: açılış ~1 dk → 0,3 sn (yer kareleri
+  ~7 sn içinde dolar), 0,3 → ~170 fps, çizim çağrısı 26.847 → ~720; 15×15 de hızlandı.
+- Testler `test_mp_world.gd` sonu, `test_server.gd` sonu.
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
@@ -627,6 +663,9 @@ Son dokuz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; 
 - Oyun planı §7.1, adım 1 — birden çok köy + fetih. Tasarım onaylandı: `docs/TASARIM_COKLU_KOY.md` (Göçer ile yeni köy, Subaşı + sadakat ile fetih, fethedilen köyde Konak ve Sur 1 düşer, başkent fethedilemez, kervan sonra, donanım oyuncuya ait; 4 uygulama adımı, ilki çekirdek ayrımı + kayıt v12). Tempo/denge planın 5. adımı. Eski not — **denge turu, öncelik tempo (Onur, 2026-09-30).** Hedef: ×1 hızda köyün büyük ölçüde tamamlanması (binalar ve araziler üst seviyelere yakın, rakipler tabi edilebilir) **~1 ay**; Onur gerçek oyunda **×10** oynamayı düşünüyor. Analizde bulunan kesin sorunlar: Silahhane 8'de, Hamam ve Ahır 9'da takılıyor (tek kaynak maliyeti en büyük depo kapasitesi 11.800'ü aşıyor); eşkıya baskınları sınırsız büyüyor (her baskın +3 eşkıya). Onur'un kaydında: tüm kaynaklar depoda dolu, 18 alanın 11'i seviye 0 (fark etmemiş), ordu 10 Mızrakçı. Sayılar Onur'a önerilecek, kendiliğinden değiştirilmeyecek.
 - **Elçilik ve ittifaklar tamamlandı (Görkem'in isteği, 2026-12-06; §4.30, `docs/TASARIM_ITTIFAK.md`):** Elçilik binası (tabiiyet hakkı Konak'tan taşındı), ittifak kurma/davet/ayrılma, müttefike sefer yasağı, destek birlikleri, ittifakın birlikte kazanması, İttifaklar sekmesi, müttefik raporları (kayıt v24–v25). Kalan: yeni sürüm (dışa aktar + `tools/paketle.py`) ve arkadaşlarla gerçek deneme.
 - **Medrese ve araştırma ağacı tamamlandı (Görkem'in isteği, 2026-12-07; §4.33, `docs/TASARIM_MEDRESE.md`):** Medrese binası (low-poly 3 aşama, 6 görev), 19 düğümlü 3 dallı 3 kademeli ağaç, 17 etki türü oyun kurallarına bağlı, ağaç sayfası (kayıt v30). Kalan: Görkem'in oyunda denemesi, yeni sürüm.
+- **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
+  oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
+  (kayıt v35). Kalan: Görkem'in denemesi, yeni sürüm (v0.4.0; kayıt v35, eski v0.3.0 exe'si bu kaydı açamaz).
 - Mobil uyarlama şimdilik planda yok.
 - Açık notlar:
   - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.
