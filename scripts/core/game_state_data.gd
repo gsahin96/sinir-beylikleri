@@ -456,6 +456,7 @@ static func add_player(db: GameDb, s: GameStateData, x: int, y: int, now: float,
 	for other in s.players:
 		p.id = maxi(p.id, other.id + 1)
 	var first := VillageState.create(db, s.next_village_id(), x, y, true)
+	first.name = Civilizations.start_village_name(db, civ, s.map_seed, p.id)
 	p.villages = [first]
 	p.village = first
 	p.hero_village = first.id

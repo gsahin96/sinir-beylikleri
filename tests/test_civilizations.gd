@@ -228,3 +228,23 @@ func test_roman_governor_raids_with_legionaries() -> void:
 	check_eq(int(move.troops.get("triarius", 0)), 0, "savunmacı Triarius köyde kaldı")
 	Simulation.advance(db, s, move.end_time + 0.01)
 	check(s.reports[0]["win"], "yağma kazanıldı")
+
+
+func test_roman_titles_and_village_names() -> void:
+	var db := civ_db()
+	var r := _state(db, "roma")
+	check(r.capital().name in db.civilizations.village_names["roma"], "Roma'nın ilk köyü Roma şehir adıyla: " + r.capital().name)
+	check_eq(_state(db, "osmanli").capital().name, db.balance.start_village_name, "Osmanlı'nınki değişmedi")
+	check_eq(db.title_name_for("roma", 1), "Centurio")
+	check_eq(db.title_name_for("osmanli", 1), "Zaim")
+	db.set_display_civ("roma")
+	check_eq(Titles.current(db, r)["name"], "Decurio", "Roma oyuncusu unvanları Roma adlarıyla görür")
+	check_eq(Titles.title_name(db, "alaybeyi"), "Primus Pilus")
+	db.set_display_civ("osmanli")
+	check_eq(Titles.title_name(db, "alaybeyi"), "Alaybeyi", "geri döner")
+	check_eq(Civilizations.text(db, "roma", "Zaim unvanını al"), "Centurio unvanını al")
+	var village := Villages.found(db, r, 3, 3)
+	check(village.name in db.civilizations.village_names["roma"] and village.name != r.capital().name,
+			"yeni Roma köyü kullanılmamış bir Roma adıyla")
+	var o := _state(db, "osmanli")
+	check_eq(Villages.found(db, o, 3, 3).name.begins_with("Yeni Köy"), true, "Osmanlı yeni köyü eskisi gibi")

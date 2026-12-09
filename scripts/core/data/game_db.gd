@@ -79,12 +79,25 @@ func set_display_civ(civ: String) -> void:
 	if _base_building_names.is_empty():
 		for id in building_ids:
 			_base_building_names[id] = buildings[id].name
+		for title in titles.titles:
+			_base_title_names[str(title["id"])] = str(title["name"])
 	var names: Dictionary = civilizations.building_names.get(civilizations.valid_or_default(civ), {})
 	for id in building_ids:
 		buildings[id].name = str(names.get(id, _base_building_names[id]))
+	var title_names: Dictionary = civilizations.title_names.get(civilizations.valid_or_default(civ), {})
+	for title in titles.titles:
+		title["name"] = str(title_names.get(str(title["id"]), _base_title_names[str(title["id"])]))
 
 
 var _base_building_names: Dictionary[String, String] = {}
+var _base_title_names: Dictionary[String, String] = {}
+
+
+## Unvanın bu medeniyetteki adı (set_display_civ'den bağımsız; başka oyuncuların unvanı için).
+func title_name_for(civ: String, rank: int) -> String:
+	var title: Dictionary = titles.titles[clampi(rank, 0, titles.titles.size() - 1)]
+	var names: Dictionary = civilizations.title_names.get(civilizations.valid_or_default(civ), {})
+	return str(names.get(str(title["id"]), _base_title_names.get(str(title["id"]), title["name"])))
 
 
 ## Binanın bu medeniyetteki adı (set_display_civ'den bağımsız).
@@ -197,7 +210,7 @@ func _parse_all(files: Dictionary) -> void:
 	_collect(balance_check)
 
 	var civ_check := _check_for("civilizations")
-	civilizations = CivilizationsDef.parse(files["civilizations"], civ_check, building_ids)
+	civilizations = CivilizationsDef.parse(files["civilizations"], civ_check, building_ids, titles.ids)
 	_collect(civ_check)
 
 	_parse_units(_check_for("units"), files["units"])

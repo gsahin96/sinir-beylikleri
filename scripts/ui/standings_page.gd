@@ -170,7 +170,8 @@ func _fill_players(db: GameDb, s: GameStateData) -> void:
 		var tag := UiText.alliance_tag(s, player.id) if player != null else ""
 		var shown := ("%s %s" % [row["name"], tag]).strip_edges()
 		_cell(grid, "Sen · %s" % shown if mine else shown, variation)
-		_cell(grid, _title_of(db, player.title_rank) if player != null else UiText.rival_kind(str(row.get("civ", "")), true),
+		_cell(grid, db.title_name_for(player.civilization, player.title_rank) if player != null \
+				else UiText.rival_kind(str(row.get("civ", "")), true),
 				variation)
 		_cell(grid, str(player.villages.size()) if player != null else "1", variation)
 		_cell(grid, UiText.number(int(row.get("population", 0))), variation)
@@ -348,7 +349,7 @@ func _fill_titles(db: GameDb, s: GameStateData) -> void:
 		for p in s.players:
 			var variation := &"AccentLabel" if p == s.player else &""
 			_cell(others, "Sen" if p == s.player else Pvp.display_name(p), variation)
-			_cell(others, _title_of(db, p.title_rank), variation)
+			_cell(others, db.title_name_for(p.civilization, p.title_rank), variation)
 		_content.add_child(others)
 
 

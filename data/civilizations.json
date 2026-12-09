@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Medeniyetler (docs/TASARIM_MEDENIYET.md). default: ilk medeniyet; eski kayıtlar ve medeniyet belirtilmeyen birimler (units.json) bunun. Her medeniyet: name (görünen ad), description (kurulum ekranında kısa tanıtım), bonuses: [{type, value}] medeniyet bonusları. Bonus türleri: raid_carry (yağmada taşıma kapasitesi +oran), settler_training_time (Göçer/Colonus eğitim süresi −oran), wall_bonus_per_level (Sur'un seviye başına savunma bonusuna eklenen oran; 0,02 → %5 yerine %7), construction_time (arazi ve bina inşaat süresi −oran). Azaltan bonusların (settler_training_time, construction_time) toplamı 1'den küçük olmalı. İsteğe bağlı görünen adlar: hero_name (yeni oyunda kahramanın adı; yoksa hero.json), building_names (bina kimliği → bu medeniyette görünen ad), text_replacements ([eski, yeni] çiftleri: görev ve yardım metinlerindeki varsayılan medeniyetin adları bu medeniyette yenisiyle değişir; yalnızca tam sözcük, sırayla, uzun/ekli biçimler önce yazılmalı).",
+  "_aciklama": "Medeniyetler (docs/TASARIM_MEDENIYET.md). default: ilk medeniyet; eski kayıtlar ve medeniyet belirtilmeyen birimler (units.json) bunun. Her medeniyet: name (görünen ad), description (kurulum ekranında kısa tanıtım), bonuses: [{type, value}] medeniyet bonusları. Bonus türleri: raid_carry (yağmada taşıma kapasitesi +oran), settler_training_time (Göçer/Colonus eğitim süresi −oran), wall_bonus_per_level (Sur'un seviye başına savunma bonusuna eklenen oran; 0,02 → %5 yerine %7), construction_time (arazi ve bina inşaat süresi −oran). Azaltan bonusların (settler_training_time, construction_time) toplamı 1'den küçük olmalı. İsteğe bağlı görünen adlar: hero_name (yeni oyunda kahramanın adı; yoksa hero.json), building_names (bina kimliği → bu medeniyette görünen ad), text_replacements ([eski, yeni] çiftleri: görev ve yardım metinlerindeki varsayılan medeniyetin adları bu medeniyette yenisiyle değişir; yalnızca tam sözcük, sırayla, uzun/ekli biçimler önce yazılmalı). title_names (unvan kimliği → bu medeniyette görünen ad; kurallar aynı), village_names (ilk köyün adı bu listeden seçilir, yeni kurulan köyler sıradaki kullanılmamış adı alır; liste biterse \"Colonia N\").",
   "default": "osmanli",
   "civilizations": {
     "osmanli": {
@@ -336,7 +336,62 @@
         [
           "Ambar",
           "Granarium"
+        ],
+        [
+          "Sipahi",
+          "Decurio"
+        ],
+        [
+          "Zaim",
+          "Centurio"
+        ],
+        [
+          "Alaybeyi",
+          "Primus Pilus"
+        ],
+        [
+          "Sancakbeyi",
+          "Praefectus"
+        ],
+        [
+          "Beylerbeyi",
+          "Proconsul"
         ]
+      ],
+      "title_names": {
+        "sipahi": "Decurio",
+        "zaim": "Centurio",
+        "alaybeyi": "Primus Pilus",
+        "sancakbeyi": "Praefectus",
+        "beylerbeyi": "Proconsul"
+      },
+      "village_names": [
+        "Apollonia",
+        "Aphrodisias",
+        "Pessinus",
+        "Tyana",
+        "Cotyaeum",
+        "Juliopolis",
+        "Claudiopolis",
+        "Neocaesarea",
+        "Sebastea",
+        "Comana",
+        "Zela",
+        "Perge",
+        "Aspendos",
+        "Termessos",
+        "Xanthos",
+        "Patara",
+        "Assos",
+        "Troas",
+        "Adramyttium",
+        "Magnesia",
+        "Tralles",
+        "Thyatira",
+        "Philadelphia",
+        "Colossae",
+        "Aizanoi",
+        "Amorium"
       ]
     }
   }

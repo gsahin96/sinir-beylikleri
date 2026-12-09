@@ -564,6 +564,13 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   yağmalar. Metinler: belirli rakipte `UiText.rival_kind(civ)` ("beylik" / "Roma şehri"), genel açıklamalarda
   "rakip"; Sıralama satırında rakibin `civ`'i; bildirimler (`toast_area`) de `GameState.civ_text`'ten geçer;
   `text_replacements`'a kesme işaretli biçimler eklendi; "Bey'in" yerine "kahramanın".
+- **Roma unvanları ve köy adları (Görkem, 2026-12-09; kahraman eşyalarının adları ortak kaldı):**
+  `civilizations.json › roma.title_names` (Decurio → Centurio → Primus Pilus → Praefectus → Proconsul; kurallar aynı)
+  ve `village_names` (26 Roma dönemi Anadolu kasabası: Apollonia, Aphrodisias, Pessinus…). `GameDb.set_display_civ`
+  unvan adlarını da değiştirir; başka oyuncunun unvanı `db.title_name_for(civ, rank)` (İstatistikler). İlk köy
+  `Civilizations.start_village_name` (tohum + oyuncu kimliğiyle listeden; Osmanlı'da balance.json'daki ad), Colonus'un
+  kurduğu köy `Civilizations.new_village_name` (dünyada kullanılmayan ilk ad, bitince "Colonia N"; Osmanlı'da
+  "Yeni Köy N"). Görev metinlerinde unvan adları `text_replacements`'tan.
 - **Roma köyü haritada ve Araziler'de (Görkem, 2026-12-09):** `BuildingModel.ROMAN_SKIN` + `_apply_roman_skin(on)`
   (taş krem, sıva aşı boyası, kiremit çatı; kapalıyken modelin kendi renkleri). Harita karesi: `info.site_civ`
   (kendi köyün `s.civilization`, başka oyuncunun `owner.civilization`); `map_tile_model._village_center` Roma'da sütunlu

@@ -109,3 +109,12 @@ tarihsel olarak Triarius daha uygun.
 - Adımlar: (1) ✅ çekirdek: veri, oyuncu medeniyeti, Roma birlikleri, bonuslar, rol eşlemesi, testler (CLAUDE.md
   §4.35) → (2) ✅ kurulum ekranı ve çevrimiçi seçim, adlar → (3) ✅ Roma rakipleri (yarısı Roma,
   gerçek şehir adları) → (4) Gemini görselleri → (5) Roma bina modelleri.
+
+## Roma adları (Görkem'in kararları, 2026-12-09)
+
+- **Unvanlar Roma adlarıyla:** Sipahi → Decurio, Zaim → Centurio, Alaybeyi → Primus Pilus, Sancakbeyi → Praefectus,
+  Beylerbeyi → Proconsul (şartlar ve köy hakları aynı).
+- **Kahraman eşyaları ortak** (adlar iki medeniyette aynı; Roma kahramanının çiziminde Roma biçimleriyle görünürler).
+- **Köy adları:** Roma oyuncusunun ilk köyü ve Colonus'un kurduğu köyler Roma dönemi Anadolu kasabalarının adlarını
+  alır (Apollonia, Aphrodisias, Pessinus, Tyana…; liste biterse "Colonia N"). Rakip Roma şehirleri büyük şehirlerin
+  adlarını taşır (Nicaea, Ephesus…); listeler çakışmaz.

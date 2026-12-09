@@ -67,5 +67,29 @@ static func hero_name(db: GameDb, civ: String) -> String:
 	return db.civilizations.hero_names.get(db.civilizations.valid_or_default(civ), db.hero.name)
 
 
+## Yeni oyuncunun ilk köyünün adı: medeniyetin village_names listesinden (tohum ve oyuncu kimliğine göre; liste
+## yoksa balance.json'daki başlangıç adı).
+static func start_village_name(db: GameDb, civ: String, map_seed: int, player_id: int) -> String:
+	var towns: Array = db.civilizations.village_names.get(db.civilizations.valid_or_default(civ), [])
+	if towns.is_empty():
+		return db.balance.start_village_name
+	return str(towns[posmod(map_seed + player_id - 1, towns.size())])
+
+
+## Kurulan yeni köyün adı: medeniyetin listesinde dünyada kullanılmayan ilk ad (bitince "Colonia N"); listesiz
+## medeniyette "Yeni Köy N".
+static func new_village_name(db: GameDb, s: GameStateData, civ: String, village_id: int) -> String:
+	var towns: Array = db.civilizations.village_names.get(db.civilizations.valid_or_default(civ), [])
+	if towns.is_empty():
+		return "Yeni Köy %d" % village_id
+	var used := {}
+	for v in s.all_villages():
+		used[v.name] = true
+	for town: String in towns:
+		if not used.has(town):
+			return town
+	return "Colonia %d" % village_id
+
+
 static func name_of(db: GameDb, civ: String) -> String:
 	return db.civilizations.names[db.civilizations.valid_or_default(civ)]

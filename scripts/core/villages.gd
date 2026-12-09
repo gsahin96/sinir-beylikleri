@@ -64,7 +64,7 @@ static func is_settler_party(db: GameDb, troops: Dictionary[String, int]) -> boo
 ## Yeni köyü kurar (kontrol çağıranda). Kimlik = en büyük + 1.
 static func found(db: GameDb, s: GameStateData, x: int, y: int) -> VillageState:
 	var village := add_village(db, s, x, y)
-	village.name = "Yeni Köy %d" % village.id
+	village.name = Civilizations.new_village_name(db, s, s.civilization, village.id)
 	return village
 
 

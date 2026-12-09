@@ -17,6 +17,9 @@ var bonuses: Dictionary[String, Dictionary] = {}
 var hero_names: Dictionary[String, String] = {}
 var building_names: Dictionary[String, Dictionary] = {}
 var text_replacements: Dictionary[String, Array] = {}
+## Unvan kimliği → görünen ad; köy adları (ilk köy ve yeni köyler). İsteğe bağlı.
+var title_names: Dictionary[String, Dictionary] = {}
+var village_names: Dictionary[String, Array] = {}
 
 
 func has(civ: String) -> bool:
@@ -32,7 +35,8 @@ func bonus(civ: String, type: String) -> float:
 	return float(bonuses.get(valid_or_default(civ), {}).get(type, 0.0))
 
 
-static func parse(d: Dictionary, check: DataCheck, building_ids: Array[String] = []) -> CivilizationsDef:
+static func parse(d: Dictionary, check: DataCheck, building_ids: Array[String] = [],
+		title_ids: Array[String] = []) -> CivilizationsDef:
 	check.check_keys(d, "", ["default", "civilizations"])
 	var def := CivilizationsDef.new()
 	var src := check.get_dict(d, "civilizations", "")
@@ -45,7 +49,20 @@ static func parse(d: Dictionary, check: DataCheck, building_ids: Array[String] =
 	for id in def.ids:
 		var path := DataCheck.join("civilizations", id)
 		var c := check.as_dict(src[id], path)
-		check.check_keys(c, path, ["name", "description", "bonuses", "hero_name", "building_names", "text_replacements"])
+		check.check_keys(c, path, ["name", "description", "bonuses", "hero_name", "building_names", "text_replacements",
+				"title_names", "village_names"])
+		var titles := {}
+		var src_titles := check.get_dict(c, "title_names", path) if c.has("title_names") else {}
+		for title_id: String in DataCheck.data_keys(src_titles):
+			if not title_ids.is_empty() and title_id not in title_ids:
+				check.error(DataCheck.join(path, "title_names"), "'%s' tanımlı bir unvan değil" % title_id)
+				continue
+			titles[title_id] = check.get_string(src_titles, title_id, DataCheck.join(path, "title_names"))
+		def.title_names[id] = titles
+		var towns: Array = []
+		if c.has("village_names"):
+			towns.assign(check.get_string_list(c, "village_names", path))
+		def.village_names[id] = towns
 		if c.has("hero_name"):
 			def.hero_names[id] = check.get_string(c, "hero_name", path)
 		var names := {}
