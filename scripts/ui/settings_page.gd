@@ -99,7 +99,7 @@ func _build() -> void:
 
 	var display_row := _row("Görüntü")
 	var effects := CheckBox.new()
-	effects.text = "Ortam efektleri (bacalardan duman, rüzgârda sallanan ağaçlar ve bayraklar, uçuşan yapraklar)"
+	effects.text = "Ortam efektleri (bacalardan duman, rüzgârda sallanan ağaçlar ve bayraklar)"
 	effects.theme_type_variation = &"GhostButton"
 	effects.focus_mode = Control.FOCUS_NONE
 	effects.tooltip_text = "Yalnızca görünüş; zayıf bilgisayarda kapatılabilir."

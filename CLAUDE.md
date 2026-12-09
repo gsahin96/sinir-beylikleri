@@ -664,7 +664,8 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 
 ### 4.36 Ortam efektleri (Görkem'in isteği, 2026-12-10; uygulandı)
 - **Kararlar (Görkem):** "şehir çok statik": bacalardan duman, hafif rüzgâr, uçuşan yapraklar; yalnızca **Köy ve
-  Araziler** (harita sade, 51×51 performansı için); Ayarlar'dan kapatılabilir.
+  Araziler** (harita sade, 51×51 performansı için); Ayarlar'dan kapatılabilir. **Yapraklar beğenilmedi (Görkem,
+  2026-12-10): `leaves.enabled: false`** (kod duruyor); duman beğenildi.
 - `scripts/world/ambience.gd` (`Ambience`, yalnızca görsel): veri `visuals.json › ambience.params` (`wind_direction`,
   `wind_strength`, `sway`, `flag`, `smoke`, `leaves`; görsel varlık `ambience`, `GameDb.VIEW_ENTITY_IDS`, sahne
   `scenes/views/ambience.tscn`). `EntityView` görünüm kurulurken `Ambience.configure` çağırır; Köy ve Araziler

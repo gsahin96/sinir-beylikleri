@@ -23,7 +23,7 @@ const DEFAULTS := {
 	"flag": {"amplitude": 0.07, "speed": 4.0},
 	"smoke": {"amount": 9, "lifetime": 4.0, "speed": 0.45, "drift": 0.3, "rise": 0.12, "size": 0.16,
 			"grow": 3.2, "color": "#D6D2C8", "alpha": 0.55},
-	"leaves": {"amount": 70, "lifetime": 11.0, "height_min": 1.0, "height_max": 7.0, "speed": 0.7, "fall": 0.08,
+	"leaves": {"enabled": false, "amount": 70, "lifetime": 11.0, "height_min": 1.0, "height_max": 7.0, "speed": 0.7, "fall": 0.08,
 			"size": [0.2, 0.11], "colors": ["#C9A227", "#D9822B", "#B5532E", "#86AE5C", "#5E8F4A"]},
 }
 
@@ -211,6 +211,8 @@ static func _smoke_draw_mesh() -> Mesh:
 ## Görünüm kurulurken: `area` (x, z; zeminin kapsadığı dikdörtgen) üstünde rüzgârla sürüklenen yapraklar.
 func setup(area: Rect2, ground_y: float) -> void:
 	var rules: Dictionary = param("leaves")
+	if not bool(rules.get("enabled", true)):
+		return  # Görkem 2026-12-10: yapraklar beğenilmedi, veriden kapalı (leaves.enabled).
 	var w := wind()
 	var dir := Vector3(w.x, 0, w.y)
 	var h_min := float(rules["height_min"])
