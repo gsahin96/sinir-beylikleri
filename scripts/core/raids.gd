@@ -14,6 +14,13 @@ extends RefCounted
 ##   Kaynak (Görkem'in isteği, 2026-12-06): baskın haritadaki gerçek bir eşkıya obasından gelir — hedef köye en yakın,
 ##   askerleri olan (veya yeniden dolma anı gelmiş) oba (source). Uyarı, rapor ve harita sancağı obanın konumunu
 ##   gösterir. Askerli oba yoksa baskın olmaz, bir aralık sonraya ertelenir (obaları temizlemek baskınları durdurur).
+##   Yürüyen ordu (Görkem'in isteği, 2026-12-10): `raid_next` varış anıdır; baskın ordusu bundan yürüyüş süresi
+##   (march_seconds: uzaklık ÷ march_speed, ÷ oyun hızı, en az min_warning_seconds) önce obadan yola çıkar
+##   (`raid_march`, Expedition.TYPE_BANDIT_RAID: x/y oba, target_id hedef köy, troops saldıranlar). Kalkışta oba, köy
+##   ve saldıranlar sabitlenir: oba sonradan temizlense de aynı ordu gelir. Yürüyüşün tamamı uyarıdır.
+##   Yolda karşılaşma: hedef köyden aynı obaya giden yağma seferi baskın ordusuyla aynı yolun iki ucundan yürür;
+##   ilerlemelerinin toplamı 1 olduğu an (meeting_time) savaşırlar (yağma kuralları, sur yok). Oyuncu kazanırsa
+##   baskın biter (püskürtülmüş sayılır), sağ kalanlar obaya devam eder; kaybederse eşkıyalar kalanlarla yürür.
 
 
 ## Yeni oyunda (veya zamanlayıcısı olmayan eski kayıtta) ilk baskına kadar (gerçek saniye).
@@ -75,10 +82,151 @@ static func hidden_per_resource(db: GameDb, s: GameStateData) -> int:
 	return floori(hidden * ResearchTree.factor(db, s, ResearchTree.HIDE) + 0.0001)
 
 
-## Uyarı süresinde miyiz (baskın açık ve `warning_seconds` içinde).
-static func warning_active(db: GameDb, s: GameStateData, now: float) -> bool:
-	return s.raid_enabled and now < s.raid_next and s.raid_next - now <= db.raids.warning_seconds \
-			and source(db, s, s.raid_next) != null
+## Uyarı süresinde miyiz: baskın ordusu yolda (baskın açık).
+static func warning_active(_db: GameDb, s: GameStateData, now: float) -> bool:
+	return s.raid_enabled and s.raid_march != null and now < s.raid_march.end_time
+
+
+## Obadan köye yürüyüş süresi (gerçek saniye): uzaklık ÷ march_speed × 3600 ÷ oyun hızı, en az min_warning_seconds.
+static func march_seconds(db: GameDb, s: GameStateData, camp: MapSite, home: VillageState) -> float:
+	var d := World.distance_between(camp.x, camp.y, home.x, home.y)
+	return maxf(d / db.raids.march_speed * 3600.0 / maxf(s.speed, 0.001), db.raids.min_warning_seconds)
+
+
+## Baskın ordusunun yola çıkacağı an: varıştan (raid_next) yürüyüş süresi önce. Ordu yoldaysa veya askerli oba
+## yoksa INF (o zaman varış anında baskın ertelenir).
+static func departure_time(db: GameDb, s: GameStateData) -> float:
+	if s.raid_march != null:
+		return INF
+	var camp := source(db, s, s.raid_next)
+	if camp == null:
+		return INF
+	return s.raid_next - march_seconds(db, s, camp, target(s))
+
+
+## Sıradaki baskın olayının anı (kalkış, yolda karşılaşma veya varış); baskın kapalıysa INF.
+static func next_event_time(db: GameDb, s: GameStateData) -> float:
+	if not s.raid_enabled:
+		return INF
+	if s.raid_march != null:
+		return minf(s.raid_march.end_time, next_intercept(s)[0])
+	return minf(departure_time(db, s), s.raid_next)
+
+
+## Baskın olayını `t` anında işler (durum o ana ilerletilmiş olmalı). Sonuç:
+##   {"kind": "departed"}                                   ordu obadan yola çıktı
+##   {"kind": "intercepted", "report": …, "over": bool}     yolda oyuncu seferiyle savaştı (over: baskın bitti)
+##   {"kind": "arrived", "report": …}                       köyde savaş (rapor boşsa: askerli oba yok, ertelendi)
+static func tick(db: GameDb, s: GameStateData, t: float, now: float) -> Dictionary:
+	if s.raid_march != null:
+		var meet := next_intercept(s)
+		if meet[1] != null and float(meet[0]) <= t and float(meet[0]) < s.raid_march.end_time:
+			return _intercept(db, s, meet[1], t, now)
+		return {"kind": "arrived", "report": resolve(db, s, t, now)}
+	if departure_time(db, s) <= t and t < s.raid_next:
+		_depart(db, s, t)
+		return {"kind": "departed"}
+	return {"kind": "arrived", "report": resolve(db, s, t, now)}
+
+
+## Baskın ordusunu `t` anında obadan yola çıkarır: oba, hedef köy ve saldıranlar sabitlenir.
+static func _depart(db: GameDb, s: GameStateData, t: float) -> void:
+	var camp := source(db, s, t)
+	if camp == null:
+		return
+	var home := target(s)
+	var march := Expedition.new()
+	march.id = s.take_id()
+	march.type = Expedition.TYPE_BANDIT_RAID
+	march.x = camp.x
+	march.y = camp.y
+	march.target_id = home.id
+	march.troops = attackers(db, s)
+	march.start_time = t
+	march.end_time = maxf(s.raid_next, t + march_seconds(db, s, camp, home))
+	s.raid_march = march
+
+
+## Yoldaki baskın ordusuyla ilk karşılaşacak oyuncu seferi: [an, sefer] (yoksa [INF, null]). Yalnızca hedef köyden
+## kaynak obaya giden yağma seferleri (aynı yolun iki ucu) karşılaşır.
+static func next_intercept(s: GameStateData) -> Array:
+	var march := s.raid_march
+	var best := INF
+	var best_move: Expedition = null
+	if march == null:
+		return [best, best_move]
+	for move in s.moves:
+		if move.type != Expedition.TYPE_ATTACK or move.x != march.x or move.y != march.y \
+				or move.from_village != march.target_id:
+			continue
+		var meet := meeting_time(move.start_time, move.end_time, march.start_time, march.end_time)
+		if meet < best:
+			best = meet
+			best_move = move
+	return [best, best_move]
+
+
+## Aynı yolun iki ucundan birbirine yürüyen iki ordunun karşılaşma anı: ilerlemelerinin toplamı 1 olduğu an
+## ((t − a0)/(a1 − a0) + (t − b0)/(b1 − b0) = 1); ikisi de yoldayken değilse INF.
+static func meeting_time(a0: float, a1: float, b0: float, b1: float) -> float:
+	var la := a1 - a0
+	var lb := b1 - b0
+	if la <= 0.0 or lb <= 0.0:
+		return INF
+	# Sayısal kararlılık için anlar a0'a göre.
+	var rel := (1.0 + (b0 - a0) / lb) / (1.0 / la + 1.0 / lb)
+	var t := a0 + rel
+	if t < maxf(a0, b0) or t > minf(a1, b1):
+		return INF
+	return t
+
+
+## Oyuncu seferi ile baskın ordusu yolda savaşır (`t` anında). Saldıran oyuncu: donanım, kahraman; sur yok.
+static func _intercept(db: GameDb, s: GameStateData, move: Expedition, t: float, now: float) -> Dictionary:
+	var march := s.raid_march
+	var previous := s.use_village(s.village_or_capital(move.from_village))
+	var raiders := march.troops.duplicate()
+	var fight := Combat.fight(db, move.troops, raiders, 1.0, 0.0, Research.factors(db, s, move.troops, true), {},
+			1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0), Hero.attack(db, s) if move.hero else 0.0)
+	var survivors := Combat.minus(move.troops, fight["attacker_losses"])
+	march.troops = Combat.minus(march.troops, fight["defender_losses"])
+	var gained := Victory.battle_points(db, fight["defender_losses"])
+	s.attack_points += gained
+	var healed: Dictionary[String, int] = {}
+	if fight["attacker_won"]:
+		healed = Combat.healed(fight["attacker_losses"], Combat.heal_ratio(db, s))
+		Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
+	var report := Expeditions.make_report(Expeditions.REPORT_ATTACK, t, s.site_at(march.x, march.y))
+	report["x"] = march.x
+	report["y"] = march.y
+	report["intercept"] = true
+	var hero_alive := move.hero
+	if move.hero:
+		report["hero"] = Hero.after_battle(db, s, fight["defender_losses"], fight["attacker_ratio"])
+		hero_alive = not report["hero"]["died"]
+	report["win"] = fight["attacker_won"]
+	report["sent"] = move.troops.duplicate()
+	report["lost"] = fight["attacker_losses"]
+	report["healed"] = healed
+	report["defenders"] = raiders
+	report["defender_losses"] = fight["defender_losses"]
+	report["attack"] = roundi(fight["attack"])
+	report["defense"] = roundi(fight["defense"])
+	report["points"] = {"attack": gained}
+	Expeditions.add_report(db, s, report)
+	# Sefer kalanlarla obaya devam eder (iyileşenler katılır); kimse kalmadıysa yoldan kalkar.
+	move.troops = Combat.plus(survivors, healed)
+	move.hero = hero_alive
+	if Combat.total(move.troops) == 0 and not hero_alive:
+		s.moves.erase(move)
+	var over := Combat.total(march.troops) == 0
+	if over:
+		s.raid_march = null
+		s.flags["raid_repelled"] = true
+		Quests.count(s, Quests.COUNTER_RAIDS)
+		_schedule_next(db, s, t, now)
+	s.use_village(previous)
+	return {"kind": "intercepted", "report": report, "over": over, "move": move}
 
 
 ## Sıradaki baskının çıkacağı oba: hedef köye en yakın, `t` anında askerleri olan eşkıya obası (yoksa null).
@@ -103,8 +251,14 @@ static func source(_db: GameDb, s: GameStateData, t: float) -> MapSite:
 ## Baskını `t` anında sonuçlandırır (köy o ana ilerletilmiş olmalı). Savunma raporunu döndürür.
 ## `now`: gerçek şimdiki an (sonraki baskının en erken zamanı buna göre).
 ## Hedef köy (raid_target) savunur; sonraki baskının hedefi nüfusla ağırlıklı seçilir.
+## Yolda baskın ordusu varsa (raid_march) onun obası, hedef köyü ve kalan saldıranları savaşır; yoksa (eski kayıt,
+## doğrudan çağrı) o anki en yakın askerli oba ve saldıran formülü.
 static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dictionary:
-	var camp := source(db, s, t)
+	var march := s.raid_march
+	s.raid_march = null
+	var camp: MapSite = s.site_at(march.x, march.y) if march != null else null
+	if camp == null:
+		camp = source(db, s, t)
 	if camp == null:
 		# Askerli oba yok: baskın olmaz, bir aralık sonraya ertelenir (boş sözlük döner).
 		var wait_rng := SeededRandom.new(s.raid_rng)
@@ -112,8 +266,9 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 		s.raid_rng = wait_rng.state()
 		return {}
 	World.update_site(db, s, camp, t)
-	var attacking := attackers(db, s)
-	var previous := s.use_village(target(s))
+	var attacking := march.troops if march != null else attackers(db, s)
+	var home := s.village_or_capital(march.target_id) if march != null else target(s)
+	var previous := s.use_village(home)
 	var report: Dictionary = defend(db, s, t, attacking, camp)["report"]
 	if report.get("win", false):
 		s.flags["raid_repelled"] = true
@@ -122,13 +277,18 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 	report["village_name"] = s.village.name
 	Support.share_report(db, s, report)
 	s.use_village(previous)
+	_schedule_next(db, s, t, now)
+	return report
+
+
+## Baskın bitti (köyde ya da yolda): sayaç artar, sonraki baskının aralığı ve hedef köyü seçilir.
+static func _schedule_next(db: GameDb, s: GameStateData, t: float, now: float) -> void:
 	s.raid_count += 1
 	var rng := SeededRandom.new(s.raid_rng)
 	var gap := interval(db, s, rng.next_float())
 	s.raid_target = _pick_target(db, s, rng.next_float())
 	s.raid_rng = rng.state()
 	s.raid_next = maxf(t + gap, now + db.raids.min_gap_minutes * 60.0)
-	return report
 
 
 ## Nüfusla ağırlıklı köy seçimi (`roll` 0..1). Tek köyde her zaman o köy.
@@ -283,4 +443,6 @@ static func postpone_if_disabled(db: GameDb, s: GameStateData, now: float) -> vo
 static func set_enabled(db: GameDb, s: GameStateData, enabled: bool, now: float) -> void:
 	if enabled and not s.raid_enabled:
 		s.raid_next = maxf(s.raid_next, now + db.raids.reenable_delay_minutes * 60.0)
+	if not enabled:
+		s.raid_march = null   # yoldaki eşkıyalar obalarına döner
 	s.raid_enabled = enabled

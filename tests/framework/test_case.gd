@@ -80,6 +80,18 @@ static func with_rivals(s: GameStateData) -> GameStateData:
 
 
 ## Durumdaki kahramanı canlandırır: köyde, tam can.
+## Sıradaki eşkıya baskınının bağlam oyuncusunun köyüne varacağı an. Baskın ordusu varıştan (raid_next) yürüyüş
+## süresi önce yola çıkar; o an geçmişteyse şimdi çıkar ve daha geç varır (testlerde hız ×1, yürüyüş uzun).
+static func raid_arrival(db: GameDb, s: GameStateData) -> float:
+	if s.raid_march != null:
+		return s.raid_march.end_time
+	var camp := Raids.source(db, s, s.raid_next)
+	if camp == null:
+		return s.raid_next
+	return maxf(s.raid_next, maxf(Raids.departure_time(db, s), s.last)
+			+ Raids.march_seconds(db, s, camp, Raids.target(s)))
+
+
 static func with_hero(s: GameStateData) -> GameStateData:
 	Hero.complete_revive(real_db(), s)
 	return s

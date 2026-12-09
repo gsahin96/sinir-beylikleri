@@ -114,7 +114,7 @@ func test_raid_hits_target_village_and_picks_next() -> void:
 	s.raid_target = second.id
 	s.raid_next = 1100.0
 	second.resources["wood"] = 700.0
-	var events := Simulation.advance(db, s, 1100.0)
+	var events := Simulation.advance(db, s, raid_arrival(db, s))
 	var raid := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID)
 	check_eq(raid.size(), 1)
 	check_eq(raid[0]["report"]["village"], second.id, "raporda hedef köy")

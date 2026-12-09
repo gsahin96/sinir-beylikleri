@@ -978,6 +978,9 @@ func _refresh_live() -> void:
 static func _raid_text(s: GameStateData) -> String:
 	if not s.raid_enabled:
 		return "Baskınlar kapalı"
+	if s.raid_march != null:
+		return "Yolda: %s sonra varır (oba %s)" % [UiText.duration(maxf(0.0, s.raid_march.end_time - GameClock.now())),
+				UiText.coord(s.raid_march.x, s.raid_march.y)]
 	return "%s sonra" % UiText.duration(maxf(0.0, s.raid_next - GameClock.now()))
 
 

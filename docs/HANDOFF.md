@@ -4,7 +4,16 @@ Son güncelleme: 2026-12-09 (gece, medeniyetler) · Durum: **Faz 1–5 (prototip
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-09 gecesi — medeniyetler)
+### ▶ 2026-12-10: eşkıya baskınları yürüyen ordu oldu + kahraman teçhizat görselleri sürüyor
+
+- **Eşkıya baskınları (Görkem'in isteği):** baskın artık obadan köye gerçekten yürüyen bir ordu (×200'de hızlı, en
+  az 15 sn uyarı), kalkış obası sabit, yoldayken o obaya yağma seferi gönderilirse ordular **yolda karşılaşıp
+  savaşır** (CLAUDE.md §4.15 "Yürüyen baskın ordusu"; kayıt v38; 548 test). Oyunda gözle denenmedi.
+- **Kahraman teçhizat katmanları:** deneme başarılı (`tools/kahraman_katman.py`, Gemini düzenlemesi 0 px kaymıyor);
+  bütün setin 34 promptu `docs/GEMINI_PROMPTLARI.md` §7'de, Görkem Gemini'de üretiyor. Resimler gelince: kes →
+  `assets/figures/hero_<medeniyet>/` → `HeroFigure`'ı bu PNG katmanlarına geçir (şimdi SVG katmanları).
+
+### ▶ Önceki oturum (2026-12-09 gecesi — medeniyetler)
 
 **Önce oku:** CLAUDE.md §4.34 (oyun kurulumu, harita boyutları) ve **§4.35 (medeniyetler — bu oturumun bütün işi)**,
 `docs/TASARIM_MEDENIYET.md` (kararlar, Roma birlik sayıları, ölçüm), `docs/GEMINI_PROMPTLARI.md` (en başta **DURUM**:

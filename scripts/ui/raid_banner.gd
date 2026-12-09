@@ -1,6 +1,5 @@
 extends PanelContainer
-## Üstteki kırmızı uyarı şeridi: eşkıya baskınından warning_seconds önce ve bir rakip ordusu köye yürürken
-## (yürüyüşün tamamı) görünür; geri sayım, gelenler ve köyün savunması. Çok oyunculuda başka bir oyuncunun
+## Üstteki kırmızı uyarı şeridi: eşkıya baskın ordusu ve rakip ordusu köye yürürken (yürüyüşün tamamı) görünür; geri sayım, gelenler ve köyün savunması. Çok oyunculuda başka bir oyuncunun
 ## köylerine yürüyen ordusu da (birlikleri gizli). Birden çok uyarı varsa her biri bir satır.
 
 ## Baskın uyarısı önceki yenilemede açık mıydı (borazan yalnızca başlarken çalar).
@@ -47,12 +46,11 @@ func _on_tick(now: float) -> void:
 		EventBus.sound_requested.emit("horn")
 	_was_warning = warning
 	if warning:
-		var raid_target := Raids.target(s)
-		var camp := Raids.source(db, s, s.raid_next)
+		var march := s.raid_march
+		var raid_target := s.village_or_capital(march.target_id)
 		lines.append("Eşkıya baskını yaklaşıyor%s!  %s  ·  %s geliyor (oba %s)  ·  Köydeki savunma: %s" % [
-				": %s" % raid_target.name if many else "", UiText.duration(s.raid_next - now),
-				UiText.troops_text(db, Raids.attackers(db, s)), UiText.coord(camp.x, camp.y) if camp != null else "?",
-				_defense_text(raid_target)])
+				": %s" % raid_target.name if many else "", UiText.duration(maxf(0.0, march.end_time - now)),
+				UiText.troops_text(db, march.troops), UiText.coord(march.x, march.y), _defense_text(raid_target)])
 	visible = not lines.is_empty()
 	_label.text = "\n".join(lines)
 

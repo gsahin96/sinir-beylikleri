@@ -137,7 +137,7 @@ func test_raid_defense_is_optional() -> void:
 	var s := _state()
 	s.raid_enabled = true
 	s.troops["mizrakci"] = 10
-	Simulation.advance(db, s, 1000.0 + 720.0 + 1.0)
+	Simulation.advance(db, s, raid_arrival(db, s) + 1.0)
 	var report := s.reports[0]
 	check(report["hero"].is_empty(), "seçenek kapalı: kahraman saklanır")
 	check_eq(int(report["defense"]), 10 + 350)
@@ -147,7 +147,7 @@ func test_raid_defense_is_optional() -> void:
 	s2.raid_enabled = true
 	s2.troops["mizrakci"] = 10
 	s2.hero_defends = true
-	Simulation.advance(db, s2, 1000.0 + 720.0 + 1.0)
+	Simulation.advance(db, s2, raid_arrival(db, s2) + 1.0)
 	var report2 := s2.reports[0]
 	check_eq(int(report2["defense"]), 10 + 350 + 60, "kahramanın savunması eklenir")
 	check(report2["win"])
@@ -160,7 +160,7 @@ func test_hero_dies_when_village_falls() -> void:
 	var s := _state()
 	s.raid_enabled = true
 	s.hero_defends = true  # birlik yok: D = 10 + 60 = 70 < A = 75
-	Simulation.advance(db, s, 1000.0 + 720.0 + 1.0)
+	Simulation.advance(db, s, raid_arrival(db, s) + 1.0)
 	check(not s.reports[0]["win"], "baskın başarılı")
 	check(s.hero_dead, "köy düşünce savunan kahraman ölür")
 
@@ -174,7 +174,7 @@ func test_defense_bonus_adds_to_wall() -> void:
 	s.building_levels["sur"] = 2  # bonus 1,10, sabit 10 + 24
 	for i in 4:
 		Hero.assign_point(db, s, HeroDef.POINT_DEFENSE_BONUS)  # +0,04
-	Simulation.advance(db, s, 1000.0 + 720.0 + 1.0)
+	Simulation.advance(db, s, raid_arrival(db, s) + 1.0)
 	check_eq(int(s.reports[0]["defense"]), roundi((34.0 + 350.0 + 60.0) * 1.14))
 
 

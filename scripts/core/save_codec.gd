@@ -43,7 +43,7 @@ extends RefCounted
 ##   33: Valinin odağı (köyün "governor" kaydında "focus"; seferde "auto": vali yağması)
 ##   34: Pazar enflasyonu (oyuncuda "market_pressure": kaynak → {value, time})
 ##   35: Harita boyutu (dünyada "map_size": kenar uzunluğu; eski dünyalar tek oyunculuda 15, çok oyunculuda 25)
-const CURRENT_VERSION := 37
+const CURRENT_VERSION := 38
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -583,6 +583,14 @@ static func _decode_player_world(db: GameDb, s: GameStateData, d: Dictionary, no
 	if _is_number(raid.get("rng")):
 		s.raid_rng = int(raid["rng"]) & SeededRandom.MASK
 	s.raid_target = s.village_or_capital(int(raid["target"]) if _is_number(raid.get("target")) else 0).id
+	# Yoldaki baskın ordusu (v38): bozuksa veya birliksizse atılır; hedef köy artık yoksa başkente yürür.
+	var march: Expedition = Expedition.from_dict(raid["march"]) if raid.get("march") is Dictionary else null
+	if march != null and Combat.total(march.troops) > 0 and march.end_time > march.start_time:
+		march.type = Expedition.TYPE_BANDIT_RAID
+		march.target_id = s.village_or_capital(march.target_id).id
+		s.raid_march = march
+	elif raid.get("march") is Dictionary:
+		warnings.append("baskın ordusu okunamadı, atıldı")
 
 	var claimed: Dictionary = d.get("quests_claimed") if d.get("quests_claimed") is Dictionary else {}
 	for k: Variant in claimed:
@@ -737,6 +745,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		37:
+			pass  # v37 → v38: yoldaki eşkıya baskın ordusu (raid.march); eski kayıtlarda yolda ordu yok.
 		36:
 			pass  # v36 → v37: rakibin medeniyeti; eski rakipler varsayılan (beylik).
 		35:

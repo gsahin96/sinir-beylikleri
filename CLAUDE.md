@@ -139,8 +139,25 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - **Rapor düzeni (Görkem'in isteği, 2026-12-06; Travian raporlarına benzer tablo, görseller özgün):** ayrıntı üstte Konu / Gönderildi (tarih + saat, `UiText.date_time`) / Sonuç tablosu, sonra her taraf için `ReportSide` (`scripts/ui/widgets/report_side.gd`): kırmızı "Saldıran" / yeşil "Savunan" etiketi + "Ad · köyü: X" (veya yerin adı ve koordinatı), birliklerin küçük silah/işaret simgeleri sütun başlığı (`assets/icons/unit_<kimlik>.svg`, kahraman `unit_hero`; visuals.json › icons; NPC'ler dahil; simgesi olmayan birlikte adı; kahraman katıldıysa sonda kahraman sütunu), satırlar Askerler / Kayıplar / İyileşen, sıfırlar soluk; altında iki sütunlu satırlar: Kahraman, Ganimet/Çalınan/Kaynaklar/Ödül (çipler + "toplam / sağ kalanların taşıma kapasitesi"), Fetih, Tabiiyet, Sadakat, Puan; en altta güç satırı. Oyuncu birlikleriyle savaşan tarafta tüm oyuncu birlikleri (sıfırlar dahil), oba/vaha/eşkıya tarafında yalnızca bulunan NPC birlikleri; maceralarda yalnızca kahraman. Tema varyasyonları `ReportTable, ReportCell, ReportHeadCell, AttackerBadge, DefenderBadge, BadgeLabel, ZeroLabel`. Raporlara eklenen alanlar (kayıt sürümü değişmedi, eskilerde yok): `own_village_name` (keşif/yağma/macera, çıkış köyü; `Expeditions.add_report`), `attacker_village_name` (oyuncu saldırısında savunanın raporu).
 
 ### 4.15 Baskınlar, açlık, pazar, görevler, ayarlar (uygulandı)
-- `data/raids.json` → `RaidsDef`; `core/Raids`. Aralıklar OYUN saatidir (`first_after_hours`, `interval_hours` + rastgele `interval_random_hours`, ÷ hız; `Raids.first_delay`, `Raids.interval`); `min_gap_minutes`, uyarı ve aç/kapa gerçek dakika/saniye. Saldıranlar `adet = taban(base + per_raid·min(baskın_sayısı, max_raid_count) + nüfus/population_divisor)`, `min_raid`'den itibaren. Savunma: köydeki birlikler, sabit = `village_base_defense` + Σ `defense.flat_per_level`·seviye, bonus = 1 + Σ `defense.bonus_per_level`·seviye; çalınabilir = kaynak − Σ `hide_by_level` (Sığınak). Aralıktaki rastgelelik kayıtta saklanan tohumlu üreteçle (`raid_rng`). Çevrimdışı dönüşte en fazla bir baskın (sonraki en az `min_gap_minutes` sonra). Baskınlar `Simulation` olayıdır (`EVENT_RAID`); savunma raporu `REPORT_DEFENSE`.
+- `data/raids.json` → `RaidsDef`; `core/Raids`. Aralıklar OYUN saatidir (`first_after_hours`, `interval_hours` + rastgele `interval_random_hours`, ÷ hız; `Raids.first_delay`, `Raids.interval`); `min_gap_minutes`, en kısa uyarı ve aç/kapa gerçek dakika/saniye. Saldıranlar `adet = taban(base + per_raid·min(baskın_sayısı, max_raid_count) + nüfus/population_divisor)`, `min_raid`'den itibaren. Savunma: köydeki birlikler, sabit = `village_base_defense` + Σ `defense.flat_per_level`·seviye, bonus = 1 + Σ `defense.bonus_per_level`·seviye; çalınabilir = kaynak − Σ `hide_by_level` (Sığınak). Aralıktaki rastgelelik kayıtta saklanan tohumlu üreteçle (`raid_rng`). Çevrimdışı dönüşte en fazla bir baskın (sonraki en az `min_gap_minutes` sonra). Baskınlar `Simulation` olayıdır (`EVENT_RAID`); savunma raporu `REPORT_DEFENSE`.
 - **Baskın kaynağı (Görkem'in isteği, 2026-12-06):** baskın haritadaki gerçek bir eşkıya obasından gelir: `Raids.source(db, s, t)` = hedef köye en yakın, askerleri olan (veya yeniden dolma anı gelmiş) oba. Uyarı şeridinde "(oba x|y)", haritada eşkıya sancağı o obadan köye yürür, savunma raporu obanın konumunu taşır (`defend(..., camp)`; başlık "Eşkıya baskını (x|y): köyün", saldıran tarafı "Eşkıyalar · oba (x|y)"). Askerli oba yoksa uyarı çıkmaz, `resolve` boş sözlük döner ve baskın bir aralık sonraya ertelenir (sayı artmaz): obaları temizlemek baskınları durdurur. Kayıt değişmedi.
+- **Yürüyen baskın ordusu ve yolda karşılaşma (Görkem'in isteği, 2026-12-10; ×200'de eşkıyalar 90 gerçek saniyede
+  yürüyordu, oba temizlenince baskın başka obadan geliyormuş gibi sürüyordu):** `raid_next` varış anıdır; ordu
+  `Raids.departure_time` = varış − `march_seconds` (uzaklık ÷ `march_speed` 7 kare/sa × 3600 ÷ hız, en az
+  `min_warning_seconds` 15 gerçek sn; eski `warning_seconds` kaldırıldı) anında en yakın askerli obadan yola çıkar
+  (`_depart`): `PlayerState.raid_march` (`Expedition.TYPE_BANDIT_RAID`; x/y oba, `target_id` hedef köy, troops
+  saldıranlar; `moves`'ta değil). Kalkış geçmişte kaldıysa (ilk baskın, yeniden açma, ×1'de uzun yürüyüş) şimdi çıkar ve
+  daha geç varır. Oba, köy ve saldıranlar sabittir: oba sonradan temizlense de aynı ordu gelir (`resolve` yürüyüşü
+  kullanır). Uyarı = yürüyüşün tamamı (`warning_active`). **Yolda karşılaşma** (Görkem'in fikri): hedef köyden aynı
+  obaya giden yağma seferi (`Expedition.TYPE_ATTACK`) ile ordu aynı yolun iki ucundan yürür; ilerlemelerinin toplamı 1
+  olduğu an (`Raids.meeting_time`, `next_intercept`) savaşırlar (`_intercept`: yağma kuralları, sur yok, donanım ve
+  kahraman). Oyuncu kazanırsa baskın biter (püskürtülmüş sayılır, sayaç ve sonraki baskın `_schedule_next`), sağ
+  kalanlar (+ Hamam iyileşenleri) obaya devam eder; kaybederse sefer düşer, eşkıyalar kalanlarla köye yürür. Rapor
+  `REPORT_ATTACK` + `intercept` ("Yolda çarpışma: Eşkıya baskın birliği (x|y)"). Simülasyonda tek olay kaynağı
+  `Raids.next_event_time`/`tick`: varış `EVENT_RAID`, kalkış ve çarpışma `EVENT_RAID_MARCH` (`departed`,
+  `intercepted` + `over`). Baskınlar kapatılınca yoldaki ordu döner. Arayüz: şerit, harita sancağı (`progress`), sağ
+  panelde "YAKLAŞAN ORDULAR › Eşkıyalar (x|y) → köy", Sur panelinde "Yolda: … sonra varır". Kayıt **v38**
+  (`raid.march`). Testler `test_raids.gd` sonu; eski testler varışı `TestCase.raid_arrival` ile bekler.
 - Açlık: `Economy.accumulate` tüketilen kaynak eksiye düşerse açığı `starvation`'a ekler; her `balance.starvation_deficit_per_desertion` birimde köydeki birim başına en çok tüketen birlikten biri köyü terk eder (`EVENT_DESERTION`).
 - **Pazar enflasyonu (Görkem'in isteği, 2026-12-08):** `trade_rate.inflation` {per_amount 500, step 0,04,
   min_factor 0,5, half_life_hours 6}: oyuncunun bir kaynaktan aldığı miktar o kaynağın alım baskısına eklenir
@@ -702,7 +719,8 @@ Son dokuz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; 
 
 ### 5.8 Eşkıya baskınları (oyuncu köyüne)
 - Ayarlardan açılıp kapatılabilir. İlk baskın 5 oyun saati sonra; sonrakiler 3,2–5,6 oyun saati arayla (÷ hız; ×25'te prototipteki 12 dk ve 8–14 dk), en az 3 gerçek dakika sonra.
-- Baskından 90 saniye önce uyarı gösterilir.
+- Baskın ordusu obadan köye yürür (7 kare/sa ÷ hız, en az 15 gerçek sn); yürüyüş boyunca uyarı gösterilir.
+  Yoldayken o obaya yağma seferi gönderilirse ordular yolda savaşır (§4.15).
 - Saldıranlar: eşkıya = 3 + 3·min(baskın sayısı, 10) + taban(nüfus/12); baskın sayısı ≥ 2 ise okçu = taban(1.5·min(baskın sayısı, 10)).
 - Savunma: köydeki birlikler, sabit 10 + 12·sur, bonus 1 + 0.05·sur.
 - Eşkıyalar kazanırsa, sığınağın gizlediği miktarın üstündeki kaynaklardan taşıma kapasiteleri kadar çalarlar.

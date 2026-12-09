@@ -575,7 +575,7 @@ func _process(_delta: float) -> void:
 	_update_raid_marker(now)
 
 
-## Baskın uyarısı süresince harita kenarından köye yaklaşan eşkıya sancağı.
+## Baskın ordusu yoldayken obadan köye yaklaşan eşkıya sancağı.
 func _update_raid_marker(now: float) -> void:
 	if not GameState.is_running():
 		return
@@ -591,12 +591,11 @@ func _update_raid_marker(now: float) -> void:
 	_raid_marker.visible = active
 	if not active:
 		return
-	# Eşkıyalar baskının çıktığı obadan köye yürür (Raids.source).
-	var camp := Raids.source(db, s, s.raid_next)
-	var t := 1.0 - clampf((s.raid_next - now) / db.raids.warning_seconds, 0.0, 1.0)
-	var home := _village_position(Raids.target(s))
-	var from := Vector3(camp.x * _tile_size, 0.0, camp.y * _tile_size) if camp != null else home
-	_place_marker(_raid_marker, from, home, t)
+	# Eşkıyalar kalkış obasından hedef köye yürür (raid_march; oba sonradan temizlense de aynı yol).
+	var march := s.raid_march
+	var home := _village_position(s.village_or_capital(march.target_id))
+	var from := Vector3(march.x * _tile_size, 0.0, march.y * _tile_size)
+	_place_marker(_raid_marker, from, home, march.progress(now))
 
 
 func _update_markers(now: float) -> void:

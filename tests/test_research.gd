@@ -143,7 +143,7 @@ func test_upgrades_apply_to_raid_defense() -> void:
 	s.raid_enabled = true
 	s.troops["mizrakci"] = 10
 	s.unit_levels["mizrakci"] = 5  # × 1,1
-	Simulation.advance(db, s, 1000.0 + 720.0 + 1.0)
+	Simulation.advance(db, s, raid_arrival(db, s) + 1.0)
 	var report := s.reports[0]
 	check_eq(report["kind"], Expeditions.REPORT_DEFENSE)
 	check_eq(int(report["defense"]), roundi(10.0 + 10 * 35 * 1.1), "köy taban savunması + 10 × 35 × 1,1")

@@ -186,7 +186,10 @@ func test_raid_hits_its_own_player() -> void:
 	var p2 := s.players[1]
 	p2.raid_enabled = true
 	p2.raid_next = 1100.0
-	var events := Simulation.advance(db, s, 1101.0)
+	var previous := s.use_player(p2)
+	var arrival := raid_arrival(db, s)
+	s.use_player(previous)
+	var events := Simulation.advance(db, s, arrival + 1.0)
 	var raids := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID)
 	check_eq(raids.size(), 1)
 	check_eq(int(raids[0]["player"]), 2)

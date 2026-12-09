@@ -704,6 +704,8 @@ static func site_name(db: GameDb, site: MapSite) -> String:
 
 ## Rapordaki yerin adı (yer sonradan değişmiş olsa da rapordaki bilgiden).
 static func report_site_name(db: GameDb, report: Dictionary) -> String:
+	if report.get("intercept", false):
+		return "Eşkıya baskın birliği"
 	if not str(report.get("site_name", "")).is_empty():
 		return str(report["site_name"])
 	return _site_name(db, str(report.get("site_kind", "")), str(report.get("site_resource", "")))
@@ -744,6 +746,8 @@ static func report_title(db: GameDb, report: Dictionary) -> String:
 		return "Macera %s" % coord(int(report.get("x", 0)), int(report.get("y", 0)))
 	if report.get("kind") == Expeditions.REPORT_REBELLION:
 		return "İsyan: %s %s" % [report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
+	if report.get("intercept", false):
+		return "Yolda çarpışma: %s %s" % [report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
 	var prefix := "Keşif" if report.get("kind") == Expeditions.REPORT_SCOUT else "Yağma"
 	return "%s: %s %s" % [prefix, report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
 

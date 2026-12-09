@@ -55,6 +55,8 @@ var raid_next: float = 0.0
 var raid_count: int = 0
 var raid_rng: int = 0
 var raid_target: int = 0
+## Yoldaki eşkıya baskın ordusu (Raids; yoksa null).
+var raid_march: Expedition = null
 ## Ödülü alınmış görevler.
 var quests_claimed: Dictionary[String, bool] = {}
 ## Unvan sırası ve savaş puanları.
@@ -104,7 +106,8 @@ func to_dict() -> Dictionary:
 		"reports": reports.duplicate(true),
 		"flags": flags.duplicate(),
 		"counters": counters.duplicate(),
-		"raid": {"enabled": raid_enabled, "next": raid_next, "count": raid_count, "rng": raid_rng, "target": raid_target},
+		"raid": {"enabled": raid_enabled, "next": raid_next, "count": raid_count, "rng": raid_rng, "target": raid_target,
+				"march": raid_march.to_dict() if raid_march != null else null},
 		"quests_claimed": quests_claimed.duplicate(),
 		"title_rank": title_rank,
 		"battle_points": {"attack": attack_points, "defense": defense_points},

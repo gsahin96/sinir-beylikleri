@@ -968,6 +968,23 @@ func _handle_event(event: Dictionary) -> void:
 				EventBus.notification_posted.emit("Eşkıyalar köyü yağmaladı: −%s kaynak" % UiText.number(
 						Combat.total(report["loot"])), "error")
 				EventBus.sound_requested.emit("defeat")
+		Simulation.EVENT_RAID_MARCH:
+			var march_result: Dictionary = event["result"]
+			EventBus.raid_changed.emit()
+			if march_result["kind"] != "intercepted":
+				return   # ordu yola çıktı: uyarı şeridi borazanı çalar, sancak yürür
+			var clash: Dictionary = march_result["report"]
+			EventBus.troops_changed.emit()
+			EventBus.reports_changed.emit()
+			EventBus.moves_changed.emit()
+			_notify_hero(clash)
+			if march_result["over"]:
+				EventBus.notification_posted.emit("Eşkıyalar yolda yok edildi, baskın köye ulaşmayacak!%s" %
+						UiText.healed_suffix(clash), "success")
+				EventBus.sound_requested.emit("victory")
+			else:
+				EventBus.notification_posted.emit("Ordun yolda eşkıyalara yenildi; kalanlar köye yürüyor", "error")
+				EventBus.sound_requested.emit("defeat")
 		Simulation.EVENT_RESEARCH_FINISHED:
 			var job: ResearchJob = event["job"]
 			EventBus.research_changed.emit()

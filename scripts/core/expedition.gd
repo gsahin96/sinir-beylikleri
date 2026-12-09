@@ -17,6 +17,8 @@ const TYPE_SETTLE := "settle"
 const TYPE_SUPPORT := "support"
 ## Kervan: yük (loot) aynı oyuncunun başka köyüne taşınır (x, y ve target_id alıcı köy; bkz. Caravans).
 const TYPE_CARAVAN := "caravan"
+## Eşkıya baskın ordusu (oyuncunun `raid_march`'ında; `moves`'ta değil): x/y kaynak oba, target_id hedef köy.
+const TYPE_BANDIT_RAID := "bandit_raid"
 
 var id: int = 0
 var type: String = ""

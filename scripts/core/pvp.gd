@@ -207,6 +207,8 @@ static func conquer(db: GameDb, s: GameStateData, target: VillageState, defender
 		defender.hero_village = capital.id
 	if defender.raid_target == target.id:
 		defender.raid_target = capital.id
+	if defender.raid_march != null and defender.raid_march.target_id == target.id:
+		defender.raid_march.target_id = capital.id   # yoldaki eşkıyalar başkente yönelir
 	if defender.active_village == target.id:
 		defender.active_village = capital.id
 	if defender.village == target:

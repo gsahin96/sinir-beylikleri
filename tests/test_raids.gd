@@ -52,7 +52,8 @@ func test_raid_repelled() -> void:
 	var db := real_db()
 	var s := _raid_state()
 	s.troops["mizrakci"] = 10
-	var events := Simulation.advance(db, s, 1000.0 + 720.0 + 1.0)
+	var arrival := raid_arrival(db, s)
+	var events := Simulation.advance(db, s, arrival + 1.0)
 	var raids := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID)
 	check_eq(raids.size(), 1)
 	var report: Dictionary = raids[0]["report"]
@@ -64,8 +65,8 @@ func test_raid_repelled() -> void:
 	check_eq(s.troops["mizrakci"], 10 - roundi(10 * pow(75.0 / 360.0, 1.5)))
 	check_eq(Combat.total(report["loot"]), 0, "hiçbir şey çalınmadı")
 	check_eq(s.raid_count, 1)
-	check(s.raid_next >= 1000.0 + 720.0 + Raids.interval(db, s, 0.0) - 1.0, "sonraki baskın en az interval_hours sonra")
-	check(s.raid_next <= 1000.0 + 720.0 + Raids.interval(db, s, 1.0) + 1.0, "en fazla + interval_random_hours")
+	check(s.raid_next >= arrival + Raids.interval(db, s, 0.0) - 1.0, "sonraki baskın en az interval_hours sonra")
+	check(s.raid_next <= arrival + Raids.interval(db, s, 1.0) + 1.0, "en fazla + interval_random_hours")
 	check_eq(s.reports[0]["kind"], Expeditions.REPORT_DEFENSE)
 
 
@@ -108,10 +109,13 @@ func test_disabled_raids_do_not_happen() -> void:
 func test_warning_window() -> void:
 	var db := real_db()
 	var s := _raid_state()
-	check(not Raids.warning_active(db, s, 1000.0))
-	check(Raids.warning_active(db, s, 1000.0 + 720.0 - 60.0), "90 sn içinde uyarı")
+	check(not Raids.warning_active(db, s, 1000.0), "ordu yola çıkmadan uyarı yok")
+	Simulation.advance(db, s, 1001.0)   # hız ×1: kalkış anı geçmişte, ordu şimdi yola çıkar
+	check(s.raid_march != null, "ordu yolda")
+	check(Raids.warning_active(db, s, 1001.0), "yürüyüş boyunca uyarı")
+	check(not Raids.warning_active(db, s, s.raid_march.end_time + 1.0), "varıştan sonra uyarı yok")
 	s.raid_enabled = false
-	check(not Raids.warning_active(db, s, 1000.0 + 720.0 - 60.0), "kapalıyken uyarı yok")
+	check(not Raids.warning_active(db, s, 1001.0), "kapalıyken uyarı yok")
 
 
 func test_starvation_deserts_hungriest_first() -> void:
@@ -175,7 +179,7 @@ func test_hamam_heals_defenders_after_repelled_raid() -> void:
 	s.building_levels["hamam"] = 10  # %30
 	s.troops["mizrakci"] = 2
 	# A = 3 × 25 = 75; D = 10 + 2 × 35 = 80 → köy kazanır, kayıp round(2 × (75/80)^1.5) = 2
-	var events := Simulation.advance(db, s, 1000.0 + 720.0 + 1.0)
+	var events := Simulation.advance(db, s, raid_arrival(db, s) + 1.0)
 	var raids := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID)
 	var report: Dictionary = raids[0]["report"]
 	check(report["win"], "köy savunmayı tuttu")
@@ -190,7 +194,7 @@ func test_hamam_does_not_heal_when_raid_succeeds() -> void:
 	s.building_levels["hamam"] = 10
 	s.troops["mizrakci"] = 1
 	# A = 75; D = 10 + 35 = 45 → eşkıyalar kazanır
-	var events := Simulation.advance(db, s, 1000.0 + 720.0 + 1.0)
+	var events := Simulation.advance(db, s, raid_arrival(db, s) + 1.0)
 	var raids := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID)
 	var report: Dictionary = raids[0]["report"]
 	check(not report["win"], "baskın başarılı")
@@ -250,3 +254,140 @@ func test_no_camp_postpones_raid() -> void:
 	check_eq(s.raid_count, count, "sayı artmaz")
 	check(s.raid_next > t, "ertelendi")
 	check(s.reports.is_empty())
+
+
+# --- Yürüyen baskın ordusu ve yolda karşılaşma (2026-12-10) ---
+
+## ×25, köy (0,0); tek oba (4,0) (5 eşkıya), istenirse ikinci oba (−6,0). Baskın 1600'de varır.
+func _march_state(second_camp: bool = false) -> GameStateData:
+	var s := _raid_state()
+	s.speed = 25
+	for k: String in s.sites.keys():
+		if s.sites[k].is_camp():
+			s.sites.erase(k)
+	for spec: Vector2i in ([Vector2i(4, 0), Vector2i(-6, 0)] if second_camp else [Vector2i(4, 0)]):
+		var camp := MapSite.new()
+		camp.kind = MapSite.KIND_CAMP
+		camp.level = 1
+		camp.x = spec.x
+		camp.y = spec.y
+		camp.base_troops = {"eskiya": 5}
+		camp.troops = {"eskiya": 5}
+		camp.stash = {"wood": 100.0, "clay": 100.0, "iron": 100.0, "crop": 100.0}
+		camp.last = 1000.0
+		s.sites[camp.key()] = camp
+	s.raid_next = 1600.0
+	return s
+
+
+func test_march_time_follows_game_speed() -> void:
+	var db := real_db()
+	var s := _march_state()
+	var camp := s.site_at(4, 0)
+	var home := Raids.target(s)
+	check_approx(Raids.march_seconds(db, s, camp, home), 4.0 / db.raids.march_speed * 3600.0 / 25.0, 0.001,
+			"uzaklık ÷ hız ÷ oyun hızı")
+	s.speed = 200
+	check_approx(Raids.march_seconds(db, s, camp, home), db.raids.min_warning_seconds, 0.001,
+			"×200'de yakın obadan en kısa uyarı")
+	check_approx(Raids.departure_time(db, s), 1600.0 - db.raids.min_warning_seconds, 0.001, "varıştan yürüyüş kadar önce")
+
+
+func test_march_locks_its_camp_even_when_cleared() -> void:
+	var db := real_db()
+	var s := _march_state(true)
+	s.troops["mizrakci"] = 20
+	var departure := Raids.departure_time(db, s)
+	var events := Simulation.advance(db, s, departure + 1.0)
+	check_eq(events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID_MARCH).size(), 1,
+			"ordu yola çıktı")
+	check(s.raid_march != null)
+	check_eq(Vector2i(s.raid_march.x, s.raid_march.y), Vector2i(4, 0), "en yakın oba")
+	check_approx(s.raid_march.end_time, 1600.0, 0.001, "zamanında çıkan ordu raid_next'te varır")
+	check(Raids.warning_active(db, s, departure + 1.0), "yürüyüş boyunca uyarı")
+	# Yoldayken oba temizlendi: ordu yine aynı obadan gelir (başka obaya atlamaz).
+	var camp := s.site_at(4, 0)
+	camp.troops.clear()
+	camp.respawn_at = 1.0e9
+	events = Simulation.advance(db, s, 1601.0)
+	var raids := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID)
+	check_eq(raids.size(), 1)
+	check_eq(Vector2i(int(raids[0]["report"]["x"]), int(raids[0]["report"]["y"])), Vector2i(4, 0), "raporda kalkış obası")
+	check(s.raid_march == null)
+	check_eq(s.raid_count, 1)
+
+
+func test_meeting_time() -> void:
+	check_approx(Raids.meeting_time(0.0, 100.0, 50.0, 150.0), 75.0, 0.0001, "ilerlemeler toplamı 1")
+	check_approx(Raids.meeting_time(1.0e9, 1.0e9 + 100.0, 1.0e9, 1.0e9 + 100.0), 1.0e9 + 50.0, 0.001, "büyük anlarda da")
+	check_eq(Raids.meeting_time(0.0, 10.0, 20.0, 30.0), INF, "yolda aynı anda değiller")
+	check_eq(Raids.meeting_time(20.0, 30.0, 0.0, 10.0), INF, "eşkıyalar köye varmış, sefer sonra çıkıyor")
+	check_approx(Raids.meeting_time(0.0, 10.0, 5.0, 40.0), 80.0 / 9.0, 0.0001, "ordu sonra çıksa da yolda buluşurlar")
+
+
+func test_intercept_win_stops_the_raid() -> void:
+	var db := real_db()
+	var s := _march_state()
+	Simulation.advance(db, s, 1550.0)
+	check(s.raid_march != null, "ordu yolda")
+	var raiders := Combat.total(s.raid_march.troops)
+	s.troops["kilic"] = 20
+	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 4, 0, {"kilic": 20} as Dictionary[String, int], 1550.0),
+			Expeditions.RESULT_OK)
+	var move: Expedition = s.moves[0]
+	var meet := Raids.meeting_time(move.start_time, move.end_time, s.raid_march.start_time, s.raid_march.end_time)
+	check(meet > 1550.0 and meet < 1600.0, "yolda karşılaşırlar")
+	var events := Simulation.advance(db, s, meet + 0.5)
+	var marches := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID_MARCH)
+	check_eq(marches.size(), 1)
+	check_eq(marches[0]["result"]["kind"], "intercepted")
+	check(marches[0]["result"]["over"], "eşkıyalar yok edildi")
+	var report: Dictionary = marches[0]["result"]["report"]
+	check(report["win"])
+	check(report.get("intercept", false))
+	check_eq(Combat.total(report["defender_losses"]), raiders)
+	check(s.raid_march == null, "baskın bitti")
+	check_eq(s.raid_count, 1)
+	check(s.flags.get("raid_repelled", false), "püskürtülmüş sayılır")
+	check(s.raid_next > 1600.0, "sonraki baskın kuruldu")
+	check_eq(s.moves.size(), 1, "sefer obaya devam eder")
+	check_eq(s.moves[0].type, Expedition.TYPE_ATTACK)
+	# Köye baskın gelmez.
+	events = Simulation.advance(db, s, 1601.0)
+	check_eq(events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID).size(), 0)
+
+
+func test_intercept_loss_lets_survivors_march_on() -> void:
+	var db := real_db()
+	var s := _march_state()
+	Simulation.advance(db, s, 1550.0)
+	var raiders := s.raid_march.troops.duplicate()
+	s.troops["mizrakci"] = 1
+	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 4, 0, {"mizrakci": 1} as Dictionary[String, int], 1550.0),
+			Expeditions.RESULT_OK)
+	var events := Simulation.advance(db, s, 1601.0)
+	var marches := events.filter(func(e: Dictionary) -> bool:
+		return e["type"] == Simulation.EVENT_RAID_MARCH and e["result"]["kind"] == "intercepted")
+	check_eq(marches.size(), 1)
+	check(not marches[0]["result"]["report"]["win"], "1 Mızrakçı eşkıyalara yenilir")
+	check(s.moves.is_empty(), "sefer düştü")
+	var raids := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID)
+	check_eq(raids.size(), 1, "eşkıyalar köye ulaşır")
+	var killed: Dictionary = marches[0]["result"]["report"]["defender_losses"]
+	check_eq(Combat.total(raids[0]["report"]["sent"]), Combat.total(raiders) - Combat.total(killed), "kalanlar saldırır")
+
+
+func test_march_survives_save() -> void:
+	var db := real_db()
+	var s := _march_state()
+	Simulation.advance(db, s, 1550.0)
+	var warnings := PackedStringArray()
+	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), 1550.0, warnings)
+	check_eq(warnings.size(), 0, str(warnings))
+	check(loaded.raid_march != null, "yoldaki ordu kayıtta")
+	check_eq(Vector2i(loaded.raid_march.x, loaded.raid_march.y), Vector2i(4, 0))
+	check_approx(loaded.raid_march.end_time, s.raid_march.end_time, 0.001)
+	check_eq(loaded.raid_march.troops, s.raid_march.troops)
+	# Baskınlar kapatılınca yoldaki ordu döner.
+	Raids.set_enabled(db, loaded, false, 1560.0)
+	check(loaded.raid_march == null)

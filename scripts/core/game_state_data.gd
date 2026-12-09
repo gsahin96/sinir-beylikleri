@@ -219,6 +219,11 @@ var raid_target: int:
 		return player.raid_target
 	set(value):
 		player.raid_target = value
+var raid_march: Expedition:
+	get:
+		return player.raid_march
+	set(value):
+		player.raid_march = value
 var quests_claimed: Dictionary[String, bool]:
 	get:
 		return player.quests_claimed

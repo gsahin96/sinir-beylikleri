@@ -17,6 +17,8 @@ const EVENT_UNIT_TRAINED := "unit_trained"
 const EVENT_TRAINING_FINISHED := "training_finished"
 const EVENT_EXPEDITION := "expedition"
 const EVENT_RAID := "raid"
+## Eşkıya baskın ordusu yola çıktı veya yolda oyuncu seferiyle savaştı (sonuç Raids.tick).
+const EVENT_RAID_MARCH := "raid_march"
 const EVENT_DESERTION := "desertion"
 const EVENT_RESEARCH_FINISHED := "research_finished"
 const EVENT_GOVERNOR := "governor"
@@ -43,6 +45,7 @@ const EVENT_TREE_FINISHED := "tree_finished"
 ##   {"type": EVENT_TRAINING_FINISHED, "time": float, "batch": TrainingBatch}
 ##   {"type": EVENT_EXPEDITION, "time": float, "result": Dictionary}  (bkz. Expeditions.arrive)
 ##   {"type": EVENT_RAID, "time": float, "report": Dictionary}         eşkıya baskını sonuçlandı
+##   {"type": EVENT_RAID_MARCH, "time": float, "result": Dictionary}   baskın ordusu yola çıktı / yolda savaştı
 ##   {"type": EVENT_DESERTION, "time": float, "unit_id": String}        açlıktan bir birlik köyü terk etti
 ##   {"type": EVENT_RESEARCH_FINISHED, "time": float, "job": ResearchJob} donanım araştırması bitti
 ##   {"type": EVENT_TREE_FINISHED, "time": float, "job": TreeJob}        Medrese araştırması bitti
@@ -120,8 +123,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			if arrival <= now and arrival < arrival_time:
 				arrival_time = arrival
 				arrival_player = p
-			var raid := s.raid_next if s.raid_enabled and s.raid_next <= now else INF
-			if raid < raid_time:
+			var raid := Raids.next_event_time(db, s)
+			if raid <= now and raid < raid_time:
 				raid_time = raid
 				raid_player = p
 			var research := Research.next_time(s)
@@ -170,8 +173,13 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			events.append({"type": EVENT_ROUND_END, "time": event_time, "standings": Victory.finish(db, s)})
 		elif raid_time == first:
 			_use(s, raid_player, null)
-			events.append({"type": EVENT_RAID, "time": event_time, "report": Raids.resolve(db, s, event_time, now),
-					"player": raid_player.id})
+			var raid_result := Raids.tick(db, s, event_time, now)
+			if raid_result["kind"] == "arrived":
+				events.append({"type": EVENT_RAID, "time": event_time, "report": raid_result["report"],
+						"player": raid_player.id})
+			else:
+				events.append({"type": EVENT_RAID_MARCH, "time": event_time, "result": raid_result,
+						"player": raid_player.id})
 		elif job_time == first:
 			_use(s, job_at[0], job_at[1])
 			Construction.complete(s, job)

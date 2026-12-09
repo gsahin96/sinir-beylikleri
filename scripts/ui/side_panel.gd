@@ -343,9 +343,22 @@ func _refresh_moves() -> void:
 	_move_rows.clear()
 	var armies := Rivals.armies_against(s)
 	var incoming := Pvp.incoming(s).filter(func(a: Dictionary) -> bool: return float(a["end_time"]) > GameClock.now())
-	_moves_box.visible = not s.moves.is_empty() or not armies.is_empty() or not incoming.is_empty()
-	if not armies.is_empty() or not incoming.is_empty():
+	var raid := s.raid_march if Raids.warning_active(db, s, GameClock.now()) else null
+	_moves_box.visible = not s.moves.is_empty() or not armies.is_empty() or not incoming.is_empty() or raid != null
+	if not armies.is_empty() or not incoming.is_empty() or raid != null:
 		_moves_box.add_child(_eyebrow("YAKLAŞAN ORDULAR"))
+		if raid != null:
+			var bandits := Label.new()
+			bandits.theme_type_variation = &"DangerLabel"
+			bandits.text = "Eşkıyalar %s → %s" % [UiText.coord(raid.x, raid.y), s.village_or_capital(raid.target_id).name]
+			bandits.clip_text = true
+			bandits.tooltip_text = "%s\nObaya yağma seferi gönderirsen yolda karşılaşırlar." % UiText.troops_text(db,
+					raid.troops)
+			bandits.mouse_filter = Control.MOUSE_FILTER_PASS
+			var raid_eta := Label.new()
+			raid_eta.theme_type_variation = &"DangerLabel"
+			_moves_box.add_child(_row_with(bandits, raid_eta))
+			_move_rows.append({"move": raid, "countdown": raid_eta})
 		for attack: Dictionary in incoming:
 			var who := Label.new()
 			who.theme_type_variation = &"DangerLabel"
