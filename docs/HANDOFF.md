@@ -23,9 +23,10 @@ hangi görsel geldi ✅ / bekliyor ⏳).
 - **Gemini seti tamamlandı (2026-12-09 akşamı):** kalan 11 Roma binası arayüzde aşama resmi olarak (`roma:<bina>`
   kuralları; 3B'de şimdilik Osmanlı modeli) ve iki amblem medeniyet seçicide (`tools/amblem_resimleri.py`,
   `assets/icons/civ_*.png`). Gemini'den beklenen görsel kalmadı.
-- **Sıradaki iş (Görkem'e sorulacak):** 11 Roma binasının 3B low-poly modeli (Macellum, Cryptoporticus, Pistrinum,
-  Serraria, Figlina, Fabrica, Thermae, Stabulum, Armamentarium, Curia, Bibliotheca; `RomanModel`'den, Forum/Castra
-  örnek, referans `assets/buildings/roma/<bina>_<1..3>.png`). Büyük iş: High effort önerilir.
+- **11 Roma binasının 3B modeli yazıldı (2026-12-09 gecesi):** Macellum, Cryptoporticus, Pistrinum, Serraria,
+  Figlina, Fabrica, Thermae, Stabulum, Armamentarium, Curia, Bibliotheca (CLAUDE.md §4.35). Her biri
+  `tools/model_onizle.gd` ile referans resimle yan yana karşılaştırıldı; gerçek oyunda Roma köyünde birlikte
+  görülmedi. **Sıradaki:** Görkem'in Roma köyünü denemesi (beğenmediği aşama olursa düzelt), sonra v0.5.0.
 - **Bu turda öğrenilen:** paylaşım sayfasının `performance` kaynak listesi sayfa sırasında DEĞİL, yükleme sırasındadır
   (sayfa açılışta son yanıtı önce yükler: yeni resimler listenin BAŞINDA çıktı). Resimler sayfada `blob:` olduğundan
   adresle eşleşmez; güvenli yol: tüm adreslerin `=s300` küçüklerini indirip boyut/içerikten tanımak. Son yanıtta

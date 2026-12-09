@@ -539,8 +539,21 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   **Castra** (`castra_model`: çadırlı kamp → kazık çitli kamp + kapı kulesi → köşe kuleli mazgallı taş kale + koğuşlar),
   **Murus** (`wall_model` + `params.style: "roma"` ve Roma renkleri: aşama 1 toprak sırt üstünde çit, aşama 3 kulelerde ve
   surda kırmızı kuşak, kapıda sancaklar). Kalan 11 Roma binasının Gemini çizimleri geldi (2026-12-09, JPEG; araç
-  `.jpg` de okur ve birbirine değen aşamaları en seyrek sütundan böler): `"roma:<bina>"` kuralları arayüzde Roma
-  resmini gösterir, 3B'de şimdilik Osmanlı sahnesi (Roma modeli yazılınca yalnızca `scene` değişir).
+  `.jpg` de okur ve birbirine değen aşamaları en seyrek sütundan böler) ve hepsinin 3B modeli yazıldı (aynı gün):
+  **Macellum** (`macellum_model`: çizgili tenteli tezgâhlar → kanatlarla çevrili avlu → dışı sütunlu avlu + kubbeli
+  tholos ve çeşme), **Cryptoporticus** (`cryptoporticus_model`: kapaklı höyük → taş duvarlı höyük, kemerli kapı →
+  taş kaide, havalandırmalar, tapınakçık), **Pistrinum** (`pistrinum_model`: eşekli kum saati değirmen → fırın evi
+  + ekmek fırını → su çarklı değirmen evi), **Serraria** (`serraria_model`: hızar sehpaları → çarklı çerçeve hızar
+  → taş-ahşap atölye, vinç), **Figlina** (`figlina_model`: kubbeli fırın → tuğla fırın + kurutma rafları → iki
+  fırın, yüksek baca), **Fabrica** (`fabrica_model`: açık ocak → korlu demirci evi → fırın kulesi), **Thermae**
+  (`thermae_model`: küçük hamam → kubbeli sıcaklık + revak → üç kubbe, sütunlu avlu ve havuz), **Stabulum**
+  (`stabulum_model`: açık ahır → padok, iki at → iki katlı taş ahır, üç at, kuyu), **Armamentarium**
+  (`armamentarium_model`: sundurma, raflar → kalkanlı taş cephanelik → mazgallı avlu + kule), **Curia**
+  (`curia_model`: küçük salon → revaklı mermer meclis → altı sütunlu meclis, renkli sancaklar, çeşme),
+  **Bibliotheca** (`bibliotheca_model`: okuma salonu → iki katı sütunlu kütüphane → Celsus cephesi). Ortak
+  parçalar `RomanModel`'de (`_house`, `_shed`, `_stall`, `_kiln`, `_chimney`, `_anvil`, `_spear_rack`, `_scutum`,
+  `_fountain`, `_fence`, `_hay_pile`, `_planks`, `_portico`, `_ring_wings`, `_water_wheel_z` (+z yüzüne paralel
+  çark), `_channel`, `_barrel`). Böylece 16 Roma binasının hepsi kendi 3B modelini kullanır.
 - **Medeniyet amblemleri (Gemini, 2026-12-09):** `tools/amblem_resimleri.py` (`art/gemini/amblem_<osm|roma>`, magenta
   silinir) → `assets/icons/civ_<medeniyet>.png` (256 px), `visuals.json › icons` `civ_<kimlik>`. `CivPicker`
   düğmelerinde 28 px (küçültülmüş kopya, `_small`), tanıtımın solunda 72 px.
@@ -772,8 +785,8 @@ Son dokuz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; 
 - **Medrese ve araştırma ağacı tamamlandı (Görkem'in isteği, 2026-12-07; §4.33, `docs/TASARIM_MEDRESE.md`):** Medrese binası (low-poly 3 aşama, 6 görev), 19 düğümlü 3 dallı 3 kademeli ağaç, 17 etki türü oyun kurallarına bağlı, ağaç sayfası (kayıt v30). Kalan: Görkem'in oyunda denemesi, yeni sürüm.
 - **Medeniyetler (Görkem'in isteği, 2026-12-08; §4.35):** adım 1 çekirdek ✅ (kayıt v36), adım 2 seçim ve adlar ✅, adım 3 Roma
   rakipleri ✅ (kayıt v37), Roma unvanları/köy adları/simgeleri/kahraman çizimi ✅, tüm Gemini görselleri ✅ (karakterler,
-  amblemler, 16 Roma bina resmi). 3B Roma modeli 5/16 binada. **Sırada:** kalan 11 Roma binasının 3B modeli (Görkem
-  isterse), sonra v0.5.0.
+  amblemler, 16 Roma bina resmi), 16 Roma binasının 3B modeli ✅. **Sırada:** Görkem'in oyunda Roma köyünü
+  denemesi, sonra v0.5.0.
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.

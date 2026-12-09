@@ -30,8 +30,8 @@ all 16 Roman building references. Nothing is needed right now. harita_roma is NO
 - **Portreler:** 19 / 19 ✅ (Osmanlı 7, Roma 7, NPC 5; kahraman portresi oyuncunun medeniyetine göre).
 - **NPC tam boy çizimleri:** 5 / 5 ✅.
 - **Amblemler:** 2 / 2 ✅ (medeniyet seçicide: düğmelerde küçük, tanıtımın yanında büyük).
-- **Roma bina referansları:** 16 / 16 ✅. Hepsi arayüzde aşama resmi olarak kullanılıyor; 3B low-poly Roma modeli 5
-  binada var (Forum, Horreum, Granarium, Castra, Murus), kalan 11'inde köy görünümü şimdilik Osmanlı modelini çiziyor.
+- **Roma bina referansları:** 16 / 16 ✅. Hepsi arayüzde aşama resmi olarak kullanılıyor ve hepsinin 3B low-poly
+  Roma modeli bu resimlere bakılarak yazıldı.
 - **Notlar:** Eques kare resimde küçük çizilmişti, kırpıldı (sorun değil). Explorator tarifteki deri başlık yerine
   miğferli geldi; kabul edildi. Triarius ve Eques portreleri birbirine çok benziyor (ikisi de sorguçlu tunç miğfer,
   zincir zırh); kabul edildi, istenirse Eques'e pelerin/at yelesi ayrıntısıyla yeniden yaptırılabilir.
