@@ -6,6 +6,8 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 
 ### ▶ 2026-12-10: eşkıya baskınları yürüyen ordu oldu + kahraman teçhizat görselleri sürüyor
 
+- **Fetih köy hakkı istemez** (Görkem'in kararı; CLAUDE.md §4.22 sonu): Göçerle hakları dolduran oyuncu bölge
+  alamıyor, bölgesiz unvan/hak da alamıyordu. Fethedilen köyler hak kullanmıyor; Görkem'in kaydındaki çıkmaz açılır.
 - **Kayıtlı oyunlar** (Görkem'in isteği; CLAUDE.md §4.10): açılış ekranında liste, "Yeni oyun" eskisini saklar,
   oynanmayan oyun dondurulur (kaydın saat kayması). Ordu satırlarında birlik adları. Oyunda gözle denenmedi
   (oyun açıkken gerçek kayıtlarla denemek çakışırdı; testler ayrı klasörde).

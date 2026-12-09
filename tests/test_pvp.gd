@@ -230,7 +230,7 @@ func test_conqueror_rules_for_player_targets() -> void:
 			_troops({"kilic": 5, "subasi": 1})), Expeditions.RESULT_OK)
 	s.title_rank = 0
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, other.x, other.y,
-			_troops({"kilic": 5, "subasi": 1})), Villages.FAIL_NO_SLOT, "köy hakkı yok")
+			_troops({"kilic": 5, "subasi": 1})), Expeditions.RESULT_OK, "fetih köy hakkı istemez")
 
 
 func test_loyalty_drops_and_regenerates() -> void:
@@ -313,7 +313,7 @@ func test_conquest_moves_village_and_cleans_up() -> void:
 	check_eq(warnings.size(), 0, ", ".join(warnings))
 
 
-func test_conquest_without_slot_stops_at_one() -> void:
+func test_conquest_without_slot_still_conquers() -> void:
 	var db := real_db()
 	var s := _world()
 	_conquest_ready(s)
@@ -321,11 +321,11 @@ func test_conquest_without_slot_stops_at_one() -> void:
 	other.loyalty = 5.0
 	other.loyalty_time = s.last
 	Expeditions.send(db, s, Expedition.TYPE_ATTACK, other.x, other.y, _troops({"kilic": 10, "subasi": 1}), s.last)
-	s.title_rank = 0   # yoldayken hak kayboldu (örnek: başka köy kuruldu)
+	s.title_rank = 0   # haklar dolu: fetih yine olur, köy hak kullanmaz
 	_arrive(s, s.moves[0])
-	check_eq(s.reports[0]["conquest"]["result"], "no_slot")
-	check_eq(other.loyalty, 1.0)
-	check(s.players[1].villages.has(other))
+	check_eq(s.reports[0]["conquest"]["result"], "conquered")
+	check(s.players[0].villages.has(other))
+	check(other.conquered)
 
 
 func test_loyalty_saved() -> void:

@@ -207,6 +207,11 @@ static func _decode_victory(db: GameDb, s: GameStateData, d: Dictionary, warning
 		used[region.id] = true
 		s.regions.append(region)
 	Victory.ensure_regions(db, s)
+	# Bölge merkezindeki (başkent olmayan) köy ancak fethedilmiş bir beylik olabilir (Göçer oraya köy kuramaz):
+	# "conquered" işaretinden önceki kayıtlarda böyle işaretlenir.
+	for v in s.all_villages():
+		if not v.capital and Victory.region_with_center(s, v.x, v.y) != null:
+			v.conquered = true
 	var round_src: Dictionary = d.get("round") if d.get("round") is Dictionary else {}
 	s.round_elapsed_days = clampf(float(round_src["elapsed_days"]), 0.0, db.victory.round_days) \
 			if _is_number(round_src.get("elapsed_days")) else 0.0
@@ -246,6 +251,7 @@ static func _decode_villages(db: GameDb, s: GameStateData, d: Dictionary, warnin
 		used_ids[v_id] = true
 		used_tiles[MapSite.key_of(x, y)] = true
 		var v := VillageState.create(db, v_id, x, y, vd.get("capital") is bool and vd["capital"])
+		v.conquered = not v.capital and vd.get("conquered") is bool and vd["conquered"]
 		s.use_village(v)
 		_decode_village(db, s, vd, warnings)
 		villages.append(v)

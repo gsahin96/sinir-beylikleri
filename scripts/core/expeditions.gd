@@ -96,8 +96,6 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 	var troop_result := _check_troops(db, s, type, troops, with_hero)
 	if troop_result != RESULT_OK:
 		return troop_result
-	if site.is_rival() and Rivals.conqueror_count(db, troops) > 0 and not Rivals.has_conquest_slot(db, s, site):
-		return Villages.FAIL_NO_SLOT
 	return RESULT_OK
 
 

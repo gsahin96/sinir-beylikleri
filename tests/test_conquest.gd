@@ -86,23 +86,19 @@ func test_subasi_is_trained_at_konak_10_and_kisla_5() -> void:
 	check_eq(Research.check(db, s, "subasi"), Research.FAIL_INVALID, "Subaşı'nın donanımı yok")
 
 
-func test_sending_subasi_to_rival_needs_village_slot() -> void:
+## Görkem'in kararı (2026-12-10): fetih köy hakkı istemez, fethedilen köy hakkı kullanmaz (hakkı Göçerle dolduran
+## oyuncu bölge alamıyor, bölgesiz unvan/hak da alamıyordu).
+func test_sending_subasi_needs_no_village_slot() -> void:
 	var db := real_db()
 	var s := _state()
-	var site := _rival(s, 5, 0, 1)
-	s.title_rank = 0
-	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, 5, 0, _army(1)), Villages.FAIL_NO_SLOT)
-	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, 5, 0, _troops({"akinci": 5})), Expeditions.RESULT_OK,
-			"Subaşı'sız yağma hak istemez")
-	s.title_rank = db.titles.rank_of("zaim")
+	_rival(s, 5, 0, 1)
+	s.title_rank = 0   # tek hak, başkent kullanıyor
+	check_eq(Villages.used(db, s), Villages.slots(db, s), "haklar dolu")
+	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, 5, 0, _army(1)), Expeditions.RESULT_OK,
+			"Subaşı'lı saldırı hak istemez")
 	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 5, 0, _army(1), 1000.0), Expeditions.RESULT_OK)
-	check(Rivals.pending_conquests(db, s).has(site.key()))
-	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, 5, 0, _troops({"akinci": 5, "subasi": 1})),
-			Expeditions.RESULT_OK, "aynı hedefe ikinci dalga aynı hakkı kullanır")
-	var other := _rival(s, -5, 0, 1)
-	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, other.x, other.y, _troops({"akinci": 5, "subasi": 1})),
-			Villages.FAIL_NO_SLOT, "başka beylik için hak yok")
-	check_eq(Villages.check_found(db, s, 0, 5), Villages.FAIL_NO_SLOT, "fetih hedefi göçün hakkını da tutar")
+	check_eq(Villages.used(db, s), 1, "yoldaki fetih hak tutmaz")
+	check_eq(Villages.check_found(db, s, 0, 5), Villages.FAIL_NO_SLOT, "Göçer yine hakla sınırlı")
 
 
 func test_win_with_subasi_drops_loyalty_instead_of_vassal() -> void:
@@ -209,19 +205,41 @@ func test_konak_does_not_drop_below_start_level() -> void:
 	check_eq(village.field_levels[17], 1)
 
 
-func test_no_slot_on_arrival_keeps_loyalty_at_one() -> void:
+func test_conquest_with_full_slots_does_not_use_a_slot() -> void:
 	var db := real_db()
 	var s := _state()
 	var site := _rival(s, 5, 0, 1)
 	site.loyalty = 10.0
 	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 5, 0, _army(1), 1000.0), Expeditions.RESULT_OK)
-	# Yoldayken hak dolar (başka bir köy).
+	# Yoldayken haklar dolar (Göçerle kurulmuş bir köy).
 	s.villages.append(VillageState.create(db, 2, 0, 5, false))
+	s.title_rank = db.titles.rank_of("zaim")
+	check_eq(Villages.used(db, s), Villages.slots(db, s), "haklar dolu")
 	Simulation.advance(db, s, s.moves[0].end_time)
-	check_eq(s.reports[0]["conquest"]["result"], "no_slot")
-	check_approx(site.loyalty, 1.0)
-	check(s.sites.has(site.key()))
-	check_eq(s.villages.size(), 2)
+	check_eq(s.reports[0]["conquest"]["result"], "conquered", "hak dolu olsa da fethedilir")
+	check(not s.sites.has(site.key()))
+	check_eq(s.villages.size(), 3)
+	var won := s.village_at(5, 0)
+	check(won.conquered)
+	check_eq(Villages.used(db, s), 2, "fethedilen köy hak kullanmaz")
+
+
+func test_old_save_marks_villages_at_region_centers_as_conquered() -> void:
+	var db := real_db()
+	var s := with_rivals(new_state(1000.0))
+	var site: MapSite = null
+	for k: String in s.sites:
+		if s.sites[k].is_rival():
+			site = s.sites[k]
+			break
+	var won := Rivals.conquer(db, s, site)
+	check(won.conquered)
+	var d: Dictionary = JSON.parse_string(JSON.stringify(SaveCodec.encode(s)))
+	for v: Dictionary in d["players"][0]["villages"]:
+		v.erase("conquered")   # işaretten önceki kayıt
+	var loaded := SaveCodec.decode(db, d, 1000.0, PackedStringArray())
+	check(loaded.village_by_id(won.id).conquered, "bölge merkezindeki köy fethedilmiş sayılır")
+	check(not loaded.capital().conquered, "başkent değil")
 
 
 func test_save_round_trip_keeps_loyalty_and_fills_missing() -> void:

@@ -605,18 +605,6 @@ static func conqueror_count(db: GameDb, troops: Dictionary[String, int]) -> int:
 	return n
 
 
-## Yoldaki Subaşı'lı saldırıların hedeflediği rakiplerin ve başka oyuncuların köylerinin kareleri ("x,y" → true).
-static func pending_conquests(db: GameDb, s: GameStateData) -> Dictionary:
-	var keys := {}
-	for move in s.moves:
-		if move.type != Expedition.TYPE_ATTACK or conqueror_count(db, move.troops) <= 0:
-			continue
-		var site := s.site_at(move.x, move.y)
-		if (site != null and site.is_rival()) or Pvp.target_village(s, move.x, move.y) != null:
-			keys[MapSite.key_of(move.x, move.y)] = true
-	return keys
-
-
 ## Bir fetih biriminin sadakat düşüşü (loyalty_drop_min..max, dünya üreteciyle).
 static func roll_loyalty_drop(db: GameDb, s: GameStateData) -> int:
 	var r := db.rivals
@@ -632,14 +620,9 @@ static func apply_level_loss(db: GameDb, village: VillageState) -> void:
 				village.building_levels.get(building_id, 0) - db.rivals.level_loss[building_id])
 
 
-## Bu rakibi fethetmek için köy hakkı var mı (bu hedefe giden dalgalar zaten bir hak tutuyorsa evet).
-static func has_conquest_slot(db: GameDb, s: GameStateData, site: MapSite) -> bool:
-	return Villages.used(db, s, site.key()) < Villages.slots(db, s)
-
-
 ## Yağma zaferinden sonra (savunanlar sıfır): hayatta kalan her fetih birimi sadakati loyalty_drop_min..max
-## düşürür. 0'a inerse ve köy hakkı varsa beylik fethedilir (bağlam köyü = seferin çıktığı köy). Dönen:
-## {"before": int, "after": int, "result": "dropped" | "conquered" | "no_slot" | "no_conqueror",
+## düşürür. 0'a inerse beylik fethedilir (köy hakkı gerekmez; bağlam köyü = seferin çıktığı köy). Dönen:
+## {"before": int, "after": int, "result": "dropped" | "conquered" | "no_conqueror" (eski raporlarda "no_slot"),
 ##  "village": VillageState (yalnızca conquered)}
 static func reduce_loyalty(db: GameDb, s: GameStateData, site: MapSite, survivors: Dictionary[String, int],
 		t: float) -> Dictionary:
@@ -654,13 +637,9 @@ static func reduce_loyalty(db: GameDb, s: GameStateData, site: MapSite, survivor
 		drop += roll_loyalty_drop(db, s)
 	site.loyalty = maxf(0.0, before - drop)
 	result["result"] = "dropped"
-	if site.loyalty <= 0.0:
-		if has_conquest_slot(db, s, site):
-			result["result"] = "conquered"
-			result["village"] = conquer(db, s, site)
-		else:
-			site.loyalty = 1.0
-			result["result"] = "no_slot"
+	if site.loyalty <= 0.0:   # fetih köy hakkı istemez (Villages)
+		result["result"] = "conquered"
+		result["village"] = conquer(db, s, site)
 	result["after"] = ceili(site.loyalty)
 	return result
 
@@ -693,6 +672,7 @@ static func conquer(db: GameDb, s: GameStateData, site: MapSite) -> VillageState
 			s.rival_attacks.erase(army)
 	s.sites.erase(site.key())
 	var village := Villages.add_village(db, s, site.x, site.y)
+	village.conquered = true   # köy hakkını kullanmaz
 	village.name = site.name
 	var tpl := template_levels(db, site.level)
 	for i in village.field_levels.size():

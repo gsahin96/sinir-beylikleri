@@ -13,6 +13,8 @@ var x: int = 0
 var y: int = 0
 ## Başkent mi (fethedilemez; adım 2'ye kadar seferler, kahraman, ilhaklı vahalar ve haraç başkente bağlı).
 var capital: bool = false
+## Fetihle mi alındı (beylik veya başka oyuncunun köyü). Fethedilen köyler köy hakkından sayılmaz (Villages.used).
+var conquered: bool = false
 ## Kaynak kimliği → miktar (üretim kesirli biriktiği için float).
 var resources: Dictionary[String, float] = {}
 ## Alan sırası → seviye (data/fields.json › layout ile aynı uzunlukta).
@@ -88,7 +90,7 @@ func to_dict() -> Dictionary:
 	for group in support:
 		support_list.append(group.to_dict())
 	return {
-		"id": id, "name": name, "x": x, "y": y, "capital": capital,
+		"id": id, "name": name, "x": x, "y": y, "capital": capital, "conquered": conquered,
 		"resources": resources.duplicate(),
 		"field_levels": field_levels.duplicate(),
 		"building_levels": building_levels.duplicate(),

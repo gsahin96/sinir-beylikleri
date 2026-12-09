@@ -52,11 +52,8 @@ static func check_target(db: GameDb, s: GameStateData, target: VillageState, typ
 		return Expeditions.RESULT_OK
 	if is_protected(s.owner_of(target), s.last):
 		return FAIL_PROTECTED
-	if Rivals.conqueror_count(db, troops) > 0:
-		if target.capital:
-			return FAIL_CAPITAL
-		if Villages.used(db, s, MapSite.key_of(target.x, target.y)) >= Villages.slots(db, s):
-			return Villages.FAIL_NO_SLOT
+	if Rivals.conqueror_count(db, troops) > 0 and target.capital:
+		return FAIL_CAPITAL
 	return Expeditions.RESULT_OK
 
 
@@ -161,8 +158,8 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 
 
 ## Yağma zaferinden sonra (savunanlar sıfır; bağlam saldıran): hayatta kalan her Subaşı sadakati düşürür; 0'da ve
-## köy hakkı varsa fetih. Dönen: {"before": int, "after": int, "result": "dropped" | "conquered" | "no_slot" |
-## "no_conqueror"}
+## fetih (köy hakkı gerekmez). Dönen: {"before": int, "after": int, "result": "dropped" | "conquered" |
+## "no_conqueror"} (eski raporlarda "no_slot")
 static func _reduce_loyalty(db: GameDb, s: GameStateData, target: VillageState, defender: PlayerState,
 		survivors: Dictionary[String, int], t: float) -> Dictionary:
 	var before := loyalty_at(db, s, target, t)
@@ -176,14 +173,11 @@ static func _reduce_loyalty(db: GameDb, s: GameStateData, target: VillageState, 
 	target.loyalty = maxf(0.0, before - drop)
 	target.loyalty_time = t
 	result["result"] = "dropped"
-	if target.loyalty <= 0.0:
-		if Villages.used(db, s, MapSite.key_of(target.x, target.y)) < Villages.slots(db, s):
-			result["result"] = "conquered"
-			result["after"] = 0
-			conquer(db, s, target, defender, t)   # yeni sahibinde sadakat tam başlar
-			return result
-		target.loyalty = 1.0
-		result["result"] = "no_slot"
+	if target.loyalty <= 0.0:   # fetih köy hakkı istemez (Villages)
+		result["result"] = "conquered"
+		result["after"] = 0
+		conquer(db, s, target, defender, t)   # yeni sahibinde sadakat tam başlar
+		return result
 	result["after"] = ceili(target.loyalty)
 	return result
 
@@ -196,6 +190,7 @@ static func conquer(db: GameDb, s: GameStateData, target: VillageState, defender
 		if v.capital:
 			capital = v
 	defender.villages.erase(target)
+	target.conquered = true   # yeni sahibinin köy hakkını kullanmaz
 	for move in defender.moves:
 		if move.from_village == target.id:
 			move.from_village = capital.id

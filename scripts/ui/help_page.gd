@@ -103,7 +103,7 @@ func _fill() -> void:
 			+ " Subaşı varsa tabi etmek yerine sadakatini düşürür; "
 			+ "sadakati sıfırlanan rakip köyün olur.")
 	_section("KÖYLER VE UNVANLAR", "Köylerinin toplam nüfusu arttıkça unvan alırsın: %s. Her unvan daha fazla köy hakkı "
-			% " → ".join(titles) + "verir. Göçer (%s) haritada boş bir kareye yeni köy kurar; Subaşı (%s) rakipleri fetheder. "
+			% " → ".join(titles) + "verir; köy hakkı yalnızca Göçerle kurulan köyleri sınırlar. Göçer (%s) haritada boş bir kareye yeni köy kurar; Subaşı (%s) rakipleri fetheder (fetih köy hakkı istemez, fethedilen köy hakkı kullanmaz). "
 			% [settler, conqueror] + "Köyler arasında üst çubuktaki seçiciyle veya PageUp / PageDown ile geçilir.")
 	_section("ZAFER PUANI VE TUR", "Her rakip bir bölgenin merkezidir ve her gün Zafer Puanı (ZP) biriktirir. Bir "
 			+ "merkezi fethedersen birikmiş ZP'si de senin olur ve oradan sonra sen biriktirirsin. Tur %d oyun günü sürer; "

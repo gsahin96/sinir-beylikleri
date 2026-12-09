@@ -2,10 +2,11 @@ class_name Villages
 extends RefCounted
 ## Yeni köy kurma (birden çok köy, adım 3). Saf fonksiyonlar.
 ##   Köy hakkı: unvandan (Titles.village_slots; titles.json); yoldaki göç seferleri de hakkı kullanır.
+##   Fethedilen köyler hakkı kullanmaz ve fetih hak istemez (Görkem'in kararı, 2026-12-10: hakkı Göçerle dolduran
+##   oyuncu fetih yapamıyor, bölgesiz de yeni unvan/hak alamıyordu — kısır döngü).
 ##   Göçer (settler birimi) boş bir kareye (harita içinde, engelli arazi değil, yer/macera/köy yok) tek başına
 ##   gider (Expedition.TYPE_SETTLE); vardığında kare hâlâ boş ve hak varsa yeni köy kurulur (Göçer köye dönüşür),
 ##   yoksa geri döner. Yeni köy yeni oyunun başlangıcı gibidir (VillageState.create), adı "Yeni Köy N".
-##   Fetih (Rivals.conquer) de köy hakkı kullanır: yoldaki Subaşı'lı saldırıların hedefleri hakkı tutar.
 
 const RESULT_OK := ""
 const FAIL_TILE_OCCUPIED := "tile_occupied"
@@ -32,11 +33,13 @@ static func is_free_tile(db: GameDb, s: GameStateData, x: int, y: int) -> bool:
 			and s.site_at(x, y) == null and not Adventures.any_at(s, x, y) and s.any_village_at(x, y) == null
 
 
-## Kullanılan köy hakkı: köyler + yoldaki göçler + fetih hedefleri (`except_key` karesi sayılmaz).
-static func used(db: GameDb, s: GameStateData, except_key: String = "") -> int:
-	var conquests := Rivals.pending_conquests(db, s)
-	conquests.erase(except_key)
-	return s.villages.size() + pending(s) + conquests.size()
+## Kullanılan köy hakkı: fetihle alınmamış köyler (başkent dahil) + yoldaki göçler.
+static func used(_db: GameDb, s: GameStateData) -> int:
+	var n := pending(s)
+	for v in s.villages:
+		if not v.conquered:
+			n += 1
+	return n
 
 
 static func check_found(db: GameDb, s: GameStateData, x: int, y: int) -> String:
