@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
-  <!-- Pileus: keçe başlık -->
-  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
-
-    <path d="M78 50 Q78 20 100 16 Q122 20 122 50 Z" fill="#C9B48A"/>
-    <path d="M100 16 Q116 22 118 48 L122 50 Q122 20 100 16 Z" fill="#B09A70" stroke="none"/>
-    <path d="M76 46 Q100 54 124 46 L124 52 Q100 60 76 52 Z" fill="#A08860"/>
-  </g>
-</svg>

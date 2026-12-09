@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
-  <!-- Deri zırh: sade deri yelek, bağcıklı -->
-  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
-
-    <path d="M80 102 Q100 96 120 102 L122 150 Q100 156 78 150 Z" fill="#9C6A3E"/>
-    <path d="M100 100 L100 154" fill="none" stroke="#6A4128" stroke-width="2.5"/>
-    <path d="M94 110 L106 114 M94 122 L106 126 M94 134 L106 138" fill="none" stroke="#E8D9B8" stroke-width="2"/>
-  </g>
-</svg>

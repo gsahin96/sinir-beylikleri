@@ -9,9 +9,11 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 - **Eşkıya baskınları (Görkem'in isteği):** baskın artık obadan köye gerçekten yürüyen bir ordu (×200'de hızlı, en
   az 15 sn uyarı), kalkış obası sabit, yoldayken o obaya yağma seferi gönderilirse ordular **yolda karşılaşıp
   savaşır** (CLAUDE.md §4.15 "Yürüyen baskın ordusu"; kayıt v38; 548 test). Oyunda gözle denenmedi.
-- **Kahraman teçhizat katmanları:** deneme başarılı (`tools/kahraman_katman.py`, Gemini düzenlemesi 0 px kaymıyor);
-  bütün setin 34 promptu `docs/GEMINI_PROMPTLARI.md` §7'de, Görkem Gemini'de üretiyor. Resimler gelince: kes →
-  `assets/figures/hero_<medeniyet>/` → `HeroFigure`'ı bu PNG katmanlarına geçir (şimdi SVG katmanları).
+- **Kahraman teçhizat katmanları tamamlandı:** Gemini'den 38 resim (iki taban, 32 eşya, 4 binek) kesilip
+  `assets/figures/hero_<medeniyet>/` ve `hero_mounts/`'a kondu, `HeroFigure` artık bu PNG katmanlarını kullanıyor;
+  eski SVG katmanları kaldırıldı (CLAUDE.md §4.18). Gemini'den bekleyen görsel yok. Gemini paylaşımında resimler
+  yükleme sırasında listelenir; bu kez 90 resmin küçükleri indirilip numaralı sayfada gözle etiketlendi, hizası
+  tabanla farkı ölçülerek doğrulandı (yöntem işe yaradı).
 
 ### ▶ Önceki oturum (2026-12-09 gecesi — medeniyetler)
 

@@ -79,7 +79,7 @@ scenes/
   models/             low-poly bina ve arazi modelleri (<id>_model, <tür>_field_model, wall_model)
   placeholders/       yer tutucular (building_block/field_hex/wall_ring/map_tile; yalnızca geri dönüş)
 tests/                basit mantık testleri (headless çalıştırılabilir)
-tools/                geliştirme araçları (oyuna dahil değil): tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_figur.py (kahramanın katmanlı çizimi), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
+tools/                geliştirme araçları (oyuna dahil değil): tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
 ```
 Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`, `Sound` (ses, §4.29).
 
@@ -271,10 +271,16 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   renkli ad `UiText.item_bbcode`). Sağ paneldeki köy ordusunda kahraman satırı
   (simge, ad, can / seferde / ölü). Nasıl Oynanır'da "KAHRAMAN VE TEÇHİZAT". Testler `tests/test_hero_items.gd`.
 - **Kahramanın görünümü (Görkem'in isteği, 2026-12-07):** Kahraman sekmesinde tam boy çizim `HeroFigure`
-  (`scripts/ui/widgets/hero_figure.gd`): `assets/figures/hero_<katman>.svg` katmanları üst üste (body → armor_<d> →
-  weapon_<d> → top → helmet_<d> → shield_<d>; d = nadirlik 0–3), boş yuvanın katmanı yok (başta sade gömlekli); binek
-  takılıysa yanında atı (`hero_mount_<d>`). Katmanları `tools/kahraman_figur.py` üretir (figür kalıbıyla aynı tarz;
-  `importer="keep"`; dışa aktarma `assets/figures/*.svg`). Haritada kahramanlı seferde bölüğün önünde altın renkli
+  (`scripts/ui/widgets/hero_figure.gd`): **Gemini katmanları (2026-12-10; önceki SVG katmanları ve
+  `tools/kahraman_figur*.py` kaldırıldı)** `assets/figures/hero_<medeniyet>/` › `body.png` (teçhizatsız taban) ve
+  `<armor|weapon|helmet|shield>_<d>.png` (yalnızca eşya; hepsi 600 × 900 aynı tuval) üst üste: body → armor → weapon →
+  helmet → shield (d = nadirlik 0–3), boş yuvanın katmanı yok; medeniyetin klasörü yoksa varsayılanınki
+  (`HeroFigure.layer_dir`). Binek takılıysa yanında `assets/figures/hero_mounts/mount_<d>.png` (1000 × 900, ayak
+  çizgisi tabanla aynı: alttan 57 px). Üretim: Gemini'de taban figür, sonra her eşya **taban resmin düzenlenmesiyle**
+  (yalnızca eşya eklenir; ölçüldü: kayma 0 px, eşya dışında fark ~1), `tools/kahraman_katman.py` eşyayı taban ile
+  farktan keser (eşik, açma/kapama, boşluk doldurma, kenar yumuşatma, magenta silme + 1 px aşındırma; binekte pembe
+  arındırma). Promptlar `docs/GEMINI_PROMPTLARI.md` §6–§7, ham dosyalar `art/gemini/kahraman_<osm|roma>_*`,
+  `binek_<d>`. Haritada kahramanlı seferde bölüğün önünde altın renkli
   kahraman (`map_view._add_hero`); binek takılıysa bineğin renginde low-poly atın üstünde (`visuals.json ›
   map_tile.params.hero_color`, `hero_mount_colors`); kahraman tek başınaysa yalnız o. Kahraman kartında değerler
   toplam ("Saldırı 486"); fare üstüne gelince ipucu (`RichTooltipLabel`, renkli): "360 + 126 Ejder kılıcı bonusu"
@@ -590,10 +596,9 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `docs/GEMINI_PROMPTLARI.md` › DURUM; yeni görsel gelince orası güncellenir.
 - **Roma tamamlama turu (2026-12-09):** Roma birlik simgeleri `assets/icons/unit_<roma kimliği>.svg` (oval kalkan,
   göz ve ok, scutum + gladius, tunç alınlıklı at, saban, kartallı sancak; kahraman simgesi ortak). Roma kahramanının
-  katmanlı çizimi `assets/figures/hero_roma_<katman>.svg` (`tools/kahraman_figur_roma.py`: kırmızı tunik, sandalet,
-  traşlı yüz; zırhlar deri / halka / şeritli / kaslı göğüslük, kılıçlar pugio / gladius / spatha / altın spatha,
+  katmanlı çizimi (zırhlar deri / halka / şeritli / kaslı göğüslük, kılıçlar pugio / gladius / spatha / altın spatha,
   miğferler pileus / Montefortino / Gal / sorguçlu subay, kalkanlar parma / oval / scutum / kartallı scutum; binek
-  ortak); `HeroFigure` oyuncunun medeniyetinin katmanı varsa onu kullanır. `tools/tempo_sim.gd` 4. argüman medeniyet
+  ortak) artık Gemini katmanları (`assets/figures/hero_roma/`, §4.18). `tools/tempo_sim.gd` 4. argüman medeniyet
   (göçer oyuncunun medeniyetinden; ölçüm ×1, 25 gün: Roma Zaim 4,6 / 2.–3. köy 11,2–11,6 / Konak 10 14,5 / nüfus 600
   24,3; Osmanlı 5,1 / 11,2–11,7 / 14,9 / 24,3). Testler: vali Roma'da Triarius/Legionarius/Eques eğitir, Legionarius'la
   yağmalar. Metinler: belirli rakipte `UiText.rival_kind(civ)` ("beylik" / "Roma şehri"), genel açıklamalarda
