@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-10, Osmanlı bina resimleri oyunda)
+## DURUM (son güncelleme 2026-12-10, insansız bina düzenlemeleri bekleniyor)
 
 **Gemini için (bu bölümü her yeni sohbette ilk mesajla birlikte gönder):**
 
@@ -18,7 +18,8 @@ unit/hero portraits (7 Ottoman, 7 Roman), 5 NPC portraits and 5 NPC full-body fi
 all 16 Roman and all 16 Ottoman building references. harita_roma is NOT needed.
 Section 6 hero equipment-layer test is done (kahraman_roma_taban, kahraman_roma_zirh_2, kahraman_roma_migfer_3).
 Section 7, the full hero equipment set (both bases, 32 items, 4 mounts), is DONE too.
-Section 8, the 16 Ottoman building references (bina_osm_*), is DONE too. Nothing is waiting right now.
+Section 8, the 16 Ottoman building references (bina_osm_*), is DONE too.
+Still needed: SECTION 9, edits of the Ottoman building images with all people removed (bina_osm_*_temiz).
 ```
 
 | İşaret | Anlamı |
@@ -417,3 +418,45 @@ Typical Ottoman details to use where they fit: timber-framed upper floors projec
 | ✅ `bina_osm_silahhane` | `BUILDING: Silahhane, the armory where equipment is upgraded. STAGE 1: a small workshop with a forge and anvil, a rack of spears and round shields under a tiled lean-to. STAGE 2: a stone workshop with round red and gold shields hung on the wall and spears in racks. STAGE 3: a fortified armory with a square tower, pointed-arch doors, displays of armor and curved swords, a red crescent banner.` |
 | ✅ `bina_osm_elcilik` | `BUILDING: Elçilik, the embassy for diplomacy and alliances. STAGE 1: a small whitewashed guest house with a tiled roof and two banners of different colours at the door. STAGE 2: a two-storey timber-framed embassy with a projecting upper floor, a low courtyard wall and three colourful banners. STAGE 3: a grand domed embassy with a pointed-arch portico, a side wing, a row of colourful banners and a small marble fountain.` |
 | ✅ `bina_osm_medrese` | `BUILDING: Medrese, the school and library where research is done. STAGE 1: a domed stone classroom behind a low courtyard wall with a small pool. STAGE 2: two domed classrooms joined by a portico with a lead roof, a courtyard with an ablution fountain (şadırvan). STAGE 3: a large central dome, a portico of small domes around the courtyard, a slender minaret with a conical cap, a fountain and cypress trees.` |
+
+## 9. İnsansız bina çizimleri (düzenleme, 16 resim)
+
+Köyde binalar artık Gemini çiziminin kendisiyle gösterilebiliyor (CLAUDE.md §4.37), ama çizimlerdeki küçük köylüler
+resmin içinde donuk duruyor. Her çizim **düzenlenerek** insanlar silinir; bina, arsa, kamera ve renkler aynı kalmalı
+(kahraman katmanlarında Gemini düzenlemede resmi hiç kaydırmamıştı). Claude'un kendi silme denemesi düz zeminde iş
+görüyor ama arsa kenarında ve duvar önünde leke bırakıyor, bu yüzden Gemini'ye yaptırılıyor.
+
+**Nasıl:** her mesajda `art/gemini/` klasöründeki özgün çizimi ekle, aşağıdaki düzenleme mesajını gönder. Gelen resmi
+`art/gemini/bina_osm_<bina>_temiz.<uzantı>` adıyla kaydet (özgünün üstüne yazma). Kesme aracı `_temiz` sürümü
+varsa onu kullanır. Önce **Konak ve Depo** (oyunda 2B denenenler), beğenirsen kalanlar.
+
+### 9.1 Düzenleme mesajı (her resimde aynı)
+
+```
+Edit this exact image. Remove every person (all the small villagers standing next to the buildings) together with
+their shadows on the ground, and fill those spots with exactly what would naturally be behind them: the sandstone
+ground, the wall, the pavement or the plot edge, continuing the surrounding lines, texture and lighting seamlessly.
+Change absolutely nothing else: keep the same buildings, objects, camera angle, framing, image size, colours and the
+same plain light grey background. Do not add anything new and do not redraw or move the buildings.
+```
+
+### 9.2 Resimler
+
+| Eklenecek özgün | Kaydedilecek ad |
+|---|---|
+| ⏳ `bina_osm_konak.jpg` | `bina_osm_konak_temiz` |
+| ⏳ `bina_osm_depo.jpg` | `bina_osm_depo_temiz` |
+| ⏳ `bina_osm_ambar.jpg` | `bina_osm_ambar_temiz` |
+| ⏳ `bina_osm_kisla.jpg` | `bina_osm_kisla_temiz` |
+| ⏳ `bina_osm_sur.jpg` | `bina_osm_sur_temiz` |
+| ⏳ `bina_osm_pazar.jpg` | `bina_osm_pazar_temiz` |
+| ⏳ `bina_osm_siginak.jpg` | `bina_osm_siginak_temiz` |
+| ⏳ `bina_osm_degirmen.jpg` | `bina_osm_degirmen_temiz` |
+| ⏳ `bina_osm_hizarhane.jpg` | `bina_osm_hizarhane_temiz` |
+| ⏳ `bina_osm_kiremithane.jpg` | `bina_osm_kiremithane_temiz` |
+| ⏳ `bina_osm_dokumhane.jpg` | `bina_osm_dokumhane_temiz` |
+| ⏳ `bina_osm_hamam.jpg` | `bina_osm_hamam_temiz` |
+| ⏳ `bina_osm_ahir.jpg` | `bina_osm_ahir_temiz` |
+| ⏳ `bina_osm_silahhane.jpg` | `bina_osm_silahhane_temiz` |
+| ⏳ `bina_osm_elcilik.jpg` | `bina_osm_elcilik_temiz` |
+| ⏳ `bina_osm_medrese.jpg` | `bina_osm_medrese_temiz` |

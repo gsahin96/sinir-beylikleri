@@ -1,6 +1,6 @@
 """Gemini bina referanslarını oyun içi resimlere çevirir (oyuna dahil değil).
 
-Girdi: art/gemini/bina_<medeniyet>_<bina>.png (veya .jpg) — üç aşama soldan sağa yan yana, düz açık gri zemin.
+Girdi: art/gemini/bina_<medeniyet>_<bina>.png (veya .jpg; insanları silinmiş bina_<…>_temiz.* varsa o) — üç aşama soldan sağa yan yana, düz açık gri zemin.
 Çıktı: assets/buildings/<medeniyet>/ (osm → osmanli) <bina>_<aşama>.png — her aşama ayrı, zemin saydam, kırpılmış, en fazla 420 px.
 
   python tools/bina_resimleri.py            # tümü
@@ -99,8 +99,9 @@ def stage_columns(rgba):
 
 
 def convert(name, hd=False):
-    path = next((os.path.join(SRC, "bina_%s.%s" % (name, ext)) for ext in ("png", "jpg")
-                 if os.path.exists(os.path.join(SRC, "bina_%s.%s" % (name, ext)))), None)
+    # İnsanları silinmiş "_temiz" sürüm (Gemini düzenlemesi, GEMINI_PROMPTLARI §9) varsa o kullanılır.
+    candidates = ["bina_%s%s.%s" % (name, suffix, ext) for suffix in ("_temiz", "") for ext in ("png", "jpg", "jpeg")]
+    path = next((os.path.join(SRC, c) for c in candidates if os.path.exists(os.path.join(SRC, c))), None)
     if path is None:
         print("%s: art/gemini/bina_%s.png/.jpg yok" % (name, name))
         return
@@ -127,7 +128,8 @@ def convert(name, hd=False):
 def main():
     args = [a for a in sys.argv[1:] if a != "--hd"]
     hd = "--hd" in sys.argv[1:]
-    names = args or sorted({f[5:-4] for f in os.listdir(SRC) if f.startswith("bina_") and f[-4:] in (".png", ".jpg")})
+    names = args or sorted({os.path.splitext(f)[0][5:].replace("_temiz", "") for f in os.listdir(SRC)
+                            if f.startswith("bina_") and os.path.splitext(f)[1] in (".png", ".jpg", ".jpeg")})
     for name in names:
         convert(name, hd)
 
