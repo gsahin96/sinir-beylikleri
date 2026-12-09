@@ -785,8 +785,8 @@ Son dokuz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; 
 - **Medrese ve araştırma ağacı tamamlandı (Görkem'in isteği, 2026-12-07; §4.33, `docs/TASARIM_MEDRESE.md`):** Medrese binası (low-poly 3 aşama, 6 görev), 19 düğümlü 3 dallı 3 kademeli ağaç, 17 etki türü oyun kurallarına bağlı, ağaç sayfası (kayıt v30). Kalan: Görkem'in oyunda denemesi, yeni sürüm.
 - **Medeniyetler (Görkem'in isteği, 2026-12-08; §4.35):** adım 1 çekirdek ✅ (kayıt v36), adım 2 seçim ve adlar ✅, adım 3 Roma
   rakipleri ✅ (kayıt v37), Roma unvanları/köy adları/simgeleri/kahraman çizimi ✅, tüm Gemini görselleri ✅ (karakterler,
-  amblemler, 16 Roma bina resmi), 16 Roma binasının 3B modeli ✅. **Sırada:** Görkem'in oyunda Roma köyünü
-  denemesi, sonra v0.5.0.
+  amblemler, 16 Roma bina resmi), 16 Roma binasının 3B modeli ✅. **v0.5.0 olarak yayınlandı (2026-12-09,
+  GitHub Release).** Kalan: Görkem'in ve arkadaşlarının oyunda denemesi.
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.

@@ -26,7 +26,15 @@ hangi görsel geldi ✅ / bekliyor ⏳).
 - **11 Roma binasının 3B modeli yazıldı (2026-12-09 gecesi):** Macellum, Cryptoporticus, Pistrinum, Serraria,
   Figlina, Fabrica, Thermae, Stabulum, Armamentarium, Curia, Bibliotheca (CLAUDE.md §4.35). Her biri
   `tools/model_onizle.gd` ile referans resimle yan yana karşılaştırıldı; gerçek oyunda Roma köyünde birlikte
-  görülmedi. **Sıradaki:** Görkem'in Roma köyünü denemesi (beğenmediği aşama olursa düzelt), sonra v0.5.0.
+  görülmedi.
+- **v0.5.0 yayınlandı (2026-12-09):** https://github.com/gsahin96/sinir-beylikleri/releases/tag/v0.5.0
+  (`build/SinirBeylikleri_v0.5.0.zip`, 87,7 MB, kayıt v37; zip'ten çıkarılan exe 51×51 sunucu kipinde net_smoke'u
+  geçti, istemci hatasız açıldı). Her şey push edildi. **Sıradaki:** Görkem'in ve arkadaşlarının oynaması; çevrimiçi
+  Roma katılımı gerçek arkadaş bağlantısıyla henüz denenmedi.
+- **Yayında yakalanan hata (düzeltildi):** `VisualsDef` görselleri `FileAccess.file_exists` ile doğruluyordu; dışa
+  aktarılan oyunda PNG'lerin ham dosyası pakette olmadığından exe veri doğrulamasında duruyordu (Gemini PNG'leri
+  geldiğinden beri). Artık `VisualsDef.asset_exists`: SVG ham dosya, diğerleri `ResourceLoader.exists`. Ders: yeni
+  türde dosya ekleyince dışa aktarılmış exe ile mutlaka dene (testler editörde çalıştığı için yakalamaz).
 - **Bu turda öğrenilen:** paylaşım sayfasının `performance` kaynak listesi sayfa sırasında DEĞİL, yükleme sırasındadır
   (sayfa açılışta son yanıtı önce yükler: yeni resimler listenin BAŞINDA çıktı). Resimler sayfada `blob:` olduğundan
   adresle eşleşmez; güvenli yol: tüm adreslerin `=s300` küçüklerini indirip boyut/içerikten tanımak. Son yanıtta
