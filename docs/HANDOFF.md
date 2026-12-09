@@ -10,7 +10,10 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   (`build/SinirBeylikleri_v0.6.0.zip`, 92,9 MB, kayıt v38; zip'ten çıkarılan exe 51×51 sunucu kipinde net_smoke'u
   geçti, istemci hatasız açılıp kaydı yükledi). Her şey push edildi. **Osmanlı bina çizimleri
   geldi ve oyunda** (2026-12-10; `assets/buildings/osmanli/`, visuals.json Osmanlı kurallarında `params.image`;
-  push edilmedi, sonraki sürüme girecek). İstenirse sırada: Osmanlı 3B modellerini çizimlere göre yenilemek.
+  push edilmedi, sonraki sürüme girecek). **16 Osmanlı binasının 3B modeli çizimlere göre yenilendi** (`OttomanModel`,
+  CLAUDE.md §4.19 sonu; kırma çatıların ters dolanması düzeldi) ve **ortam efektleri** eklendi (bacalardan duman,
+  rüzgârda sallanan ağaç ve bayraklar, uçuşan yapraklar; Köy ve Araziler; Ayarlar › Görüntü; CLAUDE.md §4.36).
+  Push edilmedi.
 
 - **Fetih köy hakkı istemez** (Görkem'in kararı; CLAUDE.md §4.22 sonu): Göçerle hakları dolduran oyuncu bölge
   alamıyor, bölgesiz unvan/hak da alamıyordu. Fethedilen köyler hak kullanmıyor; Görkem'in kaydındaki çıkmaz açılır.

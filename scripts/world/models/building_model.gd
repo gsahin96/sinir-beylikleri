@@ -46,6 +46,17 @@ extends Node3D
 	"rock": "#8F8E88",
 	"rock_dark": "#6F6E69",
 	"clay_dark": "#7A3F24",
+	"marble": "#E8DFC8",
+	"paving": "#D8CBA8",
+	"canvas": "#D9A85A",
+	"amphora": "#B0603A",
+	"sack": "#D6C7A1",
+	"plank": "#B98A55",
+	"clay": "#9C5A3C",
+	"coal": "#2E2B2A",
+	"cypress": "#3E5B3A",
+	"bronze": "#8C6A3A",
+	"gold": "#C9A227",
 }
 
 const LABEL_GAP := 0.9
@@ -434,15 +445,17 @@ static func _hip_roof_mesh(w: float, d: float, rise: float) -> ArrayMesh:
 	for tri in tris:
 		var n := (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalized()
 		var mid := (tri[0] + tri[1] + tri[2]) / 3.0
-		var verts := tri
+		# Godot'da ön yüz saat yönünde dolanır: dışa bakan normalin tersine dolanan sıra (önceden ters dolanıyordu,
+		# dışarıdan arka yüz görünüp çatılar koyu kalıyordu).
+		var verts := PackedVector3Array([tri[0], tri[2], tri[1]])
 		if n.dot(mid - center) < 0.0:
 			n = -n
-			verts = PackedVector3Array([tri[0], tri[2], tri[1]])
+			verts = tri
 		for v in verts:
 			st.set_normal(n)
 			st.add_vertex(v)
 	# Alt yüz (saçağın altı), aşağı bakar.
-	for tri: PackedVector3Array in [PackedVector3Array([p0, p1, p2]), PackedVector3Array([p0, p2, p3])]:
+	for tri: PackedVector3Array in [PackedVector3Array([p0, p2, p1]), PackedVector3Array([p0, p3, p2])]:
 		for v in tri:
 			st.set_normal(Vector3.DOWN)
 			st.add_vertex(v)
@@ -547,6 +560,195 @@ func _steps(front: Vector3, w: float, count: int, step_h: float = 0.1, step_d: f
 		var center := front - facing * depth / 2.0 + Vector3(0, i * step_h, 0)
 		var size := Vector3(w, step_h, depth) if facing == Vector3.BACK else Vector3(depth, step_h, w)
 		_box(size, center, material)
+
+
+# --- Ortak süs parçaları (Roma ve Osmanlı) ---
+
+## Amfora (küp): gövde + boyun.
+func _amphora(ground: Vector3) -> void:
+	_cylinder(ground, 0.1, 0.22, "amphora", 6)
+	_cone(ground + Vector3(0, 0.22, 0), 0.1, 0.1, "amphora", 6)
+	_cylinder(ground + Vector3(0, 0.28, 0), 0.035, 0.08, "amphora", 6)
+
+
+## Servi ağacı.
+func _cypress(ground: Vector3, height: float = 1.4) -> void:
+	_cylinder(ground, 0.05, 0.2, "timber", 5)
+	_cone(ground + Vector3(0, 0.15, 0), 0.22, height, "cypress", 6)
+
+
+## Döşeli zemin (avlu, meydan).
+func _paving(size: Vector2, center: Vector3) -> void:
+	_box(Vector3(size.x, 0.04, size.y), center, "paving")
+
+
+## Piramit çatı (kare kule külahı): taban w × w, tepe `rise` yukarıda.
+func _pyramid(w: float, rise: float, y: float, offset: Vector3, material: String = "roof") -> void:
+	var h := w / 2.0
+	var top := Vector3(0, rise, 0)
+	var c := [Vector3(-h, 0, -h), Vector3(h, 0, -h), Vector3(h, 0, h), Vector3(-h, 0, h)]
+	var tris: Array[PackedVector3Array] = []
+	for i in 4:
+		tris.append(PackedVector3Array([c[i], c[(i + 1) % 4], top]))
+	_mesh(_model, _tri_mesh(tris, Vector3(0, rise * 0.3, 0), true), offset + Vector3(0, y, 0), _material(material))
+
+
+## Mazgallı duvar: `from`→`to` (zemin noktaları) arasında kutu duvar + üstünde dişler.
+func _crenel_wall(from: Vector3, to: Vector3, h: float, t: float, material: String = "stone") -> void:
+	var length := from.distance_to(to)
+	var yaw := atan2(-(to.z - from.z), to.x - from.x)
+	var wall := _part(_model, Vector3(length, h, t), (from + to) / 2.0, _material(material))
+	wall.rotation.y = yaw
+	_merlons(from + Vector3(0, 0, 0), to, from.y + h, material, 0.18, 0.36)
+
+
+## Tuğla yığını (paletli).
+func _bricks(ground: Vector3) -> void:
+	_box(Vector3(0.42, 0.06, 0.42), ground, "timber")
+	_box(Vector3(0.36, 0.24, 0.36), ground + Vector3(0, 0.06, 0), "brick")
+
+
+## Demir külçe yığını.
+func _ingots(ground: Vector3) -> void:
+	for i in 3:
+		_box(Vector3(0.36, 0.07, 0.12), ground + Vector3(0, i * 0.07, (i % 2) * 0.06 - 0.06), "iron")
+
+
+## Tahıl çuvalları.
+func _sacks(ground: Vector3, count: int = 3) -> void:
+	for i in count:
+		var p := ground + Vector3((i % 2) * 0.24 - 0.12, floori(i / 2.0) * 0.14, (i % 2) * 0.05)
+		_box(Vector3(0.22, 0.14, 0.3), p, "sack")
+
+
+## İki tekerlekli el arabası (yüklü).
+func _cart(ground: Vector3, load_material: String = "canvas") -> void:
+	_box(Vector3(0.7, 0.08, 0.45), ground + Vector3(0, 0.18, 0), "timber")
+	_box(Vector3(0.55, 0.16, 0.4), ground + Vector3(0, 0.26, 0), load_material)
+	for sz: float in [-1.0, 1.0]:
+		var wheel := CylinderMesh.new()
+		wheel.top_radius = 0.17
+		wheel.bottom_radius = 0.17
+		wheel.height = 0.05
+		wheel.radial_segments = 8
+		var w := _mesh(_model, wheel, ground + Vector3(0, 0.17, sz * 0.25), _material("timber"))
+		w.rotation.x = PI / 2.0
+	_box(Vector3(0.6, 0.04, 0.04), ground + Vector3(0.6, 0.2, 0.12), "timber")
+	_box(Vector3(0.6, 0.04, 0.04), ground + Vector3(0.6, 0.2, -0.12), "timber")
+
+
+## Ahşap direkler üstünde kiremit çatılı açık sundurma.
+func _shed(c: Vector3, w: float, d: float, h: float, ridge_along_z: bool = false, rise: float = 0.4) -> void:
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			_box(Vector3(0.1, h, 0.1), c + Vector3(sx * (w / 2.0 - 0.05), 0, sz * (d / 2.0 - 0.05)), "timber")
+	_box(Vector3(w, 0.08, 0.1), c + Vector3(0, h - 0.08, d / 2.0 - 0.05), "timber")
+	_box(Vector3(w, 0.08, 0.1), c + Vector3(0, h - 0.08, -d / 2.0 + 0.05), "timber")
+	_gable(w + 0.25, d + 0.25, rise, c.y + h, Vector3(c.x, 0, c.z), ridge_along_z, "roof", "timber")
+
+
+## Pazar tezgâhı: masa, mallar, dört direk ve kırmızı-krem çizgili, öne eğik tente.
+func _stall(c: Vector3, w: float = 0.9, d: float = 0.6) -> void:
+	_box(Vector3(w, 0.4, d), c, "timber")
+	_box(Vector3(w - 0.1, 0.1, d - 0.1), c + Vector3(0, 0.4, 0), "goods")
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			_box(Vector3(0.05, 0.95, 0.05), c + Vector3(sx * w / 2.0, 0, sz * d / 2.0), "timber")
+	var stripes := 5
+	for i in stripes:
+		var x := -w / 2.0 + (i + 0.5) * w / stripes
+		var part := _part(_model, Vector3(w / stripes + 0.01, 0.04, d + 0.25), c + Vector3(x, 0.98, 0.06),
+				_material("trim" if i % 2 == 0 else "marble"))
+		part.rotation.x = 0.25
+
+
+## Kubbeli tuğla fırın, önünde korlu kemerli ağız (+z'ye bakar).
+func _kiln(g: Vector3, r: float = 0.45) -> void:
+	_cylinder(g, r, 0.12, "brick", 10)
+	_dome(g + Vector3(0, 0.12, 0), r, "brick")
+	_arch(g + Vector3(0, 0, r - 0.06), r * 0.6, r * 0.7, Vector3.BACK, "ember")
+
+
+## Kütük üstünde örs.
+func _anvil(g: Vector3) -> void:
+	_box(Vector3(0.18, 0.22, 0.18), g, "timber")
+	_box(Vector3(0.34, 0.1, 0.14), g + Vector3(0, 0.22, 0), "iron")
+
+
+## Mızrak rafı (x boyunca): iki ayak, kiriş, demir uçlu mızraklar.
+func _spear_rack(g: Vector3, count: int = 4, w: float = 0.8) -> void:
+	for sx: float in [-1.0, 1.0]:
+		_box(Vector3(0.06, 0.6, 0.08), g + Vector3(sx * w / 2.0, 0, 0), "timber")
+	_box(Vector3(w + 0.06, 0.06, 0.08), g + Vector3(0, 0.5, 0), "timber")
+	for i in count:
+		var x := -w / 2.0 + (i + 0.5) * w / count
+		_box(Vector3(0.03, 1.05, 0.03), g + Vector3(x, 0, 0.06), "timber")
+		_cone(g + Vector3(x, 1.05, 0.06), 0.035, 0.14, "iron", 4)
+
+
+## Yuvarlak havuzlu çeşme.
+func _fountain(g: Vector3, r: float = 0.35) -> void:
+	_cylinder(g, r, 0.14, "marble", 10)
+	_cylinder(g + Vector3(0, 0.1, 0), r - 0.05, 0.05, "water", 10)
+	_cylinder(g, 0.06, 0.45, "marble", 6)
+	_cylinder(g + Vector3(0, 0.45, 0), 0.13, 0.05, "marble", 8)
+
+
+## Ahşap çit: `a`→`b` (zemin noktaları), dikmeler ve iki kuşak.
+func _fence(a: Vector3, b: Vector3, h: float = 0.42) -> void:
+	var length := a.distance_to(b)
+	var n := maxi(2, ceili(length / 0.45) + 1)
+	for i in n:
+		_box(Vector3(0.06, h, 0.06), a.lerp(b, i / float(n - 1)), "timber")
+	var yaw := atan2(-(b.z - a.z), b.x - a.x)
+	for k: float in [0.45, 0.85]:
+		var rail := _part(_model, Vector3(length, 0.05, 0.04), (a + b) / 2.0 + Vector3(0, h * k - 0.025, 0),
+				_material("timber"))
+		rail.rotation.y = yaw
+
+
+## Saman yığını.
+func _hay_pile(g: Vector3, r: float = 0.35) -> void:
+	_mound(g, r, r * 0.8, "hay")
+
+
+## Tahta yığını (x boyunca).
+func _planks(g: Vector3, length: float = 0.8, rows: int = 4) -> void:
+	for i in rows:
+		_box(Vector3(length, 0.05, 0.42), g + Vector3(0, i * 0.055, 0), "plank" if i % 2 == 0 else "timber")
+
+
+## z ekseni etrafında dönen su çarkı (düzlemi +z yüzüne paralel; kameradan yüzü görünür).
+func _water_wheel_z(hub: Vector3, radius: float, width: float) -> void:
+	var pivot := _spinner(hub, Vector3.BACK, -0.8)
+	for i in 8:
+		var spoke := Node3D.new()
+		spoke.rotation.z = TAU * i / 8.0
+		pivot.add_child(spoke)
+		_part(spoke, Vector3(0.05, radius, 0.05), Vector3(0, 0, 0), _material("timber"))
+		_part(spoke, Vector3(0.28, 0.08, width), Vector3(0, radius - 0.04, 0), _material("timber"))
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.12
+	hub_mesh.bottom_radius = 0.12
+	hub_mesh.height = width + 0.2
+	hub_mesh.radial_segments = 6
+	var hub_instance := _mesh(pivot, hub_mesh, Vector3.ZERO, _material("timber"))
+	hub_instance.rotation.x = PI / 2.0
+
+
+## Taş kenarlı su kanalı (x boyunca): `from_x`..`to_x`, z = `z`.
+func _channel(y: float, from_x: float, to_x: float, z: float, w: float = 0.34) -> void:
+	var length := to_x - from_x
+	var cx := (from_x + to_x) / 2.0
+	_box(Vector3(length, 0.1, w + 0.16), Vector3(cx, y, z), "stone")
+	_box(Vector3(length, 0.04, w), Vector3(cx, y + 0.08, z), "water")
+
+
+## Fıçı.
+func _barrel(g: Vector3) -> void:
+	_cylinder(g, 0.13, 0.3, "timber", 8)
+	_cylinder(g + Vector3(0, 0.08, 0), 0.135, 0.04, "iron", 8)
+	_cylinder(g + Vector3(0, 0.2, 0), 0.135, 0.04, "iron", 8)
 
 
 # --- Renkler ---

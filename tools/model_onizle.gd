@@ -52,6 +52,9 @@ func _initialize() -> void:
 			rule["variant"] = v
 			expanded.append(rule)
 		rules = expanded
+	# Proje pencereyi büyütülmüş açar; kadraj WINDOW oranında kalsın diye pencereli kipe alınır.
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(WINDOW)
 	root.size = WINDOW
 	var world := Node3D.new()
 	root.add_child(world)

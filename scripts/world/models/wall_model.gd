@@ -7,8 +7,8 @@ extends Node3D
 ##   2 mazgallı taş sur + kare burçlar + iki burçlu kapı,
 ##   3 yüksek mazgallı sur + konik külahlı yuvarlak burçlar + bayraklı kapı.
 ## İnşaat sürerken bir sonraki aşamanın yarı saydam hayaleti görünür.
-## params: stage, radius_x, radius_z, segments, towers, colors (isteğe bağlı), style (isteğe bağlı; "roma": aşama 1'de
-## çit toprak sırtın üstünde, aşama 3'te kulelerde ve surun üstünde kırmızı kuşak, kapıda iki sancak; renkler
+## params: stage, radius_x, radius_z, segments, towers, colors (isteğe bağlı), style (isteğe bağlı; "roma": aşama 3'te
+## kulelerde ve surun üstünde kırmızı kuşak, kapıda iki sancak; renkler
 ## params.colors'tan; referans assets/buildings/roma/sur_*.png).
 ## Görsel sözleşme için building_block.gd'ye bakınız (apply_visual). Her duvar parçası tıklanabilir.
 
@@ -129,8 +129,8 @@ func _build(stage: int, rx: float, rz: float, segments: int, towers: int) -> voi
 			_add_box((p0 + p1) / 2.0, Vector3(length * 0.5, h, t), yaw, wall_material)
 			continue
 		if stage == 1:
-			if _style == "roma":
-				_add_box((p0 + p1) / 2.0, Vector3(length + 0.3, 0.45, 1.1), yaw, "earth", false)
+			# Kazık çit toprak sırtın üstünde (Osmanlı ve Roma çizimleri).
+			_add_box((p0 + p1) / 2.0, Vector3(length + 0.3, 0.45, 1.1), yaw, "earth", false)
 			_palisade(p0, p1, h)
 			_add_pick_body((p0 + p1) / 2.0, Vector3(length, h, t + 0.3), yaw)
 			continue
@@ -222,7 +222,7 @@ func _tower(stage: int, p: Vector3, w: float, h: float) -> void:
 					_add_box(p + Vector3(sx * w * 0.4, 0, sz * w * 0.4), Vector3(0.12, h, 0.12), 0.0, "timber", false)
 			_add_box(p + Vector3(0, h - 0.6, 0), Vector3(w, 0.12, w), 0.0, "timber")
 			_add_box(p + Vector3(0, h - 0.48, 0), Vector3(w, 0.35, w), 0.0, "timber", false)
-			_add_cone(p + Vector3(0, h, 0), w * 0.75, 0.7, "roof", 4)
+			_add_cone(p + Vector3(0, h, 0), w * 0.75, 0.7, "timber", 4)
 		2:
 			_add_box(p, Vector3(w, h, w), 0.0, "stone")
 			for sx: float in [-1.0, 1.0]:

@@ -117,9 +117,9 @@
       { "min_level": 8, "scene": "res://scenes/models/kisla_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/kisla_3.png" } }
     ],
     "sur": [
-      { "min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/sur_1.png", "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10 } },
-      { "min_level": 4, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/sur_2.png", "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10 } },
-      { "min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/sur_3.png", "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10 } }
+      { "min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/sur_1.png", "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10, "colors": { "stone": "#CDB58C", "stone_dark": "#A48F6B", "timber": "#74502F", "roof": "#7F90A8", "door": "#6A4528", "flag": "#C0302A", "earth": "#A58C62" } } },
+      { "min_level": 4, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/sur_2.png", "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10, "colors": { "stone": "#CDB58C", "stone_dark": "#A48F6B", "timber": "#74502F", "roof": "#7F90A8", "door": "#6A4528", "flag": "#C0302A", "earth": "#A58C62" } } },
+      { "min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/sur_3.png", "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10, "colors": { "stone": "#CDB58C", "stone_dark": "#A48F6B", "timber": "#74502F", "roof": "#7F90A8", "door": "#6A4528", "flag": "#C0302A", "earth": "#A58C62" } } }
     ],
     "pazar": [
       { "min_level": 0, "scene": "res://scenes/models/pazar_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/pazar_1.png" } },

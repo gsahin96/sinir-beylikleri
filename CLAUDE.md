@@ -647,8 +647,41 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   forum ve beşik çatılı evler (tek köy ve kasaba). Köy minyatürü: `fields_view` info'ya `civ` ekler;
   `village_hex_model._mini_forum` (villa / sütunlu bazilika / altın kuşaklı tapınak), beşik çatılı evler, krem sur ve
   kırmızı kuşaklı kuleler, altıgen kenarı Roma kırmızısı. Önizleme aracı `tools/model_onizle.gd` (pencere açar; üç aşamayı oyunun
-  kamerasıyla PNG'ye çizer). Not: Godot'da ön yüz saat yönünde dolanır; `_gable` buna göre (BuildingModel'in eski
-  `_hip_roof_mesh`'i ters dolanıyor: dışı yerine iç yüzleri görünüyor, çatılar olduğundan koyu).
+  kamerasıyla PNG'ye çizer). Not: Godot'da ön yüz saat yönünde dolanır; `_gable` ve `_hip_roof_mesh` buna göre
+  (kırma çatı 2026-12-10'a kadar ters dolanıyordu, Osmanlı çatıları olduğundan koyu görünüyordu).
+- **Osmanlı binaları Gemini çizimlerine göre yenilendi (Görkem, 2026-12-10):** ortak temel `OttomanModel`
+  (`scripts/world/models/ottoman_model.gd`, `BuildingModel`'den): çizimlerin paleti (açık kumtaşı arsa, sıcak kesme
+  taş, badanalı sıva, kiremit, kurşuni kubbe, İznik mavisi) ve Osmanlı parçaları (başlıklı tüten baca
+  `_capped_chimney`, `_stone_door`, `_arch_window`, `_half_timber`, çıkma payandaları `_brackets`, `_wall_run`,
+  `_drum_dome`, hamam kubbesi `_skylight_dome`, `_stone_kiln`, `_well`, `_bench`, `_ladder`, `_railing`,
+  `_frustum`). 15 bina modeli bu temelden, aşamaları `art/gemini/bina_osm_<bina>.jpg`'deki üç aşamaya göre (ör.
+  Konak: çatkılı ev → çıkmalı iki katlı konak + cumba → üç katlı konak, çini kuşak, avlu, kuyu, servi, bayrak; Kışla:
+  koğuş + hedefler → avlu + gözetleme kulesi → mazgallı kale; Medrese: kubbeli dershane → revak + şadırvan → hücreli
+  avlu + taç kapı + minare). Sur (`wall_model`) Osmanlı renkleri visuals.json'dan (kurşuni külahlar), aşama 1'de kazık
+  çit artık her medeniyette toprak sırtın üstünde. Roma'daki genel parçalar (fıçı, çuval, araba, fırın, örs, çit,
+  çeşme, servi, tuğla, külçe, sundurma, tezgâh, su çarkı, kanal…) `BuildingModel`'e taşındı; Osmanlı modelleri de
+  kullanır.
+
+### 4.36 Ortam efektleri (Görkem'in isteği, 2026-12-10; uygulandı)
+- **Kararlar (Görkem):** "şehir çok statik": bacalardan duman, hafif rüzgâr, uçuşan yapraklar; yalnızca **Köy ve
+  Araziler** (harita sade, 51×51 performansı için); Ayarlar'dan kapatılabilir.
+- `scripts/world/ambience.gd` (`Ambience`, yalnızca görsel): veri `visuals.json › ambience.params` (`wind_direction`,
+  `wind_strength`, `sway`, `flag`, `smoke`, `leaves`; görsel varlık `ambience`, `GameDb.VIEW_ENTITY_IDS`, sahne
+  `scenes/views/ambience.tscn`). `EntityView` görünüm kurulurken `Ambience.configure` çağırır; Köy ve Araziler
+  `_add_ambience(alan, zemin)` ile görünümün üstünde rüzgârla sürüklenen yaprakları kurar (GPUParticles3D, kameraya
+  dönük eşkenar dörtgen, renkler veriden). Rüzgâr küresel gölgelendirici değişkeni `wind` (project.godot
+  `[shader_globals]`; x, y yön, z güç, 0 = kapalı).
+- **Duman:** `BuildingModel._smoke(at, strength)` → `Ambience.smoke` (low-poly bulutlar yükselir, rüzgârla kayar,
+  büyüyüp solar; grup `ambient_smoke`). `BuildingModel._chimney` ve `OttomanModel._capped_chimney` bacaları tüter;
+  ocak, fırın, külhan, kamp ateşi `_smoke` ile. Harita kareleri tütmez (`_smoking = false`).
+- **Rüzgâr:** `Scenery` tek meshi `assets/shaders/wind_sway.gdshader` ile (köşe rengi; zeminden yükseldikçe ağaç ve
+  otlar eğilip salınır, zemin/tarla/yol kıpırdamaz; `params.wind: false` → durağan, harita çevresi böyle). Bayraklar
+  `BuildingModel._flag`/`_cloth` ve Sur'da `WallModel._add_cloth` ile bölünmüş bez + `flag_wave.gdshader` (direkteki
+  kenar sabit; `hanging` asılı sancak); seçim ışıması gölgelendirici parametresiyle. Harita kareleri parçaları tek
+  meshte birleştirdiği için düz bayrak (`_waving_flags = false`).
+- **Ayar:** Ayarlar › Görüntü › "Ortam efektleri" (`Ambience.is_enabled/set_enabled`; `user://settings.cfg [display]
+  ambient_effects`, varsayılan açık). Kapatınca rüzgâr gücü 0, duman ve yapraklar gizlenir; EventBus
+  `ambient_effects_changed`. Kayıt değişmedi.
 
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
@@ -844,7 +877,8 @@ Son dokuz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; 
   Gemini teçhizat katmanları, kayıtlı oyunlar, fethin köy hakkı istememesi (kayıt v38). Osmanlı bina
   çizimleri geldi (2026-12-10, Gemini §8): `tools/bina_resimleri.py osm_<bina>` → `assets/buildings/osmanli/`
   (`osm` → `osmanli`), visuals.json'daki Osmanlı (varsayılan) kurallarında `params.image`; 16 binanın hepsinde
-  aşama resmi. 3B Osmanlı modelleri çizimlere göre yenilenmedi.
+  aşama resmi. 16 Osmanlı binasının 3B modeli de çizimlere göre yenilendi (§4.19 sonu); köyde ortam efektleri
+  (§4.36).
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.

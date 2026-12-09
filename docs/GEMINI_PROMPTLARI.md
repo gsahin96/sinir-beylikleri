@@ -38,7 +38,8 @@ Section 8, the 16 Ottoman building references (bina_osm_*), is DONE too. Nothing
   eşya dışında fark yalnızca JPEG gürültüsü; `tools/kahraman_katman.py` eşyayı farktan kesiyor, zırh + miğfer
   üst üste kusursuz. Bütün setin promptları §7'de.
 - **Osmanlı bina referansları:** 16 / 16 ✅ (2026-12-10; §8). Arayüzde aşama resmi olarak kullanılıyor (seçim
-  paneli, Genel Bakış › GÖRÜNÜM; `assets/buildings/osmanli/`). 3B modeller henüz çizimlere göre yenilenmedi.
+  paneli, Genel Bakış › GÖRÜNÜM; `assets/buildings/osmanli/`). 16 binanın 3B low-poly modeli de bu çizimlere
+  bakılarak yenilendi (2026-12-10).
 - **Roma bina referansları:** 16 / 16 ✅. Hepsi arayüzde aşama resmi olarak kullanılıyor ve hepsinin 3B low-poly
   Roma modeli bu resimlere bakılarak yazıldı.
 - **Notlar:** Eques kare resimde küçük çizilmişti, kırpıldı (sorun değil). Explorator tarifteki deri başlık yerine

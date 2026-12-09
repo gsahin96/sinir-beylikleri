@@ -23,7 +23,7 @@ func _build_stage(stage: int, y: float) -> void:
 			_hill(Vector3(-0.35, y, -0.5), 1.15, 0.95)
 			_entrance(Vector3(-0.35, y, 0.45))
 			_rails(Vector3(-0.35, y, 0.6), Vector3(0.7, y, 1.05))
-			_cart(Vector3(0.3, y, 0.85))
+			_ore_cart(Vector3(0.3, y, 0.85))
 			_ore(Vector3(1.0, y, 0.2))
 			_ore(Vector3(0.9, y, -0.35))
 			_top = 1.0
@@ -33,8 +33,8 @@ func _build_stage(stage: int, y: float) -> void:
 			_entrance(Vector3(0.45, y, 0.25))
 			_rails(Vector3(-0.75, y, 0.45), Vector3(-0.2, y, 1.2))
 			_rails(Vector3(0.45, y, 0.4), Vector3(0.95, y, 0.95))
-			_cart(Vector3(-0.45, y, 0.9))
-			_cart(Vector3(0.75, y, 0.75))
+			_ore_cart(Vector3(-0.45, y, 0.9))
+			_ore_cart(Vector3(0.75, y, 0.75))
 			_hut(Vector3(1.05, y, -0.35), 0.55, 0.5, 0.5)
 			_ore(Vector3(0.1, y, 1.1))
 			_top = 1.2
@@ -72,7 +72,7 @@ func _rails(from: Vector3, to: Vector3) -> void:
 
 
 ## Maden arabası: kasa + cevher + tekerlekler.
-func _cart(ground: Vector3) -> void:
+func _ore_cart(ground: Vector3) -> void:
 	_box(Vector3(0.32, 0.18, 0.22), ground + Vector3(0, 0.07, 0), "timber")
 	_box(Vector3(0.26, 0.08, 0.16), ground + Vector3(0, 0.25, 0), "iron")
 	for sx: float in [-0.1, 0.1]:
