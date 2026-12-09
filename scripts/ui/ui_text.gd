@@ -192,7 +192,7 @@ static func conquest_note(report: Dictionary) -> String:
 			_:
 				return "Köyünün sadakati %d → %d düştü. Sıfıra inerse köy fethedilir; saatte toparlanır." % [
 						int(c["before"]), int(c["after"])]
-	var what := "köy" if str(report.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER else "beylik"
+	var what := "köy" if str(report.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER else "rakip"
 	match str(c.get("result", "")):
 		"conquered":
 			return "Sadakat %d → 0: %s artık senin köyün. Subaşıların köyün yönetimine geçti (dönmezler)." % [
@@ -709,6 +709,12 @@ static func report_site_name(db: GameDb, report: Dictionary) -> String:
 	return _site_name(db, str(report.get("site_kind", "")), str(report.get("site_resource", "")))
 
 
+## Rakibin türü medeniyetine göre: "beylik" / "Roma şehri" (`capital` büyük harfle başlar).
+static func rival_kind(civ: String, capital: bool = false) -> String:
+	var text := "Roma şehri" if civ == "roma" else "beylik"
+	return text[0].to_upper() + text.substr(1) if capital else text
+
+
 static func _site_name(db: GameDb, kind: String, resource: String) -> String:
 	match kind:
 		MapSite.KIND_CAMP:
@@ -716,7 +722,7 @@ static func _site_name(db: GameDb, kind: String, resource: String) -> String:
 		MapSite.KIND_OASIS:
 			return "%s Vahası" % (db.resources[resource].name if db.resources.has(resource) else "")
 		MapSite.KIND_RIVAL:
-			return "Rakip beylik"
+			return "Rakip"
 		_:
 			return "Bilinmeyen yer"
 
@@ -748,7 +754,7 @@ static func send_failure(code: String) -> String:
 		Expeditions.FAIL_INVALID_TARGET:
 			return "Bu kareye sefer gönderilemez"
 		Expeditions.FAIL_VASSAL:
-			return "Bu beylik sana tabi; saldırılamaz."
+			return "Bu rakip sana tabi; saldırılamaz."
 		Expeditions.FAIL_ANNEXED:
 			return "Bu vaha zaten köyüne bağlı"
 		Expeditions.FAIL_NO_TROOPS:

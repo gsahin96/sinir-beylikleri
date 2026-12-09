@@ -164,7 +164,8 @@ static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> 
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
 		if site.is_rival():
-			var row := {"kind": HOLDER_RIVAL, "player_id": 0, "name": site.name, "color": site.color, "vp": 0.0, "vp_per_day": 0.0,
+			var row := {"kind": HOLDER_RIVAL, "player_id": 0, "name": site.name, "color": site.color, "civ": site.civ,
+					"vp": 0.0, "vp_per_day": 0.0,
 					"regions": 0, "population": Rivals.template_population(db, site.level),
 					"attack": site.attack_points, "defense": site.defense_points}
 			rows[site.key()] = row

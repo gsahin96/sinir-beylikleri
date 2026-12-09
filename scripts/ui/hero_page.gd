@@ -67,7 +67,7 @@ func _build() -> void:
 	title.theme_type_variation = &"TitleLabel"
 	var subtitle := Label.new()
 	subtitle.theme_type_variation = &"MutedLabel"
-	subtitle.text = "Bey'in değerleri, puanları ve teçhizatı. Eşyalar maceralardan bulunur."
+	subtitle.text = "Kahramanın değerleri, puanları ve teçhizatı. Eşyalar maceralardan bulunur."
 	titles.add_child(title)
 	titles.add_child(subtitle)
 	var close := Button.new()

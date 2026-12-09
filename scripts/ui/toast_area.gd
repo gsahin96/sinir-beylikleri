@@ -18,7 +18,7 @@ func _show(text: String, kind: String) -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var label := Label.new()
-	label.text = text
+	label.text = GameState.civ_text(text)   # Roma oyuncusunda Roma adları
 	label.theme_type_variation = &"ToastLabel"
 	panel.add_child(label)
 	add_child(panel)

@@ -652,7 +652,8 @@ func _add_region_details(s: GameStateData, xy: Vector2i) -> void:
 ## Rakip beylik: güç, sur, büyüme, saldırı durumu, tabiiyet; tabi beylikte haraç ve isyan durumu.
 func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	if site.vassal:
-		_description.text = "Sana tabi bir beylik. Haraç öder, saldırmaz. Ordun onunkinden zayıf kalırsa isyan eder."
+		_description.text = "Sana tabi bir %s. Haraç öder, saldırmaz. Ordun onunkinden zayıf kalırsa isyan eder." \
+				% UiText.rival_kind(site.civ)
 		_add_detail("Güç", "Seviye %d / %d" % [site.level, db.rivals.max_level])
 		_rival_site = site
 		_rival_attack_value = _add_detail("Haraç", _rival_attack_text(db, s, site))

@@ -1026,7 +1026,7 @@ func _handle_event(event: Dictionary) -> void:
 		Simulation.EVENT_RIVAL_ATTACK:
 			var result: Dictionary = event["result"]
 			var attacker: MapSite = result["site"]
-			var attacker_name: String = attacker.name if attacker != null else "Rakip beylik"
+			var attacker_name: String = attacker.name if attacker != null else "Rakip"
 			EventBus.raid_changed.emit()
 			EventBus.sites_changed.emit()
 			if result["kind"] == "launched":

@@ -38,7 +38,7 @@ func _on_tick(now: float) -> void:
 		var site := Rivals.site_of(s, army)
 		var target := s.village_or_capital(army.target_id)
 		lines.append("%s ordusu %s!  %s  ·  %s  ·  Köydeki savunma: %s" % [
-				UiText.with_genitive(site.name if site != null else "Rakip beylik"),
+				UiText.with_genitive(site.name if site != null else "Rakip"),
 				"%s köyüne geliyor" % target.name if many else "geliyor",
 				UiText.duration(maxf(0.0, army.end_time - now)), UiText.troops_text(db, army.troops),
 				_defense_text(target)])

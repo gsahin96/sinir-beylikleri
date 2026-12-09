@@ -363,7 +363,7 @@ func _refresh_moves() -> void:
 			var rival := Rivals.site_of(s, army)
 			var danger := Label.new()
 			danger.theme_type_variation = &"DangerLabel"
-			danger.text = "%s → köy" % (rival.name if rival != null else "Rakip beylik")
+			danger.text = "%s → köy" % (rival.name if rival != null else "Rakip")
 			danger.clip_text = true
 			danger.tooltip_text = UiText.troops_text(db, army.troops)
 			danger.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -529,7 +529,7 @@ func _refresh_production() -> void:
 		_production_labels[res_id].text = UiText.rate(production[res_id])
 	var tribute := Rivals.tribute_per_hour(db, s)
 	_tribute_row.visible = tribute > 0.0
-	_tribute_label.text = "Haraç · %d tabi beylik" % Rivals.vassal_count(s)
+	_tribute_label.text = "Haraç · %d tabi rakip" % Rivals.vassal_count(s)
 	_tribute_value.text = "%s her kaynak" % UiText.rate(tribute)
 	var army := Economy.army_upkeep(db, s)
 	_upkeep_label.text = "Tüketim (nüfus %d%s)" % [Economy.population(db, s),

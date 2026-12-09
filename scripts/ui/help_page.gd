@@ -79,7 +79,7 @@ func _fill() -> void:
 	_section("ORDU VE HARİTA", "Kışla ve Ahır'da asker eğit. Haritada eşkıya obalarını yağmala, vahaları temizleyip "
 			+ "ilhak et (üretime bonus), gözcülerle keşif yap. Eşkıyalar ara sıra köyüne en yakın obadan baskın yapar (uyarıda "
 			+ "obanın konumu yazar; obayı temizlersen baskınlar durur, yeniden dolunca sürer): Sur ve askerler "
-			+ "savunur, Sığınak kaynak saklar. Kahramanın (Bey) orduna katılır ve maceralara gider; Kahraman sekmesinden yönetilir. Kahraman seferdeyken "
+			+ "savunur, Sığınak kaynak saklar. Kahramanın (Osmanlı'da Bey, Roma'da Tribunus) orduna katılır ve maceralara gider; Kahraman sekmesinden yönetilir. Kahraman seferdeyken "
 			+ "başka maceralara \"dönünce yolla\" diyerek sıra kurabilirsin: dönünce yeterince iyileşip kendisi gider.")
 	_section("MEDENİYETLER", _civ_text(db))
 	_section("KAHRAMAN VE TEÇHİZAT", _items_text(db))
@@ -100,11 +100,11 @@ func _fill() -> void:
 			% World.size_rules(db, GameState.data).rivals + "Zamanla güçlenir ve köyüne saldırırlar. Savunmasını kırdığın "
 			+ "rakip, boş tabiiyet hakkın varsa (%s) tabi olur ve haraç öder. Ordunda" % UiText.vassal_slot_hint(db)
 			+ " Subaşı varsa tabi etmek yerine sadakatini düşürür; "
-			+ "sadakati sıfırlanan beylik köyün olur.")
+			+ "sadakati sıfırlanan rakip köyün olur.")
 	_section("KÖYLER VE UNVANLAR", "Köylerinin toplam nüfusu arttıkça unvan alırsın: %s. Her unvan daha fazla köy hakkı "
-			% " → ".join(titles) + "verir. Göçer (%s) haritada boş bir kareye yeni köy kurar; Subaşı (%s) beylikleri fetheder. "
+			% " → ".join(titles) + "verir. Göçer (%s) haritada boş bir kareye yeni köy kurar; Subaşı (%s) rakipleri fetheder. "
 			% [settler, conqueror] + "Köyler arasında üst çubuktaki seçiciyle veya PageUp / PageDown ile geçilir.")
-	_section("ZAFER PUANI VE TUR", "Her beylik bir bölgenin merkezidir ve her gün Zafer Puanı (ZP) biriktirir. Bir "
+	_section("ZAFER PUANI VE TUR", "Her rakip bir bölgenin merkezidir ve her gün Zafer Puanı (ZP) biriktirir. Bir "
 			+ "merkezi fethedersen birikmiş ZP'si de senin olur ve oradan sonra sen biriktirirsin. Tur %d oyun günü sürer; "
 			% roundi(db.victory.round_days) + "sonunda en çok ZP'si olan kazanır. Sıralamayı üst çubuktaki unvan düğmesinden izle.")
 	_section("ÇOK OYUNCULU", "Açılış ekranındaki \"Çevrimiçi oyna\" ile arkadaşlarının sunucusuna bağlanırsın (ilk girişte "
@@ -139,7 +139,7 @@ static func _items_text(db: GameDb) -> String:
 	var tiers := PackedStringArray()
 	for tier in rules.tiers:
 		tiers.append(str(tier["name"]))
-	return ("Kahraman sekmesinde Bey'in değerleri, puanları ve teçhizatı var. Sağ dönülen her macerada %%%s "
+	return ("Kahraman sekmesinde kahramanın değerleri, puanları ve teçhizatı var. Sağ dönülen her macerada %%%s "
 			+ "olasılıkla bir eşya bulunur (%s); nadirliği %s, uzak maceralarda daha iyidir. Aynı eşyadan %d tane "
 			+ "olunca birleşip bir üst nadirlikteki eşyaya dönüşür. Silah saldırıyı, kalkan, zırh "
 			+ "ve miğfer savunmayı artırır (zırh macerada can kaybını azaltır, miğfer iyileşmeyi hızlandırır), binek "

@@ -100,7 +100,7 @@ func _open() -> void:
 				teams.size(), Victory.team_rank(s, teams, "vp"), UiText.number(floori(float(team_row.get("vp", 0.0)))),
 				UiText.number(floori(float(player.get("vp", 0.0))))]
 	else:
-		_place.text = "%d beylik arasında %d. oldun  ·  %s Zafer Puanı" % [rows.size(),
+		_place.text = "%d rakip arasında %d. oldun  ·  %s Zafer Puanı" % [rows.size(),
 				Victory.player_rank(rows, "vp", s.player.id), UiText.number(floori(float(player.get("vp", 0.0))))]
 	_summary.text = "%s  ·  %d köy  ·  nüfus %s  ·  %d bölge  ·  saldırı puanı %s  ·  savunma puanı %s" % [
 			Titles.current(db, s)["name"], s.villages.size(), UiText.number(Titles.total_population(db, s)),

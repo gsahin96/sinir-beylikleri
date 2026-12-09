@@ -40,7 +40,7 @@ func setup(db: GameDb, mode: String) -> void:
 	vp.set_pressed_no_signal(true)
 	vp.tooltip_text = "Şimdilik tek mod; başka modlar sonra eklenecek."
 	vp.pressed.connect(func() -> void: vp.set_pressed_no_signal(true))
-	_info("Haritadaki her beylik bir bölgenin merkezidir. %d oyun gününde en çok Zafer Puanı (ZP) toplayan kazanır."
+	_info("Haritadaki her rakip (beylik veya Roma şehri) bir bölgenin merkezidir. %d oyun gününde en çok Zafer Puanı (ZP) toplayan kazanır."
 			% roundi(db.victory.round_days))
 
 	_heading("MEDENİYET" if not multiplayer_mode else "MEDENİYETİN (her oyuncu kendininkini seçer)")
@@ -110,7 +110,7 @@ func _select_size(size: int) -> void:
 	if rules == null:
 		_size_info.text = ""
 		return
-	var text := "%s kare · %d eşkıya obası, %d vaha, %d beylik (= bölge)" % [UiText.number(size * size),
+	var text := "%s kare · %d eşkıya obası, %d vaha, %d rakip (= bölge)" % [UiText.number(size * size),
 			rules.camps, rules.oases, rules.rivals]
 	if _mode == GameStateData.MODE_MULTIPLAYER:
 		text += " · en fazla %d oyuncu" % rules.max_players()

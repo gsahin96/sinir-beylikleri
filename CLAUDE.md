@@ -553,6 +553,17 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   Büyük PNG'ler mipmap'li içe aktarılır, Genel Bakış ve bina resimleri `TEXTURE_FILTER_LINEAR_WITH_MIPMAPS` ile
   çizilir. Genel Bakış ana sayfasındaki çizimler oyuncunun medeniyetinden (rol). Görsel durumu (✅/☑️/⏳)
   `docs/GEMINI_PROMPTLARI.md` › DURUM; yeni görsel gelince orası güncellenir.
+- **Roma tamamlama turu (2026-12-09):** Roma birlik simgeleri `assets/icons/unit_<roma kimliği>.svg` (oval kalkan,
+  göz ve ok, scutum + gladius, tunç alınlıklı at, saban, kartallı sancak; kahraman simgesi ortak). Roma kahramanının
+  katmanlı çizimi `assets/figures/hero_roma_<katman>.svg` (`tools/kahraman_figur_roma.py`: kırmızı tunik, sandalet,
+  traşlı yüz; zırhlar deri / halka / şeritli / kaslı göğüslük, kılıçlar pugio / gladius / spatha / altın spatha,
+  miğferler pileus / Montefortino / Gal / sorguçlu subay, kalkanlar parma / oval / scutum / kartallı scutum; binek
+  ortak); `HeroFigure` oyuncunun medeniyetinin katmanı varsa onu kullanır. `tools/tempo_sim.gd` 4. argüman medeniyet
+  (göçer oyuncunun medeniyetinden; ölçüm ×1, 25 gün: Roma Zaim 4,6 / 2.–3. köy 11,2–11,6 / Konak 10 14,5 / nüfus 600
+  24,3; Osmanlı 5,1 / 11,2–11,7 / 14,9 / 24,3). Testler: vali Roma'da Triarius/Legionarius/Eques eğitir, Legionarius'la
+  yağmalar. Metinler: belirli rakipte `UiText.rival_kind(civ)` ("beylik" / "Roma şehri"), genel açıklamalarda
+  "rakip"; Sıralama satırında rakibin `civ`'i; bildirimler (`toast_area`) de `GameState.civ_text`'ten geçer;
+  `text_replacements`'a kesme işaretli biçimler eklendi; "Bey'in" yerine "kahramanın".
 - **Roma köyü haritada ve Araziler'de (Görkem, 2026-12-09):** `BuildingModel.ROMAN_SKIN` + `_apply_roman_skin(on)`
   (taş krem, sıva aşı boyası, kiremit çatı; kapalıyken modelin kendi renkleri). Harita karesi: `info.site_civ`
   (kendi köyün `s.civilization`, başka oyuncunun `owner.civilization`); `map_tile_model._village_center` Roma'da sütunlu
