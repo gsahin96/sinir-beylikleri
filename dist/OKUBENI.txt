@@ -53,7 +53,10 @@ modu, medeniyet, hız (×1 … ×200; sonra Ayarlar'dan da değişir) ve harita
   - Oyun kendini 3 saniyede bir ve kapatınca kaydeder.
   - "Nasıl oynanır" düğmesi kuralları anlatır (Ayarlar › Yardım'da da var).
   - Tek oyunculu oyun, çok oyunculu oyundan tamamen ayrıdır; ikisi birbirini
-    bozmaz. "Yeni oyun" yalnızca tek oyunculu kaydı sıfırlar.
+    bozmaz.
+  - "Yeni oyun" şu anki oyununu silmez, "Kayıtlı oyunlar"a kaldırır.
+    Açılış ekranındaki "Kayıtlı oyunlar"dan eski bir oyuna geçebilirsin;
+    oynamadığın oyun bekler, açınca bıraktığın andan sürer.
 
 
 ---------------------------------------------------------------------
@@ -242,9 +245,10 @@ Kimseyi beklemeden denemek için:
     hızlandırır. Konak'tan VALİ ata: sen yokken senin sıranla inşa eder.
   - Depo ve Tahıl Ambarı dolunca üretim boşa gider; erken yükselt.
   - Tahıl eksiye düşerse askerler köyü terk eder: tarlaları ihmal etme.
-  - Eşkıyalar ara sıra baskın yapar: Kışla'da Mızrakçı eğit, Sur kur,
-    Sığınak kaynak saklar.
-  - Kısayollar: 1–6 sekmeler, Space seçili şeyi yükselt, Esc kapat,
+  - Eşkıyalar ara sıra en yakın obadan baskın yapar: Kışla'da Mızrakçı
+    eğit, Sur kur, Sığınak kaynak saklar. Eşkıyalar yoldayken o obaya yağma
+    seferi gönderirsen orduların yolda karşılaşır.
+  - Kısayollar: 1–8 sekmeler, Space seçili şeyi yükselt, Esc kapat,
     PageUp/PageDown köy değiştir, tekerlek yakınlaştır, sürükle kaydır.
 
 
