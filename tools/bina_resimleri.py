@@ -5,6 +5,7 @@ Girdi: art/gemini/bina_<medeniyet>_<bina>.png (veya .jpg) — üç aşama soldan
 
   python tools/bina_resimleri.py            # tümü
   python tools/bina_resimleri.py roma_sur   # yalnızca biri
+  python tools/bina_resimleri.py --hd osm_konak   # köyde 2B resim için büyük kesim → assets/buildings/<medeniyet>_hd/
 """
 import os
 import sys
@@ -16,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "art", "gemini")
 OUT = os.path.join(ROOT, "assets", "buildings")
 MAX_SIDE = 420
+HD_MAX_SIDE = 1100  # --hd: köy görünümünde 2B bina resmi (yakınlaşınca bulanıklaşmasın)
 TOLERANCE = 16      # zemin rengine bu kadar yakın pikseller zemin sayılır (kenardan doldurarak)
 SOFT = 10           # bunun üstündeki farkta kenarlar yumuşak geçer
 STAGES = 3
@@ -96,7 +98,7 @@ def stage_columns(rgba):
     return runs
 
 
-def convert(name):
+def convert(name, hd=False):
     path = next((os.path.join(SRC, "bina_%s.%s" % (name, ext)) for ext in ("png", "jpg")
                  if os.path.exists(os.path.join(SRC, "bina_%s.%s" % (name, ext)))), None)
     if path is None:
@@ -110,20 +112,24 @@ def convert(name):
     if len(runs) != STAGES:
         print("%s: %d aşama bulundu (%d bekleniyordu), atlandı" % (name, len(runs), STAGES))
         return
-    os.makedirs(os.path.join(OUT, civ), exist_ok=True)
+    folder = civ + ("_hd" if hd else "")
+    os.makedirs(os.path.join(OUT, folder), exist_ok=True)
     for stage, (x0, x1) in enumerate(runs, 1):
         part = rgba.crop((x0, 0, x1, rgba.size[1]))
         part = part.crop(part.getbbox())
-        part.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
-        target = os.path.join(OUT, civ, "%s_%d.png" % (building, stage))
+        side = HD_MAX_SIDE if hd else MAX_SIDE
+        part.thumbnail((side, side), Image.LANCZOS)
+        target = os.path.join(OUT, folder, "%s_%d.png" % (building, stage))
         part.save(target, optimize=True)
         print("%s -> %s %s" % (name, os.path.relpath(target, ROOT), part.size))
 
 
 def main():
-    names = sys.argv[1:] or sorted({f[5:-4] for f in os.listdir(SRC) if f.startswith("bina_") and f[-4:] in (".png", ".jpg")})
+    args = [a for a in sys.argv[1:] if a != "--hd"]
+    hd = "--hd" in sys.argv[1:]
+    names = args or sorted({f[5:-4] for f in os.listdir(SRC) if f.startswith("bina_") and f[-4:] in (".png", ".jpg")})
     for name in names:
-        convert(name)
+        convert(name, hd)
 
 
 if __name__ == "__main__":

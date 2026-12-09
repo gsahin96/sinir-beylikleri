@@ -13,7 +13,9 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   push edilmedi, sonraki sürüme girecek). **16 Osmanlı binasının 3B modeli çizimlere göre yenilendi** (`OttomanModel`,
   CLAUDE.md §4.19 sonu; kırma çatıların ters dolanması düzeldi) ve **ortam efektleri** eklendi (bacalardan duman,
   rüzgârda sallanan ağaç ve bayraklar, uçuşan yapraklar; Köy ve Araziler; Ayarlar › Görüntü; CLAUDE.md §4.36).
-  Push edilmedi.
+  Push edilmedi. Ardından yapraklar kapatıldı, `docs/GEMINI_3B_DENEME.md` (Gemini'ye 3B model şartnamesi) yazıldı
+  ve **2B çizim denemesi** yapıldı: Osmanlı Konak ve Depo köyde Gemini çiziminin kendisiyle görünüyor
+  (`SpriteBuildingModel`, CLAUDE.md §4.37). Görkem'in kararı bekleniyor: 2B tüm binalara mı, Gemini 3B mi, kodla 3B mi.
 
 - **Fetih köy hakkı istemez** (Görkem'in kararı; CLAUDE.md §4.22 sonu): Göçerle hakları dolduran oyuncu bölge
   alamıyor, bölgesiz unvan/hak da alamıyordu. Fethedilen köyler hak kullanmıyor; Görkem'in kaydındaki çıkmaz açılır.

@@ -1,0 +1,67 @@
+class_name SpriteBuildingModel
+extends BuildingModel
+## 2B deneme (Görkem, 2026-12-10): bina 3B model yerine Gemini çiziminin kendisiyle gösterilir. Kamera sabit ve
+## çizimler aynı açıyla (−30°, 45°) çizildiği için resim kameraya dönük düz bir levha (Sprite3D, billboard) olarak
+## doğru görünür. Çizimin kumtaşı arsası oyunun arsasının yerini alır: resim, çizimdeki arsanın köşegeni oyunun 4 m'lik
+## arsasının köşegenine (4·√2 m) eşit olacak ölçekte ve arsanın üst yüzünün ortası arsamızın ortasına gelecek
+## biçimde yerleştirilir. Seviye 0'da (boş arsa) resim yok, oyunun arsası görünür.
+##
+## params (visuals.json): stage, image (arayüz resmi), sprite (büyük kesim, `tools/bina_resimleri.py --hd`),
+## anchor [x, y, w]: resimde arsanın üst yüzünün ortası (piksel) ve arsanın köşeden köşeye genişliği (piksel),
+## smoke [[x, y], ...]: baca ağızları (piksel; duman orada tüter).
+## Seçimde resim sarıya çalar; inşaat iskelesi, etiket ve tıklama kutusu BuildingModel'deki gibi.
+
+## Kameranın eksenleri (−30° eğim, 45° dönüş; §4.4): resimdeki bir noktayı dünyaya çevirmek için.
+const CAMERA_RIGHT := Vector3(0.7071, 0.0, -0.7071)
+const CAMERA_UP := Vector3(-0.3536, 0.866, -0.3536)
+const CAMERA_BACK := Vector3(0.6124, 0.5, 0.6124)
+const SELECT_TINT := 0.35
+## Levhanın alt ucu zeminden bu kadar yukarıda kalsın (m, kamera ekseni boyunca).
+const LIFT := 0.15
+
+var _params: Dictionary = {}
+var _sprite: Sprite3D
+
+
+func apply_visual(info: Dictionary) -> void:
+	_params = info.get("params", {})
+	super(info)
+	var shown := _sprite != null and is_instance_valid(_sprite) and not _sprite.is_queued_for_deletion()
+	_plot.visible = not shown
+	if shown:
+		_sprite.modulate = Color.WHITE.lerp(selected_color, SELECT_TINT) if info.get("selected", false) else Color.WHITE
+
+
+func _build_stage(_stage: int, y: float) -> void:
+	_sprite = null
+	var path := str(_params.get("sprite", ""))
+	var anchor: Array = _params.get("anchor", [])
+	if path.is_empty() or anchor.size() < 3 or not ResourceLoader.exists(path):
+		return
+	var texture := load(path) as Texture2D
+	var size := texture.get_size()
+	var center := Vector2(float(anchor[0]), float(anchor[1]))
+	var px := plot_size * sqrt(2.0) / float(anchor[2])
+	_sprite = Sprite3D.new()
+	_sprite.name = "Drawing"
+	_sprite.texture = texture
+	_sprite.pixel_size = px
+	_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_sprite.shaded = false
+	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Ortalanmış resimde arsanın ortası düğümün konumuna gelsin (Sprite3D'de +y yukarı).
+	_sprite.offset = Vector2(size.x / 2.0 - center.x, center.y - size.y / 2.0)
+	# Levha arsanın ortasından geçerse resmin alt kısmı (arsanın önü) zeminin altına düşer ve zemin/yollar onu keser.
+	# Kameraya doğru kaydırınca ekrandaki yeri değişmez (ortografik): alt ucu zeminin üstüne çıkacak kadar öne alınır.
+	var below := (size.y - center.y) * px
+	var base := Vector3(0, y, 0) + CAMERA_BACK * (below * CAMERA_UP.y / CAMERA_BACK.y + LIFT)
+	_sprite.position = base
+	_model.add_child(_sprite)
+	# Resmin tepesi: ekrandaki yükseklik ÷ cos 30° = dünyadaki yükseklik (etiket ve tıklama kutusu için).
+	_top = center.y * px / cos(deg_to_rad(30.0))
+	for point: Variant in _params.get("smoke", []):
+		var screen := Vector2(float(point[0]) - center.x, center.y - float(point[1])) * px
+		# Levhanın biraz önüne: duman resmin arkasında kalmasın.
+		_smoke(base + CAMERA_RIGHT * screen.x + CAMERA_UP * screen.y + CAMERA_BACK * 0.3, 0.9)

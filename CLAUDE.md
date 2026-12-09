@@ -684,6 +684,22 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   ambient_effects`, varsayılan açık). Kapatınca rüzgâr gücü 0, duman ve yapraklar gizlenir; EventBus
   `ambient_effects_changed`. Kayıt değişmedi.
 
+### 4.37 2B bina resimleri denemesi (Görkem'in isteği, 2026-12-10; Merkez Konak ve Depo)
+- **Soru (Görkem):** Gemini PNG çizimleri doğrudan kullanılsa çok durağan mı görünür? 3B modelleri Gemini'ye
+  yaptırma denemesi ayrıca: `docs/GEMINI_3B_DENEME.md` (glTF `.glb` şartnamesi; oyundaki modeller dosya değil, kodla
+  kurulur).
+- `SpriteBuildingModel` (`scripts/world/models/sprite_building_model.gd`, sahne `sprite_building_model.tscn`;
+  `BuildingModel`'den): kamera sabit ve çizimler aynı açıyla (−30°/45°) çizildiği için çizim kameraya dönük düz levha
+  (Sprite3D billboard, gölgesiz, mipmap'li) olarak doğru görünür. Çizimin arsası oyunun arsasının yerini alır:
+  `params.anchor` [x, y, w] = resimde arsanın üst yüzünün ortası ve köşeden köşeye genişliği (piksel; ölçek
+  4·√2 m / w); levha kameraya doğru, alt ucu zeminin üstüne çıkacak kadar kaydırılır (yoksa arsanın önü zeminin ve
+  yolların altında kalıp kesiliyordu). `params.smoke` baca ağızları (piksel) → duman. Seviye 0'da resim yok, oyunun
+  arsası görünür. Seçimde resim sarıya çalar; iskele, etiket, tıklama kutusu `BuildingModel`'deki gibi.
+- Büyük kesimler `python tools/bina_resimleri.py --hd osm_<bina>` → `assets/buildings/osmanli_hd/` (en fazla 1100 px;
+  arayüz resimleri 420 px kalır; mipmap'li içe aktarılır). Şimdilik yalnızca Osmanlı Konak ve Depo kuralları 2B
+  (`visuals.json`); geri dönmek için kuralın `scene`'i eski `<bina>_model.tscn` yapılır. Bilinen eksikler: çizimlerdeki
+  küçük insanlar resme işli, bazı çizimlerde sağa düşen gri gölge kalıntısı var.
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.

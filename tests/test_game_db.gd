@@ -63,11 +63,18 @@ func test_balance_match_prototype() -> void:
 
 func test_visual_lookup() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
-	check_eq(db.visuals.scene_for("depo", 3), "res://scenes/models/depo_model.tscn")
+	check_eq(db.visuals.scene_for("kisla", 3), "res://scenes/models/kisla_model.tscn")
 	check_eq(db.visuals.params_for("degirmen", 2).get("stage"), 2, "en fazla seviye 5 olan binalarda eşikler 0/2/4")
 	for building_id in db.building_ids:
 		check(db.visuals.scene_for(building_id, 1).begins_with("res://scenes/models/"), "%s modelli" % building_id)
-	check_eq(db.visuals.scene_for("konak", 3), "res://scenes/models/konak_model.tscn", "stil denemesi")
+	check_eq(db.visuals.scene_for("konak", 3), "res://scenes/models/sprite_building_model.tscn", "2B deneme (§4.37)")
+	# 2B kurallarda büyük resim var ve arsa ölçüsü verilmiş.
+	for building_id in db.building_ids:
+		for rule: Dictionary in db.visuals.entity_rules.get(building_id, []):
+			if str(rule["scene"]).ends_with("sprite_building_model.tscn"):
+				var params: Dictionary = rule["params"]
+				check(ResourceLoader.exists(str(params.get("sprite", ""))), "%s 2B resmi var" % building_id)
+				check_eq((params.get("anchor", []) as Array).size(), 3, "%s arsa ölçüsü" % building_id)
 	check_eq(db.visuals.params_for("konak", 3).get("stage"), 1)
 	check_eq(db.visuals.params_for("konak", 4).get("stage"), 2)
 	check_eq(db.visuals.params_for("konak", 10).get("stage"), 3)

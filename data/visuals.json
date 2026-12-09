@@ -97,14 +97,14 @@
   ],
   "entities": {
     "konak": [
-      { "min_level": 0, "scene": "res://scenes/models/konak_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/konak_1.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/konak_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/konak_2.png" } },
-      { "min_level": 8, "scene": "res://scenes/models/konak_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/konak_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/konak_1.png", "sprite": "res://assets/buildings/osmanli_hd/konak_1.png", "anchor": [380.5, 319, 761.0], "smoke": [[363, 22]] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/konak_2.png", "sprite": "res://assets/buildings/osmanli_hd/konak_2.png", "anchor": [381.5, 459, 761.0], "smoke": [[347, 25], [501, 34]] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/konak_3.png", "sprite": "res://assets/buildings/osmanli_hd/konak_3.png", "anchor": [381.0, 598, 760.0], "smoke": [[304, 42], [476, 23], [123, 158]] } }
     ],
     "depo": [
-      { "min_level": 0, "scene": "res://scenes/models/depo_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/depo_1.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/depo_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/depo_2.png" } },
-      { "min_level": 8, "scene": "res://scenes/models/depo_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/depo_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/depo_1.png", "sprite": "res://assets/buildings/osmanli_hd/depo_1.png", "anchor": [385.0, 320, 770.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/depo_2.png", "sprite": "res://assets/buildings/osmanli_hd/depo_2.png", "anchor": [387.0, 385, 774.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/depo_3.png", "sprite": "res://assets/buildings/osmanli_hd/depo_3.png", "anchor": [386.0, 456, 770.0] } }
     ],
     "ambar": [
       { "min_level": 0, "scene": "res://scenes/models/ambar_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/ambar_1.png" } },
