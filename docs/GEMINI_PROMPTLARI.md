@@ -17,6 +17,9 @@ Already done: EVERYTHING in this file — 13 full-body unit figures (6 Ottoman, 
 unit/hero portraits (7 Ottoman, 7 Roman), 5 NPC portraits and 5 NPC full-body figures, both civilization emblems and
 all 16 Roman building references. harita_roma is NOT needed.
 Section 6 hero equipment-layer test is done (kahraman_roma_taban, kahraman_roma_zirh_2, kahraman_roma_migfer_3).
+Still needed: SECTION 7, the full hero equipment set (34 images): the remaining 14 Roman items (7.1), the Ottoman
+base figure (7.2) and its 16 items (7.3), and 4 mounts (7.4). Every item image is made by EDITING the attached
+BASE figure of its civilization (never another item image): keep everything identical, only add the one item.
 ```
 
 | İşaret | Anlamı |
@@ -33,7 +36,8 @@ Section 6 hero equipment-layer test is done (kahraman_roma_taban, kahraman_roma_
 - **Amblemler:** 2 / 2 ✅ (medeniyet seçicide: düğmelerde küçük, tanıtımın yanında büyük).
 - **Kahraman teçhizat katmanları:** deneme başarılı (2026-12-10): Gemini düzenlemede figürü hiç kaydırmadı (0 px),
   eşya dışında fark yalnızca JPEG gürültüsü; `tools/kahraman_katman.py` eşyayı farktan kesiyor, zırh + miğfer
-  üst üste kusursuz. ☑️ Sırada bütün set.
+  üst üste kusursuz. ☑️ Bütün setin promptları §7'de: Roma'nın kalan 14 eşyası, Osmanlı tabanı + 16 eşya,
+  4 binek (34 resim). ⏳
 - **Roma bina referansları:** 16 / 16 ✅. Hepsi arayüzde aşama resmi olarak kullanılıyor ve hepsinin 3B low-poly
   Roma modeli bu resimlere bakılarak yazıldı.
 - **Notlar:** Eques kare resimde küçük çizilmişti, kırpıldı (sorun değil). Explorator tarifteki deri başlık yerine
@@ -275,3 +279,88 @@ Sonra eşyanın satırı:
 
 (Dosya adındaki sayı nadirlik: 0 Genel, 1 Sıradan, 2 Nadir, 3 Seçkin. Oyundaki Roma zırhları: deri, halka, şeritli,
 kaslı göğüslük; miğferler: keçe başlık, Montefortino, Gal, sorguçlu subay miğferi.)
+
+
+---
+
+## 7. Kahraman teçhizat seti: TAMAMI
+
+§6'daki deneme tuttu (Gemini figürü 0 piksel bile kaydırmadı). Bütün set aynı yolla yapılır. Her medeniyette bir
+taban figür ve 4 yuva × 4 nadirlik = 16 eşya resmi; ayrıca iki medeniyete ortak 4 binek.
+
+**Kurallar (deneme gibi):**
+- Her eşya resmi, o medeniyetin **taban resmi eklenerek** §6.2'deki `EDIT the attached image…` mesajı + eşya satırıyla
+  yapılır. Hiçbir zaman başka bir eşya resmini (ör. zırhlıyı) ekleme; hep tabanı ekle.
+- Resmi tabanla yan yana koyup bak: adam kaymışsa, büyümüşse, yüzü değişmişse ya da istenmeyen başka bir eşya
+  eklenmişse §6'daki `The figure moved or changed…` cümlesiyle yeniden yaptır.
+- **Dosyaları doğrudan bu adlarla kaydet** (Gemini'nin verdiği ad değil), `art/gemini/` klasörüne. Sondaki sayı
+  nadirlik: 0 Genel, 1 Sıradan, 2 Nadir, 3 Seçkin.
+- Gönderme sırası: önce Roma'nın kalanları (taban hazır), sonra Osmanlı tabanı (beğenene kadar), sonra Osmanlı
+  eşyaları, en sonda binekler. Bir sohbette çok resim birikince Gemini yavaşlarsa yeni sohbet açıp §1 stil mesajını
+  yeniden gönder; taban resmi eklediğin sürece sorun olmaz.
+
+### 7.1 Roma eşyaları (taban: `kahraman_roma_taban`)
+
+| Dosya adı | Eşya (EDIT mesajının altına yapıştır) |
+|---|---|
+| ⏳ `kahraman_roma_zirh_0` | `ITEM: a plain leather cuirass — hardened brown leather chest piece with simple stitching, a skirt of hanging leather strips (pteruges) over the tunic at the hips. Do not add a helmet, cloak, weapon or shield.` |
+| ⏳ `kahraman_roma_zirh_1` | `ITEM: Roman mail shirt (lorica hamata) — grey riveted iron mail covering the torso down to the hips, with a doubled mail layer over both shoulders fastened by a small bronze hook on the chest. Do not add a helmet, cloak, weapon or shield.` |
+| ☑️ `kahraman_roma_zirh_2` | (denemede yapıldı: şeritli zırh, lorica segmentata) |
+| ⏳ `kahraman_roma_zirh_3` | `ITEM: a general's muscle cuirass (lorica musculata) — polished gilded bronze sculpted with chest and abdominal muscles, gold trim, a red sash tied around the waist, red and gold leather strips (pteruges) at the shoulders and hips. Do not add a helmet, cloak, weapon or shield.` |
+| ⏳ `kahraman_roma_migfer_0` | `ITEM: a simple brown felt cap (pileus), rounded and close-fitting, sitting on his head over the hair. Do not add armor, cloak, weapon or shield.` |
+| ⏳ `kahraman_roma_migfer_1` | `ITEM: a bronze Montefortino helmet — rounded bowl with a small knob on top, short neck rim, hinged bronze cheek guards. Do not add armor, cloak, weapon or shield.` |
+| ⏳ `kahraman_roma_migfer_2` | `ITEM: an Imperial Gallic steel helmet — polished steel bowl with a brass brow ridge, large hinged cheek guards and a wide neck guard at the back, brass rivets. No crest. Do not add armor, cloak, weapon or shield.` |
+| ☑️ `kahraman_roma_migfer_3` | (denemede yapıldı: sorguçlu subay miğferi) |
+| ⏳ `kahraman_roma_silah_0` | `ITEM: a pugio — a short leaf-shaped Roman dagger with a bronze-studded hilt, its hilt gripped in his right fist, the blade pointing down. Only his right hand holds it; do not change his pose. Do not add armor, helmet, cloak or shield.` |
+| ⏳ `kahraman_roma_silah_1` | `ITEM: a gladius — a short straight double-edged Roman sword with a wooden grip and round wooden pommel, its hilt gripped in his right fist, the blade pointing down and slightly forward. Only his right hand holds it; do not change his pose. Do not add armor, helmet, cloak or shield.` |
+| ⏳ `kahraman_roma_silah_2` | `ITEM: a spatha — a long straight Roman cavalry sword with a bronze guard and pommel and a dark leather grip, its hilt gripped in his right fist, the blade pointing down and slightly forward. Only his right hand holds it; do not change his pose. Do not add armor, helmet, cloak or shield.` |
+| ⏳ `kahraman_roma_silah_3` | `ITEM: a magnificent golden spatha — a long wide straight blade of bright polished steel, an ornate gold guard and gold pommel set with a red gemstone, its hilt gripped in his right fist, the blade pointing down and slightly forward. Only his right hand holds it; do not change his pose. Do not add armor, helmet, cloak or shield.` |
+| ⏳ `kahraman_roma_kalkan_0` | `ITEM: a parma — a small round wooden shield with a raised bronze boss in the centre, strapped on his left forearm and held in front of him at waist height, seen at an angle. It must not hide his face. Do not add armor, helmet, cloak or weapon.` |
+| ⏳ `kahraman_roma_kalkan_1` | `ITEM: an oval red Roman shield with a gold rim and a vertical central spine with a bronze boss, strapped on his left forearm and held in front of him at waist height, seen at an angle. It must not hide his face. No letters. Do not add armor, helmet, cloak or weapon.` |
+| ⏳ `kahraman_roma_kalkan_2` | `ITEM: a scutum — a large curved rectangular red legionary shield with a gold rim, a bronze boss and gold lightning-bolt decoration, strapped on his left forearm and held in front of him, seen at an angle; it may cover part of his body but must not hide his face. No letters. Do not add armor, helmet, cloak or weapon.` |
+| ⏳ `kahraman_roma_kalkan_3` | `ITEM: a ceremonial eagle scutum — a large curved rectangular deep red shield with an ornate gold rim, a golden boss and spread golden eagle wings across its face, strapped on his left forearm and held in front of him, seen at an angle; it may cover part of his body but must not hide his face. No letters. Do not add armor, helmet, cloak or weapon.` |
+
+### 7.2 Osmanlı taban figürü (§1.2 tam boy biçiminden sonra yapıştır)
+
+Taban, Roma tabanıyla **aynı poz ve aynı boyutta** olmalı. Bunun için Roma tabanını da ekleyip mesajın başına şunu yaz:
+`Use exactly the same pose, framing and size as the attached figure, but draw a different man as described below.`
+
+| Dosya adı | Konu |
+|---|---|
+| ⏳ `kahraman_osm_taban` | `SUBJECT: the player's hero, a young Turkish bey (lord) of the Anatolian frontier, as a BASE FIGURE with NO equipment: only a plain off-white linen shirt with sleeves rolled up to the elbows, dark blue baggy trousers (şalvar), a simple red cloth sash around the waist, soft red leather boots; bare head with short dark hair. NO armor, NO helmet, NO kaftan, NO cape, NO weapon, NO shield. Short dark beard, athletic build, noble and determined face (the same man as the bey portrait). POSE (very important, every piece of equipment will later be added onto this exact pose): standing upright in three-quarter view facing right, feet a little apart, weight on both legs; his right arm hangs slightly away from the body with the right hand closed in a loose fist at hip height, knuckles forward, as if gripping an invisible sword hilt pointing down; his left forearm is bent forward at waist height, left hand closed, as if holding the strap of an invisible shield. Arms and legs must not cover the torso, so armor can be added later.` |
+
+### 7.3 Osmanlı eşyaları (taban: `kahraman_osm_taban`)
+
+| Dosya adı | Eşya (EDIT mesajının altına yapıştır) |
+|---|---|
+| ⏳ `kahraman_osm_zirh_0` | `ITEM: a plain leather armor — a sleeveless vest of hardened brown leather, laced up the front with leather cords, reaching the hips over the shirt. Do not add a helmet, kaftan, cape, weapon or shield.` |
+| ⏳ `kahraman_osm_zirh_1` | `ITEM: an iron armor — a sleeveless coat of dark riveted iron plates (lamellar), laced together in rows, reaching the hips over the shirt, with a leather belt. Do not add a helmet, kaftan, cape, weapon or shield.` |
+| ⏳ `kahraman_osm_zirh_2` | `ITEM: a mail shirt — grey riveted iron mail covering the torso and upper arms down to the hips, with leather reinforcement on the shoulders. Do not add a helmet, kaftan, cape, weapon or shield.` |
+| ⏳ `kahraman_osm_zirh_3` | `ITEM: a splendid scale armor — overlapping polished steel scales covering the torso and shoulders, edged with gold, with a round polished steel chest plate (mirror plate) decorated with gold. Do not add a helmet, kaftan, cape, weapon or shield.` |
+| ⏳ `kahraman_osm_migfer_0` | `ITEM: a soft rounded felt cap (külah) in light brown felt, sitting on his head over the hair. Do not add armor, kaftan, cape, weapon or shield.` |
+| ⏳ `kahraman_osm_migfer_1` | `ITEM: a börk — a tall soft white felt cap with a red cloth band around its base, sitting on his head over the hair. Do not add armor, kaftan, cape, weapon or shield.` |
+| ⏳ `kahraman_osm_migfer_2` | `ITEM: a pointed Turkish steel helmet — a tall conical polished steel helmet with a brass band, a nasal guard bar in front of the nose and a short mail curtain at the back of the neck. Do not add armor, kaftan, cape, weapon or shield.` |
+| ⏳ `kahraman_osm_migfer_3` | `ITEM: a magnificent plumed helmet (sorguç) — a pointed steel helmet richly decorated with gold, a nasal guard, hinged cheek guards, and a tall red feather plume rising from a gold holder at the front. Do not add armor, kaftan, cape, weapon or shield.` |
+| ⏳ `kahraman_osm_silah_0` | `ITEM: a kama — a short straight double-edged dagger with a dark wooden grip, its hilt gripped in his right fist, the blade pointing down. Only his right hand holds it; do not change his pose. Do not add armor, helmet, kaftan, cape or shield.` |
+| ⏳ `kahraman_osm_silah_1` | `ITEM: a pala — a short broad curved Turkish sword with a simple iron guard and wooden grip, its hilt gripped in his right fist, the blade pointing down and slightly forward. Only his right hand holds it; do not change his pose. Do not add armor, helmet, kaftan, cape or shield.` |
+| ⏳ `kahraman_osm_silah_2` | `ITEM: a yatağan — a long single-edged Turkish sword with a slightly forward-curving blade and a brass-mounted hilt with a split "ears" pommel, its hilt gripped in his right fist, the blade pointing down and slightly forward. Only his right hand holds it; do not change his pose. Do not add armor, helmet, kaftan, cape or shield.` |
+| ⏳ `kahraman_osm_silah_3` | `ITEM: a legendary dragon sword — a long wide gently curved blade of bright polished steel, an ornate gold guard shaped like a dragon's head and a gold pommel set with a blue gemstone, its hilt gripped in his right fist, the blade pointing down and slightly forward. Only his right hand holds it; do not change his pose. Do not add armor, helmet, kaftan, cape or shield.` |
+| ⏳ `kahraman_osm_kalkan_0` | `ITEM: a round woven wicker shield (Turkish kalkan) — tightly coiled spiral wicker in natural straw colour with a small iron boss, strapped on his left forearm and held in front of him at waist height, seen at an angle. It must not hide his face. Do not add armor, helmet, kaftan, cape or weapon.` |
+| ⏳ `kahraman_osm_kalkan_1` | `ITEM: a round wooden shield with an iron rim and a domed iron boss, strapped on his left forearm and held in front of him at waist height, seen at an angle. It must not hide his face. Do not add armor, helmet, kaftan, cape or weapon.` |
+| ⏳ `kahraman_osm_kalkan_2` | `ITEM: a round wicker-and-silk shield with a deep red face covered by a gold spiral pattern, a gold rim and a gold boss, strapped on his left forearm and held in front of him at waist height, seen at an angle. It must not hide his face. No letters. Do not add armor, helmet, kaftan, cape or weapon.` |
+| ⏳ `kahraman_osm_kalkan_3` | `ITEM: a polished bronze round shield with rows of rivets around the rim and an embossed sun in the centre, strapped on his left forearm and held in front of him at waist height, seen at an angle. It must not hide his face. No letters. Do not add armor, helmet, kaftan, cape or weapon.` |
+
+### 7.4 Binekler (iki medeniyete ortak; kahramanın yanında ayrı durur)
+
+Bunlar düzenleme değil, yeni resim. Biçim satırı (§1.2 yerine):
+
+```
+FORMAT: landscape 3:2 image. One riderless saddled animal standing calmly in full side view facing right, the whole animal inside the frame with a small clean margin, hooves resting on an invisible ground line near the bottom (about 6% above the bottom edge). Background: completely flat solid magenta (#FF00FF) — strictly NO ground patch, NO shadow, NO gradient, NO other color. The animal and its tack must not contain any magenta or pink.
+```
+
+| Dosya adı | Konu |
+|---|---|
+| ⏳ `binek_0` | `SUBJECT: a sturdy ash-grey mule with long ears, a simple rope halter and a plain wooden pack saddle with a folded blanket.` |
+| ⏳ `binek_1` | `SUBJECT: a strong grey-brown pack horse with a plain brown leather saddle, simple bridle and a rolled blanket behind the saddle.` |
+| ⏳ `binek_2` | `SUBJECT: a lean bay (reddish-brown) light cavalry horse with black mane and tail, a light leather saddle over a red saddle cloth, and a simple bridle.` |
+| ⏳ `binek_3` | `SUBJECT: a magnificent white Arabian horse (küheylan) with an arched neck and high tail, a fine saddle over a deep blue (#1F4E9C) saddle cloth with gold embroidered edges, a gold-studded bridle and breastplate.` |
