@@ -6,6 +6,12 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 
 ### ▶ 2026-12-10: eşkıya baskınları yürüyen ordu oldu + kahraman teçhizat görselleri sürüyor
 
+- **v0.6.0 yayınlandı (2026-12-10):** https://github.com/gsahin96/sinir-beylikleri/releases/tag/v0.6.0
+  (`build/SinirBeylikleri_v0.6.0.zip`, 92,9 MB, kayıt v38; zip'ten çıkarılan exe 51×51 sunucu kipinde net_smoke'u
+  geçti, istemci hatasız açılıp kaydı yükledi). Her şey push edildi. **Bekleyen:** Görkem'in Gemini'de 16 Osmanlı
+  binasını çizdirmesi (`docs/GEMINI_PROMPTLARI.md` §8; gelince `tools/bina_resimleri.py osm_<bina>` + visuals.json'da
+  Osmanlı kurallarına `params.image`).
+
 - **Fetih köy hakkı istemez** (Görkem'in kararı; CLAUDE.md §4.22 sonu): Göçerle hakları dolduran oyuncu bölge
   alamıyor, bölgesiz unvan/hak da alamıyordu. Fethedilen köyler hak kullanmıyor; Görkem'in kaydındaki çıkmaz açılır.
 - **Kayıtlı oyunlar** (Görkem'in isteği; CLAUDE.md §4.10): açılış ekranında liste, "Yeni oyun" eskisini saklar,
