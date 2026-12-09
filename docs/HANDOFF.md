@@ -1,10 +1,67 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-07 (gece, rehber sırası) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
+Son güncelleme: 2026-12-09 (gece, medeniyetler) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Yeni oturum buradan başlar (2026-12-07 gecesi)
+### ▶ Yeni oturum buradan başlar (2026-12-09 gecesi — medeniyetler)
+
+**Önce oku:** CLAUDE.md §4.34 (oyun kurulumu, harita boyutları) ve **§4.35 (medeniyetler — bu oturumun bütün işi)**,
+`docs/TASARIM_MEDENIYET.md` (kararlar, Roma birlik sayıları, ölçüm), `docs/GEMINI_PROMPTLARI.md` (en başta **DURUM**:
+hangi görsel geldi ✅ / bekliyor ⏳).
+
+**Durum (hepsi commit'li, GitHub'a GÖNDERİLMEDİ; 542 test geçiyor; kayıt v37):**
+- v0.4.0 yayında (oyun kurulum ekranı, 15/25/51 harita, oyunun içinden çevrimiçi kurma). Sonrası v0.5.0 olacak:
+  medeniyetler + Gemini görselleri. Arkadaşların v0.4.0 exe'si v37 kaydını ve yeni veriyi açamaz.
+- **Medeniyetler (Osmanlı + Klasik Roma):** adım 1 çekirdek (Roma birlikleri rolle eşlenir, bonuslar), adım 2
+  kurulum ekranında / çevrimiçi kurmada / katılmada seçim + Roma adları (binalar, kahraman Tribunus, görev ve
+  bildirim metinleri), adım 3 rakiplerin yarısı Roma şehri (gerçek antik Anadolu adları, Roma birlikleri), Roma
+  unvanları (Decurio → Proconsul) ve köy adları (Apollonia…), Roma köyü haritada ve Araziler minyatüründe, Roma
+  birlik simgeleri ve kahramanın katmanlı Roma çizimi. Eşyalar ortak (Görkem'in kararı).
+- **Gemini görselleri:** tüm karakter çizimleri oyunda (13 tam boy + 19 portre: Osmanlı 7, Roma 7, NPC 5). Roma
+  binalarından 5'i oyunda (3B model + arayüzde aşama resmi): Forum, Horreum, Granarium, Castra, Murus.
+- **Bekleyen: Görkem "yeni görseller geldi" dedi — yeni paylaşım bağlantısını isteyip indir.** Beklenenler: 11 Roma
+  binası (pazar, siginak, degirmen, hizarhane, kiremithane, dokumhane, hamam, ahir, silahhane, elcilik, medrese)
+  ve 2 amblem (amblem_osm, amblem_roma). `harita_roma` artık gerekmiyor.
+
+**Gemini görsellerini alma yöntemi (bu oturumda 4 kez yapıldı):**
+1. Görkem `https://share.gemini.google/...` bağlantısı verir. Paylaşım, yayınlandığı andaki **dondurulmuş kopyadır**:
+   yeni resimler için Görkem'in yeniden paylaşması gerekir.
+2. Yerleşik tarayıcıda aç (`preview_start` url, `attestation: user_requested_site`); sayfa resimleri kaydırdıkça yükler:
+   `document.querySelector('.content-container')` öğesini adım adım kaydır (bütün sayfayı birden kaydırma sekmeyi
+   kapatabiliyor). Resim adresleri: `performance.getEntriesByType('resource')` içinde
+   `https://lh3.googleusercontent.com/gg/...` (sayfadaki sırayla; `=` sonrası boyut ekini at, `=s0` ile tam boy).
+   Yeni resimler listenin sonundadır (önceki turlarda 17 → 27 → 37 resim vardı). Sohbet metni (get_page_text / son
+   "Siz şunu dediniz" bölümü) hangi resmin ne olduğunu sırayla yazar.
+3. İndirme izni: CLAUDE.md §2.3 gereği dosya/kaynak/boyut söyleyip onay al (Görkem açıkça "indir" dediyse yeterli).
+   `curl -sI "<url>=s0"` türü ve boyutu verir; `curl -sf "<url>=s0" -o art/gemini/<ad>.<png|jpg>` (var olanın üstüne
+   yazma). İndirdikten sonra adlarla etiketli bir önizleme sayfası çizip **her resmin doğru ada gittiğini gözle doğrula**.
+4. Oyuna koyma araçları (hepsi `art/gemini`'den okur):
+   - bina: `python tools/bina_resimleri.py roma_<bina>` → `assets/buildings/roma/<bina>_<1..3>.png`; sonra
+     `visuals.json`'a `"roma:<bina>"` kuralı (Osmanlı kuralının kopyası + `params.image`), 3B model
+     `scripts/world/models/<roma_adı>_model.gd` (`RomanModel`'den; Forum/Horreum/Granarium/Castra örnek) + sahne
+     (`scenes/models/konak_model.tscn`'den kopyala, script yolunu değiştir), `tools/model_onizle.gd -- roma:<bina>
+     <png>` ile referansla karşılaştır.
+   - tam boy: `python tools/figur_resimleri.py` (magenta zemini siler) → `assets/figures/<kimlik>.png`.
+   - portre: `python tools/portre_resimleri.py` → `assets/portraits/<kimlik>.png` (yuvarlak çerçeve).
+   - Yeni PNG'lerden sonra `--import`, sonra `.png.import` dosyalarında `mipmaps/generate=true`, tekrar `--import`.
+   - Amblemler için henüz kod yok: `CivPicker` (`scripts/ui/widgets/civ_picker.gd`) düğmelerine simge olarak
+     eklenecek (magenta zemin silinmeli; figur aracının `key_magenta`'sı kullanılabilir).
+5. Her turdan sonra `docs/GEMINI_PROMPTLARI.md` › DURUM ve tablolardaki işaretleri (✅ / ☑️ / ⏳ / ➖) güncelle.
+   Gemini kendi sohbetinde "md'yi güncelledim" der ama o yalnızca Gemini'deki kopyadır.
+
+**Sonra:** Görkem'in oyunda Roma'yı denemesi; v0.5.0 paketleme (dışa aktar → `python tools/paketle.py 0.5.0` → exe
+ile sunucu + `tools/net_smoke.gd` → GitHub Release, önce sor). Çevrimiçi Roma katılımı gerçek sunucuda denenmedi.
+**Ayrı, sorulacak hata:** `BuildingModel._hip_roof_mesh` ters dolanıyor (Osmanlı çatılarının iç yüzleri görünüyor,
+çatılar koyu); düzeltirse bütün Osmanlı çatıları açılır — Görkem'e sorulmadı.
+
+**Öğrenilenler (bu oturum):** Godot'da ön yüz saat yönünde dolanır (SurfaceTool üçgenleri; `RomanModel._tri_mesh`
+doğru örnek). Heredoc `\` satır devamını yiyor: GDScript düzenlemesini Write ile yazılmış .py dosyasından ya da Edit
+aracıyla yap. Testlerde `real_db()` medeniyet bonuslarını kapatır, `civ_db()` açık veri verir. `-I` bayrağıyla
+Python kullanıcı paketlerini (PIL) görmez. Godot önizleme için pencereli çalıştır (`tools/model_onizle.gd`,
+`tools/svg_onizle.gd` headless çalışır).
+
+### ▶ Önceki oturum (2026-12-07 gecesi)
 - **Valinin odağı** (Görkem onayladı; `docs/TASARIM_VALI_ODAK.md`, CLAUDE.md §4.17 sonu): Rehber/Ekonomi/Savunma/
   Saldırı, varsayılan Ekonomi; odakla inşaat, eğitim (gelirin %40'ı) ve Saldırı'da otomatik oba/vaha yağması
   (`AutoRaid`), kayıt v33. Görkem oyunda denemedi.
