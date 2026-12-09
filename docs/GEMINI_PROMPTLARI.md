@@ -35,8 +35,7 @@ Section 7, the full hero equipment set (both bases, 32 items, 4 mounts), is DONE
 - **Kahraman teçhizat katmanları:** 38 / 38 ✅ (2026-12-10): iki taban, 32 eşya, 4 binek oyunda (Kahraman
   sekmesi). Deneme notu: Gemini düzenlemede figürü hiç kaydırmadı (0 px),
   eşya dışında fark yalnızca JPEG gürültüsü; `tools/kahraman_katman.py` eşyayı farktan kesiyor, zırh + miğfer
-  üst üste kusursuz. ☑️ Bütün setin promptları §7'de: Roma'nın kalan 14 eşyası, Osmanlı tabanı + 16 eşya,
-  4 binek (34 resim). ⏳
+  üst üste kusursuz. Bütün setin promptları §7'de.
 - **Roma bina referansları:** 16 / 16 ✅. Hepsi arayüzde aşama resmi olarak kullanılıyor ve hepsinin 3B low-poly
   Roma modeli bu resimlere bakılarak yazıldı.
 - **Notlar:** Eques kare resimde küçük çizilmişti, kırpıldı (sorun değil). Explorator tarifteki deri başlık yerine
