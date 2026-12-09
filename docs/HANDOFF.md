@@ -8,9 +8,9 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 
 - **v0.6.0 yayınlandı (2026-12-10):** https://github.com/gsahin96/sinir-beylikleri/releases/tag/v0.6.0
   (`build/SinirBeylikleri_v0.6.0.zip`, 92,9 MB, kayıt v38; zip'ten çıkarılan exe 51×51 sunucu kipinde net_smoke'u
-  geçti, istemci hatasız açılıp kaydı yükledi). Her şey push edildi. **Bekleyen:** Görkem'in Gemini'de 16 Osmanlı
-  binasını çizdirmesi (`docs/GEMINI_PROMPTLARI.md` §8; gelince `tools/bina_resimleri.py osm_<bina>` + visuals.json'da
-  Osmanlı kurallarına `params.image`).
+  geçti, istemci hatasız açılıp kaydı yükledi). Her şey push edildi. **Osmanlı bina çizimleri
+  geldi ve oyunda** (2026-12-10; `assets/buildings/osmanli/`, visuals.json Osmanlı kurallarında `params.image`;
+  push edilmedi, sonraki sürüme girecek). İstenirse sırada: Osmanlı 3B modellerini çizimlere göre yenilemek.
 
 - **Fetih köy hakkı istemez** (Görkem'in kararı; CLAUDE.md §4.22 sonu): Göçerle hakları dolduran oyuncu bölge
   alamıyor, bölgesiz unvan/hak da alamıyordu. Fethedilen köyler hak kullanmıyor; Görkem'in kaydındaki çıkmaz açılır.

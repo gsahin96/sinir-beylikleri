@@ -841,8 +841,10 @@ Son dokuz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; 
   amblemler, 16 Roma bina resmi), 16 Roma binasının 3B modeli ✅. **v0.5.0 olarak yayınlandı (2026-12-09,
   GitHub Release).** Kalan: Görkem'in ve arkadaşlarının oyunda denemesi.
 - **v0.6.0 yayınlandı (2026-12-10, GitHub Release):** yürüyen eşkıya baskınları ve yolda karşılaşma, kahramanın
-  Gemini teçhizat katmanları, kayıtlı oyunlar, fethin köy hakkı istememesi (kayıt v38). Sırada: Osmanlı bina
-  çizimleri (Gemini, `docs/GEMINI_PROMPTLARI.md` §8).
+  Gemini teçhizat katmanları, kayıtlı oyunlar, fethin köy hakkı istememesi (kayıt v38). Osmanlı bina
+  çizimleri geldi (2026-12-10, Gemini §8): `tools/bina_resimleri.py osm_<bina>` → `assets/buildings/osmanli/`
+  (`osm` → `osmanli`), visuals.json'daki Osmanlı (varsayılan) kurallarında `params.image`; 16 binanın hepsinde
+  aşama resmi. 3B Osmanlı modelleri çizimlere göre yenilenmedi.
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.

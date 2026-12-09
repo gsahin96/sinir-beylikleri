@@ -1,7 +1,7 @@
 """Gemini bina referanslarını oyun içi resimlere çevirir (oyuna dahil değil).
 
 Girdi: art/gemini/bina_<medeniyet>_<bina>.png (veya .jpg) — üç aşama soldan sağa yan yana, düz açık gri zemin.
-Çıktı: assets/buildings/<medeniyet>/<bina>_<aşama>.png — her aşama ayrı, zemin saydam, kırpılmış, en fazla 420 px.
+Çıktı: assets/buildings/<medeniyet>/ (osm → osmanli) <bina>_<aşama>.png — her aşama ayrı, zemin saydam, kırpılmış, en fazla 420 px.
 
   python tools/bina_resimleri.py            # tümü
   python tools/bina_resimleri.py roma_sur   # yalnızca biri
@@ -19,6 +19,7 @@ MAX_SIDE = 420
 TOLERANCE = 16      # zemin rengine bu kadar yakın pikseller zemin sayılır (kenardan doldurarak)
 SOFT = 10           # bunun üstündeki farkta kenarlar yumuşak geçer
 STAGES = 3
+CIV_DIRS = {"osm": "osmanli"}   # dosya adındaki kısaltma → medeniyet kimliği (klasör)
 
 
 def background(im):
@@ -102,6 +103,7 @@ def convert(name):
         print("%s: art/gemini/bina_%s.png/.jpg yok" % (name, name))
         return
     civ, building = name.split("_", 1)
+    civ = CIV_DIRS.get(civ, civ)
     im = Image.open(path).convert("RGB")
     rgba = remove_background(im, background(im))
     runs = stage_columns(rgba)

@@ -97,84 +97,84 @@
   ],
   "entities": {
     "konak": [
-      { "min_level": 0, "scene": "res://scenes/models/konak_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/konak_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/konak_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/konak_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/konak_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/konak_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/konak_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/konak_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/konak_3.png" } }
     ],
     "depo": [
-      { "min_level": 0, "scene": "res://scenes/models/depo_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/depo_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/depo_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/depo_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/depo_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/depo_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/depo_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/depo_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/depo_3.png" } }
     ],
     "ambar": [
-      { "min_level": 0, "scene": "res://scenes/models/ambar_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/ambar_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/ambar_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/ambar_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/ambar_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/ambar_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/ambar_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/ambar_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/ambar_3.png" } }
     ],
     "kisla": [
-      { "min_level": 0, "scene": "res://scenes/models/kisla_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/kisla_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/kisla_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/kisla_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/kisla_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/kisla_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/kisla_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/kisla_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/kisla_3.png" } }
     ],
     "sur": [
-      { "min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 1, "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10 } },
-      { "min_level": 4, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 2, "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10 } },
-      { "min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 3, "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10 } }
+      { "min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/sur_1.png", "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10 } },
+      { "min_level": 4, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/sur_2.png", "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10 } },
+      { "min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/sur_3.png", "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10 } }
     ],
     "pazar": [
-      { "min_level": 0, "scene": "res://scenes/models/pazar_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/pazar_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/pazar_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/pazar_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/pazar_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/pazar_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/pazar_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/pazar_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/pazar_3.png" } }
     ],
     "siginak": [
-      { "min_level": 0, "scene": "res://scenes/models/siginak_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/siginak_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/siginak_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/siginak_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/siginak_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/siginak_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/siginak_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/siginak_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/siginak_3.png" } }
     ],
     "degirmen": [
-      { "min_level": 0, "scene": "res://scenes/models/degirmen_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 2, "scene": "res://scenes/models/degirmen_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 4, "scene": "res://scenes/models/degirmen_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/degirmen_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/degirmen_1.png" } },
+      { "min_level": 2, "scene": "res://scenes/models/degirmen_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/degirmen_2.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/degirmen_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/degirmen_3.png" } }
     ],
     "hizarhane": [
-      { "min_level": 0, "scene": "res://scenes/models/hizarhane_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 2, "scene": "res://scenes/models/hizarhane_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 4, "scene": "res://scenes/models/hizarhane_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/hizarhane_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/hizarhane_1.png" } },
+      { "min_level": 2, "scene": "res://scenes/models/hizarhane_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/hizarhane_2.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/hizarhane_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/hizarhane_3.png" } }
     ],
     "kiremithane": [
-      { "min_level": 0, "scene": "res://scenes/models/kiremithane_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 2, "scene": "res://scenes/models/kiremithane_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 4, "scene": "res://scenes/models/kiremithane_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/kiremithane_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/kiremithane_1.png" } },
+      { "min_level": 2, "scene": "res://scenes/models/kiremithane_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/kiremithane_2.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/kiremithane_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/kiremithane_3.png" } }
     ],
     "dokumhane": [
-      { "min_level": 0, "scene": "res://scenes/models/dokumhane_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 2, "scene": "res://scenes/models/dokumhane_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 4, "scene": "res://scenes/models/dokumhane_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/dokumhane_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/dokumhane_1.png" } },
+      { "min_level": 2, "scene": "res://scenes/models/dokumhane_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/dokumhane_2.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/dokumhane_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/dokumhane_3.png" } }
     ],
     "hamam": [
-      { "min_level": 0, "scene": "res://scenes/models/hamam_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/hamam_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/hamam_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/hamam_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/hamam_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/hamam_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/hamam_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/hamam_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/hamam_3.png" } }
     ],
     "ahir": [
-      { "min_level": 0, "scene": "res://scenes/models/ahir_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/ahir_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/ahir_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/ahir_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/ahir_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/ahir_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/ahir_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/ahir_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/ahir_3.png" } }
     ],
     "silahhane": [
-      { "min_level": 0, "scene": "res://scenes/models/silahhane_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/silahhane_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/silahhane_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/silahhane_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/silahhane_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/silahhane_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/silahhane_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/silahhane_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/silahhane_3.png" } }
     ],
     "elcilik": [
-      { "min_level": 0, "scene": "res://scenes/models/elcilik_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/elcilik_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/elcilik_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/elcilik_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/elcilik_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/elcilik_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/elcilik_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/elcilik_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/elcilik_3.png" } }
     ],
     "medrese": [
-      { "min_level": 0, "scene": "res://scenes/models/medrese_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/medrese_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/medrese_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/medrese_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/medrese_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/medrese_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/medrese_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/medrese_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/medrese_3.png" } }
     ],
     "wood": [
       { "min_level": 0, "scene": "res://scenes/models/wood_field_model.tscn", "params": { "stage": 0 } },
