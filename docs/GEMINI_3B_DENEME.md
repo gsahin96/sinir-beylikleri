@@ -5,6 +5,11 @@ hiçbiri dosya değil: her model `scripts/world/models/<bina>_model.gd` içinde 
 elle kurulan üçgenlerden çalışırken üretiliyor. Godot'nun en iyi okuduğu 3B dosya biçimi **glTF 2.0**: tek dosyalık
 `.glb`. `.obj` da okunur, ama tek parça statik ağdır (dönen kanat, ayrı bayrak gibi parçalar taşıyamaz).
 
+**Sonuç (2026-12-10):** Gemini dört `.glb`'yi de şartnameye uygun üretti (Godot'da sorunsuz açıldı; ölçek, yön,
+adlı parçalar `Chimney_n`, `Flag`, `Sails` doğru; 814–2.360 üçgen). Ama görünüş kodla kurulan modellerin benzeri,
+çizimlerin güzelliğine yaklaşmıyor; Görkem beğenmedi. **Karar: 2B çizim yolu** (CLAUDE.md §4.37); hareketli parçalar
+ayrı katman (GEMINI_PROMPTLARI §9). Ham dosyalar `art/gemini3d/`.
+
 Promptlar İngilizce (resim ve kod üreticileri İngilizce talimata daha sadık kalıyor), açıklamalar Türkçe.
 
 ## Nasıl kullanılır

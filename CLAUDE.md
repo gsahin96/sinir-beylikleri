@@ -699,6 +699,11 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   arayüz resimleri 420 px kalır; mipmap'li içe aktarılır). Şimdilik yalnızca Osmanlı Konak ve Depo kuralları 2B
   (`visuals.json`); geri dönmek için kuralın `scene`'i eski `<bina>_model.tscn` yapılır. Bilinen eksikler: çizimlerdeki
   küçük insanlar resme işli, bazı çizimlerde sağa düşen gri gölge kalıntısı var.
+- **Karar (Görkem, 2026-12-10): 2B yolu.** Gemini'nin 3B denemesi (`.glb`) teknik olarak doğru ama kodla kurulan
+  modellerin benzeri çıktı, beğenilmedi. Çizimde donuk kalacak şeyler Gemini düzenlemesiyle silinir (köylüler,
+  bayraklar, değirmen kanatları, su çarkı; `docs/GEMINI_PROMPTLARI.md` §9, `bina_osm_<bina>_temiz`), oyun bunları ayrı
+  katman ekler: bayrak yerine dalgalanan bez, kanat/çark için Gemini'nin tam karşıdan çizdiği parça resmi
+  (`parca_osm_*`) parçanın gerçek düzlemine konup döndürülür. Gelince yapılacak.
 
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.

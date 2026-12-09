@@ -19,7 +19,8 @@ all 16 Roman and all 16 Ottoman building references. harita_roma is NOT needed.
 Section 6 hero equipment-layer test is done (kahraman_roma_taban, kahraman_roma_zirh_2, kahraman_roma_migfer_3).
 Section 7, the full hero equipment set (both bases, 32 items, 4 mounts), is DONE too.
 Section 8, the 16 Ottoman building references (bina_osm_*), is DONE too.
-Still needed: SECTION 9, edits of the Ottoman building images with all people removed (bina_osm_*_temiz).
+Still needed: SECTION 9, edits of the Ottoman building images (people, flags and moving parts removed:
+bina_osm_*_temiz) and the two separate moving parts (parca_osm_*).
 ```
 
 | İşaret | Anlamı |
@@ -419,18 +420,25 @@ Typical Ottoman details to use where they fit: timber-framed upper floors projec
 | ✅ `bina_osm_elcilik` | `BUILDING: Elçilik, the embassy for diplomacy and alliances. STAGE 1: a small whitewashed guest house with a tiled roof and two banners of different colours at the door. STAGE 2: a two-storey timber-framed embassy with a projecting upper floor, a low courtyard wall and three colourful banners. STAGE 3: a grand domed embassy with a pointed-arch portico, a side wing, a row of colourful banners and a small marble fountain.` |
 | ✅ `bina_osm_medrese` | `BUILDING: Medrese, the school and library where research is done. STAGE 1: a domed stone classroom behind a low courtyard wall with a small pool. STAGE 2: two domed classrooms joined by a portico with a lead roof, a courtyard with an ablution fountain (şadırvan). STAGE 3: a large central dome, a portico of small domes around the courtyard, a slender minaret with a conical cap, a fountain and cypress trees.` |
 
-## 9. İnsansız bina çizimleri (düzenleme, 16 resim)
+## 9. İnsansız, bayraksız, hareketli parçasız bina çizimleri (düzenleme, 16 resim + 2 parça)
 
-Köyde binalar artık Gemini çiziminin kendisiyle gösterilebiliyor (CLAUDE.md §4.37), ama çizimlerdeki küçük köylüler
-resmin içinde donuk duruyor. Her çizim **düzenlenerek** insanlar silinir; bina, arsa, kamera ve renkler aynı kalmalı
-(kahraman katmanlarında Gemini düzenlemede resmi hiç kaydırmamıştı). Claude'un kendi silme denemesi düz zeminde iş
-görüyor ama arsa kenarında ve duvar önünde leke bırakıyor, bu yüzden Gemini'ye yaptırılıyor.
+Köyde binalar Gemini çiziminin kendisiyle gösteriliyor (CLAUDE.md §4.37). Çizimde donuk kalacak şeyler düzenlemeyle
+silinir; oyun onları ayrı katman olarak ekler ve hareket ettirir (duman gibi):
+- **Köylüler** silinir (hepsinde).
+- **Bayraklar ve sancaklar** direkleriyle silinir; oyun yerine rüzgârda dalgalanan bayrak koyar.
+- **Değirmen kanatları** ve **Hızarhane'nin su çarkı** silinir; Gemini bunları ayrıca tam karşıdan çizer (§9.4),
+  oyun o resmi kanadın gerçek düzlemine yerleştirip döndürür.
 
-**Nasıl:** her mesajda `art/gemini/` klasöründeki özgün çizimi ekle, aşağıdaki düzenleme mesajını gönder. Gelen resmi
-`art/gemini/bina_osm_<bina>_temiz.<uzantı>` adıyla kaydet (özgünün üstüne yazma). Kesme aracı `_temiz` sürümü
-varsa onu kullanır. Önce **Konak ve Depo** (oyunda 2B denenenler), beğenirsen kalanlar.
+Düzenlemede bina, arsa, kamera ve renkler aynı kalmalı (kahraman katmanlarında Gemini düzenlemede resmi hiç
+kaydırmamıştı). Claude'un kendi silme denemesi düz zeminde iş görüyor ama arsa kenarında ve duvar önünde leke
+bırakıyor, bu yüzden Gemini'ye yaptırılıyor.
 
-### 9.1 Düzenleme mesajı (her resimde aynı)
+**Nasıl:** her mesajda `art/gemini/` klasöründeki özgün çizimi ekle; §9.1 mesajını, tabloda yazan ek cümlelerle
+(§9.2) birlikte gönder. Gelen resmi `art/gemini/bina_osm_<bina>_temiz.<uzantı>` adıyla kaydet (özgünün üstüne
+yazma). Kesme aracı `_temiz` sürümü varsa onu kullanır. Önce **Konak, Depo ve Değirmen** (+ değirmen kanadı),
+beğenirsen kalanlar.
+
+### 9.1 Düzenleme mesajı (her resimde)
 
 ```
 Edit this exact image. Remove every person (all the small villagers standing next to the buildings) together with
@@ -440,23 +448,54 @@ Change absolutely nothing else: keep the same buildings, objects, camera angle, 
 same plain light grey background. Do not add anything new and do not redraw or move the buildings.
 ```
 
-### 9.2 Resimler
+### 9.2 Ek cümleler (tabloda yazıyorsa 9.1'in sonuna ekle)
 
-| Eklenecek özgün | Kaydedilecek ad |
-|---|---|
-| ⏳ `bina_osm_konak.jpg` | `bina_osm_konak_temiz` |
-| ⏳ `bina_osm_depo.jpg` | `bina_osm_depo_temiz` |
-| ⏳ `bina_osm_ambar.jpg` | `bina_osm_ambar_temiz` |
-| ⏳ `bina_osm_kisla.jpg` | `bina_osm_kisla_temiz` |
-| ⏳ `bina_osm_sur.jpg` | `bina_osm_sur_temiz` |
-| ⏳ `bina_osm_pazar.jpg` | `bina_osm_pazar_temiz` |
-| ⏳ `bina_osm_siginak.jpg` | `bina_osm_siginak_temiz` |
-| ⏳ `bina_osm_degirmen.jpg` | `bina_osm_degirmen_temiz` |
-| ⏳ `bina_osm_hizarhane.jpg` | `bina_osm_hizarhane_temiz` |
-| ⏳ `bina_osm_kiremithane.jpg` | `bina_osm_kiremithane_temiz` |
-| ⏳ `bina_osm_dokumhane.jpg` | `bina_osm_dokumhane_temiz` |
-| ⏳ `bina_osm_hamam.jpg` | `bina_osm_hamam_temiz` |
-| ⏳ `bina_osm_ahir.jpg` | `bina_osm_ahir_temiz` |
-| ⏳ `bina_osm_silahhane.jpg` | `bina_osm_silahhane_temiz` |
-| ⏳ `bina_osm_elcilik.jpg` | `bina_osm_elcilik_temiz` |
-| ⏳ `bina_osm_medrese.jpg` | `bina_osm_medrese_temiz` |
+**B — bayraklar:**
+```
+Also remove every flag and banner together with its pole or hanging bar (they will be added separately), and fill
+behind them naturally in the same way.
+```
+
+**C — değirmen kanatları:**
+```
+Also remove the windmill sails completely (all four arms, their wooden lattice and the cloth), keeping only the
+small round wooden hub at the front of the tower; show the tower wall that was hidden behind the sails, continuing
+its stonework, windows and timber ring naturally.
+```
+
+**D — su çarkı (yalnızca sağdaki 3. aşamada var):**
+```
+Also remove the large wooden water wheel of the right-hand building completely, keeping only a short axle stub on
+the wall; show the stone wall and the water channel that were hidden behind it, continuing them naturally.
+```
+
+### 9.3 Resimler
+
+| | Eklenecek özgün | Ek | Kaydedilecek ad |
+|---|---|---|---|
+| ⏳ | `bina_osm_konak.jpg` | B | `bina_osm_konak_temiz` |
+| ⏳ | `bina_osm_depo.jpg` | — | `bina_osm_depo_temiz` |
+| ⏳ | `bina_osm_ambar.jpg` | — | `bina_osm_ambar_temiz` |
+| ⏳ | `bina_osm_kisla.jpg` | B | `bina_osm_kisla_temiz` |
+| ⏳ | `bina_osm_sur.jpg` | B | `bina_osm_sur_temiz` |
+| ⏳ | `bina_osm_pazar.jpg` | — | `bina_osm_pazar_temiz` |
+| ⏳ | `bina_osm_siginak.jpg` | B | `bina_osm_siginak_temiz` |
+| ⏳ | `bina_osm_degirmen.jpg` | C | `bina_osm_degirmen_temiz` |
+| ⏳ | `bina_osm_hizarhane.jpg` | D | `bina_osm_hizarhane_temiz` |
+| ⏳ | `bina_osm_kiremithane.jpg` | — | `bina_osm_kiremithane_temiz` |
+| ⏳ | `bina_osm_dokumhane.jpg` | — | `bina_osm_dokumhane_temiz` |
+| ⏳ | `bina_osm_hamam.jpg` | — | `bina_osm_hamam_temiz` |
+| ⏳ | `bina_osm_ahir.jpg` | B | `bina_osm_ahir_temiz` |
+| ⏳ | `bina_osm_silahhane.jpg` | B | `bina_osm_silahhane_temiz` |
+| ⏳ | `bina_osm_elcilik.jpg` | B | `bina_osm_elcilik_temiz` |
+| ⏳ | `bina_osm_medrese.jpg` | — | `bina_osm_medrese_temiz` |
+
+### 9.4 Hareketli parçalar (yeni resim; özgün çizimi stil için ekle)
+
+Tam karşıdan çizilir ki oyun resmi parçanın gerçek düzlemine koyup eğik bakışı kendisi versin. Magenta zemini araç
+siler (figürlerdeki gibi). `art/gemini/` klasörüne tablodaki adla kaydet.
+
+| | Eklenecek özgün | Prompt | Kaydedilecek ad |
+|---|---|---|---|
+| ⏳ | `bina_osm_degirmen.jpg` | `Using the attached windmill drawing only as the style reference, draw ONLY the windmill sail assembly of the middle and right windmills: four sails on wooden lattice frames with cream canvas, joined at a round wooden hub. Show it exactly face-on (orthographic front view, the sail plane parallel to the image), with the hub at the exact centre of a square image and the four arms in an X shape at 45 degrees, filling about 90 percent of the image. Same painted game-art style, dark outlines, colours and soft top-left lighting as the reference. Plain solid magenta (#FF00FF) background. No tower, no ground, no shadow, no text.` | `parca_osm_degirmen_kanat` |
+| ⏳ | `bina_osm_hizarhane.jpg` | `Using the attached sawmill drawing only as the style reference, draw ONLY the large wooden water wheel of the right-hand building: wooden rim, spokes and paddles around a round hub. Show it exactly from the side (orthographic, the wheel is a perfect circle parallel to the image), with the hub at the exact centre of a square image, filling about 90 percent of the image. Same painted game-art style, dark outlines, colours and soft top-left lighting as the reference. Plain solid magenta (#FF00FF) background. No water, no wall, no ground, no shadow, no text.` | `parca_osm_hizarhane_cark` |
