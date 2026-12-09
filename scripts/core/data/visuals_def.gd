@@ -54,6 +54,17 @@ var icons: Dictionary[String, String] = {}
 var figures: Dictionary[String, String] = {}
 
 
+## Görsel dosyası var mı: SVG ham dosya olarak okunur (export_presets.cfg › include_filter onu pakete koyar);
+## PNG gibi içe aktarılan resimler dışa aktarılmış oyunda yalnızca içe aktarılmış kaynak olarak bulunur, ham dosya
+## pakette yoktur (FileAccess.file_exists orada false döner ve exe veri doğrulamasında durur).
+static func asset_exists(path: String) -> bool:
+	if not path.begins_with("res://"):
+		return false
+	if path.get_extension().to_lower() == "svg":
+		return FileAccess.file_exists(path)
+	return ResourceLoader.exists(path)
+
+
 ## `civ_ids`: medeniyete özgü kurallar "<medeniyet>:<varlık>" anahtarıyla yazılabilir (ör. "roma:konak").
 static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
 		portrait_ids: Array[String] = [], civ_ids: Array[String] = []) -> VisualsDef:
@@ -63,7 +74,7 @@ static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
 		var icon_src := check.get_dict(d, "icons", "")
 		for id in DataCheck.data_keys(icon_src):
 			var path := check.get_string(icon_src, id, "icons")
-			if not path.begins_with("res://") or not FileAccess.file_exists(path):
+			if not asset_exists(path):
 				check.error(DataCheck.join("icons", id), "simge dosyası bulunamadı: '%s'" % path)
 				continue
 			def.icons[id] = path
@@ -79,7 +90,7 @@ static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
 				check.error(p, "'%s' tanımlı bir birlik veya '%s' değil" % [id, HERO_PORTRAIT])
 				continue
 			var path := check.get_string(src, id, "portraits")
-			if not path.begins_with("res://") or not FileAccess.file_exists(path):
+			if not asset_exists(path):
 				check.error(p, "portre dosyası bulunamadı: '%s'" % path)
 				continue
 			def.portraits[id] = path
@@ -93,7 +104,7 @@ static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
 				check.error(fp, "'%s' tanımlı bir birlik veya '%s' değil" % [id, HERO_PORTRAIT])
 				continue
 			var fig_path := check.get_string(fig_src, id, "figures")
-			if not fig_path.begins_with("res://") or not FileAccess.file_exists(fig_path):
+			if not asset_exists(fig_path):
 				check.error(fp, "çizim dosyası bulunamadı: '%s'" % fig_path)
 				continue
 			def.figures[id] = fig_path

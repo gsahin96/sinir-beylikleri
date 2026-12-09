@@ -44,8 +44,12 @@ Gereken: Windows 10/11 (64 bit). Ekran kartı çok eski değilse yeterli.
 ---------------------------------------------------------------------
 
 Açılış ekranında "Başla" (sonraki açılışlarda "Devam et"). Yeni oyunda oyun
-modu, hız (×1 … ×200; sonra Ayarlar'dan da değişir) ve harita (15×15,
-25×25 veya 51×51) seçilir.
+modu, medeniyet, hız (×1 … ×200; sonra Ayarlar'dan da değişir) ve harita
+(15×15, 25×25 veya 51×51) seçilir.
+  - Medeniyet: Osmanlı (akın ve yayılma: yağmada daha çok ganimet, Göçer
+    daha çabuk) veya Roma (düzen ve savunma: güçlü sur, hızlı inşaat).
+    Birlikler, binalar ve unvanlar medeniyete göre değişir; rakiplerin
+    yarısı beylik, yarısı Roma şehridir.
   - Oyun kendini 3 saniyede bir ve kapatınca kaydeder.
   - "Nasıl oynanır" düğmesi kuralları anlatır (Ayarlar › Yardım'da da var).
   - Tek oyunculu oyun, çok oyunculu oyundan tamamen ayrıdır; ikisi birbirini
@@ -85,6 +89,8 @@ B) OYUNA BAĞLAN
      saklamaz, adresi ve adı hatırlar).
   4. Davet kodu: yalnızca İLK girişte, Görkem'in sana verdiği 8 harfli kod
      (ör. K7M2PQXA). Her kod bir kez kullanılır ve bir hesap açar.
+     Davet kodunu yazınca medeniyet seçimi çıkar (Osmanlı / Roma); sonradan
+     değiştirilemez.
   5. "Bağlan".
   Sonraki girişlerde: aynı adres, aynı ad ve şifre; davet kodu BOŞ.
 
