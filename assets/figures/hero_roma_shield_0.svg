@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <!-- Parma: küçük yuvarlak ahşap kalkan, tunç göbek -->
+  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <circle cx="56" cy="160" r="24" fill="#9C6A3E"/>
+    <path d="M34 156 L78 156 M34 166 L78 166" fill="none" stroke="#7A4E2C" stroke-width="2.5"/>
+    <circle cx="56" cy="160" r="24" fill="none"/>
+    <circle cx="56" cy="160" r="6" fill="#B8873E"/>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Triarius: dik uzun mızrak, önünde kırmızı oval kalkan (altın kenar, tunç umbo) -->
+<path d="M50 60 L50 14" fill="none" stroke="#2A1B12" stroke-width="7"/>
+<path d="M50 60 L50 14" fill="none" stroke="#9C6A3E" stroke-width="3.5"/>
+<path d="M50 3 L56 16 L50 19 L44 16 Z" fill="#C9D1DE"/>
+<ellipse cx="28" cy="36" rx="18" ry="24" fill="#D9A441"/>
+<ellipse cx="28" cy="36" rx="13" ry="19" fill="#A8322B" stroke-width="2.5"/>
+<path d="M28 18 L28 54" fill="none" stroke="#D9A441" stroke-width="3"/>
+<circle cx="28" cy="36" r="5.5" fill="#B8873E" stroke-width="2.5"/>
+</g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Legatus: altın kartallı sancak (aquila) ve kırmızı vexillum -->
+<path d="M32 62 L32 18" fill="none" stroke-width="6"/>
+<path d="M32 62 L32 18" fill="none" stroke="#9C6A3E" stroke-width="3"/>
+<path d="M32 16 Q22 4 8 8 Q18 12 22 18 Q14 18 10 24 Q22 22 28 22 Z" fill="#D9A441"/>
+<path d="M32 16 Q42 4 56 8 Q46 12 42 18 Q50 18 54 24 Q42 22 36 22 Z" fill="#D9A441"/>
+<circle cx="32" cy="15" r="5" fill="#D9A441" stroke-width="2.5"/>
+<path d="M20 30 L44 30 L44 48 L20 48 Z" fill="#A8322B"/>
+<path d="M20 48 L20 52 M26 48 L26 52 M32 48 L32 52 M38 48 L38 52 M44 48 L44 52" fill="none" stroke="#D9A441" stroke-width="2"/>
+<path d="M16 30 L48 30" fill="none" stroke-width="4"/>
+</g>
+</svg>

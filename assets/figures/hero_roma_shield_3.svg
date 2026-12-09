@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <!-- Kartallı scutum: altın kanatlar, altın göbek -->
+  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <path d="M26 120 Q56 112 86 120 L86 200 Q56 208 26 200 Z" fill="#86271F"/>
+    <path d="M26 120 Q56 112 86 120 L86 200 Q56 208 26 200 Z" fill="none" stroke="#D9A441" stroke-width="4"/>
+    <path d="M56 152 Q44 134 30 132 Q38 142 42 150 Q34 150 30 158 Q44 156 52 160 Z" fill="#D9A441" stroke-width="2"/>
+    <path d="M56 152 Q68 134 82 132 Q74 142 70 150 Q78 150 82 158 Q68 156 60 160 Z" fill="#D9A441" stroke-width="2"/>
+    <path d="M44 176 L56 168 L68 176 M44 188 L56 180 L68 188" fill="none" stroke="#D9A441" stroke-width="2.5"/>
+    <circle cx="56" cy="160" r="8" fill="#F3D88A"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <!-- Montefortino: tunç başlık, tepe topuzu, yanaklıklar -->
+  <g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <path d="M76 52 Q74 18 100 14 Q126 18 124 52 Z" fill="#B8873E"/>
+    <path d="M100 14 Q118 20 120 50 L124 52 Q126 18 100 14 Z" fill="#8C6A3A" stroke="none"/>
+    <path d="M72 48 Q100 56 128 48 L128 54 Q100 63 72 54 Z" fill="#8C6A3A"/>
+    <circle cx="100" cy="11" r="4.5" fill="#B8873E"/>
+    <path d="M74 54 L72 74 Q78 78 82 72 L82 58 Z M126 54 L128 74 Q122 78 118 72 L118 58 Z" fill="#B8873E"/>
+  </g>
+</svg>

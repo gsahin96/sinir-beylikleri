@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Eques: tunç alınlıklı at başı, kırmızı sorguç -->
+<path d="M18 60 Q14 40 22 26 Q26 14 38 8 L40 14 Q50 14 56 26 Q60 34 56 38 Q50 42 44 36 Q40 34 38 40 Q40 50 46 60 Z" fill="#6E4A30"/>
+<path d="M30 14 Q20 22 18 36 Q16 46 18 60 L12 60 Q8 40 14 28 Q20 14 30 14 Z" fill="#2E2018"/>
+<path d="M40 13 Q49 15 54 25 L47 29 Q43 21 38 18 Z" fill="#B8873E" stroke-width="2.5"/>
+<path d="M36 10 Q30 2 22 4 Q28 8 30 13 Z" fill="#A8322B" stroke-width="2.5"/>
+<circle cx="42" cy="24" r="2.6" fill="#2A1B12"/>
+<circle cx="54" cy="33" r="1.6" fill="#2A1B12" stroke="none"/>
+<path d="M36 30 Q46 32 52 28" fill="none" stroke="#D9A441" stroke-width="3"/>
+</g>
+</svg>
