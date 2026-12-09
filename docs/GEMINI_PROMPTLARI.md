@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-10)
+## DURUM (son güncelleme 2026-12-10, Osmanlı binaları eklendi)
 
 **Gemini için (bu bölümü her yeni sohbette ilk mesajla birlikte gönder):**
 
@@ -17,7 +17,9 @@ Already done: EVERYTHING in this file — 13 full-body unit figures (6 Ottoman, 
 unit/hero portraits (7 Ottoman, 7 Roman), 5 NPC portraits and 5 NPC full-body figures, both civilization emblems and
 all 16 Roman building references. harita_roma is NOT needed.
 Section 6 hero equipment-layer test is done (kahraman_roma_taban, kahraman_roma_zirh_2, kahraman_roma_migfer_3).
-Section 7, the full hero equipment set (both bases, 32 items, 4 mounts), is DONE too. Nothing is needed right now.
+Section 7, the full hero equipment set (both bases, 32 items, 4 mounts), is DONE too.
+Still needed: SECTION 8, the 16 OTTOMAN building references (bina_osm_*), in exactly the same style, camera and
+3-stage layout as the Roman buildings, using the Ottoman palette message in 8.1.
 ```
 
 | İşaret | Anlamı |
@@ -36,6 +38,7 @@ Section 7, the full hero equipment set (both bases, 32 items, 4 mounts), is DONE
   sekmesi). Deneme notu: Gemini düzenlemede figürü hiç kaydırmadı (0 px),
   eşya dışında fark yalnızca JPEG gürültüsü; `tools/kahraman_katman.py` eşyayı farktan kesiyor, zırh + miğfer
   üst üste kusursuz. Bütün setin promptları §7'de.
+- **Osmanlı bina referansları:** 0 / 16 ⏳ (§8; Roma binalarıyla aynı tarz, arayüzde aşama resmi olacak).
 - **Roma bina referansları:** 16 / 16 ✅. Hepsi arayüzde aşama resmi olarak kullanılıyor ve hepsinin 3B low-poly
   Roma modeli bu resimlere bakılarak yazıldı.
 - **Notlar:** Eques kare resimde küçük çizilmişti, kırpıldı (sorun değil). Explorator tarifteki deri başlık yerine
@@ -362,3 +365,54 @@ FORMAT: landscape 3:2 image. One riderless saddled animal standing calmly in ful
 | ✅ `binek_1` | `SUBJECT: a strong grey-brown pack horse with a plain brown leather saddle, simple bridle and a rolled blanket behind the saddle.` |
 | ✅ `binek_2` | `SUBJECT: a lean bay (reddish-brown) light cavalry horse with black mane and tail, a light leather saddle over a red saddle cloth, and a simple bridle.` |
 | ✅ `binek_3` | `SUBJECT: a magnificent white Arabian horse (küheylan) with an arched neck and high tail, a fine saddle over a deep blue (#1F4E9C) saddle cloth with gold embroidered edges, a gold-studded bridle and breastplate.` |
+
+
+---
+
+## 8. Osmanlı binaları (Roma binalarıyla aynı tarzda, 16 resim)
+
+Roma binalarının çizimleri arayüzde (bina paneli, Genel Bakış) gösteriliyor; Osmanlı binalarının çizimi yok, bu
+yüzden yan yana zayıf kalıyor. Aynı tarzda Osmanlı seti. Aşama tarifleri oyundaki mevcut low-poly Osmanlı
+modellerinin aşamalarıyla aynı, böylece resim oyundaki binayla uyuşur.
+
+**Nasıl gönderilir:** Roma binalarını yaptığın Sohbet B'de devam edebilirsin. Önce aşağıdaki §8.1 mesajını bir kez
+gönder (yalnızca paleti ve tarzı Osmanlı'ya çevirir). Beğendiğin bir Roma bina resmini de ekleyip başına
+`Match the style, camera and plot of the attached image exactly.` yazmak tarzı korur. Sonra §8.2'deki satırları
+teker teker gönder. Dosyaları `art/gemini/` klasörüne **tablodaki adlarla** kaydet.
+
+### 8.1 Osmanlı palet mesajı (bir kez gönder)
+
+```
+From now on the buildings are OTTOMAN / ANATOLIAN BEYLIK (14th–16th century), in exactly the same style, camera, plot, scale figure, background and three-stage layout as the Roman buildings before.
+
+PALETTE (Ottoman Anatolia) — replaces the Roman palette
+- whitewashed plaster #EFE6D2, warm cut stone #C9B48C, dark stone #8F7F66
+- terracotta roof tiles #B5532E, red brick #A0472F, dark timber frame #6B4A2E
+- lead-grey domes and conical roofs #8A97A6
+- Iznik blue #1F4E9C, turquoise #178A8A, crimson #B23A2E, gold #C9A227
+- cypress green #3E5B3A, water #4F8FB8
+- The scale villager wears a plain Anatolian shirt, baggy trousers and a soft cap.
+
+Typical Ottoman details to use where they fit: timber-framed upper floors projecting over a stone ground floor (çıkma), bay windows on wooden brackets (cumba), hipped tile roofs with wide eaves, pointed arches, small lead domes, chimneys with little caps, Iznik-blue tile bands, red banners with a simple gold crescent (no text or letters).
+```
+
+### 8.2 Binalar (her satır bir mesaj)
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `bina_osm_konak` | `BUILDING: Merkez Konak, the lord's mansion and village centre. STAGE 1: a small house — a low stone foundation, one whitewashed storey with dark timber corner posts, a hipped terracotta tile roof, one chimney, a wooden door and two small windows. STAGE 2: a two-storey konak — a stone ground floor and a whitewashed timber-framed upper floor projecting out over the front and one side (çıkma), a timber beam belt between the floors, hipped tile roof. STAGE 3: a grand konak — three storeys, an Iznik-blue tile band, a large bay window (cumba) on carved wooden brackets under the wide eaves, two chimneys, a walled courtyard with a small garden and a red crescent banner.` |
+| ⏳ `bina_osm_depo` | `BUILDING: Depo, the warehouse for timber, clay and iron. STAGE 1: an open timber lean-to with a tiled roof, stacked logs, clay bricks and iron bars under it. STAGE 2: a vaulted stone storehouse with a pointed-arch doorway and a tiled roof, crates and sacks outside. STAGE 3: a long two-part stone warehouse with several pointed-arch doors, a wooden loading crane with a rope, stacked logs, bricks and iron.` |
+| ⏳ `bina_osm_ambar` | `BUILDING: Tahıl Ambarı, the grain store. STAGE 1: a small Black Sea style wooden granary (serender) raised on four wooden posts with flat round stone discs on top of each post, a tiled roof, a short ladder. STAGE 2: a larger two-room serender on taller posts with a wide overhanging tiled roof, grain sacks below. STAGE 3: a solid stone granary with small vents and a tiled roof, a serender beside it, a cart of grain sacks.` |
+| ⏳ `bina_osm_kisla` | `BUILDING: Kışla, the barracks where infantry trains. STAGE 1: a timber-framed whitewashed barracks hut with a tiled roof, a tall pole with a red crescent banner, two wooden training posts. STAGE 2: a stone-walled courtyard with a pointed-arch gate, a long stone barracks block with a tiled roof inside, training posts. STAGE 3: a crenellated stone courtyard, a two-storey barracks with a tiled roof, a square corner tower, a red crescent banner over the gate.` |
+| ⏳ `bina_osm_sur` | `BUILDING: Sur, the town wall. Show a short straight wall segment with one tower and part of a gate. STAGE 1: a sharpened wooden palisade with a wooden watchtower and a wooden gate. STAGE 2: a crenellated stone wall with a square stone tower. STAGE 3: a tall crenellated stone wall with a round tower topped by a lead-grey conical roof, a pointed-arch stone gate with a red crescent banner.` |
+| ⏳ `bina_osm_pazar` | `BUILDING: Pazar, the market. STAGE 1: a few open wooden market stalls with plain canvas awnings, baskets of fruit, spices and cloth. STAGE 2: an arasta — a short row of vaulted stone shops with pointed-arch openings under one small lead dome, awnings in front. STAGE 3: a bedesten — a square stone market hall with four lead domes, pointed-arch doors, shops and awnings all around.` |
+| ⏳ `bina_osm_siginak` | `BUILDING: Sığınak, the hidden cellar where goods are kept safe from raiders. STAGE 1: a small grassy earth mound with a wooden trapdoor and a crate. STAGE 2: a larger mound with a stone-framed doorway and steps going down, a small vent chimney on top. STAGE 3: a big mound faced with stone, a pointed-arch entrance, a capped vent chimney and a small red banner on top.` |
+| ⏳ `bina_osm_degirmen` | `BUILDING: Değirmen, the mill that grinds the grain. STAGE 1: a small round stone windmill with a conical timber roof and four cloth sails. STAGE 2: a taller whitewashed windmill tower with larger sails and a little door, sacks of grain outside. STAGE 3: the tall windmill plus a stone flour storehouse with a tiled roof beside it, a cart of flour sacks.` |
+| ⏳ `bina_osm_hizarhane` | `BUILDING: Hızarhane, the sawmill. STAGE 1: a saw pit under a timber lean-to with a long two-man saw and a log on trestles, piles of logs. STAGE 2: a bigger open timber workshop with stacks of sawn planks and log piles. STAGE 3: a water-powered sawmill — a timber-and-stone mill house with a large wooden water wheel on a small stone channel, planks stacked outside.` |
+| ⏳ `bina_osm_kiremithane` | `BUILDING: Kiremithane, the brick and roof-tile works. STAGE 1: a small domed clay kiln with a glowing fire opening, a pile of clay. STAGE 2: the kiln plus an open timber drying shed with rows of tiles and bricks on racks. STAGE 3: two kilns, a tall brick chimney, a long drying shed, stacks of red roof tiles and bricks.` |
+| ⏳ `bina_osm_dokumhane` | `BUILDING: Dökümhane, the iron foundry. STAGE 1: an open forge with a stone hearth and chimney, an anvil and bellows under a small timber roof. STAGE 2: a stone foundry with a pointed-arch front glowing with embers, a short chimney, iron bars outside. STAGE 3: a large foundry with a tall stone furnace tower, a chimney, iron ingots and tools stacked outside.` |
+| ⏳ `bina_osm_hamam` | `BUILDING: Hamam, the bathhouse where wounded soldiers recover. STAGE 1: a small stone bathhouse with one lead dome dotted with tiny glass skylights, a furnace chimney. STAGE 2: a bathhouse with one large dome and two smaller domes, all with glass skylights, a pointed-arch entrance. STAGE 3: a grand hamam — a large domed hot room, several smaller domes, a high domed entrance hall (camekân) with a lantern on top, a small fountain in front.` |
+| ⏳ `bina_osm_ahir` | `BUILDING: Ahır, the stable where cavalry trains. STAGE 1: an open timber stable with a tiled roof, one horse and a hay pile. STAGE 2: a stable with a fenced paddock and two horses, a water trough. STAGE 3: a long stone stable with a tiled roof and a hayloft above, a fenced paddock with three horses, hay bales.` |
+| ⏳ `bina_osm_silahhane` | `BUILDING: Silahhane, the armory where equipment is upgraded. STAGE 1: a small workshop with a forge and anvil, a rack of spears and round shields under a tiled lean-to. STAGE 2: a stone workshop with round red and gold shields hung on the wall and spears in racks. STAGE 3: a fortified armory with a square tower, pointed-arch doors, displays of armor and curved swords, a red crescent banner.` |
+| ⏳ `bina_osm_elcilik` | `BUILDING: Elçilik, the embassy for diplomacy and alliances. STAGE 1: a small whitewashed guest house with a tiled roof and two banners of different colours at the door. STAGE 2: a two-storey timber-framed embassy with a projecting upper floor, a low courtyard wall and three colourful banners. STAGE 3: a grand domed embassy with a pointed-arch portico, a side wing, a row of colourful banners and a small marble fountain.` |
+| ⏳ `bina_osm_medrese` | `BUILDING: Medrese, the school and library where research is done. STAGE 1: a domed stone classroom behind a low courtyard wall with a small pool. STAGE 2: two domed classrooms joined by a portico with a lead roof, a courtyard with an ablution fountain (şadırvan). STAGE 3: a large central dome, a portico of small domes around the courtyard, a slender minaret with a conical cap, a fountain and cypress trees.` |
