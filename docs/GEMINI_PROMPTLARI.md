@@ -16,8 +16,7 @@ STATUS OF THE IMAGES — read before generating anything:
 Already done: EVERYTHING in this file — 13 full-body unit figures (6 Ottoman, 7 Roman incl. the tribune), 14
 unit/hero portraits (7 Ottoman, 7 Roman), 5 NPC portraits and 5 NPC full-body figures, both civilization emblems and
 all 16 Roman building references. harita_roma is NOT needed.
-Still needed: section 6, the hero equipment-layer TEST (3 images): kahraman_roma_taban (base figure), then
-kahraman_roma_zirh_2 and kahraman_roma_migfer_3, each made by EDITING the attached base image.
+Section 6 hero equipment-layer test is done (kahraman_roma_taban, kahraman_roma_zirh_2, kahraman_roma_migfer_3).
 ```
 
 | İşaret | Anlamı |
@@ -32,7 +31,9 @@ kahraman_roma_zirh_2 and kahraman_roma_migfer_3, each made by EDITING the attach
 - **Portreler:** 19 / 19 ✅ (Osmanlı 7, Roma 7, NPC 5; kahraman portresi oyuncunun medeniyetine göre).
 - **NPC tam boy çizimleri:** 5 / 5 ✅.
 - **Amblemler:** 2 / 2 ✅ (medeniyet seçicide: düğmelerde küçük, tanıtımın yanında büyük).
-- **Kahraman teçhizat katmanları:** deneme bekleniyor (§6: taban + 1 zırh + 1 miğfer). ⏳
+- **Kahraman teçhizat katmanları:** deneme başarılı (2026-12-10): Gemini düzenlemede figürü hiç kaydırmadı (0 px),
+  eşya dışında fark yalnızca JPEG gürültüsü; `tools/kahraman_katman.py` eşyayı farktan kesiyor, zırh + miğfer
+  üst üste kusursuz. ☑️ Sırada bütün set.
 - **Roma bina referansları:** 16 / 16 ✅. Hepsi arayüzde aşama resmi olarak kullanılıyor ve hepsinin 3B low-poly
   Roma modeli bu resimlere bakılarak yazıldı.
 - **Notlar:** Eques kare resimde küçük çizilmişti, kırpıldı (sorun değil). Explorator tarifteki deri başlık yerine
@@ -255,7 +256,7 @@ yaz. Dosyaları `art/gemini/` klasörüne bu adlarla kaydet.
 
 | Dosya adı | Konu |
 |---|---|
-| ⏳ `kahraman_roma_taban` | `SUBJECT: the player's hero, a young Roman tribune, as a BASE FIGURE with NO equipment: only a plain short-sleeved off-white linen tunic belted with a simple leather belt, bare arms and bare lower legs, simple leather sandals. NO armor, NO helmet, NO cloak, NO weapon, NO shield. Clean-shaven, short dark hair, athletic build, noble and determined face (the same man as the tribune portrait). POSE (very important, every piece of equipment will later be added onto this exact pose): standing upright in three-quarter view facing right, feet a little apart, weight on both legs; his right arm hangs slightly away from the body with the right hand closed in a loose fist at hip height, knuckles forward, as if gripping an invisible sword hilt pointing down; his left forearm is bent forward at waist height, left hand closed, as if holding the strap of an invisible shield. Arms and legs must not cover the torso, so armor can be added later.` |
+| ☑️ `kahraman_roma_taban` | `SUBJECT: the player's hero, a young Roman tribune, as a BASE FIGURE with NO equipment: only a plain short-sleeved off-white linen tunic belted with a simple leather belt, bare arms and bare lower legs, simple leather sandals. NO armor, NO helmet, NO cloak, NO weapon, NO shield. Clean-shaven, short dark hair, athletic build, noble and determined face (the same man as the tribune portrait). POSE (very important, every piece of equipment will later be added onto this exact pose): standing upright in three-quarter view facing right, feet a little apart, weight on both legs; his right arm hangs slightly away from the body with the right hand closed in a loose fist at hip height, knuckles forward, as if gripping an invisible sword hilt pointing down; his left forearm is bent forward at waist height, left hand closed, as if holding the strap of an invisible shield. Arms and legs must not cover the torso, so armor can be added later.` |
 
 ### 6.2 Eşya düzenlemeleri (taban resmi ekleyip gönder)
 
@@ -269,8 +270,8 @@ Sonra eşyanın satırı:
 
 | Dosya adı | Eşya (EDIT mesajının altına yapıştır) |
 |---|---|
-| ⏳ `kahraman_roma_zirh_2` | `ITEM: Roman segmented plate armor (lorica segmentata) — bands of polished steel around the chest and shoulders, brass fittings, worn over the tunic; the tunic sleeves and skirt still show below it. Do not add a helmet, cloak, weapon or shield.` |
-| ⏳ `kahraman_roma_migfer_3` | `ITEM: a Roman officer's helmet — polished bronze with cheek guards and a tall red horsehair crest running front to back, sitting on his head over the hair. Do not add armor, cloak, weapon or shield.` |
+| ☑️ `kahraman_roma_zirh_2` | `ITEM: Roman segmented plate armor (lorica segmentata) — bands of polished steel around the chest and shoulders, brass fittings, worn over the tunic; the tunic sleeves and skirt still show below it. Do not add a helmet, cloak, weapon or shield.` |
+| ☑️ `kahraman_roma_migfer_3` | `ITEM: a Roman officer's helmet — polished bronze with cheek guards and a tall red horsehair crest running front to back, sitting on his head over the hair. Do not add armor, cloak, weapon or shield.` |
 
 (Dosya adındaki sayı nadirlik: 0 Genel, 1 Sıradan, 2 Nadir, 3 Seçkin. Oyundaki Roma zırhları: deri, halka, şeritli,
 kaslı göğüslük; miğferler: keçe başlık, Montefortino, Gal, sorguçlu subay miğferi.)
