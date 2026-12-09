@@ -54,6 +54,12 @@ const EMISSION_ENERGY := 0.22
 const MIN_SCAFFOLD_HEIGHT := 1.6
 
 var _materials: Dictionary[String, StandardMaterial3D] = {}
+## Dalgalanan bayrak bezlerinin malzemeleri (renk anahtarı → gölgelendirici; Ambience.flag_material).
+var _wave_materials: Dictionary[String, ShaderMaterial] = {}
+## Bayraklar rüzgârda dalgalansın mı (harita kareleri parçaları tek meshte birleştirdiği için false yapar).
+var _waving_flags := true
+## Bacalardan duman tütsün mü (Ambience.smoke; harita kareleri false).
+var _smoking := true
 var _plot_material := StandardMaterial3D.new()
 var _built_stage := -1
 ## Modelin en yüksek noktası (etiket ve çarpışma kutusu için); _build_stage ayarlar.
@@ -130,6 +136,9 @@ func apply_visual(info: Dictionary) -> void:
 		mat.emission_enabled = selected
 		mat.emission = selected_color
 		mat.emission_energy_multiplier = EMISSION_ENERGY
+	for wave: ShaderMaterial in _wave_materials.values():
+		wave.set_shader_parameter("highlight", selected_color)
+		wave.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
 	_plot_material.albedo_color = selected_color if selected else _plot_color(level)
 
 	_scaffold.visible = constructing
@@ -253,11 +262,41 @@ func _timber_frame(w: float, d: float, y: float, h: float, offset: Vector3 = Vec
 	_box(Vector3(w + 0.06, t, d + 0.06), offset + Vector3(0, y + h - t, 0), "timber")
 
 
-## Direk + dalgalanmayan bayrak.
-func _flag(bottom: Vector3, height: float, flag_size: Vector2 = Vector2(0.7, 0.45)) -> void:
+## Direk + bayrak (+x'e açılır); _waving_flags ise bez rüzgârda dalgalanır.
+func _flag(bottom: Vector3, height: float, flag_size: Vector2 = Vector2(0.7, 0.45), material: String = "flag") -> void:
 	_box(Vector3(0.07, height, 0.07), bottom, "timber")
-	_box(Vector3(flag_size.x, flag_size.y, 0.04), bottom + Vector3(flag_size.x / 2.0 + 0.03, height - flag_size.y - 0.05, 0),
-			"flag")
+	var center := bottom + Vector3(flag_size.x / 2.0 + 0.03, height - flag_size.y / 2.0 - 0.05, 0)
+	if not _waving_flags:
+		_box(Vector3(flag_size.x, flag_size.y, 0.04), center - Vector3(0, flag_size.y / 2.0, 0), material)
+		return
+	_cloth(center, flag_size, material)
+
+
+## Rüzgârda dalgalanan bez (x-y düzleminde, +z'ye bakar): `center` ortası; `hanging` ise üstten asılı sancak.
+func _cloth(center: Vector3, cloth_size: Vector2, material: String = "flag", hanging: bool = false) -> void:
+	if not _waving_flags:
+		_box(Vector3(cloth_size.x, cloth_size.y, 0.03), center - Vector3(0, cloth_size.y / 2.0, 0), material)
+		return
+	var cloth := PlaneMesh.new()
+	cloth.size = cloth_size
+	cloth.orientation = PlaneMesh.FACE_Z
+	cloth.subdivide_width = 2 if hanging else 7
+	cloth.subdivide_depth = 6 if hanging else 2
+	_mesh(_model, cloth, center, _wave_material(material, hanging))
+
+
+## Baca: kare gövde + başlık; _smoking ise ağzından duman tüter (`smoke` çarpanı; 0 = tütmez).
+func _chimney(g: Vector3, h: float, w: float = 0.3, material: String = "brick", smoke: float = 1.0) -> void:
+	_box(Vector3(w, h, w), g, material)
+	_box(Vector3(w + 0.06, 0.08, w + 0.06), g + Vector3(0, h, 0), "stone_dark")
+	if smoke > 0.0:
+		_smoke(g + Vector3(0, h + 0.1, 0), smoke)
+
+
+## Duman (Ambience.smoke): ocak, fırın, baca ağzı. Harita karelerinde yok.
+func _smoke(at: Vector3, strength: float = 1.0) -> void:
+	if _smoking:
+		Ambience.smoke(_model, at, strength)
 
 
 ## Mazgal dişleri: `from`→`to` doğrusu boyunca, `y` yüksekliğinde (yatay doğrultuda).
@@ -540,10 +579,19 @@ func _apply_palette(overrides: Dictionary) -> void:
 		colors[str(key)] = str(overrides[key])
 	for key: String in _materials:
 		_materials[key].albedo_color = _color(key)
+	for id: String in _wave_materials:
+		_wave_materials[id].set_shader_parameter("color", _color(id.get_slice("|", 0)))
 
 
 func _color(key: String) -> Color:
 	return Color.from_string(str(colors.get(key, "")), Color.MAGENTA)
+
+
+func _wave_material(key: String, hanging: bool = false) -> ShaderMaterial:
+	var id := key + ("|asili" if hanging else "")
+	if not _wave_materials.has(id):
+		_wave_materials[id] = Ambience.flag_material(_color(key), hanging)
+	return _wave_materials[id]
 
 
 func _material(key: String) -> StandardMaterial3D:

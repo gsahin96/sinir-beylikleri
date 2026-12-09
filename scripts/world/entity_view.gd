@@ -44,6 +44,7 @@ func _ready() -> void:
 	EventBus.construction_changed.connect(_refresh_all)
 	EventBus.selection_requested.connect(_on_selection_requested)
 	if GameData.is_valid():
+		Ambience.configure(GameData.db.visuals.params_for(Ambience.ENTITY_ID, 0))
 		_build_static()
 	if GameState.is_running():
 		_rebuild()
@@ -124,6 +125,17 @@ func _request_upgrade(_id: String) -> void:
 
 func _build_static() -> void:
 	pass
+
+
+## Ortam efektleri (visuals.json › ambience; yalnızca görsel): `area` (x, z) üstünde rüzgârla uçuşan yapraklar.
+## Duman binaların bacalarından, sallanma gölgelendiricilerden gelir (Ambience).
+func _add_ambience(area: Rect2, ground_y: float) -> void:
+	var scene := GameData.db.visuals.scene_for(Ambience.ENTITY_ID, 0)
+	if scene.is_empty():
+		return
+	var ambience := (load(scene) as PackedScene).instantiate() as Ambience
+	_static_root.add_child(ambience)
+	ambience.setup(area, ground_y)
 
 
 func _on_entity_clicked(id: String) -> void:

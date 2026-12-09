@@ -103,10 +103,15 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 				continue
 			_place(at, i)
 
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.roughness = 1.0
+	# Köşe rengi + rüzgârda sallanma (ağaç tepeleri, otlar; zemin, tarla ve yollar kıpırdamaz); params.wind false
+	# ise durağan (harita).
+	var material: Material = Ambience.sway_material(ground_y)
+	if not bool(params.get("wind", true)):
+		var still := StandardMaterial3D.new()
+		still.vertex_color_use_as_albedo = true
+		still.vertex_color_is_srgb = true
+		still.roughness = 1.0
+		material = still
 	_building = false
 	if _verts.is_empty():
 		return

@@ -225,7 +225,7 @@
     } }],
     "map_scenery": [{ "min_level": 0, "scene": "res://scenes/views/scenery.tscn", "params": {
       "_aciklama": "Harita görünümünün dışı (yalnızca görsel): harita kenarından outer_margin m'ye kadar ground_color renkli çayır (ground_y yüksekliğinde) ve orman; harita karelerinin map_gap m dışından başlar. Orman ve tarla ayarları fields_scenery ile aynı anlamda (ölçek haritaya göre büyük). enabled false ise kurulmaz.",
-      "enabled": true, "seed": 41, "points_per_frame": 700, "outer_margin": 115, "map_gap": 0.6, "ground_y": 0.25, "ground_color": "#9DB97E",
+      "enabled": true, "wind": false, "seed": 41, "points_per_frame": 700, "outer_margin": 115, "map_gap": 0.6, "ground_y": 0.25, "ground_color": "#9DB97E",
       "spacing": 2.0, "jitter": 0.45, "edge_margin": 0.0, "field_clearance": 1.0, "meadow_clearance": 0.4, "field_fade": 6.0,
       "density_base": 0.55, "density_noise": 0.55, "density_edge": 0.0, "noise_scale": 16.0,
       "rock_share": 0.05, "bush_share": 0.08, "pine_share": 0.55,
@@ -257,6 +257,14 @@
       },
       "farm_row_gap": 0.5, "farm_ripe_share": 0.55,
       "colors": { "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F", "soil": "#8A6A45", "wheat": "#D9B44A", "wheat_light": "#E8CF73", "crop": "#6E9E45", "crop_light": "#8DBA5A", "hay": "#D9B95A" }
+    } }],
+    "ambience": [{ "min_level": 0, "scene": "res://scenes/views/ambience.tscn", "params": {
+      "_aciklama": "Ortam efektleri (yalnızca görsel; Köy ve Araziler): rüzgâr wind_direction [x, z] yönünde, wind_strength gücünde (0 = durgun); sway: ağaç ve otların sallanması (amplitude m, frequency rad/sn, height m'de tam sallanır; Scenery params.wind false ise o çevre durağan); flag: bayrak bezinin dalgası; smoke: bacalardan duman (amount parçacık, lifetime sn, speed m/sn çıkış hızı, drift rüzgârla sürüklenme, rise yükselme ivmesi, size bulut yarıçapı m, grow sonunda kaç kat büyür, color, alpha en koyu saydamlık); leaves: görünümün üstünde uçuşan yapraklar (amount, lifetime sn, height_min/max m, speed m/sn, fall düşüş ivmesi, size [en, boy] m, colors). Oyuncu Ayarlar › Görüntü'den kapatabilir.",
+      "wind_direction": [1.0, 0.35], "wind_strength": 1.0,
+      "sway": { "amplitude": 0.1, "frequency": 1.3, "height": 1.8 },
+      "flag": { "amplitude": 0.07, "speed": 4.0 },
+      "smoke": { "amount": 9, "lifetime": 4.0, "speed": 0.45, "drift": 0.3, "rise": 0.12, "size": 0.16, "grow": 3.2, "color": "#D6D2C8", "alpha": 0.55 },
+      "leaves": { "amount": 260, "lifetime": 11.0, "height_min": 1.0, "height_max": 7.0, "speed": 0.8, "fall": 0.08, "size": [0.34, 0.19], "colors": ["#C9A227", "#D9822B", "#B5532E", "#86AE5C", "#5E8F4A"] }
     } }],
     "village_life": [{ "min_level": 0, "scene": "res://scenes/views/village_life.tscn", "params": {
       "enabled": false,

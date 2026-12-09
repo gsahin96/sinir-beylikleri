@@ -97,6 +97,18 @@ func _build() -> void:
 	column.add_child(note)
 	column.add_child(HSeparator.new())
 
+	var display_row := _row("Görüntü")
+	var effects := CheckBox.new()
+	effects.text = "Ortam efektleri (bacalardan duman, rüzgârda sallanan ağaçlar ve bayraklar, uçuşan yapraklar)"
+	effects.theme_type_variation = &"GhostButton"
+	effects.focus_mode = Control.FOCUS_NONE
+	effects.tooltip_text = "Yalnızca görünüş; zayıf bilgisayarda kapatılabilir."
+	effects.button_pressed = Ambience.is_enabled()
+	effects.toggled.connect(func(on: bool) -> void: Ambience.set_enabled(on))
+	display_row.add_child(effects)
+	column.add_child(display_row)
+	column.add_child(HSeparator.new())
+
 	_build_sound(column)
 	column.add_child(HSeparator.new())
 

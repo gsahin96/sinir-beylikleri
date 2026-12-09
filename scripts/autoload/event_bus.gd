@@ -107,6 +107,9 @@ signal view_changed(view_id: String)
 ## Bir ses çalınsın (Sound autoload'u dinler; kimlikler AudioDef.SOUND_IDS, dosyalar data/audio.json).
 signal sound_requested(sound_id: String)
 
+## Ortam efektleri (duman, rüzgâr, uçuşan yapraklar) açıldı/kapandı (Ambience; Ayarlar › Görüntü).
+signal ambient_effects_changed(enabled: bool)
+
 ## Yeni oyun kurulum ekranı açılsın (açılış ekranı dinler: mod, hız, harita seçilir).
 signal new_game_setup_requested()
 

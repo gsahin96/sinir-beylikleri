@@ -132,6 +132,7 @@ func _build_static() -> void:
 	# Zemin: tüm halkaları ve payı kapsayan büyük altıgen.
 	var ground_radius := cell * sqrt(3.0) * layout.rings + radius + layout.ground_margin
 	camera.pan_bounds = Rect2(-ground_radius, -ground_radius, ground_radius * 2.0, ground_radius * 2.0)
+	_add_ambience(camera.pan_bounds, GROUND_TOP)
 
 	# Çevre ormanı (visuals.json › fields_scenery; yalnızca görsel).
 	var scenery_scene := GameData.db.visuals.scene_for(SCENERY_ID, 0)

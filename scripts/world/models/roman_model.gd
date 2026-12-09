@@ -53,7 +53,7 @@ func _banner(ground: Vector3, height: float = 1.1) -> void:
 	_box(Vector3(0.05, height, 0.05), ground, "timber")
 	_box(Vector3(0.09, 0.09, 0.09), ground + Vector3(0, height, 0), "gold")
 	_box(Vector3(0.36, 0.05, 0.05), ground + Vector3(0, height - 0.12, 0.03), "timber")
-	_box(Vector3(0.32, 0.46, 0.03), ground + Vector3(0, height - 0.6, 0.05), "flag")
+	_cloth(ground + Vector3(0, height - 0.37, 0.05), Vector2(0.32, 0.46), "flag", true)
 	_box(Vector3(0.32, 0.05, 0.035), ground + Vector3(0, height - 0.63, 0.05), "gold")
 
 
@@ -174,12 +174,6 @@ func _kiln(g: Vector3, r: float = 0.45) -> void:
 	_cylinder(g, r, 0.12, "brick", 10)
 	_dome(g + Vector3(0, 0.12, 0), r, "brick")
 	_arch(g + Vector3(0, 0, r - 0.06), r * 0.6, r * 0.7, Vector3.BACK, "ember")
-
-
-## Kare tuğla baca.
-func _chimney(g: Vector3, h: float, w: float = 0.3, material: String = "brick") -> void:
-	_box(Vector3(w, h, w), g, material)
-	_box(Vector3(w + 0.06, 0.08, w + 0.06), g + Vector3(0, h, 0), "stone_dark")
 
 
 ## Kütük üstünde örs.

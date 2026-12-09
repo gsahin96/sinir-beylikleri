@@ -27,6 +27,9 @@ var _terrain_color := Color("#A9C28A")
 
 func _init() -> void:
 	ground_height = 0.3
+	# Parçalar tek meshte birleşir (_merge_model): dalgalanan bez ve duman olmaz.
+	_waving_flags = false
+	_smoking = false
 	for key: String in MAP_COLORS:
 		if not colors.has(key):
 			colors[key] = MAP_COLORS[key]

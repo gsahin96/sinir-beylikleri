@@ -38,6 +38,7 @@ const STAGE_SHAPES := {
 }
 
 var _materials: Dictionary[String, StandardMaterial3D] = {}
+var _wave_materials: Dictionary[String, ShaderMaterial] = {}
 var _ghost_material := StandardMaterial3D.new()
 var _built_key := ""
 var _pulse_time := 0.0
@@ -89,6 +90,10 @@ func apply_visual(info: Dictionary) -> void:
 		mat.emission_enabled = selected
 		mat.emission = selected_color
 		mat.emission_energy_multiplier = EMISSION_ENERGY
+	for wave: ShaderMaterial in _wave_materials.values():
+		wave.set_shader_parameter("color", _color("flag"))
+		wave.set_shader_parameter("highlight", selected_color)
+		wave.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
 
 	var status := "inşa edilmedi" if level == 0 else "Seviye %d" % level
 	if constructing:
@@ -261,13 +266,13 @@ func _gate(stage: int, center: Vector3, h: float, t: float, tower_w: float, towe
 				# Kapının iki yanında asılı kırmızı sancaklar.
 				for sx: float in [-1.0, 1.0]:
 					var bp := center + Vector3(sx * (GATE_HALF - 0.35), h * 0.25, t / 2.0 + 0.1)
-					_add_box(bp, Vector3(0.42, h * 0.55, 0.05), 0.0, "flag", false)
+					_add_cloth(bp + Vector3(0, h * 0.275, 0), Vector2(0.42, h * 0.55), true)
 					_add_box(bp + Vector3(0, h * 0.55, 0), Vector3(0.5, 0.06, 0.08), 0.0, "door", false)
 			if stage == 3:
 				for sx: float in [-1.0, 1.0]:
 					var fp := center + Vector3(sx * (GATE_HALF + tw / 2.0), tower_h + 1.4, 0)
 					_add_box(fp, Vector3(0.07, 1.1, 0.07), 0.0, "door", false)
-					_add_box(fp + Vector3(0.33, 0.6, 0), Vector3(0.6, 0.4, 0.04), 0.0, "flag", false)
+					_add_cloth(fp + Vector3(0.33, 0.8, 0), Vector2(0.6, 0.4), false)
 	_height = maxf(_height, tower_h + (2.5 if stage == 3 else 0.3))
 
 
@@ -347,6 +352,23 @@ static func _box_mesh(size: Vector3, material: Material) -> MeshInstance3D:
 
 func _color(key: String) -> Color:
 	return Color.from_string(str(colors.get(key, "")), Color.MAGENTA)
+
+
+## Rüzgârda dalgalanan bayrak bezi (Ambience.flag_material; `hanging` ise üstten asılı sancak). `center` ortası.
+func _add_cloth(center: Vector3, cloth_size: Vector2, hanging: bool) -> void:
+	var id := "asili" if hanging else "bayrak"
+	if not _wave_materials.has(id):
+		_wave_materials[id] = Ambience.flag_material(_color("flag"), hanging)
+	var cloth := PlaneMesh.new()
+	cloth.size = cloth_size
+	cloth.orientation = PlaneMesh.FACE_Z
+	cloth.subdivide_width = 2 if hanging else 7
+	cloth.subdivide_depth = 6 if hanging else 2
+	var instance := MeshInstance3D.new()
+	instance.mesh = cloth
+	instance.material_override = _wave_materials[id]
+	instance.position = center
+	_parts.add_child(instance)
 
 
 func _material(key: String) -> StandardMaterial3D:

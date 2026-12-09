@@ -149,6 +149,7 @@ func _build_static() -> void:
 			slab.rotation.y = atan2(-(b.z - a.z), b.x - a.x)
 	camera.pan_bounds = Rect2(-border / 2.0, border)
 	_build_scenery(outer)
+	_add_ambience(Rect2(-border / 2.0, border), GROUND_TOP)
 	# Köy yaşamı (visuals.json › village_life); params.enabled false ise hiç kurulmaz (Onur, 2026-09-30: şimdilik kapalı).
 	var life_scene := GameData.db.visuals.scene_for("village_life", 0)
 	var life_on := bool(GameData.db.visuals.params_for("village_life", 0).get("enabled", true))
