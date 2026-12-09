@@ -509,7 +509,12 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   ile açar. `GameState.request_new_game(options)` → `boot(null, now, options)`. Hız sonra Ayarlar'dan değişebilir.
 - **Çevrimiçi oyun kur** (`HostPanel`, `scripts/ui/widgets/host_panel.gd`; açılış ekranı › Çevrimiçi oyna › "Oyun kur
   (sunucu ol)"): ayarlar (`GameSetupForm` çevrimiçi kipte; hız varsayılanı `balance.game_speed.multiplayer_default` 2),
-  ad, şifre, arkadaş sayısı, port; `user://server`'da dünya varsa özeti (`ServerSettings.summary`) ve "Devam ettir" /
+  ad, şifre, arkadaş sayısı, port; `user://server`'daki sunucu dünyalarının listesi (Görkem'in isteği, 2026-12-10: `ServerSettings.list_worlds`:
+  şu anki `world.json` ve "Yeni dünya kur" ile kenara alınan `world.old-<zaman>.json` + `accounts.old-<zaman>.json`;
+  saatlik yedekler listelenmez; her satırda oyuncu sayısı ve adları, turun günü, hız, harita, kayıt tarihi; eski
+  dünyada "Aç" (`activate_world`: şu anki kenara alınır, seçilen şu anki olur), her birinde iki tıklamalı "Sil"
+  (`delete_world`, çöp kutusuna); bağlantı noktasında sunucu çalışıyorsa ikisi de engellenir; testler
+  `tests/test_server_worlds.gd`) ve "Devam ettir" /
   "Yeni dünya kur". Port boşsa oyun kendi exe'sini (dışa aktarılmışta `.console.exe`) `--headless -- --server --port
   --speed --map --players --invite N [--new-world]` ile `OS.create_process(..., true)` ayrı konsol penceresinde açar
   (oyun kapansa da çalışır), port açılınca davet kodlarını `accounts.json`'dan okur, kurucuyu (hesabı yoksa bir kodla)

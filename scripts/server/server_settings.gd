@@ -6,6 +6,8 @@ extends RefCounted
 ## geçerlidir. Ayrıca oyunun "Oyun kur" ekranı için kayıtlı dünyanın kısa özeti (summary).
 
 const FILE := "settings.json"
+## "Yeni dünya kur" ile kenara alınan dünyaların adı: world.old-<zaman>.json (hesaplar accounts.old-<zaman>.json).
+const WORLD_OLD_PREFIX := "world.old-"
 
 
 ## Saklanan ayarlar + komut satırı → geçerli ayarlar {"speed", "map_size"} (geçersizse varsayılan; `warnings`e yazılır).
@@ -35,7 +37,8 @@ static func save_file(path: String, settings: Dictionary) -> bool:
 	return ServerStorage.write_json(path, settings)
 
 
-## Kayıtlı dünyanın özeti (oyunun "Oyun kur" ekranı): {"players", "speed", "map_size", "day"}; dünya yoksa {}.
+## Kayıtlı dünyanın özeti (oyunun "Oyun kur" ekranı): {"players", "names" (oyuncu adları), "speed", "map_size",
+## "day"}; dünya yoksa {}.
 static func summary(world_path: String) -> Dictionary:
 	if not FileAccess.file_exists(world_path):
 		return {}
@@ -44,9 +47,80 @@ static func summary(world_path: String) -> Dictionary:
 		return {}
 	var d: Dictionary = parsed
 	var players: Array = d.get("players", []) if d.get("players") is Array else []
+	var names := PackedStringArray()
+	for p: Variant in players:
+		if p is Dictionary and not str(p.get("name", "")).is_empty():
+			names.append(str(p["name"]))
 	var round_info: Dictionary = d.get("round", {}) if d.get("round") is Dictionary else {}
-	return {"players": players.size(), "speed": int(d.get("speed", 0)), "map_size": int(d.get("map_size", 25)),
-			"day": floori(float(round_info.get("elapsed_days", 0.0))) + 1}
+	return {"players": players.size(), "names": names, "speed": int(d.get("speed", 0)),
+			"map_size": int(d.get("map_size", 25)), "day": floori(float(round_info.get("elapsed_days", 0.0))) + 1}
+
+
+## Kayıtlı sunucu dünyaları (Görkem'in isteği, 2026-12-10): önce şu anki (world.json; "id" ""), sonra "Yeni dünya
+## kur" ile kenara alınanlar (world.old-<id>.json + accounts.old-<id>.json), en yeniden eskiye. Her biri summary +
+## {"id", "current", "saved" (dosyanın değiştirilme anı)}. Saatlik yedekler (world.<zaman>.json) listelenmez.
+static func list_worlds(dir: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var current := _entry(dir, "")
+	if not current.is_empty():
+		result.append(current)
+	var d := DirAccess.open(dir)
+	if d == null:
+		return result
+	var others: Array[Dictionary] = []
+	for f in d.get_files():
+		if f.begins_with(WORLD_OLD_PREFIX) and f.ends_with(".json"):
+			var entry := _entry(dir, f.trim_prefix(WORLD_OLD_PREFIX).trim_suffix(".json"))
+			if not entry.is_empty():
+				others.append(entry)
+	others.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["saved"]) > int(b["saved"]))
+	result.append_array(others)
+	return result
+
+
+## Kenara alınmış bir dünyayı şu anki yapar: şu anki dünya (varsa) kenara alınır, seçilenin dünyası ve hesapları
+## world.json / accounts.json olur. Sunucu kapalıyken çağrılmalı.
+static func activate_world(dir: String, id: String) -> bool:
+	if id.is_empty() or not FileAccess.file_exists(_world_path(dir, id)):
+		return false
+	retire_world(dir)
+	if DirAccess.rename_absolute(_world_path(dir, id), "%s/world.json" % dir) != OK:
+		return false
+	if FileAccess.file_exists(_accounts_path(dir, id)):
+		DirAccess.rename_absolute(_accounts_path(dir, id), "%s/accounts.json" % dir)
+	return true
+
+
+## Bir dünyayı (id "" = şu anki) hesaplarıyla birlikte çöp kutusuna taşır. Sunucu kapalıyken çağrılmalı.
+static func delete_world(dir: String, id: String) -> bool:
+	var world := _world_path(dir, id)
+	if not FileAccess.file_exists(world):
+		return false
+	if OS.move_to_trash(ProjectSettings.globalize_path(world)) != OK:
+		return false
+	var accounts := _accounts_path(dir, id)
+	if FileAccess.file_exists(accounts):
+		OS.move_to_trash(ProjectSettings.globalize_path(accounts))
+	return true
+
+
+static func _entry(dir: String, id: String) -> Dictionary:
+	var path := _world_path(dir, id)
+	var entry := summary(path)
+	if entry.is_empty():
+		return {}
+	entry["id"] = id
+	entry["current"] = id.is_empty()
+	entry["saved"] = FileAccess.get_modified_time(path)
+	return entry
+
+
+static func _world_path(dir: String, id: String) -> String:
+	return "%s/world.json" % dir if id.is_empty() else "%s/%s%s.json" % [dir, WORLD_OLD_PREFIX, id]
+
+
+static func _accounts_path(dir: String, id: String) -> String:
+	return "%s/accounts.json" % dir if id.is_empty() else "%s/accounts.old-%s.json" % [dir, id]
 
 
 ## Eski dünyayı ve hesapları yedek adıyla kenara alır (yeni dünya kurulacak; herkes yeniden davetle girer).

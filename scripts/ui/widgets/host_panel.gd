@@ -1,8 +1,10 @@
 class_name HostPanel
 extends VBoxContainer
 ## Açılış ekranının "Oyun kur (sunucu ol)" paneli. Oyun ayarları (GameSetupForm, çevrimiçi kip), kuranın adı ve
-## şifresi, kaç arkadaş (davet kodu), bağlantı noktası. Bu bilgisayarda kayıtlı bir sunucu dünyası varsa özeti ve
-## "Devam ettir" / "Yeni dünya kur" (eski dünya ve hesaplar yedeklenir). "Sunucuyu başlat": oyunun kendi exe'si
+## şifresi, kaç arkadaş (davet kodu), bağlantı noktası. Bu bilgisayardaki sunucu dünyalarının listesi (şu anki ve
+## "Yeni dünya kur" ile kenara alınanlar; oyuncu sayısı ve adları, gün, hız, harita; "Aç" / "Sil" — sunucu
+## çalışırken kapalı; ServerSettings.list_worlds) ve "Devam ettir" / "Yeni dünya kur" (eski dünya ve hesaplar
+## kenara alınır). "Sunucuyu başlat": oyunun kendi exe'si
 ## sunucu kipinde ayrı bir konsol penceresinde açılır (Sunucu_Baslat.bat'taki pencerenin aynısı; o pencere açık
 ## kaldıkça arkadaşlar bağlanabilir, oyun kapansa da çalışır); bağlantı noktası açılınca davet kodları sunucunun veri
 ## klasöründen (user://server/accounts.json) okunur, kuran kendi koduyla (veya hesabı varsa koduz) bağlanır. Bağlanınca
@@ -15,10 +17,14 @@ const DATA_DIR := "user://server"
 const DEFAULT_PORT := 7777
 const READY_TIMEOUT_SEC := 30.0
 const POLL_SEC := 0.5
+## Dünya listesinin bir satırının yaklaşık yüksekliği ve kaydırmadan gösterilen en fazla satır.
+const WORLD_ROW_HEIGHT := 76
+const WORLD_ROWS_VISIBLE := 3
 
 var _setup := GameSetupForm.new()
 var _existing_box := VBoxContainer.new()
-var _existing_label := Label.new()
+var _worlds_scroll := ScrollContainer.new()
+var _worlds_list := VBoxContainer.new()
 var _continue_world := Button.new()
 var _new_world := Button.new()
 var _name := LineEdit.new()
@@ -66,13 +72,93 @@ func open(player_name: String) -> void:
 	_setup.setup(GameData.db, GameStateData.MODE_MULTIPLAYER)
 	if _name.text.is_empty():
 		_name.text = player_name
-	_summary = ServerSettings.summary(DATA_DIR + "/world.json")
-	_existing_box.visible = not _summary.is_empty()
-	if not _summary.is_empty():
-		_existing_label.text = "Bu bilgisayarda kayıtlı bir sunucu dünyası var: %d oyuncu · turun %d. günü · ×%d · %s" % [
-				int(_summary["players"]), int(_summary["day"]), int(_summary["speed"]),
-				UiText.map_size_name(int(_summary["map_size"]))]
+	_fill_worlds()
 	_select_existing(not _summary.is_empty())
+
+
+## Sunucu dünyalarının listesi; şu anki dünyanın özeti `_summary`'de ("Devam ettir").
+func _fill_worlds() -> void:
+	for child in _worlds_list.get_children():
+		_worlds_list.remove_child(child)
+		child.queue_free()
+	var worlds := ServerSettings.list_worlds(DATA_DIR)
+	_summary = worlds[0] if not worlds.is_empty() and worlds[0]["current"] else {}
+	_existing_box.visible = not worlds.is_empty()
+	_continue_world.visible = not _summary.is_empty()
+	for world: Dictionary in worlds:
+		_worlds_list.add_child(_world_row(world))
+	_worlds_scroll.custom_minimum_size = Vector2(0, mini(worlds.size(), WORLD_ROWS_VISIBLE) * WORLD_ROW_HEIGHT)
+
+
+func _world_row(world: Dictionary) -> Control:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"CardPanel"
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	card.add_child(row)
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(texts)
+	var title := Label.new()
+	var names: PackedStringArray = world["names"]
+	title.text = "%s  ·  %d oyuncu%s" % ["Şu anki dünya" if world["current"] else "Kaydedildi %s" % UiText.date_time(
+			float(world["saved"])), int(world["players"]), ": " + ", ".join(names) if not names.is_empty() else ""]
+	title.clip_text = true
+	title.tooltip_text = ", ".join(names)
+	texts.add_child(title)
+	var info := Label.new()
+	info.theme_type_variation = &"MutedLabel"
+	info.text = "turun %d. günü  ·  ×%d  ·  %s" % [int(world["day"]), int(world["speed"]),
+			UiText.map_size_name(int(world["map_size"]))]
+	texts.add_child(info)
+	var id := str(world["id"])
+	if not world["current"]:
+		var open_button := Button.new()
+		open_button.text = "Aç"
+		open_button.focus_mode = Control.FOCUS_NONE
+		open_button.tooltip_text = "Bu dünyayı şu anki yap (şu anki dünya listeye kaldırılır); sonra sunucuyu başlat"
+		open_button.pressed.connect(func() -> void:
+			if _server_running():
+				return
+			if ServerSettings.activate_world(DATA_DIR, id):
+				_fill_worlds()
+				_select_existing(true)
+				_show_status("Dünya açıldı; \"Sunucuyu başlat\" ile devam et.", false)
+			else:
+				_show_status("Dünya açılamadı.", true))
+		row.add_child(open_button)
+	var remove := Button.new()
+	remove.text = "Sil"
+	remove.theme_type_variation = &"GhostButton"
+	remove.focus_mode = Control.FOCUS_NONE
+	remove.tooltip_text = "Dünyayı ve hesaplarını çöp kutusuna taşır (iki kez bas)"
+	remove.pressed.connect(func() -> void:
+		if remove.text == "Sil":
+			remove.text = "Emin misin?"
+			return
+		if _server_running():
+			return
+		if ServerSettings.delete_world(DATA_DIR, id):
+			_fill_worlds()
+			_select_existing(not _summary.is_empty())
+			_show_status("Dünya çöp kutusuna taşındı.", false)
+		else:
+			_show_status("Dünya silinemedi.", true))
+	row.add_child(remove)
+	return card
+
+
+## Bağlantı noktasında bir sunucu çalışıyor mu (çalışırken dünya dosyalarına dokunulmaz; durumu yazar).
+func _server_running() -> bool:
+	var port := int(_port.text) if _port.text.is_valid_int() else DEFAULT_PORT
+	var probe := TCPServer.new()
+	var free := probe.listen(port, "127.0.0.1") == OK
+	probe.stop()
+	if not free:
+		_show_status("Bu bilgisayarda %d portunda bir sunucu çalışıyor; önce sunucu penceresini kapat." % port, true)
+	return not free
 
 
 func _build() -> void:
@@ -86,8 +172,13 @@ func _build() -> void:
 
 	_existing_box.add_theme_constant_override("separation", 6)
 	_existing_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_existing_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_existing_box.add_child(_existing_label)
+	var worlds_title := _eyebrow("BU BİLGİSAYARDAKİ SUNUCU DÜNYALARI")
+	_existing_box.add_child(worlds_title)
+	_worlds_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_worlds_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_worlds_list.add_theme_constant_override("separation", 6)
+	_worlds_scroll.add_child(_worlds_list)
+	_existing_box.add_child(_worlds_scroll)
 	var choice := HBoxContainer.new()
 	choice.add_theme_constant_override("separation", 6)
 	choice.mouse_filter = Control.MOUSE_FILTER_IGNORE
