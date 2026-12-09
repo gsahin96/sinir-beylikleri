@@ -172,3 +172,59 @@ func test_unknown_building_name_is_a_data_error() -> void:
 	var files := GameDb.read_files("res://data", errors)
 	files["civilizations"]["civilizations"]["roma"]["building_names"]["kale"] = "Castellum"
 	check_error_contains(GameDb.from_dicts(files).errors, ["kale"] as Array[String])
+
+
+## Roma köyü, vali atanmış ve otomatik geliştirme açık (verilen odakla).
+func _roman_governed(mode: String) -> GameStateData:
+	var db := real_db()
+	var s := new_state(1000.0)
+	s.civilization = "roma"
+	Governor.appoint(db, s)
+	s.village.auto_develop = true
+	s.village.auto_focus = mode
+	return s
+
+
+func test_roman_governor_trains_roman_units() -> void:
+	var db := real_db()
+	var s := _roman_governed("defense")
+	s.building_levels["kisla"] = 1
+	for i in s.field_levels.size():
+		s.field_levels[i] = 3
+	for res_id in db.resource_ids:
+		s.resources[res_id] = 700.0
+	check_eq(AutoTrain.orders(db, s), ["triarius"] as Array[String], "Savunma odağı Roma'da Triarius")
+	Simulation.advance(db, s, s.last + 6.0 * 3600.0)
+	check(int(s.troops.get("triarius", 0)) > 0, "Triarius eğitildi")
+	check_eq(int(s.troops.get("mizrakci", 0)), 0, "Osmanlı birimi eğitilmedi")
+	s.village.auto_focus = "attack"
+	s.building_levels["kisla"] = 5
+	s.building_levels["ahir"] = 1
+	check_eq(AutoTrain.orders(db, s), ["legionarius", "eques"] as Array[String], "Saldırı odağı Roma birlikleri")
+
+
+func test_roman_governor_raids_with_legionaries() -> void:
+	var db := real_db()
+	var s := _roman_governed("attack")
+	s.building_levels["konak"] = 3
+	s.building_levels["kisla"] = 3
+	s.troops["legionarius"] = 20
+	s.troops["triarius"] = 10
+	s.sites = {}
+	var camp := MapSite.new()
+	camp.kind = MapSite.KIND_CAMP
+	camp.level = 1
+	camp.x = 2
+	camp.base_troops = {"eskiya": 10}
+	camp.troops = {"eskiya": 10}
+	camp.stash = {"wood": 500.0, "clay": 500.0, "iron": 500.0, "crop": 500.0}
+	camp.last = s.last
+	s.sites[camp.key()] = camp
+	var events := Simulation.advance(db, s, s.last + 1.0)
+	var raids := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_AUTO_RAID)
+	check_eq(raids.size(), 1, "vali Roma ordusuyla yağmaya çıktı")
+	var move: Expedition = raids[0]["move"]
+	check(int(move.troops.get("legionarius", 0)) > 0, "Legionarius gitti")
+	check_eq(int(move.troops.get("triarius", 0)), 0, "savunmacı Triarius köyde kaldı")
+	Simulation.advance(db, s, move.end_time + 0.01)
+	check(s.reports[0]["win"], "yağma kazanıldı")

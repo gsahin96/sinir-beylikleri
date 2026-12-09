@@ -2,7 +2,7 @@ extends SceneTree
 ## Tempo ölçüm aracı (oyun planı adım 5). Oyunun gerçek çekirdek kurallarıyla (Simulation, Construction,
 ## Training, Expeditions, Quests) açgözlü bir yapay oyuncu oynatır ve kilometre taşlarının OYUN GÜNÜnü yazar.
 ## Oyuna dahil değildir; kayıt dosyasına dokunmaz.
-##   godot --headless --path . -s res://tools/tempo_sim.gd -- [gün=40] [hız=1] [tohum=42]
+##   godot --headless --path . -s res://tools/tempo_sim.gd -- [gün=40] [hız=1] [tohum=42] [medeniyet]
 ##
 ## Yapay oyuncu (vali benzeri, bilinçli olarak sade):
 ##   - Her köyde arazi yuvası: en düşük seviyeli alan (tahıl açığa yaklaşırsa önce tarla); para yetince başlatır.
@@ -29,12 +29,13 @@ func _initialize() -> void:
 	var days := float(args[0]) if args.size() > 0 else 40.0
 	var speed := int(args[1]) if args.size() > 1 else 1
 	var map_seed := int(args[2]) if args.size() > 2 else 42
+	var civ := args[3] if args.size() > 3 else ""   # medeniyet (ör. roma; boşsa varsayılan)
 	db = GameDb.load_from_dir("res://data")
 	if not db.is_valid():
 		print("Veri hatalı: ", db.errors)
 		quit(1)
 		return
-	s = GameStateData.create_new(db, t0, map_seed)
+	s = GameStateData.create_new(db, t0, map_seed, GameStateData.MODE_SINGLE, 0, 0, civ)
 	s.speed = speed
 	s.raid_enabled = false
 	Rivals.set_attacks_enabled(db, s, false, t0)
@@ -125,10 +126,10 @@ func _building_slot(storage_first: bool) -> void:
 
 
 func _settler() -> void:
-	var settlers := Villages.settler_units(db)
+	var settlers := Villages.settler_units(db).filter(func(u: String) -> bool: return u in Civilizations.units(db, s))
 	if settlers.is_empty():
 		return
-	var unit_id := settlers[0]
+	var unit_id: String = settlers[0]   # oyuncunun medeniyetinin göçeri
 	if s.troops.get(unit_id, 0) > 0:
 		var tile := _free_tile_near(s.village.x, s.village.y)
 		if tile.x < 999 and Expeditions.send(db, s, Expedition.TYPE_SETTLE, tile.x, tile.y,
