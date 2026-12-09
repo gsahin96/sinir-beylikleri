@@ -1,8 +1,7 @@
 class_name HeroPage
 extends PanelContainer
 ## Kahraman sekmesi (docs/TASARIM_ENVANTER.md §3): üstte kahraman kartı (HeroCard: ad, seviye, can, puanlar,
-## diriltme, baskın savunması), solunda kahramanın takılı eşyalarıyla büyük tam boy çizimi (HeroFigure; binek varsa
-## arkasında atı), altında teçhizat (beş yuva) ve çanta; seçilen eşyanın ayrıntısı (etki, takılı
+## diriltme, baskın savunması), solunda kahramanın takılı eşyalarıyla büyük tam boy çizimi (HeroFigure), altında teçhizat (beş yuva) ve çanta; seçilen eşyanın ayrıntısı (etki, takılı
 ## eşyayla karşılaştırma) ve "Tak" / "Çıkar" / "Bozdur". Esc veya × kapatır.
 
 const PAGE_ID := "hero"
@@ -11,9 +10,12 @@ const BAG_SIZE_PX := 64
 const BAG_COLUMNS := 6
 ## Tam boy çizimin yüksekliği: kahraman kartı ve teçhizat satırının toplamı kadar (solda uzun sütun).
 const FIGURE_HEIGHT := 620
+## Binek kutusundaki resmin yüksekliği.
+const MOUNT_IMAGE_HEIGHT := 120
 
 var _card := HeroCard.new()
 var _figure := HeroFigure.new()
+var _mount := MountPicture.new()
 var _slots: Dictionary[String, ItemTile] = {}
 var _bag_grid := GridContainer.new()
 var _bag_tiles: Array[ItemTile] = []
@@ -82,7 +84,7 @@ func _build() -> void:
 	header.add_child(close)
 	column.add_child(header)
 	column.add_child(HSeparator.new())
-	# Solda kahramanın tam boy çizimi (binek arkasında), sağda kart ve teçhizat.
+	# Solda kahramanın tam boy çizimi, sağda kart ve teçhizat.
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 18)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -140,11 +142,19 @@ func _build() -> void:
 	_note.custom_minimum_size = Vector2(480, 0)
 	left.add_child(_note)
 
+	# Sağda seçili eşyanın ayrıntısı, altında bineğin resmi (binek yoksa gizli).
+	var side := VBoxContainer.new()
+	side.add_theme_constant_override("separation", 10)
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lower.add_child(side)
 	var detail := PanelContainer.new()
 	detail.theme_type_variation = &"CardPanel"
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	lower.add_child(detail)
+	side.add_child(detail)
+	_mount.setup(MOUNT_IMAGE_HEIGHT)
+	side.add_child(_mount)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -214,6 +224,7 @@ func _refresh() -> void:
 	var s := GameState.data
 	_card.refresh(db, s, GameClock.now())
 	_figure.refresh(db, s)
+	_mount.refresh(db, s)
 	for slot_id: String in _slots:
 		_slots[slot_id].show_item(db, HeroItems.equipped(s, slot_id), slot_id,
 				_selected.get("where") == "slot" and _selected.get("slot") == slot_id)
