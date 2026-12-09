@@ -46,8 +46,8 @@ func _ready() -> void:
 		return
 
 	var db := GameData.db
-	var now := GameClock.now()
-	GameState.boot(SaveSystem.load_state(db, now), now)
+	var loaded := SaveSystem.load_state(db)   # kaydın saat kaymasını da kurar (dondurulmuş kayıtlı oyun)
+	GameState.boot(loaded, GameClock.now())
 	GameClock.start(db.balance.tick_interval_sec)
 	SaveSystem.start_autosave(db.balance.autosave_interval_sec)
 	EventBus.view_requested.connect(show_view)

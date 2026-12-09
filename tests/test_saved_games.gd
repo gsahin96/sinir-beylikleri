@@ -1,0 +1,100 @@
+extends TestCase
+## Kayıtlı oyunlar (SaveSystem): kaldırma, dondurma, listeleme. Gerçek kayda dokunmamak için ayrı bir alt
+## klasörde çalışır (SaveSystem.root); her test klasörü temizler, saat kaymasını ve kökü geri koyar.
+
+const TEST_ROOT := "user://test_saved_games/"
+
+
+func _begin() -> void:
+	DirAccess.make_dir_recursive_absolute(TEST_ROOT)
+	_clear()
+	SaveSystem.root = TEST_ROOT
+	GameClock.offset = 0.0
+
+
+func _end() -> void:
+	_clear()
+	SaveSystem.root = "user://"
+	GameClock.offset = 0.0
+
+
+func _clear() -> void:
+	var dir := DirAccess.open(TEST_ROOT)
+	if dir == null:
+		return
+	for f in dir.get_files():
+		dir.remove(f)
+
+
+func _rewrite(file: String, key: String, value: Variant) -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TEST_ROOT + file))
+	d[key] = value
+	var out := FileAccess.open(TEST_ROOT + file, FileAccess.WRITE)
+	out.store_string(JSON.stringify(d))
+	out.close()
+
+
+func test_archive_freezes_and_resumes() -> void:
+	_begin()
+	var db := real_db()
+	var s := new_state(1000.0)
+	s.village.name = "Dondurulmuş"
+	check(SaveSystem.save_state(s))
+	var name := SaveSystem.archive_current(null)
+	check(name.begins_with(SaveSystem.OLD_PREFIX), "kayıtlı oyunlara kaldırıldı")
+	check(not FileAccess.file_exists(TEST_ROOT + SaveSystem.SAVE_FILE), "şu anki kayıt kalmadı")
+	# 1000 sn önce bırakılmış gibi.
+	_rewrite(name, SaveSystem.ARCHIVED_AT, Time.get_unix_time_from_system() - 1000.0)
+	check(SaveSystem.activate(name))
+	var loaded := SaveSystem.load_state(db)
+	check(loaded != null)
+	check_eq(loaded.village.name, "Dondurulmuş")
+	check_approx(GameClock.offset, -1000.0, 5.0, "bekleme süresi saat kaymasından düşüldü")
+	check_approx(loaded.clock_offset, GameClock.offset, 0.001)
+	# Kaydedip yeniden açınca kayma korunur (dondurma anı artık yok).
+	check(SaveSystem.save_state(loaded))
+	var again := SaveSystem.load_state(db)
+	check_approx(GameClock.offset, -1000.0, 5.0, "kayma kayıtta saklanır")
+	check(again != null)
+	_end()
+
+
+func test_list_games_current_first_then_latest() -> void:
+	_begin()
+	var a := new_state(1000.0)
+	a.village.name = "Eski"
+	SaveSystem.save_state(a)
+	var old_name := SaveSystem.archive_current(null)
+	_rewrite(old_name, SaveSystem.ARCHIVED_AT, 2000.0)
+	var b := new_state(1000.0)
+	b.village.name = "Daha yeni"
+	SaveSystem.save_state(b)
+	var newer_name := SaveSystem.archive_current(null)
+	_rewrite(newer_name, SaveSystem.ARCHIVED_AT, 3000.0)
+	var c := new_state(1000.0)
+	c.village.name = "Şimdiki"
+	SaveSystem.save_state(c)
+	var games := SaveSystem.list_games()
+	check_eq(games.size(), 3)
+	check(games[0]["current"], "önce şu anki oyun")
+	check_eq(games[0]["name"], "Şimdiki")
+	check_eq(games[1]["name"], "Daha yeni", "sonra en son oynanan")
+	check_eq(games[2]["name"], "Eski")
+	check_eq(int(games[1]["version"]), SaveCodec.CURRENT_VERSION)
+	_end()
+
+
+func test_old_format_summary_and_bad_names() -> void:
+	_begin()
+	# v11 biçimi: köy adı üst düzeyde, oyuncu listesi yok.
+	var out := FileAccess.open(TEST_ROOT + "save.old-eski.json", FileAccess.WRITE)
+	out.store_string(JSON.stringify({"version": 11, "village_name": "Prototip", "speed": 25}))
+	out.close()
+	var games := SaveSystem.list_games()
+	check_eq(games.size(), 1)
+	check_eq(games[0]["name"], "Prototip")
+	check_eq(int(games[0]["speed"]), 25)
+	check(not SaveSystem.activate("../save.json"), "klasör dışına çıkılamaz")
+	check(not SaveSystem.activate("save.corrupt-1.json"), "yalnızca kayıtlı oyunlar")
+	check(not SaveSystem.delete_saved_game("save.json"), "şu anki oyun silinmez")
+	_end()

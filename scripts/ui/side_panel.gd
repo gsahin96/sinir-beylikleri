@@ -465,6 +465,11 @@ func _refresh_army() -> void:
 		row.add_theme_constant_override("separation", 8)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(Icons.unit_rect(db, unit_id, UNIT_ICON_SIZE))
+		var unit_name := Label.new()
+		unit_name.text = db.units[unit_id].name
+		unit_name.clip_text = true
+		unit_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(unit_name)
 		var value := Label.new()
 		value.text = UiText.number(count)
 		row.add_child(value)

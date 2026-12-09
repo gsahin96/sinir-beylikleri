@@ -97,7 +97,7 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 		_rebuild_rows(db, available)
 	for unit_id: String in _spins:
 		var home: int = s.troops.get(unit_id, 0)
-		_counts[unit_id].text = "köyde %s" % UiText.number(home)
+		_counts[unit_id].text = "%s · köyde %s" % [GameState.db.units[unit_id].name, UiText.number(home)]
 		_spins[unit_id].max_value = home
 	var hero_home := Hero.is_home(s) and not _support
 	_hero.visible = hero_home

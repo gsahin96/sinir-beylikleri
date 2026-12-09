@@ -119,9 +119,8 @@ func leave_online() -> void:
 	online = false
 	_last_view = {}
 	_pending.clear()
-	GameClock.offset = 0.0
-	var now := GameClock.now()
-	boot(SaveSystem.load_state(db, now), now)
+	var loaded := SaveSystem.load_state(db)   # kaydın saat kaymasını da kurar
+	boot(loaded, GameClock.now())
 
 
 func _on_net_message(msg: Dictionary) -> void:
@@ -860,9 +859,55 @@ func request_new_game(options: Dictionary = {}) -> void:
 	if online:
 		EventBus.notification_posted.emit("Çevrimiçi oyunda yeni oyun başlatılamaz", "warning")
 		return
-	SaveSystem.delete_save()
+	_put_away_current()
+	GameClock.offset = 0.0
 	new_game(GameClock.now(), options)
 	SaveSystem.save_state(data)
+
+
+## Henüz oynanmamış (ilk açılışta kendiliğinden kurulmuş) tek oyunculu oyun.
+func is_fresh() -> bool:
+	return is_running() and not online and Titles.total_population(db, data) <= 1 			and data.round_elapsed_days < 0.01 and data.villages.size() == 1
+
+
+## Şu anki oyunu kayıtlı oyunlara kaldırır (dondurulur); hiç oynanmadıysa saklamadan siler.
+func _put_away_current() -> void:
+	if not is_running():
+		return
+	if is_fresh():
+		SaveSystem.discard_current()
+		return
+	advance(GameClock.now())
+	SaveSystem.archive_current(data)
+
+
+## Kayıtlı bir oyuna geçer (`file`: SaveSystem.list_games › file). Şu anki oyun kayıtlı oyunlara kaldırılır; seçilen
+## bırakıldığı andan sürer. Başarılıysa true.
+func request_open_saved_game(file: String) -> bool:
+	if online:
+		EventBus.notification_posted.emit("Çevrimiçi oyundayken kayıtlı oyun açılamaz", "warning")
+		return false
+	_put_away_current()
+	if not SaveSystem.activate(file):
+		EventBus.notification_posted.emit("Kayıtlı oyun açılamadı", "error")
+		boot(SaveSystem.load_state(db), GameClock.now())   # bir önceki oyun yerinde değilse yeni oyun kurulur
+		return false
+	var loaded := SaveSystem.load_state(db)
+	if loaded == null:
+		EventBus.notification_posted.emit("Kayıtlı oyun okunamadı (bozuk kayıt kenara alındı)", "error")
+	boot(loaded, GameClock.now())
+	SaveSystem.save_state(data)
+	EventBus.notification_posted.emit("Kayıtlı oyun açıldı: %s" % data.capital().name, "success")
+	return true
+
+
+## Kayıtlı bir oyunu çöp kutusuna taşır (şu anki oyun silinmez).
+func request_delete_saved_game(file: String) -> bool:
+	if not SaveSystem.delete_saved_game(file):
+		EventBus.notification_posted.emit("Kayıtlı oyun silinemedi", "error")
+		return false
+	EventBus.notification_posted.emit("Kayıtlı oyun çöp kutusuna taşındı", "info")
+	return true
 
 
 func request_mark_reports_read() -> void:

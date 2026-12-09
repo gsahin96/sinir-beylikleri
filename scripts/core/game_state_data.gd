@@ -24,6 +24,9 @@ const MODE_MULTIPLAYER := "multiplayer"
 var mode: String = MODE_SINGLE
 ## Haritanın kenar uzunluğu (kare; world.json › map_sizes). World.radius bundan hesaplanır.
 var map_size: int = 15
+## Tek oyunculu kaydın saat kayması (saniye; GameClock.offset): kayıtlı oyunlar arasında geçince oynanmayan oyun
+## dondurulur, dönünce aradaki süre bundan düşülür (SaveSystem). Sunucu ve yeni oyun 0.
+var clock_offset: float = 0.0
 ## İstemcinin sunucu görüntüsünden kurduğu kopya mı (kayda yazılmaz). Yerel tahminde başka oyuncuların gizli
 ## verisi yoktur; oyuncular arası savaş burada çözülmez (Pvp.arrive).
 var remote := false
@@ -520,6 +523,7 @@ func to_dict() -> Dictionary:
 	return {
 		"mode": mode,
 		"map_size": map_size,
+		"clock_offset": clock_offset,
 		"map_seed": map_seed,
 		"speed": speed,
 		"last": last,

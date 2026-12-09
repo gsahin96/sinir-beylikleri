@@ -14,11 +14,15 @@ extends ColorRect
 
 const CLIENT_CONFIG := "user://client.cfg"
 const DEFAULT_URL := "ws://127.0.0.1:7777"
+const SAVES_LIST_HEIGHT := 380
 
 var _summary := Label.new()
 var _continue := Button.new()
 var _new_game := Button.new()
 var _setup_box := VBoxContainer.new()
+var _saves_button := Button.new()
+var _saves_box := VBoxContainer.new()
+var _saves_list := VBoxContainer.new()
 var _setup_form := GameSetupForm.new()
 var _setup_warning := Label.new()
 var _host_panel := HostPanel.new()
@@ -93,6 +97,7 @@ func _build() -> void:
 	column.add_child(_main_box)
 	_build_online(column)
 	_build_setup(column)
+	_build_saves(column)
 	_host_panel.visible = false
 	_host_panel.back_requested.connect(func() -> void:
 		_host_panel.hide()
@@ -117,6 +122,12 @@ func _build() -> void:
 	_online_button.tooltip_text = "Arkadaşlarınla aynı dünyada: sunucu adresi, ad, şifre (ilk girişte davet kodu)"
 	_online_button.pressed.connect(func() -> void: _show_online(""))
 	column.add_child(_online_button)
+	_saves_button.text = "Kayıtlı oyunlar"
+	_saves_button.theme_type_variation = &"GhostButton"
+	_saves_button.focus_mode = Control.FOCUS_NONE
+	_saves_button.tooltip_text = "Önceki oyunların: birini açınca bıraktığın andan sürer"
+	_saves_button.pressed.connect(_show_saves)
+	column.add_child(_saves_button)
 	_leave_online.text = "Tek oyunculuya dön"
 	_leave_online.theme_type_variation = &"GhostButton"
 	_leave_online.focus_mode = Control.FOCUS_NONE
@@ -152,7 +163,7 @@ func _build_setup(parent: VBoxContainer) -> void:
 	heading.theme_type_variation = &"TitleLabel"
 	_setup_box.add_child(heading)
 	_setup_box.add_child(_setup_form)
-	_setup_warning.text = "Şu anki oyunun sıfırlanır (eski kayıt yedek olarak saklanır)."
+	_setup_warning.text = "Şu anki oyunun Kayıtlı oyunlar'a kaldırılır; oradan istediğin zaman devam edebilirsin."
 	_setup_warning.theme_type_variation = &"DangerLabel"
 	_setup_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_setup_box.add_child(_setup_warning)
@@ -199,6 +210,124 @@ func _start_new_game() -> void:
 		GameState.request_new_game(options)
 	EventBus.view_requested.emit("fields")
 	_close()
+
+
+## Kayıtlı oyunlar paneli (gizli başlar): her oyun bir satır, "Aç" / "Sil".
+func _build_saves(parent: VBoxContainer) -> void:
+	_saves_box.add_theme_constant_override("separation", 10)
+	_saves_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_saves_box.visible = false
+	parent.add_child(_saves_box)
+	var heading := Label.new()
+	heading.text = "KAYITLI OYUNLAR"
+	heading.theme_type_variation = &"TitleLabel"
+	_saves_box.add_child(heading)
+	var note := Label.new()
+	note.text = "Oynamadığın oyunlar bekler: birini açınca bıraktığın andan sürer, şu anki oyunun da buraya kaldırılır."
+	note.theme_type_variation = &"MutedLabel"
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_saves_box.add_child(note)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, SAVES_LIST_HEIGHT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_saves_box.add_child(scroll)
+	_saves_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_saves_list.add_theme_constant_override("separation", 8)
+	scroll.add_child(_saves_list)
+	var back := Button.new()
+	back.text = "Geri"
+	back.theme_type_variation = &"GhostButton"
+	back.focus_mode = Control.FOCUS_NONE
+	back.custom_minimum_size = Vector2(0, 44)
+	back.pressed.connect(func() -> void:
+		_saves_box.hide()
+		_main_box.show())
+	_saves_box.add_child(back)
+
+
+func _show_saves() -> void:
+	if GameState.online or not GameState.is_running():
+		return
+	GameState.advance(GameClock.now())
+	SaveSystem.save_state(GameState.data)   # şu anki oyunun özeti güncel olsun
+	_fill_saves()
+	_main_box.hide()
+	_online_box.hide()
+	_saves_box.show()
+
+
+func _fill_saves() -> void:
+	for child in _saves_list.get_children():
+		_saves_list.remove_child(child)
+		child.queue_free()
+	var db := GameState.db
+	var games := SaveSystem.list_games()
+	if games.size() <= 1 and (games.is_empty() or games[0]["current"]):
+		var empty := Label.new()
+		empty.text = "Henüz kayıtlı başka oyunun yok. \"Yeni oyun\" şu anki oyununu buraya kaldırır."
+		empty.theme_type_variation = &"MutedLabel"
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_saves_list.add_child(empty)
+	for game: Dictionary in games:
+		if game["current"] and GameState.is_fresh():
+			continue   # kendiliğinden kurulmuş, oynanmamış oyun
+		_saves_list.add_child(_save_row(db, game))
+
+
+func _save_row(db: GameDb, game: Dictionary) -> Control:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"CardPanel"
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(texts)
+	var title := Label.new()
+	var civ := str(game["civ"]) if db.civilizations.names.has(str(game["civ"])) else db.civilizations.default_id
+	title.text = "%s  ·  %s%s" % [game["name"], db.civilizations.names[civ], "  (şu anki oyun)" if game["current"] else ""]
+	title.clip_text = true
+	texts.add_child(title)
+	var info := Label.new()
+	info.theme_type_variation = &"MutedLabel"
+	var round_text := "tur bitti" if game["round_over"] else "turun %d. günü" % int(game["day"])
+	info.text = "%d köy  ·  %s  ·  ×%d  ·  %d×%d harita%s" % [int(game["villages"]), round_text, int(game["speed"]),
+			int(game["map_size"]), int(game["map_size"]),
+			"" if game["current"] else "  ·  son oynanış %s" % UiText.date_time(float(game["played"]))]
+	info.clip_text = true
+	texts.add_child(info)
+	if game["current"]:
+		return card
+	var newer := int(game["version"]) > SaveCodec.CURRENT_VERSION
+	var open := Button.new()
+	open.text = "Aç"
+	open.focus_mode = Control.FOCUS_NONE
+	open.custom_minimum_size = Vector2(80, 40)
+	open.disabled = newer
+	open.tooltip_text = "Oyunun daha yeni bir sürümüyle kaydedilmiş" if newer else "Bu oyuna geç; şu anki oyun buraya kaldırılır"
+	var file := str(game["file"])
+	open.pressed.connect(func() -> void:
+		if GameState.request_open_saved_game(file):
+			_saves_box.hide()
+			_main_box.show()
+			_refresh()
+			_close())
+	row.add_child(open)
+	var remove := Button.new()
+	remove.text = "Sil"
+	remove.theme_type_variation = &"GhostButton"
+	remove.focus_mode = Control.FOCUS_NONE
+	remove.custom_minimum_size = Vector2(80, 40)
+	remove.tooltip_text = "Çöp kutusuna taşır (iki kez bas)"
+	remove.pressed.connect(func() -> void:
+		if remove.text == "Sil":
+			remove.text = "Emin misin?"
+			return
+		if GameState.request_delete_saved_game(file):
+			_fill_saves())
+	row.add_child(remove)
+	return card
 
 
 ## Çevrimiçi giriş formu (gizli başlar).
@@ -347,6 +476,7 @@ func _refresh() -> void:
 	_continue.text = "Başla" if fresh else "Devam et"
 	_new_game.visible = not fresh and not GameState.online
 	_leave_online.visible = GameState.online
+	_saves_button.visible = not GameState.online
 	_online_button.text = "Yeniden bağlan" if GameState.online else "Çevrimiçi oyna"
 	if fresh:
 		_summary.text = "Yeni bir beylik seni bekliyor: %s." % s.capital().name
@@ -358,9 +488,7 @@ func _refresh() -> void:
 
 ## Henüz oynanmamış (ilk açılışta kendiliğinden kurulmuş) tek oyunculu oyun.
 func _is_fresh() -> bool:
-	var s := GameState.data
-	return Titles.total_population(GameState.db, s) <= 1 and s.round_elapsed_days < 0.01 and s.villages.size() == 1 \
-			and not GameState.online
+	return GameState.is_fresh()
 
 
 func _close() -> void:

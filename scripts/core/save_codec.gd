@@ -84,6 +84,8 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 		if d.has("map_size"):
 			warnings.append("Geçersiz harita boyutu (%s), varsayılana (%d) dönüldü." % [d.get("map_size"), s.map_size])
 
+	if _is_number(d.get("clock_offset")):
+		s.clock_offset = float(d["clock_offset"])
 	if _is_number(d.get("map_seed")):
 		s.map_seed = int(d["map_seed"])
 	else:

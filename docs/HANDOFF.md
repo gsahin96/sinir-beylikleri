@@ -6,6 +6,10 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 
 ### ▶ 2026-12-10: eşkıya baskınları yürüyen ordu oldu + kahraman teçhizat görselleri sürüyor
 
+- **Kayıtlı oyunlar** (Görkem'in isteği; CLAUDE.md §4.10): açılış ekranında liste, "Yeni oyun" eskisini saklar,
+  oynanmayan oyun dondurulur (kaydın saat kayması). Ordu satırlarında birlik adları. Oyunda gözle denenmedi
+  (oyun açıkken gerçek kayıtlarla denemek çakışırdı; testler ayrı klasörde).
+
 - **Eşkıya baskınları (Görkem'in isteği):** baskın artık obadan köye gerçekten yürüyen bir ordu (×200'de hızlı, en
   az 15 sn uyarı), kalkış obası sabit, yoldayken o obaya yağma seferi gönderilirse ordular **yolda karşılaşıp
   savaşır** (CLAUDE.md §4.15 "Yürüyen baskın ordusu"; kayıt v38; 548 test). Oyunda gözle denenmedi.
