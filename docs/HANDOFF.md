@@ -20,9 +20,16 @@ hangi görsel geldi ✅ / bekliyor ⏳).
   birlik simgeleri ve kahramanın katmanlı Roma çizimi. Eşyalar ortak (Görkem'in kararı).
 - **Gemini görselleri:** tüm karakter çizimleri oyunda (13 tam boy + 19 portre: Osmanlı 7, Roma 7, NPC 5). Roma
   binalarından 5'i oyunda (3B model + arayüzde aşama resmi): Forum, Horreum, Granarium, Castra, Murus.
-- **Bekleyen: Görkem "yeni görseller geldi" dedi — yeni paylaşım bağlantısını isteyip indir.** Beklenenler: 11 Roma
-  binası (pazar, siginak, degirmen, hizarhane, kiremithane, dokumhane, hamam, ahir, silahhane, elcilik, medrese)
-  ve 2 amblem (amblem_osm, amblem_roma). `harita_roma` artık gerekmiyor.
+- **Gemini seti tamamlandı (2026-12-09 akşamı):** kalan 11 Roma binası arayüzde aşama resmi olarak (`roma:<bina>`
+  kuralları; 3B'de şimdilik Osmanlı modeli) ve iki amblem medeniyet seçicide (`tools/amblem_resimleri.py`,
+  `assets/icons/civ_*.png`). Gemini'den beklenen görsel kalmadı.
+- **Sıradaki iş (Görkem'e sorulacak):** 11 Roma binasının 3B low-poly modeli (Macellum, Cryptoporticus, Pistrinum,
+  Serraria, Figlina, Fabrica, Thermae, Stabulum, Armamentarium, Curia, Bibliotheca; `RomanModel`'den, Forum/Castra
+  örnek, referans `assets/buildings/roma/<bina>_<1..3>.png`). Büyük iş: High effort önerilir.
+- **Bu turda öğrenilen:** paylaşım sayfasının `performance` kaynak listesi sayfa sırasında DEĞİL, yükleme sırasındadır
+  (sayfa açılışta son yanıtı önce yükler: yeni resimler listenin BAŞINDA çıktı). Resimler sayfada `blob:` olduğundan
+  adresle eşleşmez; güvenli yol: tüm adreslerin `=s300` küçüklerini indirip boyut/içerikten tanımak. Son yanıtta
+  metin yoktu (yalnızca resimler), sıra prompt dosyasındaki sırayla aynıydı. Gemini bu kez JPEG verdi.
 
 **Gemini görsellerini alma yöntemi (bu oturumda 4 kez yapıldı):**
 1. Görkem `https://share.gemini.google/...` bağlantısı verir. Paylaşım, yayınlandığı andaki **dondurulmuş kopyadır**:
@@ -31,7 +38,7 @@ hangi görsel geldi ✅ / bekliyor ⏳).
    `document.querySelector('.content-container')` öğesini adım adım kaydır (bütün sayfayı birden kaydırma sekmeyi
    kapatabiliyor). Resim adresleri: `performance.getEntriesByType('resource')` içinde
    `https://lh3.googleusercontent.com/gg/...` (sayfadaki sırayla; `=` sonrası boyut ekini at, `=s0` ile tam boy).
-   Yeni resimler listenin sonundadır (önceki turlarda 17 → 27 → 37 resim vardı). Sohbet metni (get_page_text / son
+   Yeni resimler listenin başında da olabilir (yükleme sırası; 17 → 27 → 37 → 50 resim). Sohbet metni (get_page_text / son
    "Siz şunu dediniz" bölümü) hangi resmin ne olduğunu sırayla yazar.
 3. İndirme izni: CLAUDE.md §2.3 gereği dosya/kaynak/boyut söyleyip onay al (Görkem açıkça "indir" dediyse yeterli).
    `curl -sI "<url>=s0"` türü ve boyutu verir; `curl -sf "<url>=s0" -o art/gemini/<ad>.<png|jpg>` (var olanın üstüne

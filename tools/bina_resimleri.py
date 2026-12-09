@@ -1,6 +1,6 @@
 """Gemini bina referanslarını oyun içi resimlere çevirir (oyuna dahil değil).
 
-Girdi: art/gemini/bina_<medeniyet>_<bina>.png — üç aşama soldan sağa yan yana, düz açık gri zemin.
+Girdi: art/gemini/bina_<medeniyet>_<bina>.png (veya .jpg) — üç aşama soldan sağa yan yana, düz açık gri zemin.
 Çıktı: assets/buildings/<medeniyet>/<bina>_<aşama>.png — her aşama ayrı, zemin saydam, kırpılmış, en fazla 420 px.
 
   python tools/bina_resimleri.py            # tümü
@@ -78,6 +78,14 @@ def stage_columns(rgba):
             if x - start > 20:
                 runs.append([start, x])
             start = None
+    # Aşamalar birbirine değiyorsa (gölge, zemin taşı): en geniş kümeyi ortasındaki en seyrek sütundan böl.
+    while 0 < len(runs) < STAGES:
+        i = max(range(len(runs)), key=lambda k: runs[k][1] - runs[k][0])
+        x0, x1 = runs[i]
+        lo, hi = x0 + (x1 - x0) // 4, x1 - (x1 - x0) // 4
+        counts = [sum(1 for y in range(0, h, 2) if a[x, y] > 40) for x in range(lo, hi)]
+        cut = lo + counts.index(min(counts))
+        runs[i:i + 1] = [[x0, cut], [cut + 1, x1]]
     # Yakın kümeleri birleştir (aynı aşamanın parçaları), en büyük STAGES küme kalana kadar.
     while len(runs) > STAGES:
         gaps = [runs[i + 1][0] - runs[i][1] for i in range(len(runs) - 1)]
@@ -88,7 +96,11 @@ def stage_columns(rgba):
 
 
 def convert(name):
-    path = os.path.join(SRC, "bina_%s.png" % name)
+    path = next((os.path.join(SRC, "bina_%s.%s" % (name, ext)) for ext in ("png", "jpg")
+                 if os.path.exists(os.path.join(SRC, "bina_%s.%s" % (name, ext)))), None)
+    if path is None:
+        print("%s: art/gemini/bina_%s.png/.jpg yok" % (name, name))
+        return
     civ, building = name.split("_", 1)
     im = Image.open(path).convert("RGB")
     rgba = remove_background(im, background(im))
@@ -107,7 +119,7 @@ def convert(name):
 
 
 def main():
-    names = sys.argv[1:] or sorted(f[5:-4] for f in os.listdir(SRC) if f.startswith("bina_") and f.endswith(".png"))
+    names = sys.argv[1:] or sorted({f[5:-4] for f in os.listdir(SRC) if f.startswith("bina_") and f[-4:] in (".png", ".jpg")})
     for name in names:
         convert(name)
 

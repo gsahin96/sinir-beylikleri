@@ -538,7 +538,12 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   (`granarium_model`: taş ayaklı ahşap ambar → payandalı taş ambar → kaide üstünde büyük ambar + arabalar),
   **Castra** (`castra_model`: çadırlı kamp → kazık çitli kamp + kapı kulesi → köşe kuleli mazgallı taş kale + koğuşlar),
   **Murus** (`wall_model` + `params.style: "roma"` ve Roma renkleri: aşama 1 toprak sırt üstünde çit, aşama 3 kulelerde ve
-  surda kırmızı kuşak, kapıda sancaklar). Kalan 11 Roma binası Gemini çizimleri gelince.
+  surda kırmızı kuşak, kapıda sancaklar). Kalan 11 Roma binasının Gemini çizimleri geldi (2026-12-09, JPEG; araç
+  `.jpg` de okur ve birbirine değen aşamaları en seyrek sütundan böler): `"roma:<bina>"` kuralları arayüzde Roma
+  resmini gösterir, 3B'de şimdilik Osmanlı sahnesi (Roma modeli yazılınca yalnızca `scene` değişir).
+- **Medeniyet amblemleri (Gemini, 2026-12-09):** `tools/amblem_resimleri.py` (`art/gemini/amblem_<osm|roma>`, magenta
+  silinir) → `assets/icons/civ_<medeniyet>.png` (256 px), `visuals.json › icons` `civ_<kimlik>`. `CivPicker`
+  düğmelerinde 28 px (küçültülmüş kopya, `_small`), tanıtımın solunda 72 px.
 - **Tam boy birlik çizimleri Gemini'den (2026-12-09):** Osmanlı 6 + Roma 6 oyuncu birliği PNG
   (`assets/figures/<kimlik>.png`, 600×900 saydam tuval, ayaklar altta); `tools/figur_resimleri.py` ham
   `art/gemini/figur_<osm|roma>_<rol>.(png|jpg)` dosyalarının magenta zeminini siler, kırpar ve yerleştirir
@@ -766,9 +771,9 @@ Son dokuz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; 
 - **Elçilik ve ittifaklar tamamlandı (Görkem'in isteği, 2026-12-06; §4.30, `docs/TASARIM_ITTIFAK.md`):** Elçilik binası (tabiiyet hakkı Konak'tan taşındı), ittifak kurma/davet/ayrılma, müttefike sefer yasağı, destek birlikleri, ittifakın birlikte kazanması, İttifaklar sekmesi, müttefik raporları (kayıt v24–v25). Kalan: yeni sürüm (dışa aktar + `tools/paketle.py`) ve arkadaşlarla gerçek deneme.
 - **Medrese ve araştırma ağacı tamamlandı (Görkem'in isteği, 2026-12-07; §4.33, `docs/TASARIM_MEDRESE.md`):** Medrese binası (low-poly 3 aşama, 6 görev), 19 düğümlü 3 dallı 3 kademeli ağaç, 17 etki türü oyun kurallarına bağlı, ağaç sayfası (kayıt v30). Kalan: Görkem'in oyunda denemesi, yeni sürüm.
 - **Medeniyetler (Görkem'in isteği, 2026-12-08; §4.35):** adım 1 çekirdek ✅ (kayıt v36), adım 2 seçim ve adlar ✅, adım 3 Roma
-  rakipleri ✅ (kayıt v37), Roma unvanları/köy adları/simgeleri/kahraman çizimi ✅, tüm karakter görselleri (Gemini) ✅,
-  Roma binaları 5/16 ✅. **Sırada:** Görkem'in yeni Gemini bağlantısından 11 Roma binası + 2 amblem (yöntem
-  `docs/HANDOFF.md` en üstte), sonra v0.5.0; Görkem Gemini'yle görselleri hazırlıyor (`docs/GEMINI_PROMPTLARI.md`).
+  rakipleri ✅ (kayıt v37), Roma unvanları/köy adları/simgeleri/kahraman çizimi ✅, tüm Gemini görselleri ✅ (karakterler,
+  amblemler, 16 Roma bina resmi). 3B Roma modeli 5/16 binada. **Sırada:** kalan 11 Roma binasının 3B modeli (Görkem
+  isterse), sonra v0.5.0.
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.

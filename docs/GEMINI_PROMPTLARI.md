@@ -13,11 +13,9 @@ STATUS OF THE IMAGES — read before generating anything:
 - Files marked ☑️ are received and approved (waiting for the rest of their set). Do NOT generate them again.
 - Files marked ➖ are no longer needed. Skip them.
 - Generate ONLY files marked ⏳, keeping exactly the same style as the approved images.
-Already done: ALL character art — 13 full-body unit figures (6 Ottoman, 7 Roman incl. the tribune), 14 unit/hero
-portraits (7 Ottoman, 7 Roman), 5 NPC portraits and 5 NPC full-body figures; Roman building references konak, depo,
-ambar, kisla, sur (do NOT redo these five buildings).
-Still needed (11 buildings + 2 emblems): Roman building references pazar, siginak, degirmen, hizarhane, kiremithane,
-dokumhane, hamam, ahir, silahhane, elcilik, medrese; emblems amblem_osm, amblem_roma. harita_roma is NOT needed.
+Already done: EVERYTHING in this file — 13 full-body unit figures (6 Ottoman, 7 Roman incl. the tribune), 14
+unit/hero portraits (7 Ottoman, 7 Roman), 5 NPC portraits and 5 NPC full-body figures, both civilization emblems and
+all 16 Roman building references. Nothing is needed right now. harita_roma is NOT needed.
 ```
 
 | İşaret | Anlamı |
@@ -31,8 +29,9 @@ dokumhane, hamam, ahir, silahhane, elcilik, medrese; emblems amblem_osm, amblem_
   sekmesindeki çizim teçhizata göre katmanlı olduğu için şimdilik kullanılmıyor.
 - **Portreler:** 19 / 19 ✅ (Osmanlı 7, Roma 7, NPC 5; kahraman portresi oyuncunun medeniyetine göre).
 - **NPC tam boy çizimleri:** 5 / 5 ✅.
-- **Amblemler:** 0 / 2.
-- **Roma bina referansları:** 5 / 16 ✅.
+- **Amblemler:** 2 / 2 ✅ (medeniyet seçicide: düğmelerde küçük, tanıtımın yanında büyük).
+- **Roma bina referansları:** 16 / 16 ✅. Hepsi arayüzde aşama resmi olarak kullanılıyor; 3B low-poly Roma modeli 5
+  binada var (Forum, Horreum, Granarium, Castra, Murus), kalan 11'inde köy görünümü şimdilik Osmanlı modelini çiziyor.
 - **Notlar:** Eques kare resimde küçük çizilmişti, kırpıldı (sorun değil). Explorator tarifteki deri başlık yerine
   miğferli geldi; kabul edildi. Triarius ve Eques portreleri birbirine çok benziyor (ikisi de sorguçlu tunç miğfer,
   zincir zırh); kabul edildi, istenirse Eques'e pelerin/at yelesi ayrıntısıyla yeniden yaptırılabilir.
@@ -158,8 +157,8 @@ FORMAT: square 1:1 image. A single heraldic emblem centered, filling about 80% o
 
 | Dosya adı | Konu |
 |---|---|
-| ⏳ `amblem_osm` | `SUBJECT: Ottoman frontier emblem: a horsetail standard (tuğ) with a golden finial, crossed behind a red war banner with a simple golden crescent, on a round blue (#1F4E9C) shield with a gold rim.` |
-| ⏳ `amblem_roma` | `SUBJECT: Roman legion emblem: a golden eagle (aquila) with spread wings on top of a standard pole, in front of a red (#9B1B1B) square banner (vexillum) with a gold fringe and golden laurel wreath. No letters.` |
+| ✅ `amblem_osm` | `SUBJECT: Ottoman frontier emblem: a horsetail standard (tuğ) with a golden finial, crossed behind a red war banner with a simple golden crescent, on a round blue (#1F4E9C) shield with a gold rim.` |
+| ✅ `amblem_roma` | `SUBJECT: Roman legion emblem: a golden eagle (aquila) with spread wings on top of a standard pole, in front of a red (#9B1B1B) square banner (vexillum) with a gold fringe and golden laurel wreath. No letters.` |
 
 ---
 
@@ -206,17 +205,17 @@ Her mesaj: `BUILDING: … STAGE 1: … STAGE 2: … STAGE 3: …` (aşağıdaki 
 | ✅ `bina_roma_ambar` | `BUILDING: Granarium, the grain store. STAGE 1: a small timber granary raised on short stone stilts, a ladder, grain sacks. STAGE 2: a stone granary on a raised floor with buttresses along its sides and small vent openings. STAGE 3: a large buttressed stone granary with a row of vents, a loading ramp, carts of grain sacks.` |
 | ✅ `bina_roma_kisla` | `BUILDING: Castra, the barracks where infantry trains. STAGE 1: a training camp — two leather tents in neat rows, a wooden practice post, a standard pole. STAGE 2: a small fort with a timber palisade and a wooden gate tower, tents inside, a training post. STAGE 3: a stone fort with square corner towers, a gatehouse, long tiled barrack blocks inside, a red banner over the gate.` |
 | ✅ `bina_roma_sur` | `BUILDING: Murus, the town wall. Show a short straight wall segment with one corner tower and part of a gate. STAGE 1: an earth bank topped by a sharpened timber palisade, a wooden watchtower. STAGE 2: a crenellated stone wall with a square stone tower. STAGE 3: a tall crenellated stone wall with a round tower with a tiled conical roof, an arched stone gate with red banners.` |
-| ⏳ `bina_roma_pazar` | `BUILDING: Macellum, the market. STAGE 1: a few wooden market stalls with striped red and cream awnings, baskets of goods. STAGE 2: a square courtyard surrounded by a tiled colonnade with shop openings, stalls in the middle. STAGE 3: a grand macellum — colonnaded courtyard with a round domed pavilion (tholos) and a fountain in the centre, shops all around.` |
-| ⏳ `bina_roma_siginak` | `BUILDING: Cryptoporticus, the hidden cellar where goods are kept safe from raiders. STAGE 1: a small grassy mound with a wooden trapdoor. STAGE 2: a mound with a stone-framed stairway leading down to a door. STAGE 3: a larger mound with an arched stone entrance, a row of small arched vents, a small stone shrine on top.` |
-| ⏳ `bina_roma_degirmen` | `BUILDING: Pistrinum, the mill and bakery. STAGE 1: an hourglass-shaped stone grain mill turned by a donkey walking in a circle, under an open timber roof. STAGE 2: a small bakery building with a domed bread oven and a chimney, the donkey mill beside it. STAGE 3: a watermill — a stone mill house with a large wooden water wheel and a small water channel, sacks of flour.` |
-| ⏳ `bina_roma_hizarhane` | `BUILDING: Serraria, the sawmill. STAGE 1: two workers' sawhorse with a big hand saw under a timber lean-to, piles of logs. STAGE 2: a water-powered sawmill like the one at Hierapolis — a water wheel driving a frame saw inside an open stone-and-timber shed, a small channel. STAGE 3: a larger sawmill workshop with the water wheel, stacks of planks, a crane for logs.` |
-| ⏳ `bina_roma_kiremithane` | `BUILDING: Figlina, the brick and tile works. STAGE 1: a small domed clay kiln with a fire opening, a pile of clay. STAGE 2: the kiln plus an open drying shed with rows of tiles and bricks on racks. STAGE 3: two kilns, a tall chimney, a drying shed, stacks of red roof tiles and amphorae.` |
-| ⏳ `bina_roma_dokumhane` | `BUILDING: Fabrica, the iron foundry. STAGE 1: an open forge with a stone hearth, an anvil and bellows under a timber roof. STAGE 2: a stone smithy with an arched front glowing with embers, a short chimney. STAGE 3: a large foundry with a tall stone furnace tower, a chimney, ingots and tools stacked outside.` |
-| ⏳ `bina_roma_hamam` | `BUILDING: Thermae, the bathhouse where wounded soldiers recover. STAGE 1: a small bathhouse with a tiled roof and a chimney for the furnace. STAGE 2: a bathhouse with a large dome over the hot room, smaller vaulted rooms, a columned entrance. STAGE 3: grand baths — a big central dome, two smaller domes, a colonnaded courtyard with an open-air pool.` |
-| ⏳ `bina_roma_ahir` | `BUILDING: Stabulum, the stable where cavalry trains. STAGE 1: an open timber stable with one horse and a hay pile. STAGE 2: a stable with a fenced paddock, two horses. STAGE 3: a long stone stable with a tiled roof, a hayloft, a fenced paddock, three horses.` |
-| ⏳ `bina_roma_silahhane` | `BUILDING: Armamentarium, the armory where equipment is upgraded. STAGE 1: a small workshop with an anvil, racks of spears and shields under a tiled lean-to. STAGE 2: a stone armory with red rectangular shields hung on the wall and spears in racks. STAGE 3: a fortified armory with a square tower, arched doors, displays of armor, a red banner.` |
-| ⏳ `bina_roma_elcilik` | `BUILDING: Curia, the council house for diplomacy and alliances. STAGE 1: a small hall with a tiled gable roof and two banners at the door. STAGE 2: a hall with a columned porch and a triangular pediment, three banners, a low courtyard wall. STAGE 3: a grand curia with tall bronze doors, a wide stair, a portico, a row of colourful banners and a small fountain.` |
-| ⏳ `bina_roma_medrese` | `BUILDING: Bibliotheca, the library and school where research is done. STAGE 1: a small reading hall with a columned porch and a few scroll shelves visible through the door. STAGE 2: a two-storey library with columns on both levels and a courtyard with a fountain. STAGE 3: a monumental library facade inspired by the Library of Celsus at Ephesus — two storeys of paired columns, statues in niches, a wide stair.` |
+| ✅ `bina_roma_pazar` | `BUILDING: Macellum, the market. STAGE 1: a few wooden market stalls with striped red and cream awnings, baskets of goods. STAGE 2: a square courtyard surrounded by a tiled colonnade with shop openings, stalls in the middle. STAGE 3: a grand macellum — colonnaded courtyard with a round domed pavilion (tholos) and a fountain in the centre, shops all around.` |
+| ✅ `bina_roma_siginak` | `BUILDING: Cryptoporticus, the hidden cellar where goods are kept safe from raiders. STAGE 1: a small grassy mound with a wooden trapdoor. STAGE 2: a mound with a stone-framed stairway leading down to a door. STAGE 3: a larger mound with an arched stone entrance, a row of small arched vents, a small stone shrine on top.` |
+| ✅ `bina_roma_degirmen` | `BUILDING: Pistrinum, the mill and bakery. STAGE 1: an hourglass-shaped stone grain mill turned by a donkey walking in a circle, under an open timber roof. STAGE 2: a small bakery building with a domed bread oven and a chimney, the donkey mill beside it. STAGE 3: a watermill — a stone mill house with a large wooden water wheel and a small water channel, sacks of flour.` |
+| ✅ `bina_roma_hizarhane` | `BUILDING: Serraria, the sawmill. STAGE 1: two workers' sawhorse with a big hand saw under a timber lean-to, piles of logs. STAGE 2: a water-powered sawmill like the one at Hierapolis — a water wheel driving a frame saw inside an open stone-and-timber shed, a small channel. STAGE 3: a larger sawmill workshop with the water wheel, stacks of planks, a crane for logs.` |
+| ✅ `bina_roma_kiremithane` | `BUILDING: Figlina, the brick and tile works. STAGE 1: a small domed clay kiln with a fire opening, a pile of clay. STAGE 2: the kiln plus an open drying shed with rows of tiles and bricks on racks. STAGE 3: two kilns, a tall chimney, a drying shed, stacks of red roof tiles and amphorae.` |
+| ✅ `bina_roma_dokumhane` | `BUILDING: Fabrica, the iron foundry. STAGE 1: an open forge with a stone hearth, an anvil and bellows under a timber roof. STAGE 2: a stone smithy with an arched front glowing with embers, a short chimney. STAGE 3: a large foundry with a tall stone furnace tower, a chimney, ingots and tools stacked outside.` |
+| ✅ `bina_roma_hamam` | `BUILDING: Thermae, the bathhouse where wounded soldiers recover. STAGE 1: a small bathhouse with a tiled roof and a chimney for the furnace. STAGE 2: a bathhouse with a large dome over the hot room, smaller vaulted rooms, a columned entrance. STAGE 3: grand baths — a big central dome, two smaller domes, a colonnaded courtyard with an open-air pool.` |
+| ✅ `bina_roma_ahir` | `BUILDING: Stabulum, the stable where cavalry trains. STAGE 1: an open timber stable with one horse and a hay pile. STAGE 2: a stable with a fenced paddock, two horses. STAGE 3: a long stone stable with a tiled roof, a hayloft, a fenced paddock, three horses.` |
+| ✅ `bina_roma_silahhane` | `BUILDING: Armamentarium, the armory where equipment is upgraded. STAGE 1: a small workshop with an anvil, racks of spears and shields under a tiled lean-to. STAGE 2: a stone armory with red rectangular shields hung on the wall and spears in racks. STAGE 3: a fortified armory with a square tower, arched doors, displays of armor, a red banner.` |
+| ✅ `bina_roma_elcilik` | `BUILDING: Curia, the council house for diplomacy and alliances. STAGE 1: a small hall with a tiled gable roof and two banners at the door. STAGE 2: a hall with a columned porch and a triangular pediment, three banners, a low courtyard wall. STAGE 3: a grand curia with tall bronze doors, a wide stair, a portico, a row of colourful banners and a small fountain.` |
+| ✅ `bina_roma_medrese` | `BUILDING: Bibliotheca, the library and school where research is done. STAGE 1: a small reading hall with a columned porch and a few scroll shelves visible through the door. STAGE 2: a two-storey library with columns on both levels and a courtyard with a fountain. STAGE 3: a monumental library facade inspired by the Library of Celsus at Ephesus — two storeys of paired columns, statues in niches, a wide stair.` |
 
 ### 5.1 Haritada Roma şehri (tek resim)
 
