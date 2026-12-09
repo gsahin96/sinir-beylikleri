@@ -288,7 +288,10 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `<armor|weapon|helmet|shield>_<d>.png` (yalnızca eşya; hepsi 600 × 900 aynı tuval) üst üste: body → armor → weapon →
   helmet → shield (d = nadirlik 0–3), boş yuvanın katmanı yok; medeniyetin klasörü yoksa varsayılanınki
   (`HeroFigure.layer_dir`). Binek takılıysa yanında `assets/figures/hero_mounts/mount_<d>.png` (1000 × 900, ayak
-  çizgisi tabanla aynı: alttan 57 px). Üretim: Gemini'de taban figür, sonra her eşya **taban resmin düzenlenmesiyle**
+  çizgisi tabanla aynı: alttan 57 px). Sayfada (Görkem'in isteği, 2026-12-10): çizim solda kart ve teçhizatın boyunca
+  uzun sütun (`HeroPage.FIGURE_HEIGHT` 620), katmanlar boş kenarları kırpılarak (`HeroFigure.FIGURE_REGION`, tüm
+  katmanların ortak dolu alanı; `AtlasTexture`) çizilir; binek kahramanın arkasında %56 ölçekte, başı sağdan görünür
+  (sütun genişliği binekten bağımsız). Kart portresi 84 px (`HeroCard.PORTRAIT_SIZE`). Üretim: Gemini'de taban figür, sonra her eşya **taban resmin düzenlenmesiyle**
   (yalnızca eşya eklenir; ölçüldü: kayma 0 px, eşya dışında fark ~1), `tools/kahraman_katman.py` eşyayı taban ile
   farktan keser (eşik, açma/kapama, boşluk doldurma, kenar yumuşatma, magenta silme + 1 px aşındırma; binekte pembe
   arındırma). Promptlar `docs/GEMINI_PROMPTLARI.md` §6–§7, ham dosyalar `art/gemini/kahraman_<osm|roma>_*`,

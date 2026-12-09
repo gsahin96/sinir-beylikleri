@@ -1,15 +1,16 @@
 class_name HeroPage
 extends PanelContainer
 ## Kahraman sekmesi (docs/TASARIM_ENVANTER.md §3): üstte kahraman kartı (HeroCard: ad, seviye, can, puanlar,
-## diriltme, baskın savunması), altında kahramanın takılı eşyalarıyla tam boy çizimi (HeroFigure; binek varsa atı),
-## teçhizat (beş yuva) ve çanta; seçilen eşyanın ayrıntısı (etki, takılı
+## diriltme, baskın savunması), solunda kahramanın takılı eşyalarıyla büyük tam boy çizimi (HeroFigure; binek varsa
+## arkasında atı), altında teçhizat (beş yuva) ve çanta; seçilen eşyanın ayrıntısı (etki, takılı
 ## eşyayla karşılaştırma) ve "Tak" / "Çıkar" / "Bozdur". Esc veya × kapatır.
 
 const PAGE_ID := "hero"
 const SLOT_SIZE := 84
 const BAG_SIZE_PX := 64
 const BAG_COLUMNS := 6
-const FIGURE_WIDTH := 150
+## Tam boy çizimin yüksekliği: kahraman kartı ve teçhizat satırının toplamı kadar (solda uzun sütun).
+const FIGURE_HEIGHT := 620
 
 var _card := HeroCard.new()
 var _figure := HeroFigure.new()
@@ -81,16 +82,24 @@ func _build() -> void:
 	header.add_child(close)
 	column.add_child(header)
 	column.add_child(HSeparator.new())
-	column.add_child(_card)
+	# Solda kahramanın tam boy çizimi (binek arkasında), sağda kart ve teçhizat.
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 18)
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(body)
+	_figure.setup(FIGURE_HEIGHT)
+	_figure.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	body.add_child(_figure)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 10)
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(right)
+	right.add_child(_card)
 
 	var lower := HBoxContainer.new()
 	lower.add_theme_constant_override("separation", 24)
 	lower.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(lower)
-
-	_figure.setup(FIGURE_WIDTH)
-	_figure.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	lower.add_child(_figure)
+	right.add_child(lower)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE

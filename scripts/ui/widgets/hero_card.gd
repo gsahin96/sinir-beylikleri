@@ -5,7 +5,7 @@ extends PanelContainer
 ## "Baskınlarda köyü savunsun" seçeneği ve ölüyken diriltme (bedel, süre, düğme).
 
 ## Soldaki portre (piksel).
-const PORTRAIT_SIZE := 136
+const PORTRAIT_SIZE := 84
 
 var _name_edit := LineEdit.new()
 var _status := Label.new()
