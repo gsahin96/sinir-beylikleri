@@ -1,5 +1,5 @@
 extends TestCase
-## Elçilik ve ittifaklar, adım 4: takım sıralaması, ittifakın birlikte kazanması, müttefiklere rapor kopyası.
+## Takımlar: takım sıralaması, takımın birlikte kazanması, takım arkadaşlarına rapor kopyası.
 
 
 ## Üç oyunculu çok oyunculu dünya; 2 ile 3 müttefik (Kayılar), 1 yabancı. Bağlam oyuncusu 1.
@@ -15,7 +15,6 @@ func _world() -> GameStateData:
 		p.raid_enabled = false
 		p.adventure_next = 0.0
 		p.protected_until = 0.0
-		p.villages[0].building_levels["elcilik"] = 3
 		Hero.die(s)
 	s.use_player(s.players[0])
 	for k: String in s.sites.keys():
@@ -23,9 +22,7 @@ func _world() -> GameStateData:
 			s.sites.erase(k)
 	s.regions.clear()
 	s.round_over = true
-	check_eq(Alliances.found(db, s, 2, "Kayılar", "KAY", s.last), Alliances.RESULT_OK)
-	check_eq(Alliances.invite(db, s, 2, 3), Alliances.RESULT_OK)
-	check_eq(Alliances.accept(db, s, 3, Alliances.of(s, 2).id, s.last), Alliances.RESULT_OK)
+	make_team(s, [2, 3])
 	return s
 
 
@@ -139,6 +136,6 @@ func test_attack_on_ally_reports_to_members_once() -> void:
 	check_eq(latest["host_name"], Pvp.display_name(s.players[1]))
 	check_eq(latest["kind"], Expeditions.REPORT_DEFENSE)
 	check(latest.get("points", {}).is_empty(), "müttefike puan yok")
-	check(UiText.report_title(db, latest).contains("müttefikin"))
+	check(UiText.report_title(db, latest).contains("takım arkadaşın"))
 	check_eq(s.players[0].reports.filter(func(r: Dictionary) -> bool: return r.get("ally_copy", false)).size(), 0,
 			"saldıran kopya almaz")

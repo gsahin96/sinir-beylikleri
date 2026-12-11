@@ -11,7 +11,7 @@ extends RefCounted
 const VIEW_ENTITY_IDS: Array[String] = ["map_tile", "village_life", "village_hex", "fields_scenery", "village_scenery", "map_scenery", "ambience", "village_town"]
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "alliances", "research_tree", "civilizations", "rulers"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "teams", "research_tree", "civilizations", "rulers"]
 
 var errors: PackedStringArray = []
 ## Veri dosyalarının parmak izi (çok oyunculu: istemci ve sunucu aynı veriyi kullanmalı). from_dicts'te boş.
@@ -44,7 +44,7 @@ var rivals: RivalsDef = RivalsDef.new()
 var victory: VictoryDef = VictoryDef.new()
 var titles: TitlesDef = TitlesDef.new()
 var audio: AudioDef = AudioDef.new()
-var alliances: AlliancesDef = AlliancesDef.new()
+var teams: TeamsDef = TeamsDef.new()
 var research_tree: ResearchTreeDef = ResearchTreeDef.new()
 var rulers: RulersDef = RulersDef.new()
 ## Görevler (verideki sırayla).
@@ -196,9 +196,9 @@ func _parse_all(files: Dictionary) -> void:
 	titles = TitlesDef.parse(files["titles"], titles_check)
 	_collect(titles_check)
 
-	var alliances_check := _check_for("alliances")
-	alliances = AlliancesDef.parse(files["alliances"], alliances_check)
-	_collect(alliances_check)
+	var teams_check := _check_for("teams")
+	teams = TeamsDef.parse(files["teams"], teams_check)
+	_collect(teams_check)
 
 	var buildings_check := _check_for("buildings")
 	_parse_buildings(buildings_check, files["buildings"])
@@ -340,8 +340,8 @@ func _parse_buildings(check: DataCheck, d: Dictionary) -> void:
 			if type_id not in fields.layout:
 				check.error(p, "köyde '%s' türünde alan yok, gereksinim karşılanamaz" % type_id)
 
-	# Araştırma (unit_upgrades), vali (governor_plan) ve ittifak (alliance) en fazla birer binada olabilir.
-	for effect_key: String in ["unit_upgrades", "governor_plan", "alliance", "caravan", "research_tree", "ruler",
+	# Araştırma (unit_upgrades), vali (governor_plan), kervan vb. en fazla birer binada olabilir.
+	for effect_key: String in ["unit_upgrades", "governor_plan", "caravan", "research_tree", "ruler",
 			"blessings"]:
 		var owners_of := buildings_with_effect(effect_key)
 		if owners_of.size() > 1:

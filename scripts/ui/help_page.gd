@@ -120,17 +120,16 @@ func _fill() -> void:
 			% UiText.number(db.world.mp_protection_days) + "yalnızca keşif gönderilebilir; sen başka bir oyuncuya yağma "
 			+ "gönderirsen koruman biter. Oyuncu köylerine keşif ve yağma gönderilebilir; Subaşı başkent dışındaki köylerin "
 			+ "sadakatini düşürür, sıfırlanan köy fetheden oyuncuya geçer. Başkent fethedilemez.")
-	var embassy := Alliances.building(db)
-	if embassy != null:
-		_section("İTTİFAKLAR", ("%s %d ile davet edildiğin ittifaka katılır, %s %d ile kendi ittifakını kurarsın (en fazla %d "
-				% [embassy.name, Alliances.join_level(db), embassy.name, Alliances.found_level(db), db.alliances.max_members])
-				+ "üye; davet ve üyeleri kurucu yönetir). İttifak tek takım sayılır: tur sonunda üyelerin Zafer Puanı toplamı "
-				+ "yarışır, kazanan ittifakın tüm üyeleri kazanır (İstatistikler › İttifaklar). Müttefike yapılan saldırıların "
-				+ "raporu tüm üyelere gelir. Müttefikler birbirine keşif, yağma veya fetih gönderemez ve haritada "
-				+ "yeşil görünür. Müttefikinin köyüne destek birliği gönderebilirsin: orada kalır ve köyü savunur, tahılını "
-				+ "sen ödersin; sağ panelden geri çağırırsın, ev sahibi de geri yollayabilir. İttifaktan ayrılınca destekler "
-				+ "evine döner ve ayrılan %s oyun günü yeni ittifaka katılamaz."
-				% UiText.number(db.alliances.leave_cooldown_days))
+	var team_modes := PackedStringArray()
+	for m in db.teams.modes:
+		team_modes.append(str(m["name"]))
+	_section("TAKIMLAR", ("Çevrimiçi oyunu kuran, takım modunu seçer (%s). Takımlı modda her oyuncu ilk girişte "
+			% " / ".join(team_modes)) + "boş yeri olan bir takımı seçer; takımlar sonra değişmez. Takım arkadaşları "
+			+ "haritada yan yana başlar ve yeşil görünür; birbirine keşif, yağma veya fetih gönderemez. Takım "
+			+ "arkadaşına yapılan saldırıların raporu tüm takıma gelir. Takım arkadaşının köyüne destek birliği "
+			+ "gönderebilirsin: orada kalır ve köyü savunur, tahılını sen ödersin; sağ panelden geri çağırırsın, ev sahibi "
+			+ "de geri yollayabilir. Tur sonunda takımın Zafer Puanı toplamı yarışır, kazanan takımın tüm üyeleri kazanır "
+			+ "(İstatistikler › Takımlar).")
 	_section("KISAYOLLAR", "1–8 sekmeler · Esc kapat · Space seçili alanı/binayı yükselt · PageUp / PageDown köy "
 			+ "değiştir · fare tekerleği yakınlaştır · sürükle kaydır.")
 

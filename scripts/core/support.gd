@@ -136,17 +136,6 @@ static func send_back(db: GameDb, s: GameStateData, from_village: int, now: floa
 	return FAIL_NO_GROUP
 
 
-## İttifaktan ayrılan/çıkarılan oyuncu ile kalan üyeler arasındaki destekler iki yönde evine döner.
-static func separate(db: GameDb, s: GameStateData, removed: int, remaining: Array[int], now: float) -> void:
-	for v in s.all_villages():
-		var host := s.owner_of(v)
-		if host == null:
-			continue
-		for group in v.support.duplicate():
-			if (host.id == removed and group.owner in remaining) or (host.id in remaining and group.owner == removed):
-				send_home(db, s, v, group, now)
-
-
 ## Köydeki tüm destekler evine döner (ör. köy fethedildi).
 static func send_all_home(db: GameDb, s: GameStateData, host: VillageState, now: float) -> void:
 	for group in host.support.duplicate():

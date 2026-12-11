@@ -1,0 +1,79 @@
+class_name TeamsDef
+extends RefCounted
+## Takım modları (yalnızca çevrimiçi oyun). Kaynak: data/teams.json (açıklama orada). Her mod bir sözlük:
+## {id, name, teams, team_size}; teams 0 = herkes tek.
+
+const FFA := "ffa"
+
+var modes: Array[Dictionary] = []
+var default_id: String = FFA
+var team_names: Array[String] = []
+var team_tags: Array[String] = []
+var team_spacing: float = 4.0
+
+
+static func parse(d: Dictionary, check: DataCheck) -> TeamsDef:
+	check.check_keys(d, "", ["modes", "default", "team_names", "team_tags", "team_spacing"])
+	var def := TeamsDef.new()
+	var most_teams := 0
+	var ids := {}
+	for i in check.get_array(d, "modes", "").size():
+		var p := "modes[%d]" % i
+		var src: Variant = d["modes"][i]
+		if not (src is Dictionary):
+			check.error(p, "sözlük olmalı")
+			continue
+		check.check_keys(src, p, ["id", "name", "teams", "team_size"])
+		var id := check.get_string(src, "id", p)
+		if ids.has(id):
+			check.error(p, "yinelenen kimlik: %s" % id)
+		ids[id] = true
+		var teams := check.get_int(src, "teams", p, 0)
+		var size := check.get_int(src, "team_size", p, 1)
+		if teams == 1:
+			check.error(p + ".teams", "0 (herkes tek) veya en az 2 olmalı")
+		most_teams = maxi(most_teams, teams)
+		def.modes.append({"id": id, "name": check.get_string(src, "name", p), "teams": teams, "team_size": size})
+	def.default_id = check.get_string(d, "default", "")
+	if not ids.has(def.default_id):
+		check.error("default", "bilinmeyen mod: %s" % def.default_id)
+	if not ids.has(FFA):
+		check.error("modes", "\"%s\" (herkes tek) modu olmalı" % FFA)
+	for key in ["team_names", "team_tags"]:
+		var list: Array[String] = def.team_names if key == "team_names" else def.team_tags
+		for value: Variant in check.get_array(d, key, ""):
+			list.append(str(value))
+		if list.size() < most_teams:
+			check.error(key, "en az %d ad gerekir" % most_teams)
+	def.team_spacing = check.get_number(d, "team_spacing", "", 1.0)
+	return def
+
+
+## Modun tanımı (bilinmeyen kimlikte herkes tek).
+func mode(id: String) -> Dictionary:
+	for m in modes:
+		if m["id"] == id:
+			return m
+	return {"id": FFA, "name": "", "teams": 0, "team_size": 1}
+
+
+func has_mode(id: String) -> bool:
+	for m in modes:
+		if m["id"] == id:
+			return true
+	return false
+
+
+## Modun toplam oyuncu sayısı (herkes tek: 0 = haritanın sınırı).
+func player_count(id: String) -> int:
+	var m := mode(id)
+	return int(m["teams"]) * int(m["team_size"])
+
+
+## Haritada oynanabilen modlar (toplam oyuncu, haritanın en fazla oyuncusunu aşmaz).
+func modes_for(max_players: int) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for m in modes:
+		if int(m["teams"]) * int(m["team_size"]) <= max_players:
+			result.append(m)
+	return result

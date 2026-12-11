@@ -1,8 +1,8 @@
 class_name ServerSettings
 extends RefCounted
-## Sunucunun kuracağı dünyanın ayarları (veri klasöründe settings.json): hız ve harita boyutu. Dünya ilk oyuncu
+## Sunucunun kuracağı dünyanın ayarları (veri klasöründe settings.json): hız, harita boyutu ve takım modu. Dünya ilk oyuncu
 ## kayıt olunca bu ayarlarla kurulur; ayarlar saklandığı için sunucu arada yeniden başlatılırsa kaybolmaz.
-## Komut satırı (--speed, --map) saklananı geçersiz kılar. Dünya kurulduktan sonra dünyanın kendi hızı ve boyutu
+## Komut satırı (--speed, --map, --teams) saklananı geçersiz kılar. Dünya kurulduktan sonra dünyanın kendi hızı ve boyutu
 ## geçerlidir. Ayrıca oyunun "Oyun kur" ekranı için kayıtlı dünyanın kısa özeti (summary).
 
 const FILE := "settings.json"
@@ -10,7 +10,7 @@ const FILE := "settings.json"
 const WORLD_OLD_PREFIX := "world.old-"
 
 
-## Saklanan ayarlar + komut satırı → geçerli ayarlar {"speed", "map_size"} (geçersizse varsayılan; `warnings`e yazılır).
+## Saklanan ayarlar + komut satırı → geçerli ayarlar {"speed", "map_size", "team_mode"} (geçersizse varsayılan; `warnings`e yazılır).
 static func resolve(db: GameDb, args: Dictionary, stored: Dictionary, warnings: PackedStringArray) -> Dictionary:
 	var speed := int(args.get("speed", stored.get("speed", db.balance.multiplayer_default_speed)))
 	if speed <= 0:
@@ -23,7 +23,12 @@ static func resolve(db: GameDb, args: Dictionary, stored: Dictionary, warnings: 
 		warnings.append("Geçersiz harita boyutu (%s); seçenekler %s, %d kullanılıyor." % [
 				args.get("map", stored.get("map_size")), str(sizes), db.world.default_multiplayer_size])
 		size = db.world.default_multiplayer_size
-	return {"speed": speed, "map_size": size}
+	var team_mode := str(args.get("teams", stored.get("team_mode", db.teams.default_id)))
+	var max_players := db.world.size_def(size).spawn_order.size()
+	if not db.teams.has_mode(team_mode) or db.teams.player_count(team_mode) > max_players:
+		warnings.append("Geçersiz takım modu (%s); \"%s\" kullanılıyor." % [team_mode, db.teams.default_id])
+		team_mode = db.teams.default_id
+	return {"speed": speed, "map_size": size, "team_mode": team_mode}
 
 
 static func load_file(path: String) -> Dictionary:
@@ -38,7 +43,7 @@ static func save_file(path: String, settings: Dictionary) -> bool:
 
 
 ## Kayıtlı dünyanın özeti (oyunun "Oyun kur" ekranı): {"players", "names" (oyuncu adları), "speed", "map_size",
-## "day"}; dünya yoksa {}.
+## "team_mode", "day"}; dünya yoksa {}.
 static func summary(world_path: String) -> Dictionary:
 	if not FileAccess.file_exists(world_path):
 		return {}
@@ -53,7 +58,7 @@ static func summary(world_path: String) -> Dictionary:
 			names.append(str(p["name"]))
 	var round_info: Dictionary = d.get("round", {}) if d.get("round") is Dictionary else {}
 	return {"players": players.size(), "names": names, "speed": int(d.get("speed", 0)),
-			"map_size": int(d.get("map_size", 25)), "day": floori(float(round_info.get("elapsed_days", 0.0))) + 1}
+			"map_size": int(d.get("map_size", 25)), "team_mode": str(d.get("team_mode", TeamsDef.FFA)), "day": floori(float(round_info.get("elapsed_days", 0.0))) + 1}
 
 
 ## Kayıtlı sunucu dünyaları (Görkem'in isteği, 2026-12-10): önce şu anki (world.json; "id" ""), sonra "Yeni dünya

@@ -4,6 +4,14 @@ Son güncelleme: 2026-12-11 gece (Japonya, tek havuz vali sırası, mahalleli k�
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ 2026-12-12: Elçilik kaldırıldı, takım modları (kayıt v42; CLAUDE.md §4.45)
+
+- Görkem'in isteği: Elçilik ve ittifak kurma kalktı; çevrimiçi oyun kurulurken Herkes tek / 2'ye 2 / 3'e 3 seçilir,
+  oyuncu katılırken (davet kodunu yazınca) takımını seçer, takım arkadaşları halkada yan yana başlar. Tabiiyet hakkı
+  yeniden Merkez Konak'ta. Destek, saldırı yasağı, rapor kopyası ve takımın birlikte kazanması aynen.
+- 607 test, `tools/net_team_smoke.gd` gerçek sunucuda geçti; kurulum formu ve takım seçici ayrı pencerede çizildi.
+  Oyunun içinde (gerçek "Oyun kur" akışı, harita) gözle denenmedi. Push edilmedi; yeni sürüm gerekir (kayıt v42).
+
 ### ▶ v0.7.0 yayınlandı (2026-12-11 gece; kayıt v41)
 
 - GitHub Release `v0.7.0` (`build/SinirBeylikleri_v0.7.0.zip`); main push edildi. Zip'ten çıkan exe ile sunucu +

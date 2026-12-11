@@ -42,7 +42,7 @@ func test_fields_match_prototype() -> void:
 func test_buildings_match_prototype() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
 	check_eq(db.building_ids, ["konak", "depo", "ambar", "kisla", "sur", "pazar", "siginak",
-			"degirmen", "hizarhane", "kiremithane", "dokumhane", "hamam", "ahir", "silahhane", "elcilik", "medrese", "cami", "saray"] as Array[String])
+			"degirmen", "hizarhane", "kiremithane", "dokumhane", "hamam", "ahir", "silahhane", "medrese", "cami", "saray"] as Array[String])
 	check_eq(db.buildings["kisla"].base_cost["iron"], 260)
 	check_eq(db.buildings["kisla"].requires, {"konak": 3} as Dictionary[String, int])
 	check_eq(db.buildings["pazar"].requires, {"konak": 3, "depo": 1} as Dictionary[String, int])
@@ -332,18 +332,24 @@ func test_audio_data_is_validated() -> void:
 	check_error_contains(bad.errors, ["ambience.map.file", "bulunamadı"])
 
 
-func test_alliance_effect_is_validated() -> void:
+func test_vassal_slots_and_team_modes() -> void:
 	var db := real_db()
-	check_eq(db.buildings_with_effect("alliance").size(), 1, "ittifak tek binada")
-	check_eq(db.buildings_with_effect("vassal_levels_per_slot")[0].id, "elcilik", "tabiiyet hakkı Elçilik'te")
+	check_eq(db.buildings_with_effect("vassal_levels_per_slot")[0].id, "konak", "tabiiyet hakkı Merkez Konak'ta")
+	check(not db.buildings.has("elcilik"), "Elçilik kaldırıldı")
+	check(db.teams.has_mode(TeamsDef.FFA))
+	check_eq(db.teams.player_count("3v3"), 6)
+	for size in db.world.sizes_for(GameStateData.MODE_MULTIPLAYER):
+		check_eq(db.teams.modes_for(db.world.size_def(size).spawn_order.size()).size(), db.teams.modes.size(),
+				"her mod %d×%d haritaya sığar" % [size, size])
 	var errors := PackedStringArray()
 	var files := GameDb.read_files("res://data", errors).duplicate(true)
-	var fx: Dictionary = files["buildings"]["buildings"]["elcilik"]["effects"]
-	fx["alliance"]["found_level"] = 0
-	files["buildings"]["buildings"]["pazar"]["effects"]["alliance"] = {"join_level": 1, "found_level": 3}
+	files["teams"]["modes"].append({"id": "1v1v1", "name": "x", "teams": 1, "team_size": 1})
+	files["teams"]["default"] = "yok"
+	files["teams"]["team_names"] = ["Tek"]
 	var bad := GameDb.from_dicts(files)
-	check_error_contains(bad.errors, ["elcilik.effects.alliance.found_level"])
-	check_error_contains(bad.errors, ["alliance", "en fazla bir binada"])
+	check_error_contains(bad.errors, ["teams", "en az 2"])
+	check_error_contains(bad.errors, ["default", "bilinmeyen mod"])
+	check_error_contains(bad.errors, ["team_names", "en az"])
 
 
 func test_test_speed_and_quick_trade() -> void:

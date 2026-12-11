@@ -39,6 +39,8 @@ var _invite := LineEdit.new()
 ## Yeni hesabın medeniyeti (davet kodu yazılınca görünür).
 var _civ_box := VBoxContainer.new()
 var _civ := CivPicker.new()
+## Yeni hesabın takımı (takımlı dünyada; sunucudan sorulur).
+var _team := TeamPicker.new()
 var _connect := Button.new()
 var _status := Label.new()
 var _civ_screen := CivSelectScreen.new()
@@ -377,8 +379,18 @@ func _build_online(parent: VBoxContainer) -> void:
 	_civ_box.add_child(_civ)
 	_civ_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_civ.setup(GameState.db, str(config.get_value("online", "civ", "")))
+	_civ_box.add_child(_team)
 	_civ_box.visible = not _invite.text.strip_edges().is_empty()
-	_invite.text_changed.connect(func(text: String) -> void: _civ_box.visible = not text.strip_edges().is_empty())
+	_invite.text_changed.connect(func(text: String) -> void:
+		var show_box := not text.strip_edges().is_empty()
+		if show_box and not _civ_box.visible:
+			_url.text = normalize_url(_url.text)
+			_team.fetch(_url.text)
+		_civ_box.visible = show_box)
+	_url.text_submitted.connect(func(_text: String) -> void:
+		_url.text = normalize_url(_url.text)
+		if _civ_box.visible:
+			_team.fetch(_url.text))
 	_online_box.add_child(_civ_box)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.theme_type_variation = &"MutedLabel"
@@ -455,7 +467,7 @@ func _on_connect() -> void:
 	config.save(CLIENT_CONFIG)
 	_connect.disabled = true
 	GameState.connect_online(_url.text.strip_edges(), _name.text.strip_edges(), _password.text, _invite.text.strip_edges(),
-			_civ.selected())
+			_civ.selected(), _team.selected())
 
 
 func _on_net_status(state: String, detail: String) -> void:

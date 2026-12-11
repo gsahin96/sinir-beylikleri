@@ -65,7 +65,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 project.godot
 CLAUDE.md
 reference/            web prototipi (sadece referans, oyuna dahil değil)
-data/                 JSON veri dosyaları (buildings, fields, units, quests, balance, visuals, world, raids, hero, rivals, victory, titles, audio, alliances, research_tree, civilizations, rulers)
+data/                 JSON veri dosyaları (buildings, fields, units, quests, balance, visuals, world, raids, hero, rivals, victory, titles, audio, teams, research_tree, civilizations, rulers)
 scripts/
   autoload/           EventBus, GameData, GameState, GameClock, SaveSystem
   core/               saf oyun kuralları: economy, construction, training, combat, world, raids, quests, market
@@ -79,7 +79,7 @@ scenes/
   models/             low-poly bina ve arazi modelleri (<id>_model, <tür>_field_model, wall_model)
   placeholders/       yer tutucular (building_block/field_hex/wall_ring/map_tile; yalnızca geri dönüş)
 tests/                basit mantık testleri (headless çalıştırılabilir)
-tools/                geliştirme araçları (oyuna dahil değil): arazi_sablonu.gd (Gemini arazi resimleri için altıgen şablon, GEMINI_PROMPTLARI §14), arazi_resimleri.py (Gemini arazi çizimlerini keser ve ölçer, §4.44), bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), su_maskesi.py (çizimlerdeki suyun maskesi, §4.36), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
+tools/                geliştirme araçları (oyuna dahil değil): arazi_sablonu.gd (Gemini arazi resimleri için altıgen şablon, GEMINI_PROMPTLARI §14), arazi_resimleri.py (Gemini arazi çizimlerini keser ve ölçer, §4.44), bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), su_maskesi.py (çizimlerdeki suyun maskesi, §4.36), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_team_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
 ```
 Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`, `Sound` (ses, §4.29).
 
@@ -122,7 +122,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - **Köy** (`village_view.gd/tscn`): zemin, yollar, binalar. Konumlar `data/village_layout.json`'dan (her binanın arsası; Sur'un arsası surun merkezi).
   **Mahalleli yerleşim ve bağlı yollar (Görkem'in isteği, 2026-12-11):** binalar sur içinde bir halka üzerinde
   (elips 18,9 × 12,3, eşit yay aralığıyla) üç mahallede: askerî kapının solunda (Ahır, Kışla, Hamam; Silahhane iç
-  sokakta −9,0), geliştirme arkada (Elçilik, Saray, Medrese, Cami), ekonomi sağda ve kapının sağında (Değirmen,
+  sokakta −9,0), geliştirme arkada (Saray, Medrese, Cami; Elçilik'in arsası 2026-12-12'den beri boş), ekonomi sağda ve kapının sağında (Değirmen,
   Kiremithane, Hızarhane, Dökümhane, Ambar, Sığınak, Pazar; Depo iç sokakta 9,0). Yollar: kapı yolu, meydanı çevreleyen
   orta halka (12,6 × 8,2), meydandan halkaya üç çapraz sokak, iç binalara doğu-batı caddesi, halkadan her binaya kısa
   sokak (önceden tüm yollar Konak'tan çıkıyordu). Kapalı köy yaşamı (`village_life`, §4.20) yolları Konak'tan çıkan
@@ -263,7 +263,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - **Otomatik geliştirme (Görkem'in isteği, 2026-12-06: "yeni köyü baştan geliştirmek sıkıcı"):** her köyde seçmeli; vali atanınca Konak panelinde "Otomatik geliştir" kutusu (`VillageState.auto_develop`, komut `set_auto_develop`, `GameState.request_set_auto_develop`; vali görevden alınınca kapanır). Oyuncunun sırası hep önce gelir; yuvanın sırası boşken `Governor.head` → `AutoBuild.pick` işi seçer (sıraya yazılmaz, her seferinde yeniden hesaplanır; `Governor.act` sonucunda `auto: true`, bildirim yok). Kurallar `tools/tempo_sim.gd`'deki ölçülmüş açgözlü oyuncuyla aynı, sayılar `governor_plan.auto` (buildings.json): arazide en düşük seviye (eşitlikte en ucuz), net tahıl saatte `crop_margin_per_hour` 3 × hızın altındaysa tarlalar `crop_field_priority` 2 seviye önde; köyde başlayabilecek veya kaynak bekleyen **tüm binalar** (askeri ve Sur dahil, en yüksek seviyeye kadar) arasında ağırlıklı maliyeti en düşük olan: inşaatı hızlandıran bina × `konak_weight` 0,5, depolama × `storage_weight` 0,6, bir kaynak `storage_full_ratio` 0,9'a dolduysa veya seçilen arazi depoya sığmıyorsa × `storage_urgent_weight` 0,2. Asker eğitmez. **Rehberi izler (Görkem'in isteği, 2026-12-07):** önce `AutoBuild.guide_job`: görevler rehber
   sırasıyla taranır, ödülü alınmamış ve tamamlanmamış ilk görevin bu yuvaya düşen işi seçilir (`quest_needs`: bina/
   arazi hedefleri; birlik görevleri eğitim binasının gereksinimini, takas Pazar'ı, donanım Silahhane'yi, ağaç
-  Medrese'yi, vaha/tabiiyet hakkı Konak/Elçilik seviyesini, köy kurma Göçer'in, bölge Subaşı'nın binalarını ister;
+  Medrese'yi, vaha/tabiiyet hakkı Konak seviyesini, köy kurma Göçer'in, bölge Subaşı'nın binalarını ister;
   `_plan_need`: eksik gereksinim önce (bina → köy yuvası, arazi → arazi yuvası), bedel depoya sığmıyorsa o kaynağın
   deposu; "en az bir alan" hedefinde en yüksek, "hepsi"nde en düşük alan). Görev o yuvaya iş çıkarmıyorsa sıradakine
   bakılır. Açgözlü kurala dönülen durumlar: tahıl darken arazi yuvası; bir kaynak deposu tamamen dolduysa veya
@@ -503,7 +503,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   güçlendirme bu seviyede, ibadethanenin seviyesiyle sınırlı) 1 / 3 / 5 / 8 / 10 (700 → 4.000), q204–q207 güçlendirme
   toplamı (yeni koşul `blessing_total`, `Quests.blessing_total`: tüm köyler) 4 / 12 / 24 / 40 (900 → 6.000). Ödüller
   Claude'un önerisi (zincir kuralına uygun; Görkem değiştirebilir). Rehber "Göster"i ibadethaneyi seçer; vali ve zorluk
-  aracı yeni koşulları bilir (`AutoBuild`, `tools/quest_difficulty.gd › _blessings`). Toplam 207 görev.
+  aracı yeni koşulları bilir (`AutoBuild`, `tools/quest_difficulty.gd › _blessings`). Toplam 207 görev; Elçilik'in 5 görevi (q172–q176) 2026-12-12'de kalktı: 202.
 - **Rehber en kolaydan en zora (Görkem'in isteği, 2026-12-07; önceki elle düzenlemenin yerini aldı):** sıra
   `tools/quest_difficulty.gd`'nin tahmini oyun gününe göre (görevi yeni oyundan karşılamak için en az kaynak:
   hedef + gereksinim zinciri, unvan nüfusu için en ucuz seviyeler, gerekirse yeni köyler, ordular (hedefi 2 kat güçle
@@ -560,6 +560,9 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Boyut: oyun paketi 1 MB → 28,8 MB (en büyükleri `music/exploration.mp3` 9,4 MB ve `ambience/wind.ogg` 8,2 MB). Seçimler dinlenmeden dosya adı/süreye göre yapıldı; beğenilmeyen ses `data/audio.json`'dan değiştirilir. `tests/test_game_db.gd › test_audio_data_is_validated`.
 
 ### 4.30 Elçilik ve ittifaklar (Görkem'in isteği, 2026-12-06; tasarım `docs/TASARIM_ITTIFAK.md`)
+- **Değişti (Görkem'in kararı, 2026-12-12; §4.45):** Elçilik binası ve ittifak kurma/davet/ayrılma/çıkarma kaldırıldı;
+  ittifakların yerini kurulumda seçilen **sabit takımlar** aldı. Destek birlikleri, saldırı yasağı, rapor kopyası ve
+  takımın birlikte kazanması aynen duruyor (kod adları hâlâ `Alliance`/`Alliances`). Aşağıdaki adımlar tarihçedir.
 - **Adım 1 Elçilik binası (uygulandı):** `buildings.json › elcilik` (§5.4), arsa `[11, -9]` + yol `[5,-10] → [11,-9]`, model `elcilik_model` (`BuildingModel`, aşama 1 konuk evi + iki sancak, 2 iki katlı elçilik + avlu duvarı + üç sancak, 3 kubbeli elçilik + kemerli revak + yan kanat + sancak sırası + çeşme; sancak renkleri `BANNER_COLORS`), visuals 0/4/8. **Tabiiyet hakkı Konak'tan Elçilik'e taşındı** (`vassal_levels_per_slot` artık Elçilik'te; eski kayıtta fazla tabi beylik silinmez, yalnızca yenisi alınamaz). Yeni etki `alliance: {join_level, found_level}` (en fazla bir binada; `BuildingDef`, `UiText.building_effects`). "Hak yok" metinleri veriden (`UiText.vassal_slot_hint`). Görevler q172 kurulum 400, q173 seviye 3 500 (Tabi beylik görevinden önce), q174 seviye 5 700, q175 seviye 8 1.350, q176 seviye 10 3.050 (toplam 176). Genel Bakış'ta Altyapı grubunda. Kayıt sürümü değişmedi.
 - **Adım 2 ittifak çekirdeği + arayüz (uygulandı):** veri `data/alliances.json` → `AlliancesDef` (`max_members` 3, `leave_cooldown_days` 1 oyun günü, `name_max_length` 24, `tag_max_length` 4, `max_invites` 5). Dünyada `GameStateData.alliances: Array[Alliance]` (`id` (`take_id`), `name, tag, founder, members` (katılma sırasıyla; **üyeliğin tek kaynağı**), `invites`, `created`); oyuncuda `alliance_cooldown_until`. `core/Alliances` (saf; `actor` = komutu veren oyuncu): `of, by_id, are_allied, invitations_for, building` (alliance etkili bina), `join_level/found_level, embassy_level` (oyuncunun köylerindeki en yüksek), `check_free` (çok oyunculu, ittifaksız, bekleme bitmiş, Elçilik yeterli), `check_found/found` (ad/kısaltma boş değil, uzunluk, büyük/küçük harf duyarsız tekil), `invite/cancel_invite` (kurucu), `check_accept/accept` (davet, yer; tüm davetleri silinir; **yeni müttefikler arasındaki yoldaki keşif/yağma seferleri bulundukları yerden döner**: `Expeditions.turn_back`), `decline`, `kick` (kurucu), `leave` (kurucu ayrılırsa en eski üye kurucu; son üye ayrılınca dağılır; bekleme süresi). Saldırı yasağı: `Pvp.check_target` → `Pvp.FAIL_ALLIED` (keşif dahil); yoldayken müttefik olunduysa varışta savaşmadan döner (`Expeditions._arrive`, `bounced`). Komutlar `found_alliance, invite_to_alliance, cancel_alliance_invite, accept_alliance, decline_alliance, kick_from_alliance, leave_alliance`; `Commands.AFFECTS_OTHERS` (sunucu bunlardan ve `send`'den sonra herkese görüntü yollar). `ViewBuilder`: ittifaklar herkese açık, bekleyen davetleri yalnızca davet edilen ve üyeler görür; başka oyuncunun bekleme süresi görüntüde. Kayıt **v24** (`alliances`; tek oyunculu dünyada okunmaz; geçersiz üye/kurucu/davet düzeltilir). İstemci: `GameState.request_*` (yukarıdaki komutlar), EventBus `alliances_changed`, görüntüde değişince bildirim (yeni davet, çıkarıldın, yeni üye; `_notify_alliance_changes`). Arayüz: Elçilik seçilince `AllianceBox` (`scripts/ui/widgets/alliance_box.gd`: ittifak yokken davetler Katıl/Reddet + kurma formu; üyeyken üyeler ★ kurucu, kurucuya Çıkar, davet seçici, bekleyen davetler Geri al, iki tıklamalı "İttifaktan ayrıl"; tek oyunculuda bilgi), hata metinleri `UiText.alliance_failure`, kısaltma `UiText.alliance_tag`; harita: müttefik köyleri `visuals.json › map_tile.params.ally_color` (yeşil; `PlayerColors.of`, bölge sınırı ve sancaklar da), etikette "[KAY]"; başka oyuncu köyü panelinde "İttifak" ve müttefikse "İlişki: Müttefikin" (sefer gönderme yok). `player_colors`'taki yeşil turuncuyla değişti. Nasıl Oynanır'da "İTTİFAKLAR". Testler `tests/test_alliances.gd`, `test_server.gd › test_alliance_commands_reach_everyone`; `tools/net_pvp_smoke.gd` gerçek sunucuda geçti.
 - **Adım 3 destek birlikleri (uygulandı):** sefer türü `Expedition.TYPE_SUPPORT` (hedef müttefikin köyü; kahraman, Göçer ve Subaşı gönderilemez: `Support.is_supportable`; kodlar `Support.FAIL_NOT_ALLY / FAIL_UNIT`). Varışta hâlâ müttefikse birlikler ev sahibi köyün `VillageState.support: Array[SupportGroup]` listesine girer (`owner` oyuncu, `from_village` çıkış köyü, `troops`; aynı sahip+köy birleşir), değilse döner (`bounced`). `core/Support`: `check_send, arrive, add, find, abroad(s, owner, from)` (oyuncunun başka köylerdeki destekleri), `send_home` (dönüş seferi sahibinin listesine, yol süresi ev sahibinden çıkış köyüne), `recall` (bağlam: sahibinin çıkış köyü; komut `recall_support {host_village}`), `send_back` (bağlam: ev sahibi köy; komut `send_back_support {from_village}`), `separate` (ittifaktan ayrılınca/çıkarılınca iki yöndeki destekler; `Alliances._remove_member`), `send_all_home` (köy fethedilince; `Pvp.conquer` ayrıca o köyden çıkmış destekleri kaybedenin başkentine bağlar), `defender_factors` (donanım çarpanı adet ağırlıklı ortalama; destekte sahibinin donanımı), `part_losses` (Combat.fight kuralıyla bölüm kaybı), `share_report`. **Savunma** `Raids.defend`: köydekiler + destekler birlikte savaşır; kayıplar bölüm bölüm; Hamam ev sahibinin; savunma puanı birlik sayısı payına göre sahiplere; hepsi düşen grup listeden çıkar; raporda `support: [{owner, owner_name, from_village, troops, losses, healed, points}]`; çağıranlar (`Raids.resolve`, `Rivals._arrive`, `Pvp.arrive`) rapor bitince `Support.share_report` ile destek sahiplerine kopya yazar (`support_copy`, `host_name`, kendi puanı). **Tüketim** `Economy.army_upkeep`: destekler çıkış köyünden; açlıkta köyde birlik yoksa o köyün desteklerinden biri terk eder (`_desert_from_support`). Kayıt **v25** (köyde `support`; okumada `_fix_support`: geçersiz sahip/birim atılır, çıkış köyü yoksa sahibinin başkenti, müttefik olmayanın desteği anında çıkış köyüne konur). Görüntü: başka oyuncunun köyünde yalnızca bakan oyuncunun destekleri (`ViewBuilder._with_own_support`; istemci tüketimi ve geri çağırmayı bilir). Sunucu bir olaydan sonra olayın oyuncusunun müttefiklerine de görüntü yollar. İstemci: `GameState._command` verilen `village`'ı korur; `request_recall_support(host, from)`, `request_send_back_support(host, from)`; "Destek birlikleri X köyüne ulaştı", görüntüdeki destek raporu kopyası bildirimi (`_notify_support_report`). Arayüz: müttefik köy panelinde `SendTroops.set_support(true)` ("Destek gönder") ve "Desteğin" satırı; sağ panel "DESTEK BİRLİKLERİ" (Geri yolla) ve "MÜTTEFİKLERDEKİ BİRLİKLERİM" (Geri çağır), köyde birlik yokken de ordu tüketimi; yoldaki seferlerde hedef köyün adı; raporda her destek için yeşil "Destek" tarafı, kopyada başlık "…: desteğin, X köyünde", savunan ev sahibi, puan bakanın destek satırında. Testler `tests/test_support.gd`, `test_server.gd › test_support_reaches_host_view`.
@@ -663,7 +666,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   oyun kurmada (kurucunun) ve katılma formunda (davet kodu yazılınca; `client.cfg` › online.civ). Sunucuya hello'da
   `civ` (yalnızca yeni hesapta; `ServerCore._new_player(now, civ)`), görüntüde başkalarının medeniyeti açık.
   Görünen adlar `civilizations.json`: `building_names` (Roma: Forum, Horreum, Granarium, Castra, Murus, Macellum,
-  Cryptoporticus, Pistrinum, Serraria, Figlina, Fabrica, Thermae, Stabulum, Armamentarium, Curia, Bibliotheca),
+  Cryptoporticus, Pistrinum, Serraria, Figlina, Fabrica, Thermae, Stabulum, Armamentarium, Bibliotheca),
   `hero_name` (Tribunus; yeni oyunda), `text_replacements` ([eski, yeni], tam sözcük, ekli biçimler önce).
   `GameDb.set_display_civ(civ)` bina adlarını değiştirir (yalnızca görüntü; `GameState` her `state_loaded`'da ve
   boot'ta çağırır; sunucu çağırmaz), `building_name_for(civ, id)`. Görev başlık/açıklamaları ve Nasıl Oynanır
@@ -671,7 +674,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   değişmez. Nasıl Oynanır'da "MEDENİYETLER". Kalan adımlar: (3) Roma rakipleri → (4) Gemini görselleri → (5) Roma
   bina modelleri.
 - **Bina adları ortak (Görkem'in kararı, 2026-12-11; aşağıdaki building_names görüntü kuralının yerini alır):** özel
-  adlarla binanın ne olduğu anlaşılmıyordu. Her medeniyette ortak ad (Kışla, Ahır, Elçilik…; Osmanlı'ya özgü iki ad da
+  adlarla binanın ne olduğu anlaşılmıyordu. Her medeniyette ortak ad (Kışla, Ahır, Pazar…; Osmanlı'ya özgü iki ad da
   ortaklaştı: `saray` "Saray", `cami` "İbadethane"); `building_names` artık özel ad (Osmanlı'da Topkapı Sarayı ve Cami
   da) ve yalnızca seçim panelinin ve Genel Bakış'ın başlığında parantez içinde: "Kışla (Castra)"
   (`GameDb.building_title_for`, `building_special_name`; `building_name_for` ortak adı verir, `set_display_civ` yalnızca
@@ -1000,7 +1003,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   85/20/35 · 15 · 100; Bóndi (gocer); Goði (subasi) 35/45/35 · 5; Varang Muhafızı (yeniceri) 80/50/40 · 6 · 45.
   Maliyet ve süreler Osmanlı karşılığına yakın.
 - **Adlar** (`civilizations.json`): binalar Langhus (Konak), Skemma, Kornhlada, Herskali, Virki (Sur), Kaupang,
-  Jardhus, Kvern, Timburhus, Leirgerd, Smidja, Badstofa, Hesthus, Vapnhus, Thing, Runahus, **Hof** (Cami),
+  Jardhus, Kvern, Timburhus, Leirgerd, Smidja, Badstofa, Hesthus, Vapnhus, Runahus, **Hof** (Cami),
   **Konungshöll** (Saray); unvanlar Dreng → Hersir → Lendmann → Jarl → Konung; kahraman "Hövding"; köy adları gerçek
   İskandinav yerleşimleri (Ribe, Sigtuna, Uppsala…), bitince "Landnam N"; `text_replacements` Roma'nınkiyle aynı
   kalıpta. Yeni isteğe bağlı alanlar: `rival_kind` (rakiplerin adı: "beylik" / "Roma şehri" / "Viking yurdu";
@@ -1059,7 +1062,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   Kiba Musha (akinci, atlı) 80/30/45 · 14 · 80; Kaitakusha (gocer); Daikan (subasi); Hatamoto (yeniceri) 75/65/50 · 6.
   Sayılar öneri; Görkem dengeyi oyunda görüp değiştirebilir.
 - **Adlar:** binalar Tenshu (Konak), Kura, Kome-gura, Dōjō (Kışla), Ishigaki (Sur), Ichiba, Kakushi-gura, Suisha,
-  Kobiki-ba, Kawara-gama, Tatara, Sentō, Umaya, Bugu-gura, Yashiki (Elçilik), Terakoya (Medrese), **Jinja** (Cami),
+  Kobiki-ba, Kawara-gama, Tatara, Sentō, Umaya, Bugu-gura, Terakoya (Medrese), **Jinja** (Cami),
   **Gosho** (Saray); unvanlar Gokenin → Jitō → Shugo → Daimyō → Shōgun; kahraman "Bushō"; köy adları tarihî Japon
   kasabaları (Nara, Kamakura, Sakai…), bitince "Shinden N"; rakipler "Japon klanı". `text_replacements` Viking
   listesinin aynı anahtarlarıyla (ekler Japon adlarının son ünlüsüne göre: Tenshu'yu, Kura'yı, Ishigaki'nin).
@@ -1124,6 +1127,48 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   duruyor (geri dönmek için visuals.json'da `<tür>_field_model.tscn`). Kesimler `assets/fields/<tür>_<aşama>.png`
   (mipmap'li). Oyunun ışığıyla ayrı pencerede çizilip kontrol edildi; oyunun içinde denenmedi.
 
+### 4.45 Takım modları (Görkem'in isteği ve kararları, 2026-12-12; uygulandı; Elçilik ve ittifakların yerine)
+- **Kararlar (Görkem):** Elçilik binası kaldırıldı; tabiiyet hakkı yeniden Merkez Konak'ta (her 3 seviyede 1,
+  `vassal_levels_per_slot`); oyun kurulurken takım modu seçilir: **Herkes tek / 2'ye 2 / 3'e 3** (yalnızca çevrimiçi;
+  tek oyunculu oyun hep herkes tek); oyuncu **katılırken takımını seçer**; aynı takımdakiler yakın yerlerden başlar.
+- Veri `data/teams.json` → `TeamsDef` (`db.teams`; eski `alliances.json`/`AlliancesDef` kalktı): `modes` [{id, name,
+  teams (0 = herkes tek), team_size}], `default` "ffa", `team_names` (Kızıl/Mavi/Yeşil/Sarı Takım), `team_tags`
+  (KIZ/MAV/YEŞ/SAR), `team_spacing` 4 kare. Her mod 25×25 ve 51×51'e sığmalı (test eder).
+- Durum: dünyada `team_mode` (`GameStateData.team_mode`, kayıtta `team_mode`); takımlar `s.alliances` (sıra = takım
+  sırası; `Alliance` artık yalnızca `id, name, tag, members`). `GameStateData.create_new(..., p_team_mode, p_team)`:
+  takımlı modda `Alliances.create_teams` takımları boş açar, ilk oyuncu seçtiği takıma girer. `core/Alliances` (eski
+  ad, takım anlamında): `of, by_id, are_allied, mode, has_teams, capacity, create_teams, index_of, at_index,
+  has_room, check_join_index, join` (`FAIL_NO_TEAMS/UNKNOWN_TEAM/FULL/IN_TEAM`), `first_open_index`, `choices` (katılma
+  ekranı: üyelerin adları), `choices_for_mode` (dünya kurulmadan), `share_report` (değişmedi). Kurma, davet, ayrılma,
+  çıkarma, bekleme süresi, `Support.separate` ve ittifak komutları kalktı (`Commands.AFFECTS_OTHERS` yalnızca `send`
+  ve destek komutları).
+- **Doğma yerleri** (`World`): `team_slots(db, seed, rules, takım sayısı, takım boyu)`: takım t'nin kümesi halkada
+  2π·t/T açısında, üyeler halka boyunca `team_spacing` kare arayla (her yer ideal noktaya en yakın çayır); `slots_for`
+  (takımlıda takımların yerleri art arda, herkes tekte eski halka), `player_slots(db, s)`; `site_centers` ve
+  `generate_sites` takım modunu alır (obalar, vahalar, rakipler ve nehirler takım yerlerinden uzak); `spawn_tile(db,
+  s, team)` takımlı modda yalnızca o takımın yerleri. Ölçüldü (test): 25×25 ve 51×51'de 2'ye 2 ve 3'e 3, üç tohum:
+  takım arkadaşları en fazla ~11 kare, rakip takım her zaman daha uzak.
+- **Sunucu:** `--teams ffa|2v2|3v3` (`ServerSettings` saklar, özet ve "Oyun kur" listesinde mod adı); `ServerCore`
+  `team_mode`; yeni mesaj `{"t": "info"}` (giriş gerekmez) → `{"t": "info", team_mode, mode_name, teams [{index,
+  name, tag, size, members}], players, max_players, world}`; hello'da `team` (takımın sırası; −1 → boş olan ilk takım;
+  dolu/yanlış takım `ServerCore.FAIL_TEAM` "team_full"). Hata metni `UiText.net_error`.
+- **Arayüz:** `GameSetupForm` çevrimiçi kipte "TAKIMLAR" (mod düğmeleri, açıklama) ve "TAKIMIN" (kurucunun takımı;
+  `options()` `team_mode`, `team`; sinyal `team_mode_changed`); `HostPanel` sunucuyu `--teams` ile açar, takımlı modda
+  arkadaş sayısı moddan (toplam − 1, değiştirilemez), kurucuyu seçtiği takımla bağlar; katılma formunda davet kodu
+  yazılınca `TeamPicker` (`scripts/ui/widgets/team_picker.gd`: kısa bağlantıyla info sorar, takım düğmeleri "Kızıl
+  Takım 1/2", dolu takım kapalı, "Yenile"); `GameState.connect_online(..., team)`. Elçilik paneli (`AllianceBox`)
+  kalktı; başka oyuncunun köyünde "Takım" ve "İlişki: Takım arkadaşın"; İstatistikler › **Takımlar**; metinlerde
+  "müttefik/ittifak" yerine "takım arkadaşı/takım"; Nasıl Oynanır › TAKIMLAR; sağ panel "TAKIM ARKADAŞLARINDAKİ
+  BİRLİKLERİM".
+- Kaldırılanlar: `elcilik` binası (5 görevi q172–q176, arsası, yolu, modeller `elcilik_model`/`curia_model`, tüm
+  medeniyetlerin resimleri ve özel adları Curia/Thing/Yashiki), `alliance` bina etkisi, `UiText.alliance_failure`.
+- Kayıt **v42** (dünyada `team_mode`; eksikse herkes tek). Eski kayıtta Elçilik seviyesi okumada uyarıyla atılır;
+  eski ittifaklar (kurucu/davet/bekleme atılır) takım gibi kalır, mod herkes tek. Takımlı modda boş takımlar kalır,
+  eksik takım açılır, fazla üye kırpılır. Veri parmak izi değişti.
+- Testler `tests/test_teams.gd` (eski `test_alliances.gd`), `test_server.gd › test_team_mode_info_and_join`; diğer
+  takım testleri `TestCase.make_team`. Ağ denemesi `tools/net_team_smoke.gd` (eski `net_alliance_smoke.gd`) gerçek
+  sunucuda geçti.
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
@@ -1180,7 +1225,7 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 
 | Kimlik | Ad | Taban maliyet (ker/kil/dem/tah) | Taban süre | Gereksinim | Etki |
 |---|---|---|---|---|---|
-| konak | Merkez Konak | 70/40/60/20 | 260 sn | — (seviye 1 başlar) | İnşaat süresi × 0.92^seviye |
+| konak | Merkez Konak | 70/40/60/20 | 260 sn | — (seviye 1 başlar) | İnşaat süresi × 0.92^seviye; her 3 seviyede 1 vaha ilhak ve 1 tabiiyet hakkı |
 | depo | Depo | 130/160/90/40 | 220 sn | — | Kapasite tablosu |
 | ambar | Tahıl Ambarı | 80/100/70/20 | 200 sn | — | Tahıl kapasitesi |
 | kisla | Kışla | 210/140/260/120 | 400 sn | Konak 3 | Eğitimi açar; süre × 0.9^(seviye−1) |
@@ -1194,12 +1239,11 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 | hamam | Hamam | 280/320/200/240 | 450 sn | Konak 4, Kışla 1 | Kazanılan savaşta düşenlerin %3·seviyesi iyileşir |
 | ahir | Ahır | 350/300/400/150 | 500 sn | Kışla 5 | Akıncıyı eğitir; atlı eğitimi × 0.9^(seviye−1); atlı tahıl tüketimi −%3·seviye |
 | silahhane | Silahhane | 320/280/410/160 (demir 2026-12-06'da 480'den: 9→10 depoya sığsın) | 550 sn | Konak 5, Kışla 3 | Birlik donanımı araştırması (seviye ≤ bina seviyesi), donanım başına +%2 saldırı/savunma |
-| elcilik | Elçilik | 180/150/110/90 | 330 sn | Konak 1 | Her 3 seviyede 1 tabiiyet hakkı (Konak'tan taşındı); çevrimiçi oyunda ittifaka katılma 1, kurma 3 |
 | medrese | Medrese | 260/240/180/120 | 450 sn | Konak 4, Kışla 1 | Araştırma ağacı (§4.33): kademeler seviye 1 / 4 / 7'de açılır, araştırma süresi −%4·seviye |
 | saray | Topkapı Sarayı (Roma'da Palatium) | 400/400/380/300 | 900 sn | Konak 10, yalnızca başkent | Yeniçeri / Praetorianus eğitir; 5. seviyeden hükümdar (§4.39) |
 | cami | Cami (Roma'da Templum) | 300/320/220/180 | 500 sn | Konak 5 | Medeniyete göre (§4.38): Osmanlı bu köyden saldırı +%1, nüfus tüketimi −%2, piyade eğitimi −%2, sadakat toparlanması +%10 ve düşüşü −%3; Roma köy savunması +%1, iyileşme +%1, kahraman diriltme −%3 ve iyileşme +%3, üretim +%0,5 (hepsi seviye başına) |
 
-Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; Elçilik Görkem'in, 2026-12-06; Medrese Görkem'in, 2026-12-07; Cami Görkem'in, 2026-12-11).
+Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; Elçilik (2026-12-06) 2026-12-12'de kaldırıldı; Medrese Görkem'in, 2026-12-07; Cami Görkem'in, 2026-12-11).
 
 - **İnşaat kuyruğu:** Aynı anda 1 arazi + 1 köy inşaatı (paralel). İptal edilince kaynakların tamamı iade edilir.
 
@@ -1329,6 +1373,7 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
 - **Oyun planı adım 7 — çok oyunculu sunucu: tasarım onaylandı** (`docs/TASARIM_COK_OYUNCULU.md`, 2026-12-05): yetkili Godot headless sunucu + WebSocket, istemci aynı oyun (çevrimiçi kip, yerel tahmin), dünya/oyuncu ayrımı (bağlam oyuncu, `PlayerState`), 2–6 oyuncu + 6 yapay zekâ beyliği, 25×25 harita, davet kodu ile giriş, keşif/yağma/başkent dışı fetih, başlangıç koruması 3 oyun günü, ×2 hız; ilk deneme Onur'un bilgisayarı + Tailscale. Adım 1 ✅ durum ayrımı (kayıt v20), adım 2 ✅ komut katmanı, adım 3 ✅ sunucu çekirdeği + istemci çevrimiçi kipi (§4.28; kullanım `docs/SUNUCU.md`). Adım 4 oyuncular arası kurallar sürüyor: 4a ✅ büyük harita + doğma halkası (kayıt v21), 4b ✅ haritada diğer oyuncular, 4c ✅ oyuncu keşfi/yağması + başlangıç koruması (kayıt v22), 4d ✅ sadakat + başkent dışı fetih (kayıt v23), 4e ✅ uçtan uca deneme — adım 4 tamamlandı. Adım 5 yayına alma: hazırlık ✅ (`--server`, dışa aktarma ön ayarı, sunucu yönetimi, SUNUCU.md); Windows exe üretildi ve denendi; kalan `test_tools: false` + yeniden dışa aktarma + arkadaşlarla deneme (Onur).
 - Oyun planı §7.1, adım 1 — birden çok köy + fetih. Tasarım onaylandı: `docs/TASARIM_COKLU_KOY.md` (Göçer ile yeni köy, Subaşı + sadakat ile fetih, fethedilen köyde Konak ve Sur 1 düşer, başkent fethedilemez, kervan sonra, donanım oyuncuya ait; 4 uygulama adımı, ilki çekirdek ayrımı + kayıt v12). Tempo/denge planın 5. adımı. Eski not — **denge turu, öncelik tempo (Onur, 2026-09-30).** Hedef: ×1 hızda köyün büyük ölçüde tamamlanması (binalar ve araziler üst seviyelere yakın, rakipler tabi edilebilir) **~1 ay**; Onur gerçek oyunda **×10** oynamayı düşünüyor. Analizde bulunan kesin sorunlar: Silahhane 8'de, Hamam ve Ahır 9'da takılıyor (tek kaynak maliyeti en büyük depo kapasitesi 11.800'ü aşıyor); eşkıya baskınları sınırsız büyüyor (her baskın +3 eşkıya). Onur'un kaydında: tüm kaynaklar depoda dolu, 18 alanın 11'i seviye 0 (fark etmemiş), ordu 10 Mızrakçı. Sayılar Onur'a önerilecek, kendiliğinden değiştirilmeyecek.
 - **Elçilik ve ittifaklar tamamlandı (Görkem'in isteği, 2026-12-06; §4.30, `docs/TASARIM_ITTIFAK.md`):** Elçilik binası (tabiiyet hakkı Konak'tan taşındı), ittifak kurma/davet/ayrılma, müttefike sefer yasağı, destek birlikleri, ittifakın birlikte kazanması, İttifaklar sekmesi, müttefik raporları (kayıt v24–v25). Kalan: yeni sürüm (dışa aktar + `tools/paketle.py`) ve arkadaşlarla gerçek deneme.
+- **Elçilik kaldırıldı, takım modları geldi (Görkem'in isteği, 2026-12-12; §4.45):** çevrimiçi oyunda Herkes tek / 2'ye 2 / 3'e 3, oyuncu katılırken takımını seçer, takım arkadaşları yan yana başlar; tabiiyet hakkı Konak'ta; kayıt v42. 607 test ve ağ denemesi geçti; oyunun içinde gözle denenmedi (yalnızca kurulum formu ayrı pencerede çizildi). Push edilmedi.
 - **Medrese ve araştırma ağacı tamamlandı (Görkem'in isteği, 2026-12-07; §4.33, `docs/TASARIM_MEDRESE.md`):** Medrese binası (low-poly 3 aşama, 6 görev), 19 düğümlü 3 dallı 3 kademeli ağaç, 17 etki türü oyun kurallarına bağlı, ağaç sayfası (kayıt v30). Kalan: Görkem'in oyunda denemesi, yeni sürüm.
 - **Medeniyetler (Görkem'in isteği, 2026-12-08; §4.35):** adım 1 çekirdek ✅ (kayıt v36), adım 2 seçim ve adlar ✅, adım 3 Roma
   rakipleri ✅ (kayıt v37), Roma unvanları/köy adları/simgeleri/kahraman çizimi ✅, tüm Gemini görselleri ✅ (karakterler,

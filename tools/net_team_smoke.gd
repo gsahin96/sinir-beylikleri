@@ -1,20 +1,23 @@
 extends SceneTree
-## İttifak ve destek birliklerinin ağ denemesi (oyuna dahil değil; docs/TASARIM_ITTIFAK.md adım 5). İki aşama:
+## Takımların ve destek birliklerinin ağ denemesi (oyuna dahil değil). İki aşama:
 ##   1) Deneme dünyası yaz (sunucu kapalıyken):
-##        godot --headless --path . -s res://tools/net_alliance_smoke.gd -- prepare <klasör>
-##      Çok oyunculu dünya, hız ×100, üç oyuncu (Onur/sifre1, Ali/sifre2, Veli/sifre3), korumasız, eşkıya ve beylik
-##      saldırıları kapalı. Onur'un başkentinde Elçilik 3, gözcü ve kılıç ustası; Ali'nin Elçilik 1'i ve Onur'un
+##        godot --headless --path . -s res://tools/net_team_smoke.gd -- prepare <klasör>
+##      Çok oyunculu 2'ye 2 dünya, hız ×100, üç oyuncu: Onur/sifre1 ve Ali/sifre2 1. takımda, Veli/sifre3 2. takımda;
+##      korumasız, eşkıya ve beylik saldırıları kapalı. Onur'un başkentinde gözcü ve kılıç ustası; Ali'nin Onur'un
 ##      yanında "Komşu" köyü; Veli'nin Komşu'nun yanında kılıç ustalı "Karakol" köyü (yol süreleri kısa olsun).
+##      Ayrıca kullanılmamış davet kodu INVITE (Ayşe için).
 ##   2) Sunucuyu o klasörle başlat (--data <klasör>) ve denemeyi çalıştır:
-##        godot --headless --path . -s res://tools/net_alliance_smoke.gd -- run ws://127.0.0.1:7777
-##      Onur ittifak kurar, Ali'yi davet eder, Ali kabul eder; Onur'un Ali'ye keşfi reddedilir (müttefik); Onur
-##      Komşu'ya destek gönderir; Veli Karakol'dan Komşu'ya saldırır, destekle püskürtülür (Ali'nin raporunda destek,
-##      Onur'a destek kopyası); Onur desteği geri çağırır, birlikler eve döner. Başarıda çıkış kodu 0.
+##        godot --headless --path . -s res://tools/net_team_smoke.gd -- run ws://127.0.0.1:7777
+##      Takımları soran bilgi mesajı (giriş yok) iki takımı ve üyelerini döndürür; Ayşe davet koduyla 2. takıma girer;
+##      Onur'un takım arkadaşı Ali'ye keşfi reddedilir; Onur Komşu'ya destek gönderir; Veli Karakol'dan Komşu'ya
+##      saldırır, destekle püskürtülür (Ali'nin raporunda destek, Onur'a destek kopyası); Onur desteği geri çağırır,
+##      birlikler eve döner. Başarıda çıkış kodu 0.
 
 const TIMEOUT_SEC := 120.0
 const SPEED := 100
 const SUPPORT := 20
 const ATTACKERS := 10
+const INVITE := "AYSE2026"
 
 var db: GameDb
 var url := "ws://127.0.0.1:7777"
@@ -27,6 +30,8 @@ var expected_failure := ""
 var refused := false
 var komsu := {}
 var karakol := {}
+var info_ws: WebSocketPeer = null
+var info := {}
 
 
 func _initialize() -> void:
@@ -45,12 +50,12 @@ func _initialize() -> void:
 func _prepare(dir: String) -> int:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var now := Time.get_unix_time_from_system()
-	var s := GameStateData.create_new(db, now, 4243, GameStateData.MODE_MULTIPLAYER)
-	s.speed = SPEED
+	var s := GameStateData.create_new(db, now, 4243, GameStateData.MODE_MULTIPLAYER, SPEED, 25, "", "2v2", 0)
 	s.rival_attacks_enabled = false
-	for i in 2:
-		var tile := World.spawn_tile(db, s)
-		GameStateData.add_player(db, s, tile.x, tile.y, now)
+	for team in [0, 1]:
+		var tile := World.spawn_tile(db, s, team)
+		var p := GameStateData.add_player(db, s, tile.x, tile.y, now)
+		Alliances.join(db, s, p.id, team)
 	var names := ["Onur", "Ali", "Veli"]
 	for i in s.players.size():
 		var p := s.players[i]
@@ -60,13 +65,11 @@ func _prepare(dir: String) -> int:
 		p.adventure_next = 0.0
 	var onur := s.players[0]
 	var home := onur.villages[0]
-	home.building_levels["elcilik"] = 3
 	home.troops["gozcu"] = 2
 	home.troops["kilic"] = SUPPORT
-	s.players[1].villages[0].building_levels["elcilik"] = 1
 	var spots := _free_near(s, home.x, home.y, 2)
 	if spots.size() < 2:
-		printerr("[ittifak] boş kare bulunamadı")
+		printerr("[takım] boş kare bulunamadı")
 		return 1
 	var near := VillageState.create(db, s.next_village_id(), spots[0].x, spots[0].y, false)
 	near.name = "Komşu"
@@ -79,10 +82,11 @@ func _prepare(dir: String) -> int:
 	var codes := accounts.create_invites(3)
 	for i in 3:
 		accounts.register(codes[i], names[i], "sifre%d" % (i + 1), s.players[i].id)
+	accounts.invites[INVITE] = ""
 	if not ServerStorage.save_world(s, "%s/world.json" % dir) or not accounts.save_file("%s/accounts.json" % dir):
-		printerr("[ittifak] yazılamadı: ", dir)
+		printerr("[takım] yazılamadı: ", dir)
 		return 1
-	print("[ittifak] deneme dünyası yazıldı: %s · Onur %s · Komşu %s · Karakol %s" % [
+	print("[takım] deneme dünyası yazıldı: %s · Onur %s · Komşu %s · Karakol %s" % [
 			ProjectSettings.globalize_path(dir), UiText.coord(home.x, home.y), UiText.coord(near.x, near.y),
 			UiText.coord(outpost.x, outpost.y)])
 	return 0
@@ -117,7 +121,7 @@ func _process(delta: float) -> bool:
 		return false
 	elapsed += delta
 	if elapsed > TIMEOUT_SEC:
-		print("[ittifak] ZAMAN AŞIMI, adım %d" % step)
+		print("[takım] ZAMAN AŞIMI, adım %d" % step)
 		quit(1)
 		return true
 	for c in clients:
@@ -130,24 +134,25 @@ func _process(delta: float) -> bool:
 		if not c["sent_hello"]:
 			c["sent_hello"] = true
 			ws.send_text(JSON.stringify({"t": "hello", "protocol": ServerCore.PROTOCOL, "data": db.fingerprint,
-					"save_version": SaveCodec.CURRENT_VERSION, "name": c["name"], "password": c["password"]}))
+					"save_version": SaveCodec.CURRENT_VERSION, "name": c["name"], "password": c["password"],
+					"invite": c.get("invite", ""), "team": c.get("team", -1)}))
 		while ws.get_available_packet_count() > 0:
 			var msg: Dictionary = JSON.parse_string(ws.get_packet().get_string_from_utf8())
 			match str(msg.get("t", "")):
 				"view":
 					views[c["name"]] = msg["state"]
 				"error":
-					print("[ittifak] %s ← hata %s" % [c["name"], msg.get("code", "")])
+					print("[takım] %s ← hata %s" % [c["name"], msg.get("code", "")])
 					quit(1)
 					return true
 				"result":
 					var result: Dictionary = msg["result"]
 					if not expected_failure.is_empty() and str(result.get("code", "")) == expected_failure:
-						print("[ittifak] %s ← beklenen ret: %s" % [c["name"], expected_failure])
+						print("[takım] %s ← beklenen ret: %s" % [c["name"], expected_failure])
 						expected_failure = ""
 						refused = true
 					elif not result.get("ok", false):
-						print("[ittifak] %s ← beklenmeyen sonuç %s" % [c["name"], result])
+						print("[takım] %s ← beklenmeyen sonuç %s" % [c["name"], result])
 						quit(1)
 						return true
 	return _steps()
@@ -183,33 +188,55 @@ func _alliances(viewer: String) -> Array:
 	return views[viewer].get("alliances", []) if views.has(viewer) else []
 
 
+## `viewer`'ın görüntüsünde `name` adlı oyuncunun takımının sırası (yoksa −1).
+func _team_of(viewer: String, name: String) -> int:
+	var pid := _player_id(viewer, name)
+	var list := _alliances(viewer)
+	for i in list.size():
+		if pid in (list[i]["members"] as Array).map(func(m: Variant) -> int: return int(m)):
+			return i
+	return -1
+
+
 func _steps() -> bool:
 	match step:
 		0:
 			if views.has("Onur") and views.has("Ali") and views.has("Veli"):
 				komsu = _village("Onur", "Komşu")
 				karakol = _village("Veli", "Karakol")
-				print("[ittifak] üç oyuncu bağlandı; Onur ittifak kuruyor")
-				_send("Onur", "found_alliance", {"name": "Kayılar", "tag": "KAY"})
+				check_or_fail(views["Onur"].get("team_mode", "") == "2v2", "dünyanın modu 2v2")
+				check_or_fail(_team_of("Onur", "Ali") == 0 and _team_of("Onur", "Veli") == 1, "takımlar")
+				print("[takım] üç oyuncu bağlandı; takımlar soruluyor (giriş yok)")
+				info_ws = WebSocketPeer.new()
+				info_ws.connect_to_url(url)
 				step = 1
 		1:
-			if not _alliances("Onur").is_empty():
-				_send("Onur", "invite_to_alliance", {"player_id": _player_id("Onur", "Ali")})
+			info_ws.poll()
+			if info_ws.get_ready_state() == WebSocketPeer.STATE_OPEN and info.is_empty():
+				if not info_ws.has_meta("asked"):
+					info_ws.set_meta("asked", true)
+					info_ws.send_text(JSON.stringify({"t": "info"}))
+				while info_ws.get_available_packet_count() > 0:
+					info = JSON.parse_string(info_ws.get_packet().get_string_from_utf8())
+			if not info.is_empty():
+				info_ws.close()
+				var teams: Array = info["teams"]
+				print("[takım] bilgi: %s · %s" % [info["mode_name"], ", ".join(teams.map(func(e: Dictionary) -> String:
+						return "%s %s" % [e["name"], e["members"]]))])
+				check_or_fail(teams.size() == 2 and (teams[0]["members"] as Array).size() == 2
+						and (teams[1]["members"] as Array).size() == 1, "takım bilgisi")
+				var ayse := _client("Ayşe", "sifre4")
+				ayse["invite"] = INVITE
+				ayse["team"] = 1
+				clients.append(ayse)
 				step = 2
 		2:
-			for ad: Dictionary in _alliances("Ali"):
-				if _player_id("Ali", "Ali") in (ad["invites"] as Array).map(func(m: Variant) -> int: return int(m)):
-					print("[ittifak] Ali daveti gördü: %s [%s]" % [ad["name"], ad["tag"]])
-					_send("Ali", "accept_alliance", {"alliance_id": int(ad["id"])})
-					step = 3
-		3:
-			for ad: Dictionary in _alliances("Onur"):
-				if (ad["members"] as Array).size() == 2:
-					print("[ittifak] Ali katıldı; müttefike keşif deneniyor")
-					expected_failure = Pvp.FAIL_ALLIED
-					_send("Onur", "send", {"type": "scout", "x": int(komsu["x"]), "y": int(komsu["y"]),
-							"troops": {"gozcu": 1}, "with_hero": false})
-					step = 4
+			if views.has("Ayşe") and _team_of("Ayşe", "Ayşe") == 1:
+				print("[takım] Ayşe davet koduyla 2. takıma girdi; takım arkadaşına keşif deneniyor")
+				expected_failure = Pvp.FAIL_ALLIED
+				_send("Onur", "send", {"type": "scout", "x": int(komsu["x"]), "y": int(komsu["y"]),
+						"troops": {"gozcu": 1}, "with_hero": false})
+				step = 4
 		4:
 			if refused:
 				_send("Onur", "send", {"type": "support", "x": int(komsu["x"]), "y": int(komsu["y"]),
@@ -218,7 +245,7 @@ func _steps() -> bool:
 		5:
 			var host := _village("Ali", "Komşu")
 			if not (host.get("support", []) as Array).is_empty():
-				print("[ittifak] destek Komşu'ya vardı: %s" % host["support"][0]["troops"])
+				print("[takım] destek Komşu'ya vardı: %s" % host["support"][0]["troops"])
 				_send("Veli", "send", {"type": "attack", "x": int(komsu["x"]), "y": int(komsu["y"]),
 						"troops": {"kilic": ATTACKERS}, "with_hero": false, "village": int(karakol["id"])})
 				step = 6
@@ -230,10 +257,10 @@ func _steps() -> bool:
 			if defenses.is_empty() or copies.is_empty():
 				return false
 			var entry: Dictionary = defenses[0]["support"][0]
-			print("[ittifak] Ali: savunma %s, destek %s, kayıp %s; Onur destek kopyası aldı" % [
+			print("[takım] Ali: savunma %s, destek %s, kayıp %s; Onur destek kopyası aldı" % [
 					"tuttu" if defenses[0]["win"] else "düştü", entry["troops"], entry["losses"]])
 			if not defenses[0]["win"]:
-				print("[ittifak] BAŞARISIZ: destekle savunma tutmalıydı")
+				print("[takım] BAŞARISIZ: destekle savunma tutmalıydı")
 				quit(1)
 				return true
 			_send("Onur", "recall_support", {"host_village": int(komsu["id"]),
@@ -245,7 +272,13 @@ func _steps() -> bool:
 			var back := int(home["troops"].get("kilic", 0))
 			if (host.get("support", []) as Array).is_empty() and back > 0 \
 					and (_own("Onur").get("moves", []) as Array).is_empty():
-				print("[ittifak] destek geri çağrıldı, %d kılıç ustası eve döndü · BAŞARILI" % back)
+				print("[takım] destek geri çağrıldı, %d kılıç ustası eve döndü · BAŞARILI" % back)
 				quit(0)
 				return true
 	return false
+
+
+func check_or_fail(condition: bool, what: String) -> void:
+	if not condition:
+		print("[takım] BAŞARISIZ: %s" % what)
+		quit(1)

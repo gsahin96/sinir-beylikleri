@@ -48,7 +48,9 @@ extends RefCounted
 ##   41: Hükümdarlar listesi (oyuncuda "ruler": {owned, job}) ve ibadethane güçlendirmeleri (köyde "blessings":
 ##       {levels, job}; v40'tan göçte hepsi ibadethanenin seviyesinde)
 ##   35: Harita boyutu (dünyada "map_size": kenar uzunluğu; eski dünyalar tek oyunculuda 15, çok oyunculuda 25)
-const CURRENT_VERSION := 41
+##   42: Takım modu (dünyada "team_mode"; eski kayıtlarda "ffa"); Elçilik kaldırıldı (bina okumada atılır),
+##       ittifaklar takım oldu (kurucu, davet ve bekleme süresi atılır; eski ittifaklar takım gibi kalır)
+const CURRENT_VERSION := 42
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -88,6 +90,11 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 		s.map_size = db.world.default_size(s.mode)
 		if d.has("map_size"):
 			warnings.append("Geçersiz harita boyutu (%s), varsayılana (%d) dönüldü." % [d.get("map_size"), s.map_size])
+	# Takım modu da önce (takımlar ve doğma yerleri ona bağlı); tek oyunculuda hep herkes tek.
+	var team_mode := str(d.get("team_mode", TeamsDef.FFA))
+	s.team_mode = team_mode if s.is_multiplayer() and db.teams.has_mode(team_mode) else TeamsDef.FFA
+	if s.is_multiplayer() and team_mode != s.team_mode:
+		warnings.append("Bilinmeyen takım modu (%s), herkes tek sayıldı." % team_mode)
 
 	if _is_number(d.get("clock_offset")):
 		s.clock_offset = float(d["clock_offset"])
@@ -126,9 +133,10 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 
 	_decode_sites(db, s, d, now, warnings)
 	_decode_rival_attacks(db, s, d, now, warnings)
-	_decode_alliances(s, d, warnings)
+	_decode_alliances(db, s, d, warnings)
 	_fix_support(db, s, warnings)
 	_fix_next_id(s, d)
+	Alliances.create_teams(db, s)
 	# v9 öncesi kayıtlarda rakip yok: tohumdan eklenir (obalara, vahalara, maceralara dokunmadan).
 	if version < 9:
 		Rivals.ensure(db, s, now)
@@ -197,7 +205,6 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 	# Rehberden önceki kayıtlarda oyuncu oyunu biliyor: yardım kendiliğinden açılmaz.
 	s.help_seen = guide["help_seen"] if guide.get("help_seen") is bool else true
 	p.protected_until = maxf(0.0, float(pd["protected_until"])) if _is_number(pd.get("protected_until")) else 0.0
-	p.alliance_cooldown_until = maxf(0.0, float(pd["alliance_cooldown_until"])) if _is_number(pd.get("alliance_cooldown_until")) else 0.0
 	p.caravan_check_at = maxf(0.0, float(pd["caravan_check_at"])) if _is_number(pd.get("caravan_check_at")) else 0.0
 	var pressure: Dictionary = pd.get("market_pressure") if pd.get("market_pressure") is Dictionary else {}
 	for res_id: Variant in pressure:
@@ -643,7 +650,7 @@ static func _decode_sites(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 			_fix_rival(db, s, site, now)
 		s.sites[site.key()] = site
 	if s.sites.is_empty():
-		s.sites = World.generate_sites(db, s.map_seed, now, s.mode, World.size_rules(db, s))
+		s.sites = World.generate_sites(db, s.map_seed, now, s.mode, World.size_rules(db, s), s.team_mode)
 
 
 ## Bağlam oyuncusunun seferleri, raporları, işaretleri, maceraları, baskın zamanlayıcısı ve alınmış görevleri.
@@ -734,16 +741,18 @@ static func _decode_rival_attacks(db: GameDb, s: GameStateData, d: Dictionary, n
 
 
 ## Kimlik sayacı: kayıttaki ile tüm oyuncuların sefer, macera ve rapor kimliklerinin büyüğünden sonrası.
-## İttifaklar (yalnızca çok oyunculu dünyada): üyeler var olan oyuncular ve her oyuncu en fazla bir ittifakta;
-## kurucu üye değilse en eski üye kurucu olur; üyesiz, adsız veya kimliği yinelenen ittifak atılır; davetler var
-## olan ve o ittifakın üyesi olmayan oyunculardır.
-static func _decode_alliances(s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+## Takımlar (yalnızca çok oyunculu dünyada): üyeler var olan oyuncular ve her oyuncu en fazla bir takımda; adsız
+## veya kimliği yinelenen takım atılır; takımlı modda takımlar (boş olsalar da) kalır, eksikleri açılır ve üye sayısı
+## takımın sınırına kırpılır; herkes tek modunda (eski kayıtların ittifakları) üyesiz takım atılır.
+static func _decode_alliances(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
 	s.alliances.clear()
 	var list: Array = d.get("alliances") if d.get("alliances") is Array else []
 	if not s.is_multiplayer():
 		if not list.is_empty():
-			warnings.append("Tek oyunculu dünyada ittifak olmaz; kayıttaki ittifaklar atıldı.")
+			warnings.append("Tek oyunculu dünyada takım olmaz; kayıttaki takımlar atıldı.")
 		return
+	var teamed := Alliances.has_teams(db, s)
+	var limit := Alliances.capacity(db, s) if teamed else 1 << 30
 	var used_ids := {}
 	var members_seen := {}
 	for entry: Variant in list:
@@ -752,33 +761,25 @@ static func _decode_alliances(s: GameStateData, d: Dictionary, warnings: PackedS
 		alliance.id = int(ad["id"]) if _is_number(ad.get("id")) else 0
 		alliance.name = str(ad.get("name", "")).strip_edges() if ad.get("name") is String else ""
 		alliance.tag = str(ad.get("tag", "")).strip_edges() if ad.get("tag") is String else ""
-		alliance.created = float(ad["created"]) if _is_number(ad.get("created")) else 0.0
 		if alliance.id <= 0 or used_ids.has(alliance.id) or alliance.name.is_empty() or alliance.tag.is_empty():
-			warnings.append("Kayıttaki bir ittifak okunamadı (kimlik/ad), kaldırıldı.")
+			warnings.append("Kayıttaki bir takım okunamadı (kimlik/ad), kaldırıldı.")
 			continue
 		for raw: Variant in (ad.get("members") if ad.get("members") is Array else []):
 			var pid := int(raw) if _is_number(raw) else 0
-			if s.player_by_id(pid) == null or members_seen.has(pid):
-				warnings.append("%s ittifakında geçersiz veya başka ittifakta olan üye atıldı." % alliance.name)
+			if s.player_by_id(pid) == null or members_seen.has(pid) or alliance.members.size() >= limit:
+				warnings.append("%s takımında geçersiz, başka takımda olan veya fazla üye atıldı." % alliance.name)
 				continue
 			members_seen[pid] = true
 			alliance.members.append(pid)
-		if alliance.members.is_empty():
-			warnings.append("%s ittifakının üyesi kalmadı, kaldırıldı." % alliance.name)
+		if alliance.members.is_empty() and not teamed:
 			continue
-		var founder := int(ad["founder"]) if _is_number(ad.get("founder")) else 0
-		alliance.founder = founder if founder in alliance.members else alliance.members[0]
-		for raw: Variant in (ad.get("invites") if ad.get("invites") is Array else []):
-			var pid := int(raw) if _is_number(raw) else 0
-			if s.player_by_id(pid) != null and pid not in alliance.members and pid not in alliance.invites:
-				alliance.invites.append(pid)
 		used_ids[alliance.id] = true
 		s.alliances.append(alliance)
-	# Bir oyuncunun ittifaka katılmışken bekleyen daveti olmaz.
-	for alliance in s.alliances:
-		for pid: int in alliance.invites.duplicate():
-			if members_seen.has(pid):
-				alliance.invites.erase(pid)
+	if teamed:
+		var count := int(Alliances.mode(db, s)["teams"])
+		if s.alliances.size() > count:
+			warnings.append("Takım modundakinden fazla takım vardı; fazlası atıldı.")
+			s.alliances.resize(count)
 
 
 ## Destek birlikleri: sahibi var olan başka bir oyuncu, ev sahibiyle müttefik ve birlikleri destek olabilecek
@@ -807,7 +808,7 @@ static func _fix_support(db: GameDb, s: GameStateData, warnings: PackedStringArr
 						if own.capital:
 							from = own
 				if not Alliances.are_allied(s, owner.id, host_player.id):
-					warnings.append("%s köyündeki destek müttefik değildi, evine döndü." % v.name)
+					warnings.append("%s köyündeki destek takım arkadaşından değildi, evine döndü." % v.name)
 					for unit_id: String in clean:
 						from.troops[unit_id] = from.troops.get(unit_id, 0) + clean[unit_id]
 					continue
@@ -852,6 +853,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		41:
+			pass  # v41 → v42: takım modu (eksikse herkes tek); Elçilik ve ittifak davetleri okumada atılır.
 		40:
 			# v40 → v41: hükümdarlar listesi (okumada "id" → "owned"); ibadethane güçlendirmeleri araştırılır olur:
 			# o ana kadar binanın seviyesinden geliyorlardı, okumada hepsi o seviyede başlar.

@@ -1,38 +1,24 @@
 class_name Alliances
 extends RefCounted
-## İttifaklar (docs/TASARIM_ITTIFAK.md; yalnızca çok oyunculu dünyada). Saf fonksiyonlar; `actor` komutu veren
-## oyuncunun kimliğidir (bağlamdan bağımsız: ittifaklar dünyaya aittir).
-##   Kurma: ittifakı olmayan, bekleme süresi bitmiş, Elçilik'i (alliance etkili bina) found_level'a ulaşmış oyuncu;
-##     ad ve kısaltma boş olmamalı, uzunlukları sınırlı, başka bir ittifakınkiyle aynı olmamalı (büyük/küçük harf
-##     fark etmez). Kuran kurucu ve ilk üyedir.
-##   Davet: yalnızca kurucu; davet edilen ittifakın üyesi olmamalı, en fazla max_invites bekleyen davet.
-##   Katılma: davet edilen, ittifakı yokken, bekleme süresi bitmişken, Elçilik'i join_level'dayken ve ittifakta yer
-##     varken kabul eder; tüm bekleyen davetleri silinir; yeni müttefikler arasındaki yoldaki keşif/yağma seferleri
-##     geri döner.
-##   Çıkarma (kurucu) ve ayrılma: oyuncu leave_cooldown_days oyun günü yeni ittifaka katılamaz/kuramaz. Kurucu
-##     ayrılırsa kuruculuk en eski üyeye geçer; son üye ayrılınca ittifak dağılır.
-##   Müttefike keşif, yağma ve fetih gönderilemez (Pvp.check_target → Pvp.FAIL_ALLIED); yoldayken ittifak
-##     kurulduysa sefer varınca savaşmadan döner (Expeditions._arrive).
+## Takımlar (eski adıyla ittifaklar; yalnızca çevrimiçi oyun). Saf fonksiyonlar. Takım modu oyun kurulurken seçilir
+## (`GameStateData.team_mode`, data/teams.json) ve değişmez; takımlar dünya kurulurken boş açılır
+## (`create_teams`), oyuncu katılırken boş yeri olan takımı seçer (`join`; takımdan ayrılma/çıkarma yok). Herkes tek
+## modunda takım yoktur. v42 öncesi kayıtlarda Elçilik'le kurulmuş ittifaklar aynı kurallarla takım gibi kalır.
+##   Takım arkadaşına keşif, yağma ve fetih gönderilemez (Pvp.check_target → Pvp.FAIL_ALLIED), destek birliği
+##   gönderilebilir (Support), oyuncu saldırısına karşı savunma raporunun kopyası takım arkadaşlarına gider
+##   (`share_report`), tur sonunda takımın ZP'si toplanır ve takım birlikte kazanır (Victory.team_standings).
 
 const RESULT_OK := ""
 const FAIL_SINGLE_PLAYER := "single_player"
 const FAIL_UNKNOWN_PLAYER := "unknown_player"
-const FAIL_UNKNOWN_ALLIANCE := "unknown_alliance"
-const FAIL_EMBASSY := "embassy"
-const FAIL_IN_ALLIANCE := "in_alliance"
-const FAIL_NOT_IN_ALLIANCE := "not_in_alliance"
-const FAIL_NOT_FOUNDER := "not_founder"
-const FAIL_COOLDOWN := "cooldown"
-const FAIL_BAD_NAME := "bad_name"
-const FAIL_NAME_TAKEN := "name_taken"
+## Dünyanın takım modunda takım yok (herkes tek).
+const FAIL_NO_TEAMS := "no_teams"
+const FAIL_UNKNOWN_TEAM := "unknown_team"
+const FAIL_IN_TEAM := "in_team"
 const FAIL_FULL := "full"
-const FAIL_NOT_INVITED := "not_invited"
-const FAIL_ALREADY_INVITED := "already_invited"
-const FAIL_TOO_MANY_INVITES := "too_many_invites"
-const FAIL_SELF := "self"
 
 
-## Oyuncunun ittifakı (yoksa null).
+## Oyuncunun takımı (yoksa null).
 static func of(s: GameStateData, player_id: int) -> Alliance:
 	for alliance in s.alliances:
 		if player_id in alliance.members:
@@ -47,7 +33,7 @@ static func by_id(s: GameStateData, alliance_id: int) -> Alliance:
 	return null
 
 
-## İki farklı oyuncu aynı ittifakta mı.
+## İki farklı oyuncu aynı takımda mı.
 static func are_allied(s: GameStateData, a: int, b: int) -> bool:
 	if a == b:
 		return false
@@ -55,206 +41,112 @@ static func are_allied(s: GameStateData, a: int, b: int) -> bool:
 	return alliance != null and b in alliance.members
 
 
-## `player_id`'yi davet eden ittifaklar.
-static func invitations_for(s: GameStateData, player_id: int) -> Array[Alliance]:
-	var result: Array[Alliance] = []
-	for alliance in s.alliances:
-		if player_id in alliance.invites:
-			result.append(alliance)
-	return result
+## Dünyanın takım modunun tanımı ({id, name, teams, team_size}).
+static func mode(db: GameDb, s: GameStateData) -> Dictionary:
+	return db.teams.mode(s.team_mode)
 
 
-## İttifak kuralını taşıyan bina (Elçilik; yoksa null).
-static func building(db: GameDb) -> BuildingDef:
-	var list := db.buildings_with_effect("alliance")
-	return list[0] if not list.is_empty() else null
+## Dünyada takım var mı (çok oyunculu ve takımlı mod).
+static func has_teams(db: GameDb, s: GameStateData) -> bool:
+	return s.is_multiplayer() and int(mode(db, s)["teams"]) > 0
 
 
-static func join_level(db: GameDb) -> int:
-	var b := building(db)
-	return int(b.effects["alliance"]["join_level"]) if b != null else 0
+## Takım başına en fazla oyuncu.
+static func capacity(db: GameDb, s: GameStateData) -> int:
+	return int(mode(db, s)["team_size"])
 
 
-static func found_level(db: GameDb) -> int:
-	var b := building(db)
-	return int(b.effects["alliance"]["found_level"]) if b != null else 0
+## Takımlı modda eksik takımları boş açar (dünya kurulurken; sıra = takım sırası).
+static func create_teams(db: GameDb, s: GameStateData) -> void:
+	if not has_teams(db, s):
+		return
+	for i in range(s.alliances.size(), int(mode(db, s)["teams"])):
+		var team := Alliance.new()
+		team.id = s.take_id()
+		team.name = db.teams.team_names[i] if i < db.teams.team_names.size() else "%d. Takım" % (i + 1)
+		team.tag = db.teams.team_tags[i] if i < db.teams.team_tags.size() else "T%d" % (i + 1)
+		s.alliances.append(team)
 
 
-## Oyuncunun köylerindeki en yüksek Elçilik seviyesi.
-static func embassy_level(db: GameDb, p: PlayerState) -> int:
-	var b := building(db)
-	if b == null or p == null:
-		return 0
-	var best := 0
-	for v in p.villages:
-		best = maxi(best, int(v.building_levels.get(b.id, 0)))
-	return best
+## Takımın sırası (yoksa −1); doğma yerleri bu sıraya göre (World.team_slots).
+static func index_of(s: GameStateData, alliance_id: int) -> int:
+	for i in s.alliances.size():
+		if s.alliances[i].id == alliance_id:
+			return i
+	return -1
 
 
-## Ayrılan/çıkarılan oyuncunun bekleme süresi (gerçek saniye).
-static func cooldown_seconds(db: GameDb, s: GameStateData) -> float:
-	return db.alliances.leave_cooldown_days * 86400.0 / maxf(s.speed, 0.001)
+## `index`. takım (yoksa null).
+static func at_index(s: GameStateData, index: int) -> Alliance:
+	return s.alliances[index] if index >= 0 and index < s.alliances.size() else null
 
 
-## Kurma denetimi (ad ve kısaltma dahil).
-static func check_found(db: GameDb, s: GameStateData, actor: int, alliance_name: String, tag: String,
-		now: float) -> String:
-	var base := check_free(db, s, actor, found_level(db), now)
-	if base != RESULT_OK:
-		return base
-	var clean_name := alliance_name.strip_edges()
-	var clean_tag := tag.strip_edges()
-	if clean_name.is_empty() or clean_tag.is_empty() or clean_name.length() > db.alliances.name_max_length \
-			or clean_tag.length() > db.alliances.tag_max_length:
-		return FAIL_BAD_NAME
-	for other in s.alliances:
-		if other.name.to_lower() == clean_name.to_lower() or other.tag.to_lower() == clean_tag.to_lower():
-			return FAIL_NAME_TAKEN
-	return RESULT_OK
+## Takımda boş yer var mı.
+static func has_room(db: GameDb, s: GameStateData, team: Alliance) -> bool:
+	return team != null and team.members.size() < capacity(db, s)
 
 
-static func found(db: GameDb, s: GameStateData, actor: int, alliance_name: String, tag: String,
-		now: float) -> String:
-	var result := check_found(db, s, actor, alliance_name, tag, now)
-	if result != RESULT_OK:
-		return result
-	var alliance := Alliance.new()
-	alliance.id = s.take_id()
-	alliance.name = alliance_name.strip_edges()
-	alliance.tag = tag.strip_edges()
-	alliance.founder = actor
-	alliance.members = [actor]
-	alliance.created = now
-	s.alliances.append(alliance)
-	_clear_invites_of(s, actor)
-	return RESULT_OK
-
-
-static func invite(db: GameDb, s: GameStateData, actor: int, target: int) -> String:
-	var alliance := _founded_by(s, actor)
-	if alliance == null:
-		return FAIL_NOT_FOUNDER if of(s, actor) != null else FAIL_NOT_IN_ALLIANCE
-	if s.player_by_id(target) == null:
-		return FAIL_UNKNOWN_PLAYER
-	if target == actor or target in alliance.members:
-		return FAIL_SELF
-	if target in alliance.invites:
-		return FAIL_ALREADY_INVITED
-	if alliance.invites.size() >= db.alliances.max_invites:
-		return FAIL_TOO_MANY_INVITES
-	alliance.invites.append(target)
-	return RESULT_OK
-
-
-static func cancel_invite(s: GameStateData, actor: int, target: int) -> String:
-	var alliance := _founded_by(s, actor)
-	if alliance == null:
-		return FAIL_NOT_FOUNDER
-	if target not in alliance.invites:
-		return FAIL_NOT_INVITED
-	alliance.invites.erase(target)
-	return RESULT_OK
-
-
-## Kabul denetimi (davet, ittifaksızlık, bekleme, Elçilik, yer).
-static func check_accept(db: GameDb, s: GameStateData, actor: int, alliance_id: int, now: float) -> String:
-	var alliance := by_id(s, alliance_id)
-	if alliance == null:
-		return FAIL_UNKNOWN_ALLIANCE
-	if actor not in alliance.invites:
-		return FAIL_NOT_INVITED
-	var base := check_free(db, s, actor, join_level(db), now)
-	if base != RESULT_OK:
-		return base
-	if alliance.members.size() >= db.alliances.max_members:
+## Yeni oyuncu `index`. takıma girebilir mi (oyuncu henüz eklenmemiş olabilir).
+static func check_join_index(db: GameDb, s: GameStateData, index: int) -> String:
+	if not s.is_multiplayer():
+		return FAIL_SINGLE_PLAYER
+	if not has_teams(db, s):
+		return FAIL_NO_TEAMS
+	var team := at_index(s, index)
+	if team == null:
+		return FAIL_UNKNOWN_TEAM
+	if not has_room(db, s, team):
 		return FAIL_FULL
 	return RESULT_OK
 
 
-static func accept(db: GameDb, s: GameStateData, actor: int, alliance_id: int, now: float) -> String:
-	var result := check_accept(db, s, actor, alliance_id, now)
+## Oyuncuyu `index`. takıma koyar.
+static func join(db: GameDb, s: GameStateData, player_id: int, index: int) -> String:
+	var result := check_join_index(db, s, index)
 	if result != RESULT_OK:
 		return result
-	var alliance := by_id(s, alliance_id)
-	alliance.members.append(actor)
-	_clear_invites_of(s, actor)
-	_turn_back_allied_moves(s, alliance, actor, now)
-	return RESULT_OK
-
-
-static func decline(s: GameStateData, actor: int, alliance_id: int) -> String:
-	var alliance := by_id(s, alliance_id)
-	if alliance == null:
-		return FAIL_UNKNOWN_ALLIANCE
-	if actor not in alliance.invites:
-		return FAIL_NOT_INVITED
-	alliance.invites.erase(actor)
-	return RESULT_OK
-
-
-static func kick(db: GameDb, s: GameStateData, actor: int, target: int, now: float) -> String:
-	var alliance := _founded_by(s, actor)
-	if alliance == null:
-		return FAIL_NOT_FOUNDER
-	if target == actor:
-		return FAIL_SELF
-	if target not in alliance.members:
-		return FAIL_NOT_IN_ALLIANCE
-	_remove_member(db, s, alliance, target, now)
-	return RESULT_OK
-
-
-static func leave(db: GameDb, s: GameStateData, actor: int, now: float) -> String:
-	if not s.is_multiplayer():
-		return FAIL_SINGLE_PLAYER
-	var alliance := of(s, actor)
-	if alliance == null:
-		return FAIL_NOT_IN_ALLIANCE
-	_remove_member(db, s, alliance, actor, now)
-	return RESULT_OK
-
-
-## Ortak denetim (kurma ve katılma): çok oyunculu, ittifaksız, bekleme bitmiş, Elçilik yeterli.
-static func check_free(db: GameDb, s: GameStateData, actor: int, needed_level: int, now: float) -> String:
-	if not s.is_multiplayer():
-		return FAIL_SINGLE_PLAYER
-	var p := s.player_by_id(actor)
-	if p == null:
+	if s.player_by_id(player_id) == null:
 		return FAIL_UNKNOWN_PLAYER
-	if of(s, actor) != null:
-		return FAIL_IN_ALLIANCE
-	if p.alliance_cooldown_until > now:
-		return FAIL_COOLDOWN
-	if building(db) == null or embassy_level(db, p) < needed_level:
-		return FAIL_EMBASSY
+	if of(s, player_id) != null:
+		return FAIL_IN_TEAM
+	at_index(s, index).members.append(player_id)
 	return RESULT_OK
 
 
-static func _founded_by(s: GameStateData, actor: int) -> Alliance:
-	if not s.is_multiplayer():
-		return null
-	var alliance := of(s, actor)
-	return alliance if alliance != null and alliance.founder == actor else null
+## Boş yeri olan ilk takımın sırası (yoksa −1); takım seçmeyen oyuncu için.
+static func first_open_index(db: GameDb, s: GameStateData) -> int:
+	for i in s.alliances.size():
+		if has_room(db, s, s.alliances[i]):
+			return i
+	return -1
 
 
-static func _clear_invites_of(s: GameStateData, player_id: int) -> void:
-	for alliance in s.alliances:
-		alliance.invites.erase(player_id)
+## Katılma ekranı için takımlar: [{index, name, tag, size, members (adlar)}] (oyuncu adları `Pvp.display_name`).
+static func choices(db: GameDb, s: GameStateData) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for i in s.alliances.size():
+		var team := s.alliances[i]
+		var names := []
+		for member_id in team.members:
+			var p := s.player_by_id(member_id)
+			if p != null:
+				names.append(Pvp.display_name(p))
+		result.append({"index": i, "name": team.name, "tag": team.tag, "size": capacity(db, s), "members": names})
+	return result
 
 
-static func _remove_member(db: GameDb, s: GameStateData, alliance: Alliance, player_id: int, now: float) -> void:
-	alliance.members.erase(player_id)
-	Support.separate(db, s, player_id, alliance.members, now)
-	var p := s.player_by_id(player_id)
-	if p != null:
-		p.alliance_cooldown_until = now + cooldown_seconds(db, s)
-	if alliance.members.is_empty():
-		s.alliances.erase(alliance)
-	elif alliance.founder == player_id:
-		alliance.founder = alliance.members[0]
+## Henüz kurulmamış dünyanın takımları (sunucu, ilk oyuncudan önce): adlar veriden, üyeler boş.
+static func choices_for_mode(db: GameDb, mode_id: String) -> Array[Dictionary]:
+	var m := db.teams.mode(mode_id)
+	var result: Array[Dictionary] = []
+	for i in int(m["teams"]):
+		result.append({"index": i, "name": db.teams.team_names[i] if i < db.teams.team_names.size() else "",
+				"tag": db.teams.team_tags[i] if i < db.teams.team_tags.size() else "",
+				"size": int(m["team_size"]), "members": []})
+	return result
 
 
-## Oyuncu saldırısına karşı savunma raporunun kopyası ittifakın diğer üyelerine (bağlam: savunan oyuncu; rapor
+## Oyuncu saldırısına karşı savunma raporunun kopyası takımın diğer üyelerine (bağlam: savunan oyuncu; rapor
 ## bitince çağrılır). Destek kopyası alanlar (Support.share_report) ikinci kez almaz. Bağlam geri konur.
 static func share_report(db: GameDb, s: GameStateData, report: Dictionary) -> void:
 	var alliance := of(s, s.player.id)
@@ -278,23 +170,3 @@ static func share_report(db: GameDb, s: GameStateData, report: Dictionary) -> vo
 		s.use_player(p)
 		Expeditions.add_report(db, s, copy)
 		s.use_player(previous)
-
-
-## Yeni üye ile eski üyeler arasında, birbirinin köyüne yoldaki keşif/yağma seferleri bulundukları yerden döner.
-static func _turn_back_allied_moves(s: GameStateData, alliance: Alliance, newcomer: int, now: float) -> void:
-	var previous := s.player
-	for member_id in alliance.members:
-		var p := s.player_by_id(member_id)
-		if p == null:
-			continue
-		s.use_player(p)
-		for move in p.moves.duplicate():
-			if move.type != Expedition.TYPE_ATTACK and move.type != Expedition.TYPE_SCOUT:
-				continue
-			var target := s.any_village_at(move.x, move.y)
-			var owner := s.owner_of(target) if target != null else null
-			if owner == null:
-				continue
-			if (member_id == newcomer and owner.id in alliance.members) or (member_id != newcomer and owner.id == newcomer):
-				Expeditions.turn_back(s, move, now)
-	s.use_player(previous)

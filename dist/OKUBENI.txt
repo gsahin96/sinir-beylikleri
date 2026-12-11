@@ -114,25 +114,23 @@ C) ÇOK OYUNCULUDA NELER FARKLI
     askerleri gizlidir). Keşifler görünmez.
   - Subaşı ile başkent DIŞINDAKİ köyler fethedilebilir: zaferle köyün
     sadakati düşer, sıfırda köy fethedenin olur. Başkent fethedilemez.
-  - İTTİFAK (Elçilik binası): Elçilik 3 ile ittifak kurarsın (ad +
-    en fazla 4 harflik kısaltma), Elçilik 1 ile davet edildiğin ittifaka
-    katılırsın. En fazla 3 üye; daveti ve üyeleri kurucu yönetir.
-    İttifak işleri Köy ekranında Elçilik'e tıklayınca açılan paneldedir.
-  - Müttefiklerin birbirine keşif, yağma veya fetih gönderemez; haritada
-    yeşil görünürler, etikette ittifakın kısaltması yazar (ör. [KAY]).
-  - DESTEK: müttefikinin köyünü seçip "Destek gönder". Birlikler orada
-    kalır ve o köyü savunur; tahıllarını sen ödersin. Sağ panelde
-    "Müttefiklerdeki birliklerim" altından geri çağırırsın; ev sahibi de
-    "Destek birlikleri" altından geri yollayabilir. Kahraman, Göçer ve
-    Subaşı destek olamaz.
-  - Tur sonunda ittifak TEK TAKIM sayılır: üyelerin Zafer Puanı toplanır,
-    kazanan ittifakın herkesi kazanır (İstatistikler > İttifaklar).
-    Müttefikine yapılan saldırının raporu sana da gelir.
+  - TAKIMLAR: oyunu kuran kişi takım modunu seçer: Herkes tek, 2'ye 2
+    veya 3'e 3. Takımlı oyunda ilk girişte (davet kodunu yazınca) boş yeri
+    olan bir takımı seçersin; takımlar sonra değişmez. Takım arkadaşların
+    haritada yanında başlar.
+  - Takım arkadaşları birbirine keşif, yağma veya fetih gönderemez;
+    haritada yeşil görünürler, etikette takımın kısaltması yazar (ör. [KIZ]).
+  - DESTEK: takım arkadaşının köyünü seçip "Destek gönder". Birlikler
+    orada kalır ve o köyü savunur; tahıllarını sen ödersin. Sağ panelde
+    "Takım arkadaşlarındaki birliklerim" altından geri çağırırsın; ev
+    sahibi de "Destek birlikleri" altından geri yollayabilir. Kahraman,
+    Göçer ve Subaşı destek olamaz.
+  - Tur sonunda takımın Zafer Puanı toplanır, kazanan takımın herkesi
+    kazanır (İstatistikler > Takımlar). Takım arkadaşına yapılan
+    saldırının raporu sana da gelir.
   - KASABA: bitişik karelere (çaprazlar dahil) kurduğun köyler tek surla
     çevrilir; en yüksek Sur hepsini korur, bir köye saldırılınca kasabanın
     tüm askerleri birlikte savunur (tek oyunculuda da geçerli).
-  - İttifaktan ayrılabilirsin (Elçilik paneli); ayrılınca destekler
-    evine döner ve 1 oyun günü yeni ittifaka katılamazsın.
   - Ayarlar'daki oyun hızı ve test araçları çevrimiçide kapalıdır (hız
     sunucunundur, genelde ×2).
   - Tek oyunculuya dönmek: oyunu kapatıp yeniden aç; açılışta tek oyunculu
@@ -153,8 +151,10 @@ Sunucuyu açacak kişiye "ev sahibi" diyelim.
 A) EV SAHİBİ: SUNUCUYU AÇ
   EN KOLAYI (oyunun içinden):
   1. SinirBeylikleri.exe'yi aç › "Çevrimiçi oyna" › "Oyun kur (sunucu ol)".
-  2. Oyun modunu, hızı (×1 … ×200) ve haritayı (25×25 veya 51×51) seç;
-     adını, şifreni, kaç arkadaş geleceğini yaz › "Sunucuyu başlat".
+  2. Takımları (Herkes tek / 2'ye 2 / 3'e 3; takımlıysa kendi takımını),
+     hızı (×1 … ×200) ve haritayı (25×25 veya 51×51) seç; adını, şifreni,
+     kaç arkadaş geleceğini yaz (takımlı oyunda kendiliğinden) ›
+     "Sunucuyu başlat".
   3. Ayrı bir siyah sunucu penceresi açılır ve sen otomatik bağlanırsın.
      Ekranda arkadaşlarına vereceğin davet kodları ve bu bilgisayarın
      adresleri ("Kopyala" düğmeleriyle; 100. ile başlayan Tailscale adresi)
@@ -188,7 +188,8 @@ A) EV SAHİBİ: SUNUCUYU AÇ
   Oyun hızı: bat dosyası dünyayı ×2 hızla kurar (bir tur ~15 gün). Başka
   hız ve harita için "Oyun kur" ekranını kullan (veya Sunucu_Baslat.bat'a
   sağ tık › "Düzenle" › "--speed 2" yazısını değiştir, harita için
-  "--map 51" ekle). Hız ve harita yalnızca YENİ dünyada geçerli; mevcut
+  "--map 51", takımlar için "--teams 2v2" veya "--teams 3v3" ekle). Hız,
+  harita ve takımlar yalnızca YENİ dünyada geçerli; mevcut
   dünya kendi ayarlarında kalır.
 
 B) DİĞERLERİ: EV SAHİBİNE BAĞLAN

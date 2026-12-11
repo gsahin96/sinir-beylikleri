@@ -220,29 +220,36 @@ func test_view_shares_public_stats_of_others() -> void:
 	check(client.players[1].title_rank >= 1)
 
 
-func test_alliance_commands_reach_everyone() -> void:
-	var core := _core()
-	var codes := core.accounts.create_invites(2)
-	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]))
-	_send(core, 2, _hello(core, "Ali", "sifre2", codes[1]))
-	core.world.players[0].villages[0].building_levels["elcilik"] = 3
-	core.world.players[1].villages[0].building_levels["elcilik"] = 1
-	var out := _send(core, 1, {"t": "cmd", "id": 1, "cmd": "found_alliance", "args": {"name": "Kayılar", "tag": "KAY"}})
-	check(out[0]["msg"]["result"]["ok"], str(out[0]))
-	out = _send(core, 1, {"t": "cmd", "id": 2, "cmd": "invite_to_alliance", "args": {"player_id": 2}})
-	var view_for_2 := {}
-	for o in out:
-		if o.has("msg") and o["msg"]["t"] == "view" and int(o["conn"]) == 2:
-			view_for_2 = o["msg"]["state"]
-	check(not view_for_2.is_empty(), "davet edilen hemen görüntü alır")
-	check_eq(view_for_2["alliances"][0]["invites"], [2])
-	var alliance_id := int(view_for_2["alliances"][0]["id"])
-	out = _send(core, 2, {"t": "cmd", "id": 1, "cmd": "accept_alliance", "args": {"alliance_id": alliance_id}})
-	check(out[0]["msg"]["result"]["ok"], str(out[0]))
+func test_team_mode_info_and_join() -> void:
+	var core := ServerCore.new(real_db(), ServerAccounts.new(), null, 2, 25, "2v2")
+	var codes := core.accounts.create_invites(4)
+	var info := _send(core, 9, {"t": "info"})
+	check_eq(_types(info), ["info"])
+	var msg: Dictionary = info[0]["msg"]
+	check_eq(msg["team_mode"], "2v2")
+	check(not msg["world"], "dünya henüz yok")
+	check_eq((msg["teams"] as Array).size(), 2)
+	check_eq(int(msg["max_players"]), 4)
+	var hello := _hello(core, "Onur", "sifre1", codes[0])
+	hello["team"] = 1
+	check(_types(_send(core, 1, hello)).has("welcome"))
+	check_eq(core.world.team_mode, "2v2")
+	check_eq(Alliances.of(core.world, 1), core.world.alliances[1], "kurucu seçtiği takımda")
+	hello = _hello(core, "Ali", "sifre2", codes[1])
+	hello["team"] = 1
+	check(_types(_send(core, 2, hello)).has("welcome"))
 	check(Alliances.are_allied(core.world, 1, 2))
-	var conns := out.filter(func(o: Dictionary) -> bool: return o.has("msg") and o["msg"]["t"] == "view").map(
-			func(o: Dictionary) -> int: return int(o["conn"]))
-	check(conns.has(1) and conns.has(2), "iki üye de yeni durumu görür")
+	hello = _hello(core, "Veli", "sifre3", codes[2])
+	hello["team"] = 1
+	var out := _send(core, 3, hello)
+	check_eq(out[0]["msg"]["code"], ServerCore.FAIL_TEAM, "dolu takım")
+	hello = _hello(core, "Veli", "sifre3", codes[2])   # takım seçmeyen boş olan ilk takıma girer
+	check(_types(_send(core, 3, hello)).has("welcome"))
+	check_eq(Alliances.index_of(core.world, Alliances.of(core.world, 3).id), 0)
+	msg = _send(core, 9, {"t": "info"})[0]["msg"]
+	check(msg["world"])
+	check_eq(msg["teams"][1]["members"], ["Onur", "Ali"])
+	check_eq(msg["teams"][0]["members"], ["Veli"])
 
 
 func test_support_reaches_host_view() -> void:
@@ -250,12 +257,7 @@ func test_support_reaches_host_view() -> void:
 	var codes := core.accounts.create_invites(2)
 	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]))
 	_send(core, 2, _hello(core, "Ali", "sifre2", codes[1]))
-	for p in core.world.players:
-		p.villages[0].building_levels["elcilik"] = 3
-	_send(core, 1, {"t": "cmd", "id": 1, "cmd": "found_alliance", "args": {"name": "Kayılar", "tag": "KAY"}})
-	_send(core, 1, {"t": "cmd", "id": 2, "cmd": "invite_to_alliance", "args": {"player_id": 2}})
-	var alliance_id := Alliances.of(core.world, 1).id
-	_send(core, 2, {"t": "cmd", "id": 1, "cmd": "accept_alliance", "args": {"alliance_id": alliance_id}})
+	make_team(core.world, [1, 2])
 	var own := core.world.players[0].villages[0]
 	var host := core.world.players[1].villages[0]
 	own.troops["kilic"] = 8
@@ -293,10 +295,16 @@ func test_server_settings_resolve() -> void:
 	var db := real_db()
 	var warnings := PackedStringArray()
 	var s := ServerSettings.resolve(db, {}, {}, warnings)
-	check_eq(s, {"speed": db.balance.multiplayer_default_speed, "map_size": db.world.default_multiplayer_size})
-	s = ServerSettings.resolve(db, {"map": "51"}, {"speed": 10, "map_size": 25}, warnings)
-	check_eq(s, {"speed": 10, "map_size": 51}, "komut satırı saklananı geçer")
+	check_eq(s, {"speed": db.balance.multiplayer_default_speed, "map_size": db.world.default_multiplayer_size,
+			"team_mode": TeamsDef.FFA})
+	s = ServerSettings.resolve(db, {"map": "51", "teams": "3v3"}, {"speed": 10, "map_size": 25, "team_mode": "2v2"},
+			warnings)
+	check_eq(s, {"speed": 10, "map_size": 51, "team_mode": "3v3"}, "komut satırı saklananı geçer")
+	check_eq(ServerSettings.resolve(db, {}, {"team_mode": "2v2"}, warnings)["team_mode"], "2v2", "saklanan mod")
 	check_eq(warnings.size(), 0)
+	check_eq(ServerSettings.resolve(db, {"teams": "9v9"}, {}, warnings)["team_mode"], TeamsDef.FFA, "bilinmeyen mod")
+	check_eq(warnings.size(), 1)
+	warnings.clear()
 	s = ServerSettings.resolve(db, {"map": "15"}, {}, warnings)
 	check_eq(s["map_size"], db.world.default_multiplayer_size, "15×15 çevrimiçide yok")
 	check_eq(warnings.size(), 1)

@@ -21,8 +21,6 @@ extends RefCounted
 ##                                                = base + taban(seviye / levels_per_slot) (bkz. Governor)
 ##   caravan: {capacity_per_level, speed, reserve_ratio, check_interval_hours}   Köyler arası otomatik hammadde
 ##                                                (en fazla bir binada; bkz. Caravans)
-##   alliance: {join_level: int, found_level: int}  Çevrimiçi oyunda ittifaka katılma / ittifak kurma için gereken
-##                                                seviye (oyuncunun köylerindeki en yüksek seviye; en fazla bir binada)
 ##   research_tree: {tier_levels: [int], time_reduction_per_level: float}   Araştırma ağacı (Medrese; en fazla bir
 ##                                                binada): kademe k bu binanın tier_levels[k−1] seviyesinde açılır,
 ##                                                araştırma süresi × (1 − değer × seviye) (bkz. ResearchTree)
@@ -38,7 +36,7 @@ extends RefCounted
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
 		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "vassal_levels_per_slot", "production_bonus",
 		"heal_per_level", "cavalry_upkeep_reduction", "unit_upgrades",
-		"governor_plan", "alliance", "caravan", "research_tree", "civ_effects", "ruler", "blessings"]
+		"governor_plan", "caravan", "research_tree", "civ_effects", "ruler", "blessings"]
 
 var id: String = ""
 var name: String = ""
@@ -222,16 +220,6 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 			"reserve_options": options,
 			"check_interval_hours": check.get_number(src, "check_interval_hours", p, 0.001),
 		}
-
-	if d.has("alliance"):
-		var p := DataCheck.join(path, "alliance")
-		var src := check.get_dict(d, "alliance", path)
-		check.check_keys(src, p, ["join_level", "found_level"])
-		var join_level := check.get_int(src, "join_level", p, 1)
-		var found_level := check.get_int(src, "found_level", p, 1)
-		if found_level < join_level:
-			check.error(DataCheck.join(p, "found_level"), "join_level'dan küçük olamaz")
-		result["alliance"] = {"join_level": join_level, "found_level": found_level}
 
 	if d.has("research_tree"):
 		var p := DataCheck.join(path, "research_tree")

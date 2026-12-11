@@ -89,7 +89,9 @@ func new_game(now: float, options: Dictionary = {}) -> void:
 
 ## Sunucuya bağlanır ve girer (ilk girişte davet koduyla hesap açılır). Sonuç EventBus.net_status ile gelir.
 ## `civ`: yeni hesapta (davet koduyla) oyuncunun medeniyeti; girişte yok sayılır.
-func connect_online(url: String, player_name: String, password: String, invite: String, civ: String = "") -> void:
+## `team`: takımlı dünyada katılınacak takımın sırası (−1 = sunucu boş olan ilk takımı seçer; yalnızca ilk girişte).
+func connect_online(url: String, player_name: String, password: String, invite: String, civ: String = "",
+		team: int = -1) -> void:
 	if _net == null:
 		_net = NetClient.new()
 		_net.name = "Net"
@@ -99,7 +101,7 @@ func connect_online(url: String, player_name: String, password: String, invite: 
 		_net.closed.connect(_on_net_closed)
 	_hello = {"t": "hello", "protocol": ServerCore.PROTOCOL, "data": db.fingerprint,
 			"save_version": SaveCodec.CURRENT_VERSION, "name": player_name, "password": password, "invite": invite,
-			"civ": civ}
+			"civ": civ, "team": team}
 	EventBus.net_status.emit("connecting", "")
 	if _net.open(url) != OK:
 		EventBus.net_status.emit("error", "connect_failed")
@@ -219,25 +221,16 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 		EventBus.round_ended.emit()
 
 
-## Görüntüde ittifak değişikliği (başka oyuncunun işlemi): yeni davet, çıkarılma, yeni üye.
+## Görüntüde takım değişikliği: takımına yeni bir oyuncu katıldı.
 func _notify_alliance_changes(old: GameStateData) -> void:
 	var me := data.player.id
-	var known_invites := {}
-	for alliance in Alliances.invitations_for(old, me):
-		known_invites[alliance.id] = true
-	for alliance in Alliances.invitations_for(data, me):
-		if not known_invites.has(alliance.id):
-			EventBus.notification_posted.emit("%s [%s] seni ittifaka davet etti (Elçilik)" % [alliance.name,
-					alliance.tag], "info")
 	var before := Alliances.of(old, me)
 	var now_in := Alliances.of(data, me)
-	if before != null and now_in == null:
-		EventBus.notification_posted.emit("%s ittifakından çıkarıldın" % before.name, "warning")
-	elif before != null and now_in != null and before.id == now_in.id:
+	if before != null and now_in != null and before.id == now_in.id:
 		for pid in now_in.members:
 			if pid not in before.members:
 				var p := data.player_by_id(pid)
-				EventBus.notification_posted.emit("%s ittifaka katıldı" % PlayerColors.display_name(p), "success")
+				EventBus.notification_posted.emit("%s takımına katıldı" % PlayerColors.display_name(p), "success")
 
 
 ## Köylerinden birine yeni yürüyen başka oyuncu saldırısı: uyarı bildirimi.
@@ -275,7 +268,7 @@ func _notify_new_player_reports(old_reports: Array, new_reports: Array) -> void:
 func _notify_ally_report(report: Dictionary) -> void:
 	var conquered := str(report.get("conquest", {}).get("result", "")) == "conquered"
 	var outcome := "fethetti" if conquered else ("püskürtüldü" if report.get("win", false) else "yağmaladı")
-	EventBus.notification_posted.emit("Müttefikin %s: %s, %s köyüne saldırdı (%s)" % [report.get("host_name", ""),
+	EventBus.notification_posted.emit("Takım arkadaşın %s: %s, %s köyüne saldırdı (%s)" % [report.get("host_name", ""),
 			report.get("site_name", ""), report.get("village_name", ""), outcome],
 			"info" if report.get("win", false) else "warning")
 	EventBus.reports_changed.emit()
@@ -746,38 +739,7 @@ func request_send(type: String, x: int, y: int, troops: Dictionary[String, int],
 	return true
 
 
-# --- İttifak (yalnızca çevrimiçi) ---
-
-func request_found_alliance(alliance_name: String, tag: String) -> bool:
-	return _alliance_command("found_alliance", {"name": alliance_name, "tag": tag},
-			"%s ittifakı kuruldu" % alliance_name.strip_edges())
-
-
-func request_invite_to_alliance(player_id: int) -> bool:
-	var p := data.player_by_id(player_id) if data != null else null
-	return _alliance_command("invite_to_alliance", {"player_id": player_id},
-			"%s ittifaka davet edildi" % (PlayerColors.display_name(p) if p != null else "Oyuncu"))
-
-
-func request_cancel_alliance_invite(player_id: int) -> bool:
-	return _alliance_command("cancel_alliance_invite", {"player_id": player_id}, "Davet geri alındı")
-
-
-func request_accept_alliance(alliance_id: int) -> bool:
-	var alliance := Alliances.by_id(data, alliance_id) if data != null else null
-	return _alliance_command("accept_alliance", {"alliance_id": alliance_id},
-			"%s ittifakına katıldın" % (alliance.name if alliance != null else ""))
-
-
-func request_decline_alliance(alliance_id: int) -> bool:
-	return _alliance_command("decline_alliance", {"alliance_id": alliance_id}, "Davet reddedildi")
-
-
-func request_kick_from_alliance(player_id: int) -> bool:
-	var p := data.player_by_id(player_id) if data != null else null
-	return _alliance_command("kick_from_alliance", {"player_id": player_id},
-			"%s ittifaktan çıkarıldı" % (PlayerColors.display_name(p) if p != null else "Oyuncu"))
-
+# --- Takım arkadaşlarına destek (yalnızca çevrimiçi) ---
 
 ## Müttefik köyündeki desteği geri çağırır (`from_village_id`: desteğin çıktığı kendi köyün).
 func request_recall_support(host_village_id: int, from_village_id: int) -> bool:
@@ -802,21 +764,6 @@ func request_send_back_support(host_village_id: int, from_village_id: int) -> bo
 	return true
 
 
-func request_leave_alliance() -> bool:
-	return _alliance_command("leave_alliance", {}, "İttifaktan ayrıldın")
-
-
-func _alliance_command(command: String, args: Dictionary, success_text: String) -> bool:
-	var result := _command(command, args)
-	if not result["ok"]:
-		if data != null:
-			EventBus.notification_posted.emit(UiText.alliance_failure(db, result["code"]), "error")
-		return false
-	EventBus.alliances_changed.emit()
-	EventBus.moves_changed.emit()
-	EventBus.villages_changed.emit()
-	EventBus.notification_posted.emit(success_text, "success")
-	return true
 
 
 func request_annex(x: int, y: int) -> bool:
@@ -1167,7 +1114,7 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.round_ended.emit()   # tur sonu penceresi açılır
 			var winner := Victory.winner_row(data)
 			if Victory.player_won(data):
-				EventBus.notification_posted.emit("Tur bitti: %s! %s ZP" % ["ittifakın kazandı"
+				EventBus.notification_posted.emit("Tur bitti: %s! %s ZP" % ["takımın kazandı"
 						if winner["kind"] == Victory.HOLDER_ALLIANCE else "kazandın", UiText.number(
 						floori(float(winner["vp"])))], "success")
 				EventBus.sound_requested.emit("fanfare")
@@ -1292,7 +1239,7 @@ func _handle_expedition(result: Dictionary) -> void:
 				EventBus.notification_posted.emit("Birlikler köye döndü", "info")
 		"bounced":
 			if move.type == Expedition.TYPE_SUPPORT:
-				EventBus.notification_posted.emit("Hedef artık müttefikin değil; destek birlikleri dönüyor", "warning")
+				EventBus.notification_posted.emit("Hedef artık takım arkadaşın değil; destek birlikleri dönüyor", "warning")
 			else:
 				EventBus.notification_posted.emit("Hedefte savaşacak kimse yok, birlikler dönüyor", "info")
 		"caravan_arrived":

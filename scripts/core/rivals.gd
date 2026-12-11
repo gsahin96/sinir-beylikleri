@@ -43,7 +43,7 @@ static func generate(db: GameDb, s: GameStateData, occupied: Dictionary, now: fl
 	var map_seed := s.map_seed
 	var radius := World.radius(db, s)
 	var rules := World.size_rules(db, s)
-	var centers := World.site_centers(db, map_seed, s.mode, rules)
+	var centers := World.site_centers(db, map_seed, s.mode, rules, s.team_mode)
 	var rng := SeededRandom.new((map_seed + r.seed_offset) & SeededRandom.MASK)
 	var result: Array[MapSite] = []
 	# Ad havuzları boyutun rakip sayısı kadar (küçük haritada hep ilk adlar). Medeniyet sırası civ_pattern'den.

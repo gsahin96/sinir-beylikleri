@@ -104,6 +104,18 @@ static func bless(db: GameDb, s: GameStateData, level: int, v: VillageState = nu
 		village.blessing_levels[id] = level
 
 
+## Oyuncuları elle bir takıma koyar (herkes tek dünyada eski ittifak gibi; takım kurallarını sınamak için).
+static func make_team(s: GameStateData, members: Array[int], team_name: String = "Kayılar",
+		tag: String = "KAY") -> Alliance:
+	var team := Alliance.new()
+	team.id = s.take_id()
+	team.name = team_name
+	team.tag = tag
+	team.members = members
+	s.alliances.append(team)
+	return team
+
+
 static func with_hero(s: GameStateData) -> GameStateData:
 	Hero.complete_revive(real_db(), s)
 	return s

@@ -12,7 +12,7 @@ const PAGE_ID := "standings"
 const CATEGORY_NAMES := {"vp": "ZP", "population": "Nüfus", "attack": "Saldırı", "defense": "Savunma"}
 ## Özet satırında kategori adı bulunma ekiyle.
 const CATEGORY_LOCATIVE := {"vp": "ZP'de", "population": "nüfusta", "attack": "saldırıda", "defense": "savunmada"}
-const SECTIONS: Array = [["players", "Oyuncular"], ["alliances", "İttifaklar"], ["villages", "Köyler"],
+const SECTIONS: Array = [["players", "Oyuncular"], ["alliances", "Takımlar"], ["villages", "Köyler"],
 		["heroes", "Kahramanlar"],
 		["titles", "Unvanlar"], ["general", "Genel"]]
 ## Köyler listesinde en fazla satır.
@@ -119,7 +119,7 @@ func _refresh() -> void:
 		var won := Victory.player_won(s)
 		var winner := Victory.winner_row(s)
 		if won:
-			_result.text = "Kazandınız! En çok Zafer Puanı ittifakının (%s)." % winner["name"] \
+			_result.text = "Kazandınız! En çok Zafer Puanı takımınızın (%s)." % winner["name"] \
 					if winner["kind"] == Victory.HOLDER_ALLIANCE else "Kazandın! En çok Zafer Puanı senin."
 		else:
 			_result.text = "Turu %s kazandı." % str(winner["name"]) if not winner.is_empty() else "Tur bitti."
@@ -191,13 +191,13 @@ func _fill_players(db: GameDb, s: GameStateData) -> void:
 	_content.add_child(rules)
 
 
-# --- İttifaklar ---
+# --- Takımlar ---
 
-## Takım sıralaması: her ittifak tek satır (üyelerin toplamları), ittifaksız oyuncular ve beylikler kendi satırlarıyla.
+## Takım sıralaması: her takım tek satır (üyelerin toplamları), takımsız oyuncular ve beylikler kendi satırlarıyla.
 ## Tur sonunda kazanan bu sıralamada ZP'de birinci olan takımdır.
 func _fill_alliances(db: GameDb, s: GameStateData) -> void:
 	if not s.is_multiplayer():
-		_content.add_child(_label("İttifaklar çevrimiçi oyunda kurulur (Elçilik). Müttefikler tur sonunda birlikte kazanır.",
+		_content.add_child(_label("Takımlar çevrimiçi oyunda, oyun kurulurken seçilir (ör. 2'ye 2). Takım arkadaşları tur sonunda birlikte kazanır.",
 				&"MutedLabel"))
 		return
 	var rows: Array[Dictionary] = s.round_teams.duplicate() if s.round_over and not s.round_teams.is_empty() \
@@ -208,9 +208,9 @@ func _fill_alliances(db: GameDb, s: GameStateData) -> void:
 	for key in Victory.RANK_KEYS:
 		places.append("%s %d." % [CATEGORY_LOCATIVE[key], Victory.team_rank(s, rows, key)])
 	var own_alliance := Alliances.of(s, s.player.id)
-	_content.add_child(_label("%s: %s" % ["İttifakının yeri" if own_alliance != null else "Yerin", ", ".join(places)], &""))
+	_content.add_child(_label("%s: %s" % ["Takımının yeri" if own_alliance != null else "Yerin", ", ".join(places)], &""))
 	var grid := _grid(9)
-	for heading: String in ["", "İttifak / oyuncu / rakip", "Üyeler", "Nüfus", "ZP", "Günde", "Saldırı", "Savunma", "Bölge"]:
+	for heading: String in ["", "Takım / oyuncu / rakip", "Üyeler", "Nüfus", "ZP", "Günde", "Saldırı", "Savunma", "Bölge"]:
 		_cell(grid, heading, &"EyebrowLabel")
 	for i in rows.size():
 		var row: Dictionary = rows[i]
@@ -224,7 +224,7 @@ func _fill_alliances(db: GameDb, s: GameStateData) -> void:
 				names.append("Sen" if p == s.player else (Pvp.display_name(p) if p != null else "?"))
 			members = ", ".join(names)
 		elif row["kind"] == Victory.HOLDER_PLAYER:
-			members = "ittifaksız"
+			members = "takımsız"
 		else:
 			members = UiText.rival_kind(db, str(row.get("civ", "")))
 		_cell(grid, "%d." % (i + 1), variation)
@@ -238,9 +238,9 @@ func _fill_alliances(db: GameDb, s: GameStateData) -> void:
 		_cell(grid, str(int(row.get("regions", 0))), variation)
 	_content.add_child(grid)
 	_content.add_child(HSeparator.new())
-	var rules := _label("Bir ittifak tek takım sayılır: tur sonunda üyelerinin Zafer Puanı toplamı yarışır ve en çok "
-			+ "ZP'si olan takım (ittifak, ittifaksız oyuncu veya rakip) kazanır; kazanan ittifakın tüm üyeleri kazanmış "
-			+ "olur. Müttefikler birbirine saldıramaz, birbirinin köyüne destek birliği gönderebilir.", &"MutedLabel")
+	var rules := _label("Tur sonunda her takımın üyelerinin Zafer Puanı toplamı yarışır ve en çok ZP'si olan (takım, "
+			+ "takımsız oyuncu veya rakip) kazanır; kazanan takımın tüm üyeleri kazanmış olur. Takım arkadaşları "
+			+ "birbirine saldıramaz, birbirinin köyüne destek birliği gönderebilir.", &"MutedLabel")
 	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_content.add_child(rules)
 

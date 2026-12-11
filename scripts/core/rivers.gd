@@ -179,7 +179,7 @@ static func _occupied(db: GameDb, s: GameStateData) -> Dictionary:
 		for a in p.adventures:
 			avoid[Vector2i(a.x, a.y)] = true
 	if s.is_multiplayer():
-		for slot in World.spawn_slots(db, s.map_seed, World.size_rules(db, s)):
+		for slot in World.player_slots(db, s):
 			avoid[slot] = true
 	return avoid
 

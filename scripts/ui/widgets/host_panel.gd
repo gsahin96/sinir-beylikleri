@@ -110,8 +110,8 @@ func _world_row(world: Dictionary) -> Control:
 	texts.add_child(title)
 	var info := Label.new()
 	info.theme_type_variation = &"MutedLabel"
-	info.text = "turun %d. günü  ·  ×%d  ·  %s" % [int(world["day"]), int(world["speed"]),
-			UiText.map_size_name(int(world["map_size"]))]
+	info.text = "turun %d. günü  ·  ×%d  ·  %s  ·  %s" % [int(world["day"]), int(world["speed"]),
+			UiText.map_size_name(int(world["map_size"])), GameData.db.teams.mode(str(world.get("team_mode", "")))["name"]]
 	texts.add_child(info)
 	var id := str(world["id"])
 	if not world["current"]:
@@ -194,6 +194,7 @@ func _build() -> void:
 	_existing_box.add_child(choice)
 	_form.add_child(_existing_box)
 	_form.add_child(_setup)
+	_setup.team_mode_changed.connect(_on_team_mode_changed)
 
 	var fields := GridContainer.new()
 	fields.columns = 2
@@ -265,6 +266,14 @@ func _build() -> void:
 	add_child(_done)
 
 
+## Takımlı modda arkadaş sayısı moddan (toplam oyuncu − 1) ve değiştirilemez.
+func _on_team_mode_changed(mode_id: String) -> void:
+	var total := GameData.db.teams.player_count(mode_id)
+	_friends.editable = total <= 0
+	if total > 0:
+		_friends.value = total - 1
+
+
 func _eyebrow(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -305,7 +314,8 @@ func _on_start() -> void:
 	_needs_invite = not _use_existing or not accounts.users.has(player_name.to_lower())
 	var invites := int(_friends.value) + (1 if _needs_invite else 0)
 	var options := _setup.options()
-	var err := _launch_server(port, int(options["speed"]), int(options["size"]), invites, not _use_existing)
+	var err := _launch_server(port, int(options["speed"]), int(options["size"]), str(options["team_mode"]), invites,
+			not _use_existing)
 	if err != OK:
 		_show_status("Sunucu başlatılamadı (%s)." % error_string(err), true)
 		return
@@ -314,7 +324,7 @@ func _on_start() -> void:
 
 
 ## Oyunun kendi exe'sini sunucu kipinde, konsol penceresiyle başlatır.
-func _launch_server(port: int, speed: int, size: int, invites: int, new_world: bool) -> Error:
+func _launch_server(port: int, speed: int, size: int, team_mode: String, invites: int, new_world: bool) -> Error:
 	var path := OS.get_executable_path()
 	var args := PackedStringArray()
 	if OS.has_feature("template"):
@@ -325,7 +335,7 @@ func _launch_server(port: int, speed: int, size: int, invites: int, new_world: b
 	else:
 		args.append_array(["--headless", "--path", ProjectSettings.globalize_path("res://"), "--"])
 	args.append_array([Main.SERVER_FLAG, "--port", str(port), "--speed", str(speed), "--map", str(size),
-			"--players", "--invite", str(invites)])
+			"--teams", team_mode, "--players", "--invite", str(invites)])
 	if new_world:
 		args.append("--new-world")
 	var pid := OS.create_process(path, args, true)
@@ -386,7 +396,7 @@ func _connect() -> void:
 	config.set_value("online", "name", ServerAccounts.clean_name(_name.text))
 	config.save(TitleScreen.CLIENT_CONFIG)
 	GameState.connect_online(_local_url(), ServerAccounts.clean_name(_name.text), _password.text, invite,
-			_setup.civilization())
+			_setup.civilization(), _setup.team() if not _use_existing else -1)
 
 
 func _local_url() -> String:

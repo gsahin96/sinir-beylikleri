@@ -10,7 +10,7 @@ extends PanelContainer
 ## Bölüm başlıklarının simgeleri (visuals.json › icons).
 const HEADING_ICONS := {"İNŞAAT": "build", "ARAŞTIRMA": "settings", "EĞİTİM": "tab_army", "YAKLAŞAN ORDULAR": "tab_army",
 		"YOLDAKİ SEFERLER": "tab_map", "KÖYDEKİ ORDU": "tab_army", "DESTEK BİRLİKLERİ": "tab_army",
-		"MÜTTEFİKLERDEKİ BİRLİKLERİM": "tab_army", "ÜRETİM (SAATLİK)": "tab_fields", "HÜKÜMDAR": "vp"}
+		"TAKIM ARKADAŞLARINDAKİ BİRLİKLERİM": "tab_army", "ÜRETİM (SAATLİK)": "tab_fields", "HÜKÜMDAR": "vp"}
 ## Köydeki ordu satırlarında birlik simgesinin boyutu (piksel).
 const UNIT_ICON_SIZE := 26
 const HEADING_ICON_SIZE := 18
@@ -624,7 +624,7 @@ func _refresh_army() -> void:
 	# Bu köyden müttefik köylerine gönderilmiş destekler (tahılını bu köy öder; geri çağrılabilir).
 	var abroad := Support.abroad(s, s.player.id, s.village.id)
 	if not abroad.is_empty():
-		_army_box.add_child(_eyebrow("MÜTTEFİKLERDEKİ BİRLİKLERİM"))
+		_army_box.add_child(_eyebrow("TAKIM ARKADAŞLARINDAKİ BİRLİKLERİM"))
 		for pair in abroad:
 			var host: VillageState = pair[0]
 			var group: SupportGroup = pair[1]

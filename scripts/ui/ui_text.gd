@@ -100,7 +100,7 @@ static func date_time(unix_time: float) -> String:
 	return "%02d.%02d.%04d %02d:%02d" % [t["day"], t["month"], t["year"], t["hour"], t["minute"]]
 
 
-## Tabiiyet hakkının nereden geldiği, veriden: "Elçilik her 3 seviyede 1 hak".
+## Tabiiyet hakkının nereden geldiği, veriden: "Merkez Konak her 3 seviyede 1 hak".
 static func vassal_slot_hint(db: GameDb) -> String:
 	var parts := PackedStringArray()
 	for b in db.buildings_with_effect("vassal_levels_per_slot"):
@@ -141,14 +141,6 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 		lines.append("Vaha ilhak hakkı %d" % floori(level / float(fx["annex_levels_per_slot"])))
 	if fx.has("vassal_levels_per_slot"):
 		lines.append("Tabiiyet hakkı %d" % floori(level / float(fx["vassal_levels_per_slot"])))
-	if fx.has("alliance"):
-		var alliance: Dictionary = fx["alliance"]
-		if level >= int(alliance["found_level"]):
-			lines.append("İttifak kurabilir (çevrimiçi)")
-		elif level >= int(alliance["join_level"]):
-			lines.append("İttifaka katılabilir (çevrimiçi; kurmak için seviye %d)" % alliance["found_level"])
-		else:
-			lines.append("İttifak kapalı")
 	if fx.has("research_tree"):
 		var tree: Dictionary = fx["research_tree"]
 		var tiers: Array[int] = tree["tier_levels"]
@@ -832,6 +824,8 @@ static func net_error(code: String) -> String:
 			return "Ad veya şifre yanlış. İlk girişse davet kodunu da yaz."
 		"world_full":
 			return "Dünyada boş yer kalmadı (en fazla oyuncu sayısına ulaşıldı)."
+		"team_full":
+			return "Seçtiğin takım dolu veya yok; \"Yenile\" ile takımlara yeniden bak."
 		_:
 			return "Bağlantı hatası (%s)." % code
 
@@ -947,7 +941,7 @@ static func report_title(db: GameDb, report: Dictionary) -> String:
 		if report.get("support_copy", false):
 			place = "desteğin, %s köyünde" % report.get("village_name", "")
 		elif report.get("ally_copy", false):
-			place = "müttefikin %s, %s köyü" % [report.get("host_name", ""), report.get("village_name", "")]
+			place = "takım arkadaşın %s, %s köyü" % [report.get("host_name", ""), report.get("village_name", "")]
 		if str(report.get("site_kind", "")) == MapSite.KIND_CAMP:
 			return "Eşkıya baskını %s: %s" % [coord(int(report.get("x", 0)), int(report.get("y", 0))), place]
 		if report.get("scout", false):
@@ -999,53 +993,16 @@ static func send_failure(code: String) -> String:
 		Pvp.FAIL_CAPITAL:
 			return "Başkent fethedilemez: Subaşı'yı bu saldırıdan çıkar"
 		Pvp.FAIL_ALLIED:
-			return "Bu oyuncu müttefikin: ona yalnızca destek gönderilebilir"
+			return "Bu oyuncu takım arkadaşın: ona yalnızca destek gönderilebilir"
 		Support.FAIL_NOT_ALLY:
-			return "Destek yalnızca müttefiklerin köylerine gönderilir"
+			return "Destek yalnızca takım arkadaşlarının köylerine gönderilir"
 		Support.FAIL_UNIT:
 			return "Kahraman, Göçer ve Subaşı destek olarak gönderilemez"
 		_:
 			return "Sefer gönderilemedi"
 
 
-## Alliances.FAIL_* kodunun açıklaması.
-static func alliance_failure(db: GameDb, code: String) -> String:
-	var building := Alliances.building(db)
-	var building_name := building.name if building != null else "Elçilik"
-	match code:
-		Alliances.FAIL_SINGLE_PLAYER:
-			return "İttifaklar yalnızca çevrimiçi oyunda var"
-		Alliances.FAIL_EMBASSY:
-			return "%s seviyesi yetmiyor (katılmak için %d, kurmak için %d)" % [building_name,
-					Alliances.join_level(db), Alliances.found_level(db)]
-		Alliances.FAIL_IN_ALLIANCE:
-			return "Zaten bir ittifaktasın"
-		Alliances.FAIL_NOT_IN_ALLIANCE:
-			return "Bir ittifakta değilsin"
-		Alliances.FAIL_NOT_FOUNDER:
-			return "Bunu yalnızca ittifakın kurucusu yapabilir"
-		Alliances.FAIL_COOLDOWN:
-			return "İttifaktan yeni ayrıldın; bir süre yeni ittifaka katılamazsın"
-		Alliances.FAIL_BAD_NAME:
-			return "Ad (en fazla %d harf) ve kısaltma (en fazla %d harf) boş olmamalı" % [
-					db.alliances.name_max_length, db.alliances.tag_max_length]
-		Alliances.FAIL_NAME_TAKEN:
-			return "Bu ad veya kısaltma başka bir ittifakta kullanılıyor"
-		Alliances.FAIL_FULL:
-			return "İttifak dolu (en fazla %d üye)" % db.alliances.max_members
-		Alliances.FAIL_NOT_INVITED:
-			return "Bu ittifaktan davet yok"
-		Alliances.FAIL_ALREADY_INVITED:
-			return "Bu oyuncu zaten davet edildi"
-		Alliances.FAIL_TOO_MANY_INVITES:
-			return "En fazla %d bekleyen davet olabilir" % db.alliances.max_invites
-		Alliances.FAIL_SELF:
-			return "Bu oyuncu zaten ittifakta"
-		_:
-			return "İttifak işlemi yapılamadı (%s)" % code
-
-
-## "[KAY]" gibi kısaltma (ittifakı yoksa boş).
+## "[KIZ]" gibi takım kısaltması (takımı yoksa boş).
 static func alliance_tag(s: GameStateData, player_id: int) -> String:
 	var alliance := Alliances.of(s, player_id)
 	return "[%s]" % alliance.tag if alliance != null else ""

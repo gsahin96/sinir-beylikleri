@@ -51,7 +51,6 @@
         "hamam": "Thermae",
         "ahir": "Stabulum",
         "silahhane": "Armamentarium",
-        "elcilik": "Curia",
         "medrese": "Bibliotheca", "cami": "Templum", "saray": "Palatium"
       },
       "text_replacements": [["Yeniçeriler", "Praetorianuslar"], ["Yeniçeri", "Praetorianus"], ["iki minareli büyük cami", "dört yanı sütunlu büyük tapınak"], ["tek kubbeli taş cami", "sütunlu tapınak"], ["minareli bir camiye", "büyük bir tapınağa"], ["bir mescit", "bir tapınakçık"], ["Subaşı'yı", "Legatus'u"], ["Subaşı'lı", "Legatus'lu"], ["Subaşıların", "Legatusların"], ["Kılıç ustaları", "Legionariuslar"], ["Kılıç Ustası", "Legionarius"], ["Akıncılar", "Equesler"], ["Akıncı", "Eques"], ["Gözcüler", "Exploratorlar"], ["Gözcü", "Explorator"], ["Göçerlerin", "Colonusların"], ["Göçerle", "Colonus'la"], ["Göçer", "Colonus"], ["Mızrakçılar", "Triariuslar"], ["Mızrakçı", "Triarius"], ["Subaşılarla", "Legatuslarla"], ["Subaşı", "Legatus"], ["Sipahi", "Decurio"], ["Zaim", "Centurio"], ["Alaybeyi", "Primus Pilus"], ["Sancakbeyi", "Praefectus"], ["Beylerbeyi", "Proconsul"]],
@@ -123,7 +122,6 @@
         "hamam": "Badstofa",
         "ahir": "Hesthus",
         "silahhane": "Vapnhus",
-        "elcilik": "Thing",
         "medrese": "Runahus",
         "cami": "Hof",
         "saray": "Konungshöll"
@@ -198,7 +196,6 @@
         "hamam": "Sentō",
         "ahir": "Umaya",
         "silahhane": "Bugu-gura",
-        "elcilik": "Yashiki",
         "medrese": "Terakoya",
         "cami": "Jinja",
         "saray": "Gosho"

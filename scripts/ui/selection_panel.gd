@@ -55,7 +55,6 @@ var _tile_moves := Label.new()
 var _send := SendTroops.new()
 var _trade := TradeBox.new()
 var _caravan_send := CaravanSendBox.new()
-var _alliance := AllianceBox.new()
 var _ruler_box := RulerBox.new()
 var _blessing_box := BlessingBox.new()
 ## Sur panelindeki "Sonraki baskın" değeri (her adımda güncellenir; yoksa null).
@@ -206,7 +205,6 @@ func _build() -> void:
 	column.add_child(_tile_box)
 	column.add_child(_trade)
 	column.add_child(_caravan_send)
-	column.add_child(_alliance)
 	column.add_child(_ruler_box)
 	column.add_child(_blessing_box)
 
@@ -372,7 +370,6 @@ func _refresh() -> void:
 	_image.visible = false
 	_trade.visible = false
 	_caravan_send.visible = false
-	_alliance.visible = false
 	_ruler_box.visible = false
 	_blessing_box.visible = false
 	_governor_box.visible = false
@@ -443,9 +440,6 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 		_trade.refresh(db)
 	if building.has_effect("caravan") and level > 0:
 		_caravan_send.refresh(db, s)
-	if building.has_effect("alliance"):
-		_alliance.visible = true
-		_alliance.refresh(db, s)
 	if building.has_effect("ruler") and s.village.capital:
 		_ruler_box.visible = true
 		_ruler_box.refresh(db, s)
@@ -594,9 +588,9 @@ func _fill_other_village(db: GameDb, s: GameStateData, v: VillageState) -> void:
 	_add_detail("Köy sayısı", str(owner.villages.size()))
 	var alliance := Alliances.of(s, owner.id)
 	if alliance != null:
-		_add_detail("İttifak", "%s [%s]" % [alliance.name, alliance.tag])
+		_add_detail("Takım", "%s [%s]" % [alliance.name, alliance.tag])
 	if Alliances.are_allied(s, s.player.id, owner.id):
-		_add_detail("İlişki", "Müttefikin: saldırı yok; destek birliği gönderebilirsin (orada kalır, köyü savunur, "
+		_add_detail("İlişki", "Takım arkadaşın: saldırı yok; destek birliği gönderebilirsin (orada kalır, köyü savunur, "
 				+ "tahılını sen ödersin)")
 		var mine := Support.find(v, s.player.id, s.village.id)
 		if mine != null:
@@ -990,8 +984,6 @@ func _refresh_live() -> void:
 		_trade.refresh(db)
 	if _caravan_send.visible:
 		_caravan_send.refresh(db, s)
-	if _alliance.visible:
-		_alliance.refresh(db, s)
 	if _ruler_box.visible:
 		_ruler_box.refresh(db, s)
 	if _blessing_box.visible:

@@ -1,5 +1,5 @@
 extends TestCase
-## Elçilik ve ittifaklar, adım 3: destek birlikleri (gönderme, varış, savunma, tüketim, geri çağırma/yollama,
+## Takımlar: destek birlikleri (gönderme, varış, savunma, tüketim, geri çağırma/yollama,
 ## ittifaktan ayrılma, fetih, kayıt, görüntü, açlık).
 
 
@@ -16,7 +16,6 @@ func _world() -> GameStateData:
 		p.raid_enabled = false
 		p.adventure_next = 0.0
 		p.protected_until = 0.0
-		p.villages[0].building_levels["elcilik"] = 3
 		Hero.die(s)
 	s.use_player(s.players[0])
 	for k: String in s.sites.keys():
@@ -24,9 +23,7 @@ func _world() -> GameStateData:
 			s.sites.erase(k)
 	s.regions.clear()
 	s.round_over = true
-	check_eq(Alliances.found(db, s, 1, "Kayılar", "KAY", s.last), Alliances.RESULT_OK)
-	check_eq(Alliances.invite(db, s, 1, 2), Alliances.RESULT_OK)
-	check_eq(Alliances.accept(db, s, 2, Alliances.of(s, 1).id, s.last), Alliances.RESULT_OK)
+	make_team(s, [1, 2])
 	return s
 
 
@@ -171,26 +168,6 @@ func test_recall_and_send_back() -> void:
 	check_eq(recall["code"], Support.FAIL_NO_GROUP)
 
 
-func test_leaving_alliance_sends_support_home_both_ways() -> void:
-	var db := real_db()
-	var s := _world()
-	var host := _host(s)
-	_support(s, {"kilic": 10})
-	# Oyuncu 2 de oyuncu 1'e destek gönderir.
-	var previous := s.use_player(s.players[1])
-	s.use_village(host)
-	s.troops["mizrakci"] = 4
-	var own := s.players[0].villages[0]
-	check_eq(Expeditions.send(db, s, Expedition.TYPE_SUPPORT, own.x, own.y, _troops({"mizrakci": 4}), s.last),
-			Expeditions.RESULT_OK)
-	s.use_player(previous)
-	Simulation.advance(db, s, s.players[1].moves.back().end_time + 0.5)
-	check_eq(own.support.size(), 1)
-	check_eq(Alliances.leave(db, s, 2, s.last), Alliances.RESULT_OK)
-	check(own.support.is_empty() and host.support.is_empty(), "iki yöndeki destekler çıktı")
-	check(s.players[0].moves.back().is_return() and s.players[1].moves.back().is_return(), "evlerine yürüyorlar")
-
-
 func test_support_arriving_after_alliance_ends_bounces() -> void:
 	var db := real_db()
 	var s := _world()
@@ -198,7 +175,7 @@ func test_support_arriving_after_alliance_ends_bounces() -> void:
 	s.troops["kilic"] = 10
 	Expeditions.send(db, s, Expedition.TYPE_SUPPORT, host.x, host.y, _troops({"kilic": 10}), s.last)
 	var arrival := s.moves[0].end_time
-	check_eq(Alliances.kick(db, s, 1, 2, s.last), Alliances.RESULT_OK)
+	s.alliances.clear()   # eski kayıttaki ittifak dağıldıysa
 	Simulation.advance(db, s, arrival + 0.5)
 	check(host.support.is_empty())
 	check(s.moves.size() == 1 and s.moves[0].is_return(), "geri döner")

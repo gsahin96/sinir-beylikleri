@@ -129,11 +129,14 @@ Veri klasöründe (`--data`):
   ve haritada saldıranın renginde sancak (varış süresiyle; birlikleri gizli; keşifler görünmez).
 - Fetih: Subaşı'lı zafer köyün sadakatini düşürür, 0'da köy fetheden oyuncuya geçer (kuyrukları silinir, Konak ve
   Sur 1 düşer). Başkent fethedilemez.
-- İttifaklar (Elçilik; `docs/TASARIM_ITTIFAK.md`): Elçilik 3 kurar, Elçilik 1 katılır, en fazla 3 üye (davet +
-  kurucu yönetir); müttefike sefer gönderilemez; müttefik köyüne destek birliği (orada kalır ve savunur, tahılını
-  gönderen öder, geri çağrılır/yollanır); tur sonunda ittifakın ZP toplamı yarışır, kazanan ittifakın tüm üyeleri
-  kazanır. Kayıt sürümü 25: eski sunucu dünyası açılınca kendiliğinden taşınır, ama **herkes aynı oyun sürümünü
-  kullanmalı** (veri parmak izi ve kayıt sürümü girişte denetlenir).
+- Takımlar (Elçilik ve ittifakların yerine, 2026-12-12): sunucu kurulurken takım modu seçilir (`--teams ffa|2v2|3v3`,
+  "Oyun kur" ekranında "Takımlar"; `data/teams.json`; dünya kurulduktan sonra değişmez). Takımlı modda davet sayısı
+  moddan (toplam oyuncu − 1); her oyuncu ilk girişte boş yeri olan takımı seçer (katılma formu sunucuya
+  `{"t": "info"}` sorar), takım arkadaşları halkada yan yana doğar. Takım arkadaşına sefer gönderilemez; köyüne destek
+  birliği (orada kalır ve savunur, tahılını gönderen öder, geri çağrılır/yollanır); tur sonunda takımın ZP toplamı
+  yarışır, kazanan takımın tüm üyeleri kazanır. Kayıt sürümü 42: eski sunucu dünyası açılınca kendiliğinden taşınır
+  (herkes tek; eski ittifaklar takım gibi kalır), ama **herkes aynı oyun sürümünü kullanmalı** (veri parmak izi ve
+  kayıt sürümü girişte denetlenir).
 
 ## 6. Deneme araçları (geliştirici)
 
@@ -143,14 +146,15 @@ Veri klasöründe (`--data`):
   (`-- prepare <klasör>`: hız ×100, Onur/sifre1 ve Ali/sifre2, korumasız), sonra sunucu `--data <klasör>` ile açılır
   ve `-- run ws://127.0.0.1:<port>` keşif → Subaşı'lı yağma → fethi uçtan uca dener. Gerçek dünyanın klasörünü
   kullanma (deneme dünyası üzerine yazar).
-- `tools/net_alliance_smoke.gd`: ittifak ve destek birliklerinin ağ denemesi, aynı iki aşamayla (`-- prepare
-  <klasör>`: hız ×100, Onur/sifre1, Ali/sifre2, Veli/sifre3; `-- run ws://127.0.0.1:<port>`): ittifak kur → davet →
-  kabul → müttefike keşif reddedilir → destek gönder → üçüncü oyuncunun saldırısı destekle püskürtülür (destek
-  kopyası raporu) → destek geri çağrılır.
+- `tools/net_team_smoke.gd`: takımların ve destek birliklerinin ağ denemesi, aynı iki aşamayla (`-- prepare
+  <klasör>`: 2'ye 2, hız ×100, Onur/sifre1 ve Ali/sifre2 bir takımda, Veli/sifre3 öbüründe, Ayşe için davet kodu;
+  `-- run ws://127.0.0.1:<port>`): takım bilgisi (girişsiz) → Ayşe 2. takıma girer → takım arkadaşına keşif
+  reddedilir → destek gönder → rakip takımın saldırısı destekle püskürtülür (destek kopyası raporu) → destek geri
+  çağrılır.
 
 ## 7. Şimdilik bilinen sınırlar
 
-- Sohbet yok; başka oyuncuya kalıcı takviye yok (müttefike destek birliği var; tasarım §1, `docs/TASARIM_ITTIFAK.md`).
+- Sohbet yok; başka oyuncuya kalıcı takviye yok (takım arkadaşına destek birliği var).
 - Çevrimiçide yönetici ayarları (hız, rakip saldırıları, test araçları) oyun içinde kapalıdır; hız sunucunun
   `--speed`'inden.
 - Dışa aktarılmış oyun, editördeki oyunla aynı kayıt klasörünü kullanır (`%APPDATA%\Godot\app_userdata\Sınır

@@ -72,6 +72,47 @@ static func spawn_slots(db: GameDb, map_seed: int, rules: MapSizeDef) -> Array[V
 	return slots
 
 
+## Takımlı modda doğma yerleri, takım başına liste: takım t'nin kümesi halkada 2π·t/T açısında, üyeler halka
+## boyunca birbirinden teams.json › team_spacing kare (yay) uzakta; her yer ideal noktaya en yakın çayır karesi.
+static func team_slots(db: GameDb, map_seed: int, rules: MapSizeDef, team_count: int,
+		team_size: int) -> Array[Array]:
+	var home: String = db.world.noise["home_terrain"]
+	var ring := maxf(rules.spawn_ring_radius, 1.0)
+	var taken: Array[Vector2i] = []
+	var result: Array[Array] = []
+	for t in team_count:
+		var team: Array[Vector2i] = []
+		var base := TAU * float(t) / team_count
+		for j in team_size:
+			var angle := base + (float(j) - (team_size - 1) / 2.0) * db.teams.team_spacing / ring
+			var ideal := Vector2(cos(angle), sin(angle)) * ring
+			var tile := _nearest_tile(db, map_seed, rules.radius(), ideal, taken, [home])
+			if tile == NO_TILE:
+				tile = _nearest_tile(db, map_seed, rules.radius(), ideal, taken, [])
+			taken.append(tile)
+			team.append(tile)
+		result.append(team)
+	return result
+
+
+## Oyuncu başkentlerinin doğma yerleri: takımlı modda takımların yerleri art arda (takım t'nin j. üyesi
+## t × takım boyu + j), herkes tekte halka (spawn_slots).
+static func slots_for(db: GameDb, map_seed: int, rules: MapSizeDef, team_mode: String) -> Array[Vector2i]:
+	var m := db.teams.mode(team_mode)
+	if int(m["teams"]) <= 0:
+		return spawn_slots(db, map_seed, rules)
+	var result: Array[Vector2i] = []
+	for team in team_slots(db, map_seed, rules, int(m["teams"]), int(m["team_size"])):
+		for tile: Vector2i in team:
+			result.append(tile)
+	return result
+
+
+## Dünyanın doğma yerleri (çok oyunculu; takım moduna göre).
+static func player_slots(db: GameDb, s: GameStateData) -> Array[Vector2i]:
+	return slots_for(db, s.map_seed, size_rules(db, s), s.team_mode)
+
+
 ## `ideal`'e en yakın, engelli olmayan, `taken`'da olmayan kare (`terrains` boş değilse yalnızca o türler).
 static func _nearest_tile(db: GameDb, map_seed: int, r: int, ideal: Vector2, taken: Array[Vector2i],
 		terrains: Array[String]) -> Vector2i:
@@ -91,10 +132,11 @@ static func _nearest_tile(db: GameDb, map_seed: int, r: int, ideal: Vector2, tak
 
 
 ## Obaların, vahaların ve rakiplerin uzaklığının ölçüldüğü noktalar: tek oyunculuda (0,0), çok oyunculuda
-## doğma yerleri.
-static func site_centers(db: GameDb, map_seed: int, mode: String, rules: MapSizeDef) -> Array[Vector2i]:
+## doğma yerleri (takım moduna göre).
+static func site_centers(db: GameDb, map_seed: int, mode: String, rules: MapSizeDef,
+		team_mode: String = TeamsDef.FFA) -> Array[Vector2i]:
 	if mode == GameStateData.MODE_MULTIPLAYER:
-		return spawn_slots(db, map_seed, rules)
+		return slots_for(db, map_seed, rules, team_mode)
 	return [Vector2i.ZERO]
 
 
@@ -107,16 +149,27 @@ static func nearest_distance(centers: Array[Vector2i], x: int, y: int) -> float:
 
 
 ## Çok oyunculu dünyada yeni oyuncunun başkenti: spawn_order sırasıyla ilk boş doğma yeri (bir başkentin en yakın
-## doğma yeri dolu sayılır); yerin karesi doluysa ona en yakın boş kare. Yer kalmadıysa NO_TILE.
-static func spawn_tile(db: GameDb, s: GameStateData) -> Vector2i:
+## doğma yeri dolu sayılır); yerin karesi doluysa ona en yakın boş kare. Yer kalmadıysa NO_TILE. Takımlı modda
+## yalnızca `team`. takımın yerleri (takım arkadaşları yan yana başlar).
+static func spawn_tile(db: GameDb, s: GameStateData, team: int = 0) -> Vector2i:
 	var rules := size_rules(db, s)
-	var slots := spawn_slots(db, s.map_seed, rules)
+	var slots := player_slots(db, s)
+	var order: Array[int] = []
+	var m := db.teams.mode(s.team_mode)
+	if int(m["teams"]) > 0:
+		if team < 0 or team >= int(m["teams"]):
+			return NO_TILE
+		var size := int(m["team_size"])
+		for j in size:
+			order.append(team * size + j)
+	else:
+		order.assign(rules.spawn_order)
 	var taken := {}
 	for p in s.players:
 		for v in p.villages:
 			if v.capital:
 				taken[_nearest_slot(slots, v.x, v.y)] = true
-	for index in rules.spawn_order:
+	for index in order:
 		if taken.has(index) or slots[index] == NO_TILE:
 			continue
 		var slot := slots[index]
@@ -182,12 +235,12 @@ static func terrain(db: GameDb, map_seed: int, x: int, y: int) -> String:
 ## uzaklık ve seviye) en yakın merkezden (site_centers); sayılar boyuttan (`rules`). Tek oyunculu 15×15 dünya
 ## prototiple birebir.
 static func generate_sites(db: GameDb, map_seed: int, now: float, mode: String,
-		rules: MapSizeDef) -> Dictionary[String, MapSite]:
+		rules: MapSizeDef, team_mode: String = TeamsDef.FFA) -> Dictionary[String, MapSite]:
 	var w := db.world
 	var r := rules.radius()
 	var camps_target := rules.camps
 	var oases_target := rules.oases
-	var centers := site_centers(db, map_seed, mode, rules)
+	var centers := site_centers(db, map_seed, mode, rules, team_mode)
 	var rng := SeededRandom.new(map_seed)
 	var sites: Dictionary[String, MapSite] = {}
 	var camps := 0

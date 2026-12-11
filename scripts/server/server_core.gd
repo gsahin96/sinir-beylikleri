@@ -6,14 +6,17 @@ extends RefCounted
 ## veya bağlantıyı kapatmak için {"conn": int, "close": true}.
 ##
 ## Protokol (JSON metin):
-##   istemci → {"t": "hello", "protocol", "data", "save_version", "name", "password", "invite" ve "civ" (ilk girişte;
-##   civ: medeniyet, bilinmeyen/boş ise varsayılan)}
+##   istemci → {"t": "hello", "protocol", "data", "save_version", "name", "password", "invite", "civ" ve "team" (ilk
+##   girişte; civ: medeniyet, bilinmeyen/boş ise varsayılan; team: takımlı modda takımın sırası, 0'dan)}
+##             {"t": "info"}  (giriş gerekmez: katılma ekranı için dünyanın takım modu ve takımları)
 ##             {"t": "cmd", "id": int, "cmd": String, "args": {...}}
 ##   sunucu  → {"t": "welcome", "player_id", "server_time", "name"}
 ##             {"t": "view", "state": {...}, "server_time"}   (ViewBuilder; her komuttan, oyuncuyu ilgilendiren
 ##             olaydan sonra ve en geç VIEW_INTERVAL_SEC'de bir)
 ##             {"t": "result", "id", "result": {...}}          (Commands sonucu)
 ##             {"t": "error", "code": String}                 (giriş/protokol hatası; ardından bağlantı kapanır)
+##             {"t": "info", "team_mode", "mode_name", "teams": [{index, name, tag, size, members}], "players",
+##              "max_players", "world": bool}
 
 const PROTOCOL := 1
 const VIEW_INTERVAL_SEC := 5.0
@@ -23,6 +26,8 @@ const FAIL_NOT_LOGGED_IN := "not_logged_in"
 const FAIL_BAD_MESSAGE := "bad_message"
 ## Doğma yeri kalmadı (en fazla oyuncu = world.json › multiplayer.spawn_order uzunluğu).
 const FAIL_WORLD_FULL := "world_full"
+## Takımlı modda seçilen takım yok veya dolu.
+const FAIL_TEAM := "team_full"
 
 var db: GameDb
 var accounts: ServerAccounts
@@ -31,6 +36,7 @@ var world: GameStateData = null
 ## Yeni dünyanın hızı ve harita boyutu (ServerSettings).
 var speed: int = 2
 var map_size: int = 0
+var team_mode: String = TeamsDef.FFA
 ## Bağlantı → oyuncu kimliği (giriş yapmış olanlar).
 var sessions: Dictionary = {}
 ## Görüntüsü gönderilecek oyuncular.
@@ -41,12 +47,13 @@ var accounts_changed := false
 
 
 func _init(p_db: GameDb, p_accounts: ServerAccounts, p_world: GameStateData, p_speed: int,
-		p_map_size: int = 0) -> void:
+		p_map_size: int = 0, p_team_mode: String = TeamsDef.FFA) -> void:
 	db = p_db
 	accounts = p_accounts
 	world = p_world
 	speed = p_speed
 	map_size = p_map_size
+	team_mode = p_team_mode if db.teams.has_mode(p_team_mode) else TeamsDef.FFA
 
 
 ## Gelen bir mesajı işler. `now`: sunucu saati.
@@ -62,6 +69,8 @@ func handle_message(conn: int, text: String, now: float) -> Array[Dictionary]:
 			_hello(conn, msg, now, out)
 		"cmd":
 			_command(conn, msg, now, out)
+		"info":
+			out.append(_msg(conn, info()))
 		_:
 			out.append(_msg(conn, {"t": "error", "code": FAIL_BAD_MESSAGE}))
 	return out
@@ -102,10 +111,19 @@ func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> v
 		if check != ServerAccounts.RESULT_OK:
 			_reject(conn, check, out)
 			return
-		if world != null and World.spawn_tile(db, world) == World.NO_TILE:
+		var team := int(msg["team"]) if (msg.get("team") is float or msg.get("team") is int) else -1
+		if _has_teams():
+			if team < 0:
+				team = _first_open_team()
+			if not _team_open(team):
+				_reject(conn, FAIL_TEAM, out)
+				return
+		else:
+			team = 0
+		if world != null and World.spawn_tile(db, world, team) == World.NO_TILE:
 			_reject(conn, FAIL_WORLD_FULL, out)
 			return
-		var player := _new_player(now, str(msg.get("civ", "")))
+		var player := _new_player(now, str(msg.get("civ", "")), team)
 		player.name = ServerAccounts.clean_name(name)
 		accounts.register(invite, name, password, player.id)
 		accounts_changed = true
@@ -144,20 +162,53 @@ func _command(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) ->
 	_dirty[player_id] = true
 	if str(msg.get("cmd", "")) in Commands.AFFECTS_OTHERS and result.get("ok", false):
 		for p in world.players:
-			_dirty[p.id] = true   # saldırıyı savunan, daveti/ittifakı ilgili oyuncular hemen görsün
+			_dirty[p.id] = true   # saldırıyı savunan, desteği ilgili oyuncular hemen görsün
 	_flush_views(now, out)
 
 
 ## İlk oyuncu çok oyunculu dünyayı kurar (büyük harita, başkenti ilk doğma yerinde); sonrakiler sıradaki boş
 ## doğma yerine (World.spawn_tile; dünya doluysa çağrılmaz). Adım 3'te kurulmuş eski (tek oyunculu kipteki)
 ## dünyalarda da aynı kural: doğma yeri o haritada aranır.
-func _new_player(now: float, civ: String = "") -> PlayerState:
+func _new_player(now: float, civ: String = "", team: int = 0) -> PlayerState:
 	if world == null:
-		world = GameStateData.create_new(db, now, randi(), GameStateData.MODE_MULTIPLAYER, speed, map_size, civ)
+		world = GameStateData.create_new(db, now, randi(), GameStateData.MODE_MULTIPLAYER, speed, map_size, civ,
+				team_mode, team)
 		_next_view_at = now
 		return world.players[0]
-	var tile := World.spawn_tile(db, world)
-	return GameStateData.add_player(db, world, tile.x, tile.y, now, civ)
+	var tile := World.spawn_tile(db, world, team)
+	var player := GameStateData.add_player(db, world, tile.x, tile.y, now, civ)
+	if Alliances.has_teams(db, world):
+		Alliances.join(db, world, player.id, team)
+	return player
+
+
+## Katılma ekranı için dünyanın takım modu ve takımları (dünya kurulmadıysa sunucunun ayarından).
+func info() -> Dictionary:
+	var mode_id := world.team_mode if world != null else team_mode
+	var teams: Array[Dictionary] = Alliances.choices(db, world) if world != null \
+			else Alliances.choices_for_mode(db, mode_id)
+	var size := world.map_size if world != null else map_size
+	var max_players := db.teams.player_count(mode_id)
+	if max_players <= 0:
+		var rules := db.world.size_def(size)
+		max_players = rules.spawn_order.size() if rules != null else 0
+	return {"t": "info", "team_mode": mode_id, "mode_name": db.teams.mode(mode_id)["name"], "teams": teams,
+			"players": world.players.size() if world != null else 0, "max_players": max_players,
+			"world": world != null}
+
+
+func _has_teams() -> bool:
+	return Alliances.has_teams(db, world) if world != null else int(db.teams.mode(team_mode)["teams"]) > 0
+
+
+func _team_open(index: int) -> bool:
+	if world == null:
+		return index >= 0 and index < int(db.teams.mode(team_mode)["teams"])
+	return Alliances.check_join_index(db, world, index) == Alliances.RESULT_OK
+
+
+func _first_open_team() -> int:
+	return Alliances.first_open_index(db, world) if world != null else 0
 
 
 func _advance(now: float) -> void:

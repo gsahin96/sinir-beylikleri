@@ -24,6 +24,8 @@ const MODE_MULTIPLAYER := "multiplayer"
 var mode: String = MODE_SINGLE
 ## Haritanın kenar uzunluğu (kare; world.json › map_sizes). World.radius bundan hesaplanır.
 var map_size: int = 15
+## Takım modu (data/teams.json; yalnızca çok oyunculu, kurulurken seçilir, değişmez; bkz. Alliances).
+var team_mode: String = TeamsDef.FFA
 ## Tek oyunculu kaydın saat kayması (saniye; GameClock.offset): kayıtlı oyunlar arasında geçince oynanmayan oyun
 ## dondurulur, dönünce aradaki süre bundan düşülür (SaveSystem). Sunucu ve yeni oyun 0.
 var clock_offset: float = 0.0
@@ -341,7 +343,7 @@ var round_over: bool = false
 var round_result: Array[Dictionary] = []
 ## Bitişteki takım sıralaması (ittifaklar tek satır; kazanan bundan; bkz. Victory.team_standings).
 var round_teams: Array[Dictionary] = []
-## Oyuncuların ittifakları (yalnızca çok oyunculu; bkz. Alliances).
+## Takımlar (yalnızca çok oyunculu; sıra = takım sırası, doğma yerleri buna göre; bkz. Alliances).
 var alliances: Array[Alliance] = []
 
 
@@ -454,17 +456,26 @@ func job_in(slot: String) -> ConstructionJob:
 ## Yeni dünya ve ilk oyuncusu. Tek oyunculuda başkent (0,0)'da; çok oyunculuda ilk doğma yerinde. `p_speed` > 0
 ## ise dünyanın hızı: oyuncunun koruması, zamanlayıcıları ve beyliklerin büyümesi bu hızla kurulur. `p_size` > 0
 ## ise harita boyutu (kipte seçilebilen bir boyut olmalı; değilse kipin varsayılanı).
+## Takımlı modda (`p_team_mode`, yalnızca çok oyunculu) takımlar boş açılır, ilk oyuncu `p_team`. takıma girer ve
+## o takımın doğma yerinde başlar.
 static func create_new(db: GameDb, now: float, p_map_seed: int, p_mode: String = MODE_SINGLE,
-		p_speed: int = 0, p_size: int = 0, p_civ: String = "") -> GameStateData:
+		p_speed: int = 0, p_size: int = 0, p_civ: String = "", p_team_mode: String = "",
+		p_team: int = 0) -> GameStateData:
 	var s := GameStateData.new()
 	s.mode = p_mode
 	s.map_size = p_size if p_size in db.world.sizes_for(p_mode) else db.world.default_size(p_mode)
 	s.map_seed = p_map_seed
 	s.speed = p_speed if p_speed > 0 else db.balance.default_speed
 	s.last = now
-	var home := World.spawn_tile(db, s) if s.is_multiplayer() else Vector2i.ZERO
+	if s.is_multiplayer() and db.teams.has_mode(p_team_mode):
+		s.team_mode = p_team_mode
+	Alliances.create_teams(db, s)
+	var team := p_team if Alliances.at_index(s, p_team) != null else 0
+	var home := World.spawn_tile(db, s, team) if s.is_multiplayer() else Vector2i.ZERO
 	s.player = add_player(db, s, home.x, home.y, now, p_civ)
-	s.sites = World.generate_sites(db, p_map_seed, now, p_mode, World.size_rules(db, s))
+	if Alliances.has_teams(db, s):
+		Alliances.join(db, s, s.player.id, team)
+	s.sites = World.generate_sites(db, p_map_seed, now, p_mode, World.size_rules(db, s), s.team_mode)
 	s.rival_attacks_enabled = db.rivals.attacks_enabled_by_default
 	s.rival_rng = (p_map_seed * 6007 + 29) & SeededRandom.MASK
 	Rivals.ensure(db, s, now)
@@ -540,6 +551,7 @@ func to_dict() -> Dictionary:
 	return {
 		"mode": mode,
 		"map_size": map_size,
+		"team_mode": team_mode,
 		"clock_offset": clock_offset,
 		"map_seed": map_seed,
 		"speed": speed,
