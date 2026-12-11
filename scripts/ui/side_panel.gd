@@ -2,6 +2,7 @@ extends PanelContainer
 ## Sağ kenar paneli, yukarıdan aşağıya:
 ##   İnşaat (iki kuyruk: geri sayım, ilerleme, iptal; vali atandıysa her kuyruğun altında valinin sırası)
 ##   · Araştırma (Silahhane varsa; geri sayım, iptal)
+##   · Hükümdar (Saray varsa veya hükümdar/eğitim varsa: ad, güçlendirmeler, süren eğitim, iptal)
 ##   · Eğitim (her eğitim binasının sırası, sıradaki birlik)
 ##   · Yoldaki seferler (tür, hedef, geri sayım) · Köydeki ordu (adetler, ordu tüketimi)
 ##   · Üretim (saatlik üretim, tüketim, net tahıl).
@@ -9,7 +10,7 @@ extends PanelContainer
 ## Bölüm başlıklarının simgeleri (visuals.json › icons).
 const HEADING_ICONS := {"İNŞAAT": "build", "ARAŞTIRMA": "settings", "EĞİTİM": "tab_army", "YAKLAŞAN ORDULAR": "tab_army",
 		"YOLDAKİ SEFERLER": "tab_map", "KÖYDEKİ ORDU": "tab_army", "DESTEK BİRLİKLERİ": "tab_army",
-		"MÜTTEFİKLERDEKİ BİRLİKLERİM": "tab_army", "ÜRETİM (SAATLİK)": "tab_fields"}
+		"MÜTTEFİKLERDEKİ BİRLİKLERİM": "tab_army", "ÜRETİM (SAATLİK)": "tab_fields", "HÜKÜMDAR": "vp"}
 ## Köydeki ordu satırlarında birlik simgesinin boyutu (piksel).
 const UNIT_ICON_SIZE := 26
 const HEADING_ICON_SIZE := 18
@@ -24,6 +25,10 @@ var _plan_auto_titles: Dictionary[String, Label] = {}
 var _research_box := VBoxContainer.new()
 var _research_card := QueueCard.new()
 var _tree_card := QueueCard.new()
+var _ruler_box := VBoxContainer.new()
+var _ruler_name := Label.new()
+var _ruler_effects := Label.new()
+var _ruler_card := QueueCard.new()
 var _column := VBoxContainer.new()
 ## Uzun içerik ekranın altına taşmasın: panel ekranın altına kadar uzar, fazlası kaydırılır.
 var _scroll := ScrollContainer.new()
@@ -92,6 +97,23 @@ func _ready() -> void:
 	_research_box.add_child(_tree_card)
 	_column.add_child(_research_box)
 
+	# Hükümdar: başkentte Saray varsa veya hükümdar ya da eğitim varsa görünür.
+	_ruler_box.add_theme_constant_override("separation", 6)
+	_ruler_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ruler_box.add_child(HSeparator.new())
+	_ruler_box.add_child(_eyebrow("HÜKÜMDAR"))
+	_ruler_name.theme_type_variation = &"ValueLabel"
+	_ruler_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ruler_box.add_child(_ruler_name)
+	_ruler_effects.theme_type_variation = &"SuccessLabel"
+	_ruler_effects.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ruler_box.add_child(_ruler_effects)
+	_ruler_card.setup("ruler", "Saray")
+	_ruler_card.set_texts("Saray boş", "Hükümdar eğitimini iptal et; bedelin tamamı başkente iade edilir.")
+	_ruler_card.cancel_pressed.connect(func(_slot: String) -> void: GameState.request_cancel_ruler())
+	_ruler_box.add_child(_ruler_card)
+	_column.add_child(_ruler_box)
+
 	for box: VBoxContainer in [_training_box, _moves_box, _army_box, _production_box]:
 		box.add_theme_constant_override("separation", 8)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,8 +127,10 @@ func _ready() -> void:
 	EventBus.training_changed.connect(_refresh_training)
 	EventBus.research_changed.connect(_refresh_research)
 	EventBus.tree_changed.connect(_refresh_research)
+	EventBus.ruler_changed.connect(_refresh_ruler)
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void:
 		_refresh_research()
+		_refresh_ruler()
 		_refresh_plan())
 	EventBus.troops_changed.connect(_refresh_troops)
 	EventBus.hero_changed.connect(_refresh_army)
@@ -139,6 +163,7 @@ func _refresh() -> void:
 		_build_production()
 	_refresh_queue()
 	_refresh_research()
+	_refresh_ruler()
 	_refresh_troops()
 	_refresh_moves()
 	_refresh_production()
@@ -154,6 +179,7 @@ func _on_tick(now: float) -> void:
 		_cards[slot].update_time(now)
 	_research_card.update_time(now)
 	_tree_card.update_time(now)
+	_ruler_card.update_time(now)
 	_update_plan_status()
 	for row in _training_rows:
 		var batch: TrainingBatch = row["batch"]
@@ -278,6 +304,33 @@ func _refresh_research() -> void:
 	_tree_card.show_tree(s.tree_job, db.research_tree.nodes[s.tree_job.node_id].name if s.tree_job != null else "",
 			GameClock.now())
 	_research_box.visible = _research_card.visible or _tree_card.visible
+
+
+# --- Hükümdar ---
+
+func _refresh_ruler() -> void:
+	if not GameState.is_running():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	var has_ruler := db.rulers.has(s.ruler)
+	var palace := Rulers.building(db)
+	_ruler_box.visible = has_ruler or s.ruler_job != null or Rulers.palace_level(db, s) > 0
+	if not _ruler_box.visible:
+		return
+	if has_ruler:
+		_ruler_name.text = Rulers.name_of(db, s.ruler)
+		_ruler_effects.text = UiText.ruler_effects_text(db, s.ruler, "\n")
+	else:
+		_ruler_name.text = "Henüz hükümdar yok"
+		_ruler_effects.text = "%s %d. seviyede yetiştirilir (başkentte)." % [palace.name if palace != null else "Saray",
+				Rulers.unlock_level(db)]
+	_ruler_effects.theme_type_variation = &"SuccessLabel" if has_ruler else &"MutedLabel"
+	_ruler_card.visible = s.ruler_job != null
+	if palace != null:
+		_ruler_card.set_texts("%s boş" % palace.name, "Hükümdar eğitimini iptal et; bedelin tamamı başkente iade edilir.")
+	_ruler_card.show_ruler(s.ruler_job, Rulers.name_of(db, s.ruler_job.ruler_id) if s.ruler_job != null else "",
+			palace.name if palace != null else "", GameClock.now())
 
 
 # --- Eğitim ---

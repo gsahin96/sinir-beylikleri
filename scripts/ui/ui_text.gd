@@ -614,14 +614,14 @@ static func ruler_effect_text(type: String, value: float) -> String:
 	return "%s +%%%s" % [type, p]
 
 
-## Hükümdarın etkileri tek satırda ("Tüm saldırılar +%12 · Ordu hızı +%15").
-static func ruler_effects_text(db: GameDb, ruler_id: String) -> String:
+## Hükümdarın etkileri tek satırda ("Tüm saldırılar +%12 · Ordu hızı +%15"); `separator` "\n" ise alt alta.
+static func ruler_effects_text(db: GameDb, ruler_id: String, separator: String = " · ") -> String:
 	var parts := PackedStringArray()
 	if db.rulers.has(ruler_id):
 		var effects: Dictionary = db.rulers.rulers[ruler_id]["effects"]
 		for type: String in effects:
 			parts.append(ruler_effect_text(type, float(effects[type])))
-	return " · ".join(parts)
+	return separator.join(parts)
 
 
 ## Düğüm gereksinimleri: {"hucum": 3} → "Hücum 3"

@@ -780,7 +780,9 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `cancel_ruler`; `GameState.request_train_ruler/cancel_ruler`, EventBus `ruler_changed`, "Yeni hükümdar" bildirimi.
   Arayüz: başkentte Saray seçilince `RulerBox` (`scripts/ui/widgets/ruler_box.gd`: şu anki hükümdar, süren eğitim +
   İptal, her hükümdar için açıklama, etkiler (`UiText.ruler_effects_text`), bedel, "Yetiştir"/neden
-  (`UiText.ruler_failure`)); Nasıl Oynanır'da "SARAY VE HÜKÜMDAR". Testler `tests/test_rulers.gd`. Gemini §12
+  (`UiText.ruler_failure`)); sağ panelde "HÜKÜMDAR" bölümü (Görkem'in isteği; başkentte Saray, hükümdar veya eğitim
+  varsa: ad, etkiler alt alta, süren eğitim `QueueCard.show_ruler` geri sayım + İptal); Nasıl Oynanır'da "SARAY VE
+  HÜKÜMDAR". Testler `tests/test_rulers.gd`. Gemini §12
   (saraylar, Yeniçeri/Praetorianus, 8 hükümdar portresi) bekleniyor; hükümdar portresi henüz gösterilmiyor.
 
 ### 4.12 Arayüz (uygulandı)
