@@ -12,7 +12,11 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   menüsü rengi ve 4 hükümdar portresi eklendi; Vikingler bölümü CLAUDE.md §4.42 oldu (§4.40 nehirler). 576 test
   geçiyor. Kayıt v40. Şu anki `save.json` bir Viking oyunu; birleşik sürüm uyarısız açıyor. `--quit` çıkışındaki
   RID/ObjectDB sızıntı uyarıları birleştirmeden önce de main'de vardı.
-- **Bekleyen:** Gemini §13.2 (17 Viking binası; gelince köyde 2B ve başlangıç menüsünde Viking `preview`), oyunda gözle
+- **Sonra (aynı akşam):** haritada göller görünür oldu (çevre çayır levhası örtüyordu), nehir göllerden geçer ve
+  çıkmaz kolsuz (`Rivers._tidy`, eski kayıtlarda da), nehir suyu akar (`Rivers.flow`); Gemini §13.2'den 14 Viking binası
+  köyde 2B; şehir görünümü artık medeniyete göre (Roma/Viking sokakları önceden hiç görünmüyordu). Thing, Hof,
+  Konungshöll çizimleri bekleniyor.
+- **Bekleyen:** Gemini §13.2'nin kalan 3 binası (Thing, Hof, Konungshöll), oyunda gözle
   deneme (başlangıç menüsünde üçüncü sancak, Viking köyü, nehirli harita), v0.7.0 (push edilmemiş çok commit var).
 
 - Görkem'in seçimleri ve kurallar CLAUDE.md §4.42'de: ordu hızı +%15 ve saldırı +%5, yedi Viking birliği (Karl,

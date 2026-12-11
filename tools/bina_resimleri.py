@@ -7,6 +7,9 @@ Girdi: art/gemini/bina_<medeniyet>_<bina>.png (veya .jpg; insanları silinmiş b
   python tools/bina_resimleri.py roma_sur   # yalnızca biri
   python tools/bina_resimleri.py --hd osm_konak   # köyde 2B resim için büyük kesim → assets/buildings/<medeniyet>_hd/
   python tools/bina_resimleri.py --hd osm_ev1     # mahalle evleri (art/gemini/ev_osm_1 → ev1_1..3)
+  python tools/bina_resimleri.py --holes viking_hizarhane   # açık sundurmaların içinde kalan zemin ceplerini de sil
+                                                            # (yalnızca nötr gri ceplere; Osmanlı'nın beyaz sıvası korunsun
+                                                            # diye varsayılan değil)
 """
 import os
 import sys
@@ -71,6 +74,48 @@ def remove_background(im, bg):
     return out
 
 
+HOLE_TOLERANCE = 12   # --holes: zemine bu kadar yakın ve nötr gri (renk kanalları farkı ≤ HOLE_NEUTRAL) kapalı cepler
+HOLE_NEUTRAL = 8
+HOLE_MIN = 40         # bundan küçük cepler (tek tük gri benekler) kalır
+
+
+def remove_holes(rgba, im, bg):
+    """Kenara bağlı olmayan, zemin renginde (nötr gri) kapalı cepleri saydam yapar; kenarları yumuşak."""
+    w, h = rgba.size
+    px = im.load()
+    a = rgba.getchannel("A")
+    ap = a.load()
+    def hole(x, y):
+        c = px[x, y][:3]
+        return ap[x, y] == 255 and diff(c, bg) <= HOLE_TOLERANCE and max(c) - min(c) <= HOLE_NEUTRAL
+    seen = bytearray(w * h)
+    for sy in range(h):
+        for sx in range(w):
+            if seen[sy * w + sx] or not hole(sx, sy):
+                continue
+            comp, queue = [], deque([(sx, sy)])
+            seen[sy * w + sx] = 1
+            while queue:
+                x, y = queue.popleft()
+                comp.append((x, y))
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx] and hole(nx, ny):
+                        seen[ny * w + nx] = 1
+                        queue.append((nx, ny))
+            if len(comp) < HOLE_MIN:
+                continue
+            for x, y in comp:
+                ap[x, y] = 0
+            for x, y in comp:   # cebin kenarındaki yarı zemin renkli pikseller yarı saydam
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and ap[nx, ny] == 255:
+                        d = diff(px[nx, ny][:3], bg)
+                        if d <= TOLERANCE + SOFT:
+                            ap[nx, ny] = int(255 * max(d - TOLERANCE, 0) / SOFT)
+    rgba.putalpha(a)
+    return rgba
+
+
 def stage_columns(rgba):
     """Saydam olmayan sütunların kümeleri: soldan sağa aşamalar."""
     w, h = rgba.size
@@ -124,7 +169,7 @@ def main_rows(part):
     return part.crop((0, best[0], w, best[1]))
 
 
-def convert(name, hd=False):
+def convert(name, hd=False, holes=False):
     # İnsanları silinmiş "_temiz" sürüm (Gemini düzenlemesi, GEMINI_PROMPTLARI §9) varsa o kullanılır.
     candidates = ["bina_%s%s.%s" % (name, suffix, ext) for suffix in ("_temiz", "") for ext in ("png", "jpg", "jpeg")]
     # Mahalle evleri (GEMINI_PROMPTLARI §11): ev_osm_1 → osm_ev1 (üç ev → ev1_1..3); aşamalar gibi kesilir.
@@ -137,7 +182,10 @@ def convert(name, hd=False):
     civ, building = name.split("_", 1)
     civ = CIV_DIRS.get(civ, civ)
     im = Image.open(path).convert("RGB")
-    rgba = remove_background(im, background(im))
+    bg = background(im)
+    rgba = remove_background(im, bg)
+    if holes:
+        rgba = remove_holes(rgba, im, bg)
     runs = stage_columns(rgba)
     if len(runs) != STAGES:
         print("%s: %d aşama bulundu (%d bekleniyordu), atlandı" % (name, len(runs), STAGES))
@@ -155,12 +203,13 @@ def convert(name, hd=False):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a != "--hd"]
+    args = [a for a in sys.argv[1:] if a not in ("--hd", "--holes")]
     hd = "--hd" in sys.argv[1:]
+    holes = "--holes" in sys.argv[1:]
     names = args or sorted({os.path.splitext(f)[0][5:].replace("_temiz", "") for f in os.listdir(SRC)
                             if f.startswith("bina_") and os.path.splitext(f)[1] in (".png", ".jpg", ".jpeg")})
     for name in names:
-        convert(name, hd)
+        convert(name, hd, holes)
 
 
 if __name__ == "__main__":

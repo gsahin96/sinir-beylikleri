@@ -404,7 +404,7 @@
       "description": "Akın ve deniz yolları: hızlı ordular, vurucu baskınlar, zayıf savunma.",
       "rival_kind": "Viking yurdu",
       "village_fallback": "Landnam",
-      "color": "#1F3A5C",
+      "color": "#1F3A5C", "preview": "res://assets/buildings/viking/konak_3.png",
       "bonuses": [
         {
           "type": "march_speed",

@@ -883,10 +883,15 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   Berserker / Hirdman ile savunur ve saldırır.
 - **Görseller:** portreler, tam boy çizimler, Bey'in portresi (`hero_viking`), teçhizat katmanları
   (`assets/figures/hero_viking/`) ve amblem (`civ_viking.png`) Gemini'den (2026-12-11; §13, §13.1; `figur_viking_mizrakci`
-  ham resminde magenta zeminin çevresinde beyaz çerçeve vardı, kesmeden önce kırpıldı). Binalar şimdilik Osmanlı
-  görünümü (`viking:<bina>` kuralı yok; Gemini §13.2 bekleniyor); birlik simgeleri SVG (`assets/icons/unit_<kimlik>.svg`;
-  `importer="keep"`). Dört Viking hükümdarının portresi de Gemini'den (`hukumdar_<kimlik>`, §4.39). Başlangıç menüsü rengi `#1F3A5C`;
-  önizleme resmi yok (Langhus'un 3. aşaması §13.2 ile gelince `preview` verilmeli). Harita: `map_tile_model._viking_city` (kazık çit, 4+ toprak sırt, gözcü
+  ham resminde magenta zeminin çevresinde beyaz çerçeve vardı, kesmeden önce kırpıldı). **Binalar** (Gemini §13.2,
+  2026-12-11): 14 bina köyde 2B çizim (`viking:<bina>` kuralları, `sprite_building_model`; `assets/buildings/viking/`
+  arayüz, `viking_hd/` köy; kaynak 1248 px olduğu için aşama başına ~375 px, Osmanlı'nınkilerden küçük; açık
+  sundurmaların içindeki zemin cepleri `tools/bina_resimleri.py --holes` ile silindi, arsa ölçüleri en sol sütun / en
+  alt satır kuralıyla, sapan dördünde (Ambar 2, Depo 2, Langhus 2, Runahus 2) arsa kalınlığı oranından). Thing,
+  Hof ve Konungshöll'ün çizimi bekleniyor (şimdilik Osmanlı çizimi); birlik simgeleri SVG (`assets/icons/unit_<kimlik>.svg`;
+  `importer="keep"`). Dört Viking hükümdarının portresi de Gemini'den (`hukumdar_<kimlik>`, §4.39). Başlangıç menüsü rengi `#1F3A5C`,
+  önizleme Langhus'un 3. aşaması. **Şehir görünümü medeniyete göre yeniden kurulur** (`village_view._on_state_loaded`:
+  görünüm kayıt yüklenmeden kurulduğu için Roma'nın bazaltı ve Vikinglerin tahta sokakları önceden hiç görünmüyordu). Harita: `map_tile_model._viking_city` (kazık çit, 4+ toprak sırt, gözcü
   kuleleri, ejder başlı uzun ev, çimen damlı evler, 5+ katlı ahşap Hof, 8+ ikinci salon), oyuncu köyünde uzun evler
   (`_village_center`, `_longhouse`); Araziler'deki köy minyatüründe `village_hex_model._mini_langhus`. Medeniyet
   paletleri `BuildingModel.CIV_SKINS` + `_apply_civ_skin(civ)` (Roma, Viking). Gemini promptları §13 (birlikler,

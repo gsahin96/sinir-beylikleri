@@ -9,6 +9,8 @@ const TOWN_ID := "village_town"
 
 var _town: TownStreets = null
 var _town_params: Dictionary = {}
+## Şehir görünümünün kurulduğu medeniyet (görünüm, kayıt yüklenmeden önce kurulur: yüklenince değiştiyse yeniden).
+var _town_civ := ""
 ## Zeminin üst yüzeyi (y).
 const GROUND_TOP := -0.18
 
@@ -67,6 +69,7 @@ func _request_upgrade(id: String) -> void:
 func _build_town() -> bool:
 	var db := GameData.db
 	var civ := GameState.data.civilization if GameState.is_running() else ""
+	_town_civ = civ
 	var entity := db.visuals.entity_for(civ, TOWN_ID)
 	var scene := db.visuals.scene_for(entity, 0)
 	var params := db.visuals.params_for(entity, 0)
@@ -85,6 +88,27 @@ func _build_town() -> bool:
 	_town_params = params
 	_refresh_houses()
 	return true
+
+
+## Durum yüklenince binalar yeniden kurulur (EntityView); medeniyet değiştiyse (görünüm ilk kurulduğunda kayıt
+## henüz yüklenmemişti; yeni oyun; çevrimiçi) şehir görünümü de: Roma'da bazalt, Vikinglerde tahta sokaklar.
+func _on_state_loaded() -> void:
+	super()
+	var civ := GameState.data.civilization if GameState.is_running() else ""
+	var visuals := GameData.db.visuals
+	var same := visuals.entity_for(civ, TOWN_ID) == visuals.entity_for(_town_civ, TOWN_ID)
+	if same or _town == null or not is_instance_valid(_town):
+		_town_civ = civ
+		return
+	# Sur içi ağaçlar kareler arasında üretilir: yarıda kalan üretim güvenle durdurulur (Scenery.dispose).
+	for child in _town.get_children():
+		if child is Scenery:
+			_town.remove_child(child)
+			_static_root.add_child(child)
+			(child as Scenery).dispose()
+	_town.queue_free()
+	_town = null
+	_build_town()
 
 
 ## Mahalle evlerinin sayısı köyün nüfusuyla (TownStreets.house_count).

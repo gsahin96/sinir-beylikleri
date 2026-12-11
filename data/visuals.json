@@ -395,6 +395,76 @@
       { "min_level": 4, "scene": "res://scenes/models/castra_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/roma/kisla_2.png"} },
       { "min_level": 8, "scene": "res://scenes/models/castra_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/roma/kisla_3.png"} }
     ],
+    "viking:ahir": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/ahir_1.png", "sprite": "res://assets/buildings/viking_hd/ahir_1.png", "anchor": [187.0, 172, 374.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/ahir_2.png", "sprite": "res://assets/buildings/viking_hd/ahir_2.png", "anchor": [187.0, 215, 374.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/ahir_3.png", "sprite": "res://assets/buildings/viking_hd/ahir_3.png", "anchor": [187.0, 298, 374.0] } }
+    ],
+    "viking:ambar": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/ambar_1.png", "sprite": "res://assets/buildings/viking_hd/ambar_1.png", "anchor": [188.0, 181, 374.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/ambar_2.png", "sprite": "res://assets/buildings/viking_hd/ambar_2.png", "anchor": [187.0, 249, 374.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/ambar_3.png", "sprite": "res://assets/buildings/viking_hd/ambar_3.png", "anchor": [188.5, 218, 375.0] } }
+    ],
+    "viking:degirmen": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/degirmen_1.png", "sprite": "res://assets/buildings/viking_hd/degirmen_1.png", "anchor": [187.0, 151, 374.0] } },
+      { "min_level": 2, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/degirmen_2.png", "sprite": "res://assets/buildings/viking_hd/degirmen_2.png", "anchor": [187.0, 210, 374.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/degirmen_3.png", "sprite": "res://assets/buildings/viking_hd/degirmen_3.png", "anchor": [187.0, 273, 374.0] } }
+    ],
+    "viking:depo": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/depo_1.png", "sprite": "res://assets/buildings/viking_hd/depo_1.png", "anchor": [187.0, 160, 374.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/depo_2.png", "sprite": "res://assets/buildings/viking_hd/depo_2.png", "anchor": [188.0, 215, 376.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/depo_3.png", "sprite": "res://assets/buildings/viking_hd/depo_3.png", "anchor": [188.0, 267, 374.0] } }
+    ],
+    "viking:dokumhane": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/dokumhane_1.png", "sprite": "res://assets/buildings/viking_hd/dokumhane_1.png", "anchor": [187.0, 164, 374.0] } },
+      { "min_level": 2, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/dokumhane_2.png", "sprite": "res://assets/buildings/viking_hd/dokumhane_2.png", "anchor": [186.5, 205, 373.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/dokumhane_3.png", "sprite": "res://assets/buildings/viking_hd/dokumhane_3.png", "anchor": [187.0, 279, 374.0] } }
+    ],
+    "viking:hamam": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/hamam_1.png", "sprite": "res://assets/buildings/viking_hd/hamam_1.png", "anchor": [187.0, 172, 374.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/hamam_2.png", "sprite": "res://assets/buildings/viking_hd/hamam_2.png", "anchor": [187.0, 208, 374.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/hamam_3.png", "sprite": "res://assets/buildings/viking_hd/hamam_3.png", "anchor": [187.0, 223, 374.0] } }
+    ],
+    "viking:hizarhane": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/hizarhane_1.png", "sprite": "res://assets/buildings/viking_hd/hizarhane_1.png", "anchor": [187.0, 134, 374.0] } },
+      { "min_level": 2, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/hizarhane_2.png", "sprite": "res://assets/buildings/viking_hd/hizarhane_2.png", "anchor": [186.5, 207, 373.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/hizarhane_3.png", "sprite": "res://assets/buildings/viking_hd/hizarhane_3.png", "anchor": [188.0, 284, 374.0] } }
+    ],
+    "viking:kiremithane": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/kiremithane_1.png", "sprite": "res://assets/buildings/viking_hd/kiremithane_1.png", "anchor": [187.0, 99, 374.0] } },
+      { "min_level": 2, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/kiremithane_2.png", "sprite": "res://assets/buildings/viking_hd/kiremithane_2.png", "anchor": [187.5, 155, 373.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/kiremithane_3.png", "sprite": "res://assets/buildings/viking_hd/kiremithane_3.png", "anchor": [188.0, 171, 374.0] } }
+    ],
+    "viking:kisla": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/kisla_1.png", "sprite": "res://assets/buildings/viking_hd/kisla_1.png", "anchor": [187.0, 159, 374.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/kisla_2.png", "sprite": "res://assets/buildings/viking_hd/kisla_2.png", "anchor": [188.0, 185, 374.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/kisla_3.png", "sprite": "res://assets/buildings/viking_hd/kisla_3.png", "anchor": [187.0, 267, 374.0] } }
+    ],
+    "viking:konak": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/konak_1.png", "sprite": "res://assets/buildings/viking_hd/konak_1.png", "anchor": [187.0, 172, 374.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/konak_2.png", "sprite": "res://assets/buildings/viking_hd/konak_2.png", "anchor": [187.0, 213, 374.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/konak_3.png", "sprite": "res://assets/buildings/viking_hd/konak_3.png", "anchor": [188.0, 317, 374.0] } }
+    ],
+    "viking:medrese": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/medrese_1.png", "sprite": "res://assets/buildings/viking_hd/medrese_1.png", "anchor": [187.0, 168, 374.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/medrese_2.png", "sprite": "res://assets/buildings/viking_hd/medrese_2.png", "anchor": [187.5, 216, 375.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/medrese_3.png", "sprite": "res://assets/buildings/viking_hd/medrese_3.png", "anchor": [187.0, 312, 374.0] } }
+    ],
+    "viking:pazar": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/pazar_1.png", "sprite": "res://assets/buildings/viking_hd/pazar_1.png", "anchor": [187.0, 109, 374.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/pazar_2.png", "sprite": "res://assets/buildings/viking_hd/pazar_2.png", "anchor": [186.5, 142, 373.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/pazar_3.png", "sprite": "res://assets/buildings/viking_hd/pazar_3.png", "anchor": [188.0, 201, 374.0] } }
+    ],
+    "viking:siginak": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/siginak_1.png", "sprite": "res://assets/buildings/viking_hd/siginak_1.png", "anchor": [187.0, 86, 374.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/siginak_2.png", "sprite": "res://assets/buildings/viking_hd/siginak_2.png", "anchor": [188.0, 114, 374.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/siginak_3.png", "sprite": "res://assets/buildings/viking_hd/siginak_3.png", "anchor": [187.0, 163, 374.0] } }
+    ],
+    "viking:silahhane": [
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/silahhane_1.png", "sprite": "res://assets/buildings/viking_hd/silahhane_1.png", "anchor": [187.0, 159, 374.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/viking/silahhane_2.png", "sprite": "res://assets/buildings/viking_hd/silahhane_2.png", "anchor": [186.5, 208, 373.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/viking/silahhane_3.png", "sprite": "res://assets/buildings/viking_hd/silahhane_3.png", "anchor": [188.0, 234, 374.0] } }
+    ],
     "viking:sur": [{"min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 1, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "viking", "colors": {"stone": "#8A8378", "stone_dark": "#5E574D", "timber": "#5A3E28", "roof": "#6B5444", "door": "#4A3222", "flag": "#A8322B", "earth": "#7E6A4C", "turf": "#6F8F45", "shield": "#2F5E9E"}}}, {"min_level": 4, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 2, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "viking", "colors": {"stone": "#8A8378", "stone_dark": "#5E574D", "timber": "#5A3E28", "roof": "#6B5444", "door": "#4A3222", "flag": "#A8322B", "earth": "#7E6A4C", "turf": "#6F8F45", "shield": "#2F5E9E"}}}, {"min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 3, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "viking", "colors": {"stone": "#8A8378", "stone_dark": "#5E574D", "timber": "#5A3E28", "roof": "#6B5444", "door": "#4A3222", "flag": "#A8322B", "earth": "#7E6A4C", "turf": "#6F8F45", "shield": "#2F5E9E"}}}],
     "roma:sur": [
       { "min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 1, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "roma", "colors": {"stone": "#D8C9A3", "stone_dark": "#A8987A", "roof": "#B5532E", "flag": "#9B1B1B"}, "image": "res://assets/buildings/roma/sur_1.png"} },
