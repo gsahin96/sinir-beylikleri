@@ -10,8 +10,9 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   portresi, Japon amblemi (`civ_japon.png`; SVG silindi), dört Japon hükümdar ve dört vali portresi oyunda
   (`visuals.json`'daki geçici yollar gitti). `portre_resimleri.py` kâğıt beyazı kenarı, `figur_resimleri.py` magenta
   dışı çerçeveyi kendiliğinden kırpar (Viking portreleri de düzeldi). Tüm portrelerde mipmap açık.
-- §14 arazilerin 16'sı da geldi (Ormanlık ve Tarla 0–1 yeniden; eski kareler `art/gemini/_kare/`), ama hiçbiri şablonun
-  altıgenini birebir tutmuyor: oyuna nasıl konacağı Görkem'e soruldu.
+- §14 arazilerin 16'sı da geldi (Ormanlık ve Tarla 0–1 yeniden; eski kareler `art/gemini/_kare/`); şablonun altıgenini
+  tutmadılar, Görkem "olduğu gibi dene" dedi: Araziler 2B çizim (`SpriteFieldModel`, CLAUDE.md §4.44). Oyunun içinde
+  denenmedi (ayrı pencerede oyunun ışığıyla çizildi): Görkem baksın, kötü duran arazi varsa yalnızca o yeniden çizdirilir.
 - Japonya'dan kalan: Bushō tabanı + 16 eşya, 17 bina. Push edilmedi.
 
 ### ▶ SONRAKİ OTURUM BURADAN (2026-12-11 gece oturumunun tam özeti; ayrıntılar CLAUDE.md'de)

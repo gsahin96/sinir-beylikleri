@@ -79,7 +79,7 @@ scenes/
   models/             low-poly bina ve arazi modelleri (<id>_model, <tür>_field_model, wall_model)
   placeholders/       yer tutucular (building_block/field_hex/wall_ring/map_tile; yalnızca geri dönüş)
 tests/                basit mantık testleri (headless çalıştırılabilir)
-tools/                geliştirme araçları (oyuna dahil değil): arazi_sablonu.gd (Gemini arazi resimleri için altıgen şablon, GEMINI_PROMPTLARI §14), bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), su_maskesi.py (çizimlerdeki suyun maskesi, §4.36), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
+tools/                geliştirme araçları (oyuna dahil değil): arazi_sablonu.gd (Gemini arazi resimleri için altıgen şablon, GEMINI_PROMPTLARI §14), arazi_resimleri.py (Gemini arazi çizimlerini keser ve ölçer, §4.44), bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), su_maskesi.py (çizimlerdeki suyun maskesi, §4.36), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
 ```
 Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`, `Sound` (ses, §4.29).
 
@@ -1088,6 +1088,21 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   dışındaki çerçeveyi atar (`crop_to_key`).
 - Kayıt sürümü değişmedi; veri parmak izi değişti. Testler `tests/test_japan.gd`; dört medeniyet bekleyen testler
   güncellendi (598 test).
+
+### 4.44 Araziler Gemini çizimiyle (Görkem'in isteği, 2026-12-11; uygulandı)
+- 16 arazi resmi (GEMINI_PROMPTLARI §14; dört tür × aşama 0–3, seviye 0/1/4/8) Araziler'de 2B çizim: `SpriteFieldModel`
+  (`scripts/world/models/sprite_field_model.gd`, sahne `sprite_field_model.tscn`; `FieldModel`'den), levha
+  `SpriteBuildingModel.make_drawing` ile (bina kalıbının ortak yardımcısı). Görkem "olduğu gibi dene" dedi: Gemini
+  şablonun altıgenini tutmadı (bloklar kare/uzun altıgen, üst yüzleri bizimkinden dik açılı), bu yüzden blok altıgenin
+  ekrandaki genişliğine (2·sin 75°·r) `fit` 0,88 oranında ölçeklenir, dikeyde `squash` 0,85 basıklaştırılır (öndeki blok
+  arkadakini daha az örtsün), üst yüzün ortası altıgenin ortasına gelir. `params.anchor` [x, y, w]: x ve w
+  `tools/arazi_resimleri.py`'nin ölçümü, y (üst yüz ortası) ızgaralı önizlemeden elle okundu (otomatik ölçüm ağaç ve
+  dağlarda yanılıyordu); yeni resim gelince yeniden okunmalı. Tüm arazi çizimleri kameraya doğru aynı
+  `DEPTH_SHIFT` 5 m kaydırılır (blokların kalın toprak yanları zeminin altında kesilmesin; farklı kaydırma yan yana
+  arazilerin sırasını bozar), ortadaki köy altıgeni de aynı miktarda (`FieldsView._uses_sprite_fields`). Etiket arazinin
+  ortasında (`LABEL_HEIGHT`; çizimin tepesinde arkadaki araziye aitmiş gibi duruyordu). Eski low-poly arazi modelleri
+  duruyor (geri dönmek için visuals.json'da `<tür>_field_model.tscn`). Kesimler `assets/fields/<tür>_<aşama>.png`
+  (mipmap'li). Oyunun ışığıyla ayrı pencerede çizilip kontrol edildi; oyunun içinde denenmedi.
 
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.

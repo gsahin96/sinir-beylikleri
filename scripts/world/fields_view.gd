@@ -175,7 +175,19 @@ func _build_static() -> void:
 	if not scene.is_empty():
 		_village_model = (load(scene) as PackedScene).instantiate()
 		village.add_child(_village_model)
+		# Araziler 2B çizimse çizimler kameraya doğru kaydırılır; köy altıgeni de aynı miktarda kaydırılsın ki
+		# arkasındaki arazilerin çizimleri onun önüne geçmesin (ortografik kamera: ekrandaki yeri değişmez).
+		if _uses_sprite_fields():
+			_village_model.position = SpriteBuildingModel.CAMERA_BACK * SpriteFieldModel.DEPTH_SHIFT
 	_update_village_hex()
+
+
+## Arazilerden biri 2B çizimle mi gösteriliyor (visuals.json › SpriteFieldModel sahnesi).
+func _uses_sprite_fields() -> bool:
+	for type_id: String in GameData.db.fields.type_ids:
+		if GameData.db.visuals.scene_for(type_id, 0).ends_with("sprite_field_model.tscn"):
+			return true
+	return false
 
 
 ## Sivri tepeli bir altıgen prizma ekler (tepe yüzeyi y = top_y).

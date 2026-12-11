@@ -23,7 +23,7 @@ Section 9 is DONE for all 15 Ottoman buildings, the town wall and both moving pa
 Section 10, the Ottoman city view (sehir_osm), is DONE.
 Sections 11 and 12 are DONE too (mosque, temple, town houses, palaces, janissary, praetorian, eight rulers).
 Section 13.2 (all 17 Viking buildings) is DONE too.
-Section 14: all 16 field tiles were received (do not redraw unless asked; some came out square, see the note).
+Section 14: all 16 field tiles are DONE and used in the game (do not redraw unless asked).
 Section 15, Feudal Japan: DONE are portre/figur for all 7 units (japon_mizrakci, japon_gozcu, japon_kilic,
 japon_akinci, japon_gocer, japon_subasi, japon_yeniceri), portre_japon_hero, amblem_japon and the 4 ruler portraits.
 Still needed: the hero base figure and 16 equipment items (15.1), and 17 buildings (15.2). Never draw a rising-sun
@@ -733,22 +733,22 @@ and the magenta background. Draw on top of it:
 
 | Dosya adı | Konu |
 |---|---|
-| ☑️ `arazi_orman_0` | `UNTOUCHED WOODLAND: a dense wild forest of tall pines and a few broad-leaved trees covering the whole tile, mossy rocks, ferns and bushes on the forest floor. No buildings, no paths.` |
-| ☑️ `arazi_orman_1` | `SMALL LOGGING SITE: the same forest but with a small clearing at the front: a few fresh tree stumps, a felled log on two wooden trestles with a two-man saw, an axe stuck in a stump, a small pile of logs. Most of the tile is still forest.` |
-| ☑️ `arazi_orman_2` | `LOGGING CAMP: a larger clearing with neat stacks of logs, a timber skid track, a small woodcutters' hut with a plank roof, a sawhorse with planks, wood chips on the ground. Trees around the edges.` |
-| ☑️ `arazi_orman_3` | `LUMBER YARD: a big cleared yard with a roofed open saw shed, tall stacks of cut planks and logs, a wooden cart loaded with timber, a timber crane, a larger lodge. A row of trees at the back edge.` |
-| ☑️ `arazi_kil_0` | `UNTOUCHED CLAY GROUND: grassy uneven ground with patches of bare reddish-orange clay soil, a small muddy puddle, a few reeds and stones.` |
-| ☑️ `arazi_kil_1` | `SMALL CLAY PIT: a shallow reddish clay pit dug into the tile, a shovel and a pick, a few wicker baskets of clay, a small heap of wet clay.` |
-| ☑️ `arazi_kil_2` | `CLAY QUARRY: a deeper stepped clay pit with terraces, wooden ladders and planks, drying racks full of clay bricks and pots, a wheelbarrow of clay.` |
-| ☑️ `arazi_kil_3` | `LARGE CLAY WORKS: a big terraced reddish quarry with several levels, a wooden ramp, long drying racks with rows of bricks and roof tiles, a small round brick kiln with a chimney, a cart loaded with bricks, a small workers' hut.` |
-| ☑️ `arazi_demir_0` | `UNTOUCHED ROCKY HILL: a rocky grey mountain outcrop rising from the tile, with rust-brown iron-stained rocks and boulders, a few hardy pine trees and grass patches around its foot.` |
-| ☑️ `arazi_demir_1` | `SMALL IRON MINE: the same rocky hill with a timber-framed mine entrance (tunnel) cut into its side, a small wooden ore cart with dark iron ore, a pickaxe, a small pile of ore.` |
-| ☑️ `arazi_demir_2` | `IRON MINE: a larger rocky hill with a sturdy timber-framed mine entrance, short rail tracks coming out with ore carts, heaps of dark iron ore, a small wooden storage shed, a lantern post.` |
-| ☑️ `arazi_demir_3` | `LARGE IRON MINE: a tall rocky mountain (like a small peak) with two timber mine entrances at different heights, a wooden ore chute, rail tracks with several ore carts, big ore heaps, a wooden hoist/winch tower and a stone-and-timber miners' hut.` |
-| ☑️ `arazi_tarla_0` | `UNTOUCHED MEADOW: wild grassland with tall grass, wildflowers and a couple of small bushes; no crops, no fences.` |
-| ☑️ `arazi_tarla_1` | `SMALL FIELD: a small plowed field with neat brown furrows and young green sprouts covering part of the tile, a hoe leaning on a short wooden fence, the rest is meadow.` |
-| ☑️ `arazi_tarla_2` | `WHEAT FIELD: most of the tile is a golden wheat field in neat rows, a simple scarecrow, a low wattle fence along one edge, a narrow dirt path.` |
-| ☑️ `arazi_tarla_3` | `RICH FARMLAND: the whole tile is a ripe golden wheat field in rows, several round haystacks, a small wooden granary on stilts, a wooden cart with sheaves, a wattle fence.` |
+| ✅ `arazi_orman_0` | `UNTOUCHED WOODLAND: a dense wild forest of tall pines and a few broad-leaved trees covering the whole tile, mossy rocks, ferns and bushes on the forest floor. No buildings, no paths.` |
+| ✅ `arazi_orman_1` | `SMALL LOGGING SITE: the same forest but with a small clearing at the front: a few fresh tree stumps, a felled log on two wooden trestles with a two-man saw, an axe stuck in a stump, a small pile of logs. Most of the tile is still forest.` |
+| ✅ `arazi_orman_2` | `LOGGING CAMP: a larger clearing with neat stacks of logs, a timber skid track, a small woodcutters' hut with a plank roof, a sawhorse with planks, wood chips on the ground. Trees around the edges.` |
+| ✅ `arazi_orman_3` | `LUMBER YARD: a big cleared yard with a roofed open saw shed, tall stacks of cut planks and logs, a wooden cart loaded with timber, a timber crane, a larger lodge. A row of trees at the back edge.` |
+| ✅ `arazi_kil_0` | `UNTOUCHED CLAY GROUND: grassy uneven ground with patches of bare reddish-orange clay soil, a small muddy puddle, a few reeds and stones.` |
+| ✅ `arazi_kil_1` | `SMALL CLAY PIT: a shallow reddish clay pit dug into the tile, a shovel and a pick, a few wicker baskets of clay, a small heap of wet clay.` |
+| ✅ `arazi_kil_2` | `CLAY QUARRY: a deeper stepped clay pit with terraces, wooden ladders and planks, drying racks full of clay bricks and pots, a wheelbarrow of clay.` |
+| ✅ `arazi_kil_3` | `LARGE CLAY WORKS: a big terraced reddish quarry with several levels, a wooden ramp, long drying racks with rows of bricks and roof tiles, a small round brick kiln with a chimney, a cart loaded with bricks, a small workers' hut.` |
+| ✅ `arazi_demir_0` | `UNTOUCHED ROCKY HILL: a rocky grey mountain outcrop rising from the tile, with rust-brown iron-stained rocks and boulders, a few hardy pine trees and grass patches around its foot.` |
+| ✅ `arazi_demir_1` | `SMALL IRON MINE: the same rocky hill with a timber-framed mine entrance (tunnel) cut into its side, a small wooden ore cart with dark iron ore, a pickaxe, a small pile of ore.` |
+| ✅ `arazi_demir_2` | `IRON MINE: a larger rocky hill with a sturdy timber-framed mine entrance, short rail tracks coming out with ore carts, heaps of dark iron ore, a small wooden storage shed, a lantern post.` |
+| ✅ `arazi_demir_3` | `LARGE IRON MINE: a tall rocky mountain (like a small peak) with two timber mine entrances at different heights, a wooden ore chute, rail tracks with several ore carts, big ore heaps, a wooden hoist/winch tower and a stone-and-timber miners' hut.` |
+| ✅ `arazi_tarla_0` | `UNTOUCHED MEADOW: wild grassland with tall grass, wildflowers and a couple of small bushes; no crops, no fences.` |
+| ✅ `arazi_tarla_1` | `SMALL FIELD: a small plowed field with neat brown furrows and young green sprouts covering part of the tile, a hoe leaning on a short wooden fence, the rest is meadow.` |
+| ✅ `arazi_tarla_2` | `WHEAT FIELD: most of the tile is a golden wheat field in neat rows, a simple scarecrow, a low wattle fence along one edge, a narrow dirt path.` |
+| ✅ `arazi_tarla_3` | `RICH FARMLAND: the whole tile is a ripe golden wheat field in rows, several round haystacks, a small wooden granary on stilts, a wooden cart with sheaves, a wattle fence.` |
 
 **Gelince ben:** resimleri macenta zeminden ayırır, şablondaki altıgene göre hizalayıp keserim ve Araziler'deki
 alan modellerinin yerine 2B çizim olarak koyarım (binalardaki `SpriteBuildingModel` kalıbı; seviye 0 / 1 / 4 / 8 →
@@ -769,12 +769,13 @@ The block must be a HEXAGON, never a square or diamond. Draw on top of it:
 
 | Dosya adı | Durum |
 |---|---|
-| ☑️ `arazi_orman_0`, `arazi_orman_1`, `arazi_orman_2`, `arazi_orman_3` | kare çizildi, altıgen yeniden |
-| ☑️ `arazi_tarla_0`, `arazi_tarla_1` | kare çizildi, altıgen yeniden |
+| ✅ `arazi_orman_0`, `arazi_orman_1`, `arazi_orman_2`, `arazi_orman_3` | kare çizildi, altıgen yeniden |
+| ✅ `arazi_tarla_0`, `arazi_tarla_1` | kare çizildi, altıgen yeniden |
 
 **Yeniden çizimler geldi (2026-12-11 gece).** Ormanlık 0, 2, 3 ve Tarla 0 altıgen; Ormanlık 1 ve Tarla 1 yine köşeli.
 Eski kare çizimler `art/gemini/_kare/`'de. Ayrıca 16 resmin hiçbiri şablonun altıgenini birebir tutmadı (blok şablondan
-büyük, toprak yanları kalın; Kil 0, Demir 0 ve Tarla 3 kare): oyuna konmadan önce nasıl yerleşeceği Görkem'e soruldu.
+büyük, toprak yanları kalın; Kil 0, Demir 0 ve Tarla 3 kare). Görkem "olduğu gibi dene" dedi: 16'sı da oyunda
+(CLAUDE.md §4.44; ölçeklenip basıklaştırılarak). Kötü duran olursa yalnızca o yeniden çizdirilir.
 
 
 ## 15. Feodal Japonya (2026-12-11)

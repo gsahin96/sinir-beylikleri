@@ -48,25 +48,10 @@ func _build_stage(_stage: int, y: float) -> void:
 	if path.is_empty() or anchor.size() < 3 or not ResourceLoader.exists(path):
 		return
 	var texture := load(path) as Texture2D
-	var size := texture.get_size()
 	var center := Vector2(float(anchor[0]), float(anchor[1]))
 	var px := plot_size * sqrt(2.0) / float(anchor[2])
-	_sprite = Sprite3D.new()
-	_sprite.name = "Drawing"
-	_sprite.texture = texture
-	_sprite.pixel_size = px
-	_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_sprite.shaded = false
-	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-	_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Ortalanmış resimde arsanın ortası düğümün konumuna gelsin (Sprite3D'de +y yukarı).
-	_sprite.offset = Vector2(size.x / 2.0 - center.x, center.y - size.y / 2.0)
-	# Levha arsanın ortasından geçerse resmin alt kısmı (arsanın önü) zeminin altına düşer ve zemin/yollar onu keser.
-	# Kameraya doğru kaydırınca ekrandaki yeri değişmez (ortografik): alt ucu zeminin üstüne çıkacak kadar öne alınır.
-	var below := (size.y - center.y) * px
-	var base := Vector3(0, y, 0) + CAMERA_BACK * (below * CAMERA_UP.y / CAMERA_BACK.y + LIFT)
-	_sprite.position = base
+	_sprite = make_drawing(texture, center, px, y)
+	var base := _sprite.position
 	_model.add_child(_sprite)
 	# Resmin tepesi: ekrandaki yükseklik ÷ cos 30° = dünyadaki yükseklik (etiket ve tıklama kutusu için).
 	_top = center.y * px / cos(deg_to_rad(30.0))
@@ -79,6 +64,28 @@ func _build_stage(_stage: int, y: float) -> void:
 		var screen := Vector2(float(point[0]) - center.x, center.y - float(point[1])) * px
 		# Levhanın biraz önüne: duman resmin arkasında kalmasın.
 		_smoke(base + CAMERA_RIGHT * screen.x + CAMERA_UP * screen.y + CAMERA_BACK * 0.3, 0.9)
+
+
+## Çizimin levhası: `center` (resmin pikselinde) düğümün `y` yüksekliğindeki ortasına gelir, `px` m/piksel.
+## Levha kameraya doğru kaydırılır (ortografik: ekrandaki yeri değişmez): arsanın ortasından geçerse resmin alt kısmı
+## (arsanın önü) zeminin altına düşer ve zemin/yollar onu keser; alt ucu zeminin üstüne çıkacak kadar öne alınır.
+## Araziler (SpriteFieldModel) de kullanır.
+static func make_drawing(texture: Texture2D, center: Vector2, px: float, y: float) -> Sprite3D:
+	var size := texture.get_size()
+	var sprite := Sprite3D.new()
+	sprite.name = "Drawing"
+	sprite.texture = texture
+	sprite.pixel_size = px
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.shaded = false
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Ortalanmış resimde `center` düğümün konumuna gelsin (Sprite3D'de +y yukarı).
+	sprite.offset = Vector2(size.x / 2.0 - center.x, center.y - size.y / 2.0)
+	var below := (size.y - center.y) * px
+	sprite.position = Vector3(0, y, 0) + CAMERA_BACK * (below * CAMERA_UP.y / CAMERA_BACK.y + LIFT)
+	return sprite
 
 
 ## Dönen parça: göbeği resimdeki `at` noktasında, levhanın önünde (yarıçapı kadar kameraya yakın: döndükçe binanın
