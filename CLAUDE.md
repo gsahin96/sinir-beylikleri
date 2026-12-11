@@ -13,7 +13,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 
 1. **Dil:** Onur'la Türkçe konuş. Kod içi isimler İngilizce, oyuncuya görünen metinler Türkçe.
 2. **Effort uyarısı:** Onur varsayılan olarak Medium effort kullanır. Bir görev zorluysa (mimari değişiklik, birbirine bağlı sistemler, çok dosyalı taşıma, inatçı hata, sunucu/çok oyunculu tasarım), işe başlamadan önce **"Bu görev için High effort önerilir"** diye kısa bir uyarı ver ve devam edip etmeyeceğini sor. Hangi ayarda olduğunu göremezsin; uyarı işin türüne göre verilir. Basit işlerde uyarı verme.
-3. **Önce oynanış, sonra grafik:** Başta greybox'tı. Onur'un isteğiyle (2026-09-29) Godot içinde kodla kurulan **low-poly, düz renkli** modellere geçildi (§4.19); köy yaşamı eklendi (§4.20). Yeni görsel/sanat işine yine Onur istemeden başlama; istenirse aynı stil ve kalıpla devam et. **Onur'un kararı (2026-09-30): animasyon/görsel işler oyunun bitmesini geciktirdiği için iptal; köy yaşamı kapatıldı (`visuals.json › village_life.params.enabled: false`, kod duruyor). Öncelik oyunu baştan sona bitirmek, sonra arkadaşlarla çok oyunculu deneme.** **Görsel geliştirmeye geri dönüldü (2026-12-05, Görkem); hazır asset paketi kullanılmayacak: tüm modeller kodla kurulan low-poly, düz renkli (§4.19 kalıbı).** **Ses için hazır CC0 sesler kullanılır (Görkem, 2026-12-06; §4.29); her indirmeden önce dosya, kaynak ve boyut için onay alınır.** **Medeniyetler (Görkem, 2026-12-08; `docs/TASARIM_MEDENIYET.md`): Osmanlı + Klasik Roma, önce yalnızca görünüş ve adlar. Portreler, tam boy çizimler ve amblemler Görkem'in Gemini'ye yaptırdığı PNG'ler (Osmanlı'nınkiler de yeniden; promptlar `docs/GEMINI_PROMPTLARI.md`, ham dosyalar `art/gemini/`, Godot görmez); binalar yine kodla low-poly, Gemini bina resimleri yalnızca referans; küçük simgeler Claude'un SVG'si.**
+3. **Önce oynanış, sonra grafik:** Başta greybox'tı. Onur'un isteğiyle (2026-09-29) Godot içinde kodla kurulan **low-poly, düz renkli** modellere geçildi (§4.19); köy yaşamı eklendi (§4.20). Yeni görsel/sanat işine yine Onur istemeden başlama; istenirse aynı stil ve kalıpla devam et. **Onur'un kararı (2026-09-30): animasyon/görsel işler oyunun bitmesini geciktirdiği için iptal; köy yaşamı kapatıldı (`visuals.json › village_life.params.enabled: false`, kod duruyor). Öncelik oyunu baştan sona bitirmek, sonra arkadaşlarla çok oyunculu deneme.** **Görsel geliştirmeye geri dönüldü (2026-12-05, Görkem); hazır asset paketi kullanılmayacak: tüm modeller kodla kurulan low-poly, düz renkli (§4.19 kalıbı).** **Ses için hazır CC0 sesler kullanılır (Görkem, 2026-12-06; §4.29); her indirmeden önce dosya, kaynak ve boyut için onay alınır.** **Medeniyetler (Görkem, 2026-12-08; `docs/TASARIM_MEDENIYET.md`): Osmanlı + Klasik Roma, önce yalnızca görünüş ve adlar. Portreler, tam boy çizimler ve amblemler Görkem'in Gemini'ye yaptırdığı PNG'ler (Osmanlı'nınkiler de yeniden; promptlar `docs/GEMINI_PROMPTLARI.md`, ham dosyalar `art/gemini/`, Godot görmez); binalar yine kodla low-poly, Gemini bina resimleri yalnızca referans; küçük simgeler Claude'un SVG'si.** **Osmanlı köy binaları artık Gemini çiziminin kendisi (2B, Görkem 2026-12-10/11; §4.37); Sur ve Roma binaları kodla 3B.**
 4. **Küçük adımlar:** Her adım çalışır halde bitsin. Adım sonunda neyin değiştiğini ve Onur'un Godot'da neyi test etmesi gerektiğini kısaca yaz.
 5. **Git:** Her anlamlı adımdan sonra açıklayıcı bir commit at (Onur aksini söylemedikçe). Commit mesajları Türkçe olabilir.
 6. **Emin olmadığın tasarım kararlarında** tahmin etme; seçenekleri sun ve Onur'a sor. Denge sayılarını kendi başına değiştirme, öner.
@@ -79,7 +79,7 @@ scenes/
   models/             low-poly bina ve arazi modelleri (<id>_model, <tür>_field_model, wall_model)
   placeholders/       yer tutucular (building_block/field_hex/wall_ring/map_tile; yalnızca geri dönüş)
 tests/                basit mantık testleri (headless çalıştırılabilir)
-tools/                geliştirme araçları (oyuna dahil değil): tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
+tools/                geliştirme araçları (oyuna dahil değil): bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
 ```
 Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`, `Sound` (ses, §4.29).
 
@@ -703,7 +703,19 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   modellerin benzeri çıktı, beğenilmedi. Çizimde donuk kalacak şeyler Gemini düzenlemesiyle silinir (köylüler,
   bayraklar, değirmen kanatları, su çarkı; `docs/GEMINI_PROMPTLARI.md` §9, `bina_osm_<bina>_temiz`), oyun bunları ayrı
   katman ekler: bayrak yerine dalgalanan bez, kanat/çark için Gemini'nin tam karşıdan çizdiği parça resmi
-  (`parca_osm_*`) parçanın gerçek düzlemine konup döndürülür. Gelince yapılacak.
+  (`parca_osm_*`) parçanın gerçek düzlemine konup döndürülür.
+- **Uygulandı (2026-12-11): Sur dışındaki 15 Osmanlı binasının hepsi 2B** (`visuals.json`, varsayılan kurallar; Sur köyü
+  çevreleyen halka olduğu için 3B `wall_model` kalır; Roma binaları 3B). Temiz çizimler (köylüsüz, bayraksız, kanatsız/
+  çarksız) şimdilik Konak, Depo, Değirmen, Hızarhane (`art/gemini/bina_osm_<bina>_temiz.png`; Gemini düzenlemeyi
+  değil yeniden çizimi verdi, biçim aynı); kalan 11'i özgün çizimle (köylüler ve bayraklar resimde), temizi gelince
+  `python tools/bina_resimleri.py --hd osm_<bina>` + `osm_<bina>` (araç `_temiz`'i kendiliğinden alır) ve `anchor`
+  yeniden ölçülür. `bina_resimleri.py` aşamanın altındaki ayrık şeyi atar (Gemini'nin "STAGE 1" yazısı).
+  **Dönen parçalar:** `params.spin` (§4.37 başı): `tools/parca_resimleri.py` (`art/gemini/parca_osm_<bina>_<parça>.png`,
+  magenta silinir, göbek ortada kare) → `assets/buildings/osmanli_hd/parca_degirmen_kanat.png`,
+  `parca_hizarhane_cark.png`; `SpriteBuildingModel._add_spinner`: Sprite3D (billboard değil) milin yüzüne paralel
+  düzlemde (Değirmen +z, Hızarhane 3 +x), göbeği resimdeki mil ucunda, binanın levhasının önünde, `_spinner` ile döner.
+  Duman noktaları (`smoke`) Konak, Kiremithane 1–2, Dökümhane 1–2, Hamam, Silahhane 1–2'de (Kiremithane/Dökümhane
+  3'te duman çizimde var). Arsa ölçüleri (`anchor`) her aşamada çizimden ölçüldü (sol köşe, alt uç).
 
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.

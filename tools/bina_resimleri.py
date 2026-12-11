@@ -98,6 +98,29 @@ def stage_columns(rgba):
     return runs
 
 
+def main_rows(part):
+    """Aşamanın altındaki ayrık şeyleri (ör. Gemini'nin yazdığı "STAGE 1" yazısı) atar: dolu satırların boş satırlarla
+    ayrılmış kümelerinden en çok dolu pikseli olanı kalır."""
+    w, h = part.size
+    a = part.getchannel("A").load()
+    counts = [sum(1 for x in range(0, w, 2) if a[x, y] > 40) for y in range(h)]
+    runs, start, gap = [], None, 0
+    for y, c in enumerate(counts + [0] * 13):
+        if c > 0:
+            if start is None:
+                start = y
+            gap = 0
+        elif start is not None:
+            gap += 1
+            if gap > 12:
+                runs.append((start, y - gap + 1))
+                start, gap = None, 0
+    if len(runs) <= 1:
+        return part
+    best = max(runs, key=lambda r: sum(counts[r[0]:r[1]]))
+    return part.crop((0, best[0], w, best[1]))
+
+
 def convert(name, hd=False):
     # İnsanları silinmiş "_temiz" sürüm (Gemini düzenlemesi, GEMINI_PROMPTLARI §9) varsa o kullanılır.
     candidates = ["bina_%s%s.%s" % (name, suffix, ext) for suffix in ("_temiz", "") for ext in ("png", "jpg", "jpeg")]
@@ -117,7 +140,7 @@ def convert(name, hd=False):
     os.makedirs(os.path.join(OUT, folder), exist_ok=True)
     for stage, (x0, x1) in enumerate(runs, 1):
         part = rgba.crop((x0, 0, x1, rgba.size[1]))
-        part = part.crop(part.getbbox())
+        part = main_rows(part.crop(part.getbbox()))
         side = HD_MAX_SIDE if hd else MAX_SIDE
         part.thumbnail((side, side), Image.LANCZOS)
         target = os.path.join(OUT, folder, "%s_%d.png" % (building, stage))

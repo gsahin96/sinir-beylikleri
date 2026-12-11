@@ -63,7 +63,8 @@ func test_balance_match_prototype() -> void:
 
 func test_visual_lookup() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
-	check_eq(db.visuals.scene_for("kisla", 3), "res://scenes/models/kisla_model.tscn")
+	check_eq(db.visuals.scene_for("sur", 3), "res://scenes/models/wall_model.tscn", "Sur halka olduğu için 3B")
+	check_eq(db.visuals.scene_for("roma:kisla", 3), "res://scenes/models/castra_model.tscn")
 	check_eq(db.visuals.params_for("degirmen", 2).get("stage"), 2, "en fazla seviye 5 olan binalarda eşikler 0/2/4")
 	for building_id in db.building_ids:
 		check(db.visuals.scene_for(building_id, 1).begins_with("res://scenes/models/"), "%s modelli" % building_id)

@@ -8,7 +8,11 @@ extends BuildingModel
 ##
 ## params (visuals.json): stage, image (arayüz resmi), sprite (büyük kesim, `tools/bina_resimleri.py --hd`),
 ## anchor [x, y, w]: resimde arsanın üst yüzünün ortası (piksel) ve arsanın köşeden köşeye genişliği (piksel),
-## smoke [[x, y], ...]: baca ağızları (piksel; duman orada tüter).
+## smoke [[x, y], ...]: baca ağızları (piksel; duman orada tüter),
+## spin [{image, at [x, y], radius, axis "x"|"z", speed}]: dönen parça (değirmen kanadı, su çarkı). Gemini'nin tam
+## karşıdan çizdiği parça resmi (`tools/parca_resimleri.py`, göbek ortada) milin bulunduğu yüze paralel düzleme konur
+## (axis "z": +z yüzünde, düzlemi x–y; "x": +x yüzünde, düzlemi z–y) ve göbeğinden döner (speed rad/sn); göbek resimde
+## `at` pikselinde (çizimdeki mil ucu), yarıçap `radius` m. Kamera eğik baktığı için dönen parça gerçekçi görünür.
 ## Seçimde resim sarıya çalar; inşaat iskelesi, etiket ve tıklama kutusu BuildingModel'deki gibi.
 
 ## Kameranın eksenleri (−30° eğim, 45° dönüş; §4.4): resimdeki bir noktayı dünyaya çevirmek için.
@@ -61,7 +65,36 @@ func _build_stage(_stage: int, y: float) -> void:
 	_model.add_child(_sprite)
 	# Resmin tepesi: ekrandaki yükseklik ÷ cos 30° = dünyadaki yükseklik (etiket ve tıklama kutusu için).
 	_top = center.y * px / cos(deg_to_rad(30.0))
+	for spec: Variant in _params.get("spin", []):
+		_add_spinner(spec as Dictionary, base, center, px)
 	for point: Variant in _params.get("smoke", []):
 		var screen := Vector2(float(point[0]) - center.x, center.y - float(point[1])) * px
 		# Levhanın biraz önüne: duman resmin arkasında kalmasın.
 		_smoke(base + CAMERA_RIGHT * screen.x + CAMERA_UP * screen.y + CAMERA_BACK * 0.3, 0.9)
+
+
+## Dönen parça: göbeği resimdeki `at` noktasında, levhanın önünde (yarıçapı kadar kameraya yakın: döndükçe binanın
+## resminin arkasına girmesin); ekrandaki yeri kameraya doğru kaydırmakla değişmez.
+func _add_spinner(spec: Dictionary, base: Vector3, center: Vector2, px: float) -> void:
+	var path := str(spec.get("image", ""))
+	var at: Array = spec.get("at", [])
+	if path.is_empty() or at.size() < 2 or not ResourceLoader.exists(path):
+		return
+	var texture := load(path) as Texture2D
+	var radius := float(spec.get("radius", 1.0))
+	var screen := Vector2(float(at[0]) - center.x, center.y - float(at[1])) * px
+	var hub := base + CAMERA_RIGHT * screen.x + CAMERA_UP * screen.y + CAMERA_BACK * (radius + 0.3)
+	var along_x := str(spec.get("axis", "z")) == "x"
+	var pivot := _spinner(hub, Vector3.RIGHT if along_x else Vector3.BACK, float(spec.get("speed", 0.6)))
+	var blades := Sprite3D.new()
+	blades.name = "Spinning"
+	blades.texture = texture
+	blades.pixel_size = radius * 2.0 / texture.get_size().x
+	blades.shaded = false
+	blades.double_sided = true
+	blades.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	blades.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	blades.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if along_x:
+		blades.rotation.y = PI / 2.0
+	pivot.add_child(blades)
