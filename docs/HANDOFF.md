@@ -16,6 +16,7 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   çıkmaz kolsuz (`Rivers._tidy`, eski kayıtlarda da), nehir suyu akar (`Rivers.flow`); Gemini §13.2'den 14 Viking binası
   köyde 2B; şehir görünümü artık medeniyete göre (Roma/Viking sokakları önceden hiç görünmüyordu). Thing, Hof,
   Konungshöll çizimleri bekleniyor.
+  Ardından: nehir harita kenarından çevre ormanına uzanıyor; üst çubukta üretimin dökümü (ipucu).
 - **Bekleyen:** Gemini §13.2'nin kalan 3 binası (Thing, Hof, Konungshöll), oyunda gözle
   deneme (başlangıç menüsünde üçüncü sancak, Viking köyü, nehirli harita), v0.7.0 (push edilmemiş çok commit var).
 

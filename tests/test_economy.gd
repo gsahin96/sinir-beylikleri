@@ -148,3 +148,34 @@ func test_fill_to_capacity() -> void:
 	check_approx(s.resources["crop"], 800.0, 0.0001, "tahıl ambarı kapasitesi")
 	check_approx(added, 1600.0 + 950.0 * 2 + 50.0)
 	# balance.test_tools arkadaşlara verilen sürümde false (Ayarlar'daki düğme gizli); kural yine çalışır.
+
+
+## Üst çubuktaki ipucunun dökümü: kaynaklar ayrı ayrı ve toplamı üretimle aynı.
+func test_production_breakdown_sums_to_production() -> void:
+	var db := real_db()
+	var s := new_state()
+	var oasis := MapSite.new()
+	oasis.kind = MapSite.KIND_OASIS
+	oasis.resource = "iron"
+	oasis.x = 2
+	oasis.y = 2
+	oasis.annexed = true
+	s.sites = {oasis.key(): oasis}
+	s.building_levels["dokumhane"] = 2
+	s.tree_levels["madencilik"] = 3
+	s.field_levels[4] = 3
+	var breakdown := Economy.production_breakdown(db, s)
+	var production := Economy.production_per_hour(db, s)
+	for res_id in db.resource_ids:
+		var total := 0.0
+		for part: Dictionary in breakdown[res_id]:
+			total += float(part["amount"])
+		check_approx(total, production[res_id], 0.001, "%s dökümünün toplamı" % res_id)
+	var sources: Array = breakdown["iron"].map(func(p: Dictionary) -> String: return str(p["source"]))
+	check_eq(sources, [Economy.SOURCE_FIELDS, Economy.SOURCE_OASES, Economy.SOURCE_BUILDING, Economy.SOURCE_TREE])
+	var base := float(breakdown["iron"][0]["amount"])
+	check_approx(float(breakdown["iron"][1]["amount"]), base * 0.25, 0.001, "vaha %25")
+	check_eq(int(breakdown["iron"][1]["count"]), 1)
+	check_approx(float(breakdown["iron"][3]["amount"]), base * 0.06, 0.001, "Madencilik 3 × %2")
+	check_eq(breakdown["wood"].size(), 1, "yalnızca araziler")
+	check(UiText.production_tooltip(db, s, "iron").contains("İlhaklı vahalar (1)"), "ipucunda vaha")

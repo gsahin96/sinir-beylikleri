@@ -842,6 +842,11 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   çevre çayır levhası (`map_scenery`, 0,24 m) haritanın altından değil üstünden geçiyordu ve göl karelerini (0,1 m)
   örtüyordu (sazlar dışarı çıkıyordu; nehir göllerde kopuk görünüyordu). Artık harita alanını dışarıda bırakan çerçeve +
   karelerin altında `map_floor_y` (0,08 m) zemin.
+- **Harita dışında süren nehir (Görkem'in isteği, 2026-12-11):** her nehrin girdiği ve çıktığı kenardan çevre
+  katmanının sonuna kadar kıvrılan görsel uzantı (`map_view._river_extensions`; `map_scenery.params.river_extension`:
+  genişlik, kıyı, renk ve akış haritanın nehir karesiyle aynı, `step` m adımda `meander` oranında kıvrılır; desen
+  `along_start`/`along_end` ile kenardaki kareden sürer). `Scenery` artık `params.rivers` listesiyle birden çok nehir
+  çizer. Nehirler değişince (başka dünya) çevre katmanı yeniden kurulur (`_built_river_sig`).
 
 ### 4.41 Başlangıç menüsü: medeniyet seçimi (Görkem'in isteği, 2026-12-11; uygulandı)
 - Örnek: Görkem'in beğendiği bir strateji oyununun medeniyet seçim ekranı; düzen esinlendi, görseller ve renkler bu
@@ -915,6 +920,10 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
+- **Üretim dökümü (Görkem'in isteği, 2026-12-11):** üst çubuktaki kaynak kutusunun ipucu (`ResourceDisplay._make_custom_tooltip`,
+  `UiText.production_tooltip`): araziler (sayı ve tür), ilhaklı vahalar, üretim binası, araştırma ağacı, Cami/Templum/Hof,
+  hükümdar, kahraman (yüzdesiyle) ve haraç ayrı satırlarda, toplam; tüketilen kaynakta (tahıl) tüketim ve net. Veri
+  `Economy.production_breakdown` (saf; `SOURCE_*` türleri, toplamı `production_per_hour`'la aynı; test eder).
 - Sağ panel (`side_panel.gd`) ve seçim paneli içeriği `ScrollContainer`'da: panel ekranın altına kadar uzar, fazlası kaydırılır (`_fit_height`; sağ panel rehber kartı açılıp kapanınca da yeniden hesaplar).
 - **Köy geçişi performansı (2026-12-06):** `EntityView` `state_loaded`'ı `_on_state_loaded` ile dinler (varsayılan tümüyle yeniden kurar); `MapView` aynı dünyada (tohum + kip imzası) haritayı yeniden kurmaz, yalnızca `_refresh_all` (225 karenin sıfırdan kurulması ~5 sn sürüyordu; köy geçişi ~0,3 sn).
 - Boş alanları kaplayan tüm kaplar `mouse_filter = IGNORE`; yalnızca paneller tıklamayı yakalar, böylece dünya tıklamaları `_unhandled_input`'a ulaşır.

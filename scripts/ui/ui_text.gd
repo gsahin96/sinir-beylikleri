@@ -1071,3 +1071,75 @@ static func building_requirement_lines(db: GameDb, s: GameStateData, building_id
 		var missing := Construction.missing_title(db, s, building_id)
 		lines.append("%s %s unvanı" % ["✓" if missing.is_empty() else "✗", Titles.title_name(db, building.requires_title)])
 	return lines
+
+
+## Üst çubuktaki kaynak kutusunun ipucu (BBCode): kaynağın saatlik üretiminin nereden geldiği (Economy.production_breakdown;
+## araziler, vahalar, üretim binası, araştırma ağacı, Cami/Templum/Hof, hükümdar, kahraman, haraç), tüketilen kaynakta
+## tüketim ve net. Görkem'in isteği, 2026-12-11.
+static func production_tooltip(db: GameDb, s: GameStateData, res_id: String) -> String:
+	var parts: Array = Economy.production_breakdown(db, s).get(res_id, [])
+	var base := 0.0
+	var total := 0.0
+	for part: Dictionary in parts:
+		total += float(part["amount"])
+		if part["source"] == Economy.SOURCE_FIELDS:
+			base = float(part["amount"])
+	var muted := "#8A8F98"
+	var green := "#2E8B57"
+	var rows := PackedStringArray()
+	for part: Dictionary in parts:
+		var amount := float(part["amount"])
+		var name := _production_source_name(db, s, res_id, part)
+		var share := ""
+		if part["source"] not in [Economy.SOURCE_FIELDS, Economy.SOURCE_TRIBUTE] and base > 0.0:
+			share = " [color=%s](+%%%s)[/color]" % [muted, percent(amount / base)]
+		var color := "" if part["source"] == Economy.SOURCE_FIELDS else green
+		var value := rate(amount)
+		if not color.is_empty():
+			value = "[color=%s]%s[/color]" % [color, value]
+		rows.append("[cell]%s%s[/cell][cell padding=18,0,0,0][right]%s[/right][/cell]" % [name, share, value])
+	var lines := PackedStringArray()
+	lines.append("[b]%s[/b] · saatlik üretim" % db.resources[res_id].name)
+	lines.append("[table=2]%s[cell][b]Toplam[/b][/cell][cell padding=18,0,0,0][right][b]%s[/b][/right][/cell][/table]" \
+			% ["".join(rows), rate(total)])
+	if res_id == db.balance.upkeep_resource:
+		var army := Economy.army_upkeep(db, s)
+		var upkeep := Economy.upkeep_per_hour(db, s)
+		var who := "nüfus %d%s" % [Economy.population(db, s), ", ordu %s" % decimal(army) if army > 0.0 else ""]
+		lines.append(("[table=2][cell]Tüketim [color=%s](%s)[/color][/cell][cell padding=18,0,0,0][right][color=#C0392B]%s[/color]" \
+				+ "[/right][/cell][cell][b]Net[/b][/cell][cell padding=18,0,0,0][right][b]%s[/b][/right][/cell][/table]") \
+				% [muted, who, rate(-upkeep), rate(total - upkeep)])
+	if parts.size() == 1:
+		lines.append("[color=%s]Vaha, üretim binası, araştırma ağacı veya haraç eklenince burada görünür.[/color]" % muted)
+	return "\n".join(lines)
+
+
+static func _production_source_name(db: GameDb, s: GameStateData, res_id: String, part: Dictionary) -> String:
+	match str(part["source"]):
+		Economy.SOURCE_FIELDS:
+			var type_name := ""
+			var count := 0
+			for i in s.field_levels.size():
+				var type: FieldTypeDef = db.fields.types[db.fields.layout[i]]
+				if type.resource == res_id:
+					type_name = type.name
+					count += 1
+			return "Araziler (%d %s)" % [count, type_name]
+		Economy.SOURCE_OASES:
+			return "İlhaklı vahalar (%d)" % int(part.get("count", 0))
+		Economy.SOURCE_BUILDING:
+			var id := str(part["id"])
+			return "%s · seviye %d" % [db.buildings[id].name, s.building_level(id)]
+		Economy.SOURCE_TREE:
+			return "Araştırma ağacı"
+		Economy.SOURCE_CIV_BUILDING:
+			var holy := db.buildings_with_effect("civ_effects")
+			return holy[0].name if not holy.is_empty() else "Tapınak"
+		Economy.SOURCE_RULER:
+			var ruler: Dictionary = db.rulers.rulers.get(s.player.ruler, {})
+			return "Hükümdar: %s" % str(ruler.get("name", ""))
+		Economy.SOURCE_HERO:
+			return "Kahraman: %s" % s.hero_name
+		Economy.SOURCE_TRIBUTE:
+			return "Haraç (%d tabi rakip)" % Rivals.vassal_count(s)
+	return str(part["source"])

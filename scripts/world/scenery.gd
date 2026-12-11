@@ -17,10 +17,12 @@ var _seed := 0
 var _farms: Array[Dictionary] = []
 var _roads: Array = []
 var _road_half := 0.0
-## Nehir (params.river): yumuşatılmış orta çizgi, yarı genişlik ve kıyı payı (yollar gibi kaçınılır).
+## Nehir (params.river ya da params.rivers listesi): yumuşatılmış orta çizgi, yarı genişlik ve kıyı payı (yollar
+## gibi kaçınılır). _river* o an çizilen nehir; _river_lines hepsi [orta çizgi, yarı genişlik, kıyı payı].
 var _river: Array[Vector2] = []
 var _river_half := 0.0
 var _river_bank := 0.0
+var _river_lines: Array = []
 ## Parça parça üretim (params.points_per_frame > 0): kurulum kareler arasına yayılır, açılışı uzatmaz.
 var _building := false
 var _cancelled := false
@@ -56,14 +58,20 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 		for points: Array[Vector2] in _roads:
 			_road(points, ground_y)
 	_river.clear()
-	var river: Dictionary = params.get("river", {})
-	if not river.is_empty():
+	_river_lines.clear()
+	var rivers: Array = params.get("rivers", []).duplicate()
+	if not (params.get("river", {}) as Dictionary).is_empty():
+		rivers.append(params["river"])
+	for river: Dictionary in rivers:
 		var raw: Array[Vector2] = []
 		for xy: Variant in river.get("points", []):
 			raw.append(Vector2(float(xy[0]), float(xy[1])))
+		if raw.size() < 2:
+			continue
 		_river = TownStreets.smooth(raw, int(river.get("smooth", 3)))
 		_river_half = float(river.get("width", 3.6)) / 2.0
 		_river_bank = float(river.get("bank", 0.7))
+		_river_lines.append([_river, _river_half, _river_bank])
 		_river_banks(ground_y)
 		_river_water(river, ground_y)
 		_bridges(river, ground_y)
@@ -194,8 +202,8 @@ func _road_distance(p: Vector2) -> float:
 	var best := INF
 	for points: Array[Vector2] in _roads:
 		best = minf(best, distance_to_polyline(p, points) - _road_half)
-	if not _river.is_empty():
-		best = minf(best, distance_to_polyline(p, _river) - _river_half - _river_bank)
+	for line: Array in _river_lines:
+		best = minf(best, distance_to_polyline(p, line[0]) - float(line[1]) - float(line[2]))
 	return best
 
 
@@ -231,9 +239,11 @@ func _river_banks(ground_y: float) -> void:
 
 
 ## Su: ayrı mesh (UV.x akış boyunca metre, UV.y enine metre), akan su gölgelendiricisi (Ambience.water_material).
+## İsteğe bağlı: `along_start` (ilk noktada UV.x) ya da `along_end` (son noktada): başka bir suyla (haritanın nehir
+## kareleri) deseni aynı yerden sürsün diye; `lift` su ve kıyının zeminden yüksekliği.
 func _river_water(river: Dictionary, ground_y: float) -> void:
 	var normals := _river_normals()
-	var y := ground_y + 0.035
+	var y := ground_y + float(river.get("lift", 0.035))
 	var verts := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var length := 0.0
@@ -241,6 +251,11 @@ func _river_water(river: Dictionary, ground_y: float) -> void:
 	for i in range(1, _river.size()):
 		length += _river[i].distance_to(_river[i - 1])
 		along.append(length)
+	var offset := float(river.get("along_start", 0.0))
+	if river.has("along_end"):
+		offset = float(river["along_end"]) - length
+	for i in along.size():
+		along[i] += offset
 	for i in _river.size() - 1:
 		var quad: Array[Vector2] = [_river[i] + normals[i] * _river_half, _river[i + 1] + normals[i + 1] * _river_half,
 				_river[i + 1] - normals[i + 1] * _river_half, _river[i] - normals[i] * _river_half]

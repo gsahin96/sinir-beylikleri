@@ -1,12 +1,15 @@
 class_name ResourceDisplay
 extends PanelContainer
-## Üst çubuktaki tek kaynak kutusu: ad, saatlik net değişim, miktar / kapasite, doluluk çubuğu.
+## Üst çubuktaki tek kaynak kutusu: ad, saatlik net değişim, miktar / kapasite, doluluk çubuğu; ipucunda üretimin
+## dökümü (araziler, vahalar, binalar, araştırma ağacı, haraç …).
 
 ## Doluluk bu oranı aşınca çubuk uyarı rengine döner.
 const NEARLY_FULL := 0.92
 
 ## Kaynak simgesi (piksel).
 const ICON_SIZE := 22
+## Üretim dökümü ipucunun en az genişliği (piksel).
+const TOOLTIP_WIDTH := 340
 
 var resource_id: String = ""
 
@@ -62,3 +65,17 @@ func update_values(amount: float, capacity: int, net_per_hour: float) -> void:
 	_fill.bg_color = get_theme_color("font_color", &"WarningLabel") if ratio > NEARLY_FULL else _base_color
 	_rate_label.text = UiText.rate(net_per_hour)
 	_rate_label.theme_type_variation = &"DangerLabel" if net_per_hour < 0.0 else &"MutedLabel"
+
+
+## Fare üstüne gelince üretimin dökümü (UiText.production_tooltip): ipucu açıldığı anki durumdan hesaplanır.
+func _make_custom_tooltip(_for_text: String) -> Object:
+	if resource_id.is_empty() or not GameState.is_running():
+		return null
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.fit_content = true
+	label.scroll_active = false
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size = Vector2(TOOLTIP_WIDTH, 0)
+	label.text = UiText.production_tooltip(GameState.db, GameState.data, resource_id)
+	return label

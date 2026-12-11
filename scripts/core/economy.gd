@@ -80,6 +80,55 @@ static func production_per_hour(db: GameDb, s: GameStateData) -> Dictionary[Stri
 	return result
 
 
+## Üretimin kaynakları (üst çubuktaki ipucu için; toplamı production_per_hour ile aynı): kaynak başına
+## [{"source", "amount" (saatlik, hız dahil), "id"?, "count"?}]. Kaynak türleri: SOURCE_* (araziler hep var, diğerleri
+## yalnızca sıfırdan büyükse). Yüzde bonuslar arazilerin üretimine toplanarak uygulanır (production_bonus).
+const SOURCE_FIELDS := "fields"
+const SOURCE_OASES := "oases"
+const SOURCE_BUILDING := "building"
+const SOURCE_TREE := "tree"
+const SOURCE_CIV_BUILDING := "civ_building"
+const SOURCE_RULER := "ruler"
+const SOURCE_HERO := "hero"
+const SOURCE_TRIBUTE := "tribute"
+
+
+static func production_breakdown(db: GameDb, s: GameStateData) -> Dictionary[String, Array]:
+	var result: Dictionary[String, Array] = {}
+	var base: Dictionary[String, float] = {}
+	for res_id in db.resource_ids:
+		base[res_id] = 0.0
+	var table := db.fields.production_per_hour
+	for i in s.field_levels.size():
+		var res: String = db.fields.types[db.fields.layout[i]].resource
+		base[res] += table[clampi(s.field_levels[i], 0, table.size() - 1)] * s.speed
+	var oases := World.production_bonus(db, s)
+	var civ_building := CivEffects.village(db, s, CivEffects.PRODUCTION)
+	var ruler := Rulers.bonus(db, s, RulersDef.PRODUCTION)
+	var hero := Hero.production_bonus(db, s) if Hero.belongs_here(s) else 0.0
+	var tribute := Rivals.tribute_per_hour(db, s)
+	for res_id in db.resource_ids:
+		var b := base[res_id]
+		var parts: Array = [{"source": SOURCE_FIELDS, "amount": b}]
+		if oases.get(res_id, 0.0) > 0.0:
+			var count := roundi(oases[res_id] / db.world.oases.production_bonus) if db.world.oases.production_bonus > 0.0 else 0
+			parts.append({"source": SOURCE_OASES, "amount": b * oases[res_id], "count": count})
+		for building in db.buildings_with_effect("production_bonus"):
+			var fx: Dictionary = building.effects["production_bonus"]
+			var share: float = fx["per_level"] * s.building_level(building.id)
+			if fx["resource"] == res_id and share > 0.0:
+				parts.append({"source": SOURCE_BUILDING, "id": building.id, "amount": b * share})
+		var tree := ResearchTree.bonus(db, s, ResearchTree.PRODUCTION, res_id)
+		for pair: Array in [[SOURCE_TREE, tree], [SOURCE_CIV_BUILDING, civ_building], [SOURCE_RULER, ruler],
+				[SOURCE_HERO, hero]]:
+			if float(pair[1]) > 0.0:
+				parts.append({"source": pair[0], "amount": b * float(pair[1])})
+		if tribute > 0.0:
+			parts.append({"source": SOURCE_TRIBUTE, "amount": tribute})
+		result[res_id] = parts
+	return result
+
+
 ## Bir birimin saatlik tüketimi, oyun hızı hariç. Atlılar için
 ## × (1 − Σ cavalry_upkeep_reduction × seviye), en az 0 (Ahır).
 static func unit_upkeep(db: GameDb, s: GameStateData, unit_id: String) -> float:

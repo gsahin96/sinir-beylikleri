@@ -39,6 +39,8 @@ var _tile_size := 4.0
 var _regions_mesh := MeshInstance3D.new()
 ## Zeminin kurulduğu harita yarıçapı (boyut değişince zemin yeniden kurulur).
 var _built_radius := -1
+## Çevre katmanının nehir uzantılarının imzası (başka dünya yüklenince değişir, zemin yeniden kurulur).
+var _built_river_sig := ""
 
 ## Düz kareler (yer, köy, macera taşımayan ve seçili olmayan) tek tek düğüm değildir: arazi × çeşit başına bir
 ## MultiMesh (PLAIN_VARIANTS çeşit, karenin kimliğinden; 4 yöne döndürülür). Çeşidin meshi bir kez kurulur
@@ -452,7 +454,68 @@ func _build_scenery(extent: float) -> void:
 		return -1.0 if Geometry2D.is_point_in_polygon(p, map_area) else Scenery.distance_to_edge(p, map_area)
 	var scenery := (load(scene) as PackedScene).instantiate() as Scenery
 	_static_root.add_child(scenery)
+	_built_river_sig = _river_signature()
+	var extension: Dictionary = params.get("river_extension", {})
+	if not extension.is_empty() and GameState.is_running():
+		params = params.duplicate()
+		params["rivers"] = _river_extensions(extension, extent / 2.0, half)
 	scenery.build(params, Scenery.rect_polygon(Vector2(half, half)), y, outside)
+
+
+## Haritanın nehirleri harita kenarında bitmesin: her nehrin girdiği ve çıktığı kenardan çevre katmanının sonuna kadar
+## kıvrılan görsel uzantı (Scenery nehri; map_scenery.params.river_extension). Akış yönünde çizilir; desen haritanın
+## nehir kareleriyle (UV.x = sıra × kare boyu, Rivers.flow) aynı yerden sürer.
+func _river_extensions(rules: Dictionary, inner: float, half: float) -> Array:
+	var db := GameState.db
+	var s := GameState.data
+	var result := []
+	var step := float(rules.get("step", 8.0))
+	var meander := float(rules.get("meander", 0.35))
+	for i in s.rivers.size():
+		var tiles: Array = s.rivers[i]["tiles"]
+		if tiles.is_empty():
+			continue
+		var ends := [[tiles[0], "up", true], [tiles[tiles.size() - 1], "down", false]]
+		for e: Array in ends:
+			var pos: Vector2i = e[0]
+			var dir := Vector2(Rivers.flow(db, s, pos.x, pos.y)[e[1]] as Vector2i)
+			if dir == Vector2.ZERO or not _is_edge(pos, dir):
+				continue
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash([s.map_seed, i, e[1]])
+			var start := Vector2(pos) * _tile_size + dir * (_tile_size / 2.0)
+			var side := dir.orthogonal()
+			var points: Array[Vector2] = [start, start + dir * 2.0]
+			var lateral := 0.0
+			var p := start + dir * 2.0
+			while absf(p.x) < half and absf(p.y) < half:
+				lateral = clampf(lateral + rng.randf_range(-1.0, 1.0) * meander * step, -step * 1.5, step * 1.5)
+				p += dir * step
+				points.append(p + side * lateral)
+			var river := rules.duplicate()
+			var raw := []
+			if e[2]:   # gelen uç: uzaktan harita kenarına akar
+				points.reverse()
+				river["along_end"] = 0.0
+			else:
+				river["along_start"] = float(tiles.size()) * _tile_size
+			for q in points:
+				raw.append([q.x, q.y])
+			river["points"] = raw
+			result.append(river)
+	return result
+
+
+func _is_edge(pos: Vector2i, dir: Vector2) -> bool:
+	var r := _map_radius()
+	var n := Vector2(pos) + dir
+	return absf(n.x) > r or absf(n.y) > r
+
+
+func _river_signature() -> String:
+	if not GameState.is_running():
+		return ""
+	return "%d|%s" % [GameState.data.map_seed, str(Rivers.to_list(GameState.data))]
 
 
 ## Durum yüklenince (açılış, köy değişimi, çevrimiçi ilk görüntü): harita başka boyuttaysa (tek oyunculu ↔ çok
@@ -471,7 +534,7 @@ func _on_state_loaded() -> void:
 
 
 func _rebuild_static_if_resized() -> void:
-	if _map_radius() != _built_radius:
+	if _map_radius() != _built_radius or _river_signature() != _built_river_sig:
 		for child in _static_root.get_children():
 			if child is Scenery:
 				(child as Scenery).dispose()
