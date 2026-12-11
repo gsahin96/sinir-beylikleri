@@ -55,6 +55,7 @@ const MAP_COLORS := {
 	"thatch": "#9C7A3C",
 	"turf": "#6F8F45",
 	"viking_shield": "#A8322B",
+	"shingle": "#3B2C22",
 	"vertex": "#FFFFFF",  # birleştirilmiş mesh (renkler köşe renginde)
 }
 
@@ -459,9 +460,9 @@ func _viking_city(y: float, level: int) -> void:
 	if level >= 5:
 		var m := Vector3(0.72, y, -0.5)
 		_box(Vector3(0.4, 0.34, 0.4), m, "viking_wood")
-		_cone(m + Vector3(0, 0.34, 0), 0.34, 0.2, "roof_dark", 4)
+		_cone(m + Vector3(0, 0.34, 0), 0.34, 0.2, "shingle", 4)
 		_box(Vector3(0.24, 0.22, 0.24), m + Vector3(0, 0.46, 0), "viking_wood")
-		_cone(m + Vector3(0, 0.68, 0), 0.22, 0.28, "roof_dark", 4)
+		_cone(m + Vector3(0, 0.68, 0), 0.22, 0.28, "shingle", 4)
 		_box(Vector3(0.04, 0.12, 0.04), m + Vector3(0, 0.96, 0), "viking_wood")
 		_top = maxf(_top, 1.6)
 	# İkinci salon (8+).

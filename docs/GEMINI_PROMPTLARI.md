@@ -23,7 +23,8 @@ Section 9 is DONE for all 15 Ottoman buildings, the town wall and both moving pa
 Section 10, the Ottoman city view (sehir_osm), is DONE.
 Still needed: SECTION 11 — the mosque (bina_osm_cami), the Roman temple (bina_roma_cami) and the town houses
 (ev_osm_1, ev_osm_2) — and SECTION 12 — the palaces (bina_osm_saray, bina_roma_saray), the janissary and the
-praetorian (portrait + full body) and the eight ruler portraits — in exactly the same style as the approved images;
+praetorian (portrait + full body) and the eight ruler portraits — and SECTION 13, the Vikings (seven units and the
+hero, the emblem, four ruler portraits) — in exactly the same style as the approved images;
 buildings with no people, no flags or banners and no text such as "STAGE 1" in the image.
 ```
 
@@ -47,6 +48,7 @@ buildings with no people, no flags or banners and no text such as "STAGE 1" in t
 - **Şehir görünümü (§10):** ✅ `sehir_osm` (2026-12-11): köyün şehir görünümüne örnek oldu (taş sokaklar, meydan,
   servi; CLAUDE.md §4.38).
 - **§12 Saray, Yeniçeri/Praetorianus, hükümdar portreleri:** ⏳ (saray geçici 3B modelle, birlikler eski çizimlerle).
+- **§13 Vikingler:** ⏳ (7 birlik + kahraman portre/çizim, amblem, 4 hükümdar portresi; oyunda geçici görsellerle).
 - **§11 Cami / Templum / mahalle evleri:** ⏳ (cami ve templum oyunda şimdilik geçici 3B modelle).
 - **Osmanlı bina referansları:** 16 / 16 ✅ (2026-12-10; §8). Arayüzde aşama resmi olarak kullanılıyor (seçim
   paneli, Genel Bakış › GÖRÜNÜM; `assets/buildings/osmanli/`). 16 binanın 3B low-poly modeli de bu çizimlere
@@ -562,3 +564,31 @@ için yalnızca portre (tam boy gerekmiyor). Dosyaları `art/gemini/` klasörün
 | ⏳ `portre_hukumdar_augustus` | `SUBJECT: Emperor Augustus. Young idealised face, short combed hair, an ornate muscle cuirass with a relief and a red paludamentum cloak, calm authoritative expression.` |
 | ⏳ `portre_hukumdar_traianus` | `SUBJECT: Emperor Trajan. Short straight fringe hair, strong clean-shaven soldierly face, a general's cuirass and red cloak, a laurel wreath, determined look.` |
 | ⏳ `portre_hukumdar_marcus_aurelius` | `SUBJECT: Emperor Marcus Aurelius, the philosopher emperor. Curly hair and a full curly beard, a simple cuirass under a purple cloak, thoughtful gentle expression.` |
+
+## 13. Vikingler (2026-12-11)
+
+Üçüncü medeniyet **Vikingler** (CLAUDE.md §4.40). Oyunda şimdilik birlikler Osmanlı karşılıklarının çizimiyle,
+binalar Osmanlı görünümüyle duruyor; simgeler (SVG) ve haritadaki Viking köyü/yurdu kodla yapıldı. Gelince:
+karakterler `tools/figur_resimleri.py` ve `tools/portre_resimleri.py`'ye `viking_<rol>` eşlemesi eklenip kesilir
+(rol → kimlik: mizrakci karl, gozcu njosnari, kilic berserker, akinci hirdman, gocer bondi, subasi godi, yeniceri
+varang, hero hero_viking), amblem `tools/amblem_resimleri.py` ile `civ_viking.png` olur.
+
+**Nasıl:** karakterler Sohbet A'da (portrede §1.1, tam boyda §1.2 FORMAT satırı + konu), amblem §3.1'in FORMAT
+satırıyla, binalar Sohbet B'de (insan, bayrak ve yazı yok). Hükümdarlar için yalnızca portre.
+
+| Dosya adı | Prompt / konu |
+|---|---|
+| ⏳ `portre_viking_mizrakci` / ⏳ `figur_viking_mizrakci` | `SUBJECT: Viking karl, a free farmer-warrior. Simple iron helmet without horns, padded wool tunic, round wooden shield painted in red and white halves with an iron boss, a long spear. Braided blond beard, sturdy and calm.` |
+| ⏳ `portre_viking_gozcu` / ⏳ `figur_viking_gozcu` | `SUBJECT: Viking scout (njósnari). Dark hooded wool cloak, light leather jerkin, a seax knife at the belt, a black raven perched on his shoulder; one hand raised to his brow as he looks into the distance. Young, lean, sharp eyes.` |
+| ⏳ `portre_viking_kilic` / ⏳ `figur_viking_kilic` | `SUBJECT: Viking berserker. Bear-skin cloak with the bear's head as a hood, bare muscular arms with blue tattoos, no shield, a big bearded axe raised in both hands. Wild red beard, fierce shouting face.` |
+| ⏳ `portre_viking_akinci` / ⏳ `figur_viking_akinci` | `SUBJECT: Viking mounted retainer (hirdman). Spectacle helmet (gjermundbu style) with a mail aventail, mail shirt, blue cloak, round blue shield with a white cross, a spear, riding a sturdy grey Nordic horse. For the full-body image show the whole horse and rider.` |
+| ⏳ `portre_viking_gocer` / ⏳ `figur_viking_gocer` | `SUBJECT: Viking settler (bóndi) looking for new land. Plain wool tunic and hooded travel cloak, a bundle and an axe over his shoulder, leather shoes. Older man with a long grey beard, tough but kind face.` |
+| ⏳ `portre_viking_subasi` / ⏳ `figur_viking_subasi` | `SUBJECT: Viking goði, a priest-chieftain who wins over towns. Long dark fur-trimmed robe, a carved wooden staff topped with runes, a silver Thor's hammer pendant on his chest, silver arm rings. Long white beard, solemn commanding look.` |
+| ⏳ `portre_viking_yeniceri` / ⏳ `figur_viking_yeniceri` | `SUBJECT: Varangian guardsman, a Norse elite warrior serving the Byzantine emperor. Polished conical helmet with a nasal guard, gilded scale armor over a red tunic, a red cloak with gold trim, a long two-handed Dane axe resting on the shoulder. Blond beard, proud disciplined look.` |
+| ⏳ `portre_viking_hero` | `SUBJECT: the player's hero, a young Viking chieftain (hövding). Iron helmet with a gold band and a mail aventail, a fur cloak fastened with a large silver brooch, mail shirt. Braided beard, determined face.` |
+| ⏳ `amblem_viking` | `SUBJECT: Viking emblem: a dragon-headed longship with a red-and-white striped square sail, on a round dark blue (#1F3A5C) shield with a gold rim, a row of round shields along the ship's side. No letters.` |
+| ⏳ `portre_hukumdar_ragnar` | `SUBJECT: Ragnar Lodbrok, legendary Viking raider. Shaggy fur-trimmed cloak, braided hair shaved at the sides, long braided beard, iron arm rings, a fierce cunning grin.` |
+| ⏳ `portre_hukumdar_harald` | `SUBJECT: Harald Hardrada, king of Norway and former commander of the Varangian Guard. Tall, conical helmet with a gold band, a red Byzantine silk cloak over mail, long blond moustache, stern warlike face.` |
+| ⏳ `portre_hukumdar_erik` | `SUBJECT: Erik the Red, explorer who settled Greenland. Flaming red hair and beard, weather-beaten face, a thick wool cloak with a fur collar, a bold adventurous look.` |
+| ⏳ `portre_hukumdar_knut` | `SUBJECT: Cnut the Great, king of England, Denmark and Norway. A simple gold crown, rich blue cloak with gold embroidery, neatly trimmed beard, calm and wise royal expression.` |
+| ⏳ `bina_viking_<bina>` (isteğe bağlı, 18 bina) | Gerekirse ayrıca yazılacak: Langhus (Konak), Skemma, Kornhlada, Herskali, Virki, Kaupang, Jardhus, Kvern, Timburhus, Leirgerd, Smidja, Badstofa, Hesthus, Vapnhus, Thing, Runahus, Hof, Konungshöll. Şimdilik Viking köyü Osmanlı binalarıyla görünüyor. |

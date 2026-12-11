@@ -13,7 +13,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 
 1. **Dil:** Onur'la Türkçe konuş. Kod içi isimler İngilizce, oyuncuya görünen metinler Türkçe.
 2. **Effort uyarısı:** Onur varsayılan olarak Medium effort kullanır. Bir görev zorluysa (mimari değişiklik, birbirine bağlı sistemler, çok dosyalı taşıma, inatçı hata, sunucu/çok oyunculu tasarım), işe başlamadan önce **"Bu görev için High effort önerilir"** diye kısa bir uyarı ver ve devam edip etmeyeceğini sor. Hangi ayarda olduğunu göremezsin; uyarı işin türüne göre verilir. Basit işlerde uyarı verme.
-3. **Önce oynanış, sonra grafik:** Başta greybox'tı. Onur'un isteğiyle (2026-09-29) Godot içinde kodla kurulan **low-poly, düz renkli** modellere geçildi (§4.19); köy yaşamı eklendi (§4.20). Yeni görsel/sanat işine yine Onur istemeden başlama; istenirse aynı stil ve kalıpla devam et. **Onur'un kararı (2026-09-30): animasyon/görsel işler oyunun bitmesini geciktirdiği için iptal; köy yaşamı kapatıldı (`visuals.json › village_life.params.enabled: false`, kod duruyor). Öncelik oyunu baştan sona bitirmek, sonra arkadaşlarla çok oyunculu deneme.** **Görsel geliştirmeye geri dönüldü (2026-12-05, Görkem); hazır asset paketi kullanılmayacak: tüm modeller kodla kurulan low-poly, düz renkli (§4.19 kalıbı).** **Ses için hazır CC0 sesler kullanılır (Görkem, 2026-12-06; §4.29); her indirmeden önce dosya, kaynak ve boyut için onay alınır.** **Medeniyetler (Görkem, 2026-12-08; `docs/TASARIM_MEDENIYET.md`): Osmanlı + Klasik Roma, önce yalnızca görünüş ve adlar. Portreler, tam boy çizimler ve amblemler Görkem'in Gemini'ye yaptırdığı PNG'ler (Osmanlı'nınkiler de yeniden; promptlar `docs/GEMINI_PROMPTLARI.md`, ham dosyalar `art/gemini/`, Godot görmez); binalar yine kodla low-poly, Gemini bina resimleri yalnızca referans; küçük simgeler Claude'un SVG'si.** **Osmanlı köy binaları artık Gemini çiziminin kendisi (2B, Görkem 2026-12-10/11; §4.37); Sur ve Roma binaları kodla 3B.** **Köy şehre benzetildi, Cami eklendi (Görkem, 2026-12-11; §4.38).**
+3. **Önce oynanış, sonra grafik:** Başta greybox'tı. Onur'un isteğiyle (2026-09-29) Godot içinde kodla kurulan **low-poly, düz renkli** modellere geçildi (§4.19); köy yaşamı eklendi (§4.20). Yeni görsel/sanat işine yine Onur istemeden başlama; istenirse aynı stil ve kalıpla devam et. **Onur'un kararı (2026-09-30): animasyon/görsel işler oyunun bitmesini geciktirdiği için iptal; köy yaşamı kapatıldı (`visuals.json › village_life.params.enabled: false`, kod duruyor). Öncelik oyunu baştan sona bitirmek, sonra arkadaşlarla çok oyunculu deneme.** **Görsel geliştirmeye geri dönüldü (2026-12-05, Görkem); hazır asset paketi kullanılmayacak: tüm modeller kodla kurulan low-poly, düz renkli (§4.19 kalıbı).** **Ses için hazır CC0 sesler kullanılır (Görkem, 2026-12-06; §4.29); her indirmeden önce dosya, kaynak ve boyut için onay alınır.** **Medeniyetler (Görkem, 2026-12-08; `docs/TASARIM_MEDENIYET.md`): Osmanlı + Klasik Roma, önce yalnızca görünüş ve adlar. Portreler, tam boy çizimler ve amblemler Görkem'in Gemini'ye yaptırdığı PNG'ler (Osmanlı'nınkiler de yeniden; promptlar `docs/GEMINI_PROMPTLARI.md`, ham dosyalar `art/gemini/`, Godot görmez); binalar yine kodla low-poly, Gemini bina resimleri yalnızca referans; küçük simgeler Claude'un SVG'si.** **Osmanlı köy binaları artık Gemini çiziminin kendisi (2B, Görkem 2026-12-10/11; §4.37); Sur ve Roma binaları kodla 3B.** **Köy şehre benzetildi, Cami eklendi (Görkem, 2026-12-11; §4.38).** **Üçüncü medeniyet Vikingler (Görkem, 2026-12-11; §4.40), görselleri şimdilik geçici.**
 4. **Küçük adımlar:** Her adım çalışır halde bitsin. Adım sonunda neyin değiştiğini ve Onur'un Godot'da neyi test etmesi gerektiğini kısaca yaz.
 5. **Git:** Her anlamlı adımdan sonra açıklayıcı bir commit at (Onur aksini söylemedikçe). Commit mesajları Türkçe olabilir.
 6. **Emin olmadığın tasarım kararlarında** tahmin etme; seçenekleri sun ve Onur'a sor. Denge sayılarını kendi başına değiştirme, öner.
@@ -785,6 +785,40 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   HÜKÜMDAR". Testler `tests/test_rulers.gd`. Gemini §12
   (saraylar, Yeniçeri/Praetorianus, 8 hükümdar portresi) bekleniyor; hükümdar portresi henüz gösterilmiyor.
 
+### 4.40 Vikingler: üçüncü medeniyet (Görkem'in isteği ve seçimleri, 2026-12-11; uygulandı)
+- **Kararlar (Görkem; hepsi önerilen seçenek):** kimlik `viking`, ad "Vikingler" (akın ve deniz yolları: hızlı ve
+  vurucu ordular, zayıf savunma). Bonuslar `civilizations.json › viking.bonuses`: **ordu yürüyüş hızı +%15**
+  (`march_speed`, `Expeditions.march_bonus` = Medrese Yol bilgisi + hükümdar + medeniyet; tüm seferler) ve **saldırı
+  +%5** (`attack`, `Research.battle_factor` saldırıda). İki yeni bonus türü `CivilizationsDef.BONUS_TYPES`'ta.
+- **Birlikler** (`units.json`, `civ: viking`; saldırı / piyade sav. / atlı sav. · hız · taşıma): Karl (mizrakci)
+  15/30/40 · 7 · 45; Njósnari (gozcu) 0/10/5 · 19; Berserker (kilic) 60/20/15 · 6 · 55; Hirdman (akinci, atlı)
+  85/20/35 · 15 · 100; Bóndi (gocer); Goði (subasi) 35/45/35 · 5; Varang Muhafızı (yeniceri) 80/50/40 · 6 · 45.
+  Maliyet ve süreler Osmanlı karşılığına yakın.
+- **Adlar** (`civilizations.json`): binalar Langhus (Konak), Skemma, Kornhlada, Herskali, Virki (Sur), Kaupang,
+  Jardhus, Kvern, Timburhus, Leirgerd, Smidja, Badstofa, Hesthus, Vapnhus, Thing, Runahus, **Hof** (Cami),
+  **Konungshöll** (Saray); unvanlar Dreng → Hersir → Lendmann → Jarl → Konung; kahraman "Hövding"; köy adları gerçek
+  İskandinav yerleşimleri (Ribe, Sigtuna, Uppsala…), bitince "Landnam N"; `text_replacements` Roma'nınkiyle aynı
+  kalıpta. Yeni isteğe bağlı alanlar: `rival_kind` (rakiplerin adı: "beylik" / "Roma şehri" / "Viking yurdu";
+  `Civilizations.rival_kind`, `rival_kinds_text`; `UiText.rival_kind(db, civ, capital)` artık db alır) ve
+  `village_fallback` (Roma "Colonia", Viking "Landnam"; yoksa "Yeni Köy N").
+- **Hof** (`buildings.json › cami.civ_effects.viking`; seviye 10'da): Odin'in öfkesi saldırı +%10 (`attack`), Freyr'in
+  bereketi üretim +%5 (`production`), Valhalla diriltme −%30 (`hero_revive`), Eir'in şifası iyileşme +%10 (`heal`).
+  Etki adları medeniyete göre `UiText.CIV_EFFECT_NAMES`.
+- **Hükümdarlar** (`rulers.json`; mevcut etki türleri): Ragnar Lodbrok (saldırı +%12, ordu hızı +%15), Harald Hardrada
+  (fetih sadakati +%30, surlu hedefe +%15), Kızıl Erik (üretim +%8, Bóndi −%25), Büyük Knut (savunma +%12, tüketim
+  −%10). Konungshöll'de Varang Muhafızı eğitilir.
+- **Rakipler:** `rivals.json › civ_pattern` [osmanli, roma, viking] (üçte biri Viking yurdu; yalnızca yeni dünyalar),
+  `civ_names.viking` 12 gerçek Viking yerleşimi (Hedeby, Birka, Jorvik, Dyflin, Holmgard…). Viking yurdu Karl /
+  Berserker / Hirdman ile savunur ve saldırır.
+- **Görseller (geçici):** portre ve tam boy çizimler Osmanlı karşılığınınki (`visuals.json`), binalar Osmanlı
+  görünümü (`viking:<bina>` kuralı yok); Viking simgeleri SVG (`assets/icons/unit_<kimlik>.svg`, amblem
+  `civ_viking.svg`; `importer="keep"`). Harita: `map_tile_model._viking_city` (kazık çit, 4+ toprak sırt, gözcü
+  kuleleri, ejder başlı uzun ev, çimen damlı evler, 5+ katlı ahşap Hof, 8+ ikinci salon), oyuncu köyünde uzun evler
+  (`_village_center`, `_longhouse`); Araziler'deki köy minyatüründe `village_hex_model._mini_langhus`. Medeniyet
+  paletleri `BuildingModel.CIV_SKINS` + `_apply_civ_skin(civ)` (Roma, Viking). Gemini promptları §13.
+- Kayıt sürümü değişmedi (medeniyet zaten kayıtta; bilinmeyen medeniyet varsayılana düşer). Veri parmak izi değişti.
+  Testler `tests/test_vikings.gd`; iki medeniyet bekleyen testler üçe göre güncellendi.
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
@@ -866,7 +900,7 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
 | akinci | Akıncı (atlı) | 90 | 25 | 40 | 15 | 90 | 2 | 300/260/340/90 | 2300 sn | — (Ahır 1; prototipte Kışla 5) |
 | gocer | Göçer (yeni köy) | 0 | 20 | 20 | 5 | 0 | 1 | 1500/1500/1500/1500 | 10800 sn | — (Konak 8) |
 | subasi | Subaşı (fetih) | 40 | 50 | 40 | 4 | 0 | 4 | 1800/1600/1400/1800 | 14400 sn | — (Konak 10 + Kışla 5) |
-| yeniceri | Yeniçeri (seçkin; Roma'da Praetorianus 55/80/60, hız 5) | 70 | 60 | 45 | 6 | 40 | 2 | 400/300/450/150 | 3000 sn | — (Saray 1 + Silahhane 5) |
+| yeniceri | Yeniçeri (seçkin; Roma'da Praetorianus 55/80/60, hız 5; Vikinglerde Varang Muhafızı 80/50/40) | 70 | 60 | 45 | 6 | 40 | 2 | 400/300/450/150 | 3000 sn | — (Saray 1 + Silahhane 5) |
 
 - Eğitim süresi (birim başına) = süre × 0.9^(eğitim binası seviyesi−1) ÷ hız. Her eğitim binasının kuyruğu sıralı işler, Kışla ve Ahır paralel; birlikler tek tek teslim edilir.
 - Ordu tüketimi köydeki ve seferdeki tüm birlikleri kapsar.
@@ -990,6 +1024,8 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   oyunda; köy şehre benzedi (taş sokaklar, meydan, sur içi toprak ve ağaçlar); Cami/Templum binası geçici 3B modelle.
   Cami/Templum güçlendirmeleri oyunda. Bekleyen: Gemini §11 (cami, templum, mahalle evleri), mahalle evlerini
   yerleştirme. Push edilmedi.
+- **Vikingler (Görkem'in isteği, 2026-12-11; §4.40):** üçüncü medeniyet; birlikler, hükümdarlar, Hof, Viking
+  yurtları, simgeler ve harita karesi oyunda; Gemini §13 bekleniyor. Ayrı dalda yapıldı (`claude/eloquent-kepler-d602da`).
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.

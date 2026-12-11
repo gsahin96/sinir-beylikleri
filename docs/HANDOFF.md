@@ -4,6 +4,21 @@ Son güncelleme: 2026-12-11 (şehir görünümü, cami) · Durum: **Faz 1–5 (p
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ 2026-12-11: Vikingler (üçüncü medeniyet; ayrı dal `claude/eloquent-kepler-d602da`)
+
+- Görkem'in seçimleri ve kurallar CLAUDE.md §4.40'ta: ordu hızı +%15 ve saldırı +%5, yedi Viking birliği (Karl,
+  Njósnari, Berserker, Hirdman, Bóndi, Goði, Varang Muhafızı), İskandinav bina/unvan/köy adları, Hof (Odin, Freyr,
+  Valhalla, Eir), dört hükümdar (Ragnar, Harald Hardrada, Kızıl Erik, Büyük Knut), rakiplerin üçte biri Viking yurdu.
+- Görseller geçici: portre/çizimler Osmanlı karşılığınınki, binalar Osmanlı görünümü; simgeler SVG, harita karesi ve
+  köy minyatürü kodla. Gemini §13 bekleniyor (gelince `figur_resimleri.py` / `portre_resimleri.py`'ye `viking_<rol>`
+  eşlemesi eklenmeli).
+- Kayıt sürümü değişmedi (v39); veri parmak izi değişti. 572 test geçiyor. Oyunda gözle denenmedi (kurulum ekranında
+  üçüncü düğme, Viking köyü, Hof/Konungshöll panelleri).
+- Birleştirmede çakışabilecek dosyalar: `data/civilizations.json`, `data/units.json`, `data/rulers.json`,
+  `data/buildings.json` (cami/saray açıklaması ve `civ_effects`), `data/rivals.json`, `data/visuals.json`,
+  `scripts/ui/ui_text.gd` (`rival_kind` artık db alır, `civ_effect_text`), `scripts/ui/overview_page.gd`,
+  `scripts/world/models/{building,map_tile,village_hex}_model.gd`, `CLAUDE.md`, `docs/GEMINI_PROMPTLARI.md`.
+
 ### ▶ 2026-12-10: eşkıya baskınları yürüyen ordu oldu + kahraman teçhizat görselleri sürüyor
 
 - **▶ SONRAKİ OTURUM (Görkem'in 2026-12-11 soruları; ekran görüntüsü: tam gelişmiş Osmanlı köyü, 2B binalar):**
