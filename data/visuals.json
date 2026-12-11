@@ -177,28 +177,28 @@
       { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/osmanli/medrese_3.png", "sprite": "res://assets/buildings/osmanli_hd/medrese_3.png", "anchor": [365.0, 557, 728.0]} }
     ],
     "wood": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 0, "sprite": "res://assets/fields/wood_0.png", "anchor": [450, 225, 890] } },
-      { "min_level": 1, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 1, "sprite": "res://assets/fields/wood_1.png", "anchor": [450, 300, 890] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 2, "sprite": "res://assets/fields/wood_2.png", "anchor": [450, 310, 889] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 3, "sprite": "res://assets/fields/wood_3.png", "anchor": [437, 320, 862] } }
+      { "min_level": 0, "scene": "res://scenes/models/wood_field_model.tscn", "params": { "stage": 0 } },
+      { "min_level": 1, "scene": "res://scenes/models/wood_field_model.tscn", "params": { "stage": 1 } },
+      { "min_level": 4, "scene": "res://scenes/models/wood_field_model.tscn", "params": { "stage": 2 } },
+      { "min_level": 8, "scene": "res://scenes/models/wood_field_model.tscn", "params": { "stage": 3 } }
     ],
     "clay": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 0, "sprite": "res://assets/fields/clay_0.png", "anchor": [450, 255, 891] } },
-      { "min_level": 1, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 1, "sprite": "res://assets/fields/clay_1.png", "anchor": [416, 333, 821] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 2, "sprite": "res://assets/fields/clay_2.png", "anchor": [414, 328, 819] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 3, "sprite": "res://assets/fields/clay_3.png", "anchor": [450, 333, 888] } }
+      { "min_level": 0, "scene": "res://scenes/models/clay_field_model.tscn", "params": { "stage": 0 } },
+      { "min_level": 1, "scene": "res://scenes/models/clay_field_model.tscn", "params": { "stage": 1 } },
+      { "min_level": 4, "scene": "res://scenes/models/clay_field_model.tscn", "params": { "stage": 2 } },
+      { "min_level": 8, "scene": "res://scenes/models/clay_field_model.tscn", "params": { "stage": 3 } }
     ],
     "iron": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 0, "sprite": "res://assets/fields/iron_0.png", "anchor": [450, 300, 890] } },
-      { "min_level": 1, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 1, "sprite": "res://assets/fields/iron_1.png", "anchor": [450, 315, 890] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 2, "sprite": "res://assets/fields/iron_2.png", "anchor": [450, 320, 890] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 3, "sprite": "res://assets/fields/iron_3.png", "anchor": [432, 345, 856] } }
+      { "min_level": 0, "scene": "res://scenes/models/iron_field_model.tscn", "params": { "stage": 0 } },
+      { "min_level": 1, "scene": "res://scenes/models/iron_field_model.tscn", "params": { "stage": 1 } },
+      { "min_level": 4, "scene": "res://scenes/models/iron_field_model.tscn", "params": { "stage": 2 } },
+      { "min_level": 8, "scene": "res://scenes/models/iron_field_model.tscn", "params": { "stage": 3 } }
     ],
     "crop": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 0, "sprite": "res://assets/fields/crop_0.png", "anchor": [450, 330, 887] } },
-      { "min_level": 1, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 1, "sprite": "res://assets/fields/crop_1.png", "anchor": [450, 255, 890] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 2, "sprite": "res://assets/fields/crop_2.png", "anchor": [450, 240, 890] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_field_model.tscn", "params": { "stage": 3, "sprite": "res://assets/fields/crop_3.png", "anchor": [450, 270, 892] } }
+      { "min_level": 0, "scene": "res://scenes/models/crop_field_model.tscn", "params": { "stage": 0 } },
+      { "min_level": 1, "scene": "res://scenes/models/crop_field_model.tscn", "params": { "stage": 1 } },
+      { "min_level": 4, "scene": "res://scenes/models/crop_field_model.tscn", "params": { "stage": 2 } },
+      { "min_level": 8, "scene": "res://scenes/models/crop_field_model.tscn", "params": { "stage": 3 } }
     ],
     "village_hex": [{ "min_level": 0, "scene": "res://scenes/models/village_hex_model.tscn", "params": { "houses_min": 2, "houses_max": 8, "buildings_per_house": 2 } }],
     "fields_scenery": [{ "min_level": 0, "scene": "res://scenes/views/scenery.tscn", "params": {

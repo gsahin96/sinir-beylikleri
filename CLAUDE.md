@@ -229,20 +229,22 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Simülasyon: `Governor.next_action_time` — boş yuvanın sıra başı hemen başlayabiliyorsa `s.last`, kaynak bekliyorsa `net_per_hour`'dan yeteceği an (`seconds_until_affordable`), yoksa INF. Olay `Simulation.EVENT_GOVERNOR` (`Governor.act`: `started` / `dropped`). Çevrimdışı ilerlemede de işler tam o anda başlar. Kayan nokta payı `AFFORD_EPSILON` (0,01).
 - **Tek havuz, en ucuz yapılabilen (Görkem'in kararları, 2026-12-11; katı sıranın yerini aldı):** sıraya artık
   araştırma ağacı (`Governor.SLOT_TREE`), Silahhane donanımı (`SLOT_RESEARCH`), ibadethane güçlendirmesi
-  (`SLOT_BLESSING`) ve asker eğitimi (`SLOT_TRAIN`, `count` asker) de girer (`PlanItem.slot/target/count`;
-  `PlanItem.for_target`, `for_training`; her yuvanın sınırı `plan_limit`). `Governor.candidates`: her yuvada her
+  (`SLOT_BLESSING`) de girer (`PlanItem.slot/target`; `PlanItem.for_target`; her yuvanın sınırı `plan_limit`).
+  **Asker eğitimi sıraya girmez** (Görkem'in kararı, 2026-12-11; bir süre `SLOT_TRAIN` ile giriyordu, kaldırıldı:
+  `train` komutu kaynak yetmezse yalnızca hata verir; eski kayıttaki eğitim işleri okurken atılır, `PlanItem.count`
+  alanı kaldı ama kullanılmıyor; test `test_plan_queue.gd › test_old_training_items_are_dropped`). `Governor.candidates`: her yuvada her
   hedefin ilk işi (aynı binanın/düğümün seviyeleri sırayla), arazi/köy sırası boşsa otomatik geliştirmenin işi.
   `Governor.act`: tüm yuvaların adaylarından şu an başlayabilenlerin en az hammadde isteyeni (`total_cost`) başlar,
   kalan kaynakla yine en ucuzu… (bir act'te en fazla `MAX_STARTS_PER_ACT`); kaynak bekleyen iş diğerlerini durdurmaz;
   `next_action_time` en erken yapılabilir an. `Governor.head(slot)` = yuvanın en ucuz başlayabilen (yoksa en ucuz)
-  adayı. Eğitim işi, birimin eğitim binasının sırası boşken başlar. Sürekli üretim (`AutoTrain.reserve`) sıradaki en
+  adayı. Sürekli üretim (`AutoTrain.reserve`) sıradaki en
   ucuz işe yer bırakır (eşik varken yalnızca oyuncunun eklediği işler); kervanlar (`Caravans.needs`) kaynak bekleyen en
-  ucuz işin eksiğini getirir. Komutlar `research_tree`, `research`, `research_blessing`, `train` başlayamazsa (meşgul,
-  kademe/bina seviyesi, kapasite, kaynak; eğitimde yalnızca kaynak) ve vali atandıysa sıraya ekler (`Commands._or_queue`
+  ucuz işin eksiğini getirir. Komutlar `research_tree`, `research`, `research_blessing` başlayamazsa (meşgul,
+  kademe/bina seviyesi, kapasite, kaynak) ve vali atandıysa sıraya ekler (`Commands._or_queue`
   → `queued`, `item`, `target_level`; `GameState._plan_queued`). Arayüz: araştırma ağacı, Silahhane satırı,
-  ibadethane kutusu ve eğitim satırında "Sıraya ekle → seviye N" / "Sıraya ekle (n)" ve "valinin sırasında n seviye";
+  ibadethane kutusunda "Sıraya ekle → seviye N" ve "valinin sırasında n seviye";
   sağ panelde her sıranın altında işler (durum başlığın altında; aynı hedefin sonraki seviyeleri "sırada"). Kayıtta
-  yeni alanlar `target`, `count` (eski kayıtlar aynen okunur, kayıt sürümü değişmedi). Testler `tests/test_plan_queue.gd`,
+  yeni alan `target` (eski kayıtlar aynen okunur, kayıt sürümü değişmedi). Testler `tests/test_plan_queue.gd`,
   `test_governor.gd › test_waiting_item_does_not_block_others`.
 - Komut: `GameState.request_upgrade_field/building` önce hemen başlatmayı dener; başlayamazsa (kuyruk dolu, kaynak/kapasite/gereksinim) ve vali varsa sıraya ekler (Space de aynı yolu kullanır). `request_appoint_governor`, `request_dismiss_governor`, `request_remove_plan_item(slot, index)`; sinyal `governor_changed`. "Sen yokken" özetinde valinin başlattığı inşaatlar.
 - Arayüz: seçim panelinde sıraya ekleme kipinde düğme "Sıraya ekle → seviye N · Space", maliyet/süre o seviyeden (`Construction.building_cost_at/field_cost_at/…_time_at`), "Valinin sırasında: N iş (→ seviye M)". Sağ panelde her inşaat kartının altında "Vali sırası n / N" ve işler (sıra başının durumu: inşaat bitince / kaynak bekleniyor · ~süre / kapasite / gereksinim; × ile çıkar).
@@ -1090,6 +1092,8 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   güncellendi (598 test).
 
 ### 4.44 Araziler Gemini çizimiyle (Görkem'in isteği, 2026-12-11; uygulandı)
+- **Geri alındı (Görkem, 2026-12-11: "araziler çok kötü oldu"):** visuals.json yine low-poly `<tür>_field_model`
+  kurallarını kullanıyor; aşağıdaki 2B kod ve `assets/fields/` duruyor ama kullanılmıyor.
 - 16 arazi resmi (GEMINI_PROMPTLARI §14; dört tür × aşama 0–3, seviye 0/1/4/8) Araziler'de 2B çizim: `SpriteFieldModel`
   (`scripts/world/models/sprite_field_model.gd`, sahne `sprite_field_model.tscn`; `FieldModel`'den), levha
   `SpriteBuildingModel.make_drawing` ile (bina kalıbının ortak yardımcısı). Görkem "olduğu gibi dene" dedi: Gemini

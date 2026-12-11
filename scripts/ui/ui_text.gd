@@ -331,15 +331,11 @@ static func plan_item_name(db: GameDb, item: PlanItem) -> String:
 		Governor.SLOT_BLESSING:
 			return blessing_name(db.display_civ if not db.display_civ.is_empty() else db.civilizations.default_id,
 					item.target)
-		Governor.SLOT_TRAIN:
-			return "%d %s" % [item.count, db.units[item.target].name if db.units.has(item.target) else item.target]
 	return db.buildings[item.building_id].name
 
 
 ## Sıra işinin başlığı: "Depo → 3", "Bereket → 2", "5 Mızrakçı" (eğitimde seviye yok).
 static func plan_item_title(db: GameDb, s: GameStateData, item: PlanItem, level: int = -1) -> String:
-	if item.slot == Governor.SLOT_TRAIN:
-		return plan_item_name(db, item)
 	return "%s → %d" % [plan_item_name(db, item), level if level > 0 else Governor.target_level(s, item)]
 
 
@@ -349,7 +345,7 @@ static func plan_head_status(db: GameDb, s: GameStateData, item: PlanItem) -> St
 		return "inşaat bitince"
 	match Governor.head_status(db, s, item):
 		Construction.FAIL_QUEUE_BUSY, ResearchTree.FAIL_BUSY:
-			return "sırası gelince" if item.slot != Governor.SLOT_TRAIN else "eğitim binası boşalınca"
+			return "sırası gelince"
 		Construction.RESULT_OK:
 			return "başlıyor"
 		Construction.FAIL_RESOURCES:

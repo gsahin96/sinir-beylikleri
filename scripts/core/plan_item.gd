@@ -61,14 +61,6 @@ static func for_target(p_slot: String, p_target: String) -> PlanItem:
 	return item
 
 
-static func for_training(unit_id: String, p_count: int) -> PlanItem:
-	var item := PlanItem.new()
-	item.slot = Governor.SLOT_TRAIN
-	item.target = unit_id
-	item.count = p_count
-	return item
-
-
 func to_dict() -> Dictionary:
 	var d := {"slot": slot, "building_id": building_id, "field_index": field_index}
 	if not target.is_empty():

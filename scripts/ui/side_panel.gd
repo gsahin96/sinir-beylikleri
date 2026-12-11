@@ -152,8 +152,6 @@ func _ready() -> void:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_column.add_child(HSeparator.new())
 		_column.add_child(box)
-		if box == _training_box:
-			_column.add_child(_new_plan_box(Governor.SLOT_TRAIN))
 
 	EventBus.state_loaded.connect(_refresh)
 	EventBus.construction_changed.connect(_refresh_queue)

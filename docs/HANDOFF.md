@@ -13,6 +13,7 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 - §14 arazilerin 16'sı da geldi (Ormanlık ve Tarla 0–1 yeniden; eski kareler `art/gemini/_kare/`); şablonun altıgenini
   tutmadılar, Görkem "olduğu gibi dene" dedi: Araziler 2B çizim (`SpriteFieldModel`, CLAUDE.md §4.44). Oyunun içinde
   denenmedi (ayrı pencerede oyunun ışığıyla çizildi): Görkem baksın, kötü duran arazi varsa yalnızca o yeniden çizdirilir.
+  **Görkem beğenmedi, geri alındı** (low-poly araziler yeniden; 2B kod duruyor). Askerleri sıraya ekleme kaldırıldı.
 - Japonya'dan kalan: Bushō tabanı + 16 eşya, 17 bina. Push edilmedi.
 
 ### ▶ SONRAKİ OTURUM BURADAN (2026-12-11 gece oturumunun tam özeti; ayrıntılar CLAUDE.md'de)

@@ -146,15 +146,9 @@ func refresh_live(db: GameDb, s: GameStateData) -> void:
 	_chips.show_cost(db, Training.total_cost(db, unit_id, maxi(count, 1)), s.resources)
 	_max_button.text = "En fazla (%d)" % Training.max_affordable(db, s, unit_id)
 	var result := Training.check_train(db, s, unit_id, count)
-	# Kaynak yetmiyorsa ve vali atandıysa askerler bedeli ödenmeden sıraya girer (Görkem'in isteği, 2026-12-11).
-	var queueable := result == Training.FAIL_RESOURCES and Governor.is_appointed(s) and count > 0
-	_train_button.disabled = result != Training.RESULT_OK and not queueable
-	if queueable:
-		_train_button.text = "Sıraya ekle (%d)" % count
-	else:
-		_train_button.text = "%d eğit" % count if count > 0 else "Eğit"
-	_train_button.tooltip_text = "" if result == Training.RESULT_OK else UiText.training_failure(db, s, unit_id, result) \
-			+ (" · Vali kaynak yetince eğitime başlatır." if queueable else "")
+	_train_button.disabled = result != Training.RESULT_OK
+	_train_button.text = "%d eğit" % count if count > 0 else "Eğit"
+	_train_button.tooltip_text = "" if result == Training.RESULT_OK else UiText.training_failure(db, s, unit_id, result)
 
 
 func release_input_focus() -> void:

@@ -21,13 +21,13 @@ const FAIL_REQUIREMENTS := "requirements"
 
 ## Kaynak karşılaştırmasında kayan nokta payı (hesaplanan anda biriken miktar bedelin hemen altında kalabilir).
 const AFFORD_EPSILON := 0.01
-## İnşaat dışı sıralar (yuvalar): Medrese ağacı, Silahhane donanımı, ibadethane güçlendirmesi, asker eğitimi.
+## İnşaat dışı sıralar (yuvalar): Medrese ağacı, Silahhane donanımı, ibadethane güçlendirmesi. (Asker eğitimi de
+## sıraya giriyordu; Görkem'in isteğiyle kaldırıldı, 2026-12-11.)
 const SLOT_TREE := "tree"
 const SLOT_RESEARCH := "research"
 const SLOT_BLESSING := "blessing"
-const SLOT_TRAIN := "train"
 const PLAN_SLOTS: Array[String] = [GameStateData.SLOT_FIELD, GameStateData.SLOT_VILLAGE, SLOT_TREE, SLOT_RESEARCH,
-		SLOT_BLESSING, SLOT_TRAIN]
+		SLOT_BLESSING]
 ## Bir act çağrısında en fazla kaç iş başlar (sonsuz döngüye karşı).
 const MAX_STARTS_PER_ACT := 32
 ## Başlama anı en az bu kadar ileride hesaplanır (sonsuz döngüye karşı).
@@ -136,8 +136,6 @@ static func projected_level(s: GameStateData, slot: String, building_id: String,
 		SLOT_BLESSING:
 			var job := s.village.blessing_job
 			level = int(s.village.blessing_levels.get(target, 0)) + (1 if job != null and job.blessing == target else 0)
-		SLOT_TRAIN:
-			level = 0
 		_:
 			level = s.field_levels[field_index] if field_index >= 0 else s.building_level(building_id)
 			var job := s.job_in(slot)
@@ -206,12 +204,6 @@ static func _check_add_other(db: GameDb, s: GameStateData, item: PlanItem) -> St
 			if item.target not in Blessings.ids(db, s.civilization):
 				return FAIL_INVALID
 			max_level = Blessings.max_level(db)
-		SLOT_TRAIN:
-			if not db.units.has(item.target) or item.target not in Civilizations.units(db, s) or item.count < 1:
-				return FAIL_INVALID
-			if items_in(s, item.slot).size() >= plan_limit(db, s):
-				return FAIL_PLAN_FULL
-			return RESULT_OK if Training.is_unlocked(db, s, item.target) else FAIL_REQUIREMENTS
 		_:
 			return FAIL_INVALID
 	if items_in(s, item.slot).size() >= plan_limit(db, s):
@@ -265,8 +257,6 @@ static func item_cost(db: GameDb, s: GameStateData, item: PlanItem) -> Dictionar
 			return Research.cost(db, s, item.target)
 		SLOT_BLESSING:
 			return Blessings.cost(db, s, item.target)
-		SLOT_TRAIN:
-			return Training.total_cost(db, item.target, item.count)
 	return Construction.building_cost(db, s, item.building_id)
 
 
@@ -282,10 +272,6 @@ static func _check(db: GameDb, s: GameStateData, item: PlanItem) -> String:
 			return Research.check(db, s, item.target)
 		SLOT_BLESSING:
 			return Blessings.check(db, s, item.target)
-		SLOT_TRAIN:
-			if not Training.queue_for(db, s, Training.training_building(db, item.target)).is_empty():
-				return Construction.FAIL_QUEUE_BUSY   # eğitim binası boşalınca
-			return Training.check_train(db, s, item.target, item.count)
 	return Construction.check_building_upgrade(db, s, item.building_id)
 
 
@@ -300,8 +286,6 @@ static func _start(db: GameDb, s: GameStateData, item: PlanItem, now: float) -> 
 			return Research.start(db, s, item.target, now)
 		SLOT_BLESSING:
 			return Blessings.start(db, s, item.target, now)
-		SLOT_TRAIN:
-			return Training.start(db, s, item.target, item.count, now)
 	return Construction.start_building_upgrade(db, s, item.building_id, now)
 
 

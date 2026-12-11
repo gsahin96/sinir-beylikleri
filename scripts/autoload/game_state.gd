@@ -608,12 +608,8 @@ func request_remove_plan_item(slot: String, index: int) -> bool:
 
 func request_train(unit_id: String, count: int) -> bool:
 	var result := _command("train", {"unit_id": unit_id, "count": count})
-	if _plan_queued(result):
-		return true
 	if not result["ok"]:
-		if result.has("plan_code"):
-			EventBus.notification_posted.emit(UiText.plan_failure(db, data, result["plan_code"]), "error")
-		elif data != null and db.units.has(unit_id):
+		if data != null and db.units.has(unit_id):
 			EventBus.notification_posted.emit(UiText.training_failure(db, data, unit_id, result["code"]), "error")
 		return false
 	EventBus.training_changed.emit()
@@ -1234,8 +1230,6 @@ func _handle_event(event: Dictionary) -> void:
 						EventBus.research_changed.emit()
 					Governor.SLOT_BLESSING:
 						EventBus.blessings_changed.emit()
-					Governor.SLOT_TRAIN:
-						EventBus.training_changed.emit()
 				EventBus.resources_changed.emit()
 				EventBus.notification_posted.emit("Vali başlattı: %s" % UiText.plan_item_title(db, data, started,
 						int(result.get("level", 0))), "info")

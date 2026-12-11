@@ -125,8 +125,8 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 		"cancel_construction":
 			return _bool(Construction.cancel(db, s, a["slot"]))
 		"train":
-			return _or_queue(db, s, Training.start(db, s, a["unit_id"], a["count"], now), [Training.FAIL_RESOURCES],
-					PlanItem.for_training(a["unit_id"], a["count"]))
+			var trained := Training.start(db, s, a["unit_id"], a["count"], now)
+			return {"ok": trained == RESULT_OK, "code": trained}
 		"research":
 			var research := _or_queue(db, s, Research.start(db, s, a["unit_id"], now), [Research.FAIL_BUSY,
 					Research.FAIL_BUILDING_LEVEL, Research.FAIL_CAPACITY, Research.FAIL_RESOURCES],
@@ -361,7 +361,7 @@ static func _construction(db: GameDb, s: GameStateData, slot: String, now: float
 	return {"ok": false, "code": result, "slot": slot}
 
 
-## Araştırma, donanım, güçlendirme ve eğitim: başladıysa {"ok", "queued": false}; başlayamadıysa (`queueable`
+## Araştırma, donanım ve güçlendirme: başladıysa {"ok", "queued": false}; başlayamadıysa (`queueable`
 ## kodlarından biri) ve vali atandıysa sıraya eklenir: {"ok", "queued": true, "item", "target_level"}; olmadıysa
 ## {"ok": false, "code", "plan_code" (denendiyse)}. (Görkem'in isteği, 2026-12-11.)
 static func _or_queue(db: GameDb, s: GameStateData, code: String, queueable: Array, plan_item: PlanItem) -> Dictionary:

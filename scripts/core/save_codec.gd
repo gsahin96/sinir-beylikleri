@@ -517,8 +517,6 @@ static func _valid_other_plan_item(db: GameDb, s: GameStateData, item: PlanItem)
 			return db.units.has(item.target) and db.units[item.target].upgradable() 					and item.target in Civilizations.units(db, s)
 		Governor.SLOT_BLESSING:
 			return item.target in Blessings.ids(db, s.civilization)
-		Governor.SLOT_TRAIN:
-			return db.units.has(item.target) and item.count > 0 and item.target in Civilizations.units(db, s)
 	return false
 
 
