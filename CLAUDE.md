@@ -824,6 +824,12 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   yüzlü ahşap çatı, `_add_pyramid`), ahşap kapı evi; aşama 3 tabanı taş kaplı, sırtı çimenli yüksek toprak sur, ejder
   başlı kuleler, kapı evinde boyalı kalkanlar (`_add_shield`) ve sancak (`VIKING_SHAPES`). Araziler minyatüründe ve
   haritadaki Viking köyünde de taş halka yerine kazık çit.
+- **Viking sokakları** (`visuals.json › viking:village_town`): Hedeby'deki gibi tahta döşeli sokaklar ve meydan
+  (`assets/shaders/planks.gdshader`; `params.planks` varsa `TownStreets` taş yerine tahta kullanır), ahşap kenar,
+  koyu toprak ve bol çimen, sur içinde çam ve yaprak döken ağaçlar (servi yok). Tahtalar yola enine dizilsin diye
+  sokak şeridinin UV'si metre cinsinden (x yol boyunca, y enine; meydanda dünya x, z); şerit köşelerde gönyeli tek
+  parça (eskiden köşelerde daire) ve her yol bir öncekinden 2 mm, meydan hepsinden yukarıda (`STREET_STEP`), yoksa
+  üst üste binen tahtalar titreşiyordu. Osmanlı ve Roma'nın taş sokakları aynı görünür.
 - Kayıt sürümü değişmedi (medeniyet zaten kayıtta; bilinmeyen medeniyet varsayılana düşer). Veri parmak izi değişti.
   Testler `tests/test_vikings.gd`; iki medeniyet bekleyen testler üçe göre güncellendi.
 

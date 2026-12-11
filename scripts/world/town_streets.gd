@@ -4,17 +4,19 @@ extends Node3D
 ## çizimi (`art/gemini/sehir_osm.jpg`): sur içinde sıkıştırılmış toprak zemin, Arnavut kaldırımı sokaklar (kenar
 ## taşlı, köşeleri yumuşatılarak kıvrılan; village_layout.json › roads), Konak'ın çevresinde taş döşeli meydan ve sur
 ## içinde servi ile yuvarlak ağaçlar (`Scenery`). Ayarlar visuals.json › village_town (medeniyete özgü:
-## "roma:village_town").
+## "roma:village_town"; Vikinglerde "viking:village_town": params.planks varsa taş yerine tahta döşeme).
 
 const COBBLE_SHADER := preload("res://assets/shaders/cobble.gdshader")
 const EARTH_SHADER := preload("res://assets/shaders/packed_earth.gdshader")
+const PLANK_SHADER := preload("res://assets/shaders/planks.gdshader")
 const SCENERY_SCENE := preload("res://scenes/views/scenery.tscn")
 ## Katmanların üst yüzü (zeminin üstünde): toprak, kenar taşı, kaldırım.
 const EARTH_LIFT := 0.06
 const CURB_LIFT := 0.17
 const COBBLE_LIFT := 0.2
 const ELLIPSE_SIDES := 72
-const DISC_SIDES := 14
+## Yollar arasındaki yükseklik farkı (kesiştikleri yerde biri üstte kalsın).
+const STREET_STEP := 0.002
 
 
 ## `roads`: Array[Array[Vector2]] (köy yolları); `radii`: sur elipsi (0 ise sur içi zemin ve ağaçlar yok);
@@ -56,15 +58,19 @@ func build(params: Dictionary, roads: Array, road_width: float, radii: Vector2, 
 		curb_material.albedo_color = _color(params.get("curb_color", "#8C8170"))
 		curb_material.roughness = 1.0
 		_add_mesh("Curbs", _strip_mesh(streets, half + curb, circles, curb, ground_y + CURB_LIFT), curb_material)
-	var cobble: Dictionary = params.get("cobble", {})
-	var stones: Array = cobble.get("colors", ["#B9AE98", "#A79B84", "#C7BDA6"])
-	var cobble_material := ShaderMaterial.new()
-	cobble_material.shader = COBBLE_SHADER
-	for k in 3:
-		cobble_material.set_shader_parameter(["stone_a", "stone_b", "stone_c"][k], _color(stones[min(k, stones.size() - 1)]))
-	cobble_material.set_shader_parameter("mortar", _color(cobble.get("mortar", "#7D7262")))
-	cobble_material.set_shader_parameter("cell", float(cobble.get("cell", 0.26)))
-	_add_mesh("Cobbles", _strip_mesh(streets, half, circles, 0.0, ground_y + COBBLE_LIFT), cobble_material)
+	var paving: ShaderMaterial
+	if params.has("planks"):
+		paving = _plank_material(params["planks"])
+	else:
+		var cobble: Dictionary = params.get("cobble", {})
+		var stones: Array = cobble.get("colors", ["#B9AE98", "#A79B84", "#C7BDA6"])
+		paving = ShaderMaterial.new()
+		paving.shader = COBBLE_SHADER
+		for k in 3:
+			paving.set_shader_parameter(["stone_a", "stone_b", "stone_c"][k], _color(stones[min(k, stones.size() - 1)]))
+		paving.set_shader_parameter("mortar", _color(cobble.get("mortar", "#7D7262")))
+		paving.set_shader_parameter("cell", float(cobble.get("cell", 0.26)))
+	_add_mesh("Cobbles", _strip_mesh(streets, half, circles, 0.0, ground_y + COBBLE_LIFT), paving)
 	var trees: Dictionary = params.get("trees", {})
 	if radii.x > inset and radii.y > inset and not trees.is_empty():
 		_build_trees(trees, streets, half, circles, radii, plots, plot_size, ground_y + EARTH_LIFT)
@@ -120,25 +126,70 @@ func _build_trees(trees: Dictionary, streets: Array, half: float, circles: Array
 	scenery.build(trees, area, ground_y, occupied)
 
 
-## Yatay şerit + köşelerde diskler + meydan daireleri (tek mesh, yukarı bakan yüzler).
+## Tahta döşeme (Viking; visuals.json › planks: colors [3], gap, board, length).
+static func _plank_material(planks: Dictionary) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = PLANK_SHADER
+	var woods: Array = planks.get("colors", ["#8C6B4A", "#785A3D", "#9E7B56"])
+	for k in 3:
+		material.set_shader_parameter(["wood_a", "wood_b", "wood_c"][k], _color(woods[min(k, woods.size() - 1)]))
+	material.set_shader_parameter("gap", _color(planks.get("gap", "#3A2A1C")))
+	material.set_shader_parameter("board", float(planks.get("board", 0.24)))
+	material.set_shader_parameter("plank_length", float(planks.get("length", 2.4)))
+	return material
+
+
+## Yatay şerit (köşelerde gönyeli, tek parça: tahta dokusu üst üste binmesin) + meydan daireleri (tek mesh, yukarı
+## bakan yüzler). UV metre cinsinden: şeritte x yol boyunca, y yola enine (tahtalar yola enine dizilir); meydanda dünya
+## x, z. Her yol bir öncekinden biraz yukarıda, meydan hepsinin üstünde (kesiştikleri yerde titreşmesin).
 func _strip_mesh(streets: Array, half: float, circles: Array[Vector3], grow: float, y: float) -> ArrayMesh:
 	var verts := PackedVector3Array()
-	for points: Array[Vector2] in streets:
-		for k in points.size() - 1:
-			var a: Vector2 = points[k]
-			var b: Vector2 = points[k + 1]
-			if a.distance_to(b) < 0.001:
-				continue
-			var side := (b - a).normalized().orthogonal() * half
-			_quad(verts, a - side, b - side, b + side, a + side, y)
+	var uvs := PackedVector2Array()
+	for index in streets.size():
+		var points: Array[Vector2] = []
+		for p: Vector2 in streets[index]:
+			if points.is_empty() or p.distance_to(points[points.size() - 1]) > 0.001:
+				points.append(p)
+		if points.size() < 2:
+			continue
+		var level := y + STREET_STEP * index
+		var lefts: Array[Vector2] = []
+		var rights: Array[Vector2] = []
+		var marks: Array[float] = []
+		var along := 0.0
 		for k in points.size():
-			# Uçlarda yuvarlak kapak yok: yol binanın arsasında biter.
-			if k == 0 or k == points.size() - 1:
-				continue
-			_disc(verts, points[k], half, DISC_SIDES, y)
+			if k > 0:
+				along += points[k].distance_to(points[k - 1])
+			marks.append(along)
+			var before := (points[k] - points[maxi(k - 1, 0)]).normalized() if k > 0 else Vector2.ZERO
+			var after := (points[mini(k + 1, points.size() - 1)] - points[k]).normalized() \
+					if k < points.size() - 1 else Vector2.ZERO
+			var n_before := before.orthogonal()
+			var n_after := after.orthogonal()
+			var n := (n_before + n_after).normalized()
+			if n == Vector2.ZERO:
+				n = n_after if k == 0 else n_before
+			# Gönye: köşede şerit genişliği korunsun (çok keskin köşede sınırlı).
+			var reference := n_after if k == 0 else n_before
+			var stretch := 1.0 / maxf(n.dot(reference), 0.35)
+			lefts.append(points[k] - n * half * stretch)
+			rights.append(points[k] + n * half * stretch)
+		for k in points.size() - 1:
+			var u0 := marks[k]
+			var u1 := marks[k + 1]
+			_tri_uv(verts, uvs, [lefts[k], lefts[k + 1], rights[k + 1]],
+					[Vector2(u0, -half), Vector2(u1, -half), Vector2(u1, half)], level)
+			_tri_uv(verts, uvs, [lefts[k], rights[k + 1], rights[k]],
+					[Vector2(u0, -half), Vector2(u1, half), Vector2(u0, half)], level)
+	var top := y + STREET_STEP * streets.size()
 	for circle in circles:
-		_disc(verts, Vector2(circle.x, circle.y), circle.z + grow, ELLIPSE_SIDES, y)
-	return _mesh(verts)
+		var c := Vector2(circle.x, circle.y)
+		var r := circle.z + grow
+		for s in ELLIPSE_SIDES:
+			var p0 := c + Vector2(cos(TAU * s / ELLIPSE_SIDES), sin(TAU * s / ELLIPSE_SIDES)) * r
+			var p1 := c + Vector2(cos(TAU * (s + 1) / ELLIPSE_SIDES), sin(TAU * (s + 1) / ELLIPSE_SIDES)) * r
+			_tri_uv(verts, uvs, [c, p0, p1], [c, p0, p1], top)
+	return _mesh(verts, uvs)
 
 
 func _ellipse_mesh(r: Vector2, y: float) -> ArrayMesh:
@@ -148,19 +199,6 @@ func _ellipse_mesh(r: Vector2, y: float) -> ArrayMesh:
 		var a1 := TAU * (k + 1) / ELLIPSE_SIDES
 		_tri(verts, Vector2.ZERO, Vector2(cos(a0) * r.x, sin(a0) * r.y), Vector2(cos(a1) * r.x, sin(a1) * r.y), y)
 	return _mesh(verts)
-
-
-## Yukarı bakan dörtgen (a, b, c, d sırasıyla; sarım her yönde yukarı bakacak biçimde düzeltilir).
-static func _quad(verts: PackedVector3Array, a: Vector2, b: Vector2, c: Vector2, d: Vector2, y: float) -> void:
-	_tri(verts, a, b, c, y)
-	_tri(verts, a, c, d, y)
-
-
-static func _disc(verts: PackedVector3Array, center: Vector2, r: float, sides: int, y: float) -> void:
-	for k in sides:
-		var a0 := TAU * k / sides
-		var a1 := TAU * (k + 1) / sides
-		_tri(verts, center, center + Vector2(cos(a0), sin(a0)) * r, center + Vector2(cos(a1), sin(a1)) * r, y)
 
 
 ## Godot'da ön yüz saat yönünde dolanır (sağ el kuralının normali arkaya bakar): (x, z) düzleminde çapraz çarpım
@@ -176,7 +214,26 @@ static func _tri(verts: PackedVector3Array, a: Vector2, b: Vector2, c: Vector2, 
 	verts.append(Vector3(c.x, y, c.y))
 
 
-static func _mesh(verts: PackedVector3Array) -> ArrayMesh:
+## `_tri` gibi, köşelerin UV'leriyle (sarım düzeltilirken UV'ler de yer değiştirir).
+static func _tri_uv(verts: PackedVector3Array, uvs: PackedVector2Array, p: Array, uv: Array, y: float) -> void:
+	var a: Vector2 = p[0]
+	var b: Vector2 = p[1]
+	var c: Vector2 = p[2]
+	var ua: Vector2 = uv[0]
+	var ub: Vector2 = uv[1]
+	var uc: Vector2 = uv[2]
+	if (b - a).cross(c - a) < 0.0:
+		var t := b
+		b = c
+		c = t
+		var tu := ub
+		ub = uc
+		uc = tu
+	verts.append_array([Vector3(a.x, y, a.y), Vector3(b.x, y, b.y), Vector3(c.x, y, c.y)])
+	uvs.append_array([ua, ub, uc])
+
+
+static func _mesh(verts: PackedVector3Array, uvs: PackedVector2Array = PackedVector2Array()) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	if verts.is_empty():
 		return mesh
@@ -187,6 +244,8 @@ static func _mesh(verts: PackedVector3Array) -> ArrayMesh:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
+	if uvs.size() == verts.size():
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
 
