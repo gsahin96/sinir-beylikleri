@@ -137,18 +137,22 @@ static func needs(db: GameDb, s: GameStateData, v: VillageState) -> Dictionary[S
 	var result: Dictionary[String, int] = {}
 	var previous := s.use_village(v)
 	if Governor.is_appointed(s):
-		for slot in GameStateData.SLOTS:
-			if s.queue.has(slot):
-				continue
-			var item := Governor.head(db, s, slot)
-			if item == null or Governor.head_status(db, s, item) != Construction.FAIL_RESOURCES:
-				continue
-			var cost := Governor.item_cost(db, s, item)
-			for res_id: String in cost:
-				var missing := ceili(cost[res_id] - s.resources.get(res_id, 0.0))
-				if missing > 0:
-					result[res_id] = maxi(result.get(res_id, 0), missing)
-			break   # bir seferde bir işin eksiği (arazi yuvası önce)
+		# Yalnızca kaynak yüzünden bekleyen adayların en ucuzunun eksiği (bir seferde bir iş).
+		var best: Dictionary[String, int] = {}
+		var best_total := INF
+		for slot in Governor.PLAN_SLOTS:
+			for item in Governor.candidates(db, s, slot):
+				if Governor.head_status(db, s, item) != Construction.FAIL_RESOURCES:
+					continue
+				var cost := Governor.item_cost(db, s, item)
+				var total := Governor.total_cost(cost)
+				if total < best_total:
+					best = cost
+					best_total = total
+		for res_id: String in best:
+			var missing := ceili(best[res_id] - s.resources.get(res_id, 0.0))
+			if missing > 0:
+				result[res_id] = missing
 	s.use_village(previous)
 	return result
 

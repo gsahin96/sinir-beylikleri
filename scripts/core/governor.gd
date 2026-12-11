@@ -2,9 +2,12 @@ class_name Governor
 extends RefCounted
 ## Vali: oyuncu yokken (ör. uyurken) köyü sıraya göre geliştirir. Saf fonksiyonlar.
 ##   Vali ücretsizdir; governor_plan etkili binadan (Merkez Konak) atanır ve görevden alınabilir.
-##   Her inşaat yuvasının (arazi / köy) kendi sırası vardır: en fazla base + taban(bina seviyesi / levels_per_slot) iş.
-##   Katı sıra: yuva boşaldığında yalnızca sıranın başı denenir; kaynak yettiği an otomatik başlar.
-##   Kaynak ayrılmaz; bedel iş başlarken ödenir. Başı bekleyen (kaynak, gereksinim, kapasite) sıra durur.
+##   Her yuvanın (arazi, köy, araştırma ağacı, donanım, güçlendirme, asker eğitimi) kendi sırası vardır: en fazla
+##   base + taban(bina seviyesi / levels_per_slot) iş.
+##   Tek havuz, en ucuz yapılabilen (Görkem'in kararı, 2026-12-11; önceden katı sıra): her yuvada her hedefin ilk işi
+##   aday olur (aynı binanın seviyeleri sırayla); şu an başlayabilen adaylardan en az hammadde isteyeni başlar, sonra
+##   kalan kaynakla yine en ucuzu… Kaynak bekleyen iş arkasındakileri durdurmaz. Arazi ve köy sırası boşsa otomatik
+##   geliştirmenin seçtiği iş aday olur. Kaynak ayrılmaz; bedel iş başlarken ödenir.
 ##   En yüksek seviyeye ulaşmış bir hedef sıradan düşer.
 ## Başlangıç anı: kaynaklar mevcut net üretimle biriktiği için olaylar arasında tam hesaplanır
 ## (Simulation bunu bir olay olarak kullanır; çevrimdışı ilerlemede de aynı an bulunur).
@@ -18,6 +21,15 @@ const FAIL_REQUIREMENTS := "requirements"
 
 ## Kaynak karşılaştırmasında kayan nokta payı (hesaplanan anda biriken miktar bedelin hemen altında kalabilir).
 const AFFORD_EPSILON := 0.01
+## İnşaat dışı sıralar (yuvalar): Medrese ağacı, Silahhane donanımı, ibadethane güçlendirmesi, asker eğitimi.
+const SLOT_TREE := "tree"
+const SLOT_RESEARCH := "research"
+const SLOT_BLESSING := "blessing"
+const SLOT_TRAIN := "train"
+const PLAN_SLOTS: Array[String] = [GameStateData.SLOT_FIELD, GameStateData.SLOT_VILLAGE, SLOT_TREE, SLOT_RESEARCH,
+		SLOT_BLESSING, SLOT_TRAIN]
+## Bir act çağrısında en fazla kaç iş başlar (sonsuz döngüye karşı).
+const MAX_STARTS_PER_ACT := 32
 ## Başlama anı en az bu kadar ileride hesaplanır (sonsuz döngüye karşı).
 const MIN_WAIT_SEC := 0.001
 
@@ -52,10 +64,45 @@ static func dismiss(s: GameStateData) -> bool:
 ## Yuvanın sıradaki işi: oyuncunun sırasının başı, sıra boşsa otomatik geliştirmenin seçtiği iş (sıraya
 ## yazılmaz). Yoksa null.
 static func head(db: GameDb, s: GameStateData, slot: String) -> PlanItem:
-	var items := items_in(s, slot)
-	if not items.is_empty():
-		return items[0]
-	return AutoBuild.pick(db, s, slot)
+	var options := candidates(db, s, slot)
+	var best: PlanItem = null
+	var best_cost := INF
+	var best_ok := false
+	for item in options:
+		var ok := head_status(db, s, item) == Construction.RESULT_OK
+		var cost := total_cost(item_cost(db, s, item))
+		if best == null or (ok and not best_ok) or (ok == best_ok and cost < best_cost):
+			best = item
+			best_cost = cost
+			best_ok = ok
+	return best
+
+
+## Yuvanın adayları: oyuncunun sırasında her hedefin ilk işi (aynı hedefin sonraki seviyeleri öncekini bekler);
+## arazi/köy sırası boşsa otomatik geliştirmenin seçtiği iş.
+static func candidates(db: GameDb, s: GameStateData, slot: String) -> Array[PlanItem]:
+	var result: Array[PlanItem] = []
+	for item in items_in(s, slot):
+		var first := true
+		for other in result:
+			if other.same_as(item):
+				first = false
+				break
+		if first:
+			result.append(item)
+	if result.is_empty() and (slot == GameStateData.SLOT_FIELD or slot == GameStateData.SLOT_VILLAGE):
+		var auto := AutoBuild.pick(db, s, slot)
+		if auto != null:
+			result.append(auto)
+	return result
+
+
+## Bedelin toplamı (en ucuz işi seçmek için).
+static func total_cost(cost: Dictionary) -> float:
+	var total := 0.0
+	for res_id: String in cost:
+		total += float(cost[res_id])
+	return total
 
 
 ## Bir yuvanın sırasında en fazla kaç iş bekleyebilir.
@@ -79,21 +126,38 @@ static func items_in(s: GameStateData, slot: String) -> Array[PlanItem]:
 ## Hedefin bugünkü seviyesi + süren inşaatı + sıradaki `before` konumundan önceki aynı hedefli işler.
 ## `before` −1 ise tüm sıra sayılır (sıra bitince ulaşılacak seviye).
 static func projected_level(s: GameStateData, slot: String, building_id: String, field_index: int,
-		before: int = -1) -> int:
-	var level := s.field_levels[field_index] if field_index >= 0 else s.building_level(building_id)
-	var job := s.job_in(slot)
-	if job != null and job.building_id == building_id and job.field_index == field_index:
-		level += 1
+		before: int = -1, target: String = "") -> int:
+	var level := 0
+	match slot:
+		SLOT_TREE:
+			level = int(s.tree_levels.get(target, 0)) + (1 if s.tree_job != null and s.tree_job.node_id == target else 0)
+		SLOT_RESEARCH:
+			level = int(s.unit_levels.get(target, 0)) + (1 if s.research != null and s.research.unit_id == target else 0)
+		SLOT_BLESSING:
+			var job := s.village.blessing_job
+			level = int(s.village.blessing_levels.get(target, 0)) + (1 if job != null and job.blessing == target else 0)
+		SLOT_TRAIN:
+			level = 0
+		_:
+			level = s.field_levels[field_index] if field_index >= 0 else s.building_level(building_id)
+			var job := s.job_in(slot)
+			if job != null and job.building_id == building_id and job.field_index == field_index:
+				level += 1
 	var limit := s.plan.size() if before < 0 else before
 	for i in limit:
-		if s.plan[i].same_target(slot, building_id, field_index):
+		if s.plan[i].same_target(slot, building_id, field_index, target):
 			level += 1
 	return level
 
 
+## İşin hedefinin sıra bitince (`before` −1) veya sıradaki konumundan önce ulaşacağı seviye.
+static func projected_item_level(s: GameStateData, item: PlanItem, before: int = -1) -> int:
+	return projected_level(s, item.slot, item.building_id, item.field_index, before, item.target)
+
+
 ## Sıradaki işin hedef seviyesi (ör. "Depo → 3").
 static func target_level(s: GameStateData, item: PlanItem) -> int:
-	return projected_level(s, item.slot, item.building_id, item.field_index, s.plan.find(item)) + 1
+	return projected_item_level(s, item, s.plan.find(item)) + 1
 
 
 ## Sıraya eklenebilir mi. Gereksinimler sıra bitince ulaşılacak seviyelere göre denetlenir
@@ -101,6 +165,8 @@ static func target_level(s: GameStateData, item: PlanItem) -> int:
 static func check_add(db: GameDb, s: GameStateData, item: PlanItem) -> String:
 	if not s.governor:
 		return FAIL_NOT_APPOINTED
+	if not item.is_construction():
+		return _check_add_other(db, s, item)
 	var max_level := 0
 	if item.is_field():
 		if item.slot != GameStateData.SLOT_FIELD or not Construction.is_valid_field(s, item.field_index):
@@ -118,6 +184,40 @@ static func check_add(db: GameDb, s: GameStateData, item: PlanItem) -> String:
 		return FAIL_REQUIREMENTS
 	if not item.is_field() and db.buildings[item.building_id].capital_only and not s.village.capital:
 		return FAIL_REQUIREMENTS   # Saray yalnızca başkentte
+	return RESULT_OK
+
+
+## Araştırma, donanım, güçlendirme ve eğitim işlerinin sıraya eklenip eklenemeyeceği. Gereksinimler (kademe, bina
+## seviyesi) iş başlarken denetlenir; o zamana dek iş "gereksinim bekleniyor" olarak durur.
+static func _check_add_other(db: GameDb, s: GameStateData, item: PlanItem) -> String:
+	var max_level := 0
+	match item.slot:
+		SLOT_TREE:
+			if not db.research_tree.nodes.has(item.target) or ResearchTree.building(db) == null:
+				return FAIL_INVALID
+			max_level = db.research_tree.nodes[item.target].max_level
+		SLOT_RESEARCH:
+			var b := Research.building(db)
+			if b == null or not db.units.has(item.target) or not db.units[item.target].upgradable() \
+					or item.target not in Civilizations.units(db, s):
+				return FAIL_INVALID
+			max_level = int(b.effects["unit_upgrades"]["max_level"])
+		SLOT_BLESSING:
+			if item.target not in Blessings.ids(db, s.civilization):
+				return FAIL_INVALID
+			max_level = Blessings.max_level(db)
+		SLOT_TRAIN:
+			if not db.units.has(item.target) or item.target not in Civilizations.units(db, s) or item.count < 1:
+				return FAIL_INVALID
+			if items_in(s, item.slot).size() >= plan_limit(db, s):
+				return FAIL_PLAN_FULL
+			return RESULT_OK if Training.is_unlocked(db, s, item.target) else FAIL_REQUIREMENTS
+		_:
+			return FAIL_INVALID
+	if items_in(s, item.slot).size() >= plan_limit(db, s):
+		return FAIL_PLAN_FULL
+	if projected_item_level(s, item) >= max_level:
+		return FAIL_MAX_LEVEL
 	return RESULT_OK
 
 
@@ -156,16 +256,59 @@ static func remove(s: GameStateData, slot: String, index: int) -> bool:
 
 ## Sıranın başındaki işin maliyeti.
 static func item_cost(db: GameDb, s: GameStateData, item: PlanItem) -> Dictionary[String, int]:
-	if item.is_field():
-		return Construction.field_cost(db, s, item.field_index)
+	match item.slot:
+		GameStateData.SLOT_FIELD:
+			return Construction.field_cost(db, s, item.field_index)
+		SLOT_TREE:
+			return ResearchTree.cost(db, s, item.target)
+		SLOT_RESEARCH:
+			return Research.cost(db, s, item.target)
+		SLOT_BLESSING:
+			return Blessings.cost(db, s, item.target)
+		SLOT_TRAIN:
+			return Training.total_cost(db, item.target, item.count)
 	return Construction.building_cost(db, s, item.building_id)
+
+
+## İşin şu anki denetimi (kaynak payı olmadan): her modülün kendi denetimi; ortak kodlar ("" , "resources",
+## "max_level", "invalid", "capacity", "requirements", meşgul).
+static func _check(db: GameDb, s: GameStateData, item: PlanItem) -> String:
+	match item.slot:
+		GameStateData.SLOT_FIELD:
+			return Construction.check_field_upgrade(db, s, item.field_index)
+		SLOT_TREE:
+			return ResearchTree.check(db, s, item.target)
+		SLOT_RESEARCH:
+			return Research.check(db, s, item.target)
+		SLOT_BLESSING:
+			return Blessings.check(db, s, item.target)
+		SLOT_TRAIN:
+			if not Training.queue_for(db, s, Training.training_building(db, item.target)).is_empty():
+				return Construction.FAIL_QUEUE_BUSY   # eğitim binası boşalınca
+			return Training.check_train(db, s, item.target, item.count)
+	return Construction.check_building_upgrade(db, s, item.building_id)
+
+
+## İşi başlatır (bedel ödenir). Sonuç modülün kodu.
+static func _start(db: GameDb, s: GameStateData, item: PlanItem, now: float) -> String:
+	match item.slot:
+		GameStateData.SLOT_FIELD:
+			return Construction.start_field_upgrade(db, s, item.field_index, now)
+		SLOT_TREE:
+			return ResearchTree.start(db, s, item.target, now)
+		SLOT_RESEARCH:
+			return Research.start(db, s, item.target, now)
+		SLOT_BLESSING:
+			return Blessings.start(db, s, item.target, now)
+		SLOT_TRAIN:
+			return Training.start(db, s, item.target, item.count, now)
+	return Construction.start_building_upgrade(db, s, item.building_id, now)
 
 
 ## Sıranın başının şu anki durumu: Construction.RESULT_OK (başlayabilir) veya Construction.FAIL_*.
 ## Kaynak karşılaştırması AFFORD_EPSILON payıyla yapılır.
 static func head_status(db: GameDb, s: GameStateData, item: PlanItem) -> String:
-	var result := Construction.check_field_upgrade(db, s, item.field_index) if item.is_field() \
-			else Construction.check_building_upgrade(db, s, item.building_id)
+	var result := _check(db, s, item)
 	if result == Construction.FAIL_RESOURCES and _affordable_with_epsilon(s, item_cost(db, s, item)):
 		result = Construction.RESULT_OK
 	# Valinin kendi seçtiği işler (oyuncunun sırası değil), vakti gelmiş odak eğitimine (en az bir birlik) yer
@@ -212,19 +355,18 @@ static func next_action_time(db: GameDb, s: GameStateData) -> float:
 	if not s.governor:
 		return INF
 	var best := INF
-	for slot in GameStateData.SLOTS:
-		if s.queue.has(slot):
-			continue
-		var item := head(db, s, slot)
-		if item == null:
-			continue
-		match head_status(db, s, item):
-			Construction.RESULT_OK, Construction.FAIL_MAX_LEVEL, Construction.FAIL_INVALID:
-				best = minf(best, s.last)
-			Construction.FAIL_RESOURCES:
-				var wait := seconds_until_affordable(db, s, effective_cost(db, s, item))
-				if wait < INF:
-					best = minf(best, s.last + maxf(wait, MIN_WAIT_SEC))
+	for slot in PLAN_SLOTS:
+		for item in candidates(db, s, slot):
+			match head_status(db, s, item):
+				Construction.RESULT_OK:
+					return s.last
+				Construction.FAIL_MAX_LEVEL, Construction.FAIL_INVALID:
+					if s.plan.has(item):
+						return s.last
+				Construction.FAIL_RESOURCES:
+					var wait := seconds_until_affordable(db, s, effective_cost(db, s, item))
+					if wait < INF:
+						best = minf(best, s.last + maxf(wait, MIN_WAIT_SEC))
 	return best
 
 
@@ -235,25 +377,36 @@ static func act(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
 	if not s.governor:
 		return results
-	for slot in GameStateData.SLOTS:
-		if s.queue.has(slot):
-			continue
-		var item := head(db, s, slot)
-		if item == null:
-			continue
-		var planned := s.plan.has(item)
-		match head_status(db, s, item):
-			Construction.RESULT_OK:
-				_top_up(s, item_cost(db, s, item))
-				var result := Construction.start_field_upgrade(db, s, item.field_index, now) if item.is_field() \
-						else Construction.start_building_upgrade(db, s, item.building_id, now)
-				if result == Construction.RESULT_OK:
-					s.plan.erase(item)
-					results.append({"kind": "started", "job": s.job_in(slot), "auto": not planned})
-			Construction.FAIL_MAX_LEVEL, Construction.FAIL_INVALID:
-				if planned:
-					s.plan.erase(item)
-					results.append({"kind": "dropped", "item": item})
+	for _step in MAX_STARTS_PER_ACT:
+		var best: PlanItem = null
+		var best_cost := INF
+		var drops: Array[PlanItem] = []
+		for slot in PLAN_SLOTS:
+			for item in candidates(db, s, slot):
+				match head_status(db, s, item):
+					Construction.RESULT_OK:
+						var cost := total_cost(effective_cost(db, s, item))
+						if cost < best_cost:
+							best = item
+							best_cost = cost
+					Construction.FAIL_MAX_LEVEL, Construction.FAIL_INVALID:
+						if s.plan.has(item):
+							drops.append(item)
+		for item in drops:
+			s.plan.erase(item)
+			results.append({"kind": "dropped", "item": item})
+		if best == null:
+			break
+		var planned := s.plan.has(best)
+		var level := target_level(s, best) if planned else 0
+		_top_up(s, item_cost(db, s, best))
+		if _start(db, s, best, now) != Construction.RESULT_OK:
+			break
+		s.plan.erase(best)
+		if best.is_construction():
+			results.append({"kind": "started", "job": s.job_in(best.slot), "auto": not planned})
+		else:
+			results.append({"kind": "started", "item": best, "level": level, "auto": false})
 	return results
 
 

@@ -1,5 +1,5 @@
 extends TestCase
-## Vali: atama, sıra uzunluğu, sıraya ekleme (öngörülen seviyeler ve gereksinimler), katı sıra,
+## Vali: atama, sıra uzunluğu, sıraya ekleme (öngörülen seviyeler ve gereksinimler), en ucuz yapılabilen,
 ## kaynak yetince otomatik başlama (çevrimdışı dahil), sıradan düşme ve kayıt v6.
 
 
@@ -109,16 +109,35 @@ func test_waits_for_resources_and_starts_exactly_when_affordable() -> void:
 	check(s.resources["clay"] >= 0.0 and s.resources["clay"] < 10.0, "bedel ödendi: %f" % s.resources["clay"])
 
 
-func test_strict_order_blocks_later_items() -> void:
+## Görkem'in kararı (2026-12-11): katı sıra yerine en ucuz yapılabilen; bekleyen iş arkasındakini durdurmaz.
+func test_waiting_item_does_not_block_others() -> void:
 	var db := real_db()
 	var s := _state()
 	s.building_levels["konak"] = 9  # Konak 9→10 maliyeti depo kapasitesini (800) aşar
 	Governor.add(db, s, PlanItem.for_building("konak"))
 	Governor.add(db, s, PlanItem.for_building("siginak"))
 	Simulation.advance(db, s, 1000.0 + 3600.0)
-	check(s.job_in(GameStateData.SLOT_VILLAGE) == null, "baştaki beklerken sonraki başlamaz")
-	check_eq(s.plan.size(), 2)
-	check_eq(Governor.head_status(db, s, s.plan[0]), Construction.FAIL_CAPACITY)
+	check_eq(s.building_level("siginak"), 1, "bekleyen Konak'ın arkasındaki Sığınak yapıldı")
+	check_eq(s.plan.size(), 1)
+	check_eq(Governor.head_status(db, s, s.plan[0]), Construction.FAIL_CAPACITY, "Konak kapasite bekliyor")
+
+
+func test_cheapest_startable_goes_first_and_same_target_keeps_order() -> void:
+	var db := real_db()
+	var s := _state()
+	s.building_levels["konak"] = 4
+	s.building_levels["depo"] = 5
+	s.building_levels["ambar"] = 5
+	for res_id in s.resources:
+		s.resources[res_id] = 2000.0
+	Governor.add(db, s, PlanItem.for_building("depo"))      # pahalı
+	Governor.add(db, s, PlanItem.for_building("siginak"))   # ucuz
+	Governor.add(db, s, PlanItem.for_building("siginak"))   # aynı hedef: öncekinden sonra
+	check_eq(Governor.candidates(db, s, GameStateData.SLOT_VILLAGE).size(), 2, "aynı hedefin yalnızca ilki aday")
+	check_eq(Governor.head(db, s, GameStateData.SLOT_VILLAGE).building_id, "siginak", "en ucuz")
+	Governor.act(db, s, s.last)
+	check_eq(s.job_in(GameStateData.SLOT_VILLAGE).building_id, "siginak")
+	check_eq(Governor.target_level(s, s.plan[1]), 2, "ikinci Sığınak seviye 2'ye")
 
 
 func test_item_at_max_level_is_dropped() -> void:

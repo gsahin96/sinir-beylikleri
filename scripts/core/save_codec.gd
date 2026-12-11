@@ -498,11 +498,28 @@ static func _decode_governor(db: GameDb, s: GameStateData, d: Dictionary, warnin
 		var item: PlanItem = PlanItem.from_dict(entry) if entry is Dictionary else null
 		var valid := item != null and ((item.slot == GameStateData.SLOT_FIELD and item.building_id.is_empty()
 				and Construction.is_valid_field(s, item.field_index))
-				or (item.slot == GameStateData.SLOT_VILLAGE and item.field_index < 0 and db.buildings.has(item.building_id)))
+				or (item.slot == GameStateData.SLOT_VILLAGE and item.field_index < 0 and db.buildings.has(item.building_id))
+				or _valid_other_plan_item(db, s, item))
 		if not valid:
 			warnings.append("Valinin sırasındaki bir iş geçersizdi, kaldırıldı.")
 			continue
 		s.plan.append(item)
+
+
+## Araştırma ağacı, donanım, güçlendirme ve eğitim işi kayıtta geçerli mi (Governor.PLAN_SLOTS).
+static func _valid_other_plan_item(db: GameDb, s: GameStateData, item: PlanItem) -> bool:
+	if item.building_id != "" or item.field_index >= 0:
+		return false
+	match item.slot:
+		Governor.SLOT_TREE:
+			return db.research_tree.nodes.has(item.target)
+		Governor.SLOT_RESEARCH:
+			return db.units.has(item.target) and db.units[item.target].upgradable() 					and item.target in Civilizations.units(db, s)
+		Governor.SLOT_BLESSING:
+			return item.target in Blessings.ids(db, s.civilization)
+		Governor.SLOT_TRAIN:
+			return db.units.has(item.target) and item.count > 0 and item.target in Civilizations.units(db, s)
+	return false
 
 
 ## Kahraman. Eksik alanlar yeni oyunun varsayılanlarıyla kalır (create_new). Seferlerdeki kahraman

@@ -54,21 +54,24 @@ static func reserve(db: GameDb, s: GameStateData, focus_order: bool = false) -> 
 		return result
 	# Eşik seçildiyse eşiğin üstü askere gider: otomatik geliştirmede valinin kendi seçtiği işler (hep kaynak beklediği
 	# için) ayrılmaz, yalnızca oyuncunun sıraya eklediği işler ayrılır (Görkem, 2026-12-11: %25'te hiç asker çıkmıyordu).
+	# Tek havuz (Görkem, 2026-12-11): sürekli üretim, valinin sırasında başlayacak sıradaki işe (adayların en ucuzu)
+	# yer bırakır; o iş başlayınca pay bir sonrakine geçer.
 	var player_only := not focus_order and s.village.auto_train_threshold > 0.0
-	for slot: String in GameStateData.SLOTS:
-		if player_only and Governor.items_in(s, slot).is_empty():
-			continue
-		if focus_order:
-			# Odak eğitimi yalnız oyuncunun kendi sırasındaki işlere ayırır; valinin seçtikleri ona yer bırakır.
-			var planned := Governor.items_in(s, slot)
-			if planned.is_empty() or s.queue.has(slot):
-				continue
-		var item := Governor.head(db, s, slot)
-		if item == null:
-			continue
-		var cost := Governor.item_cost(db, s, item)
-		for res_id: String in cost:
-			result[res_id] = result.get(res_id, 0) + cost[res_id]
+	var next: Dictionary[String, int] = {}
+	var next_total := INF
+	for slot: String in Governor.PLAN_SLOTS:
+		if focus_order and s.queue.has(slot):
+			continue   # odak eğitimi: inşaatı süren yuvanın işine ayırmaz
+		for item in Governor.candidates(db, s, slot):
+			if (player_only or focus_order) and not s.plan.has(item):
+				continue   # valinin kendi seçtiği işler ayrılmaz
+			var cost := Governor.item_cost(db, s, item)
+			var total := Governor.total_cost(cost)
+			if total < next_total:
+				next = cost
+				next_total = total
+	for res_id: String in next:
+		result[res_id] = result.get(res_id, 0) + next[res_id]
 	return result
 
 
