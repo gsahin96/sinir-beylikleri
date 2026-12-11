@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Yeniçeri: arkaya düşen beyaz börk, önünde kaşıklık, altın sorguç -->
+<path d="M18 50 Q14 30 26 14 Q34 6 42 12 Q50 22 56 52 Q46 44 40 40 L40 50 Z" fill="#F2EEE4"/>
+<path d="M14 50 Q32 44 44 50 L44 56 Q30 52 14 56 Z" fill="#C9A227"/>
+<path d="M24 46 L24 30 Q27 24 30 30 L30 46 Z" fill="#C9A227"/>
+<path d="M27 26 Q22 12 27 4 Q31 12 27 26 Z" fill="#E8D25A"/>
+</g>
+</svg>

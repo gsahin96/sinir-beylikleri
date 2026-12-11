@@ -55,7 +55,7 @@ static func production_bonus(db: GameDb, s: GameStateData) -> Dictionary[String,
 		if tree_bonus > 0.0:
 			bonus[res_id] = bonus.get(res_id, 0.0) + tree_bonus
 	# Templum › Pax Romana: köyün tüm kaynakları.
-	var civ_bonus := CivEffects.village(db, s, CivEffects.PRODUCTION)
+	var civ_bonus := CivEffects.village(db, s, CivEffects.PRODUCTION) + Rulers.bonus(db, s, RulersDef.PRODUCTION)
 	if civ_bonus > 0.0:
 		for res_id in db.resource_ids:
 			bonus[res_id] = bonus.get(res_id, 0.0) + civ_bonus
@@ -121,7 +121,7 @@ static func _troops_upkeep(db: GameDb, s: GameStateData, troops: Dictionary[Stri
 ## Saatlik toplam tüketim: (nüfus × Cami › İmaret indirimi + ordu) × oyun hızı.
 static func upkeep_per_hour(db: GameDb, s: GameStateData) -> float:
 	var people := population(db, s) * CivEffects.reduction(CivEffects.village(db, s, CivEffects.POPULATION_UPKEEP))
-	return (people + army_upkeep(db, s)) * s.speed
+	return (people + army_upkeep(db, s)) * Rulers.reduction(db, s, RulersDef.UPKEEP) * s.speed   # Kanuni
 
 
 ## Saatlik net değişim: üretim − tüketim (tüketim yalnızca upkeep_resource'tan düşer).

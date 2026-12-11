@@ -12,7 +12,7 @@
     "stat_carry": "res://assets/icons/stat_carry.svg",
     "unit_mizrakci": "res://assets/icons/unit_mizrakci.svg",
     "unit_gozcu": "res://assets/icons/unit_gozcu.svg",
-    "unit_kilic": "res://assets/icons/unit_kilic.svg",
+    "unit_kilic": "res://assets/icons/unit_kilic.svg", "unit_yeniceri": "res://assets/icons/unit_yeniceri.svg", "unit_praetorianus": "res://assets/icons/unit_praetorianus.svg",
     "unit_akinci": "res://assets/icons/unit_akinci.svg",
     "unit_gocer": "res://assets/icons/unit_gocer.svg",
     "unit_subasi": "res://assets/icons/unit_subasi.svg",
@@ -54,7 +54,7 @@
     "_aciklama": "Arayüzdeki birlik ve kahraman portreleri (2B): birlik kimliği veya 'hero' → görsel (SVG, 256×256 tasarım; arayüz istediği boyutta keskin çizer). Ordu sayfasında kartlarda, Kışla/Ahır panelinde eğitim satırlarında, kahraman kartında ve raporlarda sütun başlığı olarak görünür (NPC birlikleri dahil). Olmayan birliğin portresi boş kalır.",
     "mizrakci": "res://assets/portraits/mizrakci.png",
     "gozcu": "res://assets/portraits/gozcu.png",
-    "kilic": "res://assets/portraits/kilic.png",
+    "kilic": "res://assets/portraits/kilic.png", "yeniceri": "res://assets/portraits/kilic.png", "praetorianus": "res://assets/portraits/legionarius.png",
     "akinci": "res://assets/portraits/akinci.png",
     "gocer": "res://assets/portraits/gocer.png",
     "subasi": "res://assets/portraits/subasi.png",
@@ -76,7 +76,7 @@
     "_aciklama": "Genel Bakış sayfasındaki tam boy birlik çizimleri: oyuncu birlikleri PNG (600×900, saydam; Gemini çizimleri art/gemini/figur_*, tools/figur_resimleri.py çevirir), NPC'ler de PNG (Gemini). Birlik kimliği veya 'hero' → dosya. Olmayan birliğin kaydında çizim alanı boş kalır.",
     "mizrakci": "res://assets/figures/mizrakci.png",
     "gozcu": "res://assets/figures/gozcu.png",
-    "kilic": "res://assets/figures/kilic.png",
+    "kilic": "res://assets/figures/kilic.png", "yeniceri": "res://assets/figures/kilic.png", "praetorianus": "res://assets/figures/legionarius.png",
     "akinci": "res://assets/figures/akinci.png",
     "gocer": "res://assets/figures/gocer.png",
     "subasi": "res://assets/figures/subasi.png",
@@ -267,6 +267,16 @@
       { "min_level": 0, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 1 } },
       { "min_level": 4, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 2 } },
       { "min_level": 8, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 3 } }
+    ],
+    "saray": [
+      { "min_level": 0, "scene": "res://scenes/models/saray_model.tscn", "params": { "stage": 1 } },
+      { "min_level": 4, "scene": "res://scenes/models/saray_model.tscn", "params": { "stage": 2 } },
+      { "min_level": 8, "scene": "res://scenes/models/saray_model.tscn", "params": { "stage": 3 } }
+    ],
+    "roma:saray": [
+      { "min_level": 0, "scene": "res://scenes/models/palatium_model.tscn", "params": { "stage": 1 } },
+      { "min_level": 4, "scene": "res://scenes/models/palatium_model.tscn", "params": { "stage": 2 } },
+      { "min_level": 8, "scene": "res://scenes/models/palatium_model.tscn", "params": { "stage": 3 } }
     ],
     "village_town": [{ "min_level": 0, "scene": "res://scenes/views/town_streets.tscn", "params": {
       "_aciklama": "Köyün şehir görünümü (yalnızca görsel; Görkem, 2026-12-11; örnek art/gemini/sehir_osm.jpg): sur elipsinin içinde (wall_inset m içeride) sıkıştırılmış toprak zemin (earth: iki renk, scale m leke boyu, grass_amount payında grass renginde çimen lekeleri), village_layout yolları Arnavut kaldırımı (cobble: üç taş rengi, mortar harç, cell m taş boyu; smooth_iterations kez köşe kesilerek kıvrılır), curb_width m kenar taşı (curb_color), plaza: center [x, z] çevresinde radius m taş meydan. trees: sur içinde ağaçlar (Scenery ayarları; cypress_share servi payı; arsalardan plot_margin m, öndeki (+x, +z) tarafta plot_front_margin m daha uzak — 2B çizimin önünü örtmesin; surdan wall_margin m). enabled false ise eski düz toprak yollar.",

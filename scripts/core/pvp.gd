@@ -91,7 +91,8 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	var attacker_name := display_name(s.player)
 	var attacker_village := s.village.name
 	var attacker := {"factors": Research.factors(db, s, move.troops, true),
-			"multiplier": 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0),
+			"multiplier": 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0)
+					+ Rulers.bonus(db, s, RulersDef.WALLED_ATTACK),   # Fatih / Traianus: oyuncu köyü surlu sayılır
 			"hero_attack": Hero.attack(db, s) if move.hero else 0.0, "carry": Combat.carry_factor(db, s)}
 	var previous_player := s.use_player(defender)
 	var previous_village := s.use_village(target)
@@ -172,6 +173,7 @@ static func _reduce_loyalty(db: GameDb, s: GameStateData, target: VillageState, 
 	var drop := 0
 	for i in n:
 		drop += Rivals.roll_loyalty_drop(db, s)
+	drop = roundi(drop * (1.0 + Rulers.bonus(db, s, RulersDef.CONQUEST_LOYALTY)))   # saldıranın hükümdarı
 	# Cami › Sadakat: savunan köyün düşüşü azalır.
 	drop = roundi(drop * CivEffects.reduction(CivEffects.in_village(db, defender.civilization, target, CivEffects.LOYALTY_DROP)))
 	target.loyalty = maxf(0.0, before - drop)

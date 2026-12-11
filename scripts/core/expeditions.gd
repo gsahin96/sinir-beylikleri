@@ -50,7 +50,7 @@ static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String,
 		speed = minf(speed, Hero.speed(db, s))
 	if speed == INF or speed <= 0.0:
 		return 0.0
-	speed *= 1.0 + ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)
+	speed *= 1.0 + ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED) + Rulers.bonus(db, s, RulersDef.MARCH_SPEED)
 	return World.village_distance(s, x, y) / speed * 3600.0 / s.speed
 
 
@@ -300,8 +300,10 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	var defenders := site.troops.duplicate()
 	# Rakip beyliğin suru var (Rivals.defense); obalar ve vahalar surusuz.
 	var wall := Rivals.defense(db, site) if site.is_rival() else Vector2(0.0, 1.0)
+	# Hükümdar (Fatih / Traianus): surlu hedefe (rakip) saldırı +.
+	var walled := Rulers.bonus(db, s, RulersDef.WALLED_ATTACK) if site.is_rival() else 0.0
 	var fight := Combat.fight(db, move.troops, site.troops, wall.y, wall.x, Research.factors(db, s, move.troops, true), {},
-			1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0), Hero.attack(db, s) if move.hero else 0.0)
+			1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0) + walled, Hero.attack(db, s) if move.hero else 0.0)
 	site.troops = Combat.minus(site.troops, fight["defender_losses"])
 	var survivors := Combat.minus(move.troops, fight["attacker_losses"])
 	# Sıralama: oyuncu öldürdüklerinden saldırı puanı; beylik öldürdüklerinden savunma puanı.

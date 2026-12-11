@@ -202,7 +202,7 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 			"adventures": EventBus.adventures_changed, "research": EventBus.research_changed,
 			"unit_levels": EventBus.research_changed, "quests_claimed": EventBus.quests_changed,
 			"flags": EventBus.quests_changed, "raid": EventBus.raid_changed, "title_rank": EventBus.title_changed,
-			"guide": EventBus.guide_changed, "tree": EventBus.tree_changed}
+			"guide": EventBus.guide_changed, "tree": EventBus.tree_changed, "ruler": EventBus.ruler_changed}
 	for key: String in by_key:
 		if _changed(own_old.get(key), own_new.get(key)):
 			(by_key[key] as Signal).emit()
@@ -637,6 +637,28 @@ func request_tree_research(node_id: String) -> bool:
 	return true
 
 
+## Sarayda hükümdar eğitimi başlatır (bedel başkentten).
+func request_train_ruler(ruler_id: String) -> bool:
+	var result := _command("train_ruler", {"ruler_id": ruler_id})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.ruler_failure(db, data, result["code"]), "error")
+		return false
+	EventBus.ruler_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit(civ_text("Sarayda %s yetiştiriliyor" % Rulers.name_of(db, ruler_id)), "info")
+	EventBus.sound_requested.emit("confirm")
+	return true
+
+
+func request_cancel_ruler() -> bool:
+	if not _command("cancel_ruler")["ok"]:
+		return false
+	EventBus.ruler_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("Hükümdar eğitimi iptal edildi, kaynaklar başkente iade edildi", "info")
+	return true
+
+
 func request_cancel_tree_research() -> bool:
 	if not _command("cancel_tree_research")["ok"]:
 		return false
@@ -1043,6 +1065,13 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.notification_posted.emit("Medrese: %s seviye %d oldu" % [
 					db.research_tree.nodes[tree_job.node_id].name, tree_job.to_level], "success")
 			EventBus.sound_requested.emit("build_done")
+		Simulation.EVENT_RULER:
+			var ruler_job: RulerJob = event["job"]
+			EventBus.ruler_changed.emit()
+			var ruler_name := Rulers.name_of(db, ruler_job.ruler_id)
+			EventBus.notification_posted.emit("Yeni hükümdar: %s! Güçlendirmeleri tüm ordularında geçerli" % ruler_name,
+					"success")
+			EventBus.sound_requested.emit("fanfare")
 		Simulation.EVENT_ADVENTURE:
 			var result: Dictionary = event["result"]
 			EventBus.adventures_changed.emit()

@@ -11,7 +11,7 @@ extends RefCounted
 const VIEW_ENTITY_IDS: Array[String] = ["map_tile", "village_life", "village_hex", "fields_scenery", "village_scenery", "map_scenery", "ambience", "village_town"]
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "alliances", "research_tree", "civilizations"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "alliances", "research_tree", "civilizations", "rulers"]
 
 var errors: PackedStringArray = []
 ## Veri dosyalarının parmak izi (çok oyunculu: istemci ve sunucu aynı veriyi kullanmalı). from_dicts'te boş.
@@ -46,6 +46,7 @@ var titles: TitlesDef = TitlesDef.new()
 var audio: AudioDef = AudioDef.new()
 var alliances: AlliancesDef = AlliancesDef.new()
 var research_tree: ResearchTreeDef = ResearchTreeDef.new()
+var rulers: RulersDef = RulersDef.new()
 ## Görevler (verideki sırayla).
 var quests: Array[QuestDef] = []
 ## Görev kategorileri (sıralı): kimlik → ad. quests.json › categories.
@@ -220,6 +221,10 @@ func _parse_all(files: Dictionary) -> void:
 	_check_focus(_check_for("buildings"))
 	_check_civ_effects(_check_for("buildings"))
 
+	var rulers_check := _check_for("rulers")
+	rulers = RulersDef.parse(files["rulers"], rulers_check, civilizations.ids)
+	_collect(rulers_check)
+
 	var world_check := _check_for("world")
 	world = WorldDef.parse(files["world"], world_check, npc_unit_ids)
 	_collect(world_check)
@@ -329,7 +334,7 @@ func _parse_buildings(check: DataCheck, d: Dictionary) -> void:
 				check.error(p, "köyde '%s' türünde alan yok, gereksinim karşılanamaz" % type_id)
 
 	# Araştırma (unit_upgrades), vali (governor_plan) ve ittifak (alliance) en fazla birer binada olabilir.
-	for effect_key: String in ["unit_upgrades", "governor_plan", "alliance", "caravan", "research_tree"]:
+	for effect_key: String in ["unit_upgrades", "governor_plan", "alliance", "caravan", "research_tree", "ruler"]:
 		var owners_of := buildings_with_effect(effect_key)
 		if owners_of.size() > 1:
 			var ids := PackedStringArray()

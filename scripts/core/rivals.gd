@@ -635,6 +635,7 @@ static func reduce_loyalty(db: GameDb, s: GameStateData, site: MapSite, survivor
 	var drop := 0
 	for i in n:
 		drop += roll_loyalty_drop(db, s)
+	drop = roundi(drop * (1.0 + Rulers.bonus(db, s, RulersDef.CONQUEST_LOYALTY)))   # Fatih / Traianus
 	site.loyalty = maxf(0.0, before - drop)
 	result["result"] = "dropped"
 	if site.loyalty <= 0.0:   # fetih köy hakkı istemez (Villages)

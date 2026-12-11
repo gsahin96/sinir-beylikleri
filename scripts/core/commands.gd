@@ -27,6 +27,8 @@ const SPECS := {
 	"cancel_research": {},
 	"research_tree": {"node_id": TYPE_STRING},
 	"cancel_tree_research": {},
+	"train_ruler": {"ruler_id": TYPE_STRING},
+	"cancel_ruler": {},
 	"send": {"type": TYPE_STRING, "x": TYPE_INT, "y": TYPE_INT, "troops": TYPE_DICTIONARY, "with_hero": TYPE_BOOL},
 	"annex": {"x": TYPE_INT, "y": TYPE_INT},
 	"release_vassal": {"x": TYPE_INT, "y": TYPE_INT},
@@ -151,6 +153,10 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return started
 		"cancel_tree_research":
 			return _bool(ResearchTree.cancel(db, s))
+		"train_ruler":
+			return _code(Rulers.start(db, s, a["ruler_id"], now))
+		"cancel_ruler":
+			return _bool(Rulers.cancel(db, s))
 		"send":
 			var troops: Dictionary[String, int] = {}
 			for unit_id: Variant in a["troops"]:

@@ -12,13 +12,16 @@ const FAIL_MAX_LEVEL := "max_level"
 const FAIL_REQUIREMENTS := "requirements"
 const FAIL_CAPACITY := "capacity"
 const FAIL_RESOURCES := "resources"
+## Bina yalnızca başkentte kurulabilir (BuildingDef.capital_only; Saray).
+const FAIL_CAPITAL_ONLY := "capital_only"
 
 
 ## İnşaat süresi çarpanı: construction_time_factor etkili tüm binalar için değer^seviye × Medrese › Mimarlık
 ## (1 − toplam).
 static func build_time_factor(db: GameDb, s: GameStateData) -> float:
 	var factor := ResearchTree.reduction(db, s, ResearchTree.CONSTRUCTION_TIME) \
-			* (1.0 - Civilizations.bonus(db, s, "construction_time"))   # Roma: mühendislik
+			* (1.0 - Civilizations.bonus(db, s, "construction_time")) \
+			* Rulers.reduction(db, s, RulersDef.CONSTRUCTION_TIME)   # Roma: mühendislik; Augustus
 	for b in db.buildings_with_effect("construction_time_factor"):
 		factor *= pow(b.effects["construction_time_factor"], s.building_level(b.id))
 	return factor
@@ -153,6 +156,8 @@ static func check_building_upgrade(db: GameDb, s: GameStateData, building_id: St
 		return FAIL_QUEUE_BUSY
 	if s.building_level(building_id) >= db.buildings[building_id].max_level:
 		return FAIL_MAX_LEVEL
+	if db.buildings[building_id].capital_only and not s.village.capital:
+		return FAIL_CAPITAL_ONLY
 	if not unmet_requirements(db, s, building_id).is_empty() \
 			or not unmet_field_requirements(db, s, building_id).is_empty() \
 			or not missing_title(db, s, building_id).is_empty():

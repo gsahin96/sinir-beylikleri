@@ -22,8 +22,9 @@ Section 8, the 16 Ottoman building references (bina_osm_*), is DONE too.
 Section 9 is DONE for all 15 Ottoman buildings, the town wall and both moving parts (bina_osm_*_temiz, parca_osm_*).
 Section 10, the Ottoman city view (sehir_osm), is DONE.
 Still needed: SECTION 11 — the mosque (bina_osm_cami), the Roman temple (bina_roma_cami) and the town houses
-(ev_osm_1, ev_osm_2), in exactly the same style, camera and plot as the approved buildings; no people, no flags or
-banners, no text such as "STAGE 1" in the image.
+(ev_osm_1, ev_osm_2) — and SECTION 12 — the palaces (bina_osm_saray, bina_roma_saray), the janissary and the
+praetorian (portrait + full body) and the eight ruler portraits — in exactly the same style as the approved images;
+buildings with no people, no flags or banners and no text such as "STAGE 1" in the image.
 ```
 
 | İşaret | Anlamı |
@@ -45,6 +46,7 @@ banners, no text such as "STAGE 1" in the image.
 - **İnsansız temiz çizimler (§9):** 16 / 16 ✅ + 2 parça ✅ (2026-12-11): Sur dışındaki 15 Osmanlı binası köyde 2B.
 - **Şehir görünümü (§10):** ✅ `sehir_osm` (2026-12-11): köyün şehir görünümüne örnek oldu (taş sokaklar, meydan,
   servi; CLAUDE.md §4.38).
+- **§12 Saray, Yeniçeri/Praetorianus, hükümdar portreleri:** ⏳ (saray geçici 3B modelle, birlikler eski çizimlerle).
 - **§11 Cami / Templum / mahalle evleri:** ⏳ (cami ve templum oyunda şimdilik geçici 3B modelle).
 - **Osmanlı bina referansları:** 16 / 16 ✅ (2026-12-10; §8). Arayüzde aşama resmi olarak kullanılıyor (seçim
   paneli, Genel Bakış › GÖRÜNÜM; `assets/buildings/osmanli/`). 16 binanın 3B low-poly modeli de bu çizimlere
@@ -535,3 +537,28 @@ bir Roma bina resmi ekle. Dosyaları `art/gemini/` klasörüne **tablodaki adlar
 | ⏳ `bina_roma_cami` | `BUILDING: Templum, the Roman temple. No people, no flags or banners, no text. STAGE 1: a small shrine (aedicula) on a low podium — two columns, a triangular pediment, a terracotta tile roof, a small stone altar in front. STAGE 2: a prostyle temple on a high podium with a front stair — four columns in front, a triangular pediment, a cella with a bronze door, an altar in front, a cypress tree. STAGE 3: a large peripteral temple like the Maison Carrée — columns on all four sides on a high podium, a wide front stair, a carved pediment, two bronze statues on pedestals, cypress trees.` |
 | ⏳ `ev_osm_1` | `TOWN HOUSES (not one building in three stages): THREE DIFFERENT small Ottoman town houses side by side, each on its own small square sandstone plot of the same size as the building plots, same camera. No people, no flags, no text. HOUSE 1: a one-storey whitewashed house with a stone base, a hipped terracotta roof, one chimney, a wooden door. HOUSE 2: a two-storey house with a stone ground floor and a whitewashed timber-framed upper floor projecting over the street (çıkma) on wooden brackets, hipped tile roof. HOUSE 3: a narrow two-storey ochre house with a small bay window (cumba) and a tiny walled garden with a fruit tree.` |
 | ⏳ `ev_osm_2` | `TOWN HOUSES (not one building in three stages): THREE DIFFERENT small Ottoman town houses side by side, each on its own small square sandstone plot of the same size as the building plots, same camera. No people, no flags, no text. HOUSE 1: a corner house with a shop on the ground floor (open wooden shutters, a striped awning, a few baskets) and a whitewashed upper floor. HOUSE 2: a pale blue two-storey timber-framed house with a projecting upper floor and a vine-covered pergola beside the door. HOUSE 3: a stone house with a wooden balcony, a well in its small courtyard and a cypress.` |
+
+## 12. Saray, seçkin askerler ve hükümdarlar (2026-12-11)
+
+Saray yeni bina (kimlik `saray`): Osmanlı'da **Topkapı Sarayı**, Roma'da **Palatium**. Seçkin birlikler **Yeniçeri** ve
+**Praetorianus**; hükümdar portreleri Saray panelinde gösterilecek. Oyunda şimdilik saray geçici 3B modelle, birlikler
+Kılıç Ustası / Legionarius çizimiyle görünüyor.
+
+**Nasıl:** binalar Sohbet B'de (§11 gibi: temiz bir Osmanlı/Roma bina çizimi ekle, insan, bayrak ve yazı yok).
+Birlikler ve hükümdarlar Sohbet A'da: portrede §1.1 FORMAT satırı, tam boyda §1.2 FORMAT satırı + konu. Hükümdarlar
+için yalnızca portre (tam boy gerekmiyor). Dosyaları `art/gemini/` klasörüne tablodaki adlarla kaydet.
+
+| Dosya adı | Prompt / konu |
+|---|---|
+| ⏳ `bina_osm_saray` | `BUILDING: Topkapı Sarayı, the sultan's palace (only in the capital). No people, no flags or banners, no text. STAGE 1: the Gate of Salutation — a crenellated stone gatehouse between two octagonal towers with tall pointed lead-grey conical roofs, a small domed kiosk behind it. STAGE 2: the gate plus the Imperial Council hall (Divan) with three lead domes and a portico, and the slender square Tower of Justice with an octagonal windowed top and a tall pointed lead roof, a courtyard wall. STAGE 3: a grand palace complex — the gate, the council hall with a larger central dome, the Tower of Justice, a row of palace kitchens with many small domes and tall chimneys, arcaded courtyards, gardens with cypress trees.` |
+| ⏳ `bina_roma_saray` | `BUILDING: Palatium, the emperor's palace (only in the capital). No people, no flags or banners, no text. STAGE 1: an elegant villa with ochre plaster walls, a terracotta tile roof, a columned entrance and a small courtyard pool. STAGE 2: a two-storey palace with a marble throne hall with a columned porch and triangular pediment, a colonnaded side courtyard, a bronze statue. STAGE 3: an imperial palace on the Palatine — a throne hall on a high podium with a wide stair, two-storey colonnaded wings, a peristyle garden with a pool, bronze statues.` |
+| ⏳ `portre_osm_yeniceri` / ⏳ `figur_osm_yeniceri` | `SUBJECT: Ottoman janissary (elite infantry of the sultan). Tall white felt börk hat falling back over the neck with a brass spoon-holder plate in front, long blue kaftan tucked up at the belt, red sash, a matchlock musket held across the body and a yatağan short sword at the waist. Thick moustache, proud disciplined look.` |
+| ⏳ `portre_roma_praetorianus` / ⏳ `figur_roma_praetorianus` | `SUBJECT: Roman praetorian guardsman (the emperor's elite guard). Polished Attic helmet with a tall purple crest, ornate muscle cuirass, purple cloak, large oval purple shield with a golden scorpion and wings emblem, pilum in hand. Clean-shaven, stern and loyal look.` |
+| ⏳ `portre_hukumdar_osman_gazi` | `SUBJECT: Osman Gazi, founder of the Ottoman beylik (c. 1300). Large white turban wrapped around a red cap, simple fur-trimmed kaftan, grey beard, wise and determined face of a frontier lord.` |
+| ⏳ `portre_hukumdar_fatih` | `SUBJECT: Sultan Mehmed II the Conqueror (Fatih). Large white turban with a red cap, rich gold-embroidered red kaftan, smelling a rose as in his famous portrait, aquiline nose, trimmed reddish beard, calm and intelligent expression.` |
+| ⏳ `portre_hukumdar_yavuz` | `SUBJECT: Sultan Selim I the Grim (Yavuz). Tall white turban with a jewelled aigrette, dark red kaftan, a long drooping moustache and clean-shaven chin, a single earring, piercing fierce eyes.` |
+| ⏳ `portre_hukumdar_kanuni` | `SUBJECT: Sultan Suleiman the Magnificent (Kanuni). Very large white turban with a jewelled plume, gold and white brocade kaftan, long thin face, thin moustache and short beard, dignified and just expression.` |
+| ⏳ `portre_hukumdar_caesar` | `SUBJECT: Gaius Julius Caesar. Laurel wreath, white toga with a purple border over a red military tunic, receding hair, lean face, sharp confident look.` |
+| ⏳ `portre_hukumdar_augustus` | `SUBJECT: Emperor Augustus. Young idealised face, short combed hair, an ornate muscle cuirass with a relief and a red paludamentum cloak, calm authoritative expression.` |
+| ⏳ `portre_hukumdar_traianus` | `SUBJECT: Emperor Trajan. Short straight fringe hair, strong clean-shaven soldierly face, a general's cuirass and red cloak, a laurel wreath, determined look.` |
+| ⏳ `portre_hukumdar_marcus_aurelius` | `SUBJECT: Emperor Marcus Aurelius, the philosopher emperor. Curly hair and a full curly beard, a simple cuirass under a purple cloak, thoughtful gentle expression.` |

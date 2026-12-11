@@ -65,7 +65,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 project.godot
 CLAUDE.md
 reference/            web prototipi (sadece referans, oyuna dahil değil)
-data/                 JSON veri dosyaları (buildings, fields, units, quests, balance, visuals, world, raids, hero, rivals, victory, titles, audio, alliances, research_tree)
+data/                 JSON veri dosyaları (buildings, fields, units, quests, balance, visuals, world, raids, hero, rivals, victory, titles, audio, alliances, research_tree, civilizations, rulers)
 scripts/
   autoload/           EventBus, GameData, GameState, GameClock, SaveSystem
   core/               saf oyun kuralları: economy, construction, training, combat, world, raids, quests, market
@@ -754,6 +754,35 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   dizildi; toplam 187 görev). Kayıt sürümü değişmedi (yeni bina okumada 0). Veri parmak izi değişti: çevrimiçi
   oyunda sunucu ve herkes yeni sürüme geçmeli.
 
+### 4.39 Saray, seçkin askerler ve hükümdarlar (Görkem'in isteği ve seçimleri, 2026-12-11; uygulandı)
+- **Saray** (kimlik `saray`; Osmanlı'da Topkapı Sarayı, Roma'da Palatium — `civilizations.json › roma.building_names`):
+  400/400/380/300, 900 sn, Konak 10, en fazla 10. **Yalnızca başkentte** (yeni bina alanı `capital_only`;
+  `Construction.FAIL_CAPITAL_ONLY`, vali sırası ve otomatik geliştirme de bilir). Etkisi `ruler: {unlock_level: 5}`
+  (en fazla bir binada). Arsa `[17, -6]` (köyün sağ arka köşesi, Ambar'dan yol). Geçici 3B modeller `saray_model`
+  (`OttomanModel`: Bâbüsselâm kapısı → Divan + Adalet Kulesi → mutfak bacaları, revaklar) ve `palatium_model`. Görevler
+  q188–q192 (900 / 1.200 / 1.500 / 3.800 / 8.550; toplam 192).
+- **Seçkin birlikler** (yeni rol `yeniceri`): **Yeniçeri** (Osmanlı; 70/60/45, hız 6, taşıma 40, tahıl 2,
+  400/300/450/150, 3.000 sn) ve **Praetorianus** (Roma; 55/80/60, hız 5, 380/380/420/150); gereksinim Saray 1 +
+  Silahhane 5, Sarayda eğitilir (ilk gereksinim binası), donanım uygulanır. Görseller geçici (Kılıç Ustası /
+  Legionarius portre ve çizimi; simgeler `unit_yeniceri.svg` börk, `unit_praetorianus.svg` mor scutum).
+- **Hükümdarlar** (`data/rulers.json` → `RulersDef`; `GameDb.rulers`): Osmanlı Osman Gazi (üretim +%8, Göçer eğitimi
+  −%25), Fatih (fetih biriminin düşürdüğü sadakat +%30, surlu hedefe saldırı +%15), Yavuz (saldırı +%12, ordu hızı
+  +%15), Kanuni (savunma +%12, tahıl tüketimi −%10); Roma Caesar (= Yavuz), Augustus (üretim +%8, inşaat −%10),
+  Traianus (= Fatih), Marcus Aurelius (savunma +%12, iyileşme +%10). Bedel her kaynaktan 4.000, 24 oyun saati.
+  **Pasif:** başkentte oturur, savaşa girmez, ölmez; oyuncunun aynı anda tek hükümdarı olur, yenisi yetişince eskisinin
+  yerini alır (iptalde eski kalır, bedel tam iade). Kod `core/Rulers` (saf; `check/start/cancel/complete/next_time`,
+  `bonus`/`reduction` bağlam oyuncusunun hükümdarı; bedel ve iade başkentten) + `RulerJob`. Oyuncuda `ruler`,
+  `ruler_job` (kayıtta `ruler: {id, job}`; **kayıt v39**; okumada başka medeniyetin/bilinmeyen hükümdarı atılır).
+  Olay `Simulation.EVENT_RULER` (oyuncu olayı). Etkiler: `Economy.production_bonus`, `Economy.upkeep_per_hour`,
+  `Training.unit_time` (göçer), `Rivals.reduce_loyalty` ve `Pvp._reduce_loyalty`, `Expeditions.arrive` (rakibe) ve
+  `Pvp.arrive` (oyuncu köyüne) saldıran çarpanı, `Research.battle_factor` (saldırı), `Expeditions.travel_time`,
+  `Raids.village_defense`, `Construction.build_time_factor`, `Combat.heal_ratio`. Komutlar `train_ruler {ruler_id}`,
+  `cancel_ruler`; `GameState.request_train_ruler/cancel_ruler`, EventBus `ruler_changed`, "Yeni hükümdar" bildirimi.
+  Arayüz: başkentte Saray seçilince `RulerBox` (`scripts/ui/widgets/ruler_box.gd`: şu anki hükümdar, süren eğitim +
+  İptal, her hükümdar için açıklama, etkiler (`UiText.ruler_effects_text`), bedel, "Yetiştir"/neden
+  (`UiText.ruler_failure`)); Nasıl Oynanır'da "SARAY VE HÜKÜMDAR". Testler `tests/test_rulers.gd`. Gemini §12
+  (saraylar, Yeniçeri/Praetorianus, 8 hükümdar portresi) bekleniyor; hükümdar portresi henüz gösterilmiyor.
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
@@ -819,6 +848,7 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 | silahhane | Silahhane | 320/280/410/160 (demir 2026-12-06'da 480'den: 9→10 depoya sığsın) | 550 sn | Konak 5, Kışla 3 | Birlik donanımı araştırması (seviye ≤ bina seviyesi), donanım başına +%2 saldırı/savunma |
 | elcilik | Elçilik | 180/150/110/90 | 330 sn | Konak 1 | Her 3 seviyede 1 tabiiyet hakkı (Konak'tan taşındı); çevrimiçi oyunda ittifaka katılma 1, kurma 3 |
 | medrese | Medrese | 260/240/180/120 | 450 sn | Konak 4, Kışla 1 | Araştırma ağacı (§4.33): kademeler seviye 1 / 4 / 7'de açılır, araştırma süresi −%4·seviye |
+| saray | Topkapı Sarayı (Roma'da Palatium) | 400/400/380/300 | 900 sn | Konak 10, yalnızca başkent | Yeniçeri / Praetorianus eğitir; 5. seviyeden hükümdar (§4.39) |
 | cami | Cami (Roma'da Templum) | 300/320/220/180 | 500 sn | Konak 5 | Medeniyete göre (§4.38): Osmanlı bu köyden saldırı +%1, nüfus tüketimi −%2, piyade eğitimi −%2, sadakat toparlanması +%10 ve düşüşü −%3; Roma köy savunması +%1, iyileşme +%1, kahraman diriltme −%3 ve iyileşme +%3, üretim +%0,5 (hepsi seviye başına) |
 
 Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; Elçilik Görkem'in, 2026-12-06; Medrese Görkem'in, 2026-12-07; Cami Görkem'in, 2026-12-11).
@@ -834,6 +864,7 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
 | akinci | Akıncı (atlı) | 90 | 25 | 40 | 15 | 90 | 2 | 300/260/340/90 | 2300 sn | — (Ahır 1; prototipte Kışla 5) |
 | gocer | Göçer (yeni köy) | 0 | 20 | 20 | 5 | 0 | 1 | 1500/1500/1500/1500 | 10800 sn | — (Konak 8) |
 | subasi | Subaşı (fetih) | 40 | 50 | 40 | 4 | 0 | 4 | 1800/1600/1400/1800 | 14400 sn | — (Konak 10 + Kışla 5) |
+| yeniceri | Yeniçeri (seçkin; Roma'da Praetorianus 55/80/60, hız 5) | 70 | 60 | 45 | 6 | 40 | 2 | 400/300/450/150 | 3000 sn | — (Saray 1 + Silahhane 5) |
 
 - Eğitim süresi (birim başına) = süre × 0.9^(eğitim binası seviyesi−1) ÷ hız. Her eğitim binasının kuyruğu sıralı işler, Kışla ve Ahır paralel; birlikler tek tek teslim edilir.
 - Ordu tüketimi köydeki ve seferdeki tüm birlikleri kapsar.
@@ -951,6 +982,8 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   (`osm` → `osmanli`), visuals.json'daki Osmanlı (varsayılan) kurallarında `params.image`; 16 binanın hepsinde
   aşama resmi. 16 Osmanlı binasının 3B modeli de çizimlere göre yenilendi (§4.19 sonu); köyde ortam efektleri
   (§4.36).
+- **Saray, seçkin askerler, hükümdarlar (Görkem'in isteği, 2026-12-11; §4.39):** kayıt v39; Gemini §12 bekleniyor.
+  Push edilmedi.
 - **Şehir görünümü ve Cami (Görkem'in isteği, 2026-12-11; §4.38):** kalan 11 Osmanlı binasının temiz çizimleri
   oyunda; köy şehre benzedi (taş sokaklar, meydan, sur içi toprak ve ağaçlar); Cami/Templum binası geçici 3B modelle.
   Cami/Templum güçlendirmeleri oyunda. Bekleyen: Gemini §11 (cami, templum, mahalle evleri), mahalle evlerini

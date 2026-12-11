@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Praetorianus: mor scutum üstünde altın akrep ve kanatlar -->
+<path d="M14 8 Q32 4 50 8 L50 56 Q32 60 14 56 Z" fill="#6E3A8C"/>
+<path d="M20 30 Q12 22 18 16 Q24 22 30 28 Z" fill="#D9B44A"/>
+<path d="M44 30 Q52 22 46 16 Q40 22 34 28 Z" fill="#D9B44A"/>
+<path d="M32 22 L32 46 Q38 50 40 44" fill="none" stroke="#D9B44A" stroke-width="4"/>
+<circle cx="32" cy="32" r="5" fill="#D9B44A"/>
+</g>
+</svg>

@@ -34,6 +34,8 @@ signal research_changed
 
 ## Medrese araştırma ağacı değişti (araştırma başladı, bitti, iptal edildi).
 signal tree_changed
+## Hükümdar veya Saraydaki hükümdar eğitimi değişti (Rulers).
+signal ruler_changed
 
 ## Kahraman değişti (deneyim, puan, can, ölüm, diriltme, ad, sefere çıkma/dönme).
 signal hero_changed

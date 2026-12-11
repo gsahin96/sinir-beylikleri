@@ -42,8 +42,9 @@ extends RefCounted
 ##   32: Macera sırası (oyuncunun "adventures" kaydında "queue")
 ##   33: Valinin odağı (köyün "governor" kaydında "focus"; seferde "auto": vali yağması)
 ##   34: Pazar enflasyonu (oyuncuda "market_pressure": kaynak → {value, time})
+##   39: Hükümdar (oyuncuda "ruler": {id, job}; eski kayıtlarda yok)
 ##   35: Harita boyutu (dünyada "map_size": kenar uzunluğu; eski dünyalar tek oyunculuda 15, çok oyunculuda 25)
-const CURRENT_VERSION := 38
+const CURRENT_VERSION := 39
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -169,6 +170,7 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 	s.use_village(s.capital())
 	_decode_research(db, s, pd, warnings)
 	_decode_tree(db, s, pd, warnings)
+	_decode_ruler(db, s, pd, warnings)
 	_decode_hero(db, s, pd, warnings)
 	_decode_player_world(db, s, pd, now, warnings)
 	s.title_rank = clampi(int(pd["title_rank"]), 0, db.titles.titles.size() - 1) \
@@ -375,6 +377,28 @@ static func _decode_research(db: GameDb, s: GameStateData, d: Dictionary, warnin
 			Economy.gain(db, s, _known_amounts(db, job.cost))
 		return
 	s.research = job
+
+
+## Hükümdar: bilinmeyen veya başka medeniyetin hükümdarı atılır; geçersiz eğitimin bedeli başkente iade edilir.
+static func _decode_ruler(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+	var src: Dictionary = d.get("ruler") if d.get("ruler") is Dictionary else {}
+	var valid := Rulers.ids(db, s)
+	var id := str(src.get("id", ""))
+	if id in valid:
+		s.ruler = id
+	elif not id.is_empty():
+		warnings.append("Hükümdar '%s' tanınmadı, kaldırıldı." % id)
+	if not (src.get("job") is Dictionary):
+		return
+	var job := RulerJob.from_dict(src["job"])
+	if job == null or job.ruler_id not in valid:
+		warnings.append("Süren hükümdar eğitimi geçersizdi, kaldırıldı.")
+		if job != null:
+			var previous := s.use_village(s.capital())
+			Economy.gain(db, s, _known_amounts(db, job.cost))
+			s.use_village(previous)
+		return
+	s.ruler_job = job
 
 
 ## Araştırma ağacı: bilinmeyen düğümler atılır, seviyeler sınırlanır; geçersiz araştırmanın bedeli iade edilir.
@@ -753,6 +777,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		38:
+			pass  # v38 → v39: hükümdar (Saray); eski kayıtlarda hükümdar yok.
 		37:
 			pass  # v37 → v38: yoldaki eşkıya baskın ordusu (raid.march); eski kayıtlarda yolda ordu yok.
 		36:

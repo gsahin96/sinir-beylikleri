@@ -85,6 +85,7 @@ func _fill() -> void:
 	_section("MEDENİYETLER", _civ_text(db))
 	_section("KAHRAMAN VE TEÇHİZAT", _items_text(db))
 	_section("MEDRESE VE ARAŞTIRMA AĞACI", _tree_text(db))
+	_section("SARAY VE HÜKÜMDAR", _palace_text(db))
 	_section("KERVANLAR VE OTOMATİK GELİŞTİRME", "Konak'ta vali atayıp \"Otomatik geliştir\"i açarsan vali, sıran "
 			+ "boşken köyü kendisi kurar. Odağını seç: Ekonomi (önce araziler ve üretim binaları), Savunma (Sur, Sığınak, "
 			+ "Mızrakçı), Saldırı (Kışla, Ahır, Kılıç Ustası ve Akıncı; yakındaki obaları ve vahaları kendisi yağmalar) "
@@ -202,3 +203,21 @@ func _section(title: String, text: String) -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 6)
 	_body.add_child(gap)
+
+
+## Saray (ruler etkili bina), seçkin birlik ve hükümdarlar; adlar veriden (oyuncunun medeniyetine göre).
+func _palace_text(db: GameDb) -> String:
+	var b := Rulers.building(db)
+	if b == null:
+		return ""
+	var s := GameState.data
+	var names := PackedStringArray()
+	for ruler_id in Rulers.ids(db, s):
+		names.append("%s (%s)" % [Rulers.name_of(db, ruler_id), UiText.ruler_effects_text(db, ruler_id)])
+	var elite := PackedStringArray()
+	for unit_id in Training.units_trained_at(db, b.id, s.civilization):
+		elite.append(db.units[unit_id].name)
+	return ("%s yalnızca başkentte kurulur (Merkez Konak %d). Seçkin askeri (%s) burada yetişir. %d. seviyeden "
+			+ "itibaren tek bir hükümdar yetiştirirsin; başkentte oturur, savaşa girmez, ölmez ve güçlendirmeleri tüm "
+			+ "köylerinde ve ordularında geçerlidir. Yenisi yetişince eskisinin yerini alır. Hükümdarlar: %s.") % [
+			b.name, int(b.requires.get("konak", 0)), ", ".join(elite), Rulers.unlock_level(db), "; ".join(names)]

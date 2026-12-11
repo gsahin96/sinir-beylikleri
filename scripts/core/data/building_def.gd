@@ -26,13 +26,15 @@ extends RefCounted
 ##   research_tree: {tier_levels: [int], time_reduction_per_level: float}   Araştırma ağacı (Medrese; en fazla bir
 ##                                                binada): kademe k bu binanın tier_levels[k−1] seviyesinde açılır,
 ##                                                araştırma süresi × (1 − değer × seviye) (bkz. ResearchTree)
+##   ruler: {unlock_level: int}                    Hükümdar bu seviyeden itibaren burada eğitilir (Saray; en fazla bir
+##                                                binada; bkz. Rulers)
 ##   civ_effects: {medeniyet: [{type, per_level}]}  Medeniyete göre değişen etkiler (Cami/Templum; türler
 ##                                                CivEffects.TYPES, toplam değer × seviye; medeniyetler GameDb'de doğrulanır)
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
 		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "vassal_levels_per_slot", "production_bonus",
 		"heal_per_level", "cavalry_upkeep_reduction", "unit_upgrades",
-		"governor_plan", "alliance", "caravan", "research_tree", "civ_effects"]
+		"governor_plan", "alliance", "caravan", "research_tree", "civ_effects", "ruler"]
 
 var id: String = ""
 var name: String = ""
@@ -46,6 +48,8 @@ var requires: Dictionary[String, int] = {}
 var requires_fields: Dictionary[String, int] = {}
 ## Gereken unvan (titles.json; "" = yok). GameDb doğrular.
 var requires_title: String = ""
+## Yalnızca başkentte kurulabilir (Saray).
+var capital_only: bool = false
 var effects: Dictionary = {}
 
 
@@ -56,7 +60,7 @@ func has_effect(key: String) -> bool:
 static func parse(p_id: String, d: Dictionary, path: String, check: DataCheck,
 		resource_ids: Array[String], building_ids: Array[String], field_type_ids: Array[String]) -> BuildingDef:
 	check.check_keys(d, path, ["name", "description", "max_level", "base_cost", "base_time_sec",
-			"requires", "requires_fields", "requires_title", "effects"])
+			"requires", "requires_fields", "requires_title", "capital_only", "effects"])
 	var def := BuildingDef.new()
 	def.id = p_id
 	def.name = check.get_string(d, "name", path)
@@ -71,6 +75,8 @@ static func parse(p_id: String, d: Dictionary, path: String, check: DataCheck,
 		def.requires_fields = check.get_id_int_map(d, "requires_fields", path, field_type_ids, 1)
 	if d.has("requires_title"):
 		def.requires_title = check.get_string(d, "requires_title", path)
+	if d.has("capital_only"):
+		def.capital_only = check.get_bool(d, "capital_only", path)
 	var effects_src := check.get_dict(d, "effects", path)
 	def.effects = _parse_effects(effects_src, DataCheck.join(path, "effects"), check, resource_ids, def.max_level)
 	return def
@@ -238,6 +244,15 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 		if reduction * max_level >= 1.0:
 			check.error(DataCheck.join(p, "time_reduction_per_level"), "en yüksek seviyede süre sıfıra iner")
 		result["research_tree"] = {"tier_levels": tier_levels, "time_reduction_per_level": reduction}
+
+	if d.has("ruler"):
+		var p := DataCheck.join(path, "ruler")
+		var src := check.get_dict(d, "ruler", path)
+		check.check_keys(src, p, ["unlock_level"])
+		var unlock := check.get_int(src, "unlock_level", p, 1)
+		if unlock > max_level:
+			check.error(DataCheck.join(p, "unlock_level"), "binanın en yüksek seviyesini (%d) aşıyor" % max_level)
+		result["ruler"] = {"unlock_level": unlock}
 
 	if d.has("civ_effects"):
 		var p := DataCheck.join(path, "civ_effects")

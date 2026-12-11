@@ -116,6 +116,8 @@ static func check_add(db: GameDb, s: GameStateData, item: PlanItem) -> String:
 		return FAIL_MAX_LEVEL
 	if not item.is_field() and not projected_unmet(db, s, item.building_id).is_empty():
 		return FAIL_REQUIREMENTS
+	if not item.is_field() and db.buildings[item.building_id].capital_only and not s.village.capital:
+		return FAIL_REQUIREMENTS   # Saray yalnızca başkentte
 	return RESULT_OK
 
 

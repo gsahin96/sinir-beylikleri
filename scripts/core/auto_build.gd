@@ -285,6 +285,8 @@ static func _field_target(db: GameDb, s: GameStateData, need: Dictionary) -> int
 static func _building_status(db: GameDb, s: GameStateData, building_id: String) -> String:
 	if s.building_level(building_id) >= db.buildings[building_id].max_level:
 		return Construction.FAIL_MAX_LEVEL
+	if db.buildings[building_id].capital_only and not s.village.capital:
+		return Construction.FAIL_CAPITAL_ONLY
 	if not Construction.requirements_met(db, s, building_id):
 		return Construction.FAIL_REQUIREMENTS
 	return Construction._check_cost(db, s, Construction.building_cost(db, s, building_id))

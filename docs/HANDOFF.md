@@ -22,6 +22,9 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
      güçlendirmenin hepsini seçti (Osmanlı 4, Roma 4; CLAUDE.md §4.38, `core/CivEffects`). Bekleyen: Gemini §11
      çizimleri gelince 2B'ye geçir (`bina_resimleri.py --hd osm_cami` + `roma_cami`, visuals.json'da `cami` /
      `roma:cami` kuralları `sprite_building_model`, anchor CLAUDE.md §4.37'deki kuralla).
+  3c. ✅ **Saray, Yeniçeri/Praetorianus, hükümdarlar** (2026-12-11; CLAUDE.md §4.39; kayıt v39). Bekleyen: Gemini §12
+     çizimleri (saraylar 2B'ye, birlik portre/çizimleri, hükümdar portreleri RulerBox'ta gösterilecek); sağ panelde
+     veya üst çubukta hükümdarı göstermek (şimdilik yalnızca Saray panelinde).
   4. **Hareketli su efekti:** evet. 3B suya (harita gölleri/vahalar, Hızarhane kanalı, ileride nehir) dalga ve parıltı
      kayan gölgelendirici; 2B çizimlerdeki suya (Hızarhane 3 kanalı) resmin mavi piksellerine kayan parıltı ekleyen
      sprite gölgelendiricisi.

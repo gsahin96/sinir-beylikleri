@@ -1,0 +1,47 @@
+{
+  "_aciklama": "Hükümdarlar (Görkem'in isteği, 2026-12-11; CLAUDE.md §4.39). Sarayda (ruler etkili bina, unlock_level seviyesinden itibaren) eğitilir; bedel her kaynaktan cost_each, süre train_hours oyun saati (÷ hız). Oyuncunun aynı anda tek hükümdarı olur; yenisini eğitince eskisi gider. Hükümdar başkentte oturur, savaşa girmez, ölmez; etkileri oyuncunun tüm köylerinde ve ordularında geçerlidir. civ: hangi medeniyetin hükümdarı. effects: [{type, value}] — production (tüm kaynak üretimi +), settler_training_time (Göçer/Colonus eğitimi −), conquest_loyalty (fetih biriminin düşürdüğü sadakat +), walled_attack (surlu hedefe — rakip ve oyuncu köyü — saldırı +), attack (tüm saldırı +), march_speed (ordu hızı +), defense (köylerin savunması +), upkeep (tüm tahıl tüketimi −), construction_time (inşaat süresi −), heal (kazanılan savaşta iyileşme +). Azaltan türler (−) 1'den küçük olmalı.",
+  "cost_each": 4000,
+  "train_hours": 24,
+  "rulers": {
+    "osman_gazi": {
+      "civ": "osmanli", "name": "Osman Gazi",
+      "description": "Beyliğin kurucusu. Topraklar şenlenir, yeni köyler çabuk kurulur.",
+      "effects": [ { "type": "production", "value": 0.08 }, { "type": "settler_training_time", "value": 0.25 } ]
+    },
+    "fatih": {
+      "civ": "osmanli", "name": "Fatih Sultan Mehmet",
+      "description": "Kuşatmaların ustası. Surlu şehirler ona direnemez, fethedilen yerin sadakati çabuk kırılır.",
+      "effects": [ { "type": "conquest_loyalty", "value": 0.3 }, { "type": "walled_attack", "value": 0.15 } ]
+    },
+    "yavuz": {
+      "civ": "osmanli", "name": "Yavuz Sultan Selim",
+      "description": "Yıldırım gibi seferler. Ordular daha güçlü vurur ve daha hızlı yürür.",
+      "effects": [ { "type": "attack", "value": 0.12 }, { "type": "march_speed", "value": 0.15 } ]
+    },
+    "kanuni": {
+      "civ": "osmanli", "name": "Kanuni Sultan Süleyman",
+      "description": "Kanun ve düzen. Köyler sağlam savunulur, erzak idareli kullanılır.",
+      "effects": [ { "type": "defense", "value": 0.12 }, { "type": "upkeep", "value": 0.1 } ]
+    },
+    "caesar": {
+      "civ": "roma", "name": "Julius Caesar",
+      "description": "Veni, vidi, vici. Lejyonlar daha güçlü vurur ve daha hızlı yürür.",
+      "effects": [ { "type": "attack", "value": 0.12 }, { "type": "march_speed", "value": 0.15 } ]
+    },
+    "augustus": {
+      "civ": "roma", "name": "Augustus",
+      "description": "Pax Augusta. Şehirler bolluk içinde büyür, yapılar çabuk yükselir.",
+      "effects": [ { "type": "production", "value": 0.08 }, { "type": "construction_time", "value": 0.1 } ]
+    },
+    "traianus": {
+      "civ": "roma", "name": "Traianus",
+      "description": "Sınırları en geniş imparator. Surlu şehirleri alır, fethedilen yerin sadakatini çabuk kırar.",
+      "effects": [ { "type": "conquest_loyalty", "value": 0.3 }, { "type": "walled_attack", "value": 0.15 } ]
+    },
+    "marcus_aurelius": {
+      "civ": "roma", "name": "Marcus Aurelius",
+      "description": "Filozof imparator. Sınırlar sağlam tutulur, yaralılar iyileşir.",
+      "effects": [ { "type": "defense", "value": 0.12 }, { "type": "heal", "value": 0.1 } ]
+    }
+  }
+}

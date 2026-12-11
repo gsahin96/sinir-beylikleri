@@ -53,6 +53,8 @@ static func construction_failure(code: String, slot: String = "") -> String:
 			return "En yüksek seviyede"
 		Construction.FAIL_REQUIREMENTS:
 			return "Gereksinimler karşılanmadı"
+		Construction.FAIL_CAPITAL_ONLY:
+			return "Yalnızca başkentte kurulabilir"
 		Construction.FAIL_CAPACITY:
 			return "Depo kapasitesi yetersiz"
 		Construction.FAIL_RESOURCES:
@@ -157,6 +159,9 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 		lines.append("Araştırma ağacı: %d / %d kademe açık" % [open, tiers.size()] if open > 0 else "Araştırma ağacı kapalı")
 		if level > 0:
 			lines.append("Araştırma süresi −%%%d" % roundi(minf(float(tree["time_reduction_per_level"]) * level, 1.0) * 100.0))
+	if fx.has("ruler"):
+		var unlock := int(fx["ruler"]["unlock_level"])
+		lines.append("Hükümdar yetiştirilebilir" if level >= unlock else "Hükümdar %d. seviyede" % unlock)
 	if fx.has("civ_effects"):
 		for e: Dictionary in CivEffects.entries(db, building, db.display_civ):
 			lines.append(civ_effect_text(str(e["type"]), float(e["per_level"]) * level))
@@ -230,6 +235,8 @@ static func building_block_reason(db: GameDb, s: GameStateData, building_id: Str
 			return "Köy kuyruğu dolu. Mevcut inşaatın bitmesini bekle."
 		Construction.FAIL_MAX_LEVEL:
 			return "En yüksek seviyede."
+		Construction.FAIL_CAPITAL_ONLY:
+			return "Bu bina yalnızca başkentte kurulabilir."
 		Construction.FAIL_REQUIREMENTS:
 			var parts: PackedStringArray = []
 			var unmet_fields := Construction.unmet_field_requirements(db, s, building_id)
@@ -560,6 +567,61 @@ static func tree_failure(db: GameDb, s: GameStateData, node_id: String, code: St
 			return "Yeterli kaynak yok"
 		_:
 			return "Bu araştırma yapılamaz"
+
+
+## Rulers.FAIL_* kodunun açıklaması.
+static func ruler_failure(db: GameDb, s: GameStateData, code: String) -> String:
+	match code:
+		Rulers.FAIL_LEVEL:
+			var b := Rulers.building(db)
+			return "Başkentte %s seviye %d gerekir" % [b.name if b != null else "Saray", Rulers.unlock_level(db)]
+		Rulers.FAIL_BUSY:
+			return "Sarayda zaten bir hükümdar yetiştiriliyor"
+		Rulers.FAIL_CURRENT:
+			return "Zaten hükümdarın"
+		Rulers.FAIL_CAPACITY:
+			return "Bedel başkentin depo kapasitesini aşıyor"
+		Rulers.FAIL_RESOURCES:
+			return "Başkentte yeterli kaynak yok"
+		_:
+			return "Bu hükümdar yetiştirilemez"
+
+
+## Hükümdar etkisinin satırı (data/rulers.json türleri).
+static func ruler_effect_text(type: String, value: float) -> String:
+	var p := percent(value)
+	match type:
+		RulersDef.PRODUCTION:
+			return "Tüm kaynak üretimi +%%%s" % p
+		RulersDef.SETTLER_TRAINING_TIME:
+			return "Göçer eğitimi −%%%s" % p
+		RulersDef.CONQUEST_LOYALTY:
+			return "Fetih biriminin düşürdüğü sadakat +%%%s" % p
+		RulersDef.WALLED_ATTACK:
+			return "Surlu hedeflere (beylik, şehir, oyuncu köyü) saldırı +%%%s" % p
+		RulersDef.ATTACK:
+			return "Tüm saldırılar +%%%s" % p
+		RulersDef.MARCH_SPEED:
+			return "Ordu hızı +%%%s" % p
+		RulersDef.DEFENSE:
+			return "Köylerin savunması +%%%s" % p
+		RulersDef.UPKEEP:
+			return "Tahıl tüketimi −%%%s" % p
+		RulersDef.CONSTRUCTION_TIME:
+			return "İnşaat süresi −%%%s" % p
+		RulersDef.HEAL:
+			return "Kazanılan savaşta iyileşme +%%%s" % p
+	return "%s +%%%s" % [type, p]
+
+
+## Hükümdarın etkileri tek satırda ("Tüm saldırılar +%12 · Ordu hızı +%15").
+static func ruler_effects_text(db: GameDb, ruler_id: String) -> String:
+	var parts := PackedStringArray()
+	if db.rulers.has(ruler_id):
+		var effects: Dictionary = db.rulers.rulers[ruler_id]["effects"]
+		for type: String in effects:
+			parts.append(ruler_effect_text(type, float(effects[type])))
+	return " · ".join(parts)
 
 
 ## Düğüm gereksinimleri: {"hucum": 3} → "Hücum 3"

@@ -11,8 +11,8 @@ func _state_with_barracks(level: int = 1) -> GameStateData:
 
 func test_units_match_prototype() -> void:
 	var db := real_db()
-	check_eq(db.units_of("osmanli"), ["mizrakci", "gozcu", "kilic", "akinci", "gocer", "subasi"] as Array[String], "prototipin dört birliği + Göçer + Subaşı (birden çok köy)")
-	check_eq(db.units_of("roma"), ["triarius", "explorator", "legionarius", "eques", "colonus", "legatus"] as Array[String], "Roma birlikleri")
+	check_eq(db.units_of("osmanli"), ["mizrakci", "gozcu", "kilic", "akinci", "gocer", "subasi", "yeniceri"] as Array[String], "prototipin dört birliği + Göçer + Subaşı (birden çok köy) + Yeniçeri (Saray)")
+	check_eq(db.units_of("roma"), ["triarius", "explorator", "legionarius", "eques", "colonus", "legatus", "praetorianus"] as Array[String], "Roma birlikleri")
 	var m := db.units["mizrakci"]
 	check_eq([m.attack, m.defense_infantry, m.defense_cavalry, m.carry, m.upkeep], [10, 35, 50, 40, 1])
 	check_eq(m.cost, {"wood": 95, "clay": 75, "iron": 40, "crop": 40} as Dictionary[String, int])
@@ -140,7 +140,7 @@ func test_invalid_batch_is_refunded() -> void:
 	var st := _state_with_barracks()
 	Training.start(db, st, "mizrakci", 2, 1000.0)
 	var d := SaveCodec.encode(st)
-	d["players"][0]["villages"][0]["training_queue"][0]["unit_id"] = "yeniceri"
+	d["players"][0]["villages"][0]["training_queue"][0]["unit_id"] = "bilinmeyen_birlik"
 	var warnings := PackedStringArray()
 	var s := SaveCodec.decode(db, d, 2000.0, warnings)
 	check(s.training_queue.is_empty())

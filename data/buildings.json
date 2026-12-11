@@ -219,6 +219,16 @@
           ]
         }
       }
+    },
+    "saray": {
+      "name": "Topkapı Sarayı",
+      "description": "Hükümdarın sarayı. Yalnızca başkentte kurulur; seçkin askerleri (Osmanlı'da Yeniçeri, Roma'da Praetorianus) eğitir, 5. seviyeden itibaren hükümdar eğitilir: tek bir hükümdar tüm ordulara güçlendirme verir.",
+      "max_level": 10,
+      "base_cost": { "wood": 400, "clay": 400, "iron": 380, "crop": 300 },
+      "base_time_sec": 900,
+      "requires": { "konak": 10 },
+      "capital_only": true,
+      "effects": { "ruler": { "unlock_level": 5 } }
     }
   }
 }
