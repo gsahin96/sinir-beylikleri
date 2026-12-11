@@ -819,9 +819,11 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `edge_margin` 2, `bridges_min/max` 2–4, `crossing_penalty_tiles` 1,5, `seed_offset`.
 - `core/Rivers` (saf): `generate` (dünya kurulurken bir kez; her nehir bir kenardan karşı kenara 4-komşulu kareler
   zinciri, kendi tohumuyla; ikinci nehir öbür yönde; köylerin, yerlerin, maceraların ve çok oyunculuda doğma
-  yerlerinin üstünden geçmez — önü kapalıysa önceki sütunda yana kayıp dolanır; göl karesi nehir sayılmaz; köprüler
+  yerlerinin üstünden geçmez — önü kapalıysa önceki sütunda yana kayıp dolanır; yolundaki göl kareleri de nehir olur ve çıkmaz kollar atılır
+  (`_tidy`: ilk kareden son kareye en kısa yol; Görkem'in isteği, 2026-12-11: nehrin üstünde göl, köprülü çıkmaz kol
+  gereksizdi; eski kayıtlarda okurken de uygulanır, atılan koldaki köprü nehrin en yakın karesine taşınır); köprüler
   nehir boyunca eşit aralıklı), `set_rivers` (dizinler `river_tiles`, `bridge_tiles`, yol önbelleği `route_cache`;
-  kayda yazılmaz), `is_river/is_bridge`, `connections` (kanal yönleri: nehir komşusu, göl, harita kenarı),
+  kayda yazılmaz), `is_river/is_bridge`, `connections` (kanal yönleri: nehir komşusu, harita kenarı; yandaki göle kol açılmaz),
   `crossings` (düz yol üzerindeki karelerde nehir dizileri; dizide köprü varsa cezasız), `travel_distance`
   (düz + ceza ya da tek köprüden dolanma, hangisi kısaysa), `route` ([başlangıç, (köprü), varış]). Prototip harita
   testi değişmez (`World.terrain` ve `generate_sites` aynı; nehir `World.tile_terrain`). `World.travel_distance` →

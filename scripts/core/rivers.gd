@@ -3,7 +3,8 @@ extends RefCounted
 ## Haritadaki nehirler (Görkem'in kararları, 2026-12-11; CLAUDE.md §4.40; kurallar world.json › rivers). Saf.
 ## Nehirler harita kurulurken bir kez üretilir ve kayda yazılır (GameStateData.rivers: [{tiles, bridges}]); her biri
 ## haritanın bir kenarından karşı kenarına 4-komşulu kareler zinciri olarak akar, köylerin, yerlerin, maceraların ve
-## doğma yerlerinin üstünden geçmez, göl karelerinde nehir karesi olmaz. Nehir karesine bir şey kurulmaz
+## doğma yerlerinin üstünden geçmez; yolundaki göl kareleri de nehir olur (nehrin üstünde göl kalmaz), çıkmaz kolu
+## olmaz (_tidy). Nehir karesine bir şey kurulmaz
 ## (World.tile_terrain). Yol süresi düz yol yerine etkin uzaklıkla: köprüsüz her geçiş crossing_penalty_tiles kare
 ## ekler; bir köprüden dolanmak daha kısaysa ordu köprüden geçer (travel_distance, route).
 
@@ -65,10 +66,9 @@ static func generate(db: GameDb, s: GameStateData) -> void:
 					continue
 			c = target
 			for pos in column:
-				if World.terrain(db, s.map_seed, pos.x, pos.y) == db.world.noise["water_terrain"]:
-					continue   # gölden geçer: göl karesi nehir sayılmaz
 				if not tiles.has(pos):
 					tiles.append(pos)
+		tiles = _tidy(db, s, tiles)
 		var bridges: Array[Vector2i] = []
 		var n := w.river_bridges_min + rng.next_int(maxi(w.river_bridges_max - w.river_bridges_min + 1, 1))
 		for k in n:
@@ -79,6 +79,77 @@ static func generate(db: GameDb, s: GameStateData) -> void:
 				bridges.append(at)
 		list.append({"tiles": tiles, "bridges": bridges})
 	set_rivers(s, list)
+
+
+## Nehri düzeltir (üretimde ve eski kayıtlarda): ardışık iki kare bitişik değilse aradaki göl kareleri eklenir (eski
+## kurala göre göller nehir sayılmıyordu), sonra ilk kareden son kareye en kısa yol tutulur: dolanırken oluşan çıkmaz
+## kollar ve kendine değen kıvrımların fazlası atılır. Sıra akış yönündedir.
+static func _tidy(db: GameDb, s: GameStateData, tiles: Array[Vector2i]) -> Array[Vector2i]:
+	if tiles.size() < 2:
+		return tiles
+	var water: String = db.world.noise["water_terrain"]
+	var filled: Array[Vector2i] = [tiles[0]]
+	for k in range(1, tiles.size()):
+		var a: Vector2i = filled[filled.size() - 1]
+		var b: Vector2i = tiles[k]
+		if absi(b.x - a.x) + absi(b.y - a.y) > 1:
+			for lake in _lake_path(db, s, a, b, water):
+				if not filled.has(lake):
+					filled.append(lake)
+		if not filled.has(b):
+			filled.append(b)
+	# İlk kareden son kareye en kısa yol (yalnızca nehrin kendi kareleri üzerinden, 4-komşu).
+	var allowed := {}
+	for pos in filled:
+		allowed[pos] = true
+	var start: Vector2i = filled[0]
+	var goal: Vector2i = filled[filled.size() - 1]
+	var came := {start: start}
+	var queue: Array[Vector2i] = [start]
+	var head := 0
+	while head < queue.size():
+		var cur := queue[head]
+		head += 1
+		if cur == goal:
+			break
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n := cur + d
+			if allowed.has(n) and not came.has(n):
+				came[n] = cur
+				queue.append(n)
+	if not came.has(goal):
+		return filled   # kopuk nehir (dolanma başaramadı): olduğu gibi
+	var path: Array[Vector2i] = [goal]
+	while path[path.size() - 1] != start:
+		path.append(came[path[path.size() - 1]])
+	path.reverse()
+	return path
+
+
+## `a`'dan `b`'ye yalnızca göl kareleri üzerinden en kısa ara kareler (a ve b hariç); yoksa boş.
+static func _lake_path(db: GameDb, s: GameStateData, a: Vector2i, b: Vector2i, water: String) -> Array[Vector2i]:
+	var came := {a: a}
+	var queue: Array[Vector2i] = [a]
+	var head := 0
+	while head < queue.size() and head < 64:
+		var cur := queue[head]
+		head += 1
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n := cur + d
+			if came.has(n):
+				continue
+			if n == b:
+				var path: Array[Vector2i] = []
+				var p := cur
+				while p != a:
+					path.append(p)
+					p = came[p]
+				path.reverse()
+				return path
+			if World.terrain(db, s.map_seed, n.x, n.y) == water:
+				came[n] = cur
+				queue.append(n)
+	return []
 
 
 ## Sütun `m`'de `from`'dan `to`'ya (dahil) kareler; biri doluysa boş.
@@ -134,17 +205,16 @@ static func is_bridge(s: GameStateData, x: int, y: int) -> bool:
 	return s.bridge_tiles.has(Vector2i(x, y))
 
 
-## Nehir karesinin akış bağlantıları ((1,0), (-1,0), (0,1), (0,-1)): nehir komşusuna, göle ve harita kenarına
-## (nehir dışarı akar). Haritada nehir karesinin modeli için.
+## Nehir karesinin akış bağlantıları ((1,0), (-1,0), (0,1), (0,-1)): nehir komşusuna ve harita kenarına (nehir
+## dışarı akar; yandaki göle kol açılmaz). Haritada nehir karesinin modeli için.
 static func connections(db: GameDb, s: GameStateData, x: int, y: int) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	if not is_river(s, x, y):
 		return result
 	var r := World.radius(db, s)
-	var water: String = db.world.noise["water_terrain"]
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var n := Vector2i(x, y) + d
-		if absi(n.x) > r or absi(n.y) > r or is_river(s, n.x, n.y) or World.terrain(db, s.map_seed, n.x, n.y) == water:
+		if absi(n.x) > r or absi(n.y) > r or is_river(s, n.x, n.y):
 			result.append(d)
 	return result
 
@@ -259,6 +329,18 @@ static func _best_route(db: GameDb, s: GameStateData, from: Vector2i, to: Vector
 	return best
 
 
+## `tiles` içinde `pos`'a en yakın, köprüsü olmayan kare (yoksa pos).
+static func _nearest_free(tiles: Array[Vector2i], bridges: Array[Vector2i], pos: Vector2i) -> Vector2i:
+	var best := pos
+	var best_distance := 1 << 30
+	for t in tiles:
+		var d := absi(t.x - pos.x) + absi(t.y - pos.y)
+		if d < best_distance and not bridges.has(t):
+			best_distance = d
+			best = t
+	return best
+
+
 ## Kayıt biçimi: [{"tiles": [[x, y], ...], "bridges": [[x, y], ...]}].
 static func to_list(s: GameStateData) -> Array:
 	var result := []
@@ -288,10 +370,16 @@ static func from_list(db: GameDb, s: GameStateData, src: Variant) -> Variant:
 				var pos := Vector2i(int(xy[0]), int(xy[1]))
 				if World.in_bounds(db, s, pos.x, pos.y) and not tiles.has(pos):
 					tiles.append(pos)
+		var raw := tiles
+		tiles = _tidy(db, s, raw)
 		var bridges: Array[Vector2i] = []
 		for xy: Variant in (entry.get("bridges") if entry.get("bridges") is Array else []):
 			if xy is Array and (xy as Array).size() == 2:
 				var pos := Vector2i(int(xy[0]), int(xy[1]))
+				if not raw.has(pos):
+					continue
+				if not tiles.has(pos):
+					pos = _nearest_free(tiles, bridges, pos)   # atılan çıkmaz koldaki köprü nehre taşınır
 				if tiles.has(pos) and not bridges.has(pos):
 					bridges.append(pos)
 		list.append({"tiles": tiles, "bridges": bridges})

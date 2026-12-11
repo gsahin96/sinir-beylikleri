@@ -26,9 +26,11 @@ func test_generation() -> void:
 	for pos: Vector2i in tiles:
 		check(s.site_at(pos.x, pos.y) == null, "yerin üstünden geçmez")
 		check(s.any_village_at(pos.x, pos.y) == null, "köyün üstünden geçmez")
-		check(World.terrain(db, s.map_seed, pos.x, pos.y) != db.world.noise["water_terrain"], "göl karesi nehir sayılmaz")
 		check(not Villages.is_free_tile(db, s, pos.x, pos.y), "nehre köy kurulmaz")
 		check_eq(World.tile_terrain(db, s, pos.x, pos.y), "river")
+	for k in range(1, tiles.size()):
+		var step: Vector2i = tiles[k] - tiles[k - 1]
+		check_eq(absi(step.x) + absi(step.y), 1, "nehir kesintisiz (göller de nehir): %s → %s" % [tiles[k - 1], tiles[k]])
 	# Aynı tohum aynı nehir.
 	var again := GameStateData.create_new(db, 1000.0, 42)
 	check_eq(Rivers.to_list(again), Rivers.to_list(s))
@@ -116,3 +118,29 @@ func test_flow_directions() -> void:
 	Rivers.set_rivers(s, list)
 	check_eq(Rivers.flow(db, s, tiles[0].x, tiles[0].y)["down"], Vector2i(0, 1), "göle akar")
 	check_eq(Rivers.flow(db, s, tiles[1].x, tiles[1].y)["up"], Vector2i(0, -1), "gölden çıkar")
+
+
+## Eski kayıt: göl karesi nehre sayılmamış (zincirde boşluk) ve dolanırken çıkmaz kol kalmış, kolda köprü var.
+## Okurken göl nehre eklenir, kol atılır, köprü nehre taşınır.
+func test_old_river_is_tidied_on_load() -> void:
+	var db := real_db()
+	var s := new_state()
+	var water: String = db.world.noise["water_terrain"]
+	var lake := Vector2i(99, 99)
+	for y in range(-5, 6):
+		for x in range(-5, 6):
+			var ok := World.terrain(db, s.map_seed, x, y) == water and World.terrain(db, s.map_seed, x, y - 1) != water
+			ok = ok and World.terrain(db, s.map_seed, x, y + 1) != water and World.terrain(db, s.map_seed, x - 1, y - 1) != water
+			if ok and World.terrain(db, s.map_seed, x, y - 2) != water:
+				lake = Vector2i(x, y)
+	check(lake.x != 99, "haritada uygun göl var")
+	var top := lake + Vector2i(0, -1)
+	var bottom := lake + Vector2i(0, 1)
+	# Sıra: top'un üstü, top'un solu (çıkmaz kol), top, (göl atlanmış) bottom.
+	var raw := [[top.x, top.y - 1], [top.x - 1, top.y], [top.x, top.y], [bottom.x, bottom.y]]
+	var list: Variant = Rivers.from_list(db, s, [{"tiles": raw, "bridges": [[top.x - 1, top.y]]}])
+	var tiles: Array = list[0]["tiles"]
+	check_eq(tiles, [top + Vector2i(0, -1), top, lake, bottom] as Array[Vector2i])
+	var bridges: Array = list[0]["bridges"]
+	check_eq(bridges.size(), 1)
+	check(tiles.has(bridges[0]), "köprü nehrin karesine taşındı")
