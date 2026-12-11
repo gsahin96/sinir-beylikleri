@@ -63,7 +63,9 @@ func update_values(amount: float, capacity: int, net_per_hour: float) -> void:
 	var ratio := amount / capacity if capacity > 0 else 0.0
 	_bar.value = ratio
 	_fill.bg_color = get_theme_color("font_color", &"WarningLabel") if ratio > NEARLY_FULL else _base_color
-	_rate_label.text = UiText.rate(net_per_hour)
+	# Tüketilen kaynakta (tahıl) değer tüketim düşülmüş nettir; sağ paneldeki Üretim listesi brüt gösterir, karışmasın.
+	var is_net := GameData.is_valid() and resource_id == GameData.db.balance.upkeep_resource
+	_rate_label.text = ("net " if is_net else "") + UiText.rate(net_per_hour)
 	_rate_label.theme_type_variation = &"DangerLabel" if net_per_hour < 0.0 else &"MutedLabel"
 
 

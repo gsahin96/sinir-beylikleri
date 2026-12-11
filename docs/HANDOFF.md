@@ -17,7 +17,9 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   köyde 2B; şehir görünümü artık medeniyete göre (Roma/Viking sokakları önceden hiç görünmüyordu). Thing, Hof,
   Konungshöll çizimleri bekleniyor.
   Ardından: nehir harita kenarından çevre ormanına uzanıyor; üst çubukta üretimin dökümü (ipucu).
-- **Bekleyen:** Gemini §13.2'nin kalan 3 binası (Thing, Hof, Konungshöll), oyunda gözle
+- Thing, Hof, Konungshöll de geldi (adsız `Gemini_Generated_Image_2p2dlh…` olarak; içeriğinden tanınıp
+  `bina_viking_elcilik/cami/saray.jpg` adıyla kopyalandı): 17 Viking binası köyde. Üst çubukta tahıl "net" yazar.
+- **Bekleyen:** oyunda gözle
   deneme (başlangıç menüsünde üçüncü sancak, Viking köyü, nehirli harita), v0.7.0 (push edilmemiş çok commit var).
 
 - Görkem'in seçimleri ve kurallar CLAUDE.md §4.42'de: ordu hızı +%15 ve saldırı +%5, yedi Viking birliği (Karl,

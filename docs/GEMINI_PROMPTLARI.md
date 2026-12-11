@@ -22,9 +22,7 @@ Section 8, the 16 Ottoman building references (bina_osm_*), is DONE too.
 Section 9 is DONE for all 15 Ottoman buildings, the town wall and both moving parts (bina_osm_*_temiz, parca_osm_*).
 Section 10, the Ottoman city view (sehir_osm), is DONE.
 Sections 11 and 12 are DONE too (mosque, temple, town houses, palaces, janissary, praetorian, eight rulers).
-Section 13.2 is DONE for 14 of the 17 Viking buildings. Still needed: only bina_viking_elcilik (Thing),
-bina_viking_cami (Hof) and bina_viking_saray (Konungshöll) — in exactly the same style as the approved Viking
-buildings; no people, no flags or banners and no text such as "STAGE 1" in the image.
+Section 13.2 (all 17 Viking buildings) is DONE too. Nothing is needed at the moment.
 ```
 
 | İşaret | Anlamı |
@@ -49,8 +47,7 @@ buildings; no people, no flags or banners and no text such as "STAGE 1" in the i
 - **§12 Saray, Yeniçeri/Praetorianus, hükümdar portreleri:** ✅ (2026-12-11): Osmanlı Sarayı köyde 2B, Palatium 3B + arayüz resmi; birlik portre/çizimleri ve 8 hükümdar portresi oyunda.
 - **§11 Cami / Templum / mahalle evleri:** ✅ (2026-12-11): Cami köyde 2B, Templum 3B + arayüz resmi; mahalle evleri köyde.
 - **§13 Vikingler:** ✅ 7 birlik portre + tam boy, Bey portresi, amblem ve §13.1 Bey'in tabanı + 16 eşya oyunda
-  (2026-12-11); ✅ 4 hükümdar portresi oyunda; ✅ §13.2 14 Viking binası köyde 2B (2026-12-11); ⏳ Thing (elcilik),
-  Hof (cami), Konungshöll (saray).
+  (2026-12-11); ✅ 4 hükümdar portresi oyunda; ✅ §13.2 17 Viking binasının hepsi köyde 2B (2026-12-11).
 - **Osmanlı bina referansları:** 16 / 16 ✅ (2026-12-10; §8). Arayüzde aşama resmi olarak kullanılıyor (seçim
   paneli, Genel Bakış › GÖRÜNÜM; `assets/buildings/osmanli/`). 16 binanın 3B low-poly modeli de bu çizimlere
   bakılarak yenilendi (2026-12-10).
@@ -669,10 +666,10 @@ Typical Norse details to use where they fit: long boat-shaped longhouses with ge
 | ✅ `bina_viking_hamam` | `BUILDING: Badstofa, the bath house where wounded warriors recover. STAGE 1: a small turf-roofed bath hut with a smoke hole, a woodpile and a water bucket. STAGE 2: a larger plank bath house with a fieldstone stove chimney and a big wooden tub outside. STAGE 3: a bath hall with two rooms and a shingled roof, a stone-lined hot spring pool beside it with a little steam, a large woodpile.` |
 | ✅ `bina_viking_ahir` | `BUILDING: Hesthus, the stable where cavalry trains. STAGE 1: an open timber stable with a turf roof, one stocky Nordic horse and a hay pile. STAGE 2: a stable with a wattle-fenced paddock and two horses, a wooden water trough. STAGE 3: a long timber stable on a stone footing with a shingled roof and a hayloft, a fenced paddock with three horses and hay stacks.` |
 | ✅ `bina_viking_silahhane` | `BUILDING: Vapnhus, the armory where equipment is upgraded. STAGE 1: a small workshop with an anvil, racks of spears, axes and round shields under a turf-roofed lean-to. STAGE 2: a plank armory with round red and blue painted shields hung along the walls and weapon racks outside. STAGE 3: a fortified armory with a small wooden tower, mail shirts on wooden stands, racks of axes and swords, shields along the walls.` |
-| ⏳ `bina_viking_elcilik` | `BUILDING: Thing, the assembly place for diplomacy and alliances. STAGE 1: a low grassy speaker's mound with a few wooden benches around it and one carved runestone. STAGE 2: an open-fronted timber assembly hall with benches inside and a ring of standing stones in front. STAGE 3: a grand assembly hall with carved door posts and dragon heads, a stone circle in front and a flat law rock with a wooden seat.` |
+| ✅ `bina_viking_elcilik` | `BUILDING: Thing, the assembly place for diplomacy and alliances. STAGE 1: a low grassy speaker's mound with a few wooden benches around it and one carved runestone. STAGE 2: an open-fronted timber assembly hall with benches inside and a ring of standing stones in front. STAGE 3: a grand assembly hall with carved door posts and dragon heads, a stone circle in front and a flat law rock with a wooden seat.` |
 | ✅ `bina_viking_medrese` | `BUILDING: Runahus, the hall of rune carvers and skalds where research is done. STAGE 1: a small carver's hut with a turf roof and two runestones being carved beside it. STAGE 2: a timber hall with a row of painted runestones in front. STAGE 3: a large hall with a carved portal and dragon heads, a ring of red-and-blue painted runestones and one tall memorial runestone.` |
-| ⏳ `bina_viking_cami` | `BUILDING: Hof, the temple of the old gods. STAGE 1: a small stone altar (hörgr) with a carved wooden pillar inside a low wattle fence. STAGE 2: a small temple hall with a shingled roof, crossed gable boards with dragon heads, a carved door. STAGE 3: a great temple hall in the style of a stave building — tiered shingled roofs, dragon heads on every gable, a carved portal, a covered gallery around it, a large ash tree beside it.` |
-| ⏳ `bina_viking_saray` | `BUILDING: Konungshöll, the king's hall (only in the capital). STAGE 1: a large longhouse on a stone footing with a shingled roof and carved door posts. STAGE 2: the king's hall with a covered gallery along its side and two smaller halls around a plank-paved courtyard. STAGE 3: a grand royal estate — a huge curved-roof hall with dragon heads and gilded carvings, several halls around a palisaded courtyard, a wooden gatehouse and a tall carved runestone.` |
+| ✅ `bina_viking_cami` | `BUILDING: Hof, the temple of the old gods. STAGE 1: a small stone altar (hörgr) with a carved wooden pillar inside a low wattle fence. STAGE 2: a small temple hall with a shingled roof, crossed gable boards with dragon heads, a carved door. STAGE 3: a great temple hall in the style of a stave building — tiered shingled roofs, dragon heads on every gable, a carved portal, a covered gallery around it, a large ash tree beside it.` |
+| ✅ `bina_viking_saray` | `BUILDING: Konungshöll, the king's hall (only in the capital). STAGE 1: a large longhouse on a stone footing with a shingled roof and carved door posts. STAGE 2: the king's hall with a covered gallery along its side and two smaller halls around a plank-paved courtyard. STAGE 3: a grand royal estate — a huge curved-roof hall with dragon heads and gilded carvings, several halls around a palisaded courtyard, a wooden gatehouse and a tall carved runestone.` |
 
 **Gelince ben:** `tools/bina_resimleri.py viking_<bina>` (arayüz resmi) ve `--hd viking_<bina>` (köyde 2B) ile keser,
 `visuals.json`'da `viking:<bina>` kurallarını `sprite_building_model` ile yazar, arsa ölçülerini (`anchor`) ve duman

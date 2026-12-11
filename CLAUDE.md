@@ -895,7 +895,8 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   arayüz, `viking_hd/` köy; kaynak 1248 px olduğu için aşama başına ~375 px, Osmanlı'nınkilerden küçük; açık
   sundurmaların içindeki zemin cepleri `tools/bina_resimleri.py --holes` ile silindi, arsa ölçüleri en sol sütun / en
   alt satır kuralıyla, sapan dördünde (Ambar 2, Depo 2, Langhus 2, Runahus 2) arsa kalınlığı oranından). Thing,
-  Hof ve Konungshöll'ün çizimi bekleniyor (şimdilik Osmanlı çizimi); birlik simgeleri SVG (`assets/icons/unit_<kimlik>.svg`;
+  Hof ve Konungshöll de geldi (aynı gün, 2496 px'lik iki kat çözünürlük; ~760 px kesim): 17 Viking binasının hepsi
+  köyde 2B; birlik simgeleri SVG (`assets/icons/unit_<kimlik>.svg`;
   `importer="keep"`). Dört Viking hükümdarının portresi de Gemini'den (`hukumdar_<kimlik>`, §4.39). Başlangıç menüsü rengi `#1F3A5C`,
   önizleme Langhus'un 3. aşaması. **Şehir görünümü medeniyete göre yeniden kurulur** (`village_view._on_state_loaded`:
   görünüm kayıt yüklenmeden kurulduğu için Roma'nın bazaltı ve Vikinglerin tahta sokakları önceden hiç görünmüyordu). Harita: `map_tile_model._viking_city` (kazık çit, 4+ toprak sırt, gözcü
