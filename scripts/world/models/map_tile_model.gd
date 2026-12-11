@@ -23,6 +23,11 @@ var _key := ""
 var _size := 4.0
 var _info: Dictionary = {}
 var _terrain_color := Color("#A9C28A")
+## Göl arazisinin rengi (hareketli su için; visuals.json › terrain_colors.water) ve birleşik meshin malzemesi.
+var _water_terrain_color := Color("#7FB2C4")
+var _vertex_material: ShaderMaterial = null
+## Göl karesinde arazi levhasının (arsa) hareketli su malzemesi.
+var _plot_water: ShaderMaterial = null
 
 
 func _init() -> void:
@@ -30,6 +35,7 @@ func _init() -> void:
 	# Parçalar tek meshte birleşir (_merge_model): dalgalanan bez ve duman olmaz.
 	_waving_flags = false
 	_smoking = false
+	_animated_water = false
 	for key: String in MAP_COLORS:
 		if not colors.has(key):
 			colors[key] = MAP_COLORS[key]
@@ -62,6 +68,7 @@ func apply_visual(info: Dictionary) -> void:
 	var terrain_colors: Dictionary = params.get("terrain_colors", {})
 	var heights: Dictionary = params.get("terrain_heights", {})
 	_terrain_color = Color.from_string(str(terrain_colors.get(terrain, "")), Color("#A9C28A"))
+	_water_terrain_color = Color.from_string(str(terrain_colors.get("water", "")), _water_terrain_color)
 	# Tepe höyükleri arazinin kendi renginin koyusu.
 	colors["hill_mound"] = _terrain_color.darkened(0.14).to_html(false)
 	# Yerlerin renkleri visuals.json'dan (yer tutucuyla aynı anahtarlar).
@@ -97,7 +104,25 @@ func apply_visual(info: Dictionary) -> void:
 	super.apply_visual(full)
 	if rebuilt:
 		_merge_model(bool(info.get("selected", false)))
+	elif _vertex_material != null:   # seçim ışıması (birleşik meshin malzemesi _materials'ta değil)
+		var selected := bool(info.get("selected", false))
+		_vertex_material.set_shader_parameter("highlight", selected_color)
+		_vertex_material.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
+	_apply_water_plot(terrain == "water", bool(info.get("selected", false)))
 	_label.visible = not str(info.get("label", "")).is_empty()
+
+
+## Göl karesinin levhası hareketli su (Ambience.water_material); diğer arazilerde düz arsa malzemesi.
+func _apply_water_plot(is_water: bool, selected: bool) -> void:
+	if not is_water:
+		_plot.material_override = _plot_material
+		return
+	if _plot_water == null:
+		_plot_water = Ambience.water_material(_terrain_color)
+	_plot_water.set_shader_parameter("color", _terrain_color)
+	_plot_water.set_shader_parameter("highlight", selected_color)
+	_plot_water.set_shader_parameter("highlight_energy", EMISSION_ENERGY * 2.0 if selected else 0.0)
+	_plot.material_override = _plot_water
 
 
 ## 225 kare × onlarca parça çok çizim çağrısı demek: karenin tüm parçaları tek meshte birleşir, renkler
@@ -159,13 +184,14 @@ func _merge_model(selected: bool) -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mat := _material("vertex")
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.emission_enabled = selected
-	mat.emission = selected_color
-	mat.emission_energy_multiplier = EMISSION_ENERGY
+	# Köşe rengi + hareketli su: göl karesinin üstü ve vaha göleti (rengi su renklerinden birine yakın, yukarı bakan
+	# yüzler) dalgalanır; kalanı köşe rengiyle olduğu gibi.
+	if _vertex_material == null:
+		var water_colors: Array[Color] = [_water_terrain_color, _color("water")]
+		_vertex_material = Ambience.water_material(Color.WHITE, true, water_colors)
+	var mat := _vertex_material
+	mat.set_shader_parameter("highlight", selected_color)
+	mat.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
 	var merged := MeshInstance3D.new()
 	merged.mesh = mesh
 	merged.material_override = mat

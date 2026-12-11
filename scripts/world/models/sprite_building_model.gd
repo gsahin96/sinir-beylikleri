@@ -13,6 +13,8 @@ extends BuildingModel
 ## karşıdan çizdiği parça resmi (`tools/parca_resimleri.py`, göbek ortada) milin bulunduğu yüze paralel düzleme konur
 ## (axis "z": +z yüzünde, düzlemi x–y; "x": +x yüzünde, düzlemi z–y) ve göbeğinden döner (speed rad/sn); göbek resimde
 ## `at` pikselinde (çizimdeki mil ucu), yarıçap `radius` m. Kamera eğik baktığı için dönen parça gerçekçi görünür.
+## water_mask: çizimdeki suyun maskesi (`tools/su_maskesi.py`, çizimle aynı boyut); varsa çizimin hemen önüne akan su
+## katmanı konur (`assets/shaders/sprite_water.gdshader`; water_flow [x, y] akış yönü resmin pikselinde).
 ## Seçimde resim sarıya çalar; inşaat iskelesi, etiket ve tıklama kutusu BuildingModel'deki gibi.
 
 ## Kameranın eksenleri (−30° eğim, 45° dönüş; §4.4): resimdeki bir noktayı dünyaya çevirmek için.
@@ -22,6 +24,9 @@ const CAMERA_BACK := Vector3(0.6124, 0.5, 0.6124)
 const SELECT_TINT := 0.35
 ## Levhanın alt ucu zeminden bu kadar yukarıda kalsın (m, kamera ekseni boyunca).
 const LIFT := 0.15
+const WATER_SHADER := "res://assets/shaders/sprite_water.gdshader"
+## Su katmanı çizimin bu kadar önünde (m, kamera ekseni boyunca).
+const WATER_FRONT := 0.03
 
 var _params: Dictionary = {}
 var _sprite: Sprite3D
@@ -65,6 +70,9 @@ func _build_stage(_stage: int, y: float) -> void:
 	_model.add_child(_sprite)
 	# Resmin tepesi: ekrandaki yükseklik ÷ cos 30° = dünyadaki yükseklik (etiket ve tıklama kutusu için).
 	_top = center.y * px / cos(deg_to_rad(30.0))
+	var mask_path := str(_params.get("water_mask", ""))
+	if not mask_path.is_empty() and ResourceLoader.exists(mask_path):
+		_add_water(load(mask_path) as Texture2D, base, px)
 	for spec: Variant in _params.get("spin", []):
 		_add_spinner(spec as Dictionary, base, center, px)
 	for point: Variant in _params.get("smoke", []):
@@ -98,3 +106,24 @@ func _add_spinner(spec: Dictionary, base: Vector3, center: Vector2, px: float) -
 	if along_x:
 		blades.rotation.y = PI / 2.0
 	pivot.add_child(blades)
+
+
+## Çizimin suyu üstünde akan katman: çizimle aynı boyut ve yerleşimde maske dokulu dörtgen (billboard gölgelendiricide).
+func _add_water(mask: Texture2D, base: Vector3, px: float) -> void:
+	var quad := QuadMesh.new()
+	quad.size = mask.get_size() * px
+	quad.center_offset = Vector3(_sprite.offset.x * px, _sprite.offset.y * px, 0.0)
+	var material := ShaderMaterial.new()
+	material.shader = load(WATER_SHADER)
+	material.set_shader_parameter("mask", mask)
+	var flow: Array = _params.get("water_flow", [1.0, -0.55])
+	material.set_shader_parameter("flow", Vector2(float(flow[0]), float(flow[1])))
+	# Çizim de saydam geçişte (alfa ön geçişli) çizilir: su katmanı ondan sonra gelsin.
+	material.render_priority = 1
+	quad.material = material
+	var water := MeshInstance3D.new()
+	water.name = "Water"
+	water.mesh = quad
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	water.position = base + CAMERA_BACK * WATER_FRONT
+	_model.add_child(water)

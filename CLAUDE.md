@@ -79,7 +79,7 @@ scenes/
   models/             low-poly bina ve arazi modelleri (<id>_model, <tür>_field_model, wall_model)
   placeholders/       yer tutucular (building_block/field_hex/wall_ring/map_tile; yalnızca geri dönüş)
 tests/                basit mantık testleri (headless çalıştırılabilir)
-tools/                geliştirme araçları (oyuna dahil değil): bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
+tools/                geliştirme araçları (oyuna dahil değil): bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), su_maskesi.py (çizimlerdeki suyun maskesi, §4.36), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
 ```
 Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`, `Sound` (ses, §4.29).
 
@@ -680,6 +680,16 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `BuildingModel._flag`/`_cloth` ve Sur'da `WallModel._add_cloth` ile bölünmüş bez + `flag_wave.gdshader` (direkteki
   kenar sabit; `hanging` asılı sancak); seçim ışıması gölgelendirici parametresiyle. Harita kareleri parçaları tek
   meshte birleştirdiği için düz bayrak (`_waving_flags = false`).
+- **Hareketli su (Görkem onayladı, 2026-12-11):** `assets/shaders/water.gdshader` (`Ambience.water_material`;
+  ayarlar `visuals.json › ambience.params.water`: scale, speed, sparkle, ripple): kayan iki katman dalga ve parıltı,
+  yalnızca yukarı bakan yüzlerde. Modellerde (`BuildingModel._swap_water`: kurulumdan sonra "water" malzemeli parçalar;
+  Roma havuz/kanal/çeşme, Osmanlı 3B parçalar) ve haritada: göl karesinin levhası (`MapTileModel._apply_water_plot`) ve
+  birleşik meshte köşe rengi suyun rengine yakın yüzler (vaha göleti; `use_vertex_color`, `water_a/b`); harita
+  kareleri `_animated_water = false`. 2B çizimlerde: `params.water_mask` (`tools/su_maskesi.py`: suyu yalnızca verilen
+  bölgede renginden tanır, çünkü kurşun kubbeler ve İznik çinileri de mavi; şimdilik yalnızca Hızarhane 3'ün kanalı) →
+  `SpriteBuildingModel._add_water`: çizimin önünde maske dokulu billboard dörtgen
+  (`assets/shaders/sprite_water.gdshader`, akış yönü `water_flow`; `render_priority` 1, çünkü çizim de saydam
+  geçişte; `Sprite3D` özel malzemeyi kullanmadığı için `QuadMesh`). Efektler kapalıyken (küresel `wind.z` 0) desen durur.
 - **Ayar:** Ayarlar › Görüntü › "Ortam efektleri" (`Ambience.is_enabled/set_enabled`; `user://settings.cfg [display]
   ambient_effects`, varsayılan açık). Kapatınca rüzgâr gücü 0, duman ve yapraklar gizlenir; EventBus
   `ambient_effects_changed`. Kayıt değişmedi.
