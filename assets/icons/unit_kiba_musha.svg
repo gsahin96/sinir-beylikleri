@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Kiba Musha: arkada uzun yumi yayı, önde kırmızı püsküllü at başı -->
+<path d="M50 2 Q62 32 50 62" fill="none" stroke="#2A1B12" stroke-width="7"/>
+<path d="M50 2 Q62 32 50 62" fill="none" stroke="#7A4A2A" stroke-width="3.5"/>
+<path d="M50 2 L50 62" fill="none" stroke="#E8DCC0" stroke-width="1.5"/>
+<path d="M14 58 L18 36 Q14 26 8 22 L10 16 Q20 12 30 14 L36 8 L38 16 Q46 26 44 40 L40 58 Z" fill="#7A4A2A"/>
+<path d="M30 14 Q22 22 24 34" fill="none" stroke="#3A2A1E" stroke-width="2.5"/>
+<circle cx="24" cy="20" r="2" fill="#2A1B12" stroke-width="1"/>
+<path d="M16 38 Q28 44 42 40" fill="none" stroke="#B23A2A" stroke-width="4"/>
+<circle cx="28" cy="46" r="4" fill="#B23A2A" stroke-width="2"/>
+</g>
+</svg>

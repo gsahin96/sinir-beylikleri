@@ -4,15 +4,16 @@ Son güncelleme: 2026-12-11 akşamı (Vikingler birleşti, v41, keşif, bayrakla
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ Feodal Japonya (`claude/japonya` dalı, `.claude/worktrees/japonya`; 2026-12-11 gece)
+### ▶ Feodal Japonya (main'de; 2026-12-11 gece)
 
 - Görkem dördüncü medeniyet istedi, ayrı dalda. Tasarım ve adım 1 CLAUDE.md §4.43: Buşido bonusları (piyade eğitimi
   −%15, iyileşme +%10), yedi birlik, Japon adları, Jinja, dört hükümdar, rakiplerin dörtte biri Japon klanı, bayrak.
   598 test geçiyor. Görseller geçici (Osmanlı karşılığı).
 - Adım 2 ✅ haritada Japon klanı kalesi, oyuncu köyü ve Araziler minyatürü (CLAUDE.md §4.43).
-- Sıradaki: (3) Japon suru, sokaklar, birlik simgeleri,
-  (4) Gemini §15 prompt'ları, (5) çizimler gelince yerleştirme. Bitince main'e birleştir (main'de bu arada değişen
-  veri dosyalarında çakışma beklenir: civilizations/units/rulers/rivals/visuals/buildings.json, CLAUDE.md).
+- Görkem 3. adımda "mainden devam edelim" dedi: dal main'e ileri sarılarak birleşti, dal ve klasörü silindi.
+- Adım 3 ✅ Japon suru (ishigaki + beyaz duvar + yagura + yaguramon), granit sokaklar ve kiraz ağaçları, yedi birlik simgesi.
+- Sıradaki: (4) Gemini §15 prompt'ları (birlikler, Bushō ve teçhizatı, amblem, hükümdarlar, 18 bina), (5) çizimler gelince
+  yerleştirme (binalar köyde 2B, `japon:<bina>` kuralları; resim araçlarına `japon_<rol>` eşlemesi).
 - Görkem'in örnek samuray resmi pngtree filigranlı stok görsel: kullanılmaz, Gemini'ye sözle tarif edilir.
 
 ### ▶ SONRAKİ OTURUM BURADAN (2026-12-11 akşamı oturumunun özeti; ayrıntılar CLAUDE.md'de)

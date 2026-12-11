@@ -10,7 +10,9 @@ extends Node3D
 ## params: stage, radius_x, radius_z, segments, towers, colors (isteğe bağlı), style (isteğe bağlı; "roma": aşama 3'te
 ## kulelerde ve surun üstünde kırmızı kuşak, kapıda iki sancak; renkler
 ## params.colors'tan; referans assets/buildings/roma/sur_*.png; "viking": aşama 2–3 toprak sur üstünde kazık çit,
-## ahşap kuleler ve kapı evi, aşama 3'te taş kaplama, çimen sırt, kapıda boyalı kalkanlar ve sancak).
+## ahşap kuleler ve kapı evi, aşama 3'te taş kaplama, çimen sırt, kapıda boyalı kalkanlar ve sancak; "japon": aşama 2–3
+## basamaklı taş temel (ishigaki) üstünde kiremit başlıklı beyaz duvar, katlı beyaz yagura kuleleri, çatılı kapı kulesi
+## (yaguramon), aşama 3'te yüksek temel, mazgal delikleri, üç katlı kuleler ve kapıda sancaklar).
 ## Görsel sözleşme için building_block.gd'ye bakınız (apply_visual). Her duvar parçası tıklanabilir.
 
 @export var selected_color: Color = Color("#F2C94C")
@@ -140,6 +142,9 @@ func _build(stage: int, rx: float, rz: float, segments: int, towers: int) -> voi
 		if _style == "viking":
 			_viking_piece(p0, p1, stage, yaw)
 			continue
+		if _style == "japon":
+			_japan_piece(p0, p1, stage, yaw)
+			continue
 		_add_box((p0 + p1) / 2.0, Vector3(length + t * 0.5, h, t), yaw, wall_material)
 		if _style == "roma" and stage == 3:
 			_add_box((p0 + p1) / 2.0 + Vector3(0, h - 0.35, 0), Vector3(length + t * 0.5 + 0.02, 0.14, t + 0.04), yaw,
@@ -152,6 +157,11 @@ func _build(stage: int, rx: float, rz: float, segments: int, towers: int) -> voi
 		for a in tower_angles(rx, rz, towers):
 			_viking_tower(stage, Vector3(rx * cos(a), 0.0, rz * sin(a)))
 		_viking_gate(stage, Vector3(0, 0, rz))
+		return
+	if _style == "japon" and stage >= 2:
+		for a in tower_angles(rx, rz, towers):
+			_japan_tower(stage, Vector3(rx * cos(a), 0.0, rz * sin(a)))
+		_japan_gate(stage, Vector3(0, 0, rz))
 		return
 	for a in tower_angles(rx, rz, towers):
 		_tower(stage, Vector3(rx * cos(a), 0.0, rz * sin(a)), tower_w, tower_h)
@@ -355,6 +365,107 @@ func _viking_gate(stage: int, center: Vector3) -> void:
 		_add_box(fp, Vector3(0.07, 1.0, 0.07), 0.0, "door", false)
 		_add_cloth(fp + Vector3(0.33, 0.75, 0), Vector2(0.6, 0.4), false)
 		_height = maxf(_height, bank + float(shape[3]) + 2.3)
+
+
+# --- Japon suru (style "japon", aşama 2–3) ---
+
+## Aşama → [taş temelin yüksekliği, temelin taban genişliği, beyaz duvarın yüksekliği, kulenin kat sayısı, kule genişliği]
+const JAPAN_SHAPES := {
+	2: [0.8, 1.4, 0.85, 2, 1.4],
+	3: [1.3, 1.8, 1.0, 3, 1.6],
+}
+
+
+## Basamaklı taş temel (yukarı doğru daralan üç sıra: eğimli ishigaki görünümü), üstünde beyaz sıvalı duvar ve
+## koyu kiremit başlık; aşama 3'te duvarda mazgal delikleri.
+func _japan_piece(p0: Vector3, p1: Vector3, stage: int, yaw: float) -> void:
+	var shape: Array = JAPAN_SHAPES[stage]
+	var base: float = shape[0]
+	var width: float = shape[1]
+	var wall: float = shape[2]
+	var mid := (p0 + p1) / 2.0
+	var length := p0.distance_to(p1) + 0.3
+	for k in 3:
+		_add_box(mid + Vector3(0, base * k / 3.0, 0), Vector3(length, base / 3.0, width * (1.0 - 0.15 * k)), yaw,
+				"stone_dark" if k == 1 else "stone", false)
+	_add_box(mid + Vector3(0, base, 0), Vector3(length, wall, 0.32), yaw, "plaster", false)
+	_add_box(mid + Vector3(0, base, 0), Vector3(length + 0.01, 0.14, 0.34), yaw, "timber", false)
+	_add_box(mid + Vector3(0, base + wall, 0), Vector3(length, 0.14, 0.62), yaw, "roof", false)
+	if stage == 3:
+		var count := maxi(1, floori(length / 1.1))
+		for i in count:
+			var p := p0.lerp(p1, (i + 0.5) / count)
+			_add_box(p + Vector3(0, base + wall * 0.45, 0), Vector3(0.16, 0.16, 0.36), yaw, "door", false)
+	_add_pick_body(mid, Vector3(length - 0.3, base + wall, width), yaw)
+	_height = maxf(_height, base + wall + 0.3)
+
+
+## Geniş saçaklı koyu kiremit kırma çatı ve altında koyu ahşap saçak şeridi.
+func _japan_roof(bottom_center: Vector3, w: float, d: float, rise: float) -> void:
+	_add_mesh(BuildingModel._hip_roof_mesh(w, d, rise), bottom_center, "roof")
+	_add_box(bottom_center + Vector3(0, -0.1, 0), Vector3(w * 0.84, 0.1, d * 0.84), 0.0, "timber", false)
+
+
+## Yagura: basamaklı taş temel, üstünde küçülen beyaz katlar (üst kuşağı koyu ahşap), her katta geniş saçaklı çatı.
+func _japan_tower(stage: int, p: Vector3) -> void:
+	var shape: Array = JAPAN_SHAPES[stage]
+	var base: float = float(shape[0]) + 0.15
+	var tiers: int = shape[3]
+	var w: float = shape[4]
+	for k in 3:
+		_add_box(p + Vector3(0, base * k / 3.0, 0), Vector3(w * (1.35 - 0.1 * k), base / 3.0, w * (1.35 - 0.1 * k)), 0.0,
+				"stone_dark" if k == 1 else "stone", false)
+	var y := base
+	var tw := w
+	var th := 1.0
+	for i in tiers:
+		_add_box(p + Vector3(0, y, 0), Vector3(tw, th, tw), 0.0, "plaster", false)
+		_add_box(p + Vector3(0, y + th * 0.78, 0), Vector3(tw + 0.02, th * 0.22, tw + 0.02), 0.0, "timber", false)
+		for side: Vector3 in [Vector3(0, 0, 1), Vector3(1, 0, 0)]:
+			var face := p + side * (tw / 2.0) + Vector3(0, y + th * 0.3, 0)
+			var size := Vector3(tw * 0.3, th * 0.24, 0.04) if side.z != 0.0 else Vector3(0.04, th * 0.24, tw * 0.3)
+			_add_box(face, size, 0.0, "door", false)
+		var rise := th * (0.6 if i == tiers - 1 else 0.38)
+		_japan_roof(p + Vector3(0, y + th, 0), tw * 1.5, tw * 1.5, rise)
+		y += th + rise * 0.3
+		tw *= 0.72
+		th *= 0.9
+	_add_pick_body(p, Vector3(w * 1.3, y, w * 1.3), 0.0)
+	_height = maxf(_height, y + 0.6)
+
+
+## Kapı kulesi (yaguramon): iki yanda taş temel, üstünde açıklığı aşan beyaz kapı evi ve çatısı, koyu ahşap kanatlar;
+## aşama 3'te iki katlı ve iki yanda asılı sancaklar.
+func _japan_gate(stage: int, center: Vector3) -> void:
+	var shape: Array = JAPAN_SHAPES[stage]
+	var base: float = shape[0]
+	var width: float = shape[1]
+	var span := GATE_HALF * 2.0
+	for sx: float in [-1.0, 1.0]:
+		var bp := center + Vector3(sx * (GATE_HALF + 0.7), 0, 0)
+		for k in 3:
+			_add_box(bp + Vector3(0, base * k / 3.0, 0), Vector3(1.4 * (1.0 - 0.1 * k), base / 3.0, width * (1.0 - 0.12 * k)),
+					0.0, "stone_dark" if k == 1 else "stone")
+		_add_box(center + Vector3(sx * GATE_HALF, 0, 0.1), Vector3(0.22, base, 0.22), 0.0, "timber", false)
+	for sx: float in [-1.0, 1.0]:
+		_add_box(center + Vector3(sx * GATE_HALF * 0.5, 0, 0.15), Vector3(GATE_HALF - 0.08, base * 0.95, 0.1), 0.0,
+				"door", false)
+	var house_w := span + 2.4
+	var house_h := 1.0
+	_add_box(center + Vector3(0, base, 0), Vector3(house_w, house_h, 1.5), 0.0, "plaster")
+	_add_box(center + Vector3(0, base + house_h * 0.78, 0), Vector3(house_w + 0.02, house_h * 0.22, 1.52), 0.0, "timber",
+			false)
+	var top := base + house_h
+	if stage == 3:
+		_japan_roof(center + Vector3(0, top, 0), house_w + 0.8, 2.2, 0.35)
+		_add_box(center + Vector3(0, top + 0.1, 0), Vector3(house_w * 0.6, 0.8, 1.0), 0.0, "plaster", false)
+		top += 0.9
+		for sx: float in [-1.0, 1.0]:
+			var bp := center + Vector3(sx * (GATE_HALF + 1.1), base * 0.3, width / 2.0 + 0.1)
+			_add_box(bp + Vector3(0, base * 0.7 + 0.1, 0), Vector3(0.5, 0.06, 0.08), 0.0, "timber", false)
+			_add_cloth(bp + Vector3(0, base * 0.35 + 0.1, 0), Vector2(0.42, base * 0.7), true)
+	_japan_roof(center + Vector3(0, top, 0), (house_w * (0.75 if stage == 3 else 1.0)) + 0.8, 2.2, 0.6)
+	_height = maxf(_height, top + 0.9)
 
 
 ## Dört yüzlü (kare tabanlı) çatı: kenarları duvarlara paralel.

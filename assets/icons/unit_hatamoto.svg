@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Hatamoto: altın kuwagata boynuzlu koyu lake kabuto, yayvan ense koruması, ortada kırmızı arma -->
+<path d="M24 26 Q12 18 10 2 Q20 10 28 22 Z" fill="#C9A24A"/>
+<path d="M40 26 Q52 18 54 2 Q44 10 36 22 Z" fill="#C9A24A"/>
+<path d="M14 38 Q14 18 32 18 Q50 18 50 38 Z" fill="#3A3330"/>
+<path d="M4 50 Q8 38 14 38 L50 38 Q56 38 60 50 Q32 46 4 50 Z" fill="#4A525C"/>
+<path d="M10 44 Q32 41 54 44" fill="none" stroke="#8E2424" stroke-width="2.5"/>
+<path d="M20 38 L20 58 Q32 62 44 58 L44 38" fill="#2E2A28"/>
+<circle cx="32" cy="28" r="4.5" fill="#B23A2A" stroke-width="2"/>
+</g>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Kaitakusha: iple bağlı altın pirinç demeti, üstünde hasır sugegasa şapka -->
+<path d="M22 60 L28 34 M32 60 L32 34 M42 60 L36 34" fill="none" stroke="#B88F2A" stroke-width="4"/>
+<path d="M26 36 Q14 26 12 16 M32 34 Q30 22 32 12 M38 36 Q50 26 52 16" fill="none" stroke="#2A1B12" stroke-width="6"/>
+<path d="M26 36 Q14 26 12 16 M32 34 Q30 22 32 12 M38 36 Q50 26 52 16" fill="none" stroke="#E2C25A" stroke-width="3"/>
+<path d="M24 46 L40 46" fill="none" stroke="#B23A2A" stroke-width="4"/>
+<path d="M6 16 L32 4 L58 16 Q32 20 6 16 Z" fill="#D9C48F"/>
+</g>
+</svg>

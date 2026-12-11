@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Daikan: komutanın gunbai yelpazesi: koyu lake, altın kenar, kırmızı daire, ahşap sap -->
+<path d="M32 40 L32 62" fill="none" stroke="#2A1B12" stroke-width="8"/>
+<path d="M32 40 L32 62" fill="none" stroke="#7A4A2A" stroke-width="4"/>
+<path d="M32 2 Q56 4 54 24 Q50 40 32 42 Q14 40 10 24 Q8 4 32 2 Z" fill="#3A3330"/>
+<path d="M32 7 Q51 9 49 24 Q46 36 32 37 Q18 36 15 24 Q13 9 32 7 Z" fill="none" stroke="#C9A24A" stroke-width="2.5"/>
+<circle cx="32" cy="22" r="8" fill="#B23A2A" stroke-width="2.5"/>
+</g>
+</svg>
