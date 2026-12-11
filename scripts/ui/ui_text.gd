@@ -712,6 +712,21 @@ static func blessing_effects_text(db: GameDb, civ: String, blessing: String, lev
 	return separator.join(parts)
 
 
+static func caravan_failure(code: String) -> String:
+	match code:
+		Caravans.FAIL_NO_MARKET:
+			return "Bu köyde Pazar yok"
+		Caravans.FAIL_TARGET:
+			return "Kendi başka bir köyünü seç"
+		Caravans.FAIL_EMPTY:
+			return "Gönderilecek miktar yok"
+		Caravans.FAIL_CAPACITY:
+			return "Kervan kapasitesi yetmiyor (yoldaki kervanlar varınca boşalır)"
+		Caravans.FAIL_RESOURCES:
+			return "Yeterli kaynak yok"
+	return "Kervan gönderilemedi"
+
+
 static func blessing_failure(db: GameDb, s: GameStateData, blessing: String, code: String) -> String:
 	var b := Blessings.building(db)
 	var temple := b.name if b != null else "İbadethane"

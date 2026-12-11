@@ -147,3 +147,30 @@ func test_focus_trains_in_simulation() -> void:
 		s.resources[res_id] = 700.0
 	Simulation.advance(db, s, s.last + 6.0 * 3600.0)
 	check(Quests.unit_total(db, s, "mizrakci") > 0, "Savunma odağı Mızrakçı eğitti")
+
+
+## Eşik (Görkem'in isteği, 2026-12-11): kapasitenin %X'i köyde kalır, yalnızca üstü askere harcanır.
+func test_threshold_keeps_share_of_capacity() -> void:
+	var db := real_db()
+	var s := _state()
+	for res_id in s.resources:
+		s.resources[res_id] = 6000.0
+	AutoTrain.set_order(db, s, "mizrakci")
+	var free_count := AutoTrain.count(db, s, "mizrakci")
+	check(free_count > 0)
+	check_eq(AutoTrain.set_threshold(db, s, 0.3), AutoTrain.FAIL_INVALID, "yalnızca verideki seçenekler")
+	check_eq(AutoTrain.set_threshold(db, s, 0.5), AutoTrain.RESULT_OK)
+	var cap := Economy.capacity(db, s, "wood")
+	var kept := ceili(cap * 0.5)
+	var expected := mini(free_count, floori((6000.0 - kept + Governor.AFFORD_EPSILON) / db.units["mizrakci"].cost["wood"]))
+	check(AutoTrain.count(db, s, "mizrakci") <= expected, "kereste payının üstü kadar")
+	check(AutoTrain.count(db, s, "mizrakci") < free_count, "eşik üretimi azaltır")
+	# Kaynaklar eşiğin altındayken sipariş yok.
+	for res_id in s.resources:
+		s.resources[res_id] = float(ceili(cap * 0.5)) - 10.0
+	check_eq(AutoTrain.count(db, s, "mizrakci"), 0)
+	var d := SaveCodec.encode(s)
+	var back := SaveCodec.decode(db, d, s.last, PackedStringArray())
+	check_approx(back.village.auto_train_threshold, 0.5)
+	check_eq(Commands.execute(db, s, 1, "set_auto_train_threshold", {"percent": 75}, s.last)["ok"], true)
+	check_approx(s.village.auto_train_threshold, 0.75)

@@ -28,8 +28,10 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Renkli etiket ve yanında başlık (ör. "Saldıran" · "Bey · köyü: Kızılöz").
-func set_header(role: String, badge_text: String, title: String) -> void:
+## Renkli etiket ve yanında başlık (ör. "Saldıran" · "Bey · köyü: Kızılöz"). `tile_id` ("x,y") verilirse başlık
+## bağlantıdır: tıklayınca harita açılır ve o kare seçilir (Görkem'in isteği, 2026-12-11: baskın yapan obayı bulup
+## temizleyebilmek için).
+func set_header(role: String, badge_text: String, title: String, tile_id: String = "") -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 12)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -40,13 +42,29 @@ func set_header(role: String, badge_text: String, title: String) -> void:
 	badge_label.theme_type_variation = &"BadgeLabel"
 	badge_label.text = badge_text
 	badge.add_child(badge_label)
-	var title_label := Label.new()
-	title_label.theme_type_variation = &"AccentLabel"
-	title_label.text = title
-	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(badge)
-	header.add_child(title_label)
+	if tile_id.is_empty():
+		var title_label := Label.new()
+		title_label.theme_type_variation = &"AccentLabel"
+		title_label.text = title
+		title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		header.add_child(title_label)
+	else:
+		var link := LinkButton.new()
+		link.text = title + "  ›  haritada göster"
+		link.tooltip_text = "Haritayı aç ve bu kareyi seç"
+		link.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
+		link.focus_mode = Control.FOCUS_NONE
+		link.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		link.pressed.connect(func() -> void:
+			EventBus.view_requested.emit("map")
+			EventBus.selection_requested.emit("tile", tile_id))
+		header.add_child(link)
+		var spacer := Control.new()
+		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		header.add_child(spacer)
 	add_child(header)
 	move_child(header, 0)
 

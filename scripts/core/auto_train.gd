@@ -4,7 +4,9 @@ extends RefCounted
 ##   Köy başına tek tür (VillageState.auto_train; "" = emir yok); eğitilebilir sıradan birimler (Göçer ve Subaşı
 ##   değil). Birimin eğitim binasının sırası boşken kaynak yettiği kadar birlik sipariş edilir:
 ##   - valinin sıradaki işleri (her yuvanın Governor.head'i) için gereken kaynağa dokunulmaz;
-##   - köyün saatlik net tahılı yeni birliklerle sıfırın altına inmez (inmiyorsa en az bir birlik).
+##   - köyün saatlik net tahılı yeni birliklerle sıfırın altına inmez (inmiyorsa en az bir birlik);
+##   - eşik (VillageState.auto_train_threshold): her kaynağın depo kapasitesinin bu oranı ayrılır, yalnızca üstündeki
+##     kısım harcanır ("hammaddeler %50'yi geçince üret"; yalnızca oyuncunun emrinde, valinin odağında değil).
 ##   Olay adımlıdır (Simulation.EVENT_AUTO_TRAIN): sıra boşken ve sipariş verilebiliyorsa hemen, yalnız kaynak
 ##   bekleniyorsa yeteceği an; tahıl sınırı veya kilit varsa beklenmez (bir sonraki olayda yeniden bakılır).
 ## Valinin odağı (AutoBuild.focus; Savunma/Saldırı): oyuncunun köy emri yoksa odağın `train` listesinden her eğitim
@@ -25,6 +27,15 @@ static func is_orderable(db: GameDb, unit_id: String) -> bool:
 	return unit.trainable and not unit.settler and not unit.conqueror
 
 
+## Emrin eşiğini ayarlar (balance.auto_train_thresholds'tan biri). Bağlam köyü.
+static func set_threshold(db: GameDb, s: GameStateData, ratio: float) -> String:
+	for option in db.balance.auto_train_thresholds:
+		if is_equal_approx(option, ratio):
+			s.village.auto_train_threshold = option
+			return RESULT_OK
+	return FAIL_INVALID
+
+
 ## Emri ayarlar ("" kapatır). Bağlam köyü.
 static func set_order(db: GameDb, s: GameStateData, unit_id: String) -> String:
 	if not unit_id.is_empty() and (not is_orderable(db, unit_id) or unit_id not in Civilizations.units(db, s)):
@@ -33,9 +44,12 @@ static func set_order(db: GameDb, s: GameStateData, unit_id: String) -> String:
 	return RESULT_OK
 
 
-## Valinin sıradaki işleri için ayrılan kaynak (vali yoksa boş). Odak siparişlerinde yalnız arazi yuvası.
+## Ayrılan kaynak: valinin sıradaki işleri (odak siparişlerinde yalnız oyuncunun sırası) ve oyuncunun emrinde eşik.
 static func reserve(db: GameDb, s: GameStateData, focus_order: bool = false) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
+	if not focus_order and s.village.auto_train_threshold > 0.0:
+		for res_id in db.resource_ids:
+			result[res_id] = ceili(Economy.capacity(db, s, res_id) * s.village.auto_train_threshold)
 	if not Governor.is_appointed(s):
 		return result
 	for slot: String in GameStateData.SLOTS:

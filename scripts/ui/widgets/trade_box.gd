@@ -40,6 +40,8 @@ func _init() -> void:
 		row.add_child(label)
 		var option: OptionButton = pair[1]
 		option.focus_mode = Control.FOCUS_NONE
+		option.add_theme_constant_override("icon_max_width", 18)   # kaynak simgeleri
+		option.get_popup().add_theme_constant_override("icon_max_width", 18)
 		option.item_selected.connect(func(_i: int) -> void: _update())
 		row.add_child(option)
 	add_child(row)
@@ -101,13 +103,17 @@ func refresh(db: GameDb) -> void:
 	if _ids.is_empty():
 		_ids = db.resource_ids.duplicate()
 		for res_id in _ids:
-			_give.add_item(db.resources[res_id].name)
-			_get.add_item(db.resources[res_id].name)
+			var icon := Icons.texture(db, res_id, 32)
+			_give.add_icon_item(icon, db.resources[res_id].name)
+			_get.add_icon_item(icon, db.resources[res_id].name)
 		_get.select(_ids.size() - 1)
 		for res_id in _ids:
 			var button := Button.new()
 			button.theme_type_variation = &"GhostButton"
 			button.focus_mode = Control.FOCUS_NONE
+			button.icon = Icons.texture(db, res_id, 32)
+			button.expand_icon = false
+			button.add_theme_constant_override("icon_max_width", 18)
 			button.pressed.connect(func() -> void: _quick_trade(res_id))
 			_quick_row.add_child(button)
 			_quick_buttons[res_id] = button

@@ -398,3 +398,33 @@ func test_march_survives_save() -> void:
 	# Baskınlar kapatılınca yoldaki ordu döner.
 	Raids.set_enabled(db, loaded, false, 1560.0)
 	check(loaded.raid_march == null)
+
+
+## Baskın ordusu obadakilerle sınırlı (Görkem'in kararı, 2026-12-11): çıkanlar obadan eksilir, sağ kalanlar döner.
+func test_raid_army_comes_from_camp_troops() -> void:
+	var db := real_db()
+	var s := _raid_state()
+	s.raid_count = 6
+	for i in 18:
+		s.field_levels[i] = 5
+	var camp := Raids.source(db, s, s.last)
+	check(camp != null, "oba var")
+	camp.troops = {"eskiya": 15} as Dictionary[String, int]
+	camp.base_troops = {"eskiya": 15} as Dictionary[String, int]
+	var wanted := Raids.attackers(db, s)
+	check(wanted["eskiya"] > 15, "formül obadakinden büyük")
+	Simulation.advance(db, s, maxf(Raids.departure_time(db, s), s.last) + 1.0)
+	check(s.raid_march != null, "ordu yola çıktı")
+	check_eq(s.raid_march.troops, {"eskiya": 15} as Dictionary[String, int], "en fazla obadakiler kadar; okçu yok")
+	check_eq(camp.troop_count(), 0, "oba boşaldı")
+	# Köyde savunma yok: eşkıyalar kazanır, sağ kalanlar obaya döner.
+	Simulation.advance(db, s, s.raid_march.end_time + 1.0)
+	check_eq(camp.troops.get("eskiya", 0), 15, "sağ kalanlar obaya döndü")
+	# Kapatınca yoldaki ordu obasına katılır.
+	var t := s.last
+	camp.troops = {"eskiya": 15} as Dictionary[String, int]
+	s.raid_next = t + 3600.0
+	Simulation.advance(db, s, maxf(Raids.departure_time(db, s), s.last) + 1.0)
+	if s.raid_march != null:
+		Raids.set_enabled(db, s, false, s.last)
+		check_eq(camp.troops.get("eskiya", 0), 15, "geri çekilen ordu obaya katıldı")

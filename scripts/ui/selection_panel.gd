@@ -54,6 +54,7 @@ var _intel_chips := CostChips.new()
 var _tile_moves := Label.new()
 var _send := SendTroops.new()
 var _trade := TradeBox.new()
+var _caravan_send := CaravanSendBox.new()
 var _alliance := AllianceBox.new()
 var _ruler_box := RulerBox.new()
 var _blessing_box := BlessingBox.new()
@@ -204,6 +205,7 @@ func _build() -> void:
 	_tile_box.add_child(_send)
 	column.add_child(_tile_box)
 	column.add_child(_trade)
+	column.add_child(_caravan_send)
 	column.add_child(_alliance)
 	column.add_child(_ruler_box)
 	column.add_child(_blessing_box)
@@ -369,6 +371,7 @@ func _refresh() -> void:
 	_tile_box.visible = _kind == KIND_TILE
 	_image.visible = false
 	_trade.visible = false
+	_caravan_send.visible = false
 	_alliance.visible = false
 	_ruler_box.visible = false
 	_blessing_box.visible = false
@@ -438,6 +441,8 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 	if building.has_effect("trade_rate"):
 		_trade.visible = true
 		_trade.refresh(db)
+	if building.has_effect("caravan") and level > 0:
+		_caravan_send.refresh(db, s)
 	if building.has_effect("alliance"):
 		_alliance.visible = true
 		_alliance.refresh(db, s)
@@ -982,6 +987,8 @@ func _refresh_live() -> void:
 		row.refresh_live(db, s)
 	if _trade.visible:
 		_trade.refresh(db)
+	if _caravan_send.visible:
+		_caravan_send.refresh(db, s)
 	if _alliance.visible:
 		_alliance.refresh(db, s)
 	if _ruler_box.visible:

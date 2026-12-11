@@ -20,6 +20,9 @@ var _cost_row := HBoxContainer.new()
 var _controls := HBoxContainer.new()
 ## Köy emri: bu birimi sürekli üret (köy başına tek tür; bkz. AutoTrain).
 var _auto := CheckBox.new()
+## Köy emrinin eşiği (balance.auto_train_thresholds): emir bu birimdeyken görünür.
+var _threshold_row := HBoxContainer.new()
+var _threshold_buttons: Dictionary[float, Button] = {}
 
 
 func setup(p_unit_id: String, unit_name: String) -> void:
@@ -86,6 +89,32 @@ func setup(p_unit_id: String, unit_name: String) -> void:
 	_auto.toggled.connect(func(on: bool) -> void: GameState.request_set_auto_train(unit_id if on else ""))
 	column.add_child(_auto)
 
+	_threshold_row.add_theme_constant_override("separation", 6)
+	_threshold_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var threshold_label := Label.new()
+	threshold_label.text = "Eşik:"
+	threshold_label.theme_type_variation = &"MutedLabel"
+	threshold_label.tooltip_text = ("Kaynaklar depo kapasitesinin bu oranını geçince üretir: bu oran köyde kalır, "
+			+ "yalnızca üstündeki kısım askere harcanır.")
+	threshold_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	_threshold_row.add_child(threshold_label)
+	if GameData.is_valid():
+		for ratio in GameData.db.balance.auto_train_thresholds:
+			var b := Button.new()
+			b.text = "%%%s" % UiText.percent(ratio) if ratio > 0.0 else "Hemen"
+			b.tooltip_text = "Kaynak yettikçe hemen üret"
+			if ratio > 0.0:
+				b.tooltip_text = "Kaynaklar kapasitenin %%%s'ini geçince üret" % UiText.percent(ratio)
+			b.toggle_mode = true
+			b.focus_mode = Control.FOCUS_NONE
+			b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+			b.theme_type_variation = &"TabButton"
+			var value := ratio
+			b.pressed.connect(func() -> void: GameState.request_set_auto_train_threshold(value))
+			_threshold_row.add_child(b)
+			_threshold_buttons[ratio] = b
+	column.add_child(_threshold_row)
+
 	_locked.theme_type_variation = &"DangerLabel"
 	column.add_child(_locked)
 
@@ -102,6 +131,9 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	_controls.visible = not locked
 	_auto.visible = not locked and AutoTrain.is_orderable(db, unit_id)
 	_auto.set_pressed_no_signal(s.village.auto_train == unit_id)
+	_threshold_row.visible = _auto.visible and s.village.auto_train == unit_id
+	for ratio: float in _threshold_buttons:
+		_threshold_buttons[ratio].set_pressed_no_signal(is_equal_approx(ratio, s.village.auto_train_threshold))
 	_time.text = "%s / birlik" % UiText.duration(Training.unit_time(db, s, unit_id))
 	refresh_live(db, s)
 

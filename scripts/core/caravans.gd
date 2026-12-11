@@ -12,8 +12,16 @@ extends RefCounted
 ##     artık oyuncunun değilse yük gönderen köye geri konur.
 ##   Denetim: oyuncu başına her check_interval_hours oyun saatinde bir (PlayerState.caravan_check_at), yalnızca
 ##     gönderen köy varken (Simulation.EVENT_CARAVAN). Gönderen en yakın köyden seçilir.
+##   Elle gönderim (Görkem'in isteği, 2026-12-11; send): Pazar'dan kendi başka köyüne istenen miktarlar. Kervan
+##     kapasitesi köyün yoldaki tüm kervanlarıyla (otomatik dahil) paylaşılır: yoldaki yük + yeni yük ≤ kapasite;
+##     kervan varınca kapasite boşalır.
 
 const RESULT_OK := ""
+const FAIL_NO_MARKET := "no_market"
+const FAIL_TARGET := "target"
+const FAIL_EMPTY := "empty"
+const FAIL_CAPACITY := "capacity"
+const FAIL_RESOURCES := "resources"
 
 
 ## Kervan kurallarını taşıyan bina (Pazar; yoksa null).
@@ -41,6 +49,69 @@ static func capacity(db: GameDb, s: GameStateData, v: VillageState) -> int:
 	var base := int(rules(db)["capacity_per_level"]) * int(v.building_levels.get(b.id, 0))
 	# Medrese › Kervan yolları (bağlam: köyün sahibi).
 	return roundi(base * ResearchTree.factor(db, s, ResearchTree.CARAVAN_CAPACITY))
+
+
+## Köyden çıkmış, yoldaki kervanların toplam yükü.
+static func in_transit(s: GameStateData, v: VillageState) -> int:
+	var total := 0
+	for move in s.moves:
+		if move.type == Expedition.TYPE_CARAVAN and move.from_village == v.id:
+			for res_id: String in move.loot:
+				total += int(move.loot[res_id])
+	return total
+
+
+## Köyün şimdi gönderebileceği yük (kapasite − yoldaki yük, en az 0).
+static func free_capacity(db: GameDb, s: GameStateData, v: VillageState) -> int:
+	return maxi(0, capacity(db, s, v) - in_transit(s, v))
+
+
+## Elle gönderim denetimi: bağlam köyünden `target_id` köyüne `amounts` (kaynak → miktar).
+static func check_send(db: GameDb, s: GameStateData, target_id: int, amounts: Dictionary) -> String:
+	var b := building(db)
+	if b == null or s.building_level(b.id) <= 0:
+		return FAIL_NO_MARKET
+	var target := s.village_by_id(target_id)
+	if target == null or target == s.village:
+		return FAIL_TARGET
+	var total := 0
+	for res_id: Variant in amounts:
+		if str(res_id) not in db.resource_ids or int(amounts[res_id]) < 0:
+			return FAIL_EMPTY
+		total += int(amounts[res_id])
+	if total <= 0:
+		return FAIL_EMPTY
+	if total > free_capacity(db, s, s.village):
+		return FAIL_CAPACITY
+	for res_id: Variant in amounts:
+		if s.resources.get(str(res_id), 0.0) + Governor.AFFORD_EPSILON < int(amounts[res_id]):
+			return FAIL_RESOURCES
+	return RESULT_OK
+
+
+## Bağlam köyünden elle kervan gönderir (yük hemen düşer). Başarılıysa RESULT_OK.
+static func send(db: GameDb, s: GameStateData, target_id: int, amounts: Dictionary, now: float) -> String:
+	var result := check_send(db, s, target_id, amounts)
+	if result != RESULT_OK:
+		return result
+	var target := s.village_by_id(target_id)
+	var load: Dictionary[String, int] = {}
+	for res_id: Variant in amounts:
+		if int(amounts[res_id]) > 0:
+			load[str(res_id)] = int(amounts[res_id])
+			s.resources[str(res_id)] = maxf(0.0, s.resources[str(res_id)] - int(amounts[res_id]))
+	var move := Expedition.new()
+	move.id = s.take_id()
+	move.type = Expedition.TYPE_CARAVAN
+	move.x = target.x
+	move.y = target.y
+	move.target_id = target.id
+	move.from_village = s.village.id
+	move.loot = load
+	move.start_time = now
+	move.end_time = now + travel_time(db, s, s.village, target)
+	s.moves.append(move)
+	return RESULT_OK
 
 
 ## Bağlam oyuncusunun bir sonraki kervan denetimi anı (gönderen köy yoksa veya tek köy varsa INF).
@@ -143,7 +214,9 @@ static func _dispatch(db: GameDb, s: GameStateData, receiver: VillageState, want
 				total += amount
 		if total <= 0:
 			continue
-		var cap := capacity(db, s, supplier)
+		var cap := free_capacity(db, s, supplier)   # elle gönderilenlerle paylaşılır
+		if cap <= 0:
+			continue
 		if total > cap:
 			var scale := float(cap) / total
 			for res_id: String in load.keys():

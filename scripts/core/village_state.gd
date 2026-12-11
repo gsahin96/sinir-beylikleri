@@ -44,6 +44,9 @@ var auto_supply: bool = false
 var supply_reserve: float = -1.0
 ## Köy emri: bu birimi sürekli üret ("" = emir yok; bkz. AutoTrain).
 var auto_train: String = ""
+## Köy emrinin eşiği (0..1): her kaynağın depo kapasitesinin bu oranı ayrılır, üstü askere harcanır (Görkem'in isteği,
+## 2026-12-11: "hammaddeler %50'yi geçince üretsin"; balance.auto_train_thresholds).
+var auto_train_threshold: float = 0.0
 ## Emrin sipariş veremediği an (kayda yazılmaz): o anda yeniden denenmez (sonsuz döngüye karşı).
 var auto_train_hold: float = -1.0
 ## Açlık sayacı: karşılanamayan tahıl açığı (bkz. balance.starvation_deficit_per_desertion).
@@ -107,6 +110,7 @@ func to_dict() -> Dictionary:
 		"auto_supply": auto_supply,
 		"supply_reserve": supply_reserve,
 		"auto_train": auto_train,
+		"auto_train_threshold": auto_train_threshold,
 		"auto_train_last": auto_train_last.duplicate(),
 		"blessings": {"levels": blessing_levels.duplicate(),
 				"job": blessing_job.to_dict() if blessing_job != null else null},

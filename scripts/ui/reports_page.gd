@@ -244,11 +244,14 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			var attacker_name := str(report.get("site_name", ""))
 			var npc_attacker := attacker_name.is_empty()
 			var title := "Eşkıyalar" if npc_attacker else attacker_name
+			var tile := ""
 			if str(report.get("site_kind", "")) == MapSite.KIND_CAMP:
 				title = "Eşkıyalar  ·  oba %s" % UiText.coord(int(report.get("x", 0)), int(report.get("y", 0)))
+			if report.has("x") and report.has("y"):
+				tile = MapSite.key_of(int(report["x"]), int(report["y"]))
 			if not str(report.get("attacker_village_name", "")).is_empty():
 				title += "  ·  köyü: %s" % report["attacker_village_name"]
-			attacker.set_header(ReportSide.ROLE_ATTACKER, "Saldıran", title)
+			attacker.set_header(ReportSide.ROLE_ATTACKER, "Saldıran", title, tile)
 			var raid_sent: Dictionary = report.get("sent", {})
 			var raid_lost: Dictionary = report.get("lost", {})
 			attacker.set_troops(db, _columns(db, raid_sent, npc_attacker, false), raid_sent, raid_lost)
@@ -351,7 +354,8 @@ func _site_side(db: GameDb, report: Dictionary, troops: Dictionary, losses: Dict
 	var side := ReportSide.new()
 	var site_kind := str(report.get("site_kind", ""))
 	side.set_header(ReportSide.ROLE_DEFENDER, "Savunan", "%s  %s" % [UiText.report_site_name(db, report),
-			UiText.coord(int(report.get("x", 0)), int(report.get("y", 0)))])
+			UiText.coord(int(report.get("x", 0)), int(report.get("y", 0)))],
+			MapSite.key_of(int(report.get("x", 0)), int(report.get("y", 0))) if report.has("x") else "")
 	var npc := site_kind in [MapSite.KIND_CAMP, MapSite.KIND_OASIS]
 	side.set_troops(db, _columns(db, troops, npc, false), troops, losses)
 	return side

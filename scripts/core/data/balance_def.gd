@@ -21,6 +21,8 @@ var combat_loss_exponent: float = 1.5
 var starvation_deficit_per_desertion: float = 60.0
 ## Köy adının en fazla karakter sayısı.
 var village_name_max_length: int = 24
+## Köy emrinin (AutoTrain) seçilebilen eşikleri: kapasitenin bu oranı ayrılır (0 = eşiksiz).
+var auto_train_thresholds: Array[float] = [0.0]
 ## Ayarlar sayfasında test araçları (hammaddeleri doldur) görünsün mü.
 var test_tools: bool = false
 var tick_interval_sec: float = 0.25
@@ -30,7 +32,7 @@ var autosave_interval_sec: float = 3.0
 static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 		building_ids: Array[String]) -> BalanceDef:
 	check.check_keys(d, "", ["start", "game_speed", "cost_rounding", "population_per_level",
-			"upkeep_resource", "combat_loss_exponent", "starvation_deficit_per_desertion", "village_name_max_length", "test_tools",
+			"upkeep_resource", "combat_loss_exponent", "starvation_deficit_per_desertion", "village_name_max_length", "test_tools", "auto_train_thresholds",
 			"simulation"])
 	var def := BalanceDef.new()
 
@@ -63,6 +65,15 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 	def.combat_loss_exponent = check.get_number(d, "combat_loss_exponent", "", 0.01)
 	def.starvation_deficit_per_desertion = check.get_number(d, "starvation_deficit_per_desertion", "", 1.0)
 	def.village_name_max_length = check.get_int(d, "village_name_max_length", "", 1)
+	if d.has("auto_train_thresholds"):
+		def.auto_train_thresholds.clear()
+		for value: Variant in (d["auto_train_thresholds"] if d["auto_train_thresholds"] is Array else []):
+			if (value is float or value is int) and float(value) >= 0.0 and float(value) < 1.0:
+				def.auto_train_thresholds.append(float(value))
+			else:
+				check.error("auto_train_thresholds", "0 ile 1 arasında oranlar olmalı")
+		if def.auto_train_thresholds.is_empty():
+			def.auto_train_thresholds.append(0.0)
 	def.test_tools = check.get_bool(d, "test_tools", "")
 
 	var sim := check.get_dict(d, "simulation", "")

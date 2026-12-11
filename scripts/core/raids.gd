@@ -131,11 +131,14 @@ static func tick(db: GameDb, s: GameStateData, t: float, now: float) -> Dictiona
 	return {"kind": "arrived", "report": resolve(db, s, t, now)}
 
 
-## Baskın ordusunu `t` anında obadan yola çıkarır: oba, hedef köy ve saldıranlar sabitlenir.
+## Baskın ordusunu `t` anında obadan yola çıkarır: oba, hedef köy ve saldıranlar sabitlenir. Ordu saldıran formülü
+## kadardır ama birim birim en fazla obadaki askerler kadar (Görkem'in kararı, 2026-12-11: 15 askerli obadan 61
+## eşkıya geliyordu); çıkanlar obadan eksilir, sağ kalanlar varışta obaya döner (_return_to_camp).
 static func _depart(db: GameDb, s: GameStateData, t: float) -> void:
 	var camp := source(db, s, t)
 	if camp == null:
 		return
+	World.update_site(db, s, camp, t)
 	var home := target(s)
 	var march := Expedition.new()
 	march.id = s.take_id()
@@ -143,7 +146,7 @@ static func _depart(db: GameDb, s: GameStateData, t: float) -> void:
 	march.x = camp.x
 	march.y = camp.y
 	march.target_id = home.id
-	march.troops = attackers(db, s)
+	march.troops = take_from_camp(attackers(db, s), camp)
 	march.start_time = t
 	march.end_time = maxf(s.raid_next, t + march_seconds(db, s, camp, home))
 	s.raid_march = march
@@ -268,10 +271,12 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 		s.raid_rng = wait_rng.state()
 		return {}
 	World.update_site(db, s, camp, t)
-	var attacking := march.troops if march != null else attackers(db, s)
+	var attacking := march.troops if march != null else take_from_camp(attackers(db, s), camp)
 	var home := s.village_or_capital(march.target_id) if march != null else target(s)
 	var previous := s.use_village(home)
-	var report: Dictionary = defend(db, s, t, attacking, camp)["report"]
+	var result: Dictionary = defend(db, s, t, attacking, camp)
+	var report: Dictionary = result["report"]
+	return_to_camp(camp, result["survivors"])
 	if report.get("win", false):
 		s.flags["raid_repelled"] = true
 		Quests.count(s, Quests.COUNTER_RAIDS)
@@ -281,6 +286,33 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 	s.use_village(previous)
 	_schedule_next(db, s, t, now)
 	return report
+
+
+## Obadan baskına çıkacak askerler: istenen kadar, birim birim en fazla obadakiler kadar; obadan düşülür. İstenen
+## birimlerden obada hiç yoksa obanın tüm askerleri çıkar.
+static func take_from_camp(wanted: Dictionary[String, int], camp: MapSite) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	for unit_id: String in wanted:
+		var n := mini(wanted[unit_id], int(camp.troops.get(unit_id, 0)))
+		if n > 0:
+			result[unit_id] = n
+	if result.is_empty():
+		for unit_id: String in camp.troops:
+			if camp.troops[unit_id] > 0:
+				result[unit_id] = camp.troops[unit_id]
+	for unit_id: String in result:
+		camp.troops[unit_id] = camp.troops[unit_id] - result[unit_id]
+	return result
+
+
+## Baskından sağ dönenler obaya katılır (obanın tam gücünü aşmaz: bu arada yeniden dolmuş olabilir).
+static func return_to_camp(camp: MapSite, survivors: Dictionary) -> void:
+	if camp == null:
+		return
+	for unit_id: Variant in survivors:
+		var id := str(unit_id)
+		var base: int = camp.base_troops.get(id, 0)
+		camp.troops[id] = mini(int(camp.troops.get(id, 0)) + int(survivors[unit_id]), maxi(base, int(camp.troops.get(id, 0))))
 
 
 ## Baskın bitti (köyde ya da yolda): sayaç artar, sonraki baskının aralığı ve hedef köyü seçilir.
@@ -451,5 +483,7 @@ static func set_enabled(db: GameDb, s: GameStateData, enabled: bool, now: float)
 		s.raid_next = now + interval(db, s, rng.next_float())
 		s.raid_rng = rng.state()
 	if not enabled:
-		s.raid_march = null   # yoldaki eşkıyalar obalarına döner
+		if s.raid_march != null:   # yoldaki eşkıyalar obalarına döner
+			return_to_camp(s.site_at(s.raid_march.x, s.raid_march.y), s.raid_march.troops)
+		s.raid_march = null
 	s.raid_enabled = enabled

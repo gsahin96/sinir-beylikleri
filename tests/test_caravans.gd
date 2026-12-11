@@ -137,3 +137,34 @@ func test_reserve_options() -> void:
 			PackedStringArray())
 	check_approx(Caravans.reserve_of(db, restored.capital()), 0.1, 0.0001, "kayda yazılır")
 	check(SaveCodec.CURRENT_VERSION >= 29)
+
+
+## Elle gönderim (Görkem'in isteği, 2026-12-11): kapasite yoldaki kervanlarla paylaşılır, varınca boşalır.
+func test_manual_send_shares_capacity() -> void:
+	var db := real_db()
+	var s := _state()
+	var capital := s.capital()
+	var receiver: VillageState = s.villages[1]
+	var cap := Caravans.capacity(db, s, capital)
+	check_eq(cap, 2500, "Pazar 5 × 500")
+	check_eq(Caravans.check_send(db, s, capital.id, {"wood": 100}), Caravans.FAIL_TARGET, "kendine gönderilmez")
+	check_eq(Caravans.check_send(db, s, receiver.id, {}), Caravans.FAIL_EMPTY)
+	check_eq(Caravans.check_send(db, s, receiver.id, {"wood": 2000, "clay": 600}), Caravans.FAIL_CAPACITY)
+	var before := capital.resources["wood"]
+	check_eq(Caravans.send(db, s, receiver.id, {"wood": 2000}, s.last), Caravans.RESULT_OK)
+	check_approx(capital.resources["wood"], before - 2000.0, 0.001, "yük hemen düşer")
+	check_eq(Caravans.free_capacity(db, s, capital), 500, "yoldaki yük kapasiteyi kullanır")
+	check_eq(Caravans.check_send(db, s, receiver.id, {"clay": 600}), Caravans.FAIL_CAPACITY)
+	var move: Expedition = s.moves.filter(func(m: Expedition) -> bool: return m.type == Expedition.TYPE_CARAVAN)[0]
+	s.use_village(receiver)
+	receiver.auto_develop = false   # valinin kervan istemesin
+	s.use_village(capital)
+	capital.auto_supply = false
+	Simulation.advance(db, s, move.end_time + 1.0)
+	s.use_village(receiver)
+	var receiver_cap := Economy.capacity(db, s, "wood")
+	s.use_village(capital)
+	check_approx(receiver.resources["wood"], minf(2000.0, receiver_cap), 1.0, "yük alıcıya (sığdığı kadar)")
+	check_eq(Caravans.free_capacity(db, s, capital), cap, "varınca kapasite boşalır")
+	var result := Commands.execute(db, s, 1, "send_caravan", {"target": receiver.id, "amounts": {"crop": 300.0}}, s.last)
+	check(result["ok"], "komut (JSON'dan gelen ondalık tam sayı)")

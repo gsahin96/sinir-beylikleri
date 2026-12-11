@@ -545,6 +545,25 @@ func request_set_supply_reserve(percent: int) -> void:
 
 
 ## Köy emri: bu birimi sürekli üret ("" kapatır; etkin köyde).
+## Etkin köyün Pazar'ından kendi başka köyüne elle kervan (Caravans.send).
+func request_send_caravan(target_id: int, amounts: Dictionary) -> bool:
+	var result := _command("send_caravan", {"target": target_id, "amounts": amounts})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.caravan_failure(str(result["code"])), "error")
+		return false
+	EventBus.resources_changed.emit()
+	EventBus.moves_changed.emit()
+	var target := data.village_by_id(target_id)
+	EventBus.notification_posted.emit("Kervan yola çıktı → %s" % (target.name if target != null else ""), "info")
+	EventBus.sound_requested.emit("march")
+	return true
+
+
+func request_set_auto_train_threshold(ratio: float) -> void:
+	if _command("set_auto_train_threshold", {"percent": roundi(ratio * 100.0)})["ok"]:
+		EventBus.training_changed.emit()
+
+
 func request_set_auto_train(unit_id: String) -> void:
 	if not _command("set_auto_train", {"unit_id": unit_id})["ok"]:
 		return

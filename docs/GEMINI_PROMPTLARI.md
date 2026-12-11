@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-11, §11 cami, templum ve mahalle evleri bekleniyor)
+## DURUM (son güncelleme 2026-12-11, §14 arazi resimleri bekleniyor)
 
 **Gemini için (bu bölümü her yeni sohbette ilk mesajla birlikte gönder):**
 
@@ -22,7 +22,9 @@ Section 8, the 16 Ottoman building references (bina_osm_*), is DONE too.
 Section 9 is DONE for all 15 Ottoman buildings, the town wall and both moving parts (bina_osm_*_temiz, parca_osm_*).
 Section 10, the Ottoman city view (sehir_osm), is DONE.
 Sections 11 and 12 are DONE too (mosque, temple, town houses, palaces, janissary, praetorian, eight rulers).
-Section 13.2 (all 17 Viking buildings) is DONE too. Nothing is needed at the moment.
+Section 13.2 (all 17 Viking buildings) is DONE too.
+Still needed: only SECTION 14 — the 16 resource field tiles (arazi_*), each drawn ON the attached hexagon
+template (sablon_arazi) without changing the hexagon's shape, size or position.
 ```
 
 | İşaret | Anlamı |
@@ -674,3 +676,70 @@ Typical Norse details to use where they fit: long boat-shaped longhouses with ge
 **Gelince ben:** `tools/bina_resimleri.py viking_<bina>` (arayüz resmi) ve `--hd viking_<bina>` (köyde 2B) ile keser,
 `visuals.json`'da `viking:<bina>` kurallarını `sprite_building_model` ile yazar, arsa ölçülerini (`anchor`) ve duman
 noktalarını ölçerim.
+
+
+## 14. Kaynak alanları: Ormanlık, Kil Ocağı, Demir Madeni, Tarla (2026-12-11; 16 resim)
+
+Araziler sekmesindeki 18 altıgen kaynak alanı şimdi kodla kurulan low-poly modellerle duruyor (Görkem: "çok güzel
+gözükmüyor"). Binalar gibi Gemini çizimine geçecek. Her arazi türünün 4 aşaması var: **0 işlenmemiş** (seviye 0),
+**1** (seviye 1–3), **2** (seviye 4–7), **3** (seviye 8–10). Görkem'in örneği: kesit kenarlı, çimen üstlü izometrik
+blok üstünde kayalık dağ (png tree tarzı) — biz aynı fikri bizim altıgenimize uyguluyoruz.
+
+**Önemli — şablon:** oyundaki altıgen, oyunun kamerasından (yukarıdan 30°, 45° dönük) belirli bir açıyla görünüyor;
+Gemini bunu kendiliğinden tutturamaz. Bu yüzden **her resimde `art/gemini/sablon_arazi.png`'yi ekle** (boş altıgen
+blok, macenta zemin; `tools/arazi_sablonu.gd` üretir) ve Gemini o resmin ÜSTÜNE çizsin. Altıgenin şekli, boyutu ve
+konumu birebir aynı kalmalı; ben resimleri altıgene göre keserim ve arazilerin yerine koyarım. Her resim tek aşama
+(binalardaki gibi üç aşama yan yana DEĞİL), çünkü şablon tek altıgen.
+
+**Nasıl gönderilir:** Sohbet B'de (bina sohbeti; stil oturmuş olsun). Önce 14.1 mesajını bir kez gönder. Sonra
+tablodaki her satır ayrı mesaj: **şablonu ekle**, başına 14.2'deki EDIT cümlesini yaz, ardından satırdaki metni.
+Dosyaları `art/gemini/` klasörüne **tablodaki adlarla** kaydet (ör. `arazi_demir_2.png`).
+
+### 14.1 Stil mesajı (bir kez gönder)
+
+```
+From now on you will draw RESOURCE FIELD TILES for the same game, in exactly the same hand-painted isometric style,
+lighting and palette as the buildings you drew (soft shading, clean dark outlines, warm natural colors). Every
+image is an EDIT of the attached template: a single hexagonal block with a grass top and brown earth sides on a
+flat magenta (#FF00FF) background. Rules for every tile:
+- Keep the hexagonal block EXACTLY as in the template: same shape, same size, same position in the image, same
+  camera angle. Do not move, rotate, resize, crop or re-draw the hexagon's outline; you may repaint its top surface
+  (grass, soil, rock, crops) and add texture/strata to its earth sides, like a cut-out terrain block.
+- Everything stands ON the hexagon's top surface and stays inside its outline (nothing hanging over the edges,
+  except tall things like trees and mountains, which may rise high above it into the empty space).
+- No people, no animals, no flags or banners, no text, no labels, no frame.
+- Keep the background flat magenta (#FF00FF) everywhere outside the block, with no shadow on the background.
+- Square image, same resolution as the template.
+```
+
+### 14.2 Her resmin başı (şablonu ekleyip)
+
+```
+EDIT the attached template image. Keep the hexagonal block exactly where it is (same outline, size and position)
+and the magenta background. Draw on top of it:
+```
+
+### 14.3 Resimler (her satır bir mesaj: 14.2 + satırdaki metin)
+
+| Dosya adı | Konu |
+|---|---|
+| ⏳ `arazi_orman_0` | `UNTOUCHED WOODLAND: a dense wild forest of tall pines and a few broad-leaved trees covering the whole tile, mossy rocks, ferns and bushes on the forest floor. No buildings, no paths.` |
+| ⏳ `arazi_orman_1` | `SMALL LOGGING SITE: the same forest but with a small clearing at the front: a few fresh tree stumps, a felled log on two wooden trestles with a two-man saw, an axe stuck in a stump, a small pile of logs. Most of the tile is still forest.` |
+| ⏳ `arazi_orman_2` | `LOGGING CAMP: a larger clearing with neat stacks of logs, a timber skid track, a small woodcutters' hut with a plank roof, a sawhorse with planks, wood chips on the ground. Trees around the edges.` |
+| ⏳ `arazi_orman_3` | `LUMBER YARD: a big cleared yard with a roofed open saw shed, tall stacks of cut planks and logs, a wooden cart loaded with timber, a timber crane, a larger lodge. A row of trees at the back edge.` |
+| ⏳ `arazi_kil_0` | `UNTOUCHED CLAY GROUND: grassy uneven ground with patches of bare reddish-orange clay soil, a small muddy puddle, a few reeds and stones.` |
+| ⏳ `arazi_kil_1` | `SMALL CLAY PIT: a shallow reddish clay pit dug into the tile, a shovel and a pick, a few wicker baskets of clay, a small heap of wet clay.` |
+| ⏳ `arazi_kil_2` | `CLAY QUARRY: a deeper stepped clay pit with terraces, wooden ladders and planks, drying racks full of clay bricks and pots, a wheelbarrow of clay.` |
+| ⏳ `arazi_kil_3` | `LARGE CLAY WORKS: a big terraced reddish quarry with several levels, a wooden ramp, long drying racks with rows of bricks and roof tiles, a small round brick kiln with a chimney, a cart loaded with bricks, a small workers' hut.` |
+| ⏳ `arazi_demir_0` | `UNTOUCHED ROCKY HILL: a rocky grey mountain outcrop rising from the tile, with rust-brown iron-stained rocks and boulders, a few hardy pine trees and grass patches around its foot.` |
+| ⏳ `arazi_demir_1` | `SMALL IRON MINE: the same rocky hill with a timber-framed mine entrance (tunnel) cut into its side, a small wooden ore cart with dark iron ore, a pickaxe, a small pile of ore.` |
+| ⏳ `arazi_demir_2` | `IRON MINE: a larger rocky hill with a sturdy timber-framed mine entrance, short rail tracks coming out with ore carts, heaps of dark iron ore, a small wooden storage shed, a lantern post.` |
+| ⏳ `arazi_demir_3` | `LARGE IRON MINE: a tall rocky mountain (like a small peak) with two timber mine entrances at different heights, a wooden ore chute, rail tracks with several ore carts, big ore heaps, a wooden hoist/winch tower and a stone-and-timber miners' hut.` |
+| ⏳ `arazi_tarla_0` | `UNTOUCHED MEADOW: wild grassland with tall grass, wildflowers and a couple of small bushes; no crops, no fences.` |
+| ⏳ `arazi_tarla_1` | `SMALL FIELD: a small plowed field with neat brown furrows and young green sprouts covering part of the tile, a hoe leaning on a short wooden fence, the rest is meadow.` |
+| ⏳ `arazi_tarla_2` | `WHEAT FIELD: most of the tile is a golden wheat field in neat rows, a simple scarecrow, a low wattle fence along one edge, a narrow dirt path.` |
+| ⏳ `arazi_tarla_3` | `RICH FARMLAND: the whole tile is a ripe golden wheat field in rows, several round haystacks, a small wooden granary on stilts, a wooden cart with sheaves, a wattle fence.` |
+
+**Gelince ben:** resimleri macenta zeminden ayırır, şablondaki altıgene göre hizalayıp keserim ve Araziler'deki
+alan modellerinin yerine 2B çizim olarak koyarım (binalardaki `SpriteBuildingModel` kalıbı; seviye 0 / 1 / 4 / 8 →
+aşama 0 / 1 / 2 / 3). Şablon yeniden gerekirse: `godot --path . -s res://tools/arazi_sablonu.gd -- art/gemini/sablon_arazi.png`.

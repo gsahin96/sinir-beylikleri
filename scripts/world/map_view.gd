@@ -381,6 +381,7 @@ static func _shown_within(node: Node, root: Node) -> bool:
 func _on_selection_requested(kind: String, id: String) -> void:
 	if is_active() and kind == _selection_kind() and _plain_slots.has(id):
 		select(id)
+		camera.focus_on(_entity_position(id))   # arayüzden istenen kare (rapor, rehber): kamera oraya gider
 		return
 	super(kind, id)
 

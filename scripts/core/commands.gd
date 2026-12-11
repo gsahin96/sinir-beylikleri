@@ -35,6 +35,7 @@ const SPECS := {
 	"annex": {"x": TYPE_INT, "y": TYPE_INT},
 	"release_vassal": {"x": TYPE_INT, "y": TYPE_INT},
 	"trade": {"give": TYPE_STRING, "get": TYPE_STRING, "amount": TYPE_INT},
+	"send_caravan": {"target": TYPE_INT, "amounts": TYPE_DICTIONARY},
 	"claim_quest": {"quest_id": TYPE_STRING},
 	"rename_village": {"name": TYPE_STRING},
 	"hero_point": {"key": TYPE_STRING},
@@ -53,6 +54,7 @@ const SPECS := {
 	"set_auto_supply": {"enabled": TYPE_BOOL},
 	"set_supply_reserve": {"percent": TYPE_INT},
 	"set_auto_train": {"unit_id": TYPE_STRING},
+	"set_auto_train_threshold": {"percent": TYPE_INT},
 	"remove_plan_item": {"slot": TYPE_STRING, "index": TYPE_INT},
 	"set_raids_enabled": {"enabled": TYPE_BOOL},
 	"switch_village": {"village_id": TYPE_INT},
@@ -166,6 +168,14 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return _code(Rulers.start(db, s, a["ruler_id"], now))
 		"cancel_ruler":
 			return _bool(Rulers.cancel(db, s))
+		"send_caravan":
+			var amounts := {}
+			for res_id: Variant in a["amounts"]:
+				var n: Variant = _as_int(a["amounts"][res_id])
+				if n == null:
+					return _fail(FAIL_BAD_ARGS)
+				amounts[str(res_id)] = n
+			return _code(Caravans.send(db, s, a["target"], amounts, now))
 		"send":
 			var troops: Dictionary[String, int] = {}
 			for unit_id: Variant in a["troops"]:
@@ -222,6 +232,8 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			if s.village.auto_train == a["unit_id"]:
 				return _fail(FAIL_NO_CHANGE)
 			return _code(AutoTrain.set_order(db, s, a["unit_id"]))
+		"set_auto_train_threshold":
+			return _code(AutoTrain.set_threshold(db, s, a["percent"] / 100.0))
 		"set_supply_reserve":
 			var ratio: float = a["percent"] / 100.0
 			var chosen := -1.0
