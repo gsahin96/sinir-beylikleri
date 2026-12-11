@@ -116,15 +116,36 @@ static func sway_material(ground_y: float) -> ShaderMaterial:
 
 
 ## Dalgalanan bayrak bezinin malzemesi (`color` bayrağın rengi; `hanging`: üstten asılı sancak, daha az salınır).
-static func flag_material(color: Color, hanging: bool = false) -> ShaderMaterial:
+static func flag_material(color: Color, hanging: bool = false, texture: Texture2D = null) -> ShaderMaterial:
 	var flag: Dictionary = param("flag")
 	var material := ShaderMaterial.new()
 	material.shader = load(FLAG_SHADER)
 	material.set_shader_parameter("color", color)
+	if texture != null:   # medeniyet bayrağı (yatay; asılı sancakta döndürülür)
+		material.set_shader_parameter("use_texture", true)
+		material.set_shader_parameter("flag_texture", texture)
 	material.set_shader_parameter("amplitude", float(flag["amplitude"]) * (0.55 if hanging else 1.0))
 	material.set_shader_parameter("speed", float(flag["speed"]) * (0.7 if hanging else 1.0))
 	material.set_shader_parameter("hanging", hanging)
 	return material
+
+
+static var _flag_textures: Dictionary[String, Texture2D] = {}
+
+
+## Medeniyetin bayrak dokusu (civilizations.json › flag; SVG, mipmap'li, önbellekte); bayrağı yoksa null. Haritadaki
+## sefer sancakları ve sur kapılarındaki bayraklar kullanır.
+static func flag_texture(db: GameDb, civ: String) -> Texture2D:
+	if db == null or civ.is_empty() or not db.civilizations.flags.has(civ):
+		return null
+	if not _flag_textures.has(civ):
+		var texture := Portraits.load_texture(db.civilizations.flags[civ], 256)
+		if texture != null:
+			var image := texture.get_image()
+			image.generate_mipmaps()   # uzaktan küçülünce pürüzsüz
+			texture = ImageTexture.create_from_image(image)
+		_flag_textures[civ] = texture
+	return _flag_textures[civ]
 
 
 ## Hareketli su (`assets/shaders/water.gdshader`): düz renkli su yüzeyi (modellerin havuz, kanal, çeşme parçaları).

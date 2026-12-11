@@ -738,7 +738,7 @@ func _make_marker(type: String, color: Color = Color(0, 0, 0, 0), soldiers: int 
 	pole_instance.material_override = pole_material
 	root.add_child(pole_instance)
 	var flag_center := Vector3(FLAG_SIZE.x / 2.0 + 0.04, MARKER_HEIGHT - FLAG_SIZE.y / 2.0 - 0.05, 0)
-	var texture := _flag_texture(civ)
+	var texture := flag_texture(civ)
 	if texture != null:
 		var quad := QuadMesh.new()
 		quad.size = FLAG_SIZE
@@ -767,21 +767,9 @@ func _make_marker(type: String, color: Color = Color(0, 0, 0, 0), soldiers: int 
 	return root
 
 
-## Medeniyetin bayrak dokusu (önbellekli; bayrağı yoksa null).
-static var _flag_textures: Dictionary[String, Texture2D] = {}
-
-
-static func _flag_texture(civ: String) -> Texture2D:
-	if civ.is_empty() or not GameData.db.civilizations.flags.has(civ):
-		return null
-	if not _flag_textures.has(civ):
-		var texture := Portraits.load_texture(GameData.db.civilizations.flags[civ], 256)
-		if texture != null:
-			var image := texture.get_image()
-			image.generate_mipmaps()   # uzaktan küçülünce pürüzsüz
-			texture = ImageTexture.create_from_image(image)
-		_flag_textures[civ] = texture
-	return _flag_textures[civ]
+## Medeniyetin bayrak dokusu (Ambience.flag_texture; bayrağı yoksa null).
+static func flag_texture(civ: String) -> Texture2D:
+	return Ambience.flag_texture(GameData.db, civ)
 
 
 ## Sancağın arkasında sıra sıra yürüyen low-poly askerler (gövde sancak renginin koyusu, ten rengi baş, mızrak).

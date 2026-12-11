@@ -10,6 +10,9 @@ uniform float highlight_energy = 0.0;
 uniform float amplitude = 0.07;
 uniform float speed = 4.0;
 uniform bool hanging = false;
+// Medeniyet bayrağı (WallModel kapıları): doku varsa renk yerine o çizilir; asılı sancakta yatay bayrak 90° döner.
+uniform bool use_texture = false;
+uniform sampler2D flag_texture : source_color, filter_linear_mipmap;
 
 void vertex() {
 	if (wind.z > 0.0) {
@@ -23,7 +26,12 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = color.rgb;
+	if (use_texture) {
+		vec2 uv = hanging ? vec2(UV.y, 1.0 - UV.x) : UV;
+		ALBEDO = texture(flag_texture, uv).rgb;
+	} else {
+		ALBEDO = color.rgb;
+	}
 	ROUGHNESS = 0.9;
 	EMISSION = highlight.rgb * highlight_energy;
 }
