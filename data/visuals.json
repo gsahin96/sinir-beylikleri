@@ -355,8 +355,8 @@
     } }],
     "map_tile": [{ "min_level": 0, "scene": "res://scenes/models/map_tile_model.tscn", "params": {
       "tile_size": 4,
-      "terrain_colors": { "grass": "#A9C28A", "forest": "#7FA673", "hill": "#C9BC8E", "water": "#7FB2C4" },
-      "terrain_heights": { "grass": 0.3, "forest": 0.3, "hill": 0.9, "water": 0.1 },
+      "terrain_colors": { "grass": "#A9C28A", "forest": "#7FA673", "hill": "#C9BC8E", "water": "#7FB2C4", "river": "#A9C28A" },
+      "terrain_heights": { "grass": 0.3, "forest": 0.3, "hill": 0.9, "water": 0.1, "river": 0.3 },
       "camp_color": "#B8332E",
       "home_color": "#1F4E9C",
       "ally_color": "#2E9E4F",

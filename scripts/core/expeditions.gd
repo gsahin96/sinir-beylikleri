@@ -51,7 +51,7 @@ static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String,
 	if speed == INF or speed <= 0.0:
 		return 0.0
 	speed *= 1.0 + ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED) + Rulers.bonus(db, s, RulersDef.MARCH_SPEED)
-	return World.village_distance(s, x, y) / speed * 3600.0 / s.speed
+	return World.travel_distance(db, s, s.village.x, s.village.y, x, y) / speed * 3600.0 / s.speed
 
 
 static func only_scouts(db: GameDb, troops: Dictionary[String, int]) -> bool:

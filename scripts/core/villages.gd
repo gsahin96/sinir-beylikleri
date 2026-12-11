@@ -29,7 +29,7 @@ static func pending(s: GameStateData) -> int:
 
 ## Köy kurulabilecek boş kare mi.
 static func is_free_tile(db: GameDb, s: GameStateData, x: int, y: int) -> bool:
-	return World.in_bounds(db, s, x, y) and World.terrain(db, s.map_seed, x, y) not in db.world.blocked_terrain \
+	return World.in_bounds(db, s, x, y) and World.tile_terrain(db, s, x, y) not in db.world.blocked_terrain \
 			and s.site_at(x, y) == null and not Adventures.any_at(s, x, y) and s.any_village_at(x, y) == null
 
 

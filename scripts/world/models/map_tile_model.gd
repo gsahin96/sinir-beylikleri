@@ -58,6 +58,9 @@ const MAP_COLORS := {
 	"terracotta": "#B5532E",
 	"roman_red": "#9B1B1B",
 	"vertex": "#FFFFFF",  # birleştirilmiş mesh (renkler köşe renginde)
+	"river_bank": "#8E7B57",
+	"bridge": "#B7A88C",
+	"bridge_dark": "#8F826A",
 }
 
 
@@ -90,7 +93,7 @@ func apply_visual(info: Dictionary) -> void:
 	_apply_roman_skin(kind in ["home", "player"] and str(info.get("site_civ", "")) == "roma")
 	var key := "%s|%s|%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
 			info.get("annexed", false), info.get("site_color", ""), ",".join(PackedStringArray(info.get("town", []))),
-			info.get("site_civ", "")]
+			info.get("site_civ", "")] + "|%s|%s" % [",".join(PackedStringArray(info.get("river", []))), info.get("bridge", false)]
 	_info = info
 	var rebuilt := key != _key
 	if rebuilt:
@@ -253,6 +256,8 @@ func _build_stage(_stage: int, y: float) -> void:
 				_hill(y, half, clear)
 			"water":
 				_water(y, half)
+			"river":
+				_river(y, half)
 			_:
 				_grass(y, half, clear)
 	var level := int(_info.get("site_level", 1))
@@ -324,6 +329,57 @@ func _hill(y: float, half: float, clear: float) -> void:
 		_mound(Vector3(1.25, y, -1.15), 0.5, 0.3, "hill_mound")
 	for i in 3:
 		_rock(_square_spot(20 + i, y, half, maxf(clear, 0.6)), 0.22 + _rand(i, 44) * 0.15, i)
+
+
+## Nehir karesi (Rivers): ortadan bağlı kenarlara uzanan kanal (kıyı + su; su köşe renginden tanınıp dalgalanır),
+## kıyıda saz; köprü karesinde akışa dik taş köprü (ayaklar, tabliye, korkuluklar).
+func _river(y: float, half: float) -> void:
+	var w := 1.5
+	var bank := 0.35
+	var dirs: Array[Vector2] = []
+	for text: Variant in _info.get("river", []):
+		var xy := str(text).split(",")
+		dirs.append(Vector2(float(xy[0]), float(xy[1])))
+	var edge := _size / 2.0
+	_box(Vector3(w + bank * 2.0, 0.02, w + bank * 2.0), Vector3(0, y, 0), "river_bank")
+	_box(Vector3(w, 0.05, w), Vector3(0, y, 0), "water")
+	for d in dirs:
+		var length := edge
+		var mid := Vector3(d.x, 0, d.y) * length / 2.0
+		var along_x := absf(d.x) > 0.5
+		var size_bank := Vector3(length if along_x else w + bank * 2.0, 0.02, w + bank * 2.0 if along_x else length)
+		var size_water := Vector3(length if along_x else w, 0.05, w if along_x else length)
+		_box(size_bank, mid + Vector3(0, y, 0), "river_bank")
+		_box(size_water, mid + Vector3(0, y, 0), "water")
+	# Kıyıda birkaç saz öbeği (kanalın dışında).
+	for i in 3:
+		var p := Vector3((_rand(i, 61) * 2.0 - 1.0) * half, y, (_rand(i, 62) * 2.0 - 1.0) * half)
+		if absf(p.x) < w and absf(p.z) < w:
+			continue
+		var on_channel := false
+		for d in dirs:
+			on_channel = on_channel or (absf(d.x) > 0.5 and absf(p.z) < w) or (absf(d.y) > 0.5 and absf(p.x) < w)
+		if on_channel:
+			continue
+		for k in 3:
+			_box(Vector3(0.04, 0.3 + 0.1 * k, 0.04), p + Vector3(0.08 * k, 0, 0.05 * (k % 2)), "reed")
+	if bool(_info.get("bridge", false)):
+		# Akış yönü: çoğunluk hangi eksendeyse; köprü ona dik uzanır.
+		var flow_x := 0
+		for d in dirs:
+			flow_x += 1 if absf(d.x) > 0.5 else -1
+		var span := w + bank * 2.0 + 0.9
+		var deck := Vector3(0.9, 0.14, span) if flow_x >= 0 else Vector3(span, 0.14, 0.9)
+		var height := 0.32
+		for s: float in [-1.0, 1.0]:
+			var pier := Vector3(0, 0, s * w * 0.3) if flow_x >= 0 else Vector3(s * w * 0.3, 0, 0)
+			_box(Vector3(0.5, height, 0.3) if flow_x >= 0 else Vector3(0.3, height, 0.5), pier + Vector3(0, y, 0), "bridge_dark")
+		_box(deck, Vector3(0, y + height, 0), "bridge")
+		for s: float in [-1.0, 1.0]:
+			var rail := Vector3(s * 0.4, 0, 0) if flow_x >= 0 else Vector3(0, 0, s * 0.4)
+			var rail_size := Vector3(0.1, 0.18, span) if flow_x >= 0 else Vector3(span, 0.18, 0.1)
+			_box(rail_size, rail + Vector3(0, y + height + 0.14, 0), "bridge_dark")
+		_top = maxf(_top, y + height + 0.4)
 
 
 func _water(y: float, half: float) -> void:

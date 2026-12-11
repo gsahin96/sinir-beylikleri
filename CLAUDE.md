@@ -801,6 +801,28 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   HÜKÜMDAR". Testler `tests/test_rulers.gd`. Gemini §12
   (saraylar, Yeniçeri/Praetorianus, 8 hükümdar portresi) bekleniyor; hükümdar portresi henüz gösterilmiyor.
 
+### 4.40 Haritada nehirler (Görkem'in kararları, 2026-12-11; uygulandı)
+- **Kararlar:** karelerden akan nehir (yeni arazi türü `river` "Nehir"; nehre köy, oba, vaha, macera kurulmaz —
+  `sites.blocked_terrain`), köprüsüz her geçiş +1,5 kare yol, hazır köprüler (ordu dolanmak daha kısaysa köprüden
+  geçer), kural herkese (oyuncu seferleri, maceralar, rakip orduları, eşkıya baskınları, kervanlar).
+- Veri `world.json › rivers` (`WorldDef.river_*`): `count_by_size` (15: 1, 25: 1, 51: 2), `meander` 0,35,
+  `edge_margin` 2, `bridges_min/max` 2–4, `crossing_penalty_tiles` 1,5, `seed_offset`.
+- `core/Rivers` (saf): `generate` (dünya kurulurken bir kez; her nehir bir kenardan karşı kenara 4-komşulu kareler
+  zinciri, kendi tohumuyla; ikinci nehir öbür yönde; köylerin, yerlerin, maceraların ve çok oyunculuda doğma
+  yerlerinin üstünden geçmez — önü kapalıysa önceki sütunda yana kayıp dolanır; göl karesi nehir sayılmaz; köprüler
+  nehir boyunca eşit aralıklı), `set_rivers` (dizinler `river_tiles`, `bridge_tiles`, yol önbelleği `route_cache`;
+  kayda yazılmaz), `is_river/is_bridge`, `connections` (kanal yönleri: nehir komşusu, göl, harita kenarı),
+  `crossings` (düz yol üzerindeki karelerde nehir dizileri; dizide köprü varsa cezasız), `travel_distance`
+  (düz + ceza ya da tek köprüden dolanma, hangisi kısaysa), `route` ([başlangıç, (köprü), varış]). Prototip harita
+  testi değişmez (`World.terrain` ve `generate_sites` aynı; nehir `World.tile_terrain`). `World.travel_distance` →
+  `Expeditions.travel_time`, `Raids.march_seconds`, `Rivals.march_seconds`, `Caravans.travel_time`.
+- Kayıt **v40**: dünyada `rivers: [{tiles, bridges}]`; eski kayıtta okurken mevcut köylerin ve yerlerin üstünden
+  geçmeyecek biçimde üretilir (hiçbir şey silinmez). Testlerde `new_state()` nehirsiz kurar; `tests/test_rivers.gd`.
+- Harita: nehir kareleri ayrıntılı düğüm (`map_view._is_plain`), `info.river` yönleri + `info.bridge`;
+  `map_tile_model._river`: kıyı + kanal (su rengi köşe renginden tanınıp dalgalanır, §4.36), sazlar, köprü karesinde
+  akışa dik taş köprü (etiket "Köprü"). Sancaklar köprüden dolanan yolu izler (`map_view._march_path` →
+  `Rivers.route`). Seçim panelinde nehir/köprü açıklaması; Nasıl Oynanır › ORDU VE HARİTA.
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
@@ -903,6 +925,8 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
 - Savunanları sıfırlanan oba/vaha, 6 saat ÷ hız sonra tam güçle yeniden dolar.
 - **Yolculuk süresi** = uzaklık (Öklid) ÷ en yavaş birliğin hızı × 3600 ÷ hız (saniye). Dönüş aynı süre.
 - **Keşif:** Yalnızca gözcülerden oluşan sefer. Hedefteki birlikleri ve ganimeti rapor eder, kayıp yok.
+- **Nehirler** (§4.40): köprüsüz her geçiş yola +1,5 kare ekler; ordular daha kısaysa köprüden dolanır; nehre köy
+  kurulmaz.
 - **Yağma:** Savaş sonrası hayatta kalanların taşıma kapasitesi kadar ganimet, hedefteki kaynaklardan orantılı alınır.
 - **Vaha ilhakı:** Vahanın savunanları sıfırsa ilhak edilebilir. İlhak hakkı = taban(Konak seviyesi / 3). İlhak edilen vaha kendi kaynağının üretimine +%25 verir ve bir daha dolmaz.
 
@@ -1000,6 +1024,8 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   (`osm` → `osmanli`), visuals.json'daki Osmanlı (varsayılan) kurallarında `params.image`; 16 binanın hepsinde
   aşama resmi. 16 Osmanlı binasının 3B modeli de çizimlere göre yenilendi (§4.19 sonu); köyde ortam efektleri
   (§4.36).
+- **Haritada kurallı nehirler (Görkem'in kararları, 2026-12-11; §4.40):** kayıt v40. Hareketli su ve Köy/Araziler
+  çevresindeki görsel nehir de eklendi (§4.36). Push edilmedi.
 - **Saray, seçkin askerler, hükümdarlar (Görkem'in isteği, 2026-12-11; §4.39):** kayıt v39; Gemini §12 bekleniyor.
   Push edilmedi.
 - **Şehir görünümü ve Cami (Görkem'in isteği, 2026-12-11; §4.38):** kalan 11 Osmanlı binasının temiz çizimleri

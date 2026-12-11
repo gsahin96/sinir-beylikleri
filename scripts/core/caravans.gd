@@ -173,7 +173,7 @@ static func _dispatch(db: GameDb, s: GameStateData, receiver: VillageState, want
 static func travel_time(db: GameDb, s: GameStateData, from: VillageState, to: VillageState) -> float:
 	var speed := float(rules(db).get("speed", 1.0)) * (1.0 + ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)
 			+ ResearchTree.bonus(db, s, ResearchTree.CARAVAN_SPEED))
-	return Vector2(to.x - from.x, to.y - from.y).length() / speed * 3600.0 / maxf(s.speed, 0.001)
+	return World.travel_distance(db, s, from.x, from.y, to.x, to.y) / speed * 3600.0 / maxf(s.speed, 0.001)
 
 
 ## Varış (bağlam: oyuncu). Dönen olay: {"kind": "caravan_arrived", "move", "village", "lost"}.

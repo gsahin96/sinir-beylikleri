@@ -330,6 +330,12 @@ var rival_attacks: Array[Expedition] = []
 var rival_rng: int = 0
 ## Bölgeler ve tur (bkz. Victory): bölgeler, turun geçen oyun günü, bitti mi, bitişteki sıralama.
 var regions: Array[Region] = []
+## Nehirler (kayıtta; Rivers): [{"tiles": Array[Vector2i], "bridges": Array[Vector2i]}]. Dizinler ve yol önbelleği
+## kayda yazılmaz (Rivers.set_rivers kurar).
+var rivers: Array[Dictionary] = []
+var river_tiles: Dictionary = {}
+var bridge_tiles: Dictionary = {}
+var route_cache: Dictionary = {}
 var round_elapsed_days: float = 0.0
 var round_over: bool = false
 var round_result: Array[Dictionary] = []
@@ -463,6 +469,7 @@ static func create_new(db: GameDb, now: float, p_map_seed: int, p_mode: String =
 	s.rival_rng = (p_map_seed * 6007 + 29) & SeededRandom.MASK
 	Rivals.ensure(db, s, now)
 	Victory.ensure_regions(db, s)
+	Rivers.generate(db, s)
 	return s
 
 
@@ -542,6 +549,7 @@ func to_dict() -> Dictionary:
 		"next_id": next_id,
 		"rival_attacks": {"enabled": rival_attacks_enabled, "armies": armies, "rng": rival_rng},
 		"regions": region_list,
+		"rivers": Rivers.to_list(self),
 		"round": {"elapsed_days": round_elapsed_days, "over": round_over, "result": round_result.duplicate(true),
 				"teams": round_teams.duplicate(true)},
 		"alliances": alliance_list,
