@@ -25,6 +25,8 @@ var _plan_auto_titles: Dictionary[String, Label] = {}
 var _research_box := VBoxContainer.new()
 var _research_card := QueueCard.new()
 var _tree_card := QueueCard.new()
+## Bu köyün ibadethanesindeki güçlendirme araştırması (Blessings).
+var _blessing_card := QueueCard.new()
 var _ruler_box := VBoxContainer.new()
 var _ruler_name := Label.new()
 var _ruler_effects := Label.new()
@@ -97,6 +99,11 @@ func _ready() -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			EventBus.view_requested.emit(TreePage.PAGE_ID))
 	_research_box.add_child(_tree_card)
+	var temple := Blessings.building(GameData.db) if GameData.is_valid() else null
+	_blessing_card.setup("blessing", temple.name if temple != null else "İbadethane")
+	_blessing_card.set_texts("İbadethane boş", "Güçlendirme araştırmasını iptal et; kaynakların tamamı iade edilir.")
+	_blessing_card.cancel_pressed.connect(func(_slot: String) -> void: GameState.request_cancel_blessing())
+	_research_box.add_child(_blessing_card)
 	_column.add_child(_research_box)
 
 	# Hükümdar: başkentte Saray varsa veya hükümdar ya da eğitim varsa görünür.
@@ -144,6 +151,7 @@ func _ready() -> void:
 	EventBus.training_changed.connect(_refresh_training)
 	EventBus.research_changed.connect(_refresh_research)
 	EventBus.tree_changed.connect(_refresh_research)
+	EventBus.blessings_changed.connect(_refresh_research)
 	EventBus.ruler_changed.connect(_refresh_ruler)
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void:
 		_refresh_research()
@@ -196,6 +204,7 @@ func _on_tick(now: float) -> void:
 		_cards[slot].update_time(now)
 	_research_card.update_time(now)
 	_tree_card.update_time(now)
+	_blessing_card.update_time(now)
 	_ruler_card.update_time(now)
 	_update_plan_status()
 	for row in _training_rows:
@@ -320,7 +329,15 @@ func _refresh_research() -> void:
 	_tree_card.visible = s.tree_job != null or ResearchTree.building_level(db, s) > 0
 	_tree_card.show_tree(s.tree_job, db.research_tree.nodes[s.tree_job.node_id].name if s.tree_job != null else "",
 			GameClock.now())
-	_research_box.visible = _research_card.visible or _tree_card.visible
+	var temple := Blessings.building(db)
+	_blessing_card.visible = s.village.blessing_job != null or (temple != null and s.building_level(temple.id) > 0)
+	if temple != null:
+		_blessing_card.setup_title(temple.name)
+		_blessing_card.set_texts("%s boş" % temple.name, "Güçlendirme araştırmasını iptal et; kaynakların tamamı iade edilir.")
+	var job := s.village.blessing_job
+	_blessing_card.show_blessing(job, UiText.blessing_name(s.civilization, job.blessing) if job != null else "",
+			GameClock.now())
+	_research_box.visible = _research_card.visible or _tree_card.visible or _blessing_card.visible
 
 
 # --- Hükümdar ---
@@ -330,16 +347,17 @@ func _refresh_ruler() -> void:
 		return
 	var db := GameState.db
 	var s := GameState.data
-	var has_ruler := db.rulers.has(s.ruler)
+	var has_ruler := not s.rulers.is_empty()
+	var latest: String = s.rulers[s.rulers.size() - 1] if has_ruler else ""
 	var palace := Rulers.building(db)
 	_ruler_box.visible = has_ruler or s.ruler_job != null or Rulers.palace_level(db, s) > 0
 	if not _ruler_box.visible:
 		return
-	_ruler_portrait.texture = Portraits.texture(db, Portraits.ruler_id(s.ruler), RULER_PORTRAIT_SIZE * 2) if has_ruler else null
+	_ruler_portrait.texture = Portraits.texture(db, Portraits.ruler_id(latest), RULER_PORTRAIT_SIZE * 2) if has_ruler else null
 	_ruler_portrait.visible = has_ruler
 	if has_ruler:
-		_ruler_name.text = Rulers.name_of(db, s.ruler)
-		_ruler_effects.text = UiText.ruler_effects_text(db, s.ruler, "\n")
+		_ruler_name.text = ", ".join(s.rulers.map(func(id: String) -> String: return Rulers.name_of(db, id)))
+		_ruler_effects.text = UiText.rulers_effects_text(db, s.rulers, "\n")
 	else:
 		_ruler_name.text = "Henüz hükümdar yok"
 		_ruler_effects.text = "%s %d. seviyede yetiştirilir (başkentte)." % [palace.name if palace != null else "Saray",

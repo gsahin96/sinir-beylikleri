@@ -1,8 +1,9 @@
 class_name CivEffects
 extends RefCounted
 ## Medeniyete göre değişen bina etkileri (Görkem'in kararı, 2026-12-11): buildings.json › <bina>.effects.civ_effects
-## = {medeniyet: [{type, per_level}]}; değer = Σ per_level × binanın o köydeki seviyesi, köyün sahibinin
-## medeniyetine göre. Şimdilik Cami (Osmanlı) / Templum (Roma). Saf; bağlam oyuncusu ve köyü GameStateData'dan.
+## = {medeniyet: [{type, per_level, blessing?}]}; değer = Σ per_level × güçlendirmenin o köydeki seviyesi
+## (Blessings: Silahhane gibi araştırılır, ibadethanenin seviyesini geçemez), köyün sahibinin medeniyetine göre.
+## Cami (Osmanlı) / Templum (Roma) / Hof (Viking). Saf; bağlam oyuncusu ve köyü GameStateData'dan.
 
 ## Osmanlı Cami › Gazâ ruhu: bu köyden çıkan seferlerde birliklerin saldırısı + (Research.battle_factor).
 const ATTACK := "attack"
@@ -36,11 +37,12 @@ static func in_village(db: GameDb, civ: String, v: VillageState, type: String) -
 	var key := db.civilizations.valid_or_default(civ)
 	var total := 0.0
 	for b in db.buildings_with_effect("civ_effects"):
-		var level: int = v.building_levels.get(b.id, 0)
-		if level <= 0:
+		var building_level: int = v.building_levels.get(b.id, 0)
+		if building_level <= 0:
 			continue
 		for e: Dictionary in b.effects["civ_effects"].get(key, []):
 			if e["type"] == type:
+				var level := mini(int(v.blessing_levels.get(Blessings.blessing_of(e), 0)), building_level)
 				total += float(e["per_level"]) * level
 	return total
 

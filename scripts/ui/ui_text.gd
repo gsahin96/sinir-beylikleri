@@ -163,8 +163,11 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 		var unlock := int(fx["ruler"]["unlock_level"])
 		lines.append("Hükümdar yetiştirilebilir" if level >= unlock else "Hükümdar %d. seviyede" % unlock)
 	if fx.has("civ_effects"):
-		for e: Dictionary in CivEffects.entries(db, building, db.display_civ):
-			lines.append(civ_effect_text(str(e["type"]), float(e["per_level"]) * level, db.display_civ))
+		# Güçlendirmeler araştırılır (Blessings); binanın seviyesi yalnızca üst sınırdır.
+		var names := PackedStringArray()
+		for id in Blessings.ids(db, db.display_civ):
+			names.append(blessing_name(db.display_civ, id))
+		lines.append("Güçlendirmeler en fazla seviye %d: %s" % [level, ", ".join(names)])
 	if fx.has("hide_by_level"):
 		var hide: Array[int] = fx["hide_by_level"]
 		lines.append("Kaynak başına %s gizli" % number(hide[clampi(level, 0, hide.size() - 1)]))
@@ -582,7 +585,7 @@ static func ruler_failure(db: GameDb, s: GameStateData, code: String) -> String:
 		Rulers.FAIL_BUSY:
 			return "Sarayda zaten bir hükümdar yetiştiriliyor"
 		Rulers.FAIL_CURRENT:
-			return "Zaten hükümdarın"
+			return "Bu hükümdar zaten sende"
 		Rulers.FAIL_CAPACITY:
 			return "Bedel başkentin depo kapasitesini aşıyor"
 		Rulers.FAIL_RESOURCES:
@@ -628,6 +631,24 @@ static func ruler_effects_text(db: GameDb, ruler_id: String, separator: String =
 	return separator.join(parts)
 
 
+## Birden çok hükümdarın toplam etkileri (aynı tür toplanır).
+static func rulers_effects_text(db: GameDb, ruler_ids: Array[String], separator: String = " · ") -> String:
+	var totals := {}
+	var order: Array[String] = []
+	for ruler_id in ruler_ids:
+		if not db.rulers.has(ruler_id):
+			continue
+		var effects: Dictionary = db.rulers.rulers[ruler_id]["effects"]
+		for type: String in effects:
+			if not totals.has(type):
+				order.append(type)
+			totals[type] = float(totals.get(type, 0.0)) + float(effects[type])
+	var parts := PackedStringArray()
+	for type in order:
+		parts.append(ruler_effect_text(type, float(totals[type])))
+	return separator.join(parts)
+
+
 ## Düğüm gereksinimleri: {"hucum": 3} → "Hücum 3"
 static func tree_requirements_text(db: GameDb, requires: Dictionary) -> String:
 	var parts := PackedStringArray()
@@ -667,6 +688,46 @@ const CIV_EFFECT_NAMES := {
 	"viking": {"attack": "Odin'in öfkesi", "production": "Freyr'in bereketi", "hero_revive": "Valhalla",
 			"heal": "Eir'in şifası"},
 }
+
+
+## İbadethane güçlendirmelerinin adları (medeniyet → güçlendirme kimliği; Blessings). Yoksa kimlik.
+const BLESSING_NAMES := {
+	"osmanli": {"attack": "Gazâ ruhu", "population_upkeep": "İmaret", "infantry_training_time": "Asker toplama",
+			"sadakat": "Sadakat"},
+	"roma": {"village_defense": "Kutsal koruma", "heal": "Şifa", "lutuf": "Tanrıların lütfu", "production": "Pax Romana"},
+	"viking": {"attack": "Odin'in öfkesi", "production": "Freyr'in bereketi", "hero_revive": "Valhalla",
+			"heal": "Eir'in şifası"},
+}
+
+
+static func blessing_name(civ: String, blessing: String) -> String:
+	return str(BLESSING_NAMES.get(civ, {}).get(blessing, blessing))
+
+
+## Güçlendirmenin `level` seviyedeki etkileri (satır başına bir etki).
+static func blessing_effects_text(db: GameDb, civ: String, blessing: String, level: int, separator: String = "\n") -> String:
+	var parts := PackedStringArray()
+	for e: Dictionary in Blessings.entries_of(db, civ, blessing):
+		parts.append(civ_effect_text(str(e["type"]), float(e["per_level"]) * level, civ))
+	return separator.join(parts)
+
+
+static func blessing_failure(db: GameDb, s: GameStateData, blessing: String, code: String) -> String:
+	var b := Blessings.building(db)
+	var temple := b.name if b != null else "İbadethane"
+	match code:
+		Blessings.FAIL_BUSY:
+			return "%s zaten bir güçlendirmeyi araştırıyor" % UiText.with_locative(temple)
+		Blessings.FAIL_MAX_LEVEL:
+			return "En yüksek seviyede"
+		Blessings.FAIL_BUILDING_LEVEL:
+			return "Önce %s seviye %d olmalı" % [temple, Blessings.level(db, s, blessing) + 1]
+		Blessings.FAIL_CAPACITY:
+			return "Bedel depo kapasitesini aşıyor"
+		Blessings.FAIL_RESOURCES:
+			return "Yeterli kaynak yok"
+		_:
+			return "Bu güçlendirme araştırılamaz"
 
 
 static func civ_effect_text(type: String, value: float, civ: String = "") -> String:
@@ -1136,8 +1197,8 @@ static func _production_source_name(db: GameDb, s: GameStateData, res_id: String
 			var holy := db.buildings_with_effect("civ_effects")
 			return holy[0].name if not holy.is_empty() else "Tapınak"
 		Economy.SOURCE_RULER:
-			var ruler: Dictionary = db.rulers.rulers.get(s.player.ruler, {})
-			return "Hükümdar: %s" % str(ruler.get("name", ""))
+			return "Hükümdar%s: %s" % ["lar" if s.rulers.size() > 1 else "",
+					", ".join(s.rulers.map(func(id: String) -> String: return Rulers.name_of(db, id)))]
 		Economy.SOURCE_HERO:
 			return "Kahraman: %s" % s.hero_name
 		Economy.SOURCE_TRIBUTE:

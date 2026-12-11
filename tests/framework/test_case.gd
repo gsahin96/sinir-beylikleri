@@ -94,6 +94,16 @@ static func raid_arrival(db: GameDb, s: GameStateData) -> float:
 			+ Raids.march_seconds(db, s, camp, Raids.target(s)))
 
 
+## İbadethaneyi `level` seviyeye kurar ve köyün tüm güçlendirmelerini o seviyeye getirir (Blessings; v41'den önce
+## güçlendirmeler binanın seviyesinden kendiliğinden geliyordu). `v` yoksa bağlam köyü; medeniyet bağlam oyuncusunun.
+static func bless(db: GameDb, s: GameStateData, level: int, v: VillageState = null) -> void:
+	var village := v if v != null else s.village
+	var b := Blessings.building(db)
+	village.building_levels[b.id] = level
+	for id in Blessings.ids(db, s.civilization):
+		village.blessing_levels[id] = level
+
+
 static func with_hero(s: GameStateData) -> GameStateData:
 	Hero.complete_revive(real_db(), s)
 	return s

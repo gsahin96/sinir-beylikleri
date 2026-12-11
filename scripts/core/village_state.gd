@@ -54,6 +54,9 @@ var loyalty: float = 100.0
 var loyalty_time: float = 0.0
 ## Müttefiklerin bu köyde duran destek birlikleri (bkz. Support).
 var support: Array[SupportGroup] = []
+## İbadethane güçlendirmelerinin seviyeleri (güçlendirme kimliği → seviye) ve süren araştırma (bkz. Blessings).
+var blessing_levels: Dictionary[String, int] = {}
+var blessing_job: BlessingJob = null
 
 
 ## Verideki başlangıç ayarlarıyla yeni bir köy.
@@ -105,4 +108,6 @@ func to_dict() -> Dictionary:
 		"supply_reserve": supply_reserve,
 		"auto_train": auto_train,
 		"auto_train_last": auto_train_last.duplicate(),
+		"blessings": {"levels": blessing_levels.duplicate(),
+				"job": blessing_job.to_dict() if blessing_job != null else null},
 	}

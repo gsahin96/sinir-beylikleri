@@ -45,8 +45,10 @@ extends RefCounted
 ##   40: Nehirler (dünyada "rivers": [{tiles, bridges}]; eski kayıtlarda yok: okurken mevcut köylerin ve yerlerin
 ##       üstünden geçmeyecek biçimde tohumdan üretilir)
 ##   39: Hükümdar (oyuncuda "ruler": {id, job}; eski kayıtlarda yok)
+##   41: Hükümdarlar listesi (oyuncuda "ruler": {owned, job}) ve ibadethane güçlendirmeleri (köyde "blessings":
+##       {levels, job}; v40'tan göçte hepsi ibadethanenin seviyesinde)
 ##   35: Harita boyutu (dünyada "map_size": kenar uzunluğu; eski dünyalar tek oyunculuda 15, çok oyunculuda 25)
-const CURRENT_VERSION := 40
+const CURRENT_VERSION := 41
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -371,6 +373,42 @@ static func _decode_village(db: GameDb, s: GameStateData, d: Dictionary, warning
 	_decode_governor(db, s, d, warnings)
 	if _is_number(d.get("starvation")):
 		s.starvation = maxf(0.0, float(d["starvation"]))
+	_decode_blessings(db, s, d, warnings)
+
+
+## İbadethane güçlendirmeleri (v41): bilinmeyen kimlik atılır, seviye ibadethaneyle sınırlı; geçersiz araştırmanın
+## bedeli iade edilir. v41'den önceki kayıtlarda güçlendirmeler binanın seviyesinden kendiliğinden geliyordu: hepsi
+## ibadethanenin o anki seviyesinde başlar (göç işareti `blessings_from_level`).
+static func _decode_blessings(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+	var b := Blessings.building(db)
+	s.village.blessing_levels.clear()
+	s.village.blessing_job = null
+	if b == null:
+		return
+	var valid := Blessings.ids(db, s.civilization)
+	var building_level := s.building_level(b.id)
+	if d.get("blessings_from_level", false):
+		for id in valid:
+			if building_level > 0:
+				s.village.blessing_levels[id] = building_level
+		return
+	var src: Dictionary = d.get("blessings") if d.get("blessings") is Dictionary else {}
+	var levels: Dictionary = src.get("levels") if src.get("levels") is Dictionary else {}
+	for id: Variant in levels:
+		if str(id) in valid and _is_number(levels[id]) and int(levels[id]) > 0:
+			s.village.blessing_levels[str(id)] = clampi(int(levels[id]), 0, building_level)
+	if not (src.get("job") is Dictionary):
+		return
+	var job := BlessingJob.from_dict(src["job"])
+	var bad := job == null or job.blessing not in valid
+	if not bad:
+		bad = job.to_level != Blessings.level(db, s, job.blessing) + 1 or job.to_level > building_level
+	if bad:
+		warnings.append("İbadethanede süren güçlendirme araştırması geçersizdi, kaldırıldı.")
+		if job != null:
+			Economy.gain(db, s, _known_amounts(db, job.cost))
+		return
+	s.village.blessing_job = job
 
 
 ## Birlik donanım seviyeleri ve süren araştırma. Geçersiz araştırmanın bedeli iade edilir.
@@ -395,15 +433,20 @@ static func _decode_research(db: GameDb, s: GameStateData, d: Dictionary, warnin
 static func _decode_ruler(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
 	var src: Dictionary = d.get("ruler") if d.get("ruler") is Dictionary else {}
 	var valid := Rulers.ids(db, s)
-	var id := str(src.get("id", ""))
-	if id in valid:
-		s.ruler = id
-	elif not id.is_empty():
-		warnings.append("Hükümdar '%s' tanınmadı, kaldırıldı." % id)
+	# v41'den önce tek hükümdar ("id"); şimdi sahip olunanlar ("owned").
+	var owned: Array = src.get("owned") if src.get("owned") is Array else []
+	if owned.is_empty() and not str(src.get("id", "")).is_empty():
+		owned = [str(src["id"])]
+	for value: Variant in owned:
+		var id := str(value)
+		if id in valid and id not in s.rulers:
+			s.rulers.append(id)
+		elif id not in valid:
+			warnings.append("Hükümdar '%s' tanınmadı, kaldırıldı." % id)
 	if not (src.get("job") is Dictionary):
 		return
 	var job := RulerJob.from_dict(src["job"])
-	if job == null or job.ruler_id not in valid:
+	if job == null or job.ruler_id not in valid or job.ruler_id in s.rulers:
 		warnings.append("Süren hükümdar eğitimi geçersizdi, kaldırıldı.")
 		if job != null:
 			var previous := s.use_village(s.capital())
@@ -789,6 +832,14 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		40:
+			# v40 → v41: hükümdarlar listesi (okumada "id" → "owned"); ibadethane güçlendirmeleri araştırılır olur:
+			# o ana kadar binanın seviyesinden geliyorlardı, okumada hepsi o seviyede başlar.
+			for player: Variant in d.get("players", []):
+				if player is Dictionary:
+					for village: Variant in player.get("villages", []):
+						if village is Dictionary and not village.has("blessings"):
+							village["blessings_from_level"] = true
 		39:
 			pass  # v39 → v40: nehirler; okumada (decode sonunda) üretilir.
 		38:

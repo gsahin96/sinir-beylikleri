@@ -1,15 +1,16 @@
 class_name Rulers
 extends RefCounted
 ## Hükümdarlar (Görkem'in isteği, 2026-12-11; CLAUDE.md §4.39): Sarayda (ruler etkili bina, yalnızca başkentte)
-## unlock_level seviyesinden itibaren eğitilir; oyuncunun aynı anda tek hükümdarı olur, yenisi eskisinin yerini
-## alır. Hükümdar savaşa girmez, ölmez; etkileri (data/rulers.json) oyuncunun tüm köylerinde ve ordularında.
+## unlock_level seviyesinden itibaren birer birer eğitilir; yetiştirilen her hükümdar kalır ve etkileri toplanır
+## (Görkem'in kararı, 2026-12-11; önceden yenisi eskisinin yerini alırdı). Hükümdar savaşa girmez, ölmez; etkileri
+## (data/rulers.json) oyuncunun tüm köylerinde ve ordularında.
 ## Bedel başkentten ödenir, iptalde tamamı başkente döner. Saf; bağlam oyuncusu GameStateData'dan.
 
 const RESULT_OK := ""
 const FAIL_INVALID := "invalid"
 const FAIL_LEVEL := "level"            # başkentte Saray yok veya seviyesi yetmiyor
 const FAIL_BUSY := "busy"              # başka bir hükümdar eğitiliyor
-const FAIL_CURRENT := "current"        # zaten hükümdar
+const FAIL_CURRENT := "current"        # zaten sahip olunan hükümdar
 const FAIL_CAPACITY := "capacity"
 const FAIL_RESOURCES := "resources"
 
@@ -55,7 +56,7 @@ static func check(db: GameDb, s: GameStateData, ruler_id: String) -> String:
 		return FAIL_LEVEL
 	if s.ruler_job != null:
 		return FAIL_BUSY
-	if s.ruler == ruler_id:
+	if ruler_id in s.rulers:
 		return FAIL_CURRENT
 	var previous := s.use_village(s.capital())
 	var price := cost(db)
@@ -102,17 +103,21 @@ static func next_time(s: GameStateData) -> float:
 	return s.ruler_job.end_time if s.ruler_job != null else INF
 
 
-## Eğitimi tamamlar: yeni hükümdar eskisinin yerini alır. Biten işi döndürür.
+## Eğitimi tamamlar: yeni hükümdar sahip olunanlara katılır (etkileri toplanır). Biten işi döndürür.
 static func complete(s: GameStateData) -> RulerJob:
 	var job := s.ruler_job
-	s.ruler = job.ruler_id
+	if job.ruler_id not in s.rulers:
+		s.rulers.append(job.ruler_id)
 	s.ruler_job = null
 	return job
 
 
-## Bağlam oyuncusunun hükümdarının bu türdeki etkisi (yoksa 0).
+## Bağlam oyuncusunun hükümdarlarının bu türdeki etkilerinin toplamı (yoksa 0).
 static func bonus(db: GameDb, s: GameStateData, type: String) -> float:
-	return effect_of(db, s.ruler, type)
+	var total := 0.0
+	for ruler_id in s.rulers:
+		total += effect_of(db, ruler_id, type)
+	return total
 
 
 static func effect_of(db: GameDb, ruler_id: String, type: String) -> float:

@@ -34,6 +34,8 @@ signal research_changed
 
 ## Medrese araştırma ağacı değişti (araştırma başladı, bitti, iptal edildi).
 signal tree_changed
+## Bir köyün ibadethane güçlendirmeleri değişti (araştırma başladı, bitti, iptal edildi; Blessings).
+signal blessings_changed
 ## Hükümdar veya Saraydaki hükümdar eğitimi değişti (Rulers).
 signal ruler_changed
 

@@ -21,8 +21,9 @@ var research: ResearchJob = null
 ## Medrese araştırma ağacı: düğüm → seviye (yalnızca araştırılmışlar); süren ağaç araştırması (yoksa null).
 var tree_levels: Dictionary[String, int] = {}
 var tree_job: TreeJob = null
-## Hükümdar (data/rulers.json kimliği; "" = yok) ve Sarayda süren eğitimi (bkz. Rulers).
-var ruler: String = ""
+## Sahip olunan hükümdarlar (data/rulers.json kimlikleri, yetiştirilme sırasıyla; hepsinin etkisi toplanır) ve Sarayda
+## süren eğitim (bkz. Rulers). Görkem'in kararı (2026-12-11): önceden tek hükümdar vardı, yenisi eskisinin yerini alırdı.
+var rulers: Array[String] = []
 var ruler_job: RulerJob = null
 ## Kahraman (bkz. Hero).
 var hero_name: String = ""
@@ -98,7 +99,7 @@ func to_dict() -> Dictionary:
 		"unit_levels": unit_levels.duplicate(),
 		"research": research.to_dict() if research != null else null,
 		"tree": {"levels": tree_levels.duplicate(), "job": tree_job.to_dict() if tree_job != null else null},
-		"ruler": {"id": ruler, "job": ruler_job.to_dict() if ruler_job != null else null},
+		"ruler": {"owned": rulers.duplicate(), "job": ruler_job.to_dict() if ruler_job != null else null},
 		"hero": {
 			"name": hero_name, "xp": hero_xp, "points": hero_points.duplicate(), "health": hero_health,
 			"dead": hero_dead, "revive_start": hero_revive_start, "revive_end": hero_revive_end,

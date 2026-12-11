@@ -27,6 +27,8 @@ const SPECS := {
 	"cancel_research": {},
 	"research_tree": {"node_id": TYPE_STRING},
 	"cancel_tree_research": {},
+	"research_blessing": {"blessing": TYPE_STRING},
+	"cancel_blessing": {},
 	"train_ruler": {"ruler_id": TYPE_STRING},
 	"cancel_ruler": {},
 	"send": {"type": TYPE_STRING, "x": TYPE_INT, "y": TYPE_INT, "troops": TYPE_DICTIONARY, "with_hero": TYPE_BOOL},
@@ -129,6 +131,13 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return research
 		"cancel_research":
 			return _bool(Research.cancel(db, s))
+		"research_blessing":
+			var blessing := _code(Blessings.start(db, s, a["blessing"], now))
+			if blessing["ok"]:
+				blessing["to_level"] = s.village.blessing_job.to_level
+			return blessing
+		"cancel_blessing":
+			return _bool(Blessings.cancel(db, s))
 		"queue_adventure":
 			var queued := _code(Adventures.enqueue(db, s, a["adventure_id"]))
 			if queued["ok"]:

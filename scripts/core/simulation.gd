@@ -37,6 +37,7 @@ const EVENT_AUTO_TRAIN := "auto_train"
 const EVENT_AUTO_RAID := "auto_raid"
 ## Medrese araştırması bitti ("job": TreeJob; bkz. ResearchTree).
 const EVENT_TREE_FINISHED := "tree_finished"
+const EVENT_BLESSING_FINISHED := "blessing_finished"
 const EVENT_RULER := "ruler"
 
 
@@ -50,7 +51,8 @@ const EVENT_RULER := "ruler"
 ##   {"type": EVENT_DESERTION, "time": float, "unit_id": String}        açlıktan bir birlik köyü terk etti
 ##   {"type": EVENT_RESEARCH_FINISHED, "time": float, "job": ResearchJob} donanım araştırması bitti
 ##   {"type": EVENT_TREE_FINISHED, "time": float, "job": TreeJob}        Medrese araştırması bitti
-##   {"type": EVENT_RULER, "time": float, "job": RulerJob, "previous": String}   Yeni hükümdar (Saray)
+##   {"type": EVENT_BLESSING_FINISHED, "time": float, "job": BlessingJob, "village": int}   ibadethane güçlendirmesi
+##   {"type": EVENT_RULER, "time": float, "job": RulerJob}   Yeni hükümdar (Saray; sahip olunanlara katılır)
 ##   {"type": EVENT_GOVERNOR, "time": float, "result": Dictionary}     vali bir işi başlattı/düşürdü (bkz. Governor.act)
 ##   {"type": EVENT_HERO_REVIVED, "time": float}                       kahraman dirildi
 ##   {"type": EVENT_ADVENTURE, "time": float, "result": Dictionary}     macera çıktı/kayboldu/sıradan gönderildi (bkz. Adventures.tick)
@@ -78,6 +80,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var order_at: Array = []
 		var auto_raid_time := INF
 		var auto_raid_at: Array = []
+		var blessing_time := INF
+		var blessing_at: Array = []
 		for p in s.players:
 			s.player = p
 			for v in p.villages:
@@ -103,6 +107,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 				if auto_raid <= now and auto_raid < auto_raid_time:
 					auto_raid_time = auto_raid
 					auto_raid_at = [p, v]
+				var blessing := Blessings.next_time(v)
+				if blessing <= now and blessing < blessing_time:
+					blessing_time = blessing
+					blessing_at = [p, v]
 		# Oyuncu olayları (seferler, baskın, araştırma, kahraman, maceralar): tüm oyunculardaki en erkeni.
 		var arrival_time := INF
 		var arrival_player: PlayerState = null
@@ -172,7 +180,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
 				minf(minf(rival_time, rival_attack_time), minf(minf(vassal_time, round_time), minf(caravan_time,
-				minf(minf(order_time, minf(tree_time, ruler_time)), auto_raid_time))))))
+				minf(minf(order_time, minf(tree_time, ruler_time)), minf(auto_raid_time, blessing_time)))))))
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -199,9 +207,11 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 					"player": research_player.id})
 		elif ruler_time == first:
 			_use(s, ruler_player, null)
-			var previous_ruler := s.ruler
-			events.append({"type": EVENT_RULER, "time": event_time, "job": Rulers.complete(s),
-					"previous": previous_ruler, "player": ruler_player.id})
+			events.append({"type": EVENT_RULER, "time": event_time, "job": Rulers.complete(s), "player": ruler_player.id})
+		elif blessing_time == first:
+			_use(s, blessing_at[0], blessing_at[1])
+			events.append({"type": EVENT_BLESSING_FINISHED, "time": event_time, "job": Blessings.complete(blessing_at[1]),
+					"village": blessing_at[1].id, "player": blessing_at[0].id})
 		elif tree_time == first:
 			_use(s, tree_player, null)
 			events.append({"type": EVENT_TREE_FINISHED, "time": event_time, "job": ResearchTree.complete(s),

@@ -217,6 +217,7 @@ static func conquer(db: GameDb, s: GameStateData, target: VillageState, defender
 	target.queue.clear()
 	target.training_queue.clear()
 	target.plan.clear()
+	target.blessing_job = null   # ibadethane araştırması da iadesiz
 	target.governor = false
 	for unit_id: String in target.troops:
 		target.troops[unit_id] = 0

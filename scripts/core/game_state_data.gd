@@ -82,11 +82,11 @@ var tree_levels: Dictionary[String, int]:
 		return player.tree_levels
 	set(value):
 		player.tree_levels = value
-var ruler: String:
+var rulers: Array[String]:
 	get:
-		return player.ruler
+		return player.rulers
 	set(value):
-		player.ruler = value
+		player.rulers = value
 var ruler_job: RulerJob:
 	get:
 		return player.ruler_job

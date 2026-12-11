@@ -98,6 +98,19 @@ func show_tree(job: TreeJob, node_name: String, now: float) -> void:
 	_show_timed("%s → %d" % [node_name, job.to_level], _slot_title, job.start_time, job.end_time, now, true)
 
 
+## Alt satırdaki yer adını değiştirir (ör. ibadethanenin adı medeniyete göre: Cami / Templum / Hof).
+func setup_title(slot_title: String) -> void:
+	_slot_title = slot_title
+
+
+## İbadethanede araştırılan güçlendirmeyi gösterir (`job` null ise boş).
+func show_blessing(job: BlessingJob, blessing_name: String, now: float) -> void:
+	if job == null:
+		_show_timed("", "", 0.0, 0.0, now, false)
+		return
+	_show_timed("%s → %d" % [blessing_name, job.to_level], _slot_title, job.start_time, job.end_time, now, true)
+
+
 ## Sarayda yetişen hükümdarı gösterir (`job` null ise boş); `place` alt satırdaki bina adı (medeniyete göre).
 func show_ruler(job: RulerJob, ruler_name: String, place: String, now: float) -> void:
 	if job == null:

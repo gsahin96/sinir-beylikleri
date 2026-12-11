@@ -64,7 +64,7 @@ func test_hof_effects() -> void:
 	var db := real_db()
 	var plain := _state(db)
 	var s := _state(db)
-	s.building_levels["cami"] = 10
+	bless(db, s, 10)
 	check_eq(CivEffects.entries(db, db.buildings["cami"], "viking").size(), 4)
 	check_approx(Research.battle_factor(db, s, "berserker", true) - Research.battle_factor(db, plain, "berserker", true),
 			0.1, 0.0001, "Odin'in öfkesi: saldırı +%10")
@@ -75,11 +75,8 @@ func test_hof_effects() -> void:
 	check_approx(CivEffects.best(db, s, CivEffects.HERO_REVIVE), 0.3, 0.0001, "Valhalla: diriltme −%30")
 	check_approx(CivEffects.village(db, s, CivEffects.HEAL), 0.1, 0.0001, "Eir'in şifası")
 	check_approx(CivEffects.village(db, s, CivEffects.VILLAGE_DEFENSE), 0.0, 0.0001, "Roma'nın etkisi yok")
-	db.set_display_civ("viking")
-	var lines := UiText.building_effects(db, db.buildings["cami"], 10)
-	db.set_display_civ("osmanli")
-	check(lines.has("Odin'in öfkesi: bu köyden çıkan seferlerde saldırı +%10"), str(lines))
-	check(lines.has("Freyr'in bereketi: tüm kaynak üretimi +%5"), str(lines))
+	check_eq(UiText.blessing_effects_text(db, "viking", "attack", 10), "Odin'in öfkesi: bu köyden çıkan seferlerde saldırı +%10")
+	check_eq(UiText.blessing_effects_text(db, "viking", "production", 10), "Freyr'in bereketi: tüm kaynak üretimi +%5")
 
 
 func test_rulers() -> void:
@@ -94,7 +91,7 @@ func test_rulers() -> void:
 	check_eq(Rulers.check(db, s, "fatih"), Rulers.FAIL_INVALID, "başka medeniyetin hükümdarı")
 	check_eq(Rulers.start(db, s, "ragnar", 1000.0), Rulers.RESULT_OK)
 	Simulation.advance(db, s, 1000.0 + Rulers.time(db, s) + 1.0)
-	check_eq(s.ruler, "ragnar")
+	check_eq(s.rulers, ["ragnar"] as Array[String])
 	check_approx(Rulers.bonus(db, s, RulersDef.ATTACK), 0.12)
 	check_approx(Expeditions.march_bonus(db, s), 0.15, 0.0001, "real_db: medeniyet bonusu kapalı, yalnızca Ragnar")
 

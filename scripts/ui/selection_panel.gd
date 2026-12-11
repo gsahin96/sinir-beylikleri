@@ -56,6 +56,7 @@ var _send := SendTroops.new()
 var _trade := TradeBox.new()
 var _alliance := AllianceBox.new()
 var _ruler_box := RulerBox.new()
+var _blessing_box := BlessingBox.new()
 ## Sur panelindeki "Sonraki baskın" değeri (her adımda güncellenir; yoksa null).
 var _raid_value: Label = null
 ## Rakip panelindeki saldırı durumu (canlı; yoksa null) ve o rakip.
@@ -81,6 +82,7 @@ func _ready() -> void:
 	EventBus.research_changed.connect(_refresh)
 	EventBus.tree_changed.connect(_refresh)
 	EventBus.ruler_changed.connect(_refresh)
+	EventBus.blessings_changed.connect(_refresh)
 	EventBus.governor_changed.connect(_refresh)
 	EventBus.adventures_changed.connect(_refresh)
 	EventBus.hero_changed.connect(_refresh)
@@ -204,6 +206,7 @@ func _build() -> void:
 	column.add_child(_trade)
 	column.add_child(_alliance)
 	column.add_child(_ruler_box)
+	column.add_child(_blessing_box)
 
 
 func _show(kind: String, id: String) -> void:
@@ -368,6 +371,7 @@ func _refresh() -> void:
 	_trade.visible = false
 	_alliance.visible = false
 	_ruler_box.visible = false
+	_blessing_box.visible = false
 	_governor_box.visible = false
 	match _kind:
 		KIND_BUILDING:
@@ -440,6 +444,9 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 	if building.has_effect("ruler") and s.village.capital:
 		_ruler_box.visible = true
 		_ruler_box.refresh(db, s)
+	if building.has_effect("blessings") and level > 0:
+		_blessing_box.visible = true
+		_blessing_box.refresh(db, s)
 
 
 ## Binanın şu anki aşamasının resmi (inşa edilmediyse ilk aşaması); resim yoksa gizli.
@@ -979,6 +986,8 @@ func _refresh_live() -> void:
 		_alliance.refresh(db, s)
 	if _ruler_box.visible:
 		_ruler_box.refresh(db, s)
+	if _blessing_box.visible:
+		_blessing_box.refresh(db, s)
 	if _raid_value != null:
 		_raid_value.text = _raid_text(s)
 	if _rival_attack_value != null and _rival_site != null:

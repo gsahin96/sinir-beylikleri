@@ -7,7 +7,7 @@ func _state(db: GameDb, civ: String, cami: int) -> GameStateData:
 	var s := GameStateData.create_new(db, 1000.0, 42, GameStateData.MODE_SINGLE, 1, 0, civ)
 	s.raid_enabled = false
 	s.round_over = true
-	s.building_levels["cami"] = cami
+	bless(db, s, cami)
 	return s
 
 
@@ -86,7 +86,7 @@ func test_hero_effects_use_best_village() -> void:
 	var db := real_db()
 	var s := _state(db, "roma", 4)
 	var other := Villages.add_village(db, s, 2, 2)
-	other.building_levels["cami"] = 10
+	bless(db, s, 10, other)
 	check_approx(CivEffects.best(db, s, CivEffects.HERO_REVIVE), 0.3, 0.0001, "en yüksek seviyeli köy")
 	check_approx(CivEffects.village(db, s, CivEffects.PRODUCTION), 0.02, 0.0001, "üretim yalnızca kendi köyünde")
 
@@ -95,9 +95,9 @@ func test_effect_text() -> void:
 	var db := real_db()
 	db.set_display_civ("roma")
 	var lines := UiText.building_effects(db, db.buildings["cami"], 10)
-	check(lines.has("Kutsal koruma: köyün savunması +%10"), str(lines))
-	check(lines.has("Pax Romana: tüm kaynak üretimi +%5"), str(lines))
+	check(lines.has("Güçlendirmeler en fazla seviye 10: Kutsal koruma, Şifa, Tanrıların lütfu, Pax Romana"), str(lines))
+	check_eq(UiText.blessing_effects_text(db, "roma", "lutuf", 10, " · "),
+			"Tanrıların lütfu: kahramanın diriltme süresi ve bedeli −%30 · " + UiText.civ_effect_text("hero_regen", 0.3, "roma"))
 	db.set_display_civ("osmanli")
-	lines = UiText.building_effects(db, db.buildings["cami"], 10)
-	check(lines.has("Gazâ ruhu: bu köyden çıkan seferlerde saldırı +%10"), str(lines))
-	check(lines.has("İmaret: nüfusun tahıl tüketimi −%20"), str(lines))
+	check_eq(UiText.blessing_effects_text(db, "osmanli", "attack", 10), "Gazâ ruhu: bu köyden çıkan seferlerde saldırı +%10")
+	check_eq(UiText.blessing_effects_text(db, "osmanli", "population_upkeep", 10), "İmaret: nüfusun tahıl tüketimi −%20")

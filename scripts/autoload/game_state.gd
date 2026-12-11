@@ -622,6 +622,30 @@ func request_research(unit_id: String) -> bool:
 	return true
 
 
+## Etkin köyün ibadethanesinde bir güçlendirmeyi bir seviye yükseltmek için araştırma başlatır (Blessings).
+func request_research_blessing(blessing: String) -> bool:
+	var result := _command("research_blessing", {"blessing": blessing})
+	if not result["ok"]:
+		if data != null:
+			EventBus.notification_posted.emit(UiText.blessing_failure(db, data, blessing, result["code"]), "error")
+		return false
+	EventBus.blessings_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("%s araştırılıyor (seviye %d)" % [UiText.blessing_name(data.civilization, blessing),
+			result["to_level"]], "info")
+	EventBus.sound_requested.emit("confirm")
+	return true
+
+
+func request_cancel_blessing() -> bool:
+	if not _command("cancel_blessing")["ok"]:
+		return false
+	EventBus.blessings_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("Güçlendirme araştırması iptal edildi, kaynaklar iade edildi", "info")
+	return true
+
+
 ## Medrese araştırma ağacında bir düğümü bir seviye yükseltmek için araştırma başlatır (bedel etkin köyden).
 func request_tree_research(node_id: String) -> bool:
 	var result := _command("research_tree", {"node_id": node_id})
@@ -1057,6 +1081,14 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.research_changed.emit()
 			EventBus.notification_posted.emit("%s donanımı seviye %d oldu" % [
 					db.units[job.unit_id].name, job.to_level], "success")
+			EventBus.sound_requested.emit("build_done")
+		Simulation.EVENT_BLESSING_FINISHED:
+			var blessing_job: BlessingJob = event["job"]
+			EventBus.blessings_changed.emit()
+			EventBus.resources_changed.emit()
+			var temple := Blessings.building(db)
+			EventBus.notification_posted.emit("%s: %s seviye %d oldu" % [temple.name if temple != null else "İbadethane",
+					UiText.blessing_name(data.civilization, blessing_job.blessing), blessing_job.to_level], "success")
 			EventBus.sound_requested.emit("build_done")
 		Simulation.EVENT_TREE_FINISHED:
 			var tree_job: TreeJob = event["job"]

@@ -1,6 +1,6 @@
 class_name RulerBox
 extends VBoxContainer
-## Saray panelindeki "HÜKÜMDAR" bölümü (bkz. Rulers): şu anki hükümdar ve güçlendirmeleri, süren eğitim (ilerleme,
+## Saray panelindeki "HÜKÜMDAR" bölümü (bkz. Rulers): sahip olunan hükümdarlar, süren eğitim (ilerleme,
 ## İptal), medeniyetin hükümdarları (ad, açıklama, güçlendirmeler, bedel, süre, "Yetiştir" veya neden). Durumu yalnızca
 ## okur, değişiklikleri GameState.request_* ister. Yapı imza değişince yeniden kurulur, canlı kısımlar her yenilemede.
 
@@ -34,7 +34,7 @@ func _init() -> void:
 
 func refresh(db: GameDb, s: GameStateData) -> void:
 	var job := s.ruler_job
-	var signature := "%s|%s|%s|%d" % [s.ruler, job.ruler_id if job != null else "", s.civilization,
+	var signature := "%s|%s|%s|%d" % [",".join(s.rulers), job.ruler_id if job != null else "", s.civilization,
 			Rulers.palace_level(db, s)]
 	if signature != _signature:
 		_signature = signature
@@ -50,17 +50,16 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 	_progress = null
 	_progress_label = null
 	var b := Rulers.building(db)
-	_info.text = ("Sarayda tek bir hükümdar yetiştirilir: başkentte oturur, savaşa girmez ve ölmez; güçlendirmeleri "
-			+ "tüm köylerinde ve ordularında geçerlidir. Yenisi yetişince eskisinin yerini alır. %s %d. seviyede açılır, "
-			+ "bedel başkentten ödenir.") % [b.name if b != null else "Saray", Rulers.unlock_level(db)]
-	if db.rulers.has(s.ruler):
-		var current_info := _portrait_row(db, s.ruler, CURRENT_PORTRAIT, _dynamic)
-		var current := Label.new()
-		current.text = "Hükümdarın: %s" % Rulers.name_of(db, s.ruler)
-		current.theme_type_variation = &"TitleLabel"
-		current.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		current_info.add_child(current)
-		current_info.add_child(_effects_label(db, s.ruler, &"SuccessLabel"))
+	_info.text = ("Sarayda hükümdarlar birer birer yetiştirilir: başkentte otururlar, savaşa girmez ve ölmezler. "
+			+ "Yetiştirdiğin her hükümdar kalır ve güçlendirmeleri toplanarak tüm köylerinde ve ordularında geçerlidir. "
+			+ "%s %d. seviyede açılır, bedel başkentten ödenir.") % [b.name if b != null else "Saray", Rulers.unlock_level(db)]
+	var all_ids := Rulers.ids(db, s)
+	var owned_label := Label.new()
+	owned_label.text = "Hükümdarların: %d / %d%s" % [s.rulers.size(), all_ids.size(),
+			(" · " + ", ".join(s.rulers.map(func(id: String) -> String: return Rulers.name_of(db, id)))) if not s.rulers.is_empty() else ""]
+	owned_label.theme_type_variation = &"TitleLabel"
+	owned_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dynamic.add_child(owned_label)
 	if s.ruler_job != null:
 		_progress_label = Label.new()
 		_progress_label.theme_type_variation = &"ValueLabel"
@@ -79,7 +78,7 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 		_dynamic.add_child(HSeparator.new())
 		var info := _portrait_row(db, ruler_id, LIST_PORTRAIT, _dynamic)
 		var name_label := Label.new()
-		name_label.text = Rulers.name_of(db, ruler_id) + ("  (hükümdarın)" if ruler_id == s.ruler else "")
+		name_label.text = Rulers.name_of(db, ruler_id) + ("  ✓ hükümdarın" if ruler_id in s.rulers else "")
 		name_label.theme_type_variation = &"ValueLabel"
 		info.add_child(name_label)
 		var description := Label.new()
@@ -87,8 +86,8 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.theme_type_variation = &"MutedLabel"
 		info.add_child(description)
-		info.add_child(_effects_label(db, ruler_id, &"AccentLabel"))
-		if ruler_id == s.ruler:
+		info.add_child(_effects_label(db, ruler_id, &"SuccessLabel" if ruler_id in s.rulers else &"AccentLabel"))
+		if ruler_id in s.rulers:
 			continue
 		var chips := CostChips.new()
 		chips.show_cost(db, Rulers.cost(db), s.capital().resources)
