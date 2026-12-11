@@ -810,9 +810,12 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - **Rakipler:** `rivals.json › civ_pattern` [osmanli, roma, viking] (üçte biri Viking yurdu; yalnızca yeni dünyalar),
   `civ_names.viking` 12 gerçek Viking yerleşimi (Hedeby, Birka, Jorvik, Dyflin, Holmgard…). Viking yurdu Karl /
   Berserker / Hirdman ile savunur ve saldırır.
-- **Görseller (geçici):** portre ve tam boy çizimler Osmanlı karşılığınınki (`visuals.json`), binalar Osmanlı
-  görünümü (`viking:<bina>` kuralı yok); Viking simgeleri SVG (`assets/icons/unit_<kimlik>.svg`, amblem
-  `civ_viking.svg`; `importer="keep"`). Harita: `map_tile_model._viking_city` (kazık çit, 4+ toprak sırt, gözcü
+- **Görseller:** portreler, tam boy çizimler, Bey'in portresi (`hero_viking`), teçhizat katmanları
+  (`assets/figures/hero_viking/`) ve amblem (`civ_viking.png`) Gemini'den (2026-12-11; §13, §13.1; `figur_viking_mizrakci`
+  ham resminde magenta zeminin çevresinde beyaz çerçeve vardı, kesmeden önce kırpıldı). Binalar şimdilik Osmanlı
+  görünümü (`viking:<bina>` kuralı yok; Gemini §13.2 bekleniyor); birlik simgeleri SVG (`assets/icons/unit_<kimlik>.svg`;
+  `importer="keep"`). Hükümdar portreleri `art/gemini/portre_hukumdar_<kimlik>.jpg` olarak alındı, oyunda henüz
+  hiçbir medeniyetin hükümdar portresi gösterilmiyor. Harita: `map_tile_model._viking_city` (kazık çit, 4+ toprak sırt, gözcü
   kuleleri, ejder başlı uzun ev, çimen damlı evler, 5+ katlı ahşap Hof, 8+ ikinci salon), oyuncu köyünde uzun evler
   (`_village_center`, `_longhouse`); Araziler'deki köy minyatüründe `village_hex_model._mini_langhus`. Medeniyet
   paletleri `BuildingModel.CIV_SKINS` + `_apply_civ_skin(civ)` (Roma, Viking). Gemini promptları §13 (birlikler,

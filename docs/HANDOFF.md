@@ -13,7 +13,8 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   köy minyatürü kodla. Gemini §13 bekleniyor (gelince `figur_resimleri.py` / `portre_resimleri.py`'ye `viking_<rol>`
   eşlemesi eklenmeli).
 - Sonra: Gemini §13.1 (Bey katmanları) ve §13.2 (17 Viking binası, temiz) promptları; Viking suru kodla (toprak sur +
-  kazık çit + ahşap kuleler, CLAUDE.md §4.40) ve tahta döşeli Viking sokakları. Gemini resimleri bekleniyor (toplam 54).
+  kazık çit + ahşap kuleler, CLAUDE.md §4.40) ve tahta döşeli Viking sokakları. Gemini'den 37 resim geldi ve oyunda (birlikler, Bey ve
+  teçhizatı, amblem; hükümdar portreleri ham olarak `art/gemini/`'de); bekleyen §13.2 17 Viking binası.
 - Kayıt sürümü değişmedi (v39); veri parmak izi değişti. 572 test geçiyor. Oyunda gözle denenmedi (kurulum ekranında
   üçüncü düğme, Viking köyü, Hof/Konungshöll panelleri).
 - Birleştirmede çakışabilecek dosyalar: `data/civilizations.json`, `data/units.json`, `data/rulers.json`,
