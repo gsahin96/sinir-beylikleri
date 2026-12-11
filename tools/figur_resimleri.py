@@ -28,7 +28,7 @@ def unit_id(name):
     if "_" not in name:
         return name   # NPC (eskiya, okcu, kurt, domuz, ayi)
     civ, role = name.split("_", 1)
-    return role if civ == "osm" else ROMA[role]
+    return role if civ == "osm" else ROMA.get(role, role)   # Roma: rol ya da doğrudan birim kimliği
 
 
 def key_magenta(im):

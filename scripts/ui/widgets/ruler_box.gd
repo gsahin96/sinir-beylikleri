@@ -11,6 +11,10 @@ var _progress_label: Label = null
 var _rows: Array[Dictionary] = []   # {id, button, reason}
 var _signature := ""
 
+## Portre boyutları (piksel): şu anki hükümdar ve listedekiler.
+const CURRENT_PORTRAIT := 88
+const LIST_PORTRAIT := 64
+
 
 func _init() -> void:
 	add_theme_constant_override("separation", 8)
@@ -50,11 +54,13 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 			+ "tüm köylerinde ve ordularında geçerlidir. Yenisi yetişince eskisinin yerini alır. %s %d. seviyede açılır, "
 			+ "bedel başkentten ödenir.") % [b.name if b != null else "Saray", Rulers.unlock_level(db)]
 	if db.rulers.has(s.ruler):
+		var current_info := _portrait_row(db, s.ruler, CURRENT_PORTRAIT, _dynamic)
 		var current := Label.new()
 		current.text = "Hükümdarın: %s" % Rulers.name_of(db, s.ruler)
 		current.theme_type_variation = &"TitleLabel"
-		_dynamic.add_child(current)
-		_dynamic.add_child(_effects_label(db, s.ruler, &"SuccessLabel"))
+		current.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		current_info.add_child(current)
+		current_info.add_child(_effects_label(db, s.ruler, &"SuccessLabel"))
 	if s.ruler_job != null:
 		_progress_label = Label.new()
 		_progress_label.theme_type_variation = &"ValueLabel"
@@ -71,21 +77,22 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 		_dynamic.add_child(cancel)
 	for ruler_id in Rulers.ids(db, s):
 		_dynamic.add_child(HSeparator.new())
+		var info := _portrait_row(db, ruler_id, LIST_PORTRAIT, _dynamic)
 		var name_label := Label.new()
 		name_label.text = Rulers.name_of(db, ruler_id) + ("  (hükümdarın)" if ruler_id == s.ruler else "")
 		name_label.theme_type_variation = &"ValueLabel"
-		_dynamic.add_child(name_label)
+		info.add_child(name_label)
 		var description := Label.new()
 		description.text = str(db.rulers.rulers[ruler_id]["description"])
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.theme_type_variation = &"MutedLabel"
-		_dynamic.add_child(description)
-		_dynamic.add_child(_effects_label(db, ruler_id, &"AccentLabel"))
+		info.add_child(description)
+		info.add_child(_effects_label(db, ruler_id, &"AccentLabel"))
 		if ruler_id == s.ruler:
 			continue
 		var chips := CostChips.new()
 		chips.show_cost(db, Rulers.cost(db), s.capital().resources)
-		_dynamic.add_child(chips)
+		info.add_child(chips)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -100,7 +107,7 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 		reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		reason.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(reason)
-		_dynamic.add_child(row)
+		info.add_child(row)
 		_rows.append({"id": ruler_id, "button": button, "reason": reason})
 
 
@@ -123,3 +130,20 @@ func _effects_label(db: GameDb, ruler_id: String, variation: StringName) -> Labe
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.theme_type_variation = variation
 	return label
+
+
+## Solda hükümdarın portresi (Gemini; visuals.json › portraits "hukumdar_<kimlik>"), sağda bilgi sütunu (döner).
+func _portrait_row(db: GameDb, ruler_id: String, size: int, parent: Container) -> VBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(row)
+	var portrait := Portraits.rect(db, Portraits.ruler_id(ruler_id), size)
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(portrait)
+	var info := VBoxContainer.new()
+	info.add_theme_constant_override("separation", 4)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(info)
+	return info

@@ -17,6 +17,8 @@ const SHOWCASE_TIER := 3
 const BANNER_SIZE := Vector2(150, 150)
 const PREVIEW_HEIGHT := 250.0
 const GOLD := Color("#D9A93A")
+const RULER_PORTRAIT := 72
+const RULER_TILE_WIDTH := 150
 
 var _db: GameDb
 var _selected := ""
@@ -32,7 +34,7 @@ var _special_portrait := TextureRect.new()
 var _special_name := Label.new()
 var _special_info := Label.new()
 var _bonuses := Label.new()
-var _rulers := Label.new()
+var _rulers := HBoxContainer.new()
 var _description := Label.new()
 var _banners: Dictionary[String, PanelContainer] = {}
 var _banner_row := HBoxContainer.new()
@@ -182,7 +184,8 @@ func _build() -> void:
 	_bonuses.theme_type_variation = &"SuccessLabel"
 	card_column.add_child(_bonuses)
 	card_column.add_child(_section_title("HÜKÜMDARLAR (SARAYDA)"))
-	_rulers.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rulers.add_theme_constant_override("separation", 12)
+	_rulers.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_column.add_child(_rulers)
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_description.theme_type_variation = &"MutedLabel"
@@ -289,10 +292,25 @@ func select(civ: String) -> void:
 	_special_info.text = _db.units[special].description if _db.units.has(special) else ""
 	var bonuses := UiText.civ_bonuses_text(_db, civ)
 	_bonuses.text = UiText.upper_tr(bonuses.left(1)) + bonuses.substr(1) if not bonuses.is_empty() else ""
-	var names := PackedStringArray()
+	for child in _rulers.get_children():
+		_rulers.remove_child(child)
+		child.queue_free()
 	for ruler_id in _db.rulers.ids_of(civ):
-		names.append(str(_db.rulers.rulers[ruler_id]["name"]))
-	_rulers.text = ", ".join(names) if not names.is_empty() else "—"
+		var tile := VBoxContainer.new()
+		tile.add_theme_constant_override("separation", 2)
+		tile.custom_minimum_size = Vector2(RULER_TILE_WIDTH, 0)
+		tile.mouse_filter = Control.MOUSE_FILTER_PASS
+		tile.tooltip_text = "%s\n%s" % [str(_db.rulers.rulers[ruler_id]["name"]), UiText.ruler_effects_text(_db, ruler_id, "\n")]
+		var portrait := Portraits.rect(_db, Portraits.ruler_id(ruler_id), RULER_PORTRAIT)
+		portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		tile.add_child(portrait)
+		var label := Label.new()
+		label.text = str(_db.rulers.rulers[ruler_id]["name"])
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.theme_type_variation = &"MutedLabel"
+		tile.add_child(label)
+		_rulers.add_child(tile)
 	_description.text = _db.civilizations.descriptions[civ]
 
 

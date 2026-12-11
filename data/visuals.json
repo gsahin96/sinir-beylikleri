@@ -54,7 +54,7 @@
     "_aciklama": "Arayüzdeki birlik ve kahraman portreleri (2B): birlik kimliği veya 'hero' → görsel (SVG, 256×256 tasarım; arayüz istediği boyutta keskin çizer). Ordu sayfasında kartlarda, Kışla/Ahır panelinde eğitim satırlarında, kahraman kartında ve raporlarda sütun başlığı olarak görünür (NPC birlikleri dahil). Olmayan birliğin portresi boş kalır.",
     "mizrakci": "res://assets/portraits/mizrakci.png",
     "gozcu": "res://assets/portraits/gozcu.png",
-    "kilic": "res://assets/portraits/kilic.png", "yeniceri": "res://assets/portraits/kilic.png", "praetorianus": "res://assets/portraits/legionarius.png",
+    "kilic": "res://assets/portraits/kilic.png", "yeniceri": "res://assets/portraits/yeniceri.png", "praetorianus": "res://assets/portraits/praetorianus.png", "hukumdar_osman_gazi": "res://assets/portraits/hukumdar_osman_gazi.png", "hukumdar_fatih": "res://assets/portraits/hukumdar_fatih.png", "hukumdar_yavuz": "res://assets/portraits/hukumdar_yavuz.png", "hukumdar_kanuni": "res://assets/portraits/hukumdar_kanuni.png", "hukumdar_caesar": "res://assets/portraits/hukumdar_caesar.png", "hukumdar_augustus": "res://assets/portraits/hukumdar_augustus.png", "hukumdar_traianus": "res://assets/portraits/hukumdar_traianus.png", "hukumdar_marcus_aurelius": "res://assets/portraits/hukumdar_marcus_aurelius.png",
     "akinci": "res://assets/portraits/akinci.png",
     "gocer": "res://assets/portraits/gocer.png",
     "subasi": "res://assets/portraits/subasi.png",
@@ -76,7 +76,7 @@
     "_aciklama": "Genel Bakış sayfasındaki tam boy birlik çizimleri: oyuncu birlikleri PNG (600×900, saydam; Gemini çizimleri art/gemini/figur_*, tools/figur_resimleri.py çevirir), NPC'ler de PNG (Gemini). Birlik kimliği veya 'hero' → dosya. Olmayan birliğin kaydında çizim alanı boş kalır.",
     "mizrakci": "res://assets/figures/mizrakci.png",
     "gozcu": "res://assets/figures/gozcu.png",
-    "kilic": "res://assets/figures/kilic.png", "yeniceri": "res://assets/figures/kilic.png", "praetorianus": "res://assets/figures/legionarius.png",
+    "kilic": "res://assets/figures/kilic.png", "yeniceri": "res://assets/figures/yeniceri.png", "praetorianus": "res://assets/figures/praetorianus.png",
     "akinci": "res://assets/figures/akinci.png",
     "gocer": "res://assets/figures/gocer.png",
     "subasi": "res://assets/figures/subasi.png",
@@ -261,24 +261,24 @@
       "colors": { "river_bank": "#8E7B57", "bridge": "#B7A88C", "bridge_dark": "#8F826A", "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F", "soil": "#8A6A45", "wheat": "#D9B44A", "wheat_light": "#E8CF73", "crop": "#6E9E45", "crop_light": "#8DBA5A", "hay": "#D9B95A" }
     } }],
     "cami": [
-      { "min_level": 0, "scene": "res://scenes/models/cami_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/cami_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/cami_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/osmanli/cami_1.png", "sprite": "res://assets/buildings/osmanli_hd/cami_1.png", "anchor": [364.5, 415, 729.0]} },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/osmanli/cami_2.png", "sprite": "res://assets/buildings/osmanli_hd/cami_2.png", "anchor": [364.5, 532, 729.0]} },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/osmanli/cami_3.png", "sprite": "res://assets/buildings/osmanli_hd/cami_3.png", "anchor": [366.0, 557, 728.0]} }
     ],
     "roma:cami": [
-      { "min_level": 0, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/cami_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/cami_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/cami_3.png" } }
     ],
     "saray": [
-      { "min_level": 0, "scene": "res://scenes/models/saray_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/saray_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/saray_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/osmanli/saray_1.png", "sprite": "res://assets/buildings/osmanli_hd/saray_1.png", "anchor": [373.5, 347, 747.0]} },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/osmanli/saray_2.png", "sprite": "res://assets/buildings/osmanli_hd/saray_2.png", "anchor": [373.5, 620, 747.0]} },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/osmanli/saray_3.png", "sprite": "res://assets/buildings/osmanli_hd/saray_3.png", "anchor": [375.0, 650, 748.0]} }
     ],
     "roma:saray": [
-      { "min_level": 0, "scene": "res://scenes/models/palatium_model.tscn", "params": { "stage": 1 } },
-      { "min_level": 4, "scene": "res://scenes/models/palatium_model.tscn", "params": { "stage": 2 } },
-      { "min_level": 8, "scene": "res://scenes/models/palatium_model.tscn", "params": { "stage": 3 } }
+      { "min_level": 0, "scene": "res://scenes/models/palatium_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/saray_1.png" } },
+      { "min_level": 4, "scene": "res://scenes/models/palatium_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/saray_2.png" } },
+      { "min_level": 8, "scene": "res://scenes/models/palatium_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/saray_3.png" } }
     ],
     "village_town": [{ "min_level": 0, "scene": "res://scenes/views/town_streets.tscn", "params": {
       "_aciklama": "Köyün şehir görünümü (yalnızca görsel; Görkem, 2026-12-11; örnek art/gemini/sehir_osm.jpg): sur elipsinin içinde (wall_inset m içeride) sıkıştırılmış toprak zemin (earth: iki renk, scale m leke boyu, grass_amount payında grass renginde çimen lekeleri), village_layout yolları Arnavut kaldırımı (cobble: üç taş rengi, mortar harç, cell m taş boyu; smooth_iterations kez köşe kesilerek kıvrılır), curb_width m kenar taşı (curb_color), plaza: center [x, z] çevresinde radius m taş meydan. trees: sur içinde ağaçlar (Scenery ayarları; cypress_share servi payı; arsalardan plot_margin m, öndeki (+x, +z) tarafta plot_front_margin m daha uzak — 2B çizimin önünü örtmesin; surdan wall_margin m). enabled false ise eski düz toprak yollar.",

@@ -796,10 +796,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `cancel_ruler`; `GameState.request_train_ruler/cancel_ruler`, EventBus `ruler_changed`, "Yeni hükümdar" bildirimi.
   Arayüz: başkentte Saray seçilince `RulerBox` (`scripts/ui/widgets/ruler_box.gd`: şu anki hükümdar, süren eğitim +
   İptal, her hükümdar için açıklama, etkiler (`UiText.ruler_effects_text`), bedel, "Yetiştir"/neden
-  (`UiText.ruler_failure`)); sağ panelde "HÜKÜMDAR" bölümü (Görkem'in isteği; başkentte Saray, hükümdar veya eğitim
+  (`UiText.ruler_failure`); her hükümdarın Gemini portresiyle — `visuals.json › portraits` "hukumdar_<kimlik>",
+  `Portraits.ruler_id`, `VisualsDef.RULER_PORTRAIT_PREFIX`; `tools/portre_resimleri.py` `portre_hukumdar_*`'ı da işler);
+  sağ panelde "HÜKÜMDAR" bölümü (portreli) (Görkem'in isteği; başkentte Saray, hükümdar veya eğitim
   varsa: ad, etkiler alt alta, süren eğitim `QueueCard.show_ruler` geri sayım + İptal); Nasıl Oynanır'da "SARAY VE
-  HÜKÜMDAR". Testler `tests/test_rulers.gd`. Gemini §12
-  (saraylar, Yeniçeri/Praetorianus, 8 hükümdar portresi) bekleniyor; hükümdar portresi henüz gösterilmiyor.
+  HÜKÜMDAR". Testler `tests/test_rulers.gd`. Gemini §12 geldi
+  (2026-12-11): Osmanlı Sarayı ve Cami köyde 2B (`sprite_building_model`), Palatium ve Templum 3B model + arayüz resmi
+  (`assets/buildings/roma/{saray,cami}_*.png`; kesimlerde komşu aşamadan taşan parçalar elle silindi), Yeniçeri ve
+  Praetorianus portre ve tam boy çizimleri kendi resimleri.
 
 ### 4.40 Haritada nehirler (Görkem'in kararları, 2026-12-11; uygulandı)
 - **Kararlar:** karelerden akan nehir (yeni arazi türü `river` "Nehir"; nehre köy, oba, vaha, macera kurulmaz —
