@@ -37,7 +37,7 @@ func test_trade_checks() -> void:
 
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
-	check_eq(db.quests.size(), 182, "prototipin 10 görevi + sonradan eklenen zincir görevleri + Elçilik + Medrese")
+	check_eq(db.quests.size(), 187, "prototipin 10 görevi + sonradan eklenen zincir görevleri + Elçilik + Medrese + Cami")
 	check_eq(db.quests[0].id, "q59", "rehber en kolaydan başlar (Bey'in adı)")
 	check_eq(Quests.find(db, "q10").reward_each, 800)
 	check_eq(db.quests[db.quests.size() - 1].id, "q171", "en zor görev en sonda (Zafer Puanı 100)")

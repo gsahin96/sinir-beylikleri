@@ -193,6 +193,15 @@
       "base_time_sec": 450,
       "requires": { "konak": 4, "kisla": 1 },
       "effects": { "research_tree": { "tier_levels": [1, 4, 7], "time_reduction_per_level": 0.04 } }
+    },
+    "cami": {
+      "name": "Cami",
+      "description": "Kasabanın ibadethanesi ve toplanma yeri; mescitten minareli büyük camiye büyür. Medeniyete özgü güçlendirmeleri sonra eklenecek.",
+      "max_level": 10,
+      "base_cost": { "wood": 300, "clay": 320, "iron": 220, "crop": 180 },
+      "base_time_sec": 500,
+      "requires": { "konak": 5 },
+      "effects": {}
     }
   }
 }

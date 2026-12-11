@@ -46,9 +46,9 @@
         "ahir": "Stabulum",
         "silahhane": "Armamentarium",
         "elcilik": "Curia",
-        "medrese": "Bibliotheca"
+        "medrese": "Bibliotheca", "cami": "Templum"
       },
-      "text_replacements": [
+      "text_replacements": [["iki minareli büyük cami", "dört yanı sütunlu büyük tapınak"], ["tek kubbeli taş cami", "sütunlu tapınak"], ["minareli bir camiye", "büyük bir tapınağa"], ["bir mescit", "bir tapınakçık"], ["Camiyi", "Templum'u"], ["Cami", "Templum"], 
         [
           "Subaşı'yı",
           "Legatus'u"

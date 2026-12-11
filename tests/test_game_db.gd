@@ -42,7 +42,7 @@ func test_fields_match_prototype() -> void:
 func test_buildings_match_prototype() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
 	check_eq(db.building_ids, ["konak", "depo", "ambar", "kisla", "sur", "pazar", "siginak",
-			"degirmen", "hizarhane", "kiremithane", "dokumhane", "hamam", "ahir", "silahhane", "elcilik", "medrese"] as Array[String])
+			"degirmen", "hizarhane", "kiremithane", "dokumhane", "hamam", "ahir", "silahhane", "elcilik", "medrese", "cami"] as Array[String])
 	check_eq(db.buildings["kisla"].base_cost["iron"], 260)
 	check_eq(db.buildings["kisla"].requires, {"konak": 3} as Dictionary[String, int])
 	check_eq(db.buildings["pazar"].requires, {"konak": 3, "depo": 1} as Dictionary[String, int])

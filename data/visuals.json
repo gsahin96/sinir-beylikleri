@@ -258,6 +258,16 @@
       "farm_row_gap": 0.5, "farm_ripe_share": 0.55,
       "colors": { "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F", "soil": "#8A6A45", "wheat": "#D9B44A", "wheat_light": "#E8CF73", "crop": "#6E9E45", "crop_light": "#8DBA5A", "hay": "#D9B95A" }
     } }],
+    "cami": [
+      { "min_level": 0, "scene": "res://scenes/models/cami_model.tscn", "params": { "stage": 1 } },
+      { "min_level": 4, "scene": "res://scenes/models/cami_model.tscn", "params": { "stage": 2 } },
+      { "min_level": 8, "scene": "res://scenes/models/cami_model.tscn", "params": { "stage": 3 } }
+    ],
+    "roma:cami": [
+      { "min_level": 0, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 1 } },
+      { "min_level": 4, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 2 } },
+      { "min_level": 8, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 3 } }
+    ],
     "village_town": [{ "min_level": 0, "scene": "res://scenes/views/town_streets.tscn", "params": {
       "_aciklama": "Köyün şehir görünümü (yalnızca görsel; Görkem, 2026-12-11; örnek art/gemini/sehir_osm.jpg): sur elipsinin içinde (wall_inset m içeride) sıkıştırılmış toprak zemin (earth: iki renk, scale m leke boyu, grass_amount payında grass renginde çimen lekeleri), village_layout yolları Arnavut kaldırımı (cobble: üç taş rengi, mortar harç, cell m taş boyu; smooth_iterations kez köşe kesilerek kıvrılır), curb_width m kenar taşı (curb_color), plaza: center [x, z] çevresinde radius m taş meydan. trees: sur içinde ağaçlar (Scenery ayarları; cypress_share servi payı; arsalardan plot_margin m, öndeki (+x, +z) tarafta plot_front_margin m daha uzak — 2B çizimin önünü örtmesin; surdan wall_margin m). enabled false ise eski düz toprak yollar.",
       "enabled": true, "wall_inset": 0.35, "smooth_iterations": 3, "curb_width": 0.18, "curb_color": "#8C8170",
