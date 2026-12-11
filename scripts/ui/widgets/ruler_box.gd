@@ -57,7 +57,7 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 	var owned_label := Label.new()
 	owned_label.text = "Hükümdarların: %d / %d%s" % [s.rulers.size(), all_ids.size(),
 			(" · " + ", ".join(s.rulers.map(func(id: String) -> String: return Rulers.name_of(db, id)))) if not s.rulers.is_empty() else ""]
-	owned_label.theme_type_variation = &"TitleLabel"
+	owned_label.theme_type_variation = &"ValueLabel"
 	owned_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dynamic.add_child(owned_label)
 	if s.ruler_job != null:

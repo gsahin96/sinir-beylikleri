@@ -17,6 +17,11 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   köyde 2B; şehir görünümü artık medeniyete göre (Roma/Viking sokakları önceden hiç görünmüyordu). Thing, Hof,
   Konungshöll çizimleri bekleniyor.
   Ardından: nehir harita kenarından çevre ormanına uzanıyor; üst çubukta üretimin dökümü (ipucu).
+- **Aynı akşam (Görkem'in istekleri):** ibadethane güçlendirmeleri Silahhane gibi araştırılır (köy başına, bedel
+  taban × 2 × 1,3^seviye; CLAUDE.md §4.38), Saraydaki hükümdarların hepsine sahip olunur (etkiler toplanır; §4.39),
+  kayıt **v41**; Genel Bakış'ta medeniyet seçici, hükümdar ve kahraman sayfaları (§4.19). Oyunda gözle denenmedi
+  (Görkem oyunu açık tutuyordu); sayfalar ayrı pencerede çizilerek kontrol edildi. Görkem'in açık oyunu v40 kodla
+  çalışıyor: yeniden başlatınca kayıt v41'e göç eder (güçlendirmeler Hof'un o anki seviyesinde başlar).
 - Thing, Hof, Konungshöll de geldi (adsız `Gemini_Generated_Image_2p2dlh…` olarak; içeriğinden tanınıp
   `bina_viking_elcilik/cami/saray.jpg` adıyla kopyalandı): 17 Viking binası köyde. Üst çubukta tahıl "net" yazar.
 - **Bekleyen:** oyunda gözle

@@ -10,6 +10,9 @@ const KIND_HOME := ""
 const KIND_GROUP := "group"
 const KIND_UNIT := "unit"
 const KIND_BUILDING := "building"
+const KIND_RULER := "ruler"
+## Medeniyetin kahramanı (Bey / Tribunus / Hövding); kimlik medeniyetin kimliği.
+const KIND_HERO := "hero"
 
 const GROUP_PLAYER := "player_units"
 const GROUP_BANDITS := "bandits"
@@ -19,10 +22,18 @@ const GROUP_MILITARY := "military"
 const GROUP_INFRASTRUCTURE := "infrastructure"
 const UNIT_GROUPS: Array[String] = [GROUP_PLAYER, GROUP_BANDITS, GROUP_NATURE]
 const BUILDING_GROUPS: Array[String] = [GROUP_ECONOMY, GROUP_MILITARY, GROUP_INFRASTRUCTURE]
+const GROUP_RULERS := "rulers"
+const GROUP_HERO := "hero"
+const PERSON_GROUPS: Array[String] = [GROUP_RULERS, GROUP_HERO]
 const GROUP_NAMES := {
 	GROUP_PLAYER: "Beylik askerleri", GROUP_BANDITS: "Eşkıyalar", GROUP_NATURE: "Doğa",
 	GROUP_ECONOMY: "Kaynak ve üretim", GROUP_MILITARY: "Askerî", GROUP_INFRASTRUCTURE: "Altyapı",
+	GROUP_RULERS: "Hükümdarlar", GROUP_HERO: "Kahraman",
 }
+## Medeniyete göre değişen gruplar (sayfalarında medeniyet seçici çıkar).
+const CIV_GROUPS: Array[String] = [GROUP_PLAYER, GROUP_ECONOMY, GROUP_MILITARY, GROUP_INFRASTRUCTURE, GROUP_RULERS,
+		GROUP_HERO]
+const PORTRAIT_SIZE := 150
 ## Altyapı sayılan bina etkileri (önce bakılır: Merkez Konak göçer/subaşı eğitse de altyapıdır).
 const INFRASTRUCTURE_EFFECTS: Array[String] = ["construction_time_factor"]
 ## Askerî sayılan bina etkileri (eğitim binaları ayrıca Training.units_trained_at ile bulunur).
@@ -39,6 +50,9 @@ const LIST_ICON := 24
 const HOME_FIGURES: Array[String] = ["mizrakci", "kilic", "akinci"]
 
 var _kind := KIND_HOME
+## İncelenen medeniyet (Görkem'in isteği, 2026-12-11: tüm medeniyetler görülebilsin): oyuncu birlikleri, bina adları ve
+## resimleri, hükümdarlar ve kahraman buna göre. Sayfa dışarıdan açılınca oyuncunun medeniyeti.
+var _civ := ""
 var _id := ""
 ## Sayfa içi geçmiş ([tür, kimlik]); "Geri" önce buradan döner, boşsa sayfanın açıldığı yere.
 var _history: Array = []
@@ -77,6 +91,7 @@ func _ready() -> void:
 		var was_visible := visible
 		visible = view_id == PAGE_ID
 		if visible and not was_visible:
+			_civ = GameState.data.civilization if GameState.is_running() else ""
 			_origin_view = _current_view
 			if _current_view.is_empty() or _current_view == PAGE_ID:
 				_origin_view = ""
@@ -178,7 +193,7 @@ func _go_back() -> void:
 func _step(delta: int) -> void:
 	var db := GameState.db
 	if _kind == KIND_GROUP:
-		var groups: Array[String] = UNIT_GROUPS + BUILDING_GROUPS
+		var groups: Array[String] = UNIT_GROUPS + BUILDING_GROUPS + PERSON_GROUPS
 		var gi := groups.find(_id)
 		_id = groups[posmod(gi + delta, groups.size())]
 		_fill()
@@ -200,7 +215,8 @@ func _fill() -> void:
 		child.queue_free()
 	_scroll.scroll_vertical = 0
 	var valid := (_kind == KIND_UNIT and db.units.has(_id)) or (_kind == KIND_BUILDING and db.buildings.has(_id)) \
-			or (_kind == KIND_GROUP and GROUP_NAMES.has(_id))
+			or (_kind == KIND_GROUP and GROUP_NAMES.has(_id)) or (_kind == KIND_RULER and db.rulers.has(_id)) \
+			or (_kind == KIND_HERO and db.civilizations.has(_id))
 	if not valid:
 		_kind = KIND_HOME
 		_id = ""
@@ -208,6 +224,10 @@ func _fill() -> void:
 	_prev.disabled = _kind == KIND_HOME
 	_next.disabled = _kind == KIND_HOME
 	_home.disabled = _kind == KIND_HOME
+	if _civ.is_empty():
+		_civ = GameState.data.civilization
+	# Bina ve unvan adları incelenen medeniyetten (etiketler kurulurken okunur), sonra oyuncununkine döner.
+	db.set_display_civ(_civ)
 	match _kind:
 		KIND_UNIT:
 			_fill_unit(db, db.units[_id])
@@ -215,8 +235,13 @@ func _fill() -> void:
 			_fill_building(db, db.buildings[_id])
 		KIND_GROUP:
 			_fill_group(db, _id)
+		KIND_RULER:
+			_fill_ruler(db, _id)
+		KIND_HERO:
+			_fill_hero(db, _id)
 		_:
 			_fill_home(db)
+	db.set_display_civ(GameState.data.civilization)
 
 
 # --- Ana sayfa ve gruplar -------------------------------------------------------------------------------------
@@ -227,6 +252,7 @@ func _fill_home(db: GameDb) -> void:
 	var intro := _paragraph("Oyundaki birlikleri ve binaları buradan inceleyebilirsin: değerleri, maliyetleri, "
 			+ "gereksinimleri ve ne işe yaradıkları. Sayılar oyunun verisinden gelir; süreler şu anki oyun hızıyla.")
 	_body.add_child(intro)
+	_body.add_child(_civ_selector(db))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -234,7 +260,8 @@ func _fill_home(db: GameDb) -> void:
 	lists.add_theme_constant_override("separation", 4)
 	lists.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lists.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for section: Array in [["BİRLİKLER", UNIT_GROUPS], ["BİNALAR", BUILDING_GROUPS]]:
+	for section: Array in [["BİRLİKLER", UNIT_GROUPS], ["BİNALAR", BUILDING_GROUPS],
+			["HÜKÜMDARLAR VE KAHRAMAN", PERSON_GROUPS]]:
 		var heading := Label.new()
 		heading.text = section[0]
 		heading.theme_type_variation = &"EyebrowLabel"
@@ -260,7 +287,7 @@ func _fill_home(db: GameDb) -> void:
 	figures.add_theme_constant_override("separation", 0)
 	figures.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for role in HOME_FIGURES:
-		var fig := _figure(db, Civilizations.unit_for_role(db, GameState.data, role), 130)
+		var fig := _figure(db, db.unit_for_role(_civ, role), 130)
 		if fig != null:
 			figures.add_child(fig)
 	row.add_child(figures)
@@ -269,6 +296,11 @@ func _fill_home(db: GameDb) -> void:
 
 func _fill_group(db: GameDb, group: String) -> void:
 	_set_header(null, _group_name(group), "")
+	if group in CIV_GROUPS:
+		_body.add_child(_civ_selector(db))
+	if group in PERSON_GROUPS:
+		_fill_person_group(db, group)
+		return
 	var units := group in UNIT_GROUPS
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -303,7 +335,17 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 	var values: Array = []
 	for stat: Array in STAT_COLUMNS:
 		columns.append(stat)
-	if unit.trainable:
+	# Oyuncunun medeniyetinin birliği değilse temel değerler (geliştirmeler o birliğe uygulanmaz).
+	var own := unit.trainable and unit.id in db.units_of(s.civilization)
+	if not own and unit.trainable:
+		values.append_array([UiText.number(unit.attack), UiText.number(unit.defense_infantry),
+				UiText.number(unit.defense_cavalry)])
+		columns.append(["stat_speed", "Hız (kare/sa); ordu en yavaş birliğinin hızıyla yürür"])
+		values.append(UiText.decimal(unit.speed))
+		for res_id in db.resource_ids:
+			columns.append([res_id, "Maliyet: %s" % db.resources[res_id].name])
+			values.append(UiText.number(unit.cost.get(res_id, 0)))
+	elif unit.trainable:
 		# Oyuncunun geliştirmeleriyle: temel değer + yeşil artış (Silahhane donanımı + Medrese ağacı).
 		var attack_factor := Research.battle_factor(db, s, unit.id, true)
 		var defense_factor := Research.battle_factor(db, s, unit.id, false)
@@ -313,7 +355,7 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 	else:
 		values.append_array([UiText.number(unit.attack), UiText.number(unit.defense_infantry),
 				UiText.number(unit.defense_cavalry)])
-	if unit.trainable:
+	if own:
 		var march := Expeditions.march_bonus(db, s)
 		columns.append(["stat_speed", "Hız (kare/sa); ordu en yavaş birliğinin hızıyla yürür"])
 		values.append([UiText.decimal(unit.speed), "+" + UiText.decimal(unit.speed * march) if march > 0.0 else "",
@@ -336,7 +378,13 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 	facts.columns = 3
 	facts.add_theme_constant_override("h_separation", 10)
 	facts.add_theme_constant_override("v_separation", 8)
-	if unit.trainable:
+	if not own and unit.trainable:
+		_fact(db, facts, "stat_speed", "Hız", "%s kare/sa" % UiText.decimal(unit.speed))
+		_fact(db, facts, "stat_carry", "Taşıma", "%s kaynak" % UiText.number(unit.carry) if unit.carry > 0 else "Ganimet taşımaz")
+		_fact(db, facts, "crop", "Tüketim", "%s tahıl/sa" % UiText.decimal(unit.upkeep))
+		_fact(db, facts, "time", "Eğitim süresi", "%s  (×%s hızda)" % [UiText.duration(unit.train_time_sec / s.speed),
+				UiText.decimal(s.speed)])
+	elif unit.trainable:
 		var march := Expeditions.march_bonus(db, s)
 		_fact_bonus(db, facts, "stat_speed", "Hız", UiText.decimal(unit.speed),
 				"+" + UiText.decimal(unit.speed * march) if march > 0.0 else "", " kare/sa",
@@ -360,12 +408,16 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 	else:
 		_fact(db, facts, "stat_carry", "Taşıma", "%s kaynak" % UiText.number(unit.carry) if unit.carry > 0 else "Ganimet taşımaz")
 	info.add_child(facts)
-	if unit.trainable:
+	if own:
 		info.add_child(_upgrade_buttons(db, s, unit))
 	info.add_child(_paragraph(unit.description if not unit.description.is_empty() else "—"))
 	info.add_child(_heading("GEREKSİNİMLER" if unit.trainable else "NEREDE KARŞILAŞILIR"))
-	if unit.trainable:
+	if own:
 		info.add_child(_unit_requirements(db, s, unit))
+	elif unit.trainable:
+		info.add_child(_paragraph("%s medeniyetinin birliğidir; o medeniyetle oynayınca eğitilir. Gerekli binalar: %s." % [
+				db.civilizations.names.get(_unit_civ(db, unit.id), ""),
+				", ".join(_requirement_names(db, unit))]))
 	elif unit.animal:
 		info.add_child(_paragraph("Vahaların bekçileridir. Vahayı ilhak etmek için önce onları temizlemen gerekir."))
 	else:
@@ -401,8 +453,8 @@ func _unit_requirements(db: GameDb, s: GameStateData, unit: UnitDef) -> Control:
 
 
 ## Binanın aşama resimleri (medeniyete özgü çizim varsa): her biri altında "Seviye N+".
-func _add_stage_images(db: GameDb, s: GameStateData, building_id: String) -> void:
-	var entity := db.visuals.entity_for(s.civilization, building_id)
+func _add_stage_images(db: GameDb, _s: GameStateData, building_id: String) -> void:
+	var entity := db.visuals.entity_for(_civ, building_id)
 	var rules: Array = db.visuals.entity_rules.get(entity, [])
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -471,7 +523,7 @@ func _fill_building(db: GameDb, building: BuildingDef) -> void:
 			effects.add_child(_paragraph(first[i]))
 			effects.add_child(_paragraph(last[i] if i < last.size() else ""))
 		_body.add_child(effects)
-	var trains := Training.units_trained_at(db, building.id, s.civilization)
+	var trains := Training.units_trained_at(db, building.id, _civ)
 	if not trains.is_empty():
 		_body.add_child(_heading("EĞİTTİĞİ BİRLİKLER"))
 		var line := HBoxContainer.new()
@@ -483,6 +535,18 @@ func _fill_building(db: GameDb, building: BuildingDef) -> void:
 			gap.custom_minimum_size = Vector2(12, 0)
 			line.add_child(gap)
 		_body.add_child(line)
+	if building.has_effect("ruler"):
+		_body.add_child(_heading("YETİŞTİRDİĞİ HÜKÜMDARLAR"))
+		var rulers := HBoxContainer.new()
+		rulers.add_theme_constant_override("separation", 16)
+		for ruler_id in db.rulers.ids_of(_civ):
+			rulers.add_child(_link(Rulers.name_of(db, ruler_id), KIND_RULER, ruler_id))
+		_body.add_child(rulers)
+	if building.has_effect("blessings"):
+		_body.add_child(_heading("GÜÇLENDİRMELER (araştırılır)"))
+		for blessing in Blessings.ids(db, _civ):
+			_body.add_child(_paragraph("%s  (seviye %d)" % [UiText.blessing_effects_text(db, _civ, blessing,
+					Blessings.max_level(db), " · "), Blessings.max_level(db)]))
 	_body.add_child(_heading("GEREKSİNİMLER"))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
@@ -502,14 +566,205 @@ func _fill_building(db: GameDb, building: BuildingDef) -> void:
 	_body.add_child(box)
 
 
+# --- Medeniyet seçici, hükümdarlar, kahraman ---------------------------------------------------------------------
+
+
+## Medeniyet düğmeleri (amblemli); seçilen medeniyet incelenir, sayfa yeniden dolar.
+func _civ_selector(db: GameDb) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var label := Label.new()
+	label.text = "Medeniyet:"
+	label.theme_type_variation = &"MutedLabel"
+	row.add_child(label)
+	for civ in db.civilizations.ids:
+		var button := Button.new()
+		button.text = str(db.civilizations.names[civ])
+		button.icon = Icons.texture(db, "civ_" + civ, 40)
+		button.expand_icon = false
+		button.add_theme_constant_override("icon_max_width", 22)
+		button.toggle_mode = true
+		button.button_pressed = civ == _civ
+		button.theme_type_variation = &"TabButton"
+		button.focus_mode = Control.FOCUS_NONE
+		button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+		var id := civ
+		button.pressed.connect(func() -> void:
+			_civ = id
+			_fill())
+		row.add_child(button)
+	return row
+
+
+## Hükümdarlar ve kahraman grubu: portre, ad (bağlantı), kısa bilgi.
+func _fill_person_group(db: GameDb, group: String) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 10)
+	for id in _entries(db, group):
+		var is_ruler := group == GROUP_RULERS
+		var portrait := Portraits.rect(db, Portraits.ruler_id(id) if is_ruler else Portraits.hero_id(db, id), 64)
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		grid.add_child(portrait)
+		grid.add_child(_link(Rulers.name_of(db, id) if is_ruler else _hero_name(db, id), KIND_RULER if is_ruler else KIND_HERO, id))
+		var desc := Label.new()
+		desc.text = UiText.ruler_effects_text(db, id) if is_ruler else ("Oyunun başından köyünde, ücretsiz: güçlü bir "
+				+ "savaşçı ve ordu komutanı. Maceralara gider, eşya bulur, seviye atlar.")
+		desc.theme_type_variation = &"MutedLabel"
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.custom_minimum_size = Vector2(520, 0)
+		grid.add_child(desc)
+	_body.add_child(grid)
+
+
+func _hero_name(db: GameDb, civ: String) -> String:
+	return str(db.civilizations.hero_names.get(civ, db.hero.name))
+
+
+func _fill_ruler(db: GameDb, ruler_id: String) -> void:
+	var s := GameState.data
+	var ruler: Dictionary = db.rulers.rulers[ruler_id]
+	var civ := str(ruler["civ"])
+	_set_header(null, Rulers.name_of(db, ruler_id), "(%s · %s)" % [GROUP_NAMES[GROUP_RULERS],
+			db.civilizations.names.get(civ, civ)])
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var portrait := Portraits.rect(db, Portraits.ruler_id(ruler_id), PORTRAIT_SIZE)
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(portrait)
+	var info := VBoxContainer.new()
+	info.add_theme_constant_override("separation", 10)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_child(_paragraph(str(ruler["description"])))
+	info.add_child(_heading("GÜÇLENDİRMELERİ"))
+	var effects := Label.new()
+	effects.text = UiText.ruler_effects_text(db, ruler_id, "\n")
+	effects.theme_type_variation = &"SuccessLabel"
+	info.add_child(effects)
+	info.add_child(_paragraph("Yetiştirdiğin her hükümdar kalır; güçlendirmeleri toplanarak tüm köylerinde ve "
+			+ "ordularında geçerlidir. Savaşa girmez, ölmez."))
+	var columns: Array = []
+	var values: Array = []
+	for res_id in db.resource_ids:
+		columns.append([res_id, "Bedel: %s (başkentten)" % db.resources[res_id].name])
+		values.append(UiText.number(db.rulers.cost_each))
+	columns.append(["time", "Yetişme süresi (şu anki hızda)"])
+	values.append(UiText.duration(db.rulers.train_hours * 3600.0 / s.speed))
+	info.add_child(_stat_table(db, columns, values))
+	info.add_child(_heading("GEREKSİNİMLER"))
+	var palace := Rulers.building(db)
+	if palace != null:
+		var palace_name := db.building_name_for(civ, palace.id)
+		info.add_child(_requirement_line(palace_name + " (yalnızca başkentte)", KIND_BUILDING, palace.id,
+				"Seviye %d" % Rulers.unlock_level(db), Rulers.palace_level(db, s) >= Rulers.unlock_level(db)
+				and civ == s.civilization))
+	if civ == s.civilization:
+		var owned := Label.new()
+		owned.text = "✓ Bu hükümdar sende" if ruler_id in s.rulers else "Henüz yetiştirmedin"
+		owned.theme_type_variation = &"SuccessLabel" if ruler_id in s.rulers else &"MutedLabel"
+		info.add_child(owned)
+	else:
+		info.add_child(_paragraph("%s medeniyetinin hükümdarıdır; o medeniyetle oynayınca yetiştirilir." % \
+				db.civilizations.names.get(civ, civ)))
+	row.add_child(info)
+	_body.add_child(row)
+
+
+## Medeniyetin kahramanı: değerler, puanlar, teçhizat, maceralar; oyuncunun kendi medeniyetindeyse şu anki durumu.
+func _fill_hero(db: GameDb, civ: String) -> void:
+	var s := GameState.data
+	var hero := db.hero
+	_set_header(Icons.texture(db, "unit_hero", HEAD_ICON * 2), _hero_name(db, civ), "(%s · %s)" % [
+			GROUP_NAMES[GROUP_HERO], db.civilizations.names.get(civ, civ)])
+	var columns: Array = [["stat_attack", "Saldırı (piyade sayılır)"], ["stat_def_inf", "Savunma"],
+			["stat_speed", "Hız (kare/sa)"], ["crop", "Tüketim (tahıl/sa)"]]
+	var values: Array = [UiText.number(hero.attack), UiText.number(hero.defense), UiText.decimal(hero.speed),
+			UiText.decimal(hero.upkeep)]
+	_body.add_child(_stat_table(db, columns, values))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var info := VBoxContainer.new()
+	info.add_theme_constant_override("separation", 10)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_child(_paragraph(("Oyunun başından köyünde, ücretsiz. Güçlü bir savaşçıdır ve katıldığı seferde ordunun "
+			+ "saldırısını, köydeyken savunmasını artırır. Can %s; savaşta tarafının kayıp oranı kadar can kaybeder, "
+			+ "saatte %s iyileşir (oyun hızıyla). Ölürse seviyesi ve puanları korunarak diriltilir.") % [
+			UiText.number(hero.max_health), UiText.decimal(hero.regen_per_hour)]))
+	info.add_child(_heading("SEVİYE VE PUANLAR"))
+	var points := PackedStringArray()
+	for key: String in hero.point_names:
+		points.append("%s (puan başına %s)" % [hero.point_names[key], _point_value_text(key, float(hero.point_values[key]))])
+	info.add_child(_paragraph("Öldürdüğü düşmanlardan ve maceralardan deneyim kazanır; en fazla %d. seviye. Her seviye %d "
+			% [hero.max_level, hero.points_per_level] + "puan verir: " + ", ".join(points) + "."))
+	info.add_child(_heading("TEÇHİZAT VE MACERALAR"))
+	var slots := PackedStringArray()
+	for slot_id in hero.items.slot_ids:
+		slots.append(str(hero.items.slot_names[slot_id]))
+	info.add_child(_paragraph(("Haritada çıkan maceralara yalnızca kahraman gider; sağ dönerse deneyim, kaynak ve %%%s "
+			+ "olasılıkla eşya getirir. Yuvalar: %s. Aynı eşyadan %d tane bir üst nadirliğe birleşir.") % [
+			UiText.percent(hero.items.find_chance), ", ".join(slots), hero.items.merge_count]))
+	if civ == s.civilization:
+		info.add_child(_heading("SENİN KAHRAMANIN"))
+		var status := "%s · seviye %d · can %d / %d" % [s.hero_name, Hero.level(db, s), roundi(s.hero_health),
+				roundi(hero.max_health)]
+		if s.hero_dead:
+			status += " · ölü"
+		info.add_child(_paragraph(status))
+		var open := Button.new()
+		open.text = "Kahraman sekmesini aç"
+		open.theme_type_variation = &"GhostButton"
+		open.focus_mode = Control.FOCUS_NONE
+		open.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		open.pressed.connect(func() -> void: EventBus.view_requested.emit(HeroPage.PAGE_ID))
+		info.add_child(open)
+	row.add_child(info)
+	var figure := HeroFigure.new()
+	figure.setup(420)
+	figure.show_kit(db, civ, db.hero.items.tiers.size() - 1)
+	figure.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(figure)
+	_body.add_child(row)
+
+
+static func _point_value_text(key: String, value: float) -> String:
+	return "+%s" % UiText.number(value) if key == "strength" else "+%%%s" % UiText.percent(value)
+
+
+## Birliğin medeniyeti (veride `civ`; yoksa varsayılan).
+static func _unit_civ(db: GameDb, unit_id: String) -> String:
+	for civ in db.civilizations.ids:
+		if unit_id in db.units_of(civ):
+			return civ
+	return db.civilizations.default_id
+
+
+## Birliğin gerektirdiği binaların adları (incelenen medeniyetin adlarıyla) ve seviyeleri.
+static func _requirement_names(db: GameDb, unit: UnitDef) -> PackedStringArray:
+	var names := PackedStringArray()
+	for building_id: String in unit.requires:
+		names.append("%s %d" % [db.buildings[building_id].name, unit.requires[building_id]])
+	return names
+
+
 # --- Veri: gruplar ---------------------------------------------------------------------------------------------
 
 
-static func _entries(db: GameDb, group: String) -> Array[String]:
+func _entries(db: GameDb, group: String) -> Array[String]:
 	var result: Array[String] = []
 	match group:
 		GROUP_PLAYER:
-			result.assign(db.units_of(GameState.data.civilization if GameState.is_running() else ""))
+			result.assign(db.units_of(_civ))
+		GROUP_RULERS:
+			result.assign(db.rulers.ids_of(_civ))
+		GROUP_HERO:
+			result.append(db.civilizations.valid_or_default(_civ))
 		GROUP_BANDITS, GROUP_NATURE:
 			for id in db.npc_unit_ids:
 				if db.units[id].animal == (group == GROUP_NATURE):
@@ -524,6 +779,10 @@ static func _entries(db: GameDb, group: String) -> Array[String]:
 static func _group_of(db: GameDb, kind: String, id: String) -> String:
 	if kind == KIND_BUILDING:
 		return _building_group(db, id)
+	if kind == KIND_RULER:
+		return GROUP_RULERS
+	if kind == KIND_HERO:
+		return GROUP_HERO
 	if kind == KIND_UNIT:
 		var unit := db.units[id]
 		if unit.trainable:
@@ -801,9 +1060,8 @@ func _paragraph(text: String) -> Label:
 	return label
 
 
-## Grubun adı; oyuncu birlikleri oyuncunun medeniyetiyle ("Beylik askerleri" / "Roma askerleri").
-static func _group_name(group: String) -> String:
-	if group == GROUP_PLAYER and GameState.is_running() \
-			and GameState.data.civilization != GameState.db.civilizations.default_id:
-		return "%s askerleri" % Civilizations.name_of(GameState.db, GameState.data.civilization)
+## Grubun adı; oyuncu birlikleri incelenen medeniyetle ("Beylik askerleri" / "Roma askerleri").
+func _group_name(group: String) -> String:
+	if group == GROUP_PLAYER and GameState.is_running() and _civ != GameState.db.civilizations.default_id:
+		return "%s askerleri" % GameState.db.civilizations.names.get(_civ, _civ)
 	return GROUP_NAMES[group]
