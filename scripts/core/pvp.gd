@@ -240,6 +240,50 @@ static func _scout(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 		for unit_id: String in member.troops:
 			if member.troops[unit_id] > 0:
 				home[unit_id] = home.get(unit_id, 0) + member.troops[unit_id]
+	# Gözcüler karşılaşır (Scouting): kasabanın ve köydeki desteklerin gözcüleri savunur.
+	var watchers := Scouting.scouts_of(db, home)
+	for group in target.support:
+		for unit_id: String in Scouting.scouts_of(db, group.troops):
+			watchers[unit_id] = watchers.get(unit_id, 0) + group.troops[unit_id]
+	var duel := Scouting.duel(db, move.troops, watchers)
+	var defender_lost: Dictionary[String, int] = {}
+	for member in Towns.members(s, target):
+		defender_lost = Combat.plus(defender_lost, Scouting.apply_defender_losses(db, member.troops, duel["defender_ratio"]))
+	for group in target.support:
+		defender_lost = Combat.plus(defender_lost, Scouting.apply_defender_losses(db, group.troops, duel["defender_ratio"]))
+	var survivors := Combat.minus(move.troops, duel["attacker_losses"])
+	if duel["defense"] > 0.0:
+		# Savunana rapor: keşif püskürtüldü ya da köy keşfedildi.
+		var watch := _report(Expeditions.REPORT_DEFENSE, t, target, defender)
+		watch["scout"] = true
+		watch["win"] = not duel["success"]
+		watch["site_kind"] = SITE_KIND_PLAYER
+		watch["site_name"] = display_name(previous_player)
+		watch["attacker_village_name"] = previous_village.name
+		watch["village"] = target.id
+		watch["village_name"] = target.name
+		watch["sent"] = move.troops.duplicate()
+		watch["lost"] = duel["attacker_losses"]
+		watch["defenders"] = watchers
+		watch["defender_losses"] = defender_lost
+		watch["attack"] = roundi(duel["attack"])
+		watch["defense"] = roundi(duel["defense"])
+		Expeditions.add_report(db, s, watch)
+	if not duel["success"]:
+		s.use_village(previous_village)
+		s.use_player(previous_player)
+		var failed := _report(Expeditions.REPORT_SCOUT, t, target, defender)
+		failed["win"] = false
+		failed["sent"] = move.troops.duplicate()
+		failed["lost"] = duel["attacker_losses"]
+		failed["defenders"] = watchers
+		failed["defender_losses"] = defender_lost
+		failed["attack"] = roundi(duel["attack"])
+		failed["defense"] = roundi(duel["defense"])
+		Expeditions.add_report(db, s, failed)
+		return failed
+	for unit_id: String in defender_lost:
+		home[unit_id] = maxi(0, home.get(unit_id, 0) - defender_lost[unit_id])
 	var hidden := Raids.hidden_per_resource(db, s)
 	var stash := {}
 	for res_id in db.resource_ids:
@@ -257,13 +301,18 @@ static func _scout(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	var report := _report(Expeditions.REPORT_SCOUT, t, target, defender)
 	report["win"] = true
 	report["sent"] = move.troops.duplicate()
+	report["lost"] = duel["attacker_losses"]
 	report["defenders"] = home
+	report["defender_losses"] = defender_lost
+	if duel["defense"] > 0.0:
+		report["attack"] = roundi(duel["attack"])
+		report["defense"] = roundi(duel["defense"])
 	report["stash"] = stash
 	report["hidden"] = hidden
 	report["buildings"] = defense_buildings
 	report["hero_defends"] = hero_defends
 	Expeditions.add_report(db, s, report)
-	Expeditions.send_back(s, move, move.troops, {}, move.hero)
+	Expeditions.send_back(s, move, survivors, {}, move.hero)
 	return report
 
 

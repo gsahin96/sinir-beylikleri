@@ -290,6 +290,19 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	World.update_site(db, s, site, t)
 
 	if move.type == Expedition.TYPE_SCOUT:
+		var duel := Scouting.duel(db, move.troops, site.troops)
+		var site_lost := Scouting.apply_defender_losses(db, site.troops, duel["defender_ratio"])
+		if not duel["success"]:
+			var failed := make_report(REPORT_SCOUT, t, site)
+			failed["win"] = false
+			failed["sent"] = move.troops.duplicate()
+			failed["lost"] = duel["attacker_losses"]
+			failed["defender_losses"] = site_lost
+			failed["attack"] = roundi(duel["attack"])
+			failed["defense"] = roundi(duel["defense"])
+			add_report(db, s, failed)
+			results.append({"kind": "report", "move": move, "report": failed})
+			return results
 		site.intel = _intel(db, site, t)
 		s.flags["scouted"] = true
 		Quests.count(s, Quests.COUNTER_SCOUTS)
@@ -298,8 +311,9 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		report["sent"] = move.troops.duplicate()
 		report["defenders"] = site.troops.duplicate()
 		report["stash"] = site.intel["stash"].duplicate()
+		report["lost"] = duel["attacker_losses"]
 		add_report(db, s, report)
-		send_back(s, move, move.troops, {}, move.hero)
+		send_back(s, move, Combat.minus(move.troops, duel["attacker_losses"]), {}, move.hero)
 		results.append({"kind": "report", "move": move, "report": report})
 		return results
 

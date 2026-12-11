@@ -225,7 +225,16 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 						&"SuccessLabel" if report["item"]["kept"] else &"WarningLabel")
 			_detail.add_child(hero_side)
 		Expeditions.REPORT_SCOUT:
-			var scout := _own_side(db, report, ReportSide.ROLE_ATTACKER, "Saldıran", report.get("sent", {}), {}, {})
+			var scout := _own_side(db, report, ReportSide.ROLE_ATTACKER, "Saldıran", report.get("sent", {}),
+					report.get("lost", {}), {})
+			if not report.get("win", true):
+				scout.add_info_text("Keşif", "Başarısız: hedefin gözcüleri daha güçlüydü, gözcülerin düştü. (Gözleme gücü %s, "
+						% UiText.number(int(report.get("attack", 0))) + "hedefinki %s)" % UiText.number(int(report.get("defense", 0))),
+						&"WarningLabel")
+			elif int(report.get("defense", 0)) > 0:
+				scout.add_info_text("Gözcüler", "Hedefin gözcülerini aştın (gözleme gücü %s, hedefinki %s)." % [
+						UiText.number(int(report.get("attack", 0))), UiText.number(int(report.get("defense", 0)))],
+						&"SuccessLabel")
 			_add_loot(db, scout, "Kaynaklar", report.get("stash", {}), 0)
 			if report.has("hidden"):
 				scout.add_info_text("Sığınakta", "Her kaynaktan %s gizleniyor" % UiText.number(int(report["hidden"])),
@@ -238,7 +247,7 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 				scout.add_info_text("Kahraman", "Köyü savunuyor" if report["hero_defends"] else "Savunmaya katılmıyor",
 						&"MutedLabel")
 			_detail.add_child(scout)
-			_detail.add_child(_site_side(db, report, report.get("defenders", {}), {}))
+			_detail.add_child(_site_side(db, report, report.get("defenders", {}), report.get("defender_losses", {})))
 		Expeditions.REPORT_DEFENSE:
 			var attacker := ReportSide.new()
 			var attacker_name := str(report.get("site_name", ""))

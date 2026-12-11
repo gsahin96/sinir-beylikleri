@@ -927,6 +927,8 @@ static func report_title(db: GameDb, report: Dictionary) -> String:
 			place = "müttefikin %s, %s köyü" % [report.get("host_name", ""), report.get("village_name", "")]
 		if str(report.get("site_kind", "")) == MapSite.KIND_CAMP:
 			return "Eşkıya baskını %s: %s" % [coord(int(report.get("x", 0)), int(report.get("y", 0))), place]
+		if report.get("scout", false):
+			return "%s keşfi: %s" % [report.get("site_name", ""), place]
 		if not str(report.get("site_name", "")).is_empty():
 			return "%s saldırısı: %s" % [report["site_name"], place]
 		return "Eşkıya baskını: %s" % place
@@ -937,6 +939,8 @@ static func report_title(db: GameDb, report: Dictionary) -> String:
 	if report.get("intercept", false):
 		return "Yolda çarpışma: %s %s" % [report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
 	var prefix := "Keşif" if report.get("kind") == Expeditions.REPORT_SCOUT else "Yağma"
+	if report.get("kind") == Expeditions.REPORT_SCOUT and not report.get("win", true):
+		prefix = "Keşif başarısız"
 	return "%s: %s %s" % [prefix, report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
 
 

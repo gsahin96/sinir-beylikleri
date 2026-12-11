@@ -27,6 +27,8 @@ var requires: Dictionary[String, int] = {}
 var requires_title: String = ""
 var cavalry: bool = false
 var scout: bool = false
+## Gözleme gücü (keşifte gözcüler bununla karşılaşır; bkz. Scouting). Yalnızca keşif birimlerinde.
+var scout_power: float = 0.0
 ## Göçer mi: boş kareye tek başına gidip yeni köy kurar (bkz. Villages).
 var settler: bool = false
 ## Fetih birimi mi (Subaşı): rakip beyliğin sadakatini düşürür (bkz. Rivals, rivals.json › conquest).
@@ -39,7 +41,7 @@ static func parse_player(p_id: String, d: Dictionary, path: String, check: DataC
 		resource_ids: Array[String], building_ids: Array[String]) -> UnitDef:
 	check.check_keys(d, path, ["name", "description", "attack", "defense_infantry", "defense_cavalry",
 			"speed", "carry", "upkeep", "cost", "train_time_sec", "requires", "cavalry", "scout", "settler", "conqueror", "requires_title",
-			"civ", "role"])
+			"civ", "role", "scout_power"])
 	var def := _parse_common(p_id, d, path, check)
 	def.trainable = true
 	def.civ = check.get_string(d, "civ", path) if d.has("civ") else ""
@@ -53,6 +55,9 @@ static func parse_player(p_id: String, d: Dictionary, path: String, check: DataC
 	def.requires_title = check.get_string(d, "requires_title", path) if d.has("requires_title") else ""
 	def.cavalry = check.get_bool(d, "cavalry", path)
 	def.scout = check.get_bool(d, "scout", path)
+	def.scout_power = check.get_number(d, "scout_power", path, 0.0) if d.has("scout_power") else 0.0
+	if def.scout and def.scout_power <= 0.0:
+		check.error(DataCheck.join(path, "scout_power"), "keşif birimi gözleme gücü (scout_power) ister")
 	def.settler = check.get_bool(d, "settler", path) if d.has("settler") else false
 	def.conqueror = check.get_bool(d, "conqueror", path) if d.has("conqueror") else false
 	if def.settler and def.conqueror:

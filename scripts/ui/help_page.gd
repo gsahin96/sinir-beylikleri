@@ -77,7 +77,7 @@ func _fill() -> void:
 			+ "hızlandırır ve yeni binaların yolunu açar. Konak'tan atanan vali, sen yokken senin belirlediğin sırayla inşa "
 			+ "eder. Sağ üstteki rehber kartı ve Görevler sekmesi sıradaki hedefi gösterir; her görev kaynak ödülü verir.")
 	_section("ORDU VE HARİTA", "Kışla ve Ahır'da asker eğit. Haritada eşkıya obalarını yağmala, vahaları temizleyip "
-			+ "kahramanını göndererek ilhak et (üretime bonus), gözcülerle keşif yap. Eşkıyalar ara sıra köyüne en yakın obadan baskın yapar: ordu "
+			+ "kahramanını göndererek ilhak et (üretime bonus), gözcülerle keşif yap (hedefte gözcü varsa gözcüler savaş gibi karşılaşır: gözleme gücü yüksek olan kazanır, kaybeden taraftan gözcü düşer; köyündeki gözcüler de keşfe karşı korur). Eşkıyalar ara sıra köyüne en yakın obadan baskın yapar: ordu "
 			+ "obadan yola çıkınca uyarı başlar, haritada yürüdüğünü görürsün (obayı temizlersen sonraki baskınlar durur, "
 			+ "yeniden dolunca sürer). Eşkıyalar yoldayken o obaya yağma seferi gönderirsen orduların yolda karşılaşır; "
 			+ "kazanırsan baskın köye ulaşmaz. Köyde Sur ve askerler savunur, Sığınak kaynak saklar. Kahramanın (Osmanlı'da Bey, Roma'da Tribunus) orduna katılır ve maceralara gider; Kahraman sekmesinden yönetilir. Kahraman seferdeyken "

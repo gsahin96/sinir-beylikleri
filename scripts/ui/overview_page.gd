@@ -407,6 +407,9 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 				"  (×%s hızda)" % UiText.decimal(s.speed), "Eğitim binasının seviyesi ve Medrese › Talimhane")
 	else:
 		_fact(db, facts, "stat_carry", "Taşıma", "%s kaynak" % UiText.number(unit.carry) if unit.carry > 0 else "Ganimet taşımaz")
+	if unit.scout:
+		_fact(db, facts, ReportSide.ICON_PREFIX + unit.id, "Gözleme gücü", "%s  (keşifte gözcüler bununla karşılaşır)"
+				% UiText.number(unit.scout_power))
 	info.add_child(facts)
 	if own:
 		info.add_child(_upgrade_buttons(db, s, unit))

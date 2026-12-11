@@ -1083,7 +1083,13 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
 - **6 Vaha:** Rastgele bir kaynak türü, seviye 1–3. Savunanlar: Sv1 kurt 5–8; Sv2 kurt 6 + domuz 4–6; Sv3 domuz 6 + ayı 3–4. Kendi kaynağından ganimet 400·seviye; saatte seviye × 30 × hız artar, üst sınır 900·seviye.
 - Savunanları sıfırlanan oba/vaha, 6 saat ÷ hız sonra tam güçle yeniden dolar.
 - **Yolculuk süresi** = uzaklık (Öklid) ÷ en yavaş birliğin hızı × 3600 ÷ hız (saniye). Dönüş aynı süre.
-- **Keşif:** Yalnızca gözcülerden oluşan sefer. Hedefteki birlikleri ve ganimeti rapor eder, kayıp yok.
+- **Keşif:** Yalnızca gözcülerden oluşan sefer. Hedefteki birlikleri ve ganimeti rapor eder. Hedefte gözcü varsa
+  gözcüler savaş formülüyle karşılaşır (Görkem'in isteği, 2026-12-11; `core/Scouting`, `units.json › scout_power`
+  10): gözleme gücü A > D ise keşif başarılı, saldıran gözcülerin (D/A)^1,5'i ve savunan gözcülerin hepsi düşer;
+  değilse keşif başarısız, saldıran gözcülerin hepsi ve savunanların (A/D)^1,5'i düşer. Oyuncu köyünde kasabanın ve
+  köydeki desteklerin gözcüleri savunur; savunana "X keşfi: köyün" raporu gider (`scout: true`). Gözcüsü olmayan hedef
+  (obalar, vahalar, beylikler) eskisi gibi kayıpsız görülür. Testler `test_pvp.gd › test_scouts_duel_like_battle`,
+  `test_scout_fails_against_stronger_watch`.
 - **Nehirler** (§4.40): köprüsüz her geçiş yola +1,5 kare ekler; ordular daha kısaysa köprüden dolanır; nehre köy
   kurulmaz.
 - **Yağma:** Savaş sonrası hayatta kalanların taşıma kapasitesi kadar ganimet, hedefteki kaynaklardan orantılı alınır.
