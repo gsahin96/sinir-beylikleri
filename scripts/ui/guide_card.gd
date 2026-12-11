@@ -147,6 +147,8 @@ func _on_show() -> void:
 			_show_building_with_effect(db, "unit_upgrades")
 		"tree_total":
 			_show_building_with_effect(db, "research_tree")
+		"blessing_level", "blessing_total":
+			_show_building_with_effect(db, "blessings")
 		"hero_level", "hero_named", "hero_points":
 			EventBus.view_requested.emit(HeroPage.PAGE_ID)
 		"adventures":

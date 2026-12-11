@@ -12,6 +12,8 @@ var data: GameStateData = null
 ## Çevrimiçi kip (çok oyunculu adım 3; docs/TASARIM_COK_OYUNCULU.md §3): durum sunucudan gelir (görüntü), komutlar
 ## sunucuya gider; arada yerel tahmin (aynı Simulation ve Commands). Yerel kayda yazılmaz.
 var online := false
+## Son açılışın "Sen yokken" özeti (AwaySummary.build; boşsa yok). Pencere geç kurulursa buradan okur.
+var away_summary: Dictionary = {}
 var _net: NetClient = null
 var _hello: Dictionary = {}
 var _last_view: Dictionary = {}
@@ -60,31 +62,22 @@ func boot(loaded: GameStateData, now: float, options: Dictionary = {}) -> void:
 	_apply_display_civ()   # çevrimdışı ilerlemenin bildirimleri de doğru adlarla
 	data.use_village(data.village_or_capital(data.active_village))   # komutların ve görünümlerin köyü
 	var away := now - data.last
+	var before := AwaySummary.snapshot(db, data)
 	var events := Simulation.advance(db, data, now)
 	var built := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_CONSTRUCTION_FINISHED).size()
 	var trained := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_UNIT_TRAINED).size()
-	var reports := events.filter(func(e: Dictionary) -> bool:
-		return (e["type"] == Simulation.EVENT_EXPEDITION and e["result"]["kind"] == "report") \
-				or e["type"] == Simulation.EVENT_RAID).size()
-	var deserted := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_DESERTION).size()
 	print("[GameState] Kayıt yüklendi: %s, %s çevrimdışı, %d inşaat tamamlandı, %d birlik eğitildi" % [
 			data.village_name, UiText.duration(maxf(away, 0.0)), built, trained])
 	EventBus.state_loaded.emit()
+	away_summary = {}
 	if away >= AWAY_SUMMARY_MIN_SEC:
-		var summary := "Hoş geldin! Sen yokken %s geçti." % UiText.duration(away)
-		if built > 0:
-			summary += " %d inşaat tamamlandı." % built
-		if trained > 0:
-			summary += " %d birlik eğitildi." % trained
-		var governed := events.filter(func(e: Dictionary) -> bool:
-			return e["type"] == Simulation.EVENT_GOVERNOR and e["result"]["kind"] == "started").size()
-		if governed > 0:
-			summary += " Vali %d inşaat başlattı." % governed
-		if reports > 0:
-			summary += " %d yeni rapor var." % reports
-		if deserted > 0:
-			summary += " Açlıktan %d birlik köyü terk etti." % deserted
-		EventBus.notification_posted.emit(summary, "info")
+		# Vali olanları pencerede anlatır (AwaySummaryWindow); hiçbir şey olmadıysa yalnızca kısa bildirim.
+		var summary := AwaySummary.build(db, data, before, events, away)
+		if AwaySummary.is_empty(summary):
+			EventBus.notification_posted.emit("Hoş geldin! Sen yokken %s geçti." % UiText.duration(away), "info")
+		else:
+			away_summary = summary
+			EventBus.away_summary_ready.emit(summary)
 
 
 ## Yeni oyun kurar (mevcut durumu siler).

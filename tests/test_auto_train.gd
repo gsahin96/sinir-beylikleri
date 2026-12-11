@@ -174,3 +174,28 @@ func test_threshold_keeps_share_of_capacity() -> void:
 	check_approx(back.village.auto_train_threshold, 0.5)
 	check_eq(Commands.execute(db, s, 1, "set_auto_train_threshold", {"percent": 75}, s.last)["ok"], true)
 	check_approx(s.village.auto_train_threshold, 0.75)
+
+
+## Görkem'in hatası (2026-12-11): otomatik geliştirmede valinin seçtiği pahalı iş (kaynak bekliyor) eşiğin üstündeki
+## kaynağı da ayırıyordu; %25 eşiğinde hiç asker çıkmıyordu. Eşik varken yalnızca oyuncunun sıraya eklediği işler ayrılır.
+func test_threshold_ignores_auto_develop_jobs() -> void:
+	var db := real_db()
+	var s := _state()
+	s.building_levels["depo"] = 10
+	s.building_levels["ambar"] = 10
+	for res_id in s.resources:
+		s.resources[res_id] = 7000.0
+	Governor.appoint(db, s)
+	s.village.auto_develop = true
+	s.queue[GameStateData.SLOT_VILLAGE] = ConstructionJob.new()
+	s.queue[GameStateData.SLOT_FIELD] = ConstructionJob.new()
+	check(Governor.head(db, s, GameStateData.SLOT_FIELD) != null, "valinin otomatik işi var")
+	AutoTrain.set_order(db, s, "mizrakci")
+	check_eq(AutoTrain.set_threshold(db, s, 0.25), AutoTrain.RESULT_OK)
+	var kept := AutoTrain.reserve(db, s)
+	check_eq(kept["wood"], ceili(Economy.capacity(db, s, "wood") * 0.25), "yalnızca eşik ayrılır")
+	check(AutoTrain.count(db, s, "mizrakci") > 0, "eşiğin üstü askere gider")
+	# Oyuncunun kendi sıraya eklediği iş yine ayrılır.
+	check_eq(Governor.add(db, s, PlanItem.for_building("pazar")), Governor.RESULT_OK)
+	check_eq(AutoTrain.reserve(db, s)["wood"], kept["wood"] + Construction.building_cost(db, s, "pazar")["wood"])
+

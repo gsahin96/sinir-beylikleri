@@ -4,6 +4,15 @@ Son güncelleme: 2026-12-11 akşamı (Vikingler birleşti, v41, keşif, bayrakla
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ 2026-12-11 gece (Japonya'dan sonra; Görkem'in 4 maddesi)
+
+- GitHub'a 50 commit gönderildi (main 34744ec'ye kadar; Görkem "commit gönder" dedi). Sürüm (Release) çıkarılmadı.
+- (1) Köy emri %25 eşiğinde asker çıkmıyordu: valinin otomatik seçtiği iş eşiğin üstünü de ayırıyordu → düzeltildi
+  (CLAUDE.md §4.13). (2) "Sen yokken neler oldu?" penceresi, vali portreli (§4.17; portreler geçici, Gemini §16).
+  (3) Görevlerde Araştırma sekmesi + 15 yeni görev (§4.27; ödüller önerim). (4) Savunma raporunda Bey ayrı: kasabada
+  askerler komşu köydeyken doğru davranış; raporda saldırılan köyün adı eksikti → eklendi (§4.31).
+- Oyunda gözle denenmedi (pencere ayrı pencerede örnek veriyle çizildi).
+
 ### ▶ Feodal Japonya (main'de; 2026-12-11 gece)
 
 - Görkem dördüncü medeniyet istedi, ayrı dalda. Tasarım ve adım 1 CLAUDE.md §4.43: Buşido bonusları (piyade eğitimi

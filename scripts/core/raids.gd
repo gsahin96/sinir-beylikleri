@@ -464,6 +464,10 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 		report["support"] = support_entries
 	if not town_entries.is_empty():
 		report["town"] = town_entries
+	# Saldırılan köy (bağlam köyü): raporda "Ad · köyü: X"; kasabada askerler komşu köydeyse Bey ayrı görünmesin diye
+	# hangi köyün savunulduğu belli olur (rakip saldırısı raporlarında eksikti).
+	report["village"] = s.village.id
+	report["village_name"] = s.village.name
 	Expeditions.add_report(db, s, report)
 	return {"report": report, "survivors": survivors, "stolen": stolen, "fight": fight}
 

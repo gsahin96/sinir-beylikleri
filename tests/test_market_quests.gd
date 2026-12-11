@@ -37,7 +37,7 @@ func test_trade_checks() -> void:
 
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
-	check_eq(db.quests.size(), 192, "prototipin 10 görevi + sonradan eklenen zincir görevleri + Elçilik + Medrese + Cami + Saray")
+	check_eq(db.quests.size(), 207, "prototipin 10 görevi + sonradan eklenen zincir görevleri + Elçilik + Medrese + Cami + Saray + araştırma")
 	check_eq(db.quests[0].id, "q59", "rehber en kolaydan başlar (Bey'in adı)")
 	check_eq(Quests.find(db, "q10").reward_each, 800)
 	check_eq(db.quests[db.quests.size() - 1].id, "q171", "en zor görev en sonda (Zafer Puanı 100)")
@@ -468,3 +468,31 @@ func test_price_recovers_over_time() -> void:
 	check_approx(Market.price_factor(db, s, "crop"), 0.92, 0.0001)
 	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), s.last, PackedStringArray())
 	check_approx(Market.price_factor(db, loaded, "crop"), 0.92, 0.0001, "kayıtta saklanır")
+
+
+## Araştırma sekmesi (Görkem'in isteği, 2026-12-11): donanım, ağaç ve ibadethane güçlendirme görevleri.
+func test_research_category_quests() -> void:
+	var db := real_db()
+	check(db.quest_category_ids.has("arastirma"))
+	for qid: String in ["q36", "q178", "q199", "q204"]:
+		check_eq(_quest(db, qid).category, "arastirma", qid)
+	var s := new_state(1000.0)
+	s.building_levels["konak"] = 5
+	s.building_levels["cami"] = 3
+	check(not Quests.is_complete(db, s, _quest(db, "q199")))
+	s.village.blessing_levels["attack"] = 1
+	check(Quests.is_complete(db, s, _quest(db, "q199")), "ilk güçlendirme")
+	s.village.blessing_levels["production"] = 3
+	s.village.blessing_levels["heal"] = 3
+	check_eq(Quests.blessing_total(db, s), 7)
+	check(Quests.is_complete(db, s, _quest(db, "q204")), "toplam 4")
+	check(Quests.is_complete(db, s, _quest(db, "q200")), "biri 3. seviyede")
+	s.building_levels["cami"] = 2
+	check(not Quests.is_complete(db, s, _quest(db, "q200")), "seviye ibadethaneyle sınırlı")
+
+
+func _quest(db: GameDb, quest_id: String) -> QuestDef:
+	for q in db.quests:
+		if q.id == quest_id:
+			return q
+	return null

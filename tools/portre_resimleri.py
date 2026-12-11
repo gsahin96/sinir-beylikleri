@@ -24,11 +24,11 @@ SUPERSAMPLE = 4
 # Medeniyetin kısa adı → rol → birim kimliği (osm: rolün kendisi).
 CIV_UNITS = {
     "roma": {"mizrakci": "triarius", "gozcu": "explorator", "kilic": "legionarius", "akinci": "eques",
-             "gocer": "colonus", "subasi": "legatus", "yeniceri": "praetorianus", "hero": "hero_roma"},
+             "gocer": "colonus", "subasi": "legatus", "yeniceri": "praetorianus", "hero": "hero_roma", "vali": "vali_roma"},
     "viking": {"mizrakci": "karl", "gozcu": "njosnari", "kilic": "berserker", "akinci": "hirdman",
-               "gocer": "bondi", "subasi": "godi", "yeniceri": "varang", "hero": "hero_viking"},
+               "gocer": "bondi", "subasi": "godi", "yeniceri": "varang", "hero": "hero_viking", "vali": "vali_viking"},
     "japon": {"mizrakci": "ashigaru", "gozcu": "shinobi", "kilic": "samuray", "akinci": "kiba_musha",
-              "gocer": "kaitakusha", "subasi": "daikan", "yeniceri": "hatamoto", "hero": "hero_japon"},
+              "gocer": "kaitakusha", "subasi": "daikan", "yeniceri": "hatamoto", "hero": "hero_japon", "vali": "vali_japon"},
 }
 ROMA = CIV_UNITS["roma"]
 

@@ -122,3 +122,7 @@ signal new_game_setup_requested()
 signal notification_posted(text: String, kind: String)
 
 @warning_ignore_restore("unused_signal")
+
+## Oyun açılınca çevrimdışı geçen sürede olanların özeti hazır (AwaySummary.build; "Sen yokken" penceresi).
+@warning_ignore("unused_signal")
+signal away_summary_ready(summary: Dictionary)

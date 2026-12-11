@@ -167,6 +167,10 @@ static func quest_needs(db: GameDb, quest: QuestDef) -> Array[Dictionary]:
 			_effect_need(db, "unit_upgrades", int(c["level"]), needs)
 		"tree_total":
 			_effect_need(db, "research_tree", 1, needs)
+		"blessing_level":
+			_effect_need(db, "blessings", int(c["level"]), needs)
+		"blessing_total":
+			_effect_need(db, "blessings", 1, needs)
 		"annexed":
 			_slot_need(db, "annex_levels_per_slot", int(c["count"]), needs)
 		"vassals":

@@ -54,6 +54,7 @@ func test_town_defends_together() -> void:
 	check(report["win"], "kasaba savunması tuttu (başkentte asker yok)")
 	check(report.has("town"))
 	check_eq(report["town"].size(), 2, "iki bitişik köy katıldı, uzak köy yok")
+	check_eq(report["village_name"], capital.name, "raporda saldırılan köyün adı (Bey ve askerler ayrı köydeyken de)")
 	var fight: Dictionary = outcome["fight"]
 	check_eq(second.troops["kilic"], 40 - Support.part_losses({"kilic": 40} as Dictionary[String, int], fight)["kilic"])
 	check_eq(s.village_at(-3, -3).troops["kilic"], 99, "uzak köy savaşmadı")

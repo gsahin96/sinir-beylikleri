@@ -159,6 +159,11 @@ func plan_for(quest: QuestDef) -> Dictionary:
 			_research(plan, int(c["level"]))
 		"tree_total":
 			_tree(plan, int(c["count"]))
+		"blessing_level":
+			_blessings(plan, 1, int(c["level"]))
+		"blessing_total":
+			_blessings(plan, ceili(int(c["count"]) / float(maxi(1, Blessings.ids(db, db.civilizations.default_id).size()))),
+					0, int(c["count"]))
 	return plan
 
 
@@ -441,6 +446,25 @@ func _tree(plan: Dictionary, total: int) -> void:
 	for i in total:
 		var lvl := floori(i / float(tier1.size()))
 		plan["extra"] += _sum(ResearchTree.cost_at(db, tier1[i % tier1.size()], lvl))
+
+
+## Güçlendirmeler: ibadethane en az `level` (ya da `per_blessing`) seviyede; bedel her güçlendirmenin seviyeleri
+## sırayla (`level`: tek güçlendirme bu seviyeye; `total`: toplam bu kadar seviye, güçlendirmelere eşit dağıtılır).
+func _blessings(plan: Dictionary, building_level: int, level: int, total: int = 0) -> void:
+	var b := Blessings.building(db)
+	var r := Blessings.rules(db)
+	_building(plan, b.id, maxi(building_level, level))
+	var per_level := _sum(b.base_cost) * float(r["cost_multiplier"])
+	var count := Blessings.ids(db, db.civilizations.default_id).size()
+	var levels: Array[int] = []
+	if total > 0:
+		for i in total:
+			levels.append(floori(i / float(maxi(1, count))))
+	else:
+		for lvl in level:
+			levels.append(lvl)
+	for lvl in levels:
+		plan["extra"] += per_level * pow(float(r["cost_growth"]), lvl)
 
 
 # --- Yardımcılar ---

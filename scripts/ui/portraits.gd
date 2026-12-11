@@ -45,6 +45,12 @@ static func hero_id(db: GameDb, civ: String) -> String:
 	return key if db.visuals.portraits.has(key) else HERO
 
 
+## Valinin portre anahtarı: medeniyetin ("vali_<medeniyet>") yoksa "vali".
+static func governor_id(db: GameDb, civ: String) -> String:
+	var key := "%s_%s" % [VisualsDef.GOVERNOR_PORTRAIT, civ]
+	return key if db.visuals.portraits.has(key) else VisualsDef.GOVERNOR_PORTRAIT
+
+
 ## Hükümdarın portre anahtarı (visuals.json › portraits "hukumdar_<kimlik>").
 static func ruler_id(ruler: String) -> String:
 	return VisualsDef.RULER_PORTRAIT_PREFIX + ruler

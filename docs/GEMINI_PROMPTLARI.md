@@ -27,6 +27,8 @@ Still needed: SECTION 14 — the 16 resource field tiles (arazi_*), each drawn O
 template (sablon_arazi) without changing the hexagon's shape, size or position — and SECTION 15, Feudal Japan:
 7 unit portraits + 7 full-body figures, the hero portrait, the emblem, 4 ruler portraits (15), the hero base figure
 and 16 equipment items (15.1), and 17 buildings (15.2). Never draw a rising-sun flag, no text or kanji.
+Also SECTION 16 — four governor (steward) portraits, one per civilization (portre_osm_vali, portre_roma_vali,
+portre_viking_vali, portre_japon_vali).
 ```
 
 | İşaret | Anlamı |
@@ -866,3 +868,21 @@ Typical Japanese details to use where they fit: wide curved eaves with dark tile
 **Gelince ben:** `tools/bina_resimleri.py japon_<bina>` (arayüz resmi) ve `--hd japon_<bina>` (köyde 2B) ile keser,
 `visuals.json`'da `japon:<bina>` kurallarını `sprite_building_model` ile yazar, arsa ölçülerini (`anchor`) ve duman
 noktalarını ölçerim.
+
+
+## 16. Vali portreleri ("Sen yokken neler oldu?" penceresi, 2026-12-11; 4 resim)
+
+Oyun açılınca vali, oyuncu yokken olanları bir pencerede anlatıyor (CLAUDE.md §4.17 sonu). Pencerenin solunda valinin
+portresi var; şimdilik geçici olarak Subaşı / Legatus / Goði portreleri duruyor. Sohbet A'da, §1.1 portre biçimiyle
+(her mesaj: FORMAT satırı + konu). Dört vali de **elinde bir defter/rapor tutan, güler yüzlü ama ciddi** bir kâhya gibi
+olsun: oyuncuya rapor veriyor.
+
+| Dosya adı | Prompt / konu |
+|---|---|
+| ⏳ `portre_osm_vali` | `SUBJECT: an Ottoman provincial governor (vali / kethüda) reporting to his lord. A white turban wrapped around a red cap, a dark green fur-trimmed kaftan, a neat grey beard, an open ledger and a reed pen in his hands, a faint respectful smile, wise and loyal eyes.` |
+| ⏳ `portre_roma_vali` | `SUBJECT: a Roman provincial steward (procurator) reporting to his patron. A white toga with a narrow purple stripe, short grey hair, clean-shaven, a wax writing tablet and a stylus in his hands, a calm attentive expression.` |
+| ⏳ `portre_viking_vali` | `SUBJECT: a Viking estate steward (bryti) reporting to his chieftain. A brown wool tunic with a fur collar, a silver brooch, a braided grey beard, holding a carved wooden tally stick with notches, a friendly but serious face.` |
+| ⏳ `portre_japon_vali` | `SUBJECT: a Japanese steward (karō) reporting to his lord. A dark grey formal kimono with a small crest, hair in a topknot, a thin grey moustache, a folding fan tucked in his sash, an open scroll ledger in his hands, a composed respectful expression.` |
+
+**Gelince ben:** `tools/portre_resimleri.py` (`osm_vali` → `vali.png`, `roma_vali` → `vali_roma.png`, …) çalıştırıp
+`visuals.json › portraits`'teki geçici `vali*` yollarını değiştiririm.

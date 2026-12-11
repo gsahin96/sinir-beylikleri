@@ -1231,3 +1231,73 @@ static func _production_source_name(db: GameDb, s: GameStateData, res_id: String
 		Economy.SOURCE_TRIBUTE:
 			return "Haraç (%d tabi rakip)" % Rivals.vassal_count(s)
 	return str(part["source"])
+
+
+## "Sen yokken neler oldu?" penceresinin bölümleri (AwaySummary.build sonucundan): [{title, lines: [String]}].
+static func away_summary_sections(db: GameDb, summary: Dictionary) -> Array[Dictionary]:
+	var sections: Array[Dictionary] = []
+	var multi := false
+	var names := {}
+	for e: Dictionary in summary.get("buildings", []) + summary.get("fields", []):
+		names[str(e["village_name"])] = true
+	multi = names.size() > 1
+	var build_lines: Array[String] = []
+	for e: Dictionary in summary.get("buildings", []):
+		var line := "%s: seviye %d → %d" % [db.buildings[str(e["building"])].name, int(e["from"]), int(e["to"])]
+		build_lines.append(("%s · %s" % [e["village_name"], line]) if multi else line)
+	for e: Dictionary in summary.get("fields", []):
+		var type_def: FieldTypeDef = db.fields.types[str(e["field_type"])]
+		var line := "%s: %d alan yükseldi (en yüksek seviye %d)" % [type_def.name, int(e["count"]), int(e["highest"])]
+		build_lines.append(("%s · %s" % [e["village_name"], line]) if multi else line)
+	for village_name: String in summary.get("new_villages", []):
+		build_lines.append("Yeni köy kuruldu: %s" % village_name)
+	if int(summary.get("governor_started", 0)) > 0:
+		build_lines.append("Vali %d inşaatı kendisi başlattı." % int(summary["governor_started"]))
+	if not build_lines.is_empty():
+		sections.append({"title": "İNŞAAT", "lines": build_lines})
+	var army_lines: Array[String] = []
+	var trained: Dictionary = summary.get("trained", {})
+	if not trained.is_empty():
+		var parts: PackedStringArray = []
+		for unit_id: String in trained:
+			parts.append("%s %s" % [number(int(trained[unit_id])), db.units[unit_id].name])
+		army_lines.append("Eğitilen askerler: " + ", ".join(parts))
+	var deserted: Dictionary = summary.get("deserted", {})
+	if not deserted.is_empty():
+		var lost := 0
+		for unit_id: String in deserted:
+			lost += int(deserted[unit_id])
+		army_lines.append("Açlıktan %s asker köyü terk etti." % number(lost))
+	var r: Dictionary = summary.get("reports", {})
+	if int(r.get("defense_won", 0)) + int(r.get("defense_lost", 0)) > 0:
+		army_lines.append("Köylerine %d saldırı geldi: %d püskürtüldü, %d yağmalandı." % [
+				int(r["defense_won"]) + int(r["defense_lost"]), int(r["defense_won"]), int(r["defense_lost"])])
+	if int(r.get("attack_won", 0)) + int(r.get("attack_lost", 0)) > 0:
+		army_lines.append("Seferler: %d zafer, %d yenilgi." % [int(r["attack_won"]), int(r["attack_lost"])])
+	if int(r.get("scouts", 0)) > 0:
+		army_lines.append("%d keşif raporu geldi." % int(r["scouts"]))
+	if not army_lines.is_empty():
+		sections.append({"title": "ORDU VE SEFERLER", "lines": army_lines})
+	var research_lines: Array[String] = []
+	for e: Dictionary in summary.get("research", []):
+		research_lines.append("Donanım: %s seviye %d" % [db.units[str(e["unit"])].name, int(e["level"])])
+	for e: Dictionary in summary.get("tree", []):
+		research_lines.append("Araştırma ağacı: %s seviye %d" % [db.research_tree.nodes[str(e["node"])].name, int(e["level"])])
+	var civ := db.display_civ
+	for e: Dictionary in summary.get("blessings", []):
+		research_lines.append("Güçlendirme: %s seviye %d" % [blessing_name(civ, str(e["blessing"])), int(e["level"])])
+	for ruler_id: String in summary.get("rulers", []):
+		research_lines.append("Yeni hükümdar: %s" % str(db.rulers.rulers[ruler_id].get("name", ruler_id)))
+	if not research_lines.is_empty():
+		sections.append({"title": "ARAŞTIRMA", "lines": research_lines})
+	var other_lines: Array[String] = []
+	if int(summary.get("title_rank", -1)) >= 0:
+		other_lines.append("Yeni unvan: %s" % str(db.titles.titles[int(summary["title_rank"])]["name"]))
+	var hero: Dictionary = summary.get("hero", {})
+	if not hero.is_empty():
+		other_lines.append("Kahramanın seviye %d → %d oldu." % [int(hero["from"]), int(hero["to"])])
+	if int(r.get("adventures", 0)) > 0:
+		other_lines.append("Kahraman %d maceradan döndü." % int(r["adventures"]))
+	if not other_lines.is_empty():
+		sections.append({"title": "KAHRAMAN VE YÜKSELİŞ", "lines": other_lines})
+	return sections

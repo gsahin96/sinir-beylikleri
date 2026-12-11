@@ -82,6 +82,14 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 			for node_id: String in s.tree_levels:
 				total += s.tree_levels[node_id]
 			return total >= int(c["count"])
+		"blessing_level":
+			for v in s.villages:
+				for blessing: String in v.blessing_levels:
+					if Blessings.level_in(db, v, blessing) >= int(c["level"]):
+						return true
+			return false
+		"blessing_total":
+			return blessing_total(db, s) >= int(c["count"])
 		"hero_named":
 			return s.hero_name != db.hero.name
 		"hero_points":
@@ -136,7 +144,7 @@ static func chain_key(db: GameDb, quest: QuestDef) -> String:
 		"unit_total":
 			return "unit:" + str(c["unit"])
 		"hero_level", "research_level", "fields_all", "annexed", "villages", "regions", "vassals", "hero_points", "title", \
-				"population", "vp", "tree_total":
+				"population", "vp", "tree_total", "blessing_level", "blessing_total":
 			return type
 		"adventures", "trades":
 			return "counter:" + type
@@ -255,3 +263,11 @@ static func count(s: GameStateData, counter: String, amount: int = 1) -> void:
 	if amount > 0:
 		s.counters[counter] = int(s.counters.get(counter, 0)) + amount
 
+
+## İbadethane güçlendirmelerinin tüm köylerdeki seviyelerinin toplamı (bina seviyesiyle sınırlı).
+static func blessing_total(db: GameDb, s: GameStateData) -> int:
+	var total := 0
+	for v in s.villages:
+		for blessing: String in v.blessing_levels:
+			total += Blessings.level_in(db, v, blessing)
+	return total

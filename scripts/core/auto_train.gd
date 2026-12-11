@@ -52,7 +52,12 @@ static func reserve(db: GameDb, s: GameStateData, focus_order: bool = false) -> 
 			result[res_id] = ceili(Economy.capacity(db, s, res_id) * s.village.auto_train_threshold)
 	if not Governor.is_appointed(s):
 		return result
+	# Eşik seçildiyse eşiğin üstü askere gider: otomatik geliştirmede valinin kendi seçtiği işler (hep kaynak beklediği
+	# için) ayrılmaz, yalnızca oyuncunun sıraya eklediği işler ayrılır (Görkem, 2026-12-11: %25'te hiç asker çıkmıyordu).
+	var player_only := not focus_order and s.village.auto_train_threshold > 0.0
 	for slot: String in GameStateData.SLOTS:
+		if player_only and Governor.items_in(s, slot).is_empty():
+			continue
 		if focus_order:
 			# Odak eğitimi yalnız oyuncunun kendi sırasındaki işlere ayırır; valinin seçtikleri ona yer bırakır.
 			var planned := Governor.items_in(s, slot)
