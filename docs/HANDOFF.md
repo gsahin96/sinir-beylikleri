@@ -29,7 +29,7 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 - **Sonra:** kahraman silahı daha sık bulur (yuva ağırlığı), vaha kahramanla ilhak edilir, sefer sancakları büyüdü ve
   medeniyet bayraklarını taşır (`assets/flags/`).
 - **Sonra:** keşifte gözcüler savaş formülüyle karşılaşır (gözleme gücü `scout_power`; CLAUDE.md §5.7 Keşif).
-  Beyliklerin gözcüsü yok: tek oyunculuda yalnızca kendi köylerin arasında / çok oyunculuda etkili.
+  Rakip beylik ve şehirlere de gözcü verildi (2 + 2 × seviye; Görkem onayladı).
 - Thing, Hof, Konungshöll de geldi (adsız `Gemini_Generated_Image_2p2dlh…` olarak; içeriğinden tanınıp
   `bina_viking_elcilik/cami/saray.jpg` adıyla kopyalandı): 17 Viking binası köyde. Üst çubukta tahıl "net" yazar.
 - **Bekleyen:** oyunda gözle

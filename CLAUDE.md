@@ -1088,7 +1088,9 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   10): gözleme gücü A > D ise keşif başarılı, saldıran gözcülerin (D/A)^1,5'i ve savunan gözcülerin hepsi düşer;
   değilse keşif başarısız, saldıran gözcülerin hepsi ve savunanların (A/D)^1,5'i düşer. Oyuncu köyünde kasabanın ve
   köydeki desteklerin gözcüleri savunur; savunana "X keşfi: köyün" raporu gider (`scout: true`). Gözcüsü olmayan hedef
-  (obalar, vahalar, beylikler) eskisi gibi kayıpsız görülür. Testler `test_pvp.gd › test_scouts_duel_like_battle`,
+  (obalar, vahalar) eskisi gibi kayıpsız görülür. **Rakiplerin gözcüleri (Görkem onayladı, 2026-12-11):**
+  `rivals.json › troops`'a gözcü 2 + 2 × seviye (seviye 1'de 4, 3'te 8, 10'da 22; Roma Explorator, Viking Njósnari);
+  keşfe karşı korurlar ve savunmaya katılırlar, saldırı ordusuna katılmazlar (`Rivals.army_for`). Testler `test_pvp.gd › test_scouts_duel_like_battle`,
   `test_scout_fails_against_stronger_watch`.
 - **Nehirler** (§4.40): köprüsüz her geçiş yola +1,5 kare ekler; ordular daha kısaysa köprüden dolanır; nehre köy
   kurulmaz.

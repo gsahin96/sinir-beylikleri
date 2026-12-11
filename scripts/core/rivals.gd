@@ -275,6 +275,8 @@ static func _roll(s: GameStateData) -> float:
 static func army_for(db: GameDb, site: MapSite) -> Dictionary[String, int]:
 	var army: Dictionary[String, int] = {}
 	for unit_id: String in site.troops:
+		if db.units.has(unit_id) and db.units[unit_id].scout:
+			continue   # gözcüler köyü keşfe karşı korur, saldırıya katılmaz
 		var n := floori(site.troops[unit_id] * db.rivals.attack_army_share)
 		if n > 0:
 			army[unit_id] = n

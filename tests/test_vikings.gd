@@ -133,7 +133,7 @@ func test_rival_viking_towns() -> void:
 		check(site.name in db.rivals.civ_names["viking"], "gerçek ad: " + site.name)
 		for unit_id: String in site.troops:
 			check_eq(db.units[unit_id].civ, "viking", "kendi birlikleriyle savunur: " + unit_id)
-	check_eq(Rivals.base_troops(db, 5, "viking"), {"karl": 40, "berserker": 20, "hirdman": 10} as Dictionary[String, int])
+	check_eq(Rivals.base_troops(db, 5, "viking"), {"karl": 40, "berserker": 20, "hirdman": 10, "njosnari": 12} as Dictionary[String, int])
 
 
 func test_civilization_is_saved() -> void:

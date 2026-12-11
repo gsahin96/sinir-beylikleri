@@ -55,7 +55,7 @@ func test_launch_sends_half_army_and_marches() -> void:
 	check_eq(launched.size(), 1, "deneme anında yola çıkar")
 	var army: Expedition = launched[0]["army"]
 	check_eq(army.troops, _troops({"mizrakci": 14, "kilic": 6}), "her türün yarısı (S3: 28 + 12)")
-	check_eq(site.troops, _troops({"mizrakci": 14, "kilic": 6}), "gidenler beylikten düşer")
+	check_eq(site.troops, _troops({"mizrakci": 14, "kilic": 6, "gozcu": 8}), "gidenler beylikten düşer; gözcüler kalır")
 	# uzaklık 5, en yavaş Kılıç (6 kare/sa), hız ×1: 3000 sn
 	check_approx(army.end_time - army.start_time, 3000.0, 0.01, "yürüyüş süresi oyuncu seferleriyle aynı formül")
 	var interval := site.next_attack_at - 1100.0
@@ -112,7 +112,7 @@ func test_rival_wins_steals_and_returns() -> void:
 		stash_total += site.stash[res_id]
 	check(stash_total >= float(stolen) - 0.01, "çalınan beyliğin ganimetine eklenir (üstüne kendi büyümesi)")
 	var survivors := Combat.minus(army.troops, report["lost"])
-	check_eq(site.troops, Combat.plus(_troops({"mizrakci": 14, "kilic": 6}), survivors), "sağ kalanlar döner")
+	check_eq(site.troops, Combat.plus(_troops({"mizrakci": 14, "kilic": 6, "gozcu": 8}), survivors), "sağ kalanlar döner")
 	check(s.rival_attacks.is_empty())
 
 
@@ -127,7 +127,7 @@ func test_village_repels_and_rival_stays_weak() -> void:
 	var report: Dictionary = _events(events, "arrived")[0]["report"]
 	check(report["win"], "köy püskürtür")
 	check_eq(Combat.total(report["lost"]), 20, "saldıranların tamamı düşer")
-	check_eq(site.troops, _troops({"mizrakci": 14, "kilic": 6}), "beylik zayıf kalır")
+	check_eq(site.troops, _troops({"mizrakci": 14, "kilic": 6, "gozcu": 8}), "beylik zayıf kalır")
 	# Sonra kayıplar toparlanır (8 oyun saati).
 	World.update_site(db, s, site, end_time + 8.0 * 3600.0)
 	check_eq(site.troops, site.base_troops, "toparlanır")
@@ -139,7 +139,7 @@ func test_marching_troops_are_not_regenerated_at_home() -> void:
 	var site := _rival(s, 5, 0, 3, 1100.0)
 	Simulation.advance(db, s, 1100.0)
 	World.update_site(db, s, site, 2000.0)
-	check_eq(site.troops, _troops({"mizrakci": 14, "kilic": 6}), "yoldakiler eksik sayılmaz")
+	check_eq(site.troops, _troops({"mizrakci": 14, "kilic": 6, "gozcu": 8}), "yoldakiler eksik sayılmaz")
 
 
 func test_only_one_army_marches() -> void:

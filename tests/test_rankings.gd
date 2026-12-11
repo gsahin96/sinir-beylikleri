@@ -90,7 +90,7 @@ func test_rival_attack_gives_rival_attack_points() -> void:
 func test_player_attack_points_and_rival_defense_points() -> void:
 	var db := real_db()
 	var s := new_state()
-	var site := _rival(s, 5, 0, 1, "Doğu Beyliği")   # 16 Mızrakçı
+	var site := _rival(s, 5, 0, 1, "Doğu Beyliği")   # 16 Mızrakçı, 4 Gözcü
 	s.troops["akinci"] = 60
 	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 5, 0, _troops({"akinci": 60}), 1000.0),
 			Expeditions.RESULT_OK)
@@ -98,7 +98,7 @@ func test_player_attack_points_and_rival_defense_points() -> void:
 	var report: Dictionary = s.reports[0]
 	check(report["win"])
 	var killed: Dictionary = report["defender_losses"]
-	check_approx(s.attack_points, int(killed.get("mizrakci", 0)) * 45 / 10.0, 0.0001)
+	check_approx(s.attack_points, (int(killed.get("mizrakci", 0)) * 45 + int(killed.get("gozcu", 0)) * 10) / 10.0, 0.0001)
 	check_approx(float(report["points"]["attack"]), s.attack_points)
 	var lost: Dictionary = report["lost"]
 	check_approx(site.defense_points, int(lost.get("akinci", 0)) * (90 + 25) / 10.0, 0.0001)
