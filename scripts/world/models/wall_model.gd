@@ -9,7 +9,8 @@ extends Node3D
 ## İnşaat sürerken bir sonraki aşamanın yarı saydam hayaleti görünür.
 ## params: stage, radius_x, radius_z, segments, towers, colors (isteğe bağlı), style (isteğe bağlı; "roma": aşama 3'te
 ## kulelerde ve surun üstünde kırmızı kuşak, kapıda iki sancak; renkler
-## params.colors'tan; referans assets/buildings/roma/sur_*.png).
+## params.colors'tan; referans assets/buildings/roma/sur_*.png; "viking": aşama 2–3 toprak sur üstünde kazık çit,
+## ahşap kuleler ve kapı evi, aşama 3'te taş kaplama, çimen sırt, kapıda boyalı kalkanlar ve sancak).
 ## Görsel sözleşme için building_block.gd'ye bakınız (apply_visual). Her duvar parçası tıklanabilir.
 
 @export var selected_color: Color = Color("#F2C94C")
@@ -22,6 +23,8 @@ extends Node3D
 	"flag": "#B8332E",
 	"trim": "#9B1B1B",
 	"earth": "#9C8462",
+	"turf": "#6F8F45",
+	"shield": "#2F5E9E",
 }
 
 const LABEL_GAP := 1.0
@@ -134,6 +137,9 @@ func _build(stage: int, rx: float, rz: float, segments: int, towers: int) -> voi
 			_palisade(p0, p1, h)
 			_add_pick_body((p0 + p1) / 2.0, Vector3(length, h, t + 0.3), yaw)
 			continue
+		if _style == "viking":
+			_viking_piece(p0, p1, stage, yaw)
+			continue
 		_add_box((p0 + p1) / 2.0, Vector3(length + t * 0.5, h, t), yaw, wall_material)
 		if _style == "roma" and stage == 3:
 			_add_box((p0 + p1) / 2.0 + Vector3(0, h - 0.35, 0), Vector3(length + t * 0.5 + 0.02, 0.14, t + 0.04), yaw,
@@ -141,6 +147,11 @@ func _build(stage: int, rx: float, rz: float, segments: int, towers: int) -> voi
 		_merlons(p0, p1, h, yaw)
 
 	if stage == 0:
+		return
+	if _style == "viking" and stage >= 2:
+		for a in tower_angles(rx, rz, towers):
+			_viking_tower(stage, Vector3(rx * cos(a), 0.0, rz * sin(a)))
+		_viking_gate(stage, Vector3(0, 0, rz))
 		return
 	for a in tower_angles(rx, rz, towers):
 		_tower(stage, Vector3(rx * cos(a), 0.0, rz * sin(a)), tower_w, tower_h)
@@ -274,6 +285,108 @@ func _gate(stage: int, center: Vector3, h: float, t: float, tower_w: float, towe
 					_add_box(fp, Vector3(0.07, 1.1, 0.07), 0.0, "door", false)
 					_add_cloth(fp + Vector3(0.33, 0.8, 0), Vector2(0.6, 0.4), false)
 	_height = maxf(_height, tower_h + (2.5 if stage == 3 else 0.3))
+
+
+# --- Viking suru (style "viking", aşama 2–3) ---
+
+## Aşama → [toprak surun yüksekliği, taban genişliği, çitin yüksekliği, kule yüksekliği (sur üstünden), kule genişliği]
+const VIKING_SHAPES := {
+	2: [0.6, 1.5, 1.1, 2.0, 1.2],
+	3: [0.85, 1.8, 1.3, 2.5, 1.4],
+}
+
+
+## Toprak sur (iki basamak: geniş taban, dar sırt; aşama 3'te taban taş kaplı, sırt çimenli) ve üstünde kazık çit.
+func _viking_piece(p0: Vector3, p1: Vector3, stage: int, yaw: float) -> void:
+	var shape: Array = VIKING_SHAPES[stage]
+	var bank: float = shape[0]
+	var width: float = shape[1]
+	var fence: float = shape[2]
+	var mid := (p0 + p1) / 2.0
+	var length := p0.distance_to(p1) + 0.3
+	_add_box(mid, Vector3(length, bank * 0.5, width), yaw, "stone" if stage == 3 else "earth", false)
+	_add_box(mid + Vector3(0, bank * 0.5, 0), Vector3(length, bank * 0.5, width * 0.62), yaw, "earth", false)
+	if stage == 3:
+		_add_box(mid + Vector3(0, bank, 0), Vector3(length, 0.05, width * 0.62), yaw, "turf", false)
+	var top := Vector3(0, bank + (0.05 if stage == 3 else 0.0), 0)
+	_palisade(p0 + top, p1 + top, fence)
+	_add_pick_body(mid, Vector3(length - 0.3, bank + fence, width), yaw)
+	_height = maxf(_height, bank + fence + 0.3)
+
+
+## Ahşap kule: dört direk, üstte kapalı nöbet odası, dört yüzlü ahşap kiremit (shingle) çatı; aşama 3'te
+## çatının ucunda ejder başı.
+func _viking_tower(stage: int, p: Vector3) -> void:
+	var shape: Array = VIKING_SHAPES[stage]
+	var h: float = float(shape[0]) + float(shape[3])
+	var w: float = shape[4]
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			_add_box(p + Vector3(sx * w * 0.4, 0, sz * w * 0.4), Vector3(0.14, h, 0.14), 0.0, "timber", false)
+	_add_box(p + Vector3(0, h - 0.85, 0), Vector3(w, 0.85, w), 0.0, "timber")
+	_add_box(p + Vector3(0, h - 0.95, 0), Vector3(w + 0.2, 0.1, w + 0.2), 0.0, "door", false)
+	var roof := 0.9 if stage == 2 else 1.2
+	_add_pyramid(p + Vector3(0, h, 0), w * 0.65, roof, "roof")
+	if stage == 3:
+		_add_box(p + Vector3(0, h + roof - 0.05, 0), Vector3(0.1, 0.3, 0.1), 0.0, "timber", false)
+	_height = maxf(_height, h + roof)
+
+
+## Kapı evi: iki kule, aralarında üstü kapalı ahşap köprü, iki kanatlı kapı; aşama 3'te köprünün önünde boyalı
+## yuvarlak kalkanlar ve kulede sancak.
+func _viking_gate(stage: int, center: Vector3) -> void:
+	var shape: Array = VIKING_SHAPES[stage]
+	var bank: float = shape[0]
+	var fence: float = shape[2]
+	var w: float = shape[4]
+	var span := GATE_HALF * 2.0
+	for sx: float in [-1.0, 1.0]:
+		_viking_tower(stage, center + Vector3(sx * (GATE_HALF + w / 2.0), 0, 0))
+	var deck := bank + fence
+	_add_box(center + Vector3(0, deck - 0.1, 0), Vector3(span + 0.2, 0.75, 1.2), 0.0, "timber")
+	_add_pyramid(center + Vector3(0, deck + 0.65, 0), span * 0.45, 0.6, "roof")
+	for sx: float in [-1.0, 1.0]:
+		_add_box(center + Vector3(sx * GATE_HALF * 0.5, 0, 0.1), Vector3(GATE_HALF - 0.05, deck - 0.15, 0.1), 0.0,
+				"door")
+	if stage == 3:
+		for i in 3:
+			_add_shield(center + Vector3(-0.8 + 0.8 * i, deck + 0.28, 0.63), "shield" if i % 2 == 0 else "flag")
+		var fp := center + Vector3(GATE_HALF + w / 2.0, bank + float(shape[3]) + 1.2, 0)
+		_add_box(fp, Vector3(0.07, 1.0, 0.07), 0.0, "door", false)
+		_add_cloth(fp + Vector3(0.33, 0.75, 0), Vector2(0.6, 0.4), false)
+		_height = maxf(_height, bank + float(shape[3]) + 2.3)
+
+
+## Dört yüzlü (kare tabanlı) çatı: kenarları duvarlara paralel.
+func _add_pyramid(bottom_center: Vector3, half_width: float, height: float, material: String) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.0
+	mesh.bottom_radius = half_width * sqrt(2.0)
+	mesh.height = height
+	mesh.radial_segments = 4
+	mesh.rings = 1
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = _material(material)
+	instance.position = bottom_center + Vector3(0, height / 2.0, 0)
+	instance.rotation.y = PI / 4.0
+	_parts.add_child(instance)
+
+
+## Duvara asılı yuvarlak kalkan (+z'ye bakar).
+func _add_shield(center: Vector3, material: String) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.26
+	mesh.bottom_radius = 0.26
+	mesh.height = 0.05
+	mesh.radial_segments = 10
+	mesh.rings = 1
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = _material(material)
+	instance.position = center
+	instance.rotation.x = PI / 2.0
+	_parts.add_child(instance)
 
 
 func _build_ghost(rx: float, rz: float, segments: int, h: float) -> void:

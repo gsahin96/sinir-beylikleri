@@ -558,6 +558,7 @@ func _rival(y: float, level: int) -> void:
 
 
 func _home(y: float) -> void:
+	var viking := str(_info.get("site_civ", "")) == "viking"
 	var r := 1.45
 	var segments := 20
 	for i in segments:
@@ -567,12 +568,21 @@ func _home(y: float) -> void:
 			continue  # kapı
 		var p0 := Vector3(cos(a0) * r, y, sin(a0) * r)
 		var p1 := Vector3(cos(a1) * r, y, sin(a1) * r)
+		if viking:
+			for k in 2:
+				var p := p0.lerp(p1, (k + 0.5) / 2.0)
+				_cylinder(p, 0.045, 0.34, "viking_wood", 5)
+				_cone(p + Vector3(0, 0.34, 0), 0.045, 0.07, "viking_wood", 5)
+			continue
 		var piece := _part(_model, Vector3(p0.distance_to(p1) + 0.04, 0.3, 0.14), (p0 + p1) / 2.0, _material("stone"))
 		piece.rotation.y = atan2(-(p1.z - p0.z), p1.x - p0.x)
 	for a: float in [PI / 2.0 - 0.38, PI / 2.0 + 0.38, -PI / 4.0, PI + PI / 4.0]:
 		var p := Vector3(cos(a) * r, y, sin(a) * r)
-		_box(Vector3(0.26, 0.5, 0.26), p, "stone")
-		_cone(p + Vector3(0, 0.5, 0), 0.2, 0.25, "roof", 4)
+		_box(Vector3(0.26, 0.5, 0.26), p, "viking_wood" if viking else "stone")
+		if viking:
+			_gable(0.3, 0.3, 0.16, y + 0.5, Vector3(p.x, 0, p.z), true, "thatch", "viking_wood")
+		else:
+			_cone(p + Vector3(0, 0.5, 0), 0.2, 0.25, "roof", 4)
 	_village_center(y, [Vector3(-0.8, y, 0.6), Vector3(0.85, y, 0.5), Vector3(0.75, y, -0.85), Vector3(-0.85, y, -0.75)])
 
 

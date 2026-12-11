@@ -815,7 +815,15 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `civ_viking.svg`; `importer="keep"`). Harita: `map_tile_model._viking_city` (kazık çit, 4+ toprak sırt, gözcü
   kuleleri, ejder başlı uzun ev, çimen damlı evler, 5+ katlı ahşap Hof, 8+ ikinci salon), oyuncu köyünde uzun evler
   (`_village_center`, `_longhouse`); Araziler'deki köy minyatüründe `village_hex_model._mini_langhus`. Medeniyet
-  paletleri `BuildingModel.CIV_SKINS` + `_apply_civ_skin(civ)` (Roma, Viking). Gemini promptları §13.
+  paletleri `BuildingModel.CIV_SKINS` + `_apply_civ_skin(civ)` (Roma, Viking). Gemini promptları §13 (birlikler,
+  Bey portresi, amblem, hükümdarlar), §13.1 (Bey'in taban figürü + 16 eşya), §13.2 (17 Viking binası, baştan temiz:
+  insansız, bayraksız, dönen parçasız; gelince köyde 2B, `viking:<bina>` kuralları). Resim araçları `viking_<rol>`
+  adlarını tanır (`CIV_UNITS`).
+- **Viking suru** (`visuals.json › viking:sur`, `wall_model` `style: "viking"`; Görkem'in isteği, 2026-12-11): aşama 1
+  ortak (toprak sırt + kazık çit); aşama 2 iki basamaklı toprak sur üstünde kazık çit, ahşap nöbet kuleleri (dört
+  yüzlü ahşap çatı, `_add_pyramid`), ahşap kapı evi; aşama 3 tabanı taş kaplı, sırtı çimenli yüksek toprak sur, ejder
+  başlı kuleler, kapı evinde boyalı kalkanlar (`_add_shield`) ve sancak (`VIKING_SHAPES`). Araziler minyatüründe ve
+  haritadaki Viking köyünde de taş halka yerine kazık çit.
 - Kayıt sürümü değişmedi (medeniyet zaten kayıtta; bilinmeyen medeniyet varsayılana düşer). Veri parmak izi değişti.
   Testler `tests/test_vikings.gd`; iki medeniyet bekleyen testler üçe göre güncellendi.
 

@@ -235,9 +235,15 @@ func _mini_wall(stage: int, y: float) -> float:
 			continue
 		var p0 := Vector3(cos(a0) * r, y, sin(a0) * r)
 		var p1 := Vector3(cos(a1) * r, y, sin(a1) * r)
-		if stage == 1:
+		if stage == 1 or _viking:
+			if _viking and stage >= 2:
+				var bank := _part(_model, Vector3(p0.distance_to(p1) + 0.03, 0.05 * stage, 0.12), (p0 + p1) / 2.0,
+						_material("earth"))
+				bank.rotation.y = atan2(-(p1.z - p0.z), p1.x - p0.x)
 			for k in 3:
 				var p := p0.lerp(p1, (k + 0.5) / 3.0)
+				if _viking and stage >= 2:
+					p.y += 0.05 * stage
 				_cylinder(p, 0.03, h, "timber", 5)
 				_cone(p + Vector3(0, h, 0), 0.03, 0.05, "timber", 5)
 			continue
@@ -257,7 +263,7 @@ func _mini_wall(stage: int, y: float) -> float:
 
 func _mini_tower(stage: int, a: float, r: float, y: float, h: float) -> float:
 	var p := Vector3(cos(a) * r, y, sin(a) * r)
-	match stage:
+	match 1 if _viking else stage:
 		1:
 			for sx: float in [-1.0, 1.0]:
 				for sz: float in [-1.0, 1.0]:
