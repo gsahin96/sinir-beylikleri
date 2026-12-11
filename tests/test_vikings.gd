@@ -112,7 +112,7 @@ func test_names() -> void:
 	check_eq(Civilizations.rival_kind(db, "viking"), "Viking yurdu")
 	check_eq(Civilizations.rival_kind(db, "roma"), "Roma şehri")
 	check_eq(Civilizations.rival_kind(db, "osmanli"), "beylik")
-	check_eq(Civilizations.rival_kinds_text(db), "beylik, Roma şehri veya Viking yurdu")
+	check_eq(Civilizations.rival_kinds_text(db), "beylik, Roma şehri, Viking yurdu veya Japon klanı")
 	# Ad listesi bitince "Landnam N".
 	for town: String in db.civilizations.village_names["viking"]:
 		Villages.add_village(db, s, 0, 0).name = town

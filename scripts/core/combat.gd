@@ -69,6 +69,7 @@ static func heal_ratio(db: GameDb, s: GameStateData) -> float:
 		ratio += float(b.effects["heal_per_level"]) * s.building_level(b.id)
 	ratio += CivEffects.village(db, s, CivEffects.HEAL)   # Templum › Şifa
 	ratio += Rulers.bonus(db, s, RulersDef.HEAL)   # Marcus Aurelius
+	ratio += Civilizations.bonus(db, s, "heal")   # Japonya › Buşido
 	return minf(ratio, 1.0)
 
 

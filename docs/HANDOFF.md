@@ -4,6 +4,16 @@ Son güncelleme: 2026-12-11 akşamı (Vikingler birleşti, v41, keşif, bayrakla
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ Feodal Japonya (`claude/japonya` dalı, `.claude/worktrees/japonya`; 2026-12-11 gece)
+
+- Görkem dördüncü medeniyet istedi, ayrı dalda. Tasarım ve adım 1 CLAUDE.md §4.43: Buşido bonusları (piyade eğitimi
+  −%15, iyileşme +%10), yedi birlik, Japon adları, Jinja, dört hükümdar, rakiplerin dörtte biri Japon klanı, bayrak.
+  598 test geçiyor. Görseller geçici (Osmanlı karşılığı).
+- Sıradaki: (2) Japon klanı harita karesi + köy minyatürü + oyuncu köyü, (3) Japon suru, sokaklar, birlik simgeleri,
+  (4) Gemini §15 prompt'ları, (5) çizimler gelince yerleştirme. Bitince main'e birleştir (main'de bu arada değişen
+  veri dosyalarında çakışma beklenir: civilizations/units/rulers/rivals/visuals/buildings.json, CLAUDE.md).
+- Görkem'in örnek samuray resmi pngtree filigranlı stok görsel: kullanılmaz, Gemini'ye sözle tarif edilir.
+
 ### ▶ SONRAKİ OTURUM BURADAN (2026-12-11 akşamı oturumunun özeti; ayrıntılar CLAUDE.md'de)
 
 **Durum:** `main` dalı, son commit `3dcb229`; **GitHub'a gönderilmemiş 45 commit** (v0.6.0'dan beri). **Kayıt v41.**

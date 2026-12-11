@@ -67,7 +67,7 @@ func test_new_game_has_rivals_placed_by_rules() -> void:
 		var civ := db.rivals.civ_pattern[i]
 		var expected := ceili(float(rivals.size() - i) / db.rivals.civ_pattern.size())
 		check_eq(civs.count(civ), expected, "medeniyet sırası: " + civ)
-	check_eq(civs.count("viking"), rivals.size() / 3, "üçte biri Viking yurdu")
+	check_eq(civs.count("japon"), rivals.size() / 4, "dörtte biri Japon klanı")
 
 
 func test_rivals_do_not_move_camps_and_oases() -> void:

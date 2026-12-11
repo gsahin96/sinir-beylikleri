@@ -71,7 +71,7 @@ func _expedition_results(events: Array[Dictionary]) -> Array[Dictionary]:
 
 func test_subasi_is_trained_at_konak_10_and_kisla_5() -> void:
 	var db := real_db()
-	check_eq(Rivals.conqueror_units(db), ["subasi", "legatus", "godi"] as Array[String], "her medeniyetin fetih birimi")
+	check_eq(Rivals.conqueror_units(db), ["subasi", "legatus", "godi", "daikan"] as Array[String], "her medeniyetin fetih birimi")
 	check_eq(Training.training_building(db, "subasi"), "konak", "Konak'ta eğitilir")
 	check(not Training.units_trained_at(db, "kisla").has("subasi"), "Kışla yalnızca gereksinim")
 	var s := new_state()

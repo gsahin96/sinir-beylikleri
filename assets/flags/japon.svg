@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" width="300" height="200">
+  <!-- Japon sancağı: kırık beyaz zemin, üstte koyu kırmızı şerit, ortada halka içinde üç virgüllü tomoe arması (özgün çizim) -->
+  <rect width="300" height="200" fill="#F2EEE4"/>
+  <rect width="300" height="34" fill="#8E2424"/>
+  <rect width="300" height="200" fill="none" stroke="#B9B2A2" stroke-width="6"/>
+  <circle cx="150" cy="117" r="62" fill="none" stroke="#1C1A19" stroke-width="5"/>
+  <g transform="translate(150 117) scale(1.15)"><circle r="47" fill="#1C1A19"/><path d="M0 0 A26 26 0 0 1 0.00 -47.50" fill="none" stroke="#F2EEE4" stroke-width="5" stroke-linecap="round"/><path d="M0 0 A26 26 0 0 1 41.14 23.75" fill="none" stroke="#F2EEE4" stroke-width="5" stroke-linecap="round"/><path d="M0 0 A26 26 0 0 1 -41.14 23.75" fill="none" stroke="#F2EEE4" stroke-width="5" stroke-linecap="round"/></g>
+</svg>

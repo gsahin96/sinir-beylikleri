@@ -491,6 +491,10 @@ static func civ_bonuses_text(db: GameDb, civ: String) -> String:
 				parts.append("ordular %%%s daha hızlı yürür" % percent(value))
 			"attack":
 				parts.append("saldırı gücü +%%%s" % percent(value))
+			"infantry_training_time":
+				parts.append("piyade %%%s daha kısa sürede eğitilir" % percent(value))
+			"heal":
+				parts.append("kazanılan savaşta iyileşme +%%%s" % percent(value))
 	return ", ".join(parts) if not parts.is_empty() else "yok"
 
 
@@ -687,6 +691,8 @@ const TREE_EFFECT_LABELS := {
 const CIV_EFFECT_NAMES := {
 	"viking": {"attack": "Odin'in öfkesi", "production": "Freyr'in bereketi", "hero_revive": "Valhalla",
 			"heal": "Eir'in şifası"},
+	"japon": {"attack": "Hachiman'ın kudreti", "production": "Inari'nin bereketi", "hero_revive": "Susanoo",
+			"heal": "Yakushi'nin şifası"},
 }
 
 
@@ -697,6 +703,8 @@ const BLESSING_NAMES := {
 	"roma": {"village_defense": "Kutsal koruma", "heal": "Şifa", "lutuf": "Tanrıların lütfu", "production": "Pax Romana"},
 	"viking": {"attack": "Odin'in öfkesi", "production": "Freyr'in bereketi", "hero_revive": "Valhalla",
 			"heal": "Eir'in şifası"},
+	"japon": {"attack": "Hachiman'ın kudreti", "production": "Inari'nin bereketi", "hero_revive": "Susanoo",
+			"heal": "Yakushi'nin şifası"},
 }
 
 

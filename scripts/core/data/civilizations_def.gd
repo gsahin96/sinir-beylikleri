@@ -5,8 +5,8 @@ extends RefCounted
 ## Bilinen bonus türleri ve azaltan olanlar (toplamı 1'den küçük olmalı).
 ## march_speed: ordu yürüyüş hızı (Expeditions.travel_time), attack: tüm saldırılarda saldırı gücü (Research.battle_factor).
 const BONUS_TYPES: Array[String] = ["raid_carry", "settler_training_time", "wall_bonus_per_level", "construction_time",
-		"march_speed", "attack"]
-const REDUCING_TYPES: Array[String] = ["settler_training_time", "construction_time"]
+		"march_speed", "attack", "infantry_training_time", "heal"]
+const REDUCING_TYPES: Array[String] = ["settler_training_time", "construction_time", "infantry_training_time"]
 
 ## Medeniyet kimlikleri (verideki sırayla) ve varsayılan.
 var ids: Array[String] = []

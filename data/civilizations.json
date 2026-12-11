@@ -825,6 +825,434 @@
         "Kaupanger",
         "Gokstad"
       ]
+    },
+    "japon": {
+      "name": "Feodal Japonya",
+      "description": "Buşido: disiplinli seçkin piyade. Samuraylar çabuk yetişir, kazanılan savaştan az kayıpla döner.",
+      "rival_kind": "Japon klanı",
+      "village_fallback": "Shinden",
+      "color": "#2E2A28",
+      "flag": "res://assets/flags/japon.svg",
+      "bonuses": [
+        {
+          "type": "infantry_training_time",
+          "value": 0.15
+        },
+        {
+          "type": "heal",
+          "value": 0.1
+        }
+      ],
+      "hero_name": "Bushō",
+      "building_names": {
+        "konak": "Tenshu",
+        "depo": "Kura",
+        "ambar": "Kome-gura",
+        "kisla": "Dōjō",
+        "sur": "Ishigaki",
+        "pazar": "Ichiba",
+        "siginak": "Kakushi-gura",
+        "degirmen": "Suisha",
+        "hizarhane": "Kobiki-ba",
+        "kiremithane": "Kawara-gama",
+        "dokumhane": "Tatara",
+        "hamam": "Sentō",
+        "ahir": "Umaya",
+        "silahhane": "Bugu-gura",
+        "elcilik": "Yashiki",
+        "medrese": "Terakoya",
+        "cami": "Jinja",
+        "saray": "Gosho"
+      },
+      "text_replacements": [
+        [
+          "Topkapı Sarayı'nda",
+          "Gosho'da"
+        ],
+        [
+          "Topkapı Sarayı'nı",
+          "Gosho'yu"
+        ],
+        [
+          "Topkapı Sarayı",
+          "Gosho"
+        ],
+        [
+          "Yeniçeriler",
+          "Hatamotolar"
+        ],
+        [
+          "Yeniçeri",
+          "Hatamoto"
+        ],
+        [
+          "iki minareli büyük cami",
+          "çok katlı büyük tapınak"
+        ],
+        [
+          "tek kubbeli taş cami",
+          "kiremit çatılı tapınak"
+        ],
+        [
+          "minareli bir camiye",
+          "pagodalı büyük bir tapınağa"
+        ],
+        [
+          "bir mescit",
+          "bir torii kapısı"
+        ],
+        [
+          "Camiyi",
+          "Jinja'yı"
+        ],
+        [
+          "Cami",
+          "Jinja"
+        ],
+        [
+          "Subaşı'yı",
+          "Daikan'ı"
+        ],
+        [
+          "Subaşı'lı",
+          "Daikan'lı"
+        ],
+        [
+          "Subaşıların",
+          "Daikanların"
+        ],
+        [
+          "Silahhane'yle",
+          "Bugu-gura'yla"
+        ],
+        [
+          "Silahhane'nin",
+          "Bugu-gura'nın"
+        ],
+        [
+          "Pazar'dan",
+          "Ichiba'dan"
+        ],
+        [
+          "Pazar'daki",
+          "Ichiba'daki"
+        ],
+        [
+          "Ahır'daki",
+          "Umaya'daki"
+        ],
+        [
+          "Sığınak'ın",
+          "Kakushi-gura'nın"
+        ],
+        [
+          "Kışlada",
+          "Dōjō'da"
+        ],
+        [
+          "Depoda",
+          "Kura'da"
+        ],
+        [
+          "Surda",
+          "Ishigaki'de"
+        ],
+        [
+          "Sur'un",
+          "Ishigaki'nin"
+        ],
+        [
+          "Kışla'da",
+          "Dōjō'da"
+        ],
+        [
+          "Kışla'nın",
+          "Dōjō'nun"
+        ],
+        [
+          "Merkez Konak'ı",
+          "Tenshu'yu"
+        ],
+        [
+          "Merkez Konak",
+          "Tenshu"
+        ],
+        [
+          "Konak'ı",
+          "Tenshu'yu"
+        ],
+        [
+          "Konak'tan",
+          "Tenshu'dan"
+        ],
+        [
+          "Konak'ta",
+          "Tenshu'da"
+        ],
+        [
+          "Konak'ın",
+          "Tenshu'nun"
+        ],
+        [
+          "konak",
+          "tenshu"
+        ],
+        [
+          "Konak",
+          "Tenshu"
+        ],
+        [
+          "Tahıl Ambarını",
+          "Kome-gura'yı"
+        ],
+        [
+          "Tahıl Ambarı",
+          "Kome-gura"
+        ],
+        [
+          "Kılıç ustaları",
+          "Samuraylar"
+        ],
+        [
+          "Kılıç Ustası",
+          "Samuray"
+        ],
+        [
+          "Ahırı",
+          "Umaya'yı"
+        ],
+        [
+          "Ahır'da",
+          "Umaya'da"
+        ],
+        [
+          "Ahır",
+          "Umaya"
+        ],
+        [
+          "Akıncılar",
+          "Kiba Mushalar"
+        ],
+        [
+          "Akıncı",
+          "Kiba Musha"
+        ],
+        [
+          "Depoyu",
+          "Kura'yı"
+        ],
+        [
+          "Depo",
+          "Kura"
+        ],
+        [
+          "Değirmeni",
+          "Suisha'yı"
+        ],
+        [
+          "Değirmen",
+          "Suisha"
+        ],
+        [
+          "Dökümhaneyi",
+          "Tatara'yı"
+        ],
+        [
+          "Dökümhane",
+          "Tatara"
+        ],
+        [
+          "Elçiliği",
+          "Yashiki'yi"
+        ],
+        [
+          "Elçilik",
+          "Yashiki"
+        ],
+        [
+          "Gözcüler",
+          "Shinobiler"
+        ],
+        [
+          "Gözcü",
+          "Shinobi"
+        ],
+        [
+          "Göçerlerin",
+          "Kaitakushaların"
+        ],
+        [
+          "Göçerle",
+          "Kaitakusha'yla"
+        ],
+        [
+          "Göçer",
+          "Kaitakusha"
+        ],
+        [
+          "Hamamı",
+          "Sentō'yu"
+        ],
+        [
+          "Hamam",
+          "Sentō"
+        ],
+        [
+          "Hızarhaneyi",
+          "Kobiki-ba'yı"
+        ],
+        [
+          "Hızarhane",
+          "Kobiki-ba"
+        ],
+        [
+          "Kiremithaneyi",
+          "Kawara-gama'yı"
+        ],
+        [
+          "Kiremithane",
+          "Kawara-gama"
+        ],
+        [
+          "Kışlayı",
+          "Dōjō'yu"
+        ],
+        [
+          "Kışla",
+          "Dōjō"
+        ],
+        [
+          "Medresede",
+          "Terakoya'da"
+        ],
+        [
+          "Medreseyi",
+          "Terakoya'yı"
+        ],
+        [
+          "Medrese",
+          "Terakoya"
+        ],
+        [
+          "Mızrakçılar",
+          "Ashigarular"
+        ],
+        [
+          "Mızrakçı",
+          "Ashigaru"
+        ],
+        [
+          "Pazarda",
+          "Ichiba'da"
+        ],
+        [
+          "Pazarı",
+          "Ichiba'yı"
+        ],
+        [
+          "Pazar",
+          "Ichiba"
+        ],
+        [
+          "Silahhanede",
+          "Bugu-gura'da"
+        ],
+        [
+          "Silahhaneyi",
+          "Bugu-gura'yı"
+        ],
+        [
+          "Silahhane",
+          "Bugu-gura"
+        ],
+        [
+          "Subaşılarla",
+          "Daikanlarla"
+        ],
+        [
+          "Subaşı",
+          "Daikan"
+        ],
+        [
+          "Sur'u",
+          "Ishigaki'yi"
+        ],
+        [
+          "Suru",
+          "Ishigaki'yi"
+        ],
+        [
+          "Sur",
+          "Ishigaki"
+        ],
+        [
+          "Sığınağı",
+          "Kakushi-gura'yı"
+        ],
+        [
+          "Sığınak",
+          "Kakushi-gura"
+        ],
+        [
+          "Ambar",
+          "Kome-gura"
+        ],
+        [
+          "Sipahi",
+          "Gokenin"
+        ],
+        [
+          "Zaim",
+          "Jitō"
+        ],
+        [
+          "Alaybeyi",
+          "Shugo"
+        ],
+        [
+          "Sancakbeyi",
+          "Daimyō"
+        ],
+        [
+          "Beylerbeyi",
+          "Shōgun"
+        ]
+      ],
+      "title_names": {
+        "sipahi": "Gokenin",
+        "zaim": "Jitō",
+        "alaybeyi": "Shugo",
+        "sancakbeyi": "Daimyō",
+        "beylerbeyi": "Shōgun"
+      },
+      "village_names": [
+        "Nara",
+        "Kamakura",
+        "Sakai",
+        "Hakata",
+        "Nagasaki",
+        "Hirado",
+        "Sunpu",
+        "Gifu",
+        "Azuchi",
+        "Fushimi",
+        "Hikone",
+        "Okayama",
+        "Tottori",
+        "Matsue",
+        "Kōchi",
+        "Tokushima",
+        "Fukui",
+        "Yamaguchi",
+        "Aizu",
+        "Morioka",
+        "Akita",
+        "Yonezawa",
+        "Ueda",
+        "Iga",
+        "Hirosaki",
+        "Takayama"
+      ]
     }
   }
 }

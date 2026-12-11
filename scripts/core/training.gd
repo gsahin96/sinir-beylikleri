@@ -28,7 +28,7 @@ static func unit_time(db: GameDb, s: GameStateData, unit_id: String) -> float:
 	var civ_factor := (1.0 - Civilizations.bonus(db, s, "settler_training_time")) \
 			* Rulers.reduction(db, s, RulersDef.SETTLER_TRAINING_TIME) if unit.settler else 1.0   # + Osman Gazi
 	if not (unit.cavalry or unit.settler or unit.conqueror):   # Cami › Asker toplama: piyade
-		civ_factor *= CivEffects.reduction(CivEffects.village(db, s, CivEffects.INFANTRY_TRAINING))
+		civ_factor *= CivEffects.reduction(CivEffects.village(db, s, CivEffects.INFANTRY_TRAINING)) 				* (1.0 - Civilizations.bonus(db, s, "infantry_training_time"))   # Japonya › Buşido
 	return db.units[unit_id].train_time_sec * time_factor(db, s, unit_id) * civ_factor \
 			* ResearchTree.reduction(db, s, ResearchTree.TRAINING_TIME) / s.speed
 

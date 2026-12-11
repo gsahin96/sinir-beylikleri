@@ -13,7 +13,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 
 1. **Dil:** Onur'la Türkçe konuş. Kod içi isimler İngilizce, oyuncuya görünen metinler Türkçe.
 2. **Effort uyarısı:** Onur varsayılan olarak Medium effort kullanır. Bir görev zorluysa (mimari değişiklik, birbirine bağlı sistemler, çok dosyalı taşıma, inatçı hata, sunucu/çok oyunculu tasarım), işe başlamadan önce **"Bu görev için High effort önerilir"** diye kısa bir uyarı ver ve devam edip etmeyeceğini sor. Hangi ayarda olduğunu göremezsin; uyarı işin türüne göre verilir. Basit işlerde uyarı verme.
-3. **Önce oynanış, sonra grafik:** Başta greybox'tı. Onur'un isteğiyle (2026-09-29) Godot içinde kodla kurulan **low-poly, düz renkli** modellere geçildi (§4.19); köy yaşamı eklendi (§4.20). Yeni görsel/sanat işine yine Onur istemeden başlama; istenirse aynı stil ve kalıpla devam et. **Onur'un kararı (2026-09-30): animasyon/görsel işler oyunun bitmesini geciktirdiği için iptal; köy yaşamı kapatıldı (`visuals.json › village_life.params.enabled: false`, kod duruyor). Öncelik oyunu baştan sona bitirmek, sonra arkadaşlarla çok oyunculu deneme.** **Görsel geliştirmeye geri dönüldü (2026-12-05, Görkem); hazır asset paketi kullanılmayacak: tüm modeller kodla kurulan low-poly, düz renkli (§4.19 kalıbı).** **Ses için hazır CC0 sesler kullanılır (Görkem, 2026-12-06; §4.29); her indirmeden önce dosya, kaynak ve boyut için onay alınır.** **Medeniyetler (Görkem, 2026-12-08; `docs/TASARIM_MEDENIYET.md`): Osmanlı + Klasik Roma, önce yalnızca görünüş ve adlar. Portreler, tam boy çizimler ve amblemler Görkem'in Gemini'ye yaptırdığı PNG'ler (Osmanlı'nınkiler de yeniden; promptlar `docs/GEMINI_PROMPTLARI.md`, ham dosyalar `art/gemini/`, Godot görmez); binalar yine kodla low-poly, Gemini bina resimleri yalnızca referans; küçük simgeler Claude'un SVG'si.** **Osmanlı köy binaları artık Gemini çiziminin kendisi (2B, Görkem 2026-12-10/11; §4.37); Sur ve Roma binaları kodla 3B.** **Köy şehre benzetildi, Cami eklendi (Görkem, 2026-12-11; §4.38).** **Üçüncü medeniyet Vikingler (Görkem, 2026-12-11; §4.40), görselleri şimdilik geçici.**
+3. **Önce oynanış, sonra grafik:** Başta greybox'tı. Onur'un isteğiyle (2026-09-29) Godot içinde kodla kurulan **low-poly, düz renkli** modellere geçildi (§4.19); köy yaşamı eklendi (§4.20). Yeni görsel/sanat işine yine Onur istemeden başlama; istenirse aynı stil ve kalıpla devam et. **Onur'un kararı (2026-09-30): animasyon/görsel işler oyunun bitmesini geciktirdiği için iptal; köy yaşamı kapatıldı (`visuals.json › village_life.params.enabled: false`, kod duruyor). Öncelik oyunu baştan sona bitirmek, sonra arkadaşlarla çok oyunculu deneme.** **Görsel geliştirmeye geri dönüldü (2026-12-05, Görkem); hazır asset paketi kullanılmayacak: tüm modeller kodla kurulan low-poly, düz renkli (§4.19 kalıbı).** **Ses için hazır CC0 sesler kullanılır (Görkem, 2026-12-06; §4.29); her indirmeden önce dosya, kaynak ve boyut için onay alınır.** **Medeniyetler (Görkem, 2026-12-08; `docs/TASARIM_MEDENIYET.md`): Osmanlı + Klasik Roma, önce yalnızca görünüş ve adlar. Portreler, tam boy çizimler ve amblemler Görkem'in Gemini'ye yaptırdığı PNG'ler (Osmanlı'nınkiler de yeniden; promptlar `docs/GEMINI_PROMPTLARI.md`, ham dosyalar `art/gemini/`, Godot görmez); binalar yine kodla low-poly, Gemini bina resimleri yalnızca referans; küçük simgeler Claude'un SVG'si.** **Osmanlı köy binaları artık Gemini çiziminin kendisi (2B, Görkem 2026-12-10/11; §4.37); Sur ve Roma binaları kodla 3B.** **Köy şehre benzetildi, Cami eklendi (Görkem, 2026-12-11; §4.38).** **Üçüncü medeniyet Vikingler (Görkem, 2026-12-11; §4.42).** **Dördüncü medeniyet Feodal Japonya (Görkem, 2026-12-11; §4.43; `claude/japonya` dalında), görselleri şimdilik geçici; Görkem'in örnek samuray resmi filigranlı stok görsel: oyunda ve Gemini'de kullanılmaz, yalnızca sözle tarif edilir.**
 4. **Küçük adımlar:** Her adım çalışır halde bitsin. Adım sonunda neyin değiştiğini ve Onur'un Godot'da neyi test etmesi gerektiğini kısaca yaz.
 5. **Git:** Her anlamlı adımdan sonra açıklayıcı bir commit at (Onur aksini söylemedikçe). Commit mesajları Türkçe olabilir.
 6. **Emin olmadığın tasarım kararlarında** tahmin etme; seçenekleri sun ve Onur'a sor. Denge sayılarını kendi başına değiştirme, öner.
@@ -975,6 +975,38 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Kayıt sürümü değişmedi (medeniyet zaten kayıtta; bilinmeyen medeniyet varsayılana düşer). Veri parmak izi değişti.
   Testler `tests/test_vikings.gd`; iki medeniyet bekleyen testler üçe göre güncellendi.
 
+### 4.43 Feodal Japonya: dördüncü medeniyet (Görkem'in isteği ve seçimleri, 2026-12-11; adım 1 uygulandı; `claude/japonya` dalı)
+- **Kararlar (Görkem; önerilen seçenekler):** kimlik `japon`, ad "Feodal Japonya" (Buşido: disiplinli seçkin piyade).
+  Bonuslar `civilizations.json › japon.bonuses`: **piyade eğitimi −%15** (yeni tür `infantry_training_time`, azaltan;
+  atlı, göçer ve fetih birimi dışındakiler; `Training.unit_time`) ve **kazanılan savaşta iyileşme +%10** (yeni tür `heal`;
+  `Combat.heal_ratio`). İki tür `CivilizationsDef.BONUS_TYPES`'ta, metinleri `UiText.civ_bonuses_text`.
+- **Birlikler** (`units.json`, `civ: japon`; saldırı / piyade sav. / atlı sav. · hız · taşıma): Ashigaru (mizrakci)
+  10/35/45 · 7 · 40, 800 sn; Shinobi (gozcu) 0/12/8 · 17, gözleme gücü 12; Samuray (kilic) 55/35/30 · 6 · 45;
+  Kiba Musha (akinci, atlı) 80/30/45 · 14 · 80; Kaitakusha (gocer); Daikan (subasi); Hatamoto (yeniceri) 75/65/50 · 6.
+  Sayılar öneri; Görkem dengeyi oyunda görüp değiştirebilir.
+- **Adlar:** binalar Tenshu (Konak), Kura, Kome-gura, Dōjō (Kışla), Ishigaki (Sur), Ichiba, Kakushi-gura, Suisha,
+  Kobiki-ba, Kawara-gama, Tatara, Sentō, Umaya, Bugu-gura, Yashiki (Elçilik), Terakoya (Medrese), **Jinja** (Cami),
+  **Gosho** (Saray); unvanlar Gokenin → Jitō → Shugo → Daimyō → Shōgun; kahraman "Bushō"; köy adları tarihî Japon
+  kasabaları (Nara, Kamakura, Sakai…), bitince "Shinden N"; rakipler "Japon klanı". `text_replacements` Viking
+  listesinin aynı anahtarlarıyla (ekler Japon adlarının son ünlüsüne göre: Tenshu'yu, Kura'yı, Ishigaki'nin).
+- **Jinja** (`buildings.json › cami.civ_effects.japon`; seviye 10'da): Hachiman'ın kudreti saldırı +%10, Inari'nin
+  bereketi üretim +%5, Susanoo diriltme −%30, Yakushi'nin şifası iyileşme +%10 (`UiText.CIV_EFFECT_NAMES`,
+  `BLESSING_NAMES`).
+- **Hükümdarlar** (`rulers.json`): Takeda Shingen (saldırı +%12, ordu hızı +%15), Oda Nobunaga (fetih sadakati +%30,
+  surlu hedefe +%15), Toyotomi Hideyoshi (üretim +%8, Kaitakusha −%25), Tokugawa Ieyasu (savunma +%12, tüketim −%10).
+- **Rakipler:** `rivals.json › civ_pattern` [osmanli, roma, viking, japon] (dörtte biri Japon klanı; yalnızca yeni
+  dünyalar), `civ_names.japon` 12 kale şehri (Edo, Kyōto, Ōsaka, Himeji…).
+- **Görseller (geçici):** portre, tam boy çizim, birlik simgesi ve hükümdar portreleri Osmanlı karşılığınınki
+  (`visuals.json`), Bushō'nun portresi Osmanlı kahramanınınki, teçhizat katmanları varsayılan klasörden; binalar
+  Osmanlı görünümü; harita karesi beylik görünümü. Bayrak `assets/flags/japon.svg` (kırık beyaz zemin, üstte koyu
+  kırmızı şerit, halka içinde tomoe arması; "yükselen güneş" bayrağından bilerek kaçınıldı), geçici amblem
+  `assets/icons/civ_japon.svg` (ikisi de `importer="keep"`). Başlangıç menüsü rengi `#2E2A28`, önizleme yok.
+- **Sonraki adımlar:** (2) Japon klanı harita karesi (ishigaki taş temel üstünde beyaz sıvalı, kiremit çatılı kale),
+  köy minyatürü ve oyuncu köyü; (3) Japon suru, sokaklar ve birlik simgeleri (SVG); (4) Gemini §15 prompt'ları
+  (birlikler, Bushō ve teçhizatı, amblem, hükümdarlar, 18 bina); (5) çizimler gelince yerleştirme.
+- Kayıt sürümü değişmedi; veri parmak izi değişti. Testler `tests/test_japan.gd`; dört medeniyet bekleyen testler
+  güncellendi (598 test).
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
@@ -1200,6 +1232,7 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   oyunda; köy şehre benzedi (taş sokaklar, meydan, sur içi toprak ve ağaçlar); Cami/Templum binası geçici 3B modelle.
   Cami/Templum güçlendirmeleri oyunda. Gemini §11–§12 geldi: Cami ve Saray köyde 2B, mahalle evleri nüfusla
   çoğalıyor, hükümdar portreleri oyunda. Push edilmedi.
+- **Feodal Japonya (Görkem'in isteği, 2026-12-11; §4.43):** `claude/japonya` dalında (`.claude/worktrees/japonya`); adım 1 (çekirdek, adlar, geçici görseller) ✅, sıradaki harita karesi ve köy görünümü. Main'e birleştirilmedi.
 - **Vikingler (Görkem'in isteği, 2026-12-11; §4.42):** üçüncü medeniyet; birlikler, hükümdarlar, Hof, Viking
   yurtları, simgeler, harita karesi, Gemini karakterleri ve 17 binanın 2B çizimi oyunda. Ayrı dalda yapıldı,
   2026-12-11'de main'e birleştirildi. Push edilmedi.
