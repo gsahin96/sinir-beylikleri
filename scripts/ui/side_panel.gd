@@ -36,6 +36,8 @@ var _ruler_card := QueueCard.new()
 var _column := VBoxContainer.new()
 ## Uzun içerik ekranın altına taşmasın: panel ekranın altına kadar uzar, fazlası kaydırılır.
 var _scroll := ScrollContainer.new()
+## Kaydırma çubuğunun içeriğe değmemesi için sağ pay (piksel).
+const SCROLLBAR_GAP := 14
 const BOTTOM_GAP := 24.0
 var _training_box := VBoxContainer.new()
 var _moves_box := VBoxContainer.new()
@@ -62,7 +64,13 @@ func _ready() -> void:
 	_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_scroll)
-	_scroll.add_child(_column)
+	# Sağda kaydırma çubuğu için pay: sayılar çubuğun altında kalmasın.
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_right", SCROLLBAR_GAP)
+	_scroll.add_child(margin)
+	margin.add_child(_column)
 	_column.minimum_size_changed.connect(_fit_height.call_deferred)
 	get_viewport().size_changed.connect(_fit_height.call_deferred)
 	item_rect_changed.connect(_fit_height.call_deferred)   # rehber kartı açılıp kapanınca panel kayar
@@ -262,7 +270,7 @@ func _refresh_plan() -> void:
 			title.text = "%d. %s → %d" % [i + 1, UiText.plan_item_name(db, item), Governor.target_level(s, item)]
 			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			title.clip_text = true
-			var status := _muted("sırada" if i > 0 else "")
+			var status := _muted("sırada" if i > 0 else "", false)
 			var remove := Button.new()
 			remove.text = "×"
 			remove.theme_type_variation = &"GhostButton"
@@ -280,10 +288,10 @@ func _refresh_plan() -> void:
 			# Sıra boş: otomatik geliştirmenin seçtiği iş (her adımda yeniden hesaplanır).
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 6)
-			var title := _muted("")
+			var title := _muted("", false)
 			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			title.clip_text = true
-			var status := _muted("")
+			var status := _muted("", false)
 			row.add_child(title)
 			row.add_child(status)
 			box.add_child(row)
@@ -677,10 +685,14 @@ func _eyebrow(text: String) -> Control:
 	return row
 
 
-func _muted(text: String) -> Label:
+func _muted(text: String, wrap: bool = true) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = &"MutedLabel"
+	# Uzun satır paneli genişletmesin (panel ekranın sağına taşıp sayılar kesiliyordu; Görkem, 2026-12-11).
+	if wrap:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = 1
 	return label
 
 
@@ -699,6 +711,9 @@ func _row_with(label: Label, value: Control) -> HBoxContainer:
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.clip_text = true   # uzun ad paneli genişletmesin, sağdaki sayı her zaman görünsün
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(label)
 	row.add_child(value)
 	return row
