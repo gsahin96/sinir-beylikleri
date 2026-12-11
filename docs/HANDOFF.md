@@ -1,39 +1,63 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-11 (şehir görünümü, cami) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
+Son güncelleme: 2026-12-11 akşamı (Vikingler birleşti, v41, keşif, bayraklar) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ 2026-12-11: Vikingler (üçüncü medeniyet) main'e birleştirildi
+### ▶ SONRAKİ OTURUM BURADAN (2026-12-11 akşamı oturumunun özeti; ayrıntılar CLAUDE.md'de)
 
-- **Birleştirme (2026-12-11 akşamı, Görkem "viking dalını main'e al" dedi):** main'in 6 yeni commit'i (hareketli su,
-  nehirler v40, başlangıç menüsü, Gemini §11–§12, mahalle evleri) önce Viking dalına alındı, 9 dosyadaki çakışma
-  çözüldü, sonra main ileri sarıldı. Viking ordu hızı artık nehirli yol uzunluğuyla çarpılır; Vikinglere başlangıç
-  menüsü rengi ve 4 hükümdar portresi eklendi; Vikingler bölümü CLAUDE.md §4.42 oldu (§4.40 nehirler). 576 test
-  geçiyor. Kayıt v40. Şu anki `save.json` bir Viking oyunu; birleşik sürüm uyarısız açıyor. `--quit` çıkışındaki
-  RID/ObjectDB sızıntı uyarıları birleştirmeden önce de main'de vardı.
-- **Sonra (aynı akşam):** haritada göller görünür oldu (çevre çayır levhası örtüyordu), nehir göllerden geçer ve
-  çıkmaz kolsuz (`Rivers._tidy`, eski kayıtlarda da), nehir suyu akar (`Rivers.flow`); Gemini §13.2'den 14 Viking binası
-  köyde 2B; şehir görünümü artık medeniyete göre (Roma/Viking sokakları önceden hiç görünmüyordu). Thing, Hof,
-  Konungshöll çizimleri bekleniyor.
-  Ardından: nehir harita kenarından çevre ormanına uzanıyor; üst çubukta üretimin dökümü (ipucu).
-- **Aynı akşam (Görkem'in istekleri):** ibadethane güçlendirmeleri Silahhane gibi araştırılır (köy başına, bedel
-  taban × 2 × 1,3^seviye; CLAUDE.md §4.38), Saraydaki hükümdarların hepsine sahip olunur (etkiler toplanır; §4.39),
-  kayıt **v41**; Genel Bakış'ta medeniyet seçici, hükümdar ve kahraman sayfaları (§4.19). Oyunda gözle denenmedi
-  (Görkem oyunu açık tutuyordu); sayfalar ayrı pencerede çizilerek kontrol edildi. Görkem'in açık oyunu v40 kodla
-  çalışıyor: yeniden başlatınca kayıt v41'e göç eder (güçlendirmeler Hof'un o anki seviyesinde başlar).
-- **Sonra (Görkem'in istekleri):** köy emrine eşik (%25/%50/%75), baskın ordusu obadakilerle sınırlı (sağ kalanlar
-  döner), rapordaki oba başlığı haritada o kareyi açar, Pazar'dan elle hammadde gönderme (kapasite yoldaki kervanlarla
-  paylaşılır) + takasta kaynak simgeleri. Araziler için Gemini §14 prompt'ları yazıldı (16 resim, altıgen şablon
-  `art/gemini/sablon_arazi.png` üstüne); gelince Araziler'de 2B çizim olarak yerleştirilecek.
-- **Sonra:** kahraman silahı daha sık bulur (yuva ağırlığı), vaha kahramanla ilhak edilir, sefer sancakları büyüdü ve
-  medeniyet bayraklarını taşır (`assets/flags/`).
-- **Sonra:** keşifte gözcüler savaş formülüyle karşılaşır (gözleme gücü `scout_power`; CLAUDE.md §5.7 Keşif).
-  Rakip beylik ve şehirlere de gözcü verildi (2 + 2 × seviye; Görkem onayladı).
-- Thing, Hof, Konungshöll de geldi (adsız `Gemini_Generated_Image_2p2dlh…` olarak; içeriğinden tanınıp
-  `bina_viking_elcilik/cami/saray.jpg` adıyla kopyalandı): 17 Viking binası köyde. Üst çubukta tahıl "net" yazar.
-- **Bekleyen:** oyunda gözle
-  deneme (başlangıç menüsünde üçüncü sancak, Viking köyü, nehirli harita), v0.7.0 (push edilmemiş çok commit var).
+**Durum:** `main` dalı, son commit `3dcb229`; **GitHub'a gönderilmemiş 45 commit** (v0.6.0'dan beri). **Kayıt v41.**
+590 test geçiyor. Bu oturumdaki işlerin hiçbiri oyunda gözle denenmedi: Görkem oyunu açık tutuyordu (kayda dokunmamak
+için oyun çalıştırılmadı); görsel işler ayrı pencerede çizen geçici betiklerle kontrol edildi (aşağıda "Yöntem").
+Görkem'in açık oyunu eski (v40) kodla çalışıyordu: yeniden başlatınca kayıt v41'e göç eder.
+
+**Bu oturumda yapılanlar (sırayla; hepsi Görkem'in isteği/kararı):**
+1. **Vikingler main'e birleştirildi** (`claude/eloquent-kepler-d602da`; 9 dosyada çakışma çözüldü). Vikingler
+   CLAUDE.md §4.42 (nehirler §4.40). Gemini §13.2'nin 17 Viking binası köyde 2B (Thing/Hof/Konungshöll adsız gelmişti,
+   içerikten tanınıp `bina_viking_elcilik/cami/saray.jpg` adıyla kopyalandı); 4 Viking hükümdar portresi; başlangıç
+   menüsünde Viking rengi ve Langhus önizlemesi. `tools/bina_resimleri.py --holes` (sundurma içindeki zemin cepleri).
+2. **Harita ve nehirler (§4.40):** göller görünür oldu (çevre çayır levhası haritanın üstünden geçip gölleri
+   örtüyordu → çerçeve + `map_floor_y`); nehir karelerinde akan su (`Rivers.flow`, `map_tile_model._flow_water`);
+   yolundaki göller nehir olur, çıkmaz kollar atılır (`Rivers._tidy`, eski kayıtlarda da); nehir harita kenarından
+   çevre ormanına uzanır (`map_view._river_extensions`, `Scenery` birden çok nehir).
+3. **Şehir görünümü medeniyete göre** yeniden kurulur (`village_view._on_state_loaded`; Roma bazaltı ve Viking
+   sokakları önceden hiç görünmüyordu). Viking sokakları tahta yerine gri taş, toprak açık ve daha çimenli.
+4. **Üst çubuk:** kaynak ipucunda üretimin dökümü (`Economy.production_breakdown`, `UiText.production_tooltip`); tahılda
+   "net" yazar (sağ panelin Üretim listesi brüt gösterir).
+5. **Düzeltmeler:** baskınlar yeniden açılınca olağan aralıkla gelir (gerçek dakika gecikmesi kaldırıldı); kahraman
+   sayfasında ve sık yenilenen panellerde düğmeler basınca tetiklenir.
+6. **İbadethane güçlendirmeleri Silahhane gibi araştırılır** (köy başına, bedel taban × 2 × 1,3^seviye; §4.38,
+   `core/Blessings`); **Saraydaki hükümdarların hepsine sahip olunur**, etkiler toplanır (§4.39). Kayıt v41.
+7. **Genel Bakış:** medeniyet seçici, hükümdar ve kahraman sayfaları (§4.19).
+8. **Köy emrine eşik** (%25/%50/%75; §4.13), **baskın ordusu obadaki askerlerle sınırlı** (sağ kalanlar döner; §4.15),
+   **rapordaki oba başlığı haritada kareyi açar**, **Pazar'dan elle hammadde gönderme** (kapasite yoldaki kervanlarla
+   paylaşılır; §4.32), takasta kaynak simgeleri.
+9. **Kahraman silahı daha sık bulur** (yuva ağırlığı), **vaha kahramanla ilhak edilir** (tıklamayla ilhak kaldırıldı;
+   §4.18), **sefer sancakları büyüdü ve medeniyet bayraklarını taşır** (`assets/flags/*.svg`, §4.40 sonu).
+10. **Keşifte gözcüler savaş formülüyle karşılaşır** (`core/Scouting`, `scout_power`; CLAUDE.md §5.7 Keşif);
+    **rakiplerin gözcüleri** 2 + 2 × seviye (saldırıya katılmazlar).
+11. **Araziler için Gemini §14 prompt'ları** (16 resim) ve altıgen şablon (`art/gemini/sablon_arazi.png`,
+    `tools/arazi_sablonu.gd`).
+
+**Bekleyen / sıradaki:**
+- **Gemini §14 arazi resimleri** (16): gelince macenta zeminden ayırıp şablondaki altıgene göre kes, Araziler'de 2B çizim
+  yap (`SpriteBuildingModel` kalıbı; seviye 0/1/4/8 → aşama 0/1/2/3). Şablon 1024 px, altıgen alt kısımda; anchor
+  şablondan ölçülebilir (aynı kamera).
+- **Görkem'in oyunda denemesi:** yukarıdaki her şey (özellikle güçlendirme araştırması, çoklu hükümdar, Genel Bakış,
+  eşik, elle kervan, keşif, vaha ilhakı, bayraklar, nehir).
+- **v0.7.0 sürümü** (önce sor): dışa aktar → `python tools/paketle.py 0.7.0` → zip'ten çıkan exe ile sunucu +
+  `tools/net_smoke.gd` ve istemciyi aç → onayla push + `gh release create`. Yeni dosya türleri: `assets/flags/*.svg`
+  (`importer="keep"`, `export_presets.cfg` include'da), Viking PNG'leri; exe'de mutlaka dene.
+- **Konuşulup bekletilen:** yolda eşkıyayla karşılaşmada ayrı "meydan muharebesi" kuralı (şimdilik saldıran = oyuncu,
+  savunan = eşkıya; Görkem "şimdilik kalsın" dedi). Roma ev çizimleri yok (mahalle evleri yalnız Osmanlı).
+
+**Yöntem (oyun açıkken görsel kontrol):** `GameState.data`'yı `GameStateData.create_new(...)` ile doğrudan kurup
+`hud.tscn`/`map_view.tscn`'i ayrı pencerede açan geçici SceneTree betikleri (SaveSystem başlamaz, kayda dokunmaz);
+görünüm geçişi için `EventBus.view_changed.emit(...)`, panel kaydırma `ScrollContainer.scroll_vertical`. Oyun
+kapalıyken Movie Maker: `main.gd`'ye `# GECICI` satırları + kaydı önce yedekle, sonra geri koy (hash karşılaştır).
+Kayıt yazılıyor mu: `save.json`'ın değişme saatine bak. Python ile dosya yazarken `newline=''` (yoksa CRLF).
+
+### Vikingler (ayrıntı; önceki not)
 
 - Görkem'in seçimleri ve kurallar CLAUDE.md §4.42'de: ordu hızı +%15 ve saldırı +%5, yedi Viking birliği (Karl,
   Njósnari, Berserker, Hirdman, Bóndi, Goði, Varang Muhafızı), İskandinav bina/unvan/köy adları, Hof (Odin, Freyr,

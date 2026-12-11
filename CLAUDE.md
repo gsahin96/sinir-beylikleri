@@ -1201,8 +1201,13 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   Cami/Templum güçlendirmeleri oyunda. Gemini §11–§12 geldi: Cami ve Saray köyde 2B, mahalle evleri nüfusla
   çoğalıyor, hükümdar portreleri oyunda. Push edilmedi.
 - **Vikingler (Görkem'in isteği, 2026-12-11; §4.42):** üçüncü medeniyet; birlikler, hükümdarlar, Hof, Viking
-  yurtları, simgeler, harita karesi ve Gemini karakterleri oyunda; Gemini §13.2 (17 Viking binası) bekleniyor.
-  Ayrı dalda yapıldı, 2026-12-11'de main'e birleştirildi (nehirler, başlangıç menüsü, evlerle birlikte). Push edilmedi.
+  yurtları, simgeler, harita karesi, Gemini karakterleri ve 17 binanın 2B çizimi oyunda. Ayrı dalda yapıldı,
+  2026-12-11'de main'e birleştirildi. Push edilmedi.
+- **2026-12-11 akşamı (Görkem'in istekleri; özet `docs/HANDOFF.md` başında):** göller ve akan nehir (harita), şehir
+  görünümü medeniyete göre, üretim dökümü ipucu, ibadethane güçlendirmeleri araştırılır ve tüm hükümdarlar (**kayıt
+  v41**), Genel Bakış'ta tüm medeniyetler + hükümdar/kahraman sayfaları, köy emri eşiği, baskın ordusu obadan, elle
+  kervan, vaha kahramanla ilhak, medeniyet bayrakları, gözcü karşılaşması ve rakip gözcüleri, arazi için Gemini §14
+  prompt'ları. 590 test; oyunda gözle denenmedi. **Push edilmedi (v0.6.0'dan beri 45 commit); sıradaki sürüm v0.7.0.**
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.
