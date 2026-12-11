@@ -225,8 +225,8 @@
       "colors": { "river_bank": "#8E7B57", "bridge": "#B7A88C", "bridge_dark": "#8F826A", "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F" }
     } }],
     "map_scenery": [{ "min_level": 0, "scene": "res://scenes/views/scenery.tscn", "params": {
-      "_aciklama": "Harita görünümünün dışı (yalnızca görsel): harita kenarından outer_margin m'ye kadar ground_color renkli çayır (ground_y yüksekliğinde) ve orman; harita karelerinin map_gap m dışından başlar. Orman ve tarla ayarları fields_scenery ile aynı anlamda (ölçek haritaya göre büyük). enabled false ise kurulmaz.",
-      "enabled": true, "wind": false, "seed": 41, "points_per_frame": 700, "outer_margin": 115, "map_gap": 0.6, "ground_y": 0.25, "ground_color": "#9DB97E",
+      "_aciklama": "Harita görünümünün dışı (yalnızca görsel): harita kenarından outer_margin m'ye kadar ground_color renkli çayır (ground_y yüksekliğinde) ve orman; harita karelerinin map_gap m dışından başlar. map_floor_y: harita karelerinin altında, aralarda görünen zeminin üstü (en alçak karenin, gölün altında kalmalı). Orman ve tarla ayarları fields_scenery ile aynı anlamda (ölçek haritaya göre büyük). enabled false ise kurulmaz.",
+      "enabled": true, "wind": false, "seed": 41, "points_per_frame": 700, "outer_margin": 115, "map_gap": 0.6, "ground_y": 0.25, "map_floor_y": 0.08, "ground_color": "#9DB97E",
       "spacing": 2.0, "jitter": 0.45, "edge_margin": 0.0, "field_clearance": 1.0, "meadow_clearance": 0.4, "field_fade": 6.0,
       "density_base": 0.55, "density_noise": 0.55, "density_edge": 0.0, "noise_scale": 16.0,
       "rock_share": 0.05, "bush_share": 0.08, "pine_share": 0.55,
@@ -361,6 +361,7 @@
       "tile_size": 4,
       "terrain_colors": { "grass": "#A9C28A", "forest": "#7FA673", "hill": "#C9BC8E", "water": "#7FB2C4", "river": "#A9C28A" },
       "terrain_heights": { "grass": 0.3, "forest": 0.3, "hill": 0.9, "water": 0.1, "river": 0.3 },
+      "river_flow_speed": 3.0,
       "camp_color": "#B8332E",
       "home_color": "#1F4E9C",
       "ally_color": "#2E9E4F",

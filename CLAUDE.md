@@ -832,6 +832,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `map_tile_model._river`: kıyı + kanal (su rengi köşe renginden tanınıp dalgalanır, §4.36), sazlar, köprü karesinde
   akışa dik taş köprü (etiket "Köprü"). Sancaklar köprüden dolanan yolu izler (`map_view._march_path` →
   `Rivers.route`). Seçim panelinde nehir/köprü açıklaması; Nasıl Oynanır › ORDU VE HARİTA.
+- **Akan su ve göller (Görkem'in isteği, 2026-12-11):** nehir karesinde suyun geldiği kenardan ortaya ve ortadan
+  gittiği kenara iki şerit (`map_tile_model._flow_water`; birleşik meshe girmez, `NO_MERGE_META`; tüm karelerde ortak
+  malzeme, `water.gdshader` `uv_flow` kipi, hız `map_tile.params.river_flow_speed`); yönler ve sıra
+  `Rivers.flow(db, s, x, y)` → `info.river_up/river_down/river_order` (UV.x = sıra × kare boyu: desen kareden kareye
+  sürer; sıradaki kare göl ardındaysa göle, ilk/son karede harita kenarına bakar). **Hata düzeltmesi:** haritanın
+  çevre çayır levhası (`map_scenery`, 0,24 m) haritanın altından değil üstünden geçiyordu ve göl karelerini (0,1 m)
+  örtüyordu (sazlar dışarı çıkıyordu; nehir göllerde kopuk görünüyordu). Artık harita alanını dışarıda bırakan çerçeve +
+  karelerin altında `map_floor_y` (0,08 m) zemin.
 
 ### 4.41 Başlangıç menüsü: medeniyet seçimi (Görkem'in isteği, 2026-12-11; uygulandı)
 - Örnek: Görkem'in beğendiği bir strateji oyununun medeniyet seçim ekranı; düzen esinlendi, görseller ve renkler bu

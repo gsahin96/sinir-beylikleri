@@ -86,3 +86,33 @@ func test_save_round_trip_and_migration() -> void:
 	check(not back.rivers.is_empty(), "eski kayda nehir eklenir")
 	for pos: Vector2i in back.river_tiles:
 		check(back.site_at(pos.x, pos.y) == null and back.any_village_at(pos.x, pos.y) == null)
+
+
+## Akan su yönü (haritada yalnızca görsel): sırayla kenardan kenara; arada göl varsa göle bakar.
+func test_flow_directions() -> void:
+	var db := real_db()
+	var s := new_state()
+	_straight_river(s)
+	var first := Rivers.flow(db, s, 2, -7)
+	check_eq(first["up"], Vector2i(0, -1), "ilk kare harita kenarından gelir")
+	check_eq(first["down"], Vector2i(0, 1))
+	var middle := Rivers.flow(db, s, 2, 0)
+	check_eq(middle["order"], 7)
+	check_eq(middle["up"], Vector2i(0, -1))
+	check_eq(middle["down"], Vector2i(0, 1))
+	check_eq(Rivers.flow(db, s, 2, 7)["down"], Vector2i(0, 1), "son kare harita kenarına akar")
+	check_eq(Rivers.flow(db, s, 3, 0)["up"], Vector2i.ZERO, "nehir dışı")
+	# Göl üzerinden geçen nehir: önceki/sonraki kare bitişik değilse aradaki göle bakar.
+	var water: String = db.world.noise["water_terrain"]
+	var lake := Vector2i(99, 99)
+	for y in range(-5, 6):
+		for x in range(-6, 7):
+			if World.terrain(db, s.map_seed, x, y) == water and World.terrain(db, s.map_seed, x, y - 1) != water \
+					and World.terrain(db, s.map_seed, x, y + 1) != water:
+				lake = Vector2i(x, y)
+	check(lake.x != 99, "haritada tek karelik göl var")
+	var tiles: Array[Vector2i] = [lake + Vector2i(0, -1), lake + Vector2i(0, 1)]
+	var list: Array[Dictionary] = [{"tiles": tiles, "bridges": [] as Array[Vector2i]}]
+	Rivers.set_rivers(s, list)
+	check_eq(Rivers.flow(db, s, tiles[0].x, tiles[0].y)["down"], Vector2i(0, 1), "göle akar")
+	check_eq(Rivers.flow(db, s, tiles[1].x, tiles[1].y)["up"], Vector2i(0, -1), "gölden çıkar")

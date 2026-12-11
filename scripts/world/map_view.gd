@@ -136,6 +136,10 @@ func _entity_info(id: String) -> Dictionary:
 			dirs.append("%d,%d" % [d.x, d.y])
 		dirs.sort()
 		info["river"] = Array(dirs)
+		var flow := Rivers.flow(db, s, x, y)
+		info["river_up"] = "%d,%d" % [flow["up"].x, flow["up"].y]
+		info["river_down"] = "%d,%d" % [flow["down"].x, flow["down"].y]
+		info["river_order"] = int(flow["order"])
 		info["bridge"] = Rivers.is_bridge(s, x, y)
 		if info["bridge"]:
 			info["label"] = "Köprü"
@@ -433,8 +437,16 @@ func _build_scenery(extent: float) -> void:
 		return
 	var y := float(params.get("ground_y", 0.25))
 	var half := extent / 2.0 + float(params.get("outer_margin", 110.0))
-	_add_slab(Vector3.ZERO, Vector3(half * 2.0, 0.2, half * 2.0),
-			Color.from_string(str(params.get("ground_color", "#9DB97E")), ground_color), y - 0.01)
+	# Çayır zemini harita alanının dışında bir çerçeve: harita karelerinden yüksekte durduğu için tek levha olunca
+	# alçak kareleri (göller, 0,1 m) örtüyordu. Karelerin altında _build_static'in alçak levhası var.
+	var color := Color.from_string(str(params.get("ground_color", "#9DB97E")), ground_color)
+	var inner := extent / 2.0
+	var band := half - inner
+	for side: float in [-1.0, 1.0]:
+		_add_slab(Vector3(0, 0, side * (inner + band / 2.0)), Vector3(half * 2.0, 0.2, band), color, y - 0.01)
+		_add_slab(Vector3(side * (inner + band / 2.0), 0, 0), Vector3(band, 0.2, inner * 2.0), color, y - 0.01)
+	# Kareler arasındaki aralıklar aynı renkte, en alçak karenin (göl) hemen altında.
+	_add_slab(Vector3.ZERO, Vector3(inner * 2.0, 0.2, inner * 2.0), color, float(params.get("map_floor_y", 0.08)))
 	var map_area := Scenery.rect_polygon(Vector2.ONE * (extent / 2.0 + float(params.get("map_gap", 0.6))))
 	var outside := func(p: Vector2) -> float:
 		return -1.0 if Geometry2D.is_point_in_polygon(p, map_area) else Scenery.distance_to_edge(p, map_area)

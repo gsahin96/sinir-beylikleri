@@ -18,6 +18,8 @@ extends FieldModel
 
 ## Kareler arası boşluk (m).
 const GAP := 0.12
+## Bu işaretli parçalar birleşik meshe girmez (akan nehir suyu kendi malzemesiyle).
+const NO_MERGE_META := &"no_merge"
 
 var _key := ""
 var _size := 4.0
@@ -28,6 +30,8 @@ var _water_terrain_color := Color("#7FB2C4")
 var _vertex_material: ShaderMaterial = null
 ## Göl karesinde arazi levhasının (arsa) hareketli su malzemesi.
 var _plot_water: ShaderMaterial = null
+## Nehir karesinin akan suyu (birleşik meshe girmez; tüm karelerde ortak malzeme, akış yönünde kayan desen).
+static var _flow_material: ShaderMaterial = null
 
 
 func _init() -> void:
@@ -98,7 +102,8 @@ func apply_visual(info: Dictionary) -> void:
 	_apply_civ_skin(str(info.get("site_civ", "")) if kind in ["home", "player"] else "")
 	var key := "%s|%s|%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
 			info.get("annexed", false), info.get("site_color", ""), ",".join(PackedStringArray(info.get("town", []))),
-			info.get("site_civ", "")] + "|%s|%s" % [",".join(PackedStringArray(info.get("river", []))), info.get("bridge", false)]
+			info.get("site_civ", "")] + "|%s|%s|%s|%s|%s" % [",".join(PackedStringArray(info.get("river", []))), info.get("bridge", false),
+			info.get("river_up", ""), info.get("river_down", ""), info.get("river_order", 0)]
 	_info = info
 	var rebuilt := key != _key
 	if rebuilt:
@@ -142,7 +147,7 @@ func _merge_model(selected: bool) -> void:
 	var indices := PackedInt32Array()
 	var parts: Array[Node] = []
 	for child in _model.get_children():
-		if child.is_queued_for_deletion():
+		if child.is_queued_for_deletion() or child.has_meta(NO_MERGE_META):
 			continue
 		parts.append(child)
 		var instances: Array[Node] = [child]
@@ -351,6 +356,7 @@ func _river(y: float, half: float) -> void:
 	var edge := _size / 2.0
 	_box(Vector3(w + bank * 2.0, 0.02, w + bank * 2.0), Vector3(0, y, 0), "river_bank")
 	_box(Vector3(w, 0.05, w), Vector3(0, y, 0), "water")
+	_flow_water(y + 0.07, w, edge)
 	for d in dirs:
 		var length := edge
 		var mid := Vector3(d.x, 0, d.y) * length / 2.0
@@ -388,6 +394,68 @@ func _river(y: float, half: float) -> void:
 			var rail_size := Vector3(0.1, 0.18, span) if flow_x >= 0 else Vector3(span, 0.18, 0.1)
 			_box(rail_size, rail + Vector3(0, y + height + 0.14, 0), "bridge_dark")
 		_top = maxf(_top, y + height + 0.4)
+
+
+## Akan su: suyun geldiği kenardan ortaya ve ortadan gittiği kenara iki şerit (kanalın üstünde, birleşik meshin
+## dışında). UV.x akış boyunca metre (nehir boyunca sürer: karenin sırası × kare boyu), UV.y akışın soluna enine
+## metre; water.gdshader'ın uv_flow kipi deseni akış yönünde kaydırır (Köy/Araziler nehriyle aynı).
+func _flow_water(top: float, w: float, edge: float) -> void:
+	var up := _dir_of(str(_info.get("river_up", "")))
+	var down := _dir_of(str(_info.get("river_down", "")))
+	if up == Vector2.ZERO and down == Vector2.ZERO:
+		return
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var base := float(_info.get("river_order", 0)) * _size
+	var along := base
+	if up != Vector2.ZERO:   # gelen şerit: kenardan ortanın biraz ötesine (orta kareyi örter)
+		_flow_strip(verts, uvs, up * edge, -up * (w / 2.0), along, w, top)
+	along = base + edge + w / 2.0
+	if down != Vector2.ZERO:
+		_flow_strip(verts, uvs, down * (w / 2.0), down * edge, along, w, top)
+	var normals := PackedVector3Array()
+	normals.resize(verts.size())
+	normals.fill(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if _flow_material == null:
+		var params: Dictionary = _info.get("params", {})
+		_flow_material = Ambience.water_material(_color("water"))
+		_flow_material.set_shader_parameter("uv_flow", true)
+		_flow_material.set_shader_parameter("flow_speed", float(params.get("river_flow_speed", 3.0)))
+	var instance := MeshInstance3D.new()
+	instance.name = "FlowWater"
+	instance.mesh = mesh
+	instance.material_override = _flow_material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.set_meta(NO_MERGE_META, true)
+	_model.add_child(instance)
+
+
+## `a`'dan `b`'ye (karenin içinde, xz) `w` genişliğinde şerit; akış a → b, UV.x `along`'dan başlar.
+static func _flow_strip(verts: PackedVector3Array, uvs: PackedVector2Array, a: Vector2, b: Vector2, along: float,
+		w: float, top: float) -> void:
+	var length := a.distance_to(b)
+	var dir := (b - a) / length
+	var left := Vector2(dir.y, -dir.x) * (w / 2.0)
+	var p := [a + left, b + left, b - left, a - left]
+	var uv := [Vector2(along, w / 2.0), Vector2(along + length, w / 2.0), Vector2(along + length, -w / 2.0),
+			Vector2(along, -w / 2.0)]
+	for i: int in [0, 1, 2, 0, 2, 3]:
+		verts.append(Vector3(p[i].x, top, p[i].y))
+		uvs.append(uv[i])
+
+
+static func _dir_of(text: String) -> Vector2:
+	var xy := text.split(",")
+	if xy.size() != 2:
+		return Vector2.ZERO
+	return Vector2(float(xy[0]), float(xy[1]))
 
 
 func _water(y: float, half: float) -> void:

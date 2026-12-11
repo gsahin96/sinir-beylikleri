@@ -149,6 +149,49 @@ static func connections(db: GameDb, s: GameStateData, x: int, y: int) -> Array[V
 	return result
 
 
+## Nehir karesinin akışı (haritada akan su için; yalnızca görsel): `up` suyun geldiği, `down` gittiği yön (birim
+## kare adımı; yoksa sıfır) ve `order` karenin nehir boyunca sırası. Nehir kenardan kenara karelerin sırasıyla akar;
+## sıradaki kare bitişik değilse (arada göl) ona en yakın göl komşusuna, ilk ve son karede harita kenarına bakılır.
+static func flow(db: GameDb, s: GameStateData, x: int, y: int) -> Dictionary:
+	var pos := Vector2i(x, y)
+	var result := {"up": Vector2i.ZERO, "down": Vector2i.ZERO, "order": 0}
+	if not s.river_tiles.has(pos):
+		return result
+	var tiles: Array = s.rivers[s.river_tiles[pos]]["tiles"]
+	var k := tiles.find(pos)
+	result["order"] = k
+	result["up"] = _flow_neighbor(db, s, pos, tiles[k - 1] if k > 0 else null, Vector2i.ZERO)
+	result["down"] = _flow_neighbor(db, s, pos, tiles[k + 1] if k + 1 < tiles.size() else null, result["up"])
+	return result
+
+
+## Nehirde `other`'a (önceki/sonraki kare; null ise harita kenarına) giden komşu yönü; `taken` öbür yön.
+static func _flow_neighbor(db: GameDb, s: GameStateData, pos: Vector2i, other: Variant, taken: Vector2i) -> Vector2i:
+	var r := World.radius(db, s)
+	var water: String = db.world.noise["water_terrain"]
+	var best := Vector2i.ZERO
+	var best_distance := INF
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if d == taken:
+			continue
+		var n := pos + d
+		if other != null and n == other:
+			return d
+		var outside := absi(n.x) > r or absi(n.y) > r
+		if other == null:
+			if outside:
+				return d
+			continue
+		if outside or World.terrain(db, s.map_seed, n.x, n.y) != water:
+			continue
+		var target: Vector2i = other
+		var distance := float(absi(target.x - n.x) + absi(target.y - n.y))
+		if distance < best_distance:
+			best_distance = distance
+			best = d
+	return best
+
+
 ## `a`'dan `b`'ye düz yolun köprüsüz nehir geçişleri: yol üzerindeki kareler sırayla; nehir karelerinden oluşan her
 ## kesintisiz dizi bir geçiştir, dizide köprü varsa ceza yok.
 static func crossings(s: GameStateData, a: Vector2, b: Vector2) -> int:
