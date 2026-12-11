@@ -173,6 +173,9 @@ func _build() -> void:
 	box.add_child(buttons)
 	for b: Button in [_equip, _unequip, _sell]:
 		b.focus_mode = Control.FOCUS_NONE
+		# Basınca tetiklenir: sayfa kaynaklar her değiştiğinde yenilenir; basma ile bırakma arasında yenilenince
+		# tıklama kayboluyordu (Görkem, 2026-12-11: "Tak'a birkaç kez basmak gerekiyor").
+		b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 		buttons.add_child(b)
 	_equip.text = "Tak"
 	_unequip.text = "Çıkar"
@@ -242,9 +245,11 @@ func _refresh() -> void:
 func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 	var item_id := _selected_item(s)
 	var it := HeroItems.item(db, item_id)
-	_equip.visible = false
-	_unequip.visible = false
-	_sell.visible = false
+	var where := str(_selected.get("where", ""))
+	# Düğmeler yalnızca durum değişince gizlenir/gösterilir (her yenilemede gizleyip göstermek tıklamayı bozuyordu).
+	_set_shown(_equip, not it.is_empty() and where == "bag")
+	_set_shown(_unequip, not it.is_empty() and where == "slot")
+	_set_shown(_sell, not it.is_empty() and where == "bag")
 	if it.is_empty():
 		_detail_title.text = "Eşya seç"
 		_detail_title.remove_theme_color_override("font_color")
@@ -272,7 +277,6 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 	_detail_effects.text = UiText.item_effects_text(db, item_id)
 	if _selected.get("where") == "slot":
 		_detail_compare.text = "Takılı."
-		_unequip.visible = true
 		_unequip.disabled = away or HeroItems.bag_full(db, s)
 		_unequip.tooltip_text = UiText.item_failure(HeroItems.FAIL_AWAY) if away else (
 				UiText.item_failure(HeroItems.FAIL_BAG_FULL) if HeroItems.bag_full(db, s) else "Çantaya koy")
@@ -280,9 +284,12 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 	var current := HeroItems.equipped(s, str(it["slot"]))
 	_detail_compare.text = "Takılı: %s · %s" % [UiText.item_name(db, current), UiText.item_effects_text(db, current)] \
 			if not current.is_empty() else "Bu yuva boş."
-	_equip.visible = true
 	_equip.text = "Tak (değiştir)" if not current.is_empty() else "Tak"
 	_equip.disabled = away
 	_equip.tooltip_text = UiText.item_failure(HeroItems.FAIL_AWAY) if away else ""
-	_sell.visible = true
 	_sell.text = "Bozdur (+%s her kaynak)" % UiText.number(HeroItems.sell_value(db, item_id))
+
+
+static func _set_shown(control: Control, shown: bool) -> void:
+	if control.visible != shown:
+		control.visible = shown

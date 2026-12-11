@@ -103,7 +103,14 @@ func test_disabled_raids_do_not_happen() -> void:
 	check(events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID).is_empty())
 	check(s.raid_next > 1000.0 + 3600.0, "kapalıyken zamanlayıcı ileri kayar")
 	Raids.set_enabled(db, s, true, 5000.0)
-	check(s.raid_next >= 5000.0 + 5 * 60.0, "yeniden açılınca en erken 5 dk sonra")
+	check(s.raid_next >= 5000.0 + Raids.interval(db, s, 0.0) and s.raid_next <= 5000.0 + Raids.interval(db, s, 1.0),
+			"yeniden açılınca olağan aralık kadar sonra (oyun saati)")
+	# Hızlı oyunda da: kapalıyken itilen zamanlayıcı (gerçek dakika) beklenmez.
+	s.speed = 200.0
+	Raids.set_enabled(db, s, false, 6000.0)
+	Simulation.advance(db, s, 6000.0 + 3600.0)
+	Raids.set_enabled(db, s, true, 9600.0)
+	check(s.raid_next <= 9600.0 + Raids.interval(db, s, 1.0), "×200'de bir dakika kadar sonra")
 
 
 func test_warning_window() -> void:

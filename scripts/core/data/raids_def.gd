@@ -13,7 +13,6 @@ var min_gap_minutes: float = 0.0
 var march_speed: float = 0.0
 var min_warning_seconds: float = 0.0
 var disabled_check_minutes: float = 0.0
-var reenable_delay_minutes: float = 0.0
 var village_base_defense: float = 0.0
 ## Her eleman: {unit: String, base: float, per_raid: float, population_divisor: float, min_raid: int}
 var attackers: Array[Dictionary] = []
@@ -21,7 +20,7 @@ var attackers: Array[Dictionary] = []
 
 static func parse(d: Dictionary, check: DataCheck, npc_unit_ids: Array[String]) -> RaidsDef:
 	var numbers: Array[String] = ["first_after_hours", "interval_hours", "interval_random_hours",
-			"min_gap_minutes", "march_speed", "min_warning_seconds", "disabled_check_minutes", "reenable_delay_minutes",
+			"min_gap_minutes", "march_speed", "min_warning_seconds", "disabled_check_minutes",
 			"village_base_defense"]
 	var keys: Array[String] = ["enabled_by_default", "attackers", "max_raid_count"]
 	keys.append_array(numbers)

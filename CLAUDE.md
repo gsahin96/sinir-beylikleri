@@ -167,7 +167,9 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   kalanlar (+ Hamam iyileşenleri) obaya devam eder; kaybederse sefer düşer, eşkıyalar kalanlarla köye yürür. Rapor
   `REPORT_ATTACK` + `intercept` ("Yolda çarpışma: Eşkıya baskın birliği (x|y)"). Simülasyonda tek olay kaynağı
   `Raids.next_event_time`/`tick`: varış `EVENT_RAID`, kalkış ve çarpışma `EVENT_RAID_MARCH` (`departed`,
-  `intercepted` + `over`). Baskınlar kapatılınca yoldaki ordu döner. Arayüz: şerit, harita sancağı (`progress`), sağ
+  `intercepted` + `over`). Baskınlar kapatılınca yoldaki ordu döner; yeniden açılınca sonraki baskın olağan aralık
+  kadar sonra (`Raids.set_enabled`, oyun saati; önceden en erken 5 gerçek dakika ve kapalıyken 10 gerçek dakika itilen
+  zamanlayıcı yüzünden hızlı oyunda baskın uzun süre gelmiyordu; `raids.json › reenable_delay_minutes` kaldırıldı). Arayüz: şerit, harita sancağı (`progress`), sağ
   panelde "YAKLAŞAN ORDULAR › Eşkıyalar (x|y) → köy", Sur panelinde "Yolda: … sonra varır". Kayıt **v38**
   (`raid.march`). Testler `test_raids.gd` sonu; eski testler varışı `TestCase.raid_arrival` ile bekler.
 - Açlık: `Economy.accumulate` tüketilen kaynak eksiye düşerse açığı `starvation`'a ekler; her `balance.starvation_deficit_per_desertion` birimde köydeki birim başına en çok tüketen birlikten biri köyü terk eder (`EVENT_DESERTION`).
@@ -913,13 +915,18 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   koyu toprak ve bol çimen, sur içinde çam ve yaprak döken ağaçlar (servi yok). Tahtalar yola enine dizilsin diye
   sokak şeridinin UV'si metre cinsinden (x yol boyunca, y enine; meydanda dünya x, z); şerit köşelerde gönyeli tek
   parça (eskiden köşelerde daire) ve her yol bir öncekinden 2 mm, meydan hepsinden yukarıda (`STREET_STEP`), yoksa
-  üst üste binen tahtalar titreşiyordu. Osmanlı ve Roma'nın taş sokakları aynı görünür.
+  üst üste binen tahtalar titreşiyordu. Osmanlı ve Roma'nın taş sokakları aynı görünür. **Görkem'in kararı
+  (2026-12-11): tahta köyü fazla kahverengi yapıyordu;** artık çimenle çevrili gri-mavi düz taş (`cobble`, iri hücre,
+  yosun yeşili derz), taş kenar, açık toprak ve daha çok çimen. Tahta döşeme kodu duruyor (`params.planks`).
 - Kayıt sürümü değişmedi (medeniyet zaten kayıtta; bilinmeyen medeniyet varsayılana düşer). Veri parmak izi değişti.
   Testler `tests/test_vikings.gd`; iki medeniyet bekleyen testler üçe göre güncellendi.
 
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
+- **Sık yenilenen sayfalardaki düğmeler basınca tetiklenir** (`ACTION_MODE_BUTTON_PRESS`): Kahraman sayfasının
+  Tak/Çıkar/Bozdur düğmeleri ve kartın puan "+" / Dirilt düğmeleri (sayfa kaynaklar her değiştiğinde yenilenir; basma
+  ile bırakma arasında yenilenince tıklama kayboluyordu); düğmeler yalnızca durum değişince gizlenip gösterilir.
 - **Üretim dökümü (Görkem'in isteği, 2026-12-11):** üst çubuktaki kaynak kutusunun ipucu (`ResourceDisplay._make_custom_tooltip`,
   `UiText.production_tooltip`): araziler (sayı ve tür), ilhaklı vahalar, üretim binası, araştırma ağacı, Cami/Templum/Hof,
   hükümdar, kahraman (yüzdesiyle) ve haraç ayrı satırlarda, toplam; tüketilen kaynakta (tahıl) tüketim ve net. Veri

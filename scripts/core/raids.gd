@@ -442,9 +442,14 @@ static func postpone_if_disabled(db: GameDb, s: GameStateData, now: float) -> vo
 		s.raid_next = now + db.raids.disabled_check_minutes * 60.0
 
 
+## Baskınları açar/kapar. Yeniden açınca sonraki baskın, baskınlar arası olağan aralık kadar sonra (oyun saati ÷ hız):
+## önceden en erken 5 gerçek dakika sonraydı ve kapalıyken zamanlayıcı 10 gerçek dakika ileri itiliyordu; hızlı
+## oyunda (×200'de baskın ~1 dakikada bir) açtıktan sonra baskın uzun süre gelmiyordu (Görkem, 2026-12-11).
 static func set_enabled(db: GameDb, s: GameStateData, enabled: bool, now: float) -> void:
 	if enabled and not s.raid_enabled:
-		s.raid_next = maxf(s.raid_next, now + db.raids.reenable_delay_minutes * 60.0)
+		var rng := SeededRandom.new(s.raid_rng)
+		s.raid_next = now + interval(db, s, rng.next_float())
+		s.raid_rng = rng.state()
 	if not enabled:
 		s.raid_march = null   # yoldaki eşkıyalar obalarına döner
 	s.raid_enabled = enabled

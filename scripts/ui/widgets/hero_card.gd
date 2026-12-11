@@ -110,6 +110,7 @@ func _init() -> void:
 	_revive_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_revive_box.add_child(_revive_info)
 	_revive_button.focus_mode = Control.FOCUS_NONE
+	_revive_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	_revive_button.pressed.connect(func() -> void: GameState.request_revive_hero())
 	_revive_box.add_child(_revive_button)
 	left.add_child(_revive_box)
@@ -135,6 +136,7 @@ func _init() -> void:
 		var plus := Button.new()
 		plus.text = "+"
 		plus.focus_mode = Control.FOCUS_NONE
+		plus.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS   # kart sık yenilenir: basınca tetiklensin
 		plus.custom_minimum_size = Vector2(36, 0)
 		plus.pressed.connect(func() -> void: GameState.request_hero_point(key))
 		row.add_child(value)
