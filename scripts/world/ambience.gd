@@ -15,12 +15,14 @@ const SMOKE_GROUP := &"ambient_smoke"
 const WIND_GLOBAL := &"wind"
 const SWAY_SHADER := "res://assets/shaders/wind_sway.gdshader"
 const FLAG_SHADER := "res://assets/shaders/flag_wave.gdshader"
+const WATER_SHADER := "res://assets/shaders/water.gdshader"
 
 ## visuals.json'da ayar yoksa (ör. model önizleme aracı) kullanılan değerler.
 const DEFAULTS := {
 	"wind_direction": [1.0, 0.35], "wind_strength": 1.0,
 	"sway": {"amplitude": 0.07, "frequency": 1.3, "height": 1.8},
 	"flag": {"amplitude": 0.07, "speed": 4.0},
+	"water": {"scale": 1.4, "speed": 0.25, "sparkle": 0.55, "ripple": 0.22},
 	"smoke": {"amount": 9, "lifetime": 4.0, "speed": 0.45, "drift": 0.3, "rise": 0.12, "size": 0.16,
 			"grow": 3.2, "color": "#D6D2C8", "alpha": 0.55},
 	"leaves": {"enabled": false, "amount": 70, "lifetime": 11.0, "height_min": 1.0, "height_max": 7.0, "speed": 0.7, "fall": 0.08,
@@ -122,6 +124,23 @@ static func flag_material(color: Color, hanging: bool = false) -> ShaderMaterial
 	material.set_shader_parameter("amplitude", float(flag["amplitude"]) * (0.55 if hanging else 1.0))
 	material.set_shader_parameter("speed", float(flag["speed"]) * (0.7 if hanging else 1.0))
 	material.set_shader_parameter("hanging", hanging)
+	return material
+
+
+## Hareketli su (`assets/shaders/water.gdshader`): düz renkli su yüzeyi (modellerin havuz, kanal, çeşme parçaları).
+## `vertex_colors` ise köşe rengi kullanılır ve yalnızca rengi `water_colors`'tan birine yakın, yukarı bakan yüzler
+## dalgalanır (harita kareleri tek mesh olduğu için). Efektler kapalıyken desen durur (küresel `wind`).
+static func water_material(color: Color, vertex_colors: bool = false, water_colors: Array[Color] = []) -> ShaderMaterial:
+	var water: Dictionary = param("water")
+	var material := ShaderMaterial.new()
+	material.shader = load(WATER_SHADER)
+	material.set_shader_parameter("color", color)
+	material.set_shader_parameter("use_vertex_color", vertex_colors)
+	if not water_colors.is_empty():
+		material.set_shader_parameter("water_a", water_colors[0])
+		material.set_shader_parameter("water_b", water_colors[mini(1, water_colors.size() - 1)])
+	for key: String in ["scale", "speed", "sparkle", "ripple"]:
+		material.set_shader_parameter(key, float(water[key]))
 	return material
 
 

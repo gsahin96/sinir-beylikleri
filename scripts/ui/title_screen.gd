@@ -11,6 +11,8 @@ extends ColorRect
 ## Yeni oyun (ilk açılıştaki "Başla" da) kurulum panelini açar: oyun modu, hız, harita (GameSetupForm); Ayarlar ve
 ## tur sonu penceresi de EventBus.new_game_setup_requested ile açar.
 ## Çevrimiçi bölümünde "Oyun kur (sunucu ol)": HostPanel (sunucuyu bu bilgisayarda başlatır, kuranı bağlar).
+## Yeni oyunda önce tam ekran medeniyet seçimi (CivSelectScreen; Görkem'in isteği, 2026-12-11), "Onayla"dan sonra
+## kurulum paneli (hız, harita; medeniyet adı ve "Değiştir").
 
 const CLIENT_CONFIG := "user://client.cfg"
 const DEFAULT_URL := "ws://127.0.0.1:7777"
@@ -39,6 +41,7 @@ var _civ_box := VBoxContainer.new()
 var _civ := CivPicker.new()
 var _connect := Button.new()
 var _status := Label.new()
+var _civ_screen := CivSelectScreen.new()
 
 
 func _ready() -> void:
@@ -107,6 +110,14 @@ func _build() -> void:
 		_main_box.show()
 		_close())
 	column.add_child(_host_panel)
+	_civ_screen.hide()
+	_civ_screen.confirmed.connect(_on_civ_confirmed)
+	_civ_screen.cancelled.connect(func() -> void:
+		_setup_box.hide()
+		_main_box.show())
+	add_child(_civ_screen)
+	_setup_form.civ_change_requested.connect(func() -> void:
+		_civ_screen.open(GameState.db, _setup_form.civilization()))
 	column = _main_box
 	_continue.focus_mode = Control.FOCUS_NONE
 	_continue.custom_minimum_size = Vector2(0, 48)
@@ -192,7 +203,14 @@ func _build_setup(parent: VBoxContainer) -> void:
 func _show_setup() -> void:
 	if GameState.online or not GameState.is_running():
 		return
-	_setup_form.setup(GameState.db, GameStateData.MODE_SINGLE)
+	_main_box.hide()
+	_online_box.hide()
+	_civ_screen.open(GameState.db, GameState.data.civilization)
+
+
+## Medeniyet seçildi: kurulum paneli (hız, harita) o medeniyetle.
+func _on_civ_confirmed(civ: String) -> void:
+	_setup_form.setup(GameState.db, GameStateData.MODE_SINGLE, civ)
 	_setup_warning.visible = not _is_fresh()
 	_main_box.hide()
 	_online_box.hide()

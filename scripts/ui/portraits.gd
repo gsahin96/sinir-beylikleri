@@ -45,6 +45,11 @@ static func hero_id(db: GameDb, civ: String) -> String:
 	return key if db.visuals.portraits.has(key) else HERO
 
 
+## Hükümdarın portre anahtarı (visuals.json › portraits "hukumdar_<kimlik>").
+static func ruler_id(ruler: String) -> String:
+	return VisualsDef.RULER_PORTRAIT_PREFIX + ruler
+
+
 ## Portre düğümü (boyut × boyut, tıklamayı geçirir); portre yoksa boş bir yer tutucu.
 static func rect(db: GameDb, id: String, size: int) -> TextureRect:
 	var r := TextureRect.new()

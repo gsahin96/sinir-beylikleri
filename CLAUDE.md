@@ -79,7 +79,7 @@ scenes/
   models/             low-poly bina ve arazi modelleri (<id>_model, <tür>_field_model, wall_model)
   placeholders/       yer tutucular (building_block/field_hex/wall_ring/map_tile; yalnızca geri dönüş)
 tests/                basit mantık testleri (headless çalıştırılabilir)
-tools/                geliştirme araçları (oyuna dahil değil): bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
+tools/                geliştirme araçları (oyuna dahil değil): bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), su_maskesi.py (çizimlerdeki suyun maskesi, §4.36), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_alliance_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), paketle.py (dağıtım zip'i)
 ```
 Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`, `Sound` (ses, §4.29).
 
@@ -680,6 +680,22 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `BuildingModel._flag`/`_cloth` ve Sur'da `WallModel._add_cloth` ile bölünmüş bez + `flag_wave.gdshader` (direkteki
   kenar sabit; `hanging` asılı sancak); seçim ışıması gölgelendirici parametresiyle. Harita kareleri parçaları tek
   meshte birleştirdiği için düz bayrak (`_waving_flags = false`).
+- **Hareketli su (Görkem onayladı, 2026-12-11):** `assets/shaders/water.gdshader` (`Ambience.water_material`;
+  ayarlar `visuals.json › ambience.params.water`: scale, speed, sparkle, ripple): kayan iki katman dalga ve parıltı,
+  yalnızca yukarı bakan yüzlerde. Modellerde (`BuildingModel._swap_water`: kurulumdan sonra "water" malzemeli parçalar;
+  Roma havuz/kanal/çeşme, Osmanlı 3B parçalar) ve haritada: göl karesinin levhası (`MapTileModel._apply_water_plot`) ve
+  birleşik meshte köşe rengi suyun rengine yakın yüzler (vaha göleti; `use_vertex_color`, `water_a/b`); harita
+  kareleri `_animated_water = false`. 2B çizimlerde: `params.water_mask` (`tools/su_maskesi.py`: suyu yalnızca verilen
+  bölgede renginden tanır, çünkü kurşun kubbeler ve İznik çinileri de mavi; şimdilik yalnızca Hızarhane 3'ün kanalı) →
+  `SpriteBuildingModel._add_water`: çizimin önünde maske dokulu billboard dörtgen
+  (`assets/shaders/sprite_water.gdshader`, akış yönü `water_flow`; `render_priority` 1, çünkü çizim de saydam
+  geçişte; `Sprite3D` özel malzemeyi kullanmadığı için `QuadMesh`). Efektler kapalıyken (küresel `wind.z` 0) desen durur.
+- **Akan nehir (yalnızca görsel; Görkem onayladı, 2026-12-11):** `Scenery` `params.river` (Köy ve Araziler'in uzak
+  katmanında, `visuals.json › village_scenery / fields_scenery .params.far.river`): orta çizgi `TownStreets.smooth`
+  ile yumuşar; toprak kıyılar (köşe renkli ana mesh, `river_bank`), su ayrı mesh (UV.x akış boyunca, UV.y enine
+  metre; `water.gdshader` `uv_flow` kipi, `flow_speed`), yolların kestiği yerlerde taş köprü (`_bridges`: ayaklar,
+  tabliye, korkuluk, rampalar; renkler `bridge`, `bridge_dark`). Ağaçlar ve tarlalar nehirden yollar gibi kaçar
+  (`_road_distance`). Haritada nehir yok (oyun kuralı olur; Görkem'e sorulacak).
 - **Ayar:** Ayarlar › Görüntü › "Ortam efektleri" (`Ambience.is_enabled/set_enabled`; `user://settings.cfg [display]
   ambient_effects`, varsayılan açık). Kapatınca rüzgâr gücü 0, duman ve yapraklar gizlenir; EventBus
   `ambient_effects_changed`. Kayıt değişmedi.
@@ -729,8 +745,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   yeni `cypress_share` / `Scenery._cypress`; arsalardan, öndeki (+x, +z) tarafta `plot_front_margin` kadar daha uzak:
   2B çizimin önünü örtmesin). `village_view._build_town` kurar (ayar yoksa veya `enabled: false` ise eski düz
   yollar). Sayılar ve renkler `visuals.json › village_town.params`. Önizleme: tüm binaları en yüksek aşamada
-  arsalarına koyup oyunun kamerasıyla çizen geçici SceneTree betiği (oyun kaydına dokunmaz). Eksik: şehir resmindeki
-  gibi binaların arasını dolduran **mahalle evleri** (Gemini çizimi bekleniyor, GEMINI_PROMPTLARI §11).
+  arsalarına koyup oyunun kamerasıyla çizen geçici SceneTree betiği (oyun kaydına dokunmaz). **Mahalle evleri**
+  (2026-12-11; Gemini `art/gemini/ev_osm_1/2`, üçer ev, `python tools/bina_resimleri.py --hd osm_ev1 osm_ev2` →
+  `assets/buildings/osmanli_hd/ev{1,2}_{1..3}.png`): `village_town.params.houses` (`TownStreets._house_spots`:
+  tohumlu ızgarada arsalardan, sokaklardan, meydandan, surdan — önündeki sura `wall_front_margin` — uzak boş yerler,
+  merkezden dışa sıralı; `_build_houses`: `SpriteBuildingModel` gibi kameraya dönük levha; ağaçlar ev yerlerinden
+  kaçar). Görünen sayı nüfusla (`TownStreets.house_count`: base + nüfus / population_per_house, en fazla max);
+  `village_view._refresh_houses` bina/arazi seviyesi değişince günceller. Roma'da ev yok (`roma:village_town`'da
+  `houses` yok).
 - **Cami** (Roma'da **Templum**; kimlik `cami`): iki medeniyette aynı kurallar, ad ve görünüş medeniyete göre
   (`civilizations.json › roma.building_names`, görev metinleri için `text_replacements`). Sayılar (Görkem onayladı):
   300/320/220/180, 500 sn, Konak 5, en fazla 10. **Güçlendirmeler (Görkem'in seçimi, 2026-12-11; hepsi seviye
@@ -780,12 +802,51 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `cancel_ruler`; `GameState.request_train_ruler/cancel_ruler`, EventBus `ruler_changed`, "Yeni hükümdar" bildirimi.
   Arayüz: başkentte Saray seçilince `RulerBox` (`scripts/ui/widgets/ruler_box.gd`: şu anki hükümdar, süren eğitim +
   İptal, her hükümdar için açıklama, etkiler (`UiText.ruler_effects_text`), bedel, "Yetiştir"/neden
-  (`UiText.ruler_failure`)); sağ panelde "HÜKÜMDAR" bölümü (Görkem'in isteği; başkentte Saray, hükümdar veya eğitim
+  (`UiText.ruler_failure`); her hükümdarın Gemini portresiyle — `visuals.json › portraits` "hukumdar_<kimlik>",
+  `Portraits.ruler_id`, `VisualsDef.RULER_PORTRAIT_PREFIX`; `tools/portre_resimleri.py` `portre_hukumdar_*`'ı da işler);
+  sağ panelde "HÜKÜMDAR" bölümü (portreli) (Görkem'in isteği; başkentte Saray, hükümdar veya eğitim
   varsa: ad, etkiler alt alta, süren eğitim `QueueCard.show_ruler` geri sayım + İptal); Nasıl Oynanır'da "SARAY VE
-  HÜKÜMDAR". Testler `tests/test_rulers.gd`. Gemini §12
-  (saraylar, Yeniçeri/Praetorianus, 8 hükümdar portresi) bekleniyor; hükümdar portresi henüz gösterilmiyor.
+  HÜKÜMDAR". Testler `tests/test_rulers.gd`. Gemini §12 geldi
+  (2026-12-11): Osmanlı Sarayı ve Cami köyde 2B (`sprite_building_model`), Palatium ve Templum 3B model + arayüz resmi
+  (`assets/buildings/roma/{saray,cami}_*.png`; kesimlerde komşu aşamadan taşan parçalar elle silindi), Yeniçeri ve
+  Praetorianus portre ve tam boy çizimleri kendi resimleri.
 
-### 4.40 Vikingler: üçüncü medeniyet (Görkem'in isteği ve seçimleri, 2026-12-11; uygulandı)
+### 4.40 Haritada nehirler (Görkem'in kararları, 2026-12-11; uygulandı)
+- **Kararlar:** karelerden akan nehir (yeni arazi türü `river` "Nehir"; nehre köy, oba, vaha, macera kurulmaz —
+  `sites.blocked_terrain`), köprüsüz her geçiş +1,5 kare yol, hazır köprüler (ordu dolanmak daha kısaysa köprüden
+  geçer), kural herkese (oyuncu seferleri, maceralar, rakip orduları, eşkıya baskınları, kervanlar).
+- Veri `world.json › rivers` (`WorldDef.river_*`): `count_by_size` (15: 1, 25: 1, 51: 2), `meander` 0,35,
+  `edge_margin` 2, `bridges_min/max` 2–4, `crossing_penalty_tiles` 1,5, `seed_offset`.
+- `core/Rivers` (saf): `generate` (dünya kurulurken bir kez; her nehir bir kenardan karşı kenara 4-komşulu kareler
+  zinciri, kendi tohumuyla; ikinci nehir öbür yönde; köylerin, yerlerin, maceraların ve çok oyunculuda doğma
+  yerlerinin üstünden geçmez — önü kapalıysa önceki sütunda yana kayıp dolanır; göl karesi nehir sayılmaz; köprüler
+  nehir boyunca eşit aralıklı), `set_rivers` (dizinler `river_tiles`, `bridge_tiles`, yol önbelleği `route_cache`;
+  kayda yazılmaz), `is_river/is_bridge`, `connections` (kanal yönleri: nehir komşusu, göl, harita kenarı),
+  `crossings` (düz yol üzerindeki karelerde nehir dizileri; dizide köprü varsa cezasız), `travel_distance`
+  (düz + ceza ya da tek köprüden dolanma, hangisi kısaysa), `route` ([başlangıç, (köprü), varış]). Prototip harita
+  testi değişmez (`World.terrain` ve `generate_sites` aynı; nehir `World.tile_terrain`). `World.travel_distance` →
+  `Expeditions.travel_time`, `Raids.march_seconds`, `Rivals.march_seconds`, `Caravans.travel_time`.
+- Kayıt **v40**: dünyada `rivers: [{tiles, bridges}]`; eski kayıtta okurken mevcut köylerin ve yerlerin üstünden
+  geçmeyecek biçimde üretilir (hiçbir şey silinmez). Testlerde `new_state()` nehirsiz kurar; `tests/test_rivers.gd`.
+- Harita: nehir kareleri ayrıntılı düğüm (`map_view._is_plain`), `info.river` yönleri + `info.bridge`;
+  `map_tile_model._river`: kıyı + kanal (su rengi köşe renginden tanınıp dalgalanır, §4.36), sazlar, köprü karesinde
+  akışa dik taş köprü (etiket "Köprü"). Sancaklar köprüden dolanan yolu izler (`map_view._march_path` →
+  `Rivers.route`). Seçim panelinde nehir/köprü açıklaması; Nasıl Oynanır › ORDU VE HARİTA.
+
+### 4.41 Başlangıç menüsü: medeniyet seçimi (Görkem'in isteği, 2026-12-11; uygulandı)
+- Örnek: Görkem'in beğendiği bir strateji oyununun medeniyet seçim ekranı; düzen esinlendi, görseller ve renkler bu
+  oyunun. `CivSelectScreen` (`scripts/ui/civ_select_screen.gd`, açılış ekranının çocuğu, tam ekran): solda
+  medeniyetin kahramanı en iyi teçhizatıyla (`HeroFigure.show_kit`, nadirlik 3) ve arkasında medeniyetin renginde
+  ışık; sağda kart (medeniyet renginde başlık: amblem, ad, "Kahramanın: Bey/Tribunus"; şehir önizlemesi; özel birim —
+  rolü `yeniceri` olan birim: portre, ad, tanıtım; bonuslar; hükümdarlar; tanıtım; "Geri" / "ONAYLA"); altta her
+  medeniyet için sancak (amblem + ad; seçili altın kenarlı ve parlak). Veri: `civilizations.json` yeni isteğe bağlı
+  alanlar `color` (Osmanlı #9E2B25, Roma #5B2E7A) ve `preview` (Osmanlı `assets/ui/sehir_osmanli.jpg` — Gemini şehir
+  çizimi, Roma Forum'un 3. aşaması); `CivilizationsDef.colors/previews`. Akış: "Yeni oyun" / "Başla" → medeniyet
+  seçimi → "Onayla" → kurulum paneli (hız, harita; `GameSetupForm.setup(db, mod, civ)` medeniyeti adıyla ve "Değiştir"
+  düğmesiyle gösterir). Çevrimiçi kurma ve katılma şimdilik eski `CivPicker`'ı kullanır. Yeni medeniyet eklenince
+  `color` ve `preview` verilmeli (yoksa gri, önizlemesiz).
+
+### 4.42 Vikingler: üçüncü medeniyet (Görkem'in isteği ve seçimleri, 2026-12-11; uygulandı)
 - **Kararlar (Görkem; hepsi önerilen seçenek):** kimlik `viking`, ad "Vikingler" (akın ve deniz yolları: hızlı ve
   vurucu ordular, zayıf savunma). Bonuslar `civilizations.json › viking.bonuses`: **ordu yürüyüş hızı +%15**
   (`march_speed`, `Expeditions.march_bonus` = Medrese Yol bilgisi + hükümdar + medeniyet; tüm seferler) ve **saldırı
@@ -938,6 +999,8 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
 - Savunanları sıfırlanan oba/vaha, 6 saat ÷ hız sonra tam güçle yeniden dolar.
 - **Yolculuk süresi** = uzaklık (Öklid) ÷ en yavaş birliğin hızı × 3600 ÷ hız (saniye). Dönüş aynı süre.
 - **Keşif:** Yalnızca gözcülerden oluşan sefer. Hedefteki birlikleri ve ganimeti rapor eder, kayıp yok.
+- **Nehirler** (§4.40): köprüsüz her geçiş yola +1,5 kare ekler; ordular daha kısaysa köprüden dolanır; nehre köy
+  kurulmaz.
 - **Yağma:** Savaş sonrası hayatta kalanların taşıma kapasitesi kadar ganimet, hedefteki kaynaklardan orantılı alınır.
 - **Vaha ilhakı:** Vahanın savunanları sıfırsa ilhak edilebilir. İlhak hakkı = taban(Konak seviyesi / 3). İlhak edilen vaha kendi kaynağının üretimine +%25 verir ve bir daha dolmaz.
 
@@ -1035,13 +1098,16 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   (`osm` → `osmanli`), visuals.json'daki Osmanlı (varsayılan) kurallarında `params.image`; 16 binanın hepsinde
   aşama resmi. 16 Osmanlı binasının 3B modeli de çizimlere göre yenilendi (§4.19 sonu); köyde ortam efektleri
   (§4.36).
+- **Başlangıç menüsü: tam ekran medeniyet seçimi (Görkem'in isteği, 2026-12-11; §4.41).** Push edilmedi.
+- **Haritada kurallı nehirler (Görkem'in kararları, 2026-12-11; §4.40):** kayıt v40. Hareketli su ve Köy/Araziler
+  çevresindeki görsel nehir de eklendi (§4.36). Push edilmedi.
 - **Saray, seçkin askerler, hükümdarlar (Görkem'in isteği, 2026-12-11; §4.39):** kayıt v39; Gemini §12 bekleniyor.
   Push edilmedi.
 - **Şehir görünümü ve Cami (Görkem'in isteği, 2026-12-11; §4.38):** kalan 11 Osmanlı binasının temiz çizimleri
   oyunda; köy şehre benzedi (taş sokaklar, meydan, sur içi toprak ve ağaçlar); Cami/Templum binası geçici 3B modelle.
-  Cami/Templum güçlendirmeleri oyunda. Bekleyen: Gemini §11 (cami, templum, mahalle evleri), mahalle evlerini
-  yerleştirme. Push edilmedi.
-- **Vikingler (Görkem'in isteği, 2026-12-11; §4.40):** üçüncü medeniyet; birlikler, hükümdarlar, Hof, Viking
+  Cami/Templum güçlendirmeleri oyunda. Gemini §11–§12 geldi: Cami ve Saray köyde 2B, mahalle evleri nüfusla
+  çoğalıyor, hükümdar portreleri oyunda. Push edilmedi.
+- **Vikingler (Görkem'in isteği, 2026-12-11; §4.42):** üçüncü medeniyet; birlikler, hükümdarlar, Hof, Viking
   yurtları, simgeler ve harita karesi oyunda; Gemini §13 bekleniyor. Ayrı dalda yapıldı (`claude/eloquent-kepler-d602da`).
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı

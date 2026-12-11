@@ -81,7 +81,10 @@ func _fill() -> void:
 			+ "obadan yola çıkınca uyarı başlar, haritada yürüdüğünü görürsün (obayı temizlersen sonraki baskınlar durur, "
 			+ "yeniden dolunca sürer). Eşkıyalar yoldayken o obaya yağma seferi gönderirsen orduların yolda karşılaşır; "
 			+ "kazanırsan baskın köye ulaşmaz. Köyde Sur ve askerler savunur, Sığınak kaynak saklar. Kahramanın (Osmanlı'da Bey, Roma'da Tribunus) orduna katılır ve maceralara gider; Kahraman sekmesinden yönetilir. Kahraman seferdeyken "
-			+ "başka maceralara \"dönünce yolla\" diyerek sıra kurabilirsin: dönünce yeterince iyileşip kendisi gider.")
+			+ "başka maceralara \"dönünce yolla\" diyerek sıra kurabilirsin: dönünce yeterince iyileşip kendisi gider. "
+			+ ("Haritada nehirler akar: nehri köprüsüz geçen her ordunun yoluna %s kare eklenir, ordular daha kısaysa "
+			+ "en yakın köprüden dolanır (herkes için; eşkıyalar, rakipler ve kervanlar da). Nehre köy kurulmaz.")
+			% String.num(db.world.river_crossing_penalty, 1).replace(".", ",").trim_suffix(",0"))
 	_section("MEDENİYETLER", _civ_text(db))
 	_section("KAHRAMAN VE TEÇHİZAT", _items_text(db))
 	_section("MEDRESE VE ARAŞTIRMA AĞACI", _tree_text(db))

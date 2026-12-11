@@ -51,7 +51,7 @@ static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String,
 	if speed == INF or speed <= 0.0:
 		return 0.0
 	speed *= 1.0 + march_bonus(db, s)
-	return World.village_distance(s, x, y) / speed * 3600.0 / s.speed
+	return World.travel_distance(db, s, s.village.x, s.village.y, x, y) / speed * 3600.0 / s.speed
 
 
 ## Ordu hızı artışı (oran): Medrese › Yol bilgisi + hükümdar (Yavuz / Caesar / Ragnar) + medeniyet (Vikingler).

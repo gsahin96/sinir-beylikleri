@@ -17,6 +17,10 @@ var _seed := 0
 var _farms: Array[Dictionary] = []
 var _roads: Array = []
 var _road_half := 0.0
+## Nehir (params.river): yumuşatılmış orta çizgi, yarı genişlik ve kıyı payı (yollar gibi kaçınılır).
+var _river: Array[Vector2] = []
+var _river_half := 0.0
+var _river_bank := 0.0
 ## Parça parça üretim (params.points_per_frame > 0): kurulum kareler arasına yayılır, açılışı uzatmaz.
 var _building := false
 var _cancelled := false
@@ -51,6 +55,18 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 	if bool(params.get("draw_roads", true)):
 		for points: Array[Vector2] in _roads:
 			_road(points, ground_y)
+	_river.clear()
+	var river: Dictionary = params.get("river", {})
+	if not river.is_empty():
+		var raw: Array[Vector2] = []
+		for xy: Variant in river.get("points", []):
+			raw.append(Vector2(float(xy[0]), float(xy[1])))
+		_river = TownStreets.smooth(raw, int(river.get("smooth", 3)))
+		_river_half = float(river.get("width", 3.6)) / 2.0
+		_river_bank = float(river.get("bank", 0.7))
+		_river_banks(ground_y)
+		_river_water(river, ground_y)
+		_bridges(river, ground_y)
 	_farm_belt(params.get("farm_belt", {}), ground, occupied)
 	for k in _farms.size():
 		_farm(_farms[k], ground_y, k)
@@ -178,7 +194,119 @@ func _road_distance(p: Vector2) -> float:
 	var best := INF
 	for points: Array[Vector2] in _roads:
 		best = minf(best, distance_to_polyline(p, points) - _road_half)
+	if not _river.is_empty():
+		best = minf(best, distance_to_polyline(p, _river) - _river_half - _river_bank)
 	return best
+
+
+# --- Nehir (params.river; yalnızca görsel) ---
+
+## Orta çizginin her noktasında sola dik birim vektör (köşelerde iki komşunun ortalaması: şerit kopmaz).
+func _river_normals() -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	var n := _river.size()
+	for i in n:
+		var a := _river[maxi(i - 1, 0)]
+		var b := _river[mini(i + 1, n - 1)]
+		result.append((b - a).normalized().orthogonal())
+	return result
+
+
+## Toprak kıyılar: suyun iki yanında kıyı payı genişliğinde şerit (köşe renkli ana mesh).
+func _river_banks(ground_y: float) -> void:
+	var color: Color = _colors.get("river_bank", Color("#8E7B57"))
+	var normals := _river_normals()
+	var y := ground_y + 0.015
+	var w := _river_half + _river_bank
+	for i in _river.size() - 1:
+		var a := _river[i]
+		var b := _river[i + 1]
+		var la := a + normals[i] * w
+		var ra := a - normals[i] * w
+		var lb := b + normals[i + 1] * w
+		var rb := b - normals[i + 1] * w
+		var below := Vector3((a.x + b.x) / 2.0, y - 1.0, (a.y + b.y) / 2.0)
+		_tri(Vector3(la.x, y, la.y), Vector3(lb.x, y, lb.y), Vector3(rb.x, y, rb.y), color, below)
+		_tri(Vector3(la.x, y, la.y), Vector3(rb.x, y, rb.y), Vector3(ra.x, y, ra.y), color, below)
+
+
+## Su: ayrı mesh (UV.x akış boyunca metre, UV.y enine metre), akan su gölgelendiricisi (Ambience.water_material).
+func _river_water(river: Dictionary, ground_y: float) -> void:
+	var normals := _river_normals()
+	var y := ground_y + 0.035
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var length := 0.0
+	var along: Array[float] = [0.0]
+	for i in range(1, _river.size()):
+		length += _river[i].distance_to(_river[i - 1])
+		along.append(length)
+	for i in _river.size() - 1:
+		var quad: Array[Vector2] = [_river[i] + normals[i] * _river_half, _river[i + 1] + normals[i + 1] * _river_half,
+				_river[i + 1] - normals[i + 1] * _river_half, _river[i] - normals[i] * _river_half]
+		var quad_uv: Array[Vector2] = [Vector2(along[i], _river_half), Vector2(along[i + 1], _river_half),
+				Vector2(along[i + 1], -_river_half), Vector2(along[i], -_river_half)]
+		for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+			var order: Array = tri
+			var p0: Vector2 = quad[order[0]]
+			# Godot'da ön yüz saat yönünde: (x, z) düzleminde çapraz çarpım pozitifse yukarı bakar.
+			if (quad[order[1]] - p0).cross(quad[order[2]] - p0) < 0.0:
+				order = [order[0], order[2], order[1]]
+			for k: int in order:
+				verts.append(Vector3(quad[k].x, y, quad[k].y))
+				uvs.append(quad_uv[k])
+	var normals_up := PackedVector3Array()
+	normals_up.resize(verts.size())
+	normals_up.fill(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals_up
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var material := Ambience.water_material(Color.from_string(str(river.get("color", "#4F8FB8")), Color("#4F8FB8")))
+	material.set_shader_parameter("uv_flow", true)
+	material.set_shader_parameter("flow_speed", float(river.get("flow_speed", 3.0)))
+	var water := MeshInstance3D.new()
+	water.name = "River"
+	water.mesh = mesh
+	water.material_override = material
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
+
+
+## Yolların nehri kestiği yerlerde taş köprü: yol yönünde tabliye, iki yanda korkuluk, ayaklar (river.bridge).
+func _bridges(river: Dictionary, ground_y: float) -> void:
+	var rules: Dictionary = river.get("bridge", {})
+	var stone: Color = _colors.get("bridge", Color("#B7A88C"))
+	var dark: Color = _colors.get("bridge_dark", Color("#8F826A"))
+	var span := (_river_half + _river_bank) * 2.0 + float(rules.get("overhang", 1.6))
+	var width := _road_half * 2.0 + float(rules.get("extra_width", 0.6))
+	var height := float(rules.get("height", 0.45))
+	for points: Array[Vector2] in _roads:
+		for k in points.size() - 1:
+			for i in _river.size() - 1:
+				var hit: Variant = Geometry2D.segment_intersects_segment(points[k], points[k + 1], _river[i], _river[i + 1])
+				if hit == null:
+					continue
+				var at: Vector2 = hit
+				var dir := (points[k + 1] - points[k]).normalized()
+				var angle := atan2(-dir.y, dir.x)
+				var side := dir.orthogonal() * (width / 2.0 - 0.08)
+				var base := Vector3(at.x, ground_y, at.y)
+				# Ayaklar (suyun ortasının iki yanında), tabliye, korkuluklar.
+				for s: float in [-0.5, 0.5]:
+					var pier := at + dir * s * _river_half
+					_box(Vector3(pier.x, ground_y, pier.y), Vector3(0.5, height, width * 0.8), angle, dark)
+				_box(base + Vector3(0, height, 0), Vector3(span, 0.18, width), angle, stone)
+				for sgn: float in [-1.0, 1.0]:
+					var rail := at + side * sgn
+					_box(Vector3(rail.x, ground_y + height + 0.18, rail.y), Vector3(span, 0.28, 0.16), angle, dark)
+				# Rampalar: tabliyenin uçlarından yola inen alçak kutular.
+				for sgn: float in [-1.0, 1.0]:
+					var ramp := at + dir * sgn * (span / 2.0 + 0.4)
+					_box(Vector3(ramp.x, ground_y, ramp.y), Vector3(0.9, height * 0.6, width), angle, stone.darkened(0.05))
 
 
 ## Açık halka (params.open_ring: inner..outer m, kenarlarda fade m yumuşar): ağaç yoğunluğu density katına iner

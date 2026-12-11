@@ -24,6 +24,12 @@ static func distance_between(ax: int, ay: int, bx: int, by: int) -> float:
 	return Vector2(bx - ax, by - ay).length()
 
 
+## İki kare arasındaki yol uzaklığı (kare): nehir geçişleri ve köprüden dolanma dahil (Rivers.travel_distance).
+## Yol süreleri bunu kullanır.
+static func travel_distance(db: GameDb, s: GameStateData, ax: int, ay: int, bx: int, by: int) -> float:
+	return Rivers.travel_distance(db, s, Vector2i(ax, ay), Vector2i(bx, by))
+
+
 ## Bağlam köyünden (x, y) karesine uzaklık.
 static func village_distance(s: GameStateData, x: int, y: int) -> float:
 	return distance_between(s.village.x, s.village.y, x, y)
@@ -139,6 +145,13 @@ static func _nearest_slot(slots: Array[Vector2i], x: int, y: int) -> int:
 			best = i
 			best_d = d
 	return best
+
+
+## Oyundaki arazi türü: nehir karesiyse nehir (world.json › rivers.terrain), değilse tohumdaki arazi.
+static func tile_terrain(db: GameDb, s: GameStateData, x: int, y: int) -> String:
+	if Rivers.is_river(s, x, y):
+		return db.world.river_terrain
+	return terrain(db, s.map_seed, x, y)
 
 
 ## Karenin arazi türü (tohumdan hesaplanır, kayıtta tutulmaz).

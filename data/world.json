@@ -16,7 +16,7 @@
     "grass": { "name": "Çayır" },
     "forest": { "name": "Orman" },
     "hill": { "name": "Tepelik" },
-    "water": { "name": "Göl" }
+    "water": { "name": "Göl" }, "river": { "name": "Nehir" }
   },
   "terrain_noise": {
     "home_terrain": "grass",
@@ -38,7 +38,7 @@
   },
   "sites": {
     "min_distance": 2,
-    "blocked_terrain": ["water"],
+    "blocked_terrain": ["water", "river"],
     "respawn_hours": 6,
     "max_attempts": 2000
   },
@@ -69,6 +69,12 @@
   "multiplayer": {
     "_aciklama": "Çok oyunculu dünya (sunucu; boyutlar map_sizes'ta). protection_days: başlangıç koruması (oyun günü): oyuncu katıldıktan sonra bu süre köylerine yağma gönderilemez (keşif serbest); kendisi başka bir oyuncuya yağma gönderirse koruması biter; rakip beylikler korumalı oyuncuya saldırmaz. Tek oyunculu dünya korumasızdır.",
     "protection_days": 3
+  },
+  "rivers": {
+    "_aciklama": "Haritada akan nehirler (Görkem'in kararları, 2026-12-11): harita kurulurken bir kez üretilir ve kayda yazılır (sonradan kurulan köyler nehri kaydırmasın). count_by_size: harita kenarı → nehir sayısı; her nehir haritanın bir kenarından karşı kenarına akar (yönü tohumdan), her adımda meander olasılıkla yana kıvrılır, köylerin, yerlerin ve doğma yerlerinin üstünden geçmez; göl karelerinde nehir karesi olmaz (gölden geçer). Nehir karesine köy, oba, vaha, macera kurulmaz (terrain). bridges_min..bridges_max köprü karesi (nehir boyunca eşit aralıklı). Yol nehri köprüsüz her kestiğinde yol süresine crossing_penalty_tiles kare yürüyüş eklenir; ordu bir köprüden dolanmak daha kısaysa köprüden geçer. Herkese uygulanır: oyuncu seferleri, rakip ordular, eşkıya baskınları, kervanlar.",
+    "count_by_size": { "15": 1, "25": 1, "51": 2 },
+    "terrain": "river", "meander": 0.35, "edge_margin": 2, "bridges_min": 2, "bridges_max": 4,
+    "crossing_penalty_tiles": 1.5, "seed_offset": 4242
   },
   "max_reports": 40
 }

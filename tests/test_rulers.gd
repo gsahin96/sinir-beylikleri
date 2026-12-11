@@ -23,6 +23,8 @@ func test_data() -> void:
 	check_eq(Training.units_trained_at(db, "saray", "osmanli"), ["yeniceri"] as Array[String])
 	check_eq(Training.units_trained_at(db, "saray", "roma"), ["praetorianus"] as Array[String])
 	check_eq(db.unit_role("praetorianus"), "yeniceri")
+	for ruler_id in db.rulers.ids:
+		check(db.visuals.portraits.has(VisualsDef.RULER_PORTRAIT_PREFIX + ruler_id), "%s portresi" % ruler_id)
 	var errors := PackedStringArray()
 	var files := GameDb.read_files("res://data", errors)
 	files["rulers"]["rulers"]["fatih"]["effects"].append({"type": "ucmak", "value": 1})

@@ -28,6 +28,8 @@ var _tree_card := QueueCard.new()
 var _ruler_box := VBoxContainer.new()
 var _ruler_name := Label.new()
 var _ruler_effects := Label.new()
+var _ruler_portrait := TextureRect.new()
+const RULER_PORTRAIT_SIZE := 52
 var _ruler_card := QueueCard.new()
 var _column := VBoxContainer.new()
 ## Uzun içerik ekranın altına taşmasın: panel ekranın altına kadar uzar, fazlası kaydırılır.
@@ -102,12 +104,27 @@ func _ready() -> void:
 	_ruler_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ruler_box.add_child(HSeparator.new())
 	_ruler_box.add_child(_eyebrow("HÜKÜMDAR"))
+	var ruler_row := HBoxContainer.new()
+	ruler_row.add_theme_constant_override("separation", 10)
+	ruler_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ruler_box.add_child(ruler_row)
+	_ruler_portrait.custom_minimum_size = Vector2(RULER_PORTRAIT_SIZE, RULER_PORTRAIT_SIZE)
+	_ruler_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ruler_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_ruler_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_ruler_portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_ruler_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ruler_row.add_child(_ruler_portrait)
+	var ruler_text := VBoxContainer.new()
+	ruler_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ruler_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ruler_row.add_child(ruler_text)
 	_ruler_name.theme_type_variation = &"ValueLabel"
 	_ruler_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ruler_box.add_child(_ruler_name)
+	ruler_text.add_child(_ruler_name)
 	_ruler_effects.theme_type_variation = &"SuccessLabel"
 	_ruler_effects.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ruler_box.add_child(_ruler_effects)
+	ruler_text.add_child(_ruler_effects)
 	_ruler_card.setup("ruler", "Saray")
 	_ruler_card.set_texts("Saray boş", "Hükümdar eğitimini iptal et; bedelin tamamı başkente iade edilir.")
 	_ruler_card.cancel_pressed.connect(func(_slot: String) -> void: GameState.request_cancel_ruler())
@@ -318,6 +335,8 @@ func _refresh_ruler() -> void:
 	_ruler_box.visible = has_ruler or s.ruler_job != null or Rulers.palace_level(db, s) > 0
 	if not _ruler_box.visible:
 		return
+	_ruler_portrait.texture = Portraits.texture(db, Portraits.ruler_id(s.ruler), RULER_PORTRAIT_SIZE * 2) if has_ruler else null
+	_ruler_portrait.visible = has_ruler
 	if has_ruler:
 		_ruler_name.text = Rulers.name_of(db, s.ruler)
 		_ruler_effects.text = UiText.ruler_effects_text(db, s.ruler, "\n")

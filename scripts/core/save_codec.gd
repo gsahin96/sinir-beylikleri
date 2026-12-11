@@ -42,9 +42,11 @@ extends RefCounted
 ##   32: Macera sırası (oyuncunun "adventures" kaydında "queue")
 ##   33: Valinin odağı (köyün "governor" kaydında "focus"; seferde "auto": vali yağması)
 ##   34: Pazar enflasyonu (oyuncuda "market_pressure": kaynak → {value, time})
+##   40: Nehirler (dünyada "rivers": [{tiles, bridges}]; eski kayıtlarda yok: okurken mevcut köylerin ve yerlerin
+##       üstünden geçmeyecek biçimde tohumdan üretilir)
 ##   39: Hükümdar (oyuncuda "ruler": {id, job}; eski kayıtlarda yok)
 ##   35: Harita boyutu (dünyada "map_size": kenar uzunluğu; eski dünyalar tek oyunculuda 15, çok oyunculuda 25)
-const CURRENT_VERSION := 39
+const CURRENT_VERSION := 40
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -142,6 +144,16 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 		s.player = p
 		Titles.update(db, s)
 	s.player = s.players[0]
+	# Nehirler: kayıttaki; yoksa (v40 öncesi) dolu karelerin üstünden geçmeyecek biçimde üretilir.
+	var rivers: Variant = Rivers.from_list(db, s, d.get("rivers"))
+	if rivers == null:
+		if version >= 40:
+			warnings.append("Nehirler okunamadı, yeniden üretildi.")
+		Rivers.generate(db, s)
+	else:
+		var list: Array[Dictionary] = []
+		list.assign(rivers)
+		Rivers.set_rivers(s, list)
 	s.use_village(s.village_or_capital(s.active_village))
 	return s
 
@@ -777,6 +789,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		39:
+			pass  # v39 → v40: nehirler; okumada (decode sonunda) üretilir.
 		38:
 			pass  # v38 → v39: hükümdar (Saray); eski kayıtlarda hükümdar yok.
 		37:

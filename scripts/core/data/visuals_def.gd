@@ -47,6 +47,8 @@ func rule_for(entity_id: String, level: int) -> Dictionary:
 
 ## Portreler (2B, arayüz): birlik kimliği veya HERO_PORTRAIT → görsel yolu (SVG veya doku). Bkz. Portraits.
 const HERO_PORTRAIT := "hero"
+## Hükümdar portrelerinin anahtar öneki: "hukumdar_<data/rulers.json kimliği>" (Portraits.ruler_id).
+const RULER_PORTRAIT_PREFIX := "hukumdar_"
 var portraits: Dictionary[String, String] = {}
 ## Arayüz simgeleri: simge kimliği (kaynak kimliği, population, time, vp, settings, build, tab_<sekme>) → yol. Icons.
 var icons: Dictionary[String, String] = {}
@@ -86,7 +88,7 @@ static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
 			allowed.append("%s_%s" % [HERO_PORTRAIT, civ])   # medeniyetin kahramanı (ör. hero_roma)
 		for id in DataCheck.data_keys(src):
 			var p := DataCheck.join("portraits", id)
-			if id not in allowed:
+			if id not in allowed and not id.begins_with(RULER_PORTRAIT_PREFIX):   # hükümdar: testte denetlenir
 				check.error(p, "'%s' tanımlı bir birlik veya '%s' değil" % [id, HERO_PORTRAIT])
 				continue
 			var path := check.get_string(src, id, "portraits")

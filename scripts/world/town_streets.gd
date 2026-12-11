@@ -17,6 +17,14 @@ const COBBLE_LIFT := 0.2
 const ELLIPSE_SIDES := 72
 ## Yollar arasındaki yükseklik farkı (kesiştikleri yerde biri üstte kalsın).
 const STREET_STEP := 0.002
+## Kameranın eksenleri (−30°, 45°; SpriteBuildingModel ile aynı): 2B ev çizimlerini yerleştirmek için.
+const CAMERA_UP := Vector3(-0.3536, 0.866, -0.3536)
+const CAMERA_BACK := Vector3(0.6124, 0.5, 0.6124)
+const HOUSE_LIFT := 0.15
+
+## Mahalle evleri (params.houses): merkezden dışa sıralı yerler ve her birinin levhası; set_house_count ilk N'i gösterir.
+var _houses: Array[Sprite3D] = []
+var _house_rules: Dictionary = {}
 
 
 ## `roads`: Array[Array[Vector2]] (köy yolları); `radii`: sur elipsi (0 ise sur içi zemin ve ağaçlar yok);
@@ -71,9 +79,16 @@ func build(params: Dictionary, roads: Array, road_width: float, radii: Vector2, 
 		paving.set_shader_parameter("mortar", _color(cobble.get("mortar", "#7D7262")))
 		paving.set_shader_parameter("cell", float(cobble.get("cell", 0.26)))
 	_add_mesh("Cobbles", _strip_mesh(streets, half, circles, 0.0, ground_y + COBBLE_LIFT), paving)
+	_houses.clear()
+	_house_rules = params.get("houses", {})
+	var spots: Array[Vector2] = []
+	if radii.x > inset and radii.y > inset and not _house_rules.is_empty():
+		spots = _house_spots(_house_rules, streets, half, circles, radii, plots, plot_size)
+		_build_houses(_house_rules, spots, ground_y + EARTH_LIFT)
 	var trees: Dictionary = params.get("trees", {})
 	if radii.x > inset and radii.y > inset and not trees.is_empty():
-		_build_trees(trees, streets, half, circles, radii, plots, plot_size, ground_y + EARTH_LIFT)
+		_build_trees(trees, streets, half, circles, radii, plots, plot_size, ground_y + EARTH_LIFT, spots,
+				float(_house_rules.get("size", 2.6)))
 
 
 ## Chaikin köşe kesme: uçlar sabit kalır, her turda köşeler yumuşar (iki noktalı yol değişmez).
@@ -95,10 +110,110 @@ static func smooth(points: Array[Vector2], iterations: int) -> Array[Vector2]:
 	return result
 
 
+## Görünen mahalle evi sayısı (köyün nüfusundan; params.houses): sınırla(base + nüfus / population_per_house, 0, max).
+static func house_count(params: Dictionary, population: int) -> int:
+	var rules: Dictionary = params.get("houses", {})
+	if rules.is_empty():
+		return 0
+	var per := maxf(float(rules.get("population_per_house", 10.0)), 1.0)
+	return clampi(int(rules.get("base", 0)) + floori(population / per), 0, int(rules.get("max", 0)))
+
+
+## İlk `n` mahalle evini gösterir (merkeze yakın olandan).
+func set_house_count(n: int) -> void:
+	for i in _houses.size():
+		_houses[i].visible = i < n
+
+
+## Evlerin yerleri: tohumlu ızgara (spacing, jitter), sur içinde (wall_margin), arsalardan (plot_margin, öndeki
+## tarafta plot_front_margin daha), sokaklardan (street_margin), meydandan uzak; merkezden dışa sıralı, en çok max.
+func _house_spots(rules: Dictionary, streets: Array, half: float, circles: Array[Vector3], radii: Vector2,
+		plots: Dictionary, plot_size: float) -> Array[Vector2]:
+	var size := float(rules.get("size", 2.6))
+	var spacing := maxf(float(rules.get("spacing", 3.3)), size)
+	var jitter := float(rules.get("jitter", 0.5))
+	var seed_value := int(rules.get("seed", 5))
+	var wall := radii - Vector2.ONE * float(rules.get("wall_margin", 1.8))
+	var margin := float(rules.get("plot_margin", 0.5)) + size / 2.0
+	var front := float(rules.get("plot_front_margin", 1.4))
+	var street := half + float(rules.get("street_margin", 0.5)) + size / 2.0
+	var spots: Array[Vector2] = []
+	var nx := ceili(wall.x / spacing)
+	var nz := ceili(wall.y / spacing)
+	for gz in range(-nz, nz + 1):
+		for gx in range(-nx, nx + 1):
+			var p := Vector2(gx * spacing, gz * spacing) + Vector2(SeededRandom.hash2(gx, gz, seed_value) - 0.5,
+					SeededRandom.hash2(gz, gx, seed_value + 7) - 0.5) * 2.0 * jitter
+			if (p.x / wall.x) * (p.x / wall.x) + (p.y / wall.y) * (p.y / wall.y) > 1.0:
+				continue
+			# Önündeki (kameraya doğru) sur çizimi örtmesin: o yönde wall_front_margin m daha içeride kalmalı.
+			var ahead := p + Vector2(0.7071, 0.7071) * float(rules.get("wall_front_margin", 3.0))
+			if (ahead.x / radii.x) * (ahead.x / radii.x) + (ahead.y / radii.y) * (ahead.y / radii.y) > 1.0:
+				continue
+			var clear := true
+			for id: String in plots:
+				var c: Vector2 = plots[id]
+				var lo := c - Vector2.ONE * (plot_size / 2.0 + margin)
+				var hi := c + Vector2.ONE * (plot_size / 2.0 + margin + front)
+				if p.x > lo.x and p.x < hi.x and p.y > lo.y and p.y < hi.y:
+					clear = false
+					break
+			if not clear:
+				continue
+			for points: Array[Vector2] in streets:
+				if Scenery.distance_to_polyline(p, points) < street:
+					clear = false
+					break
+			for circle in circles:
+				if p.distance_to(Vector2(circle.x, circle.y)) < circle.z + size / 2.0:
+					clear = false
+			if clear:
+				spots.append(p)
+	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
+	return spots.slice(0, int(rules.get("max", spots.size())))
+
+
+## Her yere bir ev çizimi (kameraya dönük levha; SpriteBuildingModel ile aynı yerleşim: çizimdeki arsanın ortası
+## yerin ortasına, köşegeni size·√2 m'ye gelir). Başta hepsi gizli (set_house_count).
+func _build_houses(rules: Dictionary, spots: Array[Vector2], ground_y: float) -> void:
+	var images: Array = rules.get("images", [])
+	if images.is_empty():
+		return
+	var size := float(rules.get("size", 2.6))
+	var seed_value := int(rules.get("seed", 5))
+	for i in spots.size():
+		var spec: Dictionary = images[int(SeededRandom.hash2(i, 31, seed_value) * images.size()) % images.size()]
+		var path := str(spec.get("sprite", ""))
+		var anchor: Array = spec.get("anchor", [])
+		if not ResourceLoader.exists(path) or anchor.size() < 3:
+			continue
+		var texture := load(path) as Texture2D
+		var tex_size := texture.get_size()
+		var center := Vector2(float(anchor[0]), float(anchor[1]))
+		var px := size * sqrt(2.0) / float(anchor[2])
+		var sprite := Sprite3D.new()
+		sprite.name = "House%d" % i
+		sprite.texture = texture
+		sprite.pixel_size = px
+		sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sprite.shaded = false
+		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sprite.offset = Vector2(tex_size.x / 2.0 - center.x, center.y - tex_size.y / 2.0)
+		var below := (tex_size.y - center.y) * px
+		sprite.position = Vector3(spots[i].x, ground_y, spots[i].y) \
+				+ CAMERA_BACK * (below * CAMERA_UP.y / CAMERA_BACK.y + HOUSE_LIFT)
+		sprite.visible = false
+		add_child(sprite)
+		_houses.append(sprite)
+
+
 ## Sur içinde servi ve yuvarlak ağaçlar: arsalardan (öndeki tarafta daha geniş pay: çizimin önünü örtmesin),
-## sokaklardan, meydandan ve surdan uzak.
+## sokaklardan, meydandan, surdan ve mahalle evlerinin yerlerinden uzak.
 func _build_trees(trees: Dictionary, streets: Array, half: float, circles: Array[Vector3], radii: Vector2,
-		plots: Dictionary, plot_size: float, ground_y: float) -> void:
+		plots: Dictionary, plot_size: float, ground_y: float, houses: Array[Vector2] = [],
+		house_size: float = 2.6) -> void:
 	var margin := float(trees.get("plot_margin", 0.4))
 	var front := float(trees.get("plot_front_margin", 1.5))
 	var wall_margin := float(trees.get("wall_margin", 1.0))
@@ -114,6 +229,8 @@ func _build_trees(trees: Dictionary, streets: Array, half: float, circles: Array
 			best = minf(best, Scenery.distance_to_polyline(p, points) - half)
 		for circle in circles:
 			best = minf(best, p.distance_to(Vector2(circle.x, circle.y)) - circle.z)
+		for h in houses:
+			best = minf(best, p.distance_to(h) - house_size * 0.8)
 		return best
 	var scenery := SCENERY_SCENE.instantiate() as Scenery
 	scenery.name = "Trees"

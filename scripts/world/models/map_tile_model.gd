@@ -23,6 +23,11 @@ var _key := ""
 var _size := 4.0
 var _info: Dictionary = {}
 var _terrain_color := Color("#A9C28A")
+## Göl arazisinin rengi (hareketli su için; visuals.json › terrain_colors.water) ve birleşik meshin malzemesi.
+var _water_terrain_color := Color("#7FB2C4")
+var _vertex_material: ShaderMaterial = null
+## Göl karesinde arazi levhasının (arsa) hareketli su malzemesi.
+var _plot_water: ShaderMaterial = null
 
 
 func _init() -> void:
@@ -30,6 +35,7 @@ func _init() -> void:
 	# Parçalar tek meshte birleşir (_merge_model): dalgalanan bez ve duman olmaz.
 	_waving_flags = false
 	_smoking = false
+	_animated_water = false
 	for key: String in MAP_COLORS:
 		if not colors.has(key):
 			colors[key] = MAP_COLORS[key]
@@ -57,6 +63,9 @@ const MAP_COLORS := {
 	"viking_shield": "#A8322B",
 	"shingle": "#3B2C22",
 	"vertex": "#FFFFFF",  # birleştirilmiş mesh (renkler köşe renginde)
+	"river_bank": "#8E7B57",
+	"bridge": "#B7A88C",
+	"bridge_dark": "#8F826A",
 }
 
 
@@ -67,6 +76,7 @@ func apply_visual(info: Dictionary) -> void:
 	var terrain_colors: Dictionary = params.get("terrain_colors", {})
 	var heights: Dictionary = params.get("terrain_heights", {})
 	_terrain_color = Color.from_string(str(terrain_colors.get(terrain, "")), Color("#A9C28A"))
+	_water_terrain_color = Color.from_string(str(terrain_colors.get("water", "")), _water_terrain_color)
 	# Tepe höyükleri arazinin kendi renginin koyusu.
 	colors["hill_mound"] = _terrain_color.darkened(0.14).to_html(false)
 	# Yerlerin renkleri visuals.json'dan (yer tutucuyla aynı anahtarlar).
@@ -88,7 +98,7 @@ func apply_visual(info: Dictionary) -> void:
 	_apply_civ_skin(str(info.get("site_civ", "")) if kind in ["home", "player"] else "")
 	var key := "%s|%s|%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
 			info.get("annexed", false), info.get("site_color", ""), ",".join(PackedStringArray(info.get("town", []))),
-			info.get("site_civ", "")]
+			info.get("site_civ", "")] + "|%s|%s" % [",".join(PackedStringArray(info.get("river", []))), info.get("bridge", false)]
 	_info = info
 	var rebuilt := key != _key
 	if rebuilt:
@@ -102,7 +112,25 @@ func apply_visual(info: Dictionary) -> void:
 	super.apply_visual(full)
 	if rebuilt:
 		_merge_model(bool(info.get("selected", false)))
+	elif _vertex_material != null:   # seçim ışıması (birleşik meshin malzemesi _materials'ta değil)
+		var selected := bool(info.get("selected", false))
+		_vertex_material.set_shader_parameter("highlight", selected_color)
+		_vertex_material.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
+	_apply_water_plot(terrain == "water", bool(info.get("selected", false)))
 	_label.visible = not str(info.get("label", "")).is_empty()
+
+
+## Göl karesinin levhası hareketli su (Ambience.water_material); diğer arazilerde düz arsa malzemesi.
+func _apply_water_plot(is_water: bool, selected: bool) -> void:
+	if not is_water:
+		_plot.material_override = _plot_material
+		return
+	if _plot_water == null:
+		_plot_water = Ambience.water_material(_terrain_color)
+	_plot_water.set_shader_parameter("color", _terrain_color)
+	_plot_water.set_shader_parameter("highlight", selected_color)
+	_plot_water.set_shader_parameter("highlight_energy", EMISSION_ENERGY * 2.0 if selected else 0.0)
+	_plot.material_override = _plot_water
 
 
 ## 225 kare × onlarca parça çok çizim çağrısı demek: karenin tüm parçaları tek meshte birleşir, renkler
@@ -164,13 +192,14 @@ func _merge_model(selected: bool) -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mat := _material("vertex")
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.emission_enabled = selected
-	mat.emission = selected_color
-	mat.emission_energy_multiplier = EMISSION_ENERGY
+	# Köşe rengi + hareketli su: göl karesinin üstü ve vaha göleti (rengi su renklerinden birine yakın, yukarı bakan
+	# yüzler) dalgalanır; kalanı köşe rengiyle olduğu gibi.
+	if _vertex_material == null:
+		var water_colors: Array[Color] = [_water_terrain_color, _color("water")]
+		_vertex_material = Ambience.water_material(Color.WHITE, true, water_colors)
+	var mat := _vertex_material
+	mat.set_shader_parameter("highlight", selected_color)
+	mat.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
 	var merged := MeshInstance3D.new()
 	merged.mesh = mesh
 	merged.material_override = mat
@@ -232,6 +261,8 @@ func _build_stage(_stage: int, y: float) -> void:
 				_hill(y, half, clear)
 			"water":
 				_water(y, half)
+			"river":
+				_river(y, half)
 			_:
 				_grass(y, half, clear)
 	var level := int(_info.get("site_level", 1))
@@ -306,6 +337,57 @@ func _hill(y: float, half: float, clear: float) -> void:
 		_mound(Vector3(1.25, y, -1.15), 0.5, 0.3, "hill_mound")
 	for i in 3:
 		_rock(_square_spot(20 + i, y, half, maxf(clear, 0.6)), 0.22 + _rand(i, 44) * 0.15, i)
+
+
+## Nehir karesi (Rivers): ortadan bağlı kenarlara uzanan kanal (kıyı + su; su köşe renginden tanınıp dalgalanır),
+## kıyıda saz; köprü karesinde akışa dik taş köprü (ayaklar, tabliye, korkuluklar).
+func _river(y: float, half: float) -> void:
+	var w := 1.5
+	var bank := 0.35
+	var dirs: Array[Vector2] = []
+	for text: Variant in _info.get("river", []):
+		var xy := str(text).split(",")
+		dirs.append(Vector2(float(xy[0]), float(xy[1])))
+	var edge := _size / 2.0
+	_box(Vector3(w + bank * 2.0, 0.02, w + bank * 2.0), Vector3(0, y, 0), "river_bank")
+	_box(Vector3(w, 0.05, w), Vector3(0, y, 0), "water")
+	for d in dirs:
+		var length := edge
+		var mid := Vector3(d.x, 0, d.y) * length / 2.0
+		var along_x := absf(d.x) > 0.5
+		var size_bank := Vector3(length if along_x else w + bank * 2.0, 0.02, w + bank * 2.0 if along_x else length)
+		var size_water := Vector3(length if along_x else w, 0.05, w if along_x else length)
+		_box(size_bank, mid + Vector3(0, y, 0), "river_bank")
+		_box(size_water, mid + Vector3(0, y, 0), "water")
+	# Kıyıda birkaç saz öbeği (kanalın dışında).
+	for i in 3:
+		var p := Vector3((_rand(i, 61) * 2.0 - 1.0) * half, y, (_rand(i, 62) * 2.0 - 1.0) * half)
+		if absf(p.x) < w and absf(p.z) < w:
+			continue
+		var on_channel := false
+		for d in dirs:
+			on_channel = on_channel or (absf(d.x) > 0.5 and absf(p.z) < w) or (absf(d.y) > 0.5 and absf(p.x) < w)
+		if on_channel:
+			continue
+		for k in 3:
+			_box(Vector3(0.04, 0.3 + 0.1 * k, 0.04), p + Vector3(0.08 * k, 0, 0.05 * (k % 2)), "reed")
+	if bool(_info.get("bridge", false)):
+		# Akış yönü: çoğunluk hangi eksendeyse; köprü ona dik uzanır.
+		var flow_x := 0
+		for d in dirs:
+			flow_x += 1 if absf(d.x) > 0.5 else -1
+		var span := w + bank * 2.0 + 0.9
+		var deck := Vector3(0.9, 0.14, span) if flow_x >= 0 else Vector3(span, 0.14, 0.9)
+		var height := 0.32
+		for s: float in [-1.0, 1.0]:
+			var pier := Vector3(0, 0, s * w * 0.3) if flow_x >= 0 else Vector3(s * w * 0.3, 0, 0)
+			_box(Vector3(0.5, height, 0.3) if flow_x >= 0 else Vector3(0.3, height, 0.5), pier + Vector3(0, y, 0), "bridge_dark")
+		_box(deck, Vector3(0, y + height, 0), "bridge")
+		for s: float in [-1.0, 1.0]:
+			var rail := Vector3(s * 0.4, 0, 0) if flow_x >= 0 else Vector3(0, 0, s * 0.4)
+			var rail_size := Vector3(0.1, 0.18, span) if flow_x >= 0 else Vector3(span, 0.18, 0.1)
+			_box(rail_size, rail + Vector3(0, y + height + 0.14, 0), "bridge_dark")
+		_top = maxf(_top, y + height + 0.4)
 
 
 func _water(y: float, half: float) -> void:

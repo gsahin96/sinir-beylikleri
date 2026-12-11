@@ -26,11 +26,21 @@ var oases: SiteRulesDef = SiteRulesDef.new()
 var max_reports: int = 0
 ## Çok oyunculu dünya (world.json › multiplayer). Başlangıç koruması (oyun günü).
 var mp_protection_days: float = 0.0
+## Nehirler (world.json › rivers; bkz. Rivers): kenar → sayı, arazi türü, kıvrılma, kenar payı, köprü sayısı,
+## köprüsüz geçiş cezası (kare), tohum farkı.
+var river_counts: Dictionary[int, int] = {}
+var river_terrain: String = ""
+var river_meander: float = 0.0
+var river_edge_margin: int = 0
+var river_bridges_min: int = 0
+var river_bridges_max: int = 0
+var river_crossing_penalty: float = 0.0
+var river_seed_offset: int = 0
 
 
 static func parse(d: Dictionary, check: DataCheck, npc_unit_ids: Array[String]) -> WorldDef:
 	check.check_keys(d, "", ["map_sizes", "terrain_types", "terrain_noise", "sites", "camps", "oases",
-			"multiplayer", "max_reports"])
+			"multiplayer", "max_reports", "rivers"])
 	var def := WorldDef.new()
 	var sizes := check.get_dict(d, "map_sizes", "")
 	check.check_keys(sizes, "map_sizes", ["default_single", "default_multiplayer", "list"])
@@ -83,6 +93,28 @@ static func parse(d: Dictionary, check: DataCheck, npc_unit_ids: Array[String]) 
 	def.oases = SiteRulesDef.parse(check.get_dict(d, "oases", ""), "oases", check, npc_unit_ids, true)
 	def.max_reports = check.get_int(d, "max_reports", "", 1)
 
+
+	if d.has("rivers"):
+		var rv := check.get_dict(d, "rivers", "")
+		check.check_keys(rv, "rivers", ["count_by_size", "terrain", "meander", "edge_margin", "bridges_min",
+				"bridges_max", "crossing_penalty_tiles", "seed_offset"])
+		var counts := check.get_dict(rv, "count_by_size", "rivers")
+		for key in DataCheck.data_keys(counts):
+			if not key.is_valid_int():
+				check.error("rivers.count_by_size.%s" % key, "harita kenarı (tam sayı) olmalı")
+				continue
+			def.river_counts[int(key)] = check.get_int(counts, key, "rivers.count_by_size", 0)
+		def.river_terrain = check.get_string(rv, "terrain", "rivers")
+		if not def.river_terrain.is_empty() and def.river_terrain not in def.terrain_ids:
+			check.error("rivers.terrain", "'%s' tanımlı bir arazi türü değil" % def.river_terrain)
+		def.river_meander = check.get_number(rv, "meander", "rivers", 0.0, 1.0)
+		def.river_edge_margin = check.get_int(rv, "edge_margin", "rivers", 0)
+		def.river_bridges_min = check.get_int(rv, "bridges_min", "rivers", 0)
+		def.river_bridges_max = check.get_int(rv, "bridges_max", "rivers", 0)
+		if def.river_bridges_max < def.river_bridges_min:
+			check.error("rivers.bridges_max", "bridges_min'den küçük olamaz")
+		def.river_crossing_penalty = check.get_number(rv, "crossing_penalty_tiles", "rivers", 0.0)
+		def.river_seed_offset = check.get_int(rv, "seed_offset", "rivers")
 
 	var mp := check.get_dict(d, "multiplayer", "")
 	check.check_keys(mp, "multiplayer", ["protection_days"])

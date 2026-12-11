@@ -63,7 +63,7 @@ static func free_tiles(db: GameDb, s: GameStateData) -> Array[Vector2i]:
 				continue
 			if s.site_at(x, y) != null or any_at(s, x, y) or s.any_village_at(x, y) != null:
 				continue
-			if World.terrain(db, s.map_seed, x, y) not in db.hero.adventures.terrains:
+			if World.tile_terrain(db, s, x, y) not in db.hero.adventures.terrains:
 				continue
 			result.append(Vector2i(x, y))
 	return result

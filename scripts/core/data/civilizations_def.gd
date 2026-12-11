@@ -26,6 +26,9 @@ var village_names: Dictionary[String, Array] = {}
 ## (yoksa "Yeni Köy N"). İsteğe bağlı.
 var rival_kinds: Dictionary[String, String] = {}
 var village_fallbacks: Dictionary[String, String] = {}
+## Başlangıç menüsü (CivSelectScreen; isteğe bağlı): medeniyetin rengi ve şehir önizleme resmi.
+var colors: Dictionary[String, Color] = {}
+var previews: Dictionary[String, String] = {}
 
 
 func has(civ: String) -> bool:
@@ -56,7 +59,15 @@ static func parse(d: Dictionary, check: DataCheck, building_ids: Array[String] =
 		var path := DataCheck.join("civilizations", id)
 		var c := check.as_dict(src[id], path)
 		check.check_keys(c, path, ["name", "description", "bonuses", "hero_name", "building_names", "text_replacements",
-				"title_names", "village_names", "rival_kind", "village_fallback"])
+				"title_names", "village_names", "rival_kind", "village_fallback", "color", "preview"])
+		def.colors[id] = Color("#4A4A5A")
+		if c.has("color"):
+			def.colors[id] = Color.from_string(check.get_string(c, "color", path), Color("#4A4A5A"))
+		if c.has("preview"):
+			var preview := check.get_string(c, "preview", path)
+			if not ResourceLoader.exists(preview):
+				check.error(DataCheck.join(path, "preview"), "resim bulunamadı: '%s'" % preview)
+			def.previews[id] = preview
 		var titles := {}
 		var src_titles := check.get_dict(c, "title_names", path) if c.has("title_names") else {}
 		for title_id: String in DataCheck.data_keys(src_titles):

@@ -473,7 +473,7 @@ func _fill_field(db: GameDb, s: GameStateData) -> void:
 
 func _fill_tile(db: GameDb, s: GameStateData) -> void:
 	var xy := _tile_xy()
-	var terrain := World.terrain(db, s.map_seed, xy.x, xy.y)
+	var terrain := World.tile_terrain(db, s, xy.x, xy.y)
 	var site := s.site_at(xy.x, xy.y)
 	var home := s.village_at(xy.x, xy.y) == s.village
 	_eyebrow.text = "%s  ·  %s kare uzakta  ·  %s" % [UiText.coord(xy.x, xy.y),
@@ -513,7 +513,16 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 		_fill_adventure(db, s, Adventures.at(s, xy.x, xy.y))
 	elif site == null:
 		_title.text = db.world.terrain_names.get(terrain, "Arazi")
-		if Villages.is_free_tile(db, s, xy.x, xy.y):
+		if Rivers.is_river(s, xy.x, xy.y):
+			var penalty := String.num(db.world.river_crossing_penalty, 1).replace(".", ",").trim_suffix(",0")
+			if Rivers.is_bridge(s, xy.x, xy.y):
+				_title.text = "Köprü"
+				_description.text = ("Nehrin üstündeki köprü. Buradan geçen ordular yavaşlamaz; köprüden dolanmak daha "
+						+ "kısaysa ordular nehri buradan geçer.")
+			else:
+				_description.text = ("Akan nehir. Köprüsüz geçen her ordunun yoluna %s kare eklenir; ordular, daha "
+						+ "kısaysa en yakın köprüden dolanır. Nehre köy kurulmaz.") % penalty
+		elif Villages.is_free_tile(db, s, xy.x, xy.y):
 			_description.text = "Boş arazi. Bir Göçer gönderip buraya yeni köy kurabilirsin."
 			_add_detail("Köy hakkı", "%d / %d kullanılıyor" % [Villages.used(db, s), Villages.slots(db, s)])
 			var party := _settler_party(db, s)

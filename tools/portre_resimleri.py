@@ -4,7 +4,8 @@ Girdi: art/gemini/portre_<osm|roma|viking>_<rol>.(jpg|png) veya portre_<npc>.(jp
 varsa .jpg kullanılır; eski deneme .png olarak duruyor).
 Çıktı: assets/portraits/<kimlik>.png — 512 × 512, yuvarlak köşeli (eski SVG portrelerle aynı: köşe yarıçapı
 %11, koyu kahve kontur). Rol → kimlik: osm_<rol> = <rol>, osm_hero = hero, roma_<rol> = Roma'nın o roldeki birimi,
-roma_hero = hero_roma, viking_<rol> ve viking_hero = hero_viking (CIV_UNITS).
+roma_hero = hero_roma, viking_<rol> ve viking_hero = hero_viking (CIV_UNITS); roma_<birim> = o birim
+(ör. roma_praetorianus); hukumdar_<kimlik> = hukumdar_<kimlik> (Saray hükümdarları, data/rulers.json).
 
   python tools/portre_resimleri.py
 """
@@ -34,9 +35,11 @@ def unit_id(name):
     if "_" not in name:
         return name   # NPC (eskiya, okcu, kurt, domuz, ayi)
     civ, role = name.split("_", 1)
+    if civ == "hukumdar":
+        return "hukumdar_" + role   # hükümdar portresi (data/rulers.json kimliği)
     if civ == "osm":
         return "hero" if role == "hero" else role
-    return CIV_UNITS[civ][role]
+    return CIV_UNITS[civ].get(role, role)   # rol ya da doğrudan birim kimliği (ör. praetorianus)
 
 
 def frame_masks():
@@ -59,7 +62,7 @@ def main():
         if not f.startswith("portre_") or not f.lower().endswith((".png", ".jpg", ".jpeg")):
             continue
         name = f[len("portre_"):].rsplit(".", 1)[0]
-        if "_" in name and name.split("_", 1)[0] not in ("osm", "roma", "viking"):
+        if "_" in name and name.split("_", 1)[0] not in ("osm", "roma", "viking", "hukumdar"):
             continue
         if name in sources and not f.lower().endswith((".jpg", ".jpeg")):
             continue   # aynı adla .jpg varsa o kullanılır

@@ -29,7 +29,7 @@ static func civ_db() -> GameDb:
 ## (tüketimi ve bonusları eski testlerin sayılarını değiştirmesin; kahraman testleri with_hero kullanır)
 ## ve maceralar kapalı (adventure_next 0; macera testleri kendileri kurar) ve rakip beylik yok
 ## (seviye atlama olayları eski testlerin olay sayılarını değiştirmesin; rakip testleri with_rivals kullanır), bölge yok
-## ve tur kapalı (round_over; ZP birikmez, tur bitişi olay eklemez; ZP testleri açar).
+## ve tur kapalı (round_over; ZP birikmez, tur bitişi olay eklemez; ZP testleri açar) ve nehir yok.
 static func new_state(now: float = 1000.0) -> GameStateData:
 	var s := GameStateData.create_new(real_db(), now, 42)
 	s.speed = 1
@@ -41,6 +41,8 @@ static func new_state(now: float = 1000.0) -> GameStateData:
 			s.sites.erase(k)
 	s.regions.clear()
 	s.round_over = true   # tur bitişi uzun ilerletmelere olay eklemesin; tur testleri açar
+	var none: Array[Dictionary] = []
+	Rivers.set_rivers(s, none)   # nehir yok: eski testlerin yol süreleri düz yol; nehir testleri kendileri kurar
 	return s
 
 

@@ -71,6 +71,10 @@ var _wave_materials: Dictionary[String, ShaderMaterial] = {}
 var _waving_flags := true
 ## Bacalardan duman tütsün mü (Ambience.smoke; harita kareleri false).
 var _smoking := true
+## "water" parçaları hareketli su gölgelendiricisiyle mi çizilsin (Ambience.water_material; harita kareleri parçaları
+## birleştirip suyu köşe renginden tanıdığı için false yapar).
+var _animated_water := true
+var _water_material: ShaderMaterial = null
 var _plot_material := StandardMaterial3D.new()
 var _built_stage := -1
 ## Modelin en yüksek noktası (etiket ve çarpışma kutusu için); _build_stage ayarlar.
@@ -142,6 +146,8 @@ func apply_visual(info: Dictionary) -> void:
 		_spinners.clear()
 		if stage > 0 or _builds_at_level_zero():
 			_build_stage(stage, ground_height)
+			if _animated_water:
+				_swap_water()
 
 	for mat: StandardMaterial3D in _materials.values():
 		mat.emission_enabled = selected
@@ -150,6 +156,9 @@ func apply_visual(info: Dictionary) -> void:
 	for wave: ShaderMaterial in _wave_materials.values():
 		wave.set_shader_parameter("highlight", selected_color)
 		wave.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
+	if _water_material != null:
+		_water_material.set_shader_parameter("highlight", selected_color)
+		_water_material.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
 	_plot_material.albedo_color = selected_color if selected else _plot_color(level)
 
 	_scaffold.visible = constructing
@@ -805,6 +814,8 @@ func _apply_palette(overrides: Dictionary) -> void:
 		_materials[key].albedo_color = _color(key)
 	for id: String in _wave_materials:
 		_wave_materials[id].set_shader_parameter("color", _color(id.get_slice("|", 0)))
+	if _water_material != null:
+		_water_material.set_shader_parameter("color", _color("water"))
 
 
 func _color(key: String) -> Color:
@@ -816,6 +827,19 @@ func _wave_material(key: String, hanging: bool = false) -> ShaderMaterial:
 	if not _wave_materials.has(id):
 		_wave_materials[id] = Ambience.flag_material(_color(key), hanging)
 	return _wave_materials[id]
+
+
+## Modeldeki "water" malzemeli parçaları hareketli su gölgelendiricisine geçirir (kurulumdan hemen sonra).
+func _swap_water() -> void:
+	if not _materials.has("water"):
+		return
+	var still := _materials["water"]
+	for node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.material_override == still:
+			if _water_material == null:
+				_water_material = Ambience.water_material(_color("water"))
+			mi.material_override = _water_material
 
 
 func _material(key: String) -> StandardMaterial3D:

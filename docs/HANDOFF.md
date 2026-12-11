@@ -6,14 +6,14 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 
 ### ▶ 2026-12-11: Vikingler (üçüncü medeniyet; ayrı dal `claude/eloquent-kepler-d602da`)
 
-- Görkem'in seçimleri ve kurallar CLAUDE.md §4.40'ta: ordu hızı +%15 ve saldırı +%5, yedi Viking birliği (Karl,
+- Görkem'in seçimleri ve kurallar CLAUDE.md §4.42'de: ordu hızı +%15 ve saldırı +%5, yedi Viking birliği (Karl,
   Njósnari, Berserker, Hirdman, Bóndi, Goði, Varang Muhafızı), İskandinav bina/unvan/köy adları, Hof (Odin, Freyr,
   Valhalla, Eir), dört hükümdar (Ragnar, Harald Hardrada, Kızıl Erik, Büyük Knut), rakiplerin üçte biri Viking yurdu.
 - Görseller geçici: portre/çizimler Osmanlı karşılığınınki, binalar Osmanlı görünümü; simgeler SVG, harita karesi ve
   köy minyatürü kodla. Gemini §13 bekleniyor (gelince `figur_resimleri.py` / `portre_resimleri.py`'ye `viking_<rol>`
   eşlemesi eklenmeli).
 - Sonra: Gemini §13.1 (Bey katmanları) ve §13.2 (17 Viking binası, temiz) promptları; Viking suru kodla (toprak sur +
-  kazık çit + ahşap kuleler, CLAUDE.md §4.40) ve tahta döşeli Viking sokakları. Gemini'den 37 resim geldi ve oyunda (birlikler, Bey ve
+  kazık çit + ahşap kuleler, CLAUDE.md §4.42) ve tahta döşeli Viking sokakları. Gemini'den 37 resim geldi ve oyunda (birlikler, Bey ve
   teçhizatı, amblem; hükümdar portreleri ham olarak `art/gemini/`'de); bekleyen §13.2 17 Viking binası.
 - Kayıt sürümü değişmedi (v39); veri parmak izi değişti. 572 test geçiyor. Oyunda gözle denenmedi (kurulum ekranında
   üçüncü düğme, Viking köyü, Hof/Konungshöll panelleri).
@@ -32,21 +32,25 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
      Önizleme yöntemi: tüm binaları en yüksek aşamada arsalarına koyup oyunun kamerasıyla çizen geçici SceneTree
      betiği (`tools/model_onizle.gd` kalıbı), oyun kaydına dokunmaz.
   2. ✅ **Şehir görünümü** (2026-12-11, Görkem: "köyü şehre benzet"; Gemini'nin şehir çizimi `art/gemini/sehir_osm.jpg`
-     örnek): CLAUDE.md §4.38. Kalan: **mahalle evleri** (binaların arasını dolduran küçük evler, köy büyüdükçe
-     çoğalır) — Gemini §11 `ev_osm_1/2` gelince yerleştirme kodu yazılacak (arsalardan/sokaklardan uzak boş yerler,
-     2B levha, `SpriteBuildingModel` kalıbı). Açılış ekranı arka planı olarak şehir resmi istenmedi.
+     örnek): CLAUDE.md §4.38. **Mahalle evleri** ✅ (2026-12-11): Gemini `ev_osm_1/2`, boş yerlere 2B levha,
+     nüfusla çoğalır (CLAUDE.md §4.38). Roma için ev çizimi yok (istenirse Gemini'ye `ev_roma_1/2`). Açılış ekranı arka
+     planı olarak şehir resmi istenmedi.
   3. ✅ **Taş döşeli, kıvrımlı yollar ve meydan** (2026-12-11; `TownStreets`, CLAUDE.md §4.38).
   3b. ✅ **Cami** (Roma'da Templum; 2026-12-11; CLAUDE.md §4.38): geçici 3B modelle oyunda; Görkem bedeli onayladı ve 8
-     güçlendirmenin hepsini seçti (Osmanlı 4, Roma 4; CLAUDE.md §4.38, `core/CivEffects`). Bekleyen: Gemini §11
-     çizimleri gelince 2B'ye geçir (`bina_resimleri.py --hd osm_cami` + `roma_cami`, visuals.json'da `cami` /
-     `roma:cami` kuralları `sprite_building_model`, anchor CLAUDE.md §4.37'deki kuralla).
-  3c. ✅ **Saray, Yeniçeri/Praetorianus, hükümdarlar** (2026-12-11; CLAUDE.md §4.39; kayıt v39). Bekleyen: Gemini §12
-     çizimleri (saraylar 2B'ye, birlik portre/çizimleri, hükümdar portreleri RulerBox'ta ve sağ paneldeki HÜKÜMDAR
-     bölümünde gösterilecek).
-  4. **Hareketli su efekti:** evet. 3B suya (harita gölleri/vahalar, Hızarhane kanalı, ileride nehir) dalga ve parıltı
+     güçlendirmenin hepsini seçti (Osmanlı 4, Roma 4; CLAUDE.md §4.38, `core/CivEffects`). Gemini §11 geldi:
+     Osmanlı Camisi köyde 2B, Templum 3B model + arayüz resmi.
+  3c. ✅ **Saray, Yeniçeri/Praetorianus, hükümdarlar** (2026-12-11; CLAUDE.md §4.39; kayıt v39). Gemini §12 geldi:
+     Topkapı Sarayı köyde 2B, Palatium 3B + arayüz resmi, birlik portre/çizimleri, hükümdar portreleri (Saray kutusu,
+     sağ panel, başlangıç menüsü).
+  6. ✅ **Başlangıç menüsü** (2026-12-11; CLAUDE.md §4.41): tam ekran medeniyet seçimi. Vikingler dalı birleşince
+     `civilizations.json`'da Vikinglere `color` ve `preview` verilmeli. Hükümdar portreleri bu ekranda da
+     (medeniyet kartındaki HÜKÜMDARLAR, ipucunda etkileri).
+  4. ✅ **Hareketli su efekti** (2026-12-11; CLAUDE.md §4.36 "Hareketli su"; başka bir 2B çizimin suyu da
+     hareketlensin istenirse `tools/su_maskesi.py`'ye bölgesini ekle ve visuals.json'a `water_mask`). Önceki not: 3B suya (harita gölleri/vahalar, Hızarhane kanalı, ileride nehir) dalga ve parıltı
      kayan gölgelendirici; 2B çizimlerdeki suya (Hızarhane 3 kanalı) resmin mavi piksellerine kayan parıltı ekleyen
      sprite gölgelendiricisi.
-  5. **Akan nehir:** evet. Önce yalnızca görsel: Köy ve Araziler çevresinde (`Scenery`) kıvrımlı nehir + köprü, akan
+  5. ✅ **Akan nehir (görsel)** (2026-12-11; CLAUDE.md §4.36 "Akan nehir"): Köy ve Araziler çevresinde, köprülü.
+     ✅ Haritada kurallı nehir de yapıldı (CLAUDE.md §4.40; kayıt v40). Önceki not: evet. Önce yalnızca görsel: Köy ve Araziler çevresinde (`Scenery`) kıvrımlı nehir + köprü, akan
      su gölgelendiricisiyle. Haritada nehir (geçiş yavaşlatır mı, köprüler?) oyun kuralı olur; Görkem'e sorulacak.
   Ayrıca bekleyen: dönen kanat/çark hızının ve şehir görünümünün oyunda gözle denenmesi, yeni sürüm (v0.7.0; push
   edilmemiş çok sayıda commit var; veri parmak izi değişti). Kalan 11 temiz çizim 2026-12-11'de geldi ve oyunda.

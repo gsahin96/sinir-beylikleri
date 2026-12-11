@@ -128,8 +128,17 @@ func _entity_info(id: String) -> Dictionary:
 	var xy := id.split(",")
 	var x := int(xy[0])
 	var y := int(xy[1])
-	var info := {"x": x, "y": y, "terrain": World.terrain(db, s.map_seed, x, y), "tile_size": _tile_size,
+	var info := {"x": x, "y": y, "terrain": World.tile_terrain(db, s, x, y), "tile_size": _tile_size,
 			"site_kind": "", "label": ""}
+	if Rivers.is_river(s, x, y):
+		var dirs := PackedStringArray()
+		for d in Rivers.connections(db, s, x, y):
+			dirs.append("%d,%d" % [d.x, d.y])
+		dirs.sort()
+		info["river"] = Array(dirs)
+		info["bridge"] = Rivers.is_bridge(s, x, y)
+		if info["bridge"]:
+			info["label"] = "Köprü"
 	var own := s.village_at(x, y)
 	if own != null:
 		info["site_kind"] = "home"
@@ -203,6 +212,8 @@ func _detail_candidates() -> Array[String]:
 			ids[MapSite.key_of(v.x, v.y)] = true
 		for a in s.adventures:
 			ids[MapSite.key_of(a.x, a.y)] = true
+		for pos: Vector2i in s.river_tiles:   # nehir kareleri: yönleri kareye göre (düz örnek değil)
+			ids[MapSite.key_of(pos.x, pos.y)] = true
 	if not selected_id.is_empty():
 		ids[selected_id] = true
 	return ids.keys()
@@ -215,7 +226,7 @@ func _is_plain(id: String) -> bool:
 	var xy := id.split(",")
 	var x := int(xy[0])
 	var y := int(xy[1])
-	return s.site_at(x, y) == null and s.any_village_at(x, y) == null and Adventures.at(s, x, y) == null
+	return s.site_at(x, y) == null and s.any_village_at(x, y) == null and Adventures.at(s, x, y) == null and not Rivers.is_river(s, x, y)
 
 
 ## Karenin düz örneği ya da ayrıntılı düğümü; düz kare olunca düğüm kaldırılır.
@@ -487,7 +498,7 @@ func _rebuild_regions() -> void:
 				continue
 			var color := PlayerColors.of(db, s, s.owner_of(holder as VillageState).id) if holder is VillageState \
 					else Color((holder as MapSite).color)
-			var h := float(heights.get(World.terrain(db, s.map_seed, x, y), 0.3)) + lift
+			var h := float(heights.get(World.tile_terrain(db, s, x, y), 0.3)) + lift
 			var c := Vector3(x * _tile_size, h, y * _tile_size)
 			for dir: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var nx := x + dir.x
@@ -759,11 +770,27 @@ static func _army_size(troops: Dictionary, with_hero: bool) -> int:
 	return clampi(int(round(log(float(total) + 1.0) / log(2.0))), ARMY_MIN, ARMY_MAX)
 
 
-## Sancağı yolun `t` noktasına koyar, gittiği yöne çevirir ve bölüğü yürütür.
+## Sancağı yolun `t` noktasına koyar, gittiği yöne çevirir ve bölüğü yürütür. Yol nehri köprüden geçiyorsa
+## (Rivers.route) sancak köprüye uğrayarak yürür.
 func _place_marker(marker: Node3D, from: Vector3, to: Vector3, t: float) -> void:
+	var path := _march_path(from, to)
+	var total := 0.0
+	for i in path.size() - 1:
+		total += path[i].distance_to(path[i + 1])
+	var along := clampf(t, 0.0, 1.0) * total
+	var seg_from := from
+	var seg_to := to
 	var at := from.lerp(to, t)
+	for i in path.size() - 1:
+		var length := path[i].distance_to(path[i + 1])
+		if along <= length or i == path.size() - 2:
+			seg_from = path[i]
+			seg_to = path[i + 1]
+			at = seg_from.lerp(seg_to, clampf(along / maxf(length, 0.0001), 0.0, 1.0))
+			break
+		along -= length
 	marker.position = at + Vector3(0, _ground_height(at) + MARKER_LIFT, 0)
-	var dir := to - from
+	var dir := seg_to - seg_from
 	if dir.length_squared() > 0.0001:
 		marker.rotation.y = atan2(dir.x, dir.z)
 	var moving := t > 0.0 and t < 1.0
@@ -774,6 +801,23 @@ func _place_marker(marker: Node3D, from: Vector3, to: Vector3, t: float) -> void
 				if moving else 0.0)
 
 
+## Yürüyüşün dünyadaki yolu: kareler arası nehir yolu (köprüden dolanma) dünya konumuna çevrilir.
+func _march_path(from: Vector3, to: Vector3) -> Array[Vector3]:
+	var path: Array[Vector3] = [from, to]
+	if not GameState.is_running() or GameState.data.river_tiles.is_empty():
+		return path
+	var a := Vector2i(roundi(from.x / _tile_size), roundi(from.z / _tile_size))
+	var b := Vector2i(roundi(to.x / _tile_size), roundi(to.z / _tile_size))
+	var route := Rivers.route(GameState.db, GameState.data, a, b)
+	if route.size() <= 2:
+		return path
+	path = [from]
+	for i in range(1, route.size() - 1):
+		path.append(Vector3(route[i].x * _tile_size, 0.0, route[i].y * _tile_size))
+	path.append(to)
+	return path
+
+
 ## Dünya konumundaki karenin arazi yüksekliği (visuals.json › map_tile.params.terrain_heights).
 func _ground_height(at: Vector3) -> float:
 	if not GameState.is_running():
@@ -781,5 +825,5 @@ func _ground_height(at: Vector3) -> float:
 	var x := roundi(at.x / _tile_size)
 	var y := roundi(at.z / _tile_size)
 	var heights: Dictionary = GameState.db.visuals.params_for(VISUAL_ID, 0).get("terrain_heights", {})
-	return float(heights.get(World.terrain(GameState.db, GameState.data.map_seed, x, y), 0.3))
+	return float(heights.get(World.tile_terrain(GameState.db, GameState.data, x, y), 0.3))
 
