@@ -126,6 +126,23 @@ func _refresh_live(db: GameDb, s: GameStateData) -> void:
 		_progress_label.text = "Araştırılıyor: %s → seviye %d · %s kaldı" % [UiText.blessing_name(s.civilization,
 				job.blessing), job.to_level, UiText.duration(maxf(0.0, job.end_time - now))]
 	for row in _rows:
-		var code := Blessings.check(db, s, str(row["id"]))
-		(row["button"] as Button).disabled = code != Blessings.RESULT_OK
-		(row["reason"] as Label).text = "" if code == Blessings.RESULT_OK else UiText.blessing_failure(db, s, str(row["id"]), code)
+		var id := str(row["id"])
+		var code := Blessings.check(db, s, id)
+		var level := Blessings.level(db, s, id)
+		var queued_level := Governor.projected_level(s, Governor.SLOT_BLESSING, "", -1, -1, id)
+		# Başlayamıyorsa ve vali atandıysa seviye seviye sıraya eklenir (Görkem'in isteği, 2026-12-11).
+		var queueable := Governor.is_appointed(s) and queued_level < Blessings.max_level(db) and code in [
+				Blessings.FAIL_BUSY, Blessings.FAIL_BUILDING_LEVEL, Blessings.FAIL_CAPACITY, Blessings.FAIL_RESOURCES]
+		var button: Button = row["button"]
+		button.disabled = code != Blessings.RESULT_OK and not queueable
+		if code == Blessings.RESULT_OK:
+			button.text = "Seviye %d%s çıkar · %s" % [level + 1, UiText.dative_suffix(level + 1),
+					UiText.duration(Blessings.time(db, s, id))]
+		elif queueable:
+			button.text = "Sıraya ekle → seviye %d" % (queued_level + 1)
+		var running := s.village.blessing_job != null and s.village.blessing_job.blessing == id
+		var in_plan := queued_level - level - (1 if running else 0)
+		var reason := "" if code == Blessings.RESULT_OK else UiText.blessing_failure(db, s, id, code)
+		if in_plan > 0:
+			reason = ("%s · " % reason if not reason.is_empty() else "") + "valinin sırasında %d seviye" % in_plan
+		(row["reason"] as Label).text = reason

@@ -321,16 +321,35 @@ static func training_failure(db: GameDb, s: GameStateData, unit_id: String, code
 
 ## Sıradaki işin hedef adı ("Ormanlık", "Depo").
 static func plan_item_name(db: GameDb, item: PlanItem) -> String:
-	if item.is_field():
-		return Construction.field_type(db, item.field_index).name
+	match item.slot:
+		GameStateData.SLOT_FIELD:
+			return Construction.field_type(db, item.field_index).name
+		Governor.SLOT_TREE:
+			return db.research_tree.nodes[item.target].name if db.research_tree.nodes.has(item.target) else item.target
+		Governor.SLOT_RESEARCH:
+			return "%s donanımı" % (db.units[item.target].name if db.units.has(item.target) else item.target)
+		Governor.SLOT_BLESSING:
+			return blessing_name(db.display_civ if not db.display_civ.is_empty() else db.civilizations.default_id,
+					item.target)
+		Governor.SLOT_TRAIN:
+			return "%d %s" % [item.count, db.units[item.target].name if db.units.has(item.target) else item.target]
 	return db.buildings[item.building_id].name
+
+
+## Sıra işinin başlığı: "Depo → 3", "Bereket → 2", "5 Mızrakçı" (eğitimde seviye yok).
+static func plan_item_title(db: GameDb, s: GameStateData, item: PlanItem, level: int = -1) -> String:
+	if item.slot == Governor.SLOT_TRAIN:
+		return plan_item_name(db, item)
+	return "%s → %d" % [plan_item_name(db, item), level if level > 0 else Governor.target_level(s, item)]
 
 
 ## Valinin sıra başındaki işin kısa durumu (sağ panel).
 static func plan_head_status(db: GameDb, s: GameStateData, item: PlanItem) -> String:
-	if s.queue.has(item.slot):
+	if item.is_construction() and s.queue.has(item.slot):
 		return "inşaat bitince"
 	match Governor.head_status(db, s, item):
+		Construction.FAIL_QUEUE_BUSY, ResearchTree.FAIL_BUSY:
+			return "sırası gelince" if item.slot != Governor.SLOT_TRAIN else "eğitim binası boşalınca"
 		Construction.RESULT_OK:
 			return "başlıyor"
 		Construction.FAIL_RESOURCES:
@@ -341,7 +360,7 @@ static func plan_head_status(db: GameDb, s: GameStateData, item: PlanItem) -> St
 			return "kaynak bekleniyor · ~%s" % duration(wait) if wait < INF else "kaynak bekleniyor (üretim yok)"
 		Construction.FAIL_CAPACITY:
 			return "depo kapasitesi yetmiyor"
-		Construction.FAIL_REQUIREMENTS:
+		Construction.FAIL_REQUIREMENTS, ResearchTree.FAIL_TIER, Research.FAIL_BUILDING_LEVEL, Research.FAIL_LOCKED:
 			return "gereksinim bekleniyor"
 		_:
 			return "bekliyor"

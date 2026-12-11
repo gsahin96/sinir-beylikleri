@@ -125,17 +125,22 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 		"cancel_construction":
 			return _bool(Construction.cancel(db, s, a["slot"]))
 		"train":
-			return _code(Training.start(db, s, a["unit_id"], a["count"], now))
+			return _or_queue(db, s, Training.start(db, s, a["unit_id"], a["count"], now), [Training.FAIL_RESOURCES],
+					PlanItem.for_training(a["unit_id"], a["count"]))
 		"research":
-			var research := _code(Research.start(db, s, a["unit_id"], now))
-			if research["ok"]:
+			var research := _or_queue(db, s, Research.start(db, s, a["unit_id"], now), [Research.FAIL_BUSY,
+					Research.FAIL_BUILDING_LEVEL, Research.FAIL_CAPACITY, Research.FAIL_RESOURCES],
+					PlanItem.for_target(Governor.SLOT_RESEARCH, a["unit_id"]))
+			if research["ok"] and not research["queued"]:
 				research["to_level"] = s.research.to_level
 			return research
 		"cancel_research":
 			return _bool(Research.cancel(db, s))
 		"research_blessing":
-			var blessing := _code(Blessings.start(db, s, a["blessing"], now))
-			if blessing["ok"]:
+			var blessing := _or_queue(db, s, Blessings.start(db, s, a["blessing"], now), [Blessings.FAIL_BUSY,
+					Blessings.FAIL_BUILDING_LEVEL, Blessings.FAIL_CAPACITY, Blessings.FAIL_RESOURCES],
+					PlanItem.for_target(Governor.SLOT_BLESSING, a["blessing"]))
+			if blessing["ok"] and not blessing["queued"]:
 				blessing["to_level"] = s.village.blessing_job.to_level
 			return blessing
 		"cancel_blessing":
@@ -158,8 +163,10 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 				sold["item"] = item_id
 			return sold
 		"research_tree":
-			var started := _code(ResearchTree.start(db, s, a["node_id"], now))
-			if started["ok"]:
+			var started := _or_queue(db, s, ResearchTree.start(db, s, a["node_id"], now), [ResearchTree.FAIL_BUSY,
+					ResearchTree.FAIL_TIER, ResearchTree.FAIL_REQUIREMENTS, ResearchTree.FAIL_CAPACITY,
+					ResearchTree.FAIL_RESOURCES], PlanItem.for_target(Governor.SLOT_TREE, a["node_id"]))
+			if started["ok"] and not started["queued"]:
 				started["to_level"] = s.tree_job.to_level
 			return started
 		"cancel_tree_research":
@@ -352,6 +359,21 @@ static func _construction(db: GameDb, s: GameStateData, slot: String, now: float
 					"target_level": Governor.target_level(s, plan_item)}
 		return {"ok": false, "code": result, "plan_code": plan_result, "slot": slot}
 	return {"ok": false, "code": result, "slot": slot}
+
+
+## Araştırma, donanım, güçlendirme ve eğitim: başladıysa {"ok", "queued": false}; başlayamadıysa (`queueable`
+## kodlarından biri) ve vali atandıysa sıraya eklenir: {"ok", "queued": true, "item", "target_level"}; olmadıysa
+## {"ok": false, "code", "plan_code" (denendiyse)}. (Görkem'in isteği, 2026-12-11.)
+static func _or_queue(db: GameDb, s: GameStateData, code: String, queueable: Array, plan_item: PlanItem) -> Dictionary:
+	if code == RESULT_OK:
+		return {"ok": true, "code": RESULT_OK, "queued": false}
+	if Governor.is_appointed(s) and code in queueable:
+		var plan_result := Governor.add(db, s, plan_item)
+		if plan_result == Governor.RESULT_OK:
+			return {"ok": true, "code": RESULT_OK, "queued": true, "item": plan_item,
+					"target_level": Governor.target_level(s, plan_item)}
+		return {"ok": false, "code": code, "plan_code": plan_result}
+	return {"ok": false, "code": code}
 
 
 ## Argümanları türlerine çevirir; eksik veya yanlış türde argüman varsa boş sözlük.

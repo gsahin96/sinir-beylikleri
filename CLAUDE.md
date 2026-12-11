@@ -216,10 +216,27 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 
 ### 4.17 Vali (uygulandı)
 - **İlke (Onur):** oyun p2w olmayacak; hiçbir şey parayla hızlandırılamaz. Vali, oyuncu yokken (uyurken) köyü onun belirlediği sırayla geliştirir.
-- **Kurallar (Onur'un kararları):** vali **ücretsiz**, oyunun başından Merkez Konak panelinden atanır ("Vali ata" / "Valiyi görevden al"; görevden alınca sıra silinir). Hem **köy hem arazi** yuvasını yönetir, her yuvanın ayrı sırası vardır. **Katı sıra:** yalnızca sıra başı denenir; o bekliyorsa (kaynak, kapasite, gereksinim) arkası da bekler. Sıra uzunluğu yuva başına `2 + taban(Konak / 2)` (Konak 1'de 2, 10'da 7). Kaynak ayrılmaz; bedel iş başlarken ödenir. En yüksek seviyeye ulaşmış iş sıradan düşer.
+- **Kurallar (Onur'un kararları):** vali **ücretsiz**, oyunun başından Merkez Konak panelinden atanır ("Vali ata" / "Valiyi görevden al"; görevden alınca sıra silinir). Hem **köy hem arazi** yuvasını yönetir, her yuvanın ayrı sırası vardır. ~~Katı sıra~~ (2026-12-11'den beri tek havuz, en ucuz yapılabilen; aşağıda). Sıra uzunluğu yuva başına `2 + taban(Konak / 2)` (Konak 1'de 2, 10'da 7). Kaynak ayrılmaz; bedel iş başlarken ödenir. En yüksek seviyeye ulaşmış iş sıradan düşer.
 - Veri: Konak'ın etkisi `governor_plan: {base: 2, levels_per_slot: 2}` (en fazla bir binada; valinin atandığı binayı da belirler).
 - Kod: `core/Governor` + `PlanItem` (yuva + bina kimliği veya alan sırası; hedef seviye saklanmaz, `Governor.target_level` sıradaki konumdan hesaplar). `GameStateData.governor` + `plan`. Sıraya ekleme `check_add`: gereksinimler sıra bitince ulaşılacak seviyelere göre (`projected_level`, `projected_unmet`), ör. Konak 3 sıradaysa Kışla eklenebilir; arazi sırası bina gereksinimini de karşılayabilir.
 - Simülasyon: `Governor.next_action_time` — boş yuvanın sıra başı hemen başlayabiliyorsa `s.last`, kaynak bekliyorsa `net_per_hour`'dan yeteceği an (`seconds_until_affordable`), yoksa INF. Olay `Simulation.EVENT_GOVERNOR` (`Governor.act`: `started` / `dropped`). Çevrimdışı ilerlemede de işler tam o anda başlar. Kayan nokta payı `AFFORD_EPSILON` (0,01).
+- **Tek havuz, en ucuz yapılabilen (Görkem'in kararları, 2026-12-11; katı sıranın yerini aldı):** sıraya artık
+  araştırma ağacı (`Governor.SLOT_TREE`), Silahhane donanımı (`SLOT_RESEARCH`), ibadethane güçlendirmesi
+  (`SLOT_BLESSING`) ve asker eğitimi (`SLOT_TRAIN`, `count` asker) de girer (`PlanItem.slot/target/count`;
+  `PlanItem.for_target`, `for_training`; her yuvanın sınırı `plan_limit`). `Governor.candidates`: her yuvada her
+  hedefin ilk işi (aynı binanın/düğümün seviyeleri sırayla), arazi/köy sırası boşsa otomatik geliştirmenin işi.
+  `Governor.act`: tüm yuvaların adaylarından şu an başlayabilenlerin en az hammadde isteyeni (`total_cost`) başlar,
+  kalan kaynakla yine en ucuzu… (bir act'te en fazla `MAX_STARTS_PER_ACT`); kaynak bekleyen iş diğerlerini durdurmaz;
+  `next_action_time` en erken yapılabilir an. `Governor.head(slot)` = yuvanın en ucuz başlayabilen (yoksa en ucuz)
+  adayı. Eğitim işi, birimin eğitim binasının sırası boşken başlar. Sürekli üretim (`AutoTrain.reserve`) sıradaki en
+  ucuz işe yer bırakır (eşik varken yalnızca oyuncunun eklediği işler); kervanlar (`Caravans.needs`) kaynak bekleyen en
+  ucuz işin eksiğini getirir. Komutlar `research_tree`, `research`, `research_blessing`, `train` başlayamazsa (meşgul,
+  kademe/bina seviyesi, kapasite, kaynak; eğitimde yalnızca kaynak) ve vali atandıysa sıraya ekler (`Commands._or_queue`
+  → `queued`, `item`, `target_level`; `GameState._plan_queued`). Arayüz: araştırma ağacı, Silahhane satırı,
+  ibadethane kutusu ve eğitim satırında "Sıraya ekle → seviye N" / "Sıraya ekle (n)" ve "valinin sırasında n seviye";
+  sağ panelde her sıranın altında işler (durum başlığın altında; aynı hedefin sonraki seviyeleri "sırada"). Kayıtta
+  yeni alanlar `target`, `count` (eski kayıtlar aynen okunur, kayıt sürümü değişmedi). Testler `tests/test_plan_queue.gd`,
+  `test_governor.gd › test_waiting_item_does_not_block_others`.
 - Komut: `GameState.request_upgrade_field/building` önce hemen başlatmayı dener; başlayamazsa (kuyruk dolu, kaynak/kapasite/gereksinim) ve vali varsa sıraya ekler (Space de aynı yolu kullanır). `request_appoint_governor`, `request_dismiss_governor`, `request_remove_plan_item(slot, index)`; sinyal `governor_changed`. "Sen yokken" özetinde valinin başlattığı inşaatlar.
 - Arayüz: seçim panelinde sıraya ekleme kipinde düğme "Sıraya ekle → seviye N · Space", maliyet/süre o seviyeden (`Construction.building_cost_at/field_cost_at/…_time_at`), "Valinin sırasında: N iş (→ seviye M)". Sağ panelde her inşaat kartının altında "Vali sırası n / N" ve işler (sıra başının durumu: inşaat bitince / kaynak bekleniyor · ~süre / kapasite / gereksinim; × ile çıkar).
 - Kayıt **v6**: `governor: {appointed, plan}`; v5'ten göçte vali yok.

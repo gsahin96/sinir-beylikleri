@@ -41,6 +41,7 @@ func _ready() -> void:
 	EventBus.view_changed.connect(_on_view_changed)
 	EventBus.state_loaded.connect(_refresh)
 	EventBus.tree_changed.connect(_refresh)
+	EventBus.governor_changed.connect(_refresh)
 	EventBus.resources_changed.connect(_refresh)
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh())
 	EventBus.active_village_changed.connect(_refresh)
@@ -314,11 +315,23 @@ func _refresh_detail(db: GameDb, s: GameStateData) -> void:
 		_detail_time.text = "Süre %s" % UiText.duration(ResearchTree.time(db, s, _selected))
 	var code := ResearchTree.check(db, s, _selected)
 	var running := s.tree_job != null and s.tree_job.node_id == _selected
-	_research.text = "Araştır → seviye %d" % (level + 1) if not maxed else "En yüksek seviyede"
-	_research.disabled = code != ResearchTree.RESULT_OK
-	_research.visible = not running
-	_detail_reason.text = "" if code == ResearchTree.RESULT_OK or maxed or running \
-			else UiText.tree_failure(db, s, _selected, code)
+	# Başlayamıyorsa (meşgul, kademe, gereksinim, kaynak) ve vali atandıysa seviye seviye sıraya eklenir.
+	var queued_level := Governor.projected_level(s, Governor.SLOT_TREE, "", -1, -1, _selected)
+	var can_queue := Governor.is_appointed(s) and code != ResearchTree.RESULT_OK and queued_level < node.max_level \
+			and code not in [ResearchTree.FAIL_INVALID, ResearchTree.FAIL_MAX_LEVEL]
+	if code == ResearchTree.RESULT_OK:
+		_research.text = "Araştır → seviye %d" % (level + 1)
+	elif can_queue:
+		_research.text = "Sıraya ekle → seviye %d" % (queued_level + 1)
+	else:
+		_research.text = "Araştır → seviye %d" % (level + 1) if not maxed else "En yüksek seviyede"
+	_research.disabled = code != ResearchTree.RESULT_OK and not can_queue
+	_research.visible = not running or can_queue
+	var reason := "" if code == ResearchTree.RESULT_OK or maxed or running else UiText.tree_failure(db, s, _selected, code)
+	var in_plan := queued_level - level - (1 if running else 0)
+	if in_plan > 0:
+		reason = ("%s · " % reason if not reason.is_empty() else "") + "valinin sırasında %d seviye" % in_plan
+	_detail_reason.text = reason
 
 
 func _req_text(text: String, ok: bool) -> String:

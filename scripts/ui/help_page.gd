@@ -74,8 +74,9 @@ func _fill() -> void:
 			+ "yükselterek üretimi artırırsın. Depo ve Tahıl Ambarı ne kadar saklayabileceğini belirler; dolunca üretim boşa "
 			+ "gider. Nüfus ve ordu saatte tahıl tüketir; tahıl eksiye düşerse askerler köyü terk eder.")
 	_section("KÖY VE BİNALAR", "Aynı anda bir arazi ve bir köy inşaatı yapılabilir. Merkez Konak tüm inşaatları "
-			+ "hızlandırır ve yeni binaların yolunu açar. Konak'tan atanan vali, sen yokken senin belirlediğin sırayla inşa "
-			+ "eder. Sağ üstteki rehber kartı ve Görevler sekmesi sıradaki hedefi gösterir; her görev kaynak ödülü verir.")
+			+ "hızlandırır ve yeni binaların yolunu açar. Konak'tan atanan vali, sen yokken sıraya eklediklerini yapar: "
+			+ "binalar, araziler, araştırmalar, donanım, güçlendirmeler ve askerler (kaynak yetmeyince \"Sıraya ekle\"). "
+			+ "Kaynak yettiği anda o an yapılabilen işlerin en ucuzu başlar; bekleyen iş diğerlerini durdurmaz. Sağ üstteki rehber kartı ve Görevler sekmesi sıradaki hedefi gösterir; her görev kaynak ödülü verir.")
 	_section("ORDU VE HARİTA", "Kışla ve Ahır'da asker eğit. Haritada eşkıya obalarını yağmala, vahaları temizleyip "
 			+ "kahramanını göndererek ilhak et (üretime bonus), gözcülerle keşif yap (hedefte gözcü varsa gözcüler savaş gibi karşılaşır: gözleme gücü yüksek olan kazanır, kaybeden taraftan gözcü düşer; köyündeki gözcüler de keşfe karşı korur). Eşkıyalar ara sıra köyüne en yakın obadan baskın yapar: ordu "
 			+ "obadan yola çıkınca uyarı başlar, haritada yürüdüğünü görürsün (obayı temizlersen sonraki baskınlar durur, "

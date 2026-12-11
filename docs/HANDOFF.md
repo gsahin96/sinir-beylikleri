@@ -4,6 +4,13 @@ Son güncelleme: 2026-12-11 akşamı (Vikingler birleşti, v41, keşif, bayrakla
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ 2026-12-11 gece, son (Görkem'in 3 maddesi)
+
+- Sağ panelde asker sayıları kesiliyordu (uzun yazılar paneli ekranın sağına taşırıyordu) → düzeltildi.
+- Valinin sırası artık tek havuz, en ucuz yapılabilen (Görkem seçti); araştırma ağacı, donanım, güçlendirme ve asker
+  eğitimi de "Sıraya ekle" ile sıraya girer (CLAUDE.md §4.17). Oyunda gözle denenmedi (ağaç sayfası ve sağ panel ayrı
+  pencerede çizildi). Push edilmedi.
+
 ### ▶ 2026-12-11 gece (Japonya'dan sonra; Görkem'in 4 maddesi)
 
 - GitHub'a 50 commit gönderildi (main 34744ec'ye kadar; Görkem "commit gönder" dedi). Sürüm (Release) çıkarılmadı.

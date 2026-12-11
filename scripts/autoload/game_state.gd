@@ -608,8 +608,12 @@ func request_remove_plan_item(slot: String, index: int) -> bool:
 
 func request_train(unit_id: String, count: int) -> bool:
 	var result := _command("train", {"unit_id": unit_id, "count": count})
+	if _plan_queued(result):
+		return true
 	if not result["ok"]:
-		if data != null and db.units.has(unit_id):
+		if result.has("plan_code"):
+			EventBus.notification_posted.emit(UiText.plan_failure(db, data, result["plan_code"]), "error")
+		elif data != null and db.units.has(unit_id):
 			EventBus.notification_posted.emit(UiText.training_failure(db, data, unit_id, result["code"]), "error")
 		return false
 	EventBus.training_changed.emit()
@@ -622,8 +626,12 @@ func request_train(unit_id: String, count: int) -> bool:
 ## Birliğin donanımını bir seviye yükseltmek için araştırma başlatır (Silahhane).
 func request_research(unit_id: String) -> bool:
 	var result := _command("research", {"unit_id": unit_id})
+	if _plan_queued(result):
+		return true
 	if not result["ok"]:
-		if data != null and db.units.has(unit_id):
+		if result.has("plan_code"):
+			EventBus.notification_posted.emit(UiText.plan_failure(db, data, result["plan_code"]), "error")
+		elif data != null and db.units.has(unit_id):
 			EventBus.notification_posted.emit(UiText.research_failure(db, data, unit_id, result["code"]), "error")
 		return false
 	EventBus.research_changed.emit()
@@ -637,8 +645,12 @@ func request_research(unit_id: String) -> bool:
 ## Etkin köyün ibadethanesinde bir güçlendirmeyi bir seviye yükseltmek için araştırma başlatır (Blessings).
 func request_research_blessing(blessing: String) -> bool:
 	var result := _command("research_blessing", {"blessing": blessing})
+	if _plan_queued(result):
+		return true
 	if not result["ok"]:
-		if data != null:
+		if result.has("plan_code"):
+			EventBus.notification_posted.emit(UiText.plan_failure(db, data, result["plan_code"]), "error")
+		elif data != null:
 			EventBus.notification_posted.emit(UiText.blessing_failure(db, data, blessing, result["code"]), "error")
 		return false
 	EventBus.blessings_changed.emit()
@@ -661,8 +673,12 @@ func request_cancel_blessing() -> bool:
 ## Medrese araştırma ağacında bir düğümü bir seviye yükseltmek için araştırma başlatır (bedel etkin köyden).
 func request_tree_research(node_id: String) -> bool:
 	var result := _command("research_tree", {"node_id": node_id})
+	if _plan_queued(result):
+		return true
 	if not result["ok"]:
-		if data != null and db.research_tree.nodes.has(node_id):
+		if result.has("plan_code"):
+			EventBus.notification_posted.emit(UiText.plan_failure(db, data, result["plan_code"]), "error")
+		elif data != null and db.research_tree.nodes.has(node_id):
 			EventBus.notification_posted.emit(UiText.tree_failure(db, data, node_id, result["code"]), "error")
 		return false
 	EventBus.tree_changed.emit()
@@ -1006,6 +1022,19 @@ func request_set_speed(speed: int) -> bool:
 
 ## Yükseltme komutunun sonucu: başladıysa inşaat sinyalleri; valinin sırasına eklendiyse bildirim (ve kuyruk boş,
 ## kaynak yetiyorsa vali hemen başlatsın diye ilerletme); olmadıysa hata bildirimi.
+## Komut işi valinin sırasına eklediyse bildirir (araştırma, donanım, güçlendirme, eğitim) ve true döner.
+func _plan_queued(result: Dictionary) -> bool:
+	if data == null or not result.get("ok", false) or not result.get("queued", false):
+		return false
+	var item: PlanItem = result["item"]
+	EventBus.governor_changed.emit()
+	EventBus.notification_posted.emit("Sıraya eklendi: %s" % UiText.plan_item_title(db, data, item,
+			int(result["target_level"])), "info")
+	EventBus.sound_requested.emit("confirm")
+	advance(GameClock.now())
+	return true
+
+
 func _construction_result(result: Dictionary) -> bool:
 	if data == null:
 		return false
@@ -1193,7 +1222,22 @@ func _handle_event(event: Dictionary) -> void:
 		Simulation.EVENT_GOVERNOR:
 			var result: Dictionary = event["result"]
 			EventBus.governor_changed.emit()
-			if result["kind"] == "started":
+			if result["kind"] == "started" and result.has("item"):
+				# Araştırma, donanım, güçlendirme veya eğitim (valinin sırasından).
+				var started: PlanItem = result["item"]
+				match started.slot:
+					Governor.SLOT_TREE:
+						EventBus.tree_changed.emit()
+					Governor.SLOT_RESEARCH:
+						EventBus.research_changed.emit()
+					Governor.SLOT_BLESSING:
+						EventBus.blessings_changed.emit()
+					Governor.SLOT_TRAIN:
+						EventBus.training_changed.emit()
+				EventBus.resources_changed.emit()
+				EventBus.notification_posted.emit("Vali başlattı: %s" % UiText.plan_item_title(db, data, started,
+						int(result.get("level", 0))), "info")
+			elif result["kind"] == "started":
 				var job: ConstructionJob = result["job"]
 				EventBus.construction_changed.emit()
 				if not result.get("auto", false):   # otomatik geliştirme sessiz çalışır (sağ panelde görünür)
