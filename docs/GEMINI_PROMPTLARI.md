@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-10, insansız bina düzenlemeleri bekleniyor)
+## DURUM (son güncelleme 2026-12-11, §11 cami, templum ve mahalle evleri bekleniyor)
 
 **Gemini için (bu bölümü her yeni sohbette ilk mesajla birlikte gönder):**
 
@@ -19,9 +19,11 @@ all 16 Roman and all 16 Ottoman building references. harita_roma is NOT needed.
 Section 6 hero equipment-layer test is done (kahraman_roma_taban, kahraman_roma_zirh_2, kahraman_roma_migfer_3).
 Section 7, the full hero equipment set (both bases, 32 items, 4 mounts), is DONE too.
 Section 8, the 16 Ottoman building references (bina_osm_*), is DONE too.
-Section 9 is done for Konak, Depo, Degirmen, Hizarhane and both moving parts (parca_osm_*).
-Still needed: SECTION 9 for the other 11 Ottoman buildings (people and flags removed: bina_osm_*_temiz), same
-style and framing; do not write any text such as "STAGE 1" in the image.
+Section 9 is DONE for all 15 Ottoman buildings, the town wall and both moving parts (bina_osm_*_temiz, parca_osm_*).
+Section 10, the Ottoman city view (sehir_osm), is DONE.
+Still needed: SECTION 11 — the mosque (bina_osm_cami), the Roman temple (bina_roma_cami) and the town houses
+(ev_osm_1, ev_osm_2), in exactly the same style, camera and plot as the approved buildings; no people, no flags or
+banners, no text such as "STAGE 1" in the image.
 ```
 
 | İşaret | Anlamı |
@@ -40,6 +42,10 @@ style and framing; do not write any text such as "STAGE 1" in the image.
   sekmesi). Deneme notu: Gemini düzenlemede figürü hiç kaydırmadı (0 px),
   eşya dışında fark yalnızca JPEG gürültüsü; `tools/kahraman_katman.py` eşyayı farktan kesiyor, zırh + miğfer
   üst üste kusursuz. Bütün setin promptları §7'de.
+- **İnsansız temiz çizimler (§9):** 16 / 16 ✅ + 2 parça ✅ (2026-12-11): Sur dışındaki 15 Osmanlı binası köyde 2B.
+- **Şehir görünümü (§10):** ✅ `sehir_osm` (2026-12-11): köyün şehir görünümüne örnek oldu (taş sokaklar, meydan,
+  servi; CLAUDE.md §4.38).
+- **§11 Cami / Templum / mahalle evleri:** ⏳ (cami ve templum oyunda şimdilik geçici 3B modelle).
 - **Osmanlı bina referansları:** 16 / 16 ✅ (2026-12-10; §8). Arayüzde aşama resmi olarak kullanılıyor (seçim
   paneli, Genel Bakış › GÖRÜNÜM; `assets/buildings/osmanli/`). 16 binanın 3B low-poly modeli de bu çizimlere
   bakılarak yenilendi (2026-12-10).
@@ -476,20 +482,20 @@ the wall; show the stone wall and the water channel that were hidden behind it, 
 |---|---|---|---|
 | ✅ | `bina_osm_konak.jpg` | B | `bina_osm_konak_temiz` |
 | ✅ | `bina_osm_depo.jpg` | — | `bina_osm_depo_temiz` |
-| ⏳ | `bina_osm_ambar.jpg` | — | `bina_osm_ambar_temiz` |
-| ⏳ | `bina_osm_kisla.jpg` | B | `bina_osm_kisla_temiz` |
-| ⏳ | `bina_osm_sur.jpg` | B | `bina_osm_sur_temiz` |
-| ⏳ | `bina_osm_pazar.jpg` | — | `bina_osm_pazar_temiz` |
-| ⏳ | `bina_osm_siginak.jpg` | B | `bina_osm_siginak_temiz` |
+| ✅ | `bina_osm_ambar.jpg` | — | `bina_osm_ambar_temiz` |
+| ✅ | `bina_osm_kisla.jpg` | B | `bina_osm_kisla_temiz` |
+| ✅ | `bina_osm_sur.jpg` | B | `bina_osm_sur_temiz` |
+| ✅ | `bina_osm_pazar.jpg` | — | `bina_osm_pazar_temiz` |
+| ✅ | `bina_osm_siginak.jpg` | B | `bina_osm_siginak_temiz` |
 | ✅ | `bina_osm_degirmen.jpg` | C | `bina_osm_degirmen_temiz` |
 | ✅ | `bina_osm_hizarhane.jpg` | D | `bina_osm_hizarhane_temiz` |
-| ⏳ | `bina_osm_kiremithane.jpg` | — | `bina_osm_kiremithane_temiz` |
-| ⏳ | `bina_osm_dokumhane.jpg` | — | `bina_osm_dokumhane_temiz` |
-| ⏳ | `bina_osm_hamam.jpg` | — | `bina_osm_hamam_temiz` |
-| ⏳ | `bina_osm_ahir.jpg` | B | `bina_osm_ahir_temiz` |
-| ⏳ | `bina_osm_silahhane.jpg` | B | `bina_osm_silahhane_temiz` |
-| ⏳ | `bina_osm_elcilik.jpg` | B | `bina_osm_elcilik_temiz` |
-| ⏳ | `bina_osm_medrese.jpg` | — | `bina_osm_medrese_temiz` |
+| ✅ | `bina_osm_kiremithane.jpg` | — | `bina_osm_kiremithane_temiz` |
+| ✅ | `bina_osm_dokumhane.jpg` | — | `bina_osm_dokumhane_temiz` |
+| ✅ | `bina_osm_hamam.jpg` | — | `bina_osm_hamam_temiz` |
+| ✅ | `bina_osm_ahir.jpg` | B | `bina_osm_ahir_temiz` |
+| ✅ | `bina_osm_silahhane.jpg` | B | `bina_osm_silahhane_temiz` |
+| ✅ | `bina_osm_elcilik.jpg` | B | `bina_osm_elcilik_temiz` |
+| ✅ | `bina_osm_medrese.jpg` | — | `bina_osm_medrese_temiz` |
 
 ### 9.4 Hareketli parçalar (yeni resim; özgün çizimi stil için ekle)
 
@@ -509,5 +515,23 @@ mesajından sonra gönder; özgün bir bina çizimini (ör. `bina_osm_konak.jpg`
 
 | | Prompt | Kaydedilecek ad |
 |---|---|---|
-| ⏳ | `Using the attached building drawing only as the style reference (same painted low-poly game-art look, dark outlines, warm sandstone, terracotta roofs, lead-grey domes, soft top-left daylight), draw a wide isometric miniature diorama of a 16th-century Ottoman city inspired by Istanbul, seen from the same camera (orthographic, looking down 30 degrees from a corner). A grand mosque with a large central lead dome, cascading half domes and four slender pencil minarets; a smaller mosque with a domed courtyard; a stone tower on a hill; a covered bazaar (bedesten) with rows of small domes; a hamam; timber-framed konak houses with projecting upper floors and bay windows packed along winding cobblestone streets; a harbour with wooden ships and a stone quay on a calm blue strait; cypress and plane trees; a few tiny people and carts. The whole city sits on a thick square base like a board-game tile. Wide 16:9 landscape, plain light grey (#DDDDDD) background, no sky, no clouds, no text, no letters, no labels anywhere.` | `sehir_osm_istanbul` |
+| ✅ | `Using the attached building drawing only as the style reference (same painted low-poly game-art look, dark outlines, warm sandstone, terracotta roofs, lead-grey domes, soft top-left daylight), draw a wide isometric miniature diorama of a 16th-century Ottoman city inspired by Istanbul, seen from the same camera (orthographic, looking down 30 degrees from a corner). A grand mosque with a large central lead dome, cascading half domes and four slender pencil minarets; a smaller mosque with a domed courtyard; a stone tower on a hill; a covered bazaar (bedesten) with rows of small domes; a hamam; timber-framed konak houses with projecting upper floors and bay windows packed along winding cobblestone streets; a harbour with wooden ships and a stone quay on a calm blue strait; cypress and plane trees; a few tiny people and carts. The whole city sits on a thick square base like a board-game tile. Wide 16:9 landscape, plain light grey (#DDDDDD) background, no sky, no clouds, no text, no letters, no labels anywhere.` | `sehir_osm_istanbul` |
 
+## 11. Cami, Templum ve mahalle evleri (2026-12-11)
+
+Cami (Görkem'in isteği) yeni bina: Osmanlı'da **Cami**, Roma'da aynı binanın karşılığı **Templum** (kimlik `cami`).
+Oyunda şimdilik geçici 3B modelle görünüyor; çizim gelince köyde 2B olur (diğer Osmanlı binaları gibi). Mahalle evleri
+şehir görünümü için: köyde binaların arasını dolduracak küçük evler (şehir resmindeki gibi), sayısı köy büyüdükçe artar.
+
+**Nasıl:** Osmanlı bina setini yaptığın Sohbet B'de devam et (§8.1 palet mesajı orada gönderilmişti). Her mesaja
+beğendiğin bir temiz çizimi (ör. `bina_osm_medrese_temiz.jpg`) ekleyip başına
+`Match the style, camera, plot and light grey background of the attached image exactly.` yaz. Hepsinde: insan yok,
+bayrak ve sancak yok, resimde yazı yok. Templum için Roma bina sohbetini (Sohbet B'nin Roma kısmı) kullan, stil için
+bir Roma bina resmi ekle. Dosyaları `art/gemini/` klasörüne **tablodaki adlarla** kaydet.
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `bina_osm_cami` | `BUILDING: Cami, the town mosque. No people, no flags or banners, no text. STAGE 1: a small mescit — a square cut-stone prayer room with one lead-grey dome on a low drum, a timber porch (son cemaat yeri) with a tiled roof on wooden posts in front, a short wooden minaret with a conical tiled cap. STAGE 2: a stone mosque with one large lead dome on an octagonal drum, a front portico of three small domes on stone columns, one slender stone minaret with a single balcony and a pointed lead cap, a small octagonal ablution fountain (şadırvan) in front. STAGE 3: a grand mosque in the classical Ottoman style — a big central dome with half-domes and small corner domes cascading down, rows of arched windows, a walled forecourt with an arcade of small domes and a şadırvan in the middle, two tall slender minarets with two balconies each and pointed lead caps, cypress trees by the walls.` |
+| ⏳ `bina_roma_cami` | `BUILDING: Templum, the Roman temple. No people, no flags or banners, no text. STAGE 1: a small shrine (aedicula) on a low podium — two columns, a triangular pediment, a terracotta tile roof, a small stone altar in front. STAGE 2: a prostyle temple on a high podium with a front stair — four columns in front, a triangular pediment, a cella with a bronze door, an altar in front, a cypress tree. STAGE 3: a large peripteral temple like the Maison Carrée — columns on all four sides on a high podium, a wide front stair, a carved pediment, two bronze statues on pedestals, cypress trees.` |
+| ⏳ `ev_osm_1` | `TOWN HOUSES (not one building in three stages): THREE DIFFERENT small Ottoman town houses side by side, each on its own small square sandstone plot of the same size as the building plots, same camera. No people, no flags, no text. HOUSE 1: a one-storey whitewashed house with a stone base, a hipped terracotta roof, one chimney, a wooden door. HOUSE 2: a two-storey house with a stone ground floor and a whitewashed timber-framed upper floor projecting over the street (çıkma) on wooden brackets, hipped tile roof. HOUSE 3: a narrow two-storey ochre house with a small bay window (cumba) and a tiny walled garden with a fruit tree.` |
+| ⏳ `ev_osm_2` | `TOWN HOUSES (not one building in three stages): THREE DIFFERENT small Ottoman town houses side by side, each on its own small square sandstone plot of the same size as the building plots, same camera. No people, no flags, no text. HOUSE 1: a corner house with a shop on the ground floor (open wooden shutters, a striped awning, a few baskets) and a whitewashed upper floor. HOUSE 2: a pale blue two-storey timber-framed house with a projecting upper floor and a vine-covered pergola beside the door. HOUSE 3: a stone house with a wooden balcony, a well in its small courtyard and a cypress.` |

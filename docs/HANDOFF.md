@@ -1,6 +1,6 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-09 (gece, medeniyetler) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
+Son güncelleme: 2026-12-11 (şehir görünümü, cami) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
@@ -13,18 +13,24 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
      kapı kulelerinin külahları Hamam'ın sol ön köşesine biraz değiyor (Hamam kapıyla aynı ekran sütununda).
      Önizleme yöntemi: tüm binaları en yüksek aşamada arsalarına koyup oyunun kamerasıyla çizen geçici SceneTree
      betiği (`tools/model_onizle.gd` kalıbı), oyun kaydına dokunmaz.
-  2. **Osmanlı İstanbul'u gibi şehir görünümü:** Gemini promptu yazıldı (`docs/GEMINI_PROMPTLARI.md` §10; açılış
-     ekranı arka planı / tanıtım resmi; oyundaki köy kodla dizildiği için şehir resmi doğrudan köyün yerine geçmez).
-  3. **Yollar örnekteki gibi taş döşeli olabilir mi:** evet. Öneri: düz kum şeritler yerine Arnavut kaldırımı
-     görünümlü yol (gölgelendiriciyle taş deseni + kenar taşı), Konak önünde meydan, ışınsal yerine kıvrımlı sokaklar
-     (`village_layout.json › roads` çoklu çizgi). Yollar kodda (`village_view._build_static`, `_add_slab`).
+  2. ✅ **Şehir görünümü** (2026-12-11, Görkem: "köyü şehre benzet"; Gemini'nin şehir çizimi `art/gemini/sehir_osm.jpg`
+     örnek): CLAUDE.md §4.38. Kalan: **mahalle evleri** (binaların arasını dolduran küçük evler, köy büyüdükçe
+     çoğalır) — Gemini §11 `ev_osm_1/2` gelince yerleştirme kodu yazılacak (arsalardan/sokaklardan uzak boş yerler,
+     2B levha, `SpriteBuildingModel` kalıbı). Açılış ekranı arka planı olarak şehir resmi istenmedi.
+  3. ✅ **Taş döşeli, kıvrımlı yollar ve meydan** (2026-12-11; `TownStreets`, CLAUDE.md §4.38).
+  3b. ✅ **Cami** (Roma'da Templum; 2026-12-11; CLAUDE.md §4.38): geçici 3B modelle oyunda, sayılar öneri, etkisi
+     yok. Bekleyen: Görkem caminin (ve Templum'un) medeniyete özgü güçlendirmelerine karar verecek; Gemini §11
+     çizimleri gelince 2B'ye geçir (`bina_resimleri.py --hd osm_cami` + `roma_cami`, visuals.json'da `cami` /
+     `roma:cami` kuralları `sprite_building_model`, anchor CLAUDE.md §4.37'deki kuralla).
   4. **Hareketli su efekti:** evet. 3B suya (harita gölleri/vahalar, Hızarhane kanalı, ileride nehir) dalga ve parıltı
      kayan gölgelendirici; 2B çizimlerdeki suya (Hızarhane 3 kanalı) resmin mavi piksellerine kayan parıltı ekleyen
      sprite gölgelendiricisi.
   5. **Akan nehir:** evet. Önce yalnızca görsel: Köy ve Araziler çevresinde (`Scenery`) kıvrımlı nehir + köprü, akan
      su gölgelendiricisiyle. Haritada nehir (geçiş yavaşlatır mı, köprüler?) oyun kuralı olur; Görkem'e sorulacak.
-  Ayrıca bekleyen: kalan 11 Osmanlı binasının temiz çizimleri (GEMINI_PROMPTLARI §9), dönen kanat/çark hızının oyunda
-  gözle denenmesi, yeni sürüm (v0.7.0; push edilmemiş çok sayıda commit var).
+  Ayrıca bekleyen: dönen kanat/çark hızının ve şehir görünümünün oyunda gözle denenmesi, yeni sürüm (v0.7.0; push
+  edilmemiş çok sayıda commit var; veri parmak izi değişti). Kalan 11 temiz çizim 2026-12-11'de geldi ve oyunda.
+  **Gemini paylaşımından indirme:** paylaşım sayfasındaki resimlerin sırası `performance` listesindekiyle aynı çıktı;
+  küçükleri sayfada tuvale çizip (indirmeden) ekran görüntüsüyle tanımak yetti.
 
 - **v0.6.0 yayınlandı (2026-12-10):** https://github.com/gsahin96/sinir-beylikleri/releases/tag/v0.6.0
   (`build/SinirBeylikleri_v0.6.0.zip`, 92,9 MB, kayıt v38; zip'ten çıkarılan exe 51×51 sunucu kipinde net_smoke'u

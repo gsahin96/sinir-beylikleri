@@ -13,7 +13,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 
 1. **Dil:** Onur'la Türkçe konuş. Kod içi isimler İngilizce, oyuncuya görünen metinler Türkçe.
 2. **Effort uyarısı:** Onur varsayılan olarak Medium effort kullanır. Bir görev zorluysa (mimari değişiklik, birbirine bağlı sistemler, çok dosyalı taşıma, inatçı hata, sunucu/çok oyunculu tasarım), işe başlamadan önce **"Bu görev için High effort önerilir"** diye kısa bir uyarı ver ve devam edip etmeyeceğini sor. Hangi ayarda olduğunu göremezsin; uyarı işin türüne göre verilir. Basit işlerde uyarı verme.
-3. **Önce oynanış, sonra grafik:** Başta greybox'tı. Onur'un isteğiyle (2026-09-29) Godot içinde kodla kurulan **low-poly, düz renkli** modellere geçildi (§4.19); köy yaşamı eklendi (§4.20). Yeni görsel/sanat işine yine Onur istemeden başlama; istenirse aynı stil ve kalıpla devam et. **Onur'un kararı (2026-09-30): animasyon/görsel işler oyunun bitmesini geciktirdiği için iptal; köy yaşamı kapatıldı (`visuals.json › village_life.params.enabled: false`, kod duruyor). Öncelik oyunu baştan sona bitirmek, sonra arkadaşlarla çok oyunculu deneme.** **Görsel geliştirmeye geri dönüldü (2026-12-05, Görkem); hazır asset paketi kullanılmayacak: tüm modeller kodla kurulan low-poly, düz renkli (§4.19 kalıbı).** **Ses için hazır CC0 sesler kullanılır (Görkem, 2026-12-06; §4.29); her indirmeden önce dosya, kaynak ve boyut için onay alınır.** **Medeniyetler (Görkem, 2026-12-08; `docs/TASARIM_MEDENIYET.md`): Osmanlı + Klasik Roma, önce yalnızca görünüş ve adlar. Portreler, tam boy çizimler ve amblemler Görkem'in Gemini'ye yaptırdığı PNG'ler (Osmanlı'nınkiler de yeniden; promptlar `docs/GEMINI_PROMPTLARI.md`, ham dosyalar `art/gemini/`, Godot görmez); binalar yine kodla low-poly, Gemini bina resimleri yalnızca referans; küçük simgeler Claude'un SVG'si.** **Osmanlı köy binaları artık Gemini çiziminin kendisi (2B, Görkem 2026-12-10/11; §4.37); Sur ve Roma binaları kodla 3B.**
+3. **Önce oynanış, sonra grafik:** Başta greybox'tı. Onur'un isteğiyle (2026-09-29) Godot içinde kodla kurulan **low-poly, düz renkli** modellere geçildi (§4.19); köy yaşamı eklendi (§4.20). Yeni görsel/sanat işine yine Onur istemeden başlama; istenirse aynı stil ve kalıpla devam et. **Onur'un kararı (2026-09-30): animasyon/görsel işler oyunun bitmesini geciktirdiği için iptal; köy yaşamı kapatıldı (`visuals.json › village_life.params.enabled: false`, kod duruyor). Öncelik oyunu baştan sona bitirmek, sonra arkadaşlarla çok oyunculu deneme.** **Görsel geliştirmeye geri dönüldü (2026-12-05, Görkem); hazır asset paketi kullanılmayacak: tüm modeller kodla kurulan low-poly, düz renkli (§4.19 kalıbı).** **Ses için hazır CC0 sesler kullanılır (Görkem, 2026-12-06; §4.29); her indirmeden önce dosya, kaynak ve boyut için onay alınır.** **Medeniyetler (Görkem, 2026-12-08; `docs/TASARIM_MEDENIYET.md`): Osmanlı + Klasik Roma, önce yalnızca görünüş ve adlar. Portreler, tam boy çizimler ve amblemler Görkem'in Gemini'ye yaptırdığı PNG'ler (Osmanlı'nınkiler de yeniden; promptlar `docs/GEMINI_PROMPTLARI.md`, ham dosyalar `art/gemini/`, Godot görmez); binalar yine kodla low-poly, Gemini bina resimleri yalnızca referans; küçük simgeler Claude'un SVG'si.** **Osmanlı köy binaları artık Gemini çiziminin kendisi (2B, Görkem 2026-12-10/11; §4.37); Sur ve Roma binaları kodla 3B.** **Köy şehre benzetildi, Cami eklendi (Görkem, 2026-12-11; §4.38).**
 4. **Küçük adımlar:** Her adım çalışır halde bitsin. Adım sonunda neyin değiştiğini ve Onur'un Godot'da neyi test etmesi gerektiğini kısaca yaz.
 5. **Git:** Her anlamlı adımdan sonra açıklayıcı bir commit at (Onur aksini söylemedikçe). Commit mesajları Türkçe olabilir.
 6. **Emin olmadığın tasarım kararlarında** tahmin etme; seçenekleri sun ve Onur'a sor. Denge sayılarını kendi başına değiştirme, öner.
@@ -705,17 +705,42 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   katman ekler: bayrak yerine dalgalanan bez, kanat/çark için Gemini'nin tam karşıdan çizdiği parça resmi
   (`parca_osm_*`) parçanın gerçek düzlemine konup döndürülür.
 - **Uygulandı (2026-12-11): Sur dışındaki 15 Osmanlı binasının hepsi 2B** (`visuals.json`, varsayılan kurallar; Sur köyü
-  çevreleyen halka olduğu için 3B `wall_model` kalır; Roma binaları 3B). Temiz çizimler (köylüsüz, bayraksız, kanatsız/
-  çarksız) şimdilik Konak, Depo, Değirmen, Hızarhane (`art/gemini/bina_osm_<bina>_temiz.png`; Gemini düzenlemeyi
-  değil yeniden çizimi verdi, biçim aynı); kalan 11'i özgün çizimle (köylüler ve bayraklar resimde), temizi gelince
+  çevreleyen halka olduğu için 3B `wall_model` kalır; Roma binaları 3B). Hepsi temiz çizimle (köylüsüz, bayraksız,
+  kanatsız/çarksız; `art/gemini/bina_osm_<bina>_temiz.(png|jpg)`; Gemini düzenlemeyi değil yeniden çizimi verdi, biçim
+  aynı; ilk dördü 2026-12-11 sabah, kalan 11'i ve Sur'unki öğleden sonra). Yeni çizim gelince
   `python tools/bina_resimleri.py --hd osm_<bina>` + `osm_<bina>` (araç `_temiz`'i kendiliğinden alır) ve `anchor`
-  yeniden ölçülür. `bina_resimleri.py` aşamanın altındaki ayrık şeyi atar (Gemini'nin "STAGE 1" yazısı).
+  yeniden ölçülür: x = en alt satırın (arsanın ön ucu) ortası, y = en soldaki sütunun en üst opak pikseli (arsanın sol
+  köşesi), w = 2 × (x − en sol sütun); bu kural eski elle ölçülen değerleri ±1 px veriyor. `bina_resimleri.py` aşamanın altındaki ayrık şeyi atar (Gemini'nin "STAGE 1" yazısı).
   **Dönen parçalar:** `params.spin` (§4.37 başı): `tools/parca_resimleri.py` (`art/gemini/parca_osm_<bina>_<parça>.png`,
   magenta silinir, göbek ortada kare) → `assets/buildings/osmanli_hd/parca_degirmen_kanat.png`,
   `parca_hizarhane_cark.png`; `SpriteBuildingModel._add_spinner`: Sprite3D (billboard değil) milin yüzüne paralel
   düzlemde (Değirmen +z, Hızarhane 3 +x), göbeği resimdeki mil ucunda, binanın levhasının önünde, `_spinner` ile döner.
-  Duman noktaları (`smoke`) Konak, Kiremithane 1–2, Dökümhane 1–2, Hamam, Silahhane 1–2'de (Kiremithane/Dökümhane
-  3'te duman çizimde var). Arsa ölçüleri (`anchor`) her aşamada çizimden ölçüldü (sol köşe, alt uç).
+  Duman noktaları (`smoke`) Konak, Kiremithane 1–3, Dökümhane 1–3, Hamam 1–2, Silahhane 1'de (temiz çizimlerde
+  bacası olan aşamalar; ızgaralı önizlemeden okundu). Arsa ölçüleri (`anchor`) her aşamada çizimden ölçüldü (sol köşe, alt uç).
+
+### 4.38 Şehir görünümü ve Cami (Görkem'in isteği, 2026-12-11; uygulandı)
+- **Şehir görünümü** (örnek Gemini'nin şehir çizimi `art/gemini/sehir_osm.jpg`; Görkem "köyü şehre benzet" dedi):
+  `TownStreets` (`scripts/world/town_streets.gd`, sahne `scenes/views/town_streets.tscn`; görsel varlık `village_town`,
+  `GameDb.VIEW_ENTITY_IDS`; medeniyete özgü `roma:village_town`): sur elipsinin içinde sıkıştırılmış toprak zemin
+  (`assets/shaders/packed_earth.gdshader`: iki renk + çimen lekeleri), `village_layout.json › roads` Arnavut kaldırımı
+  (`assets/shaders/cobble.gdshader`: dünya konumundan Voronoi taşları, harç, kenar koyuluğu; Roma'da iri bazalt) ve
+  kenar taşı, yollar Chaikin köşe kesmesiyle kıvrılır (`TownStreets.smooth`, `smooth_iterations`; yollara kıvrım
+  noktaları eklendi), Konak'ın çevresinde taş meydan (`plaza`), sur içinde servi ve ağaçlar (ikinci bir `Scenery`;
+  yeni `cypress_share` / `Scenery._cypress`; arsalardan, öndeki (+x, +z) tarafta `plot_front_margin` kadar daha uzak:
+  2B çizimin önünü örtmesin). `village_view._build_town` kurar (ayar yoksa veya `enabled: false` ise eski düz
+  yollar). Sayılar ve renkler `visuals.json › village_town.params`. Önizleme: tüm binaları en yüksek aşamada
+  arsalarına koyup oyunun kamerasıyla çizen geçici SceneTree betiği (oyun kaydına dokunmaz). Eksik: şehir resmindeki
+  gibi binaların arasını dolduran **mahalle evleri** (Gemini çizimi bekleniyor, GEMINI_PROMPTLARI §11).
+- **Cami** (Roma'da **Templum**; kimlik `cami`): iki medeniyette aynı kurallar, ad ve görünüş medeniyete göre
+  (`civilizations.json › roma.building_names`, görev metinleri için `text_replacements`). Sayılar öneri (Görkem
+  onaylamadı): 300/320/220/180, 500 sn, Konak 5, en fazla 10, **etkisi yok** (medeniyete özgü güçlendirmeler sonra
+  karar verilecek; `civilizations.json` bonuslarıyla bağlanabilir). Arsa `[-17, -6]` (köyün arka sol köşesi, Depo'dan
+  yol). Geçici 3B modeller `cami_model` (`OttomanModel`: mescit + ahşap minare → tek kubbeli cami, üç kubbeli revak,
+  minare, şadırvan → yarım kubbeli büyük cami, revaklı avlu, iki minare) ve `templum_model` (`RomanModel`: sunaklı
+  tapınakçık → önü dört sütunlu tapınak → dört yanı sütunlu tapınak, heykeller); Gemini çizimi gelince 2B olur
+  (GEMINI_PROMPTLARI §11). Görevler q183–q187 (kurulum 600, 3: 750, 5: 1.000, 8: 2.600, 10: 5.900; rehber sırasına
+  dizildi; toplam 187 görev). Kayıt sürümü değişmedi (yeni bina okumada 0). Veri parmak izi değişti: çevrimiçi
+  oyunda sunucu ve herkes yeni sürüme geçmeli.
 
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
@@ -782,8 +807,9 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 | silahhane | Silahhane | 320/280/410/160 (demir 2026-12-06'da 480'den: 9→10 depoya sığsın) | 550 sn | Konak 5, Kışla 3 | Birlik donanımı araştırması (seviye ≤ bina seviyesi), donanım başına +%2 saldırı/savunma |
 | elcilik | Elçilik | 180/150/110/90 | 330 sn | Konak 1 | Her 3 seviyede 1 tabiiyet hakkı (Konak'tan taşındı); çevrimiçi oyunda ittifaka katılma 1, kurma 3 |
 | medrese | Medrese | 260/240/180/120 | 450 sn | Konak 4, Kışla 1 | Araştırma ağacı (§4.33): kademeler seviye 1 / 4 / 7'de açılır, araştırma süresi −%4·seviye |
+| cami | Cami (Roma'da Templum) | 300/320/220/180 | 500 sn | Konak 5 | Şimdilik yok; medeniyete özgü güçlendirmeler sonra (§4.38; sayılar öneri) |
 
-Son dokuz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; Elçilik Görkem'in, 2026-12-06; Medrese Görkem'in, 2026-12-07).
+Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; Elçilik Görkem'in, 2026-12-06; Medrese Görkem'in, 2026-12-07; Cami Görkem'in, 2026-12-11).
 
 - **İnşaat kuyruğu:** Aynı anda 1 arazi + 1 köy inşaatı (paralel). İptal edilince kaynakların tamamı iade edilir.
 
@@ -913,6 +939,10 @@ Son dokuz bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; 
   (`osm` → `osmanli`), visuals.json'daki Osmanlı (varsayılan) kurallarında `params.image`; 16 binanın hepsinde
   aşama resmi. 16 Osmanlı binasının 3B modeli de çizimlere göre yenilendi (§4.19 sonu); köyde ortam efektleri
   (§4.36).
+- **Şehir görünümü ve Cami (Görkem'in isteği, 2026-12-11; §4.38):** kalan 11 Osmanlı binasının temiz çizimleri
+  oyunda; köy şehre benzedi (taş sokaklar, meydan, sur içi toprak ve ağaçlar); Cami/Templum binası geçici 3B modelle.
+  Bekleyen: Gemini §11 (cami, templum, mahalle evleri), mahalle evlerini yerleştirme, caminin güçlendirmeleri
+  (Görkem karar verecek). Push edilmedi.
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.
