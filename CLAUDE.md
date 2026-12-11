@@ -1072,8 +1072,10 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   filigranlı stok görsel: Gemini'ye yüklenmez, Samuray satırına sözle yazıldı. Resim araçları `japon_<rol>`'ü tanır
   (`figur_resimleri.py`, `portre_resimleri.py`, `amblem_resimleri.py`, `kahraman_katman.py japon`; `bina_resimleri.py
   japon_<bina>` → `assets/buildings/japon(_hd)/`). `kahraman_katman.py` taban yokken boş klasör kurmaz.
-- **Sonraki adım:** (5) çizimler gelince yerleştirme (`visuals.json`'daki geçici yollar, `japon:<bina>` 2B kuralları,
-  başlangıç menüsü önizlemesi `preview`).
+- **Adım 5 çizimler (sürüyor):** ✅ Ashigaru, Shinobi, Samuray, Kiba Musha, Kaitakusha portre ve tam boy çizimleri
+  Gemini'den (2026-12-11 gece; `art/gemini/{portre,figur}_japon_<rol>.jpg` → `assets/{portraits,figures}/<kimlik>.png`).
+  Kalan: Daikan, Hatamoto, Bushō portresi ve teçhizatı, amblem, hükümdarlar, 17 bina (`japon:<bina>` 2B kuralları),
+  başlangıç menüsü önizlemesi `preview`.
 - Kayıt sürümü değişmedi; veri parmak izi değişti. Testler `tests/test_japan.gd`; dört medeniyet bekleyen testler
   güncellendi (598 test).
 

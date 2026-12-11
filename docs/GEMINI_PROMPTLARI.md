@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-11, §14 arazi ve §15 Japonya resimleri bekleniyor)
+## DURUM (son güncelleme 2026-12-11 gece: §14 arazilerden 6'sı yeniden, §15 Japonya'dan 37 resim bekleniyor)
 
 **Gemini için (bu bölümü her yeni sohbette ilk mesajla birlikte gönder):**
 
@@ -23,10 +23,13 @@ Section 9 is DONE for all 15 Ottoman buildings, the town wall and both moving pa
 Section 10, the Ottoman city view (sehir_osm), is DONE.
 Sections 11 and 12 are DONE too (mosque, temple, town houses, palaces, janissary, praetorian, eight rulers).
 Section 13.2 (all 17 Viking buildings) is DONE too.
-Still needed: SECTION 14 — the 16 resource field tiles (arazi_*), each drawn ON the attached hexagon
-template (sablon_arazi) without changing the hexagon's shape, size or position — and SECTION 15, Feudal Japan:
-7 unit portraits + 7 full-body figures, the hero portrait, the emblem, 4 ruler portraits (15), the hero base figure
-and 16 equipment items (15.1), and 17 buildings (15.2). Never draw a rising-sun flag, no text or kanji.
+Section 14: 10 of the 16 field tiles are DONE (all clay, all iron, arazi_tarla_2 and arazi_tarla_3). Still needed:
+ONLY 6 tiles — arazi_orman_0, arazi_orman_1, arazi_orman_2, arazi_orman_3, arazi_tarla_0, arazi_tarla_1 — they were
+drawn as SQUARE blocks; redraw them as HEXAGONAL blocks exactly like the attached approved tile (see 14.4).
+Section 15, Feudal Japan: the first 10 images are DONE (portre/figur for japon_mizrakci, japon_gozcu, japon_kilic,
+japon_akinci, japon_gocer). Still needed: portre_japon_subasi, figur_japon_subasi, portre_japon_yeniceri,
+figur_japon_yeniceri, portre_japon_hero, amblem_japon, 4 ruler portraits (15), the hero base figure and 16 equipment
+items (15.1), and 17 buildings (15.2). Never draw a rising-sun flag, no text or kanji.
 Also SECTION 16 — four governor (steward) portraits, one per civilization (portre_osm_vali, portre_roma_vali,
 portre_viking_vali, portre_japon_vali).
 ```
@@ -54,8 +57,12 @@ portre_viking_vali, portre_japon_vali).
 - **§11 Cami / Templum / mahalle evleri:** ✅ (2026-12-11): Cami köyde 2B, Templum 3B + arayüz resmi; mahalle evleri köyde.
 - **§13 Vikingler:** ✅ 7 birlik portre + tam boy, Bey portresi, amblem ve §13.1 Bey'in tabanı + 16 eşya oyunda
   (2026-12-11); ✅ 4 hükümdar portresi oyunda; ✅ §13.2 17 Viking binasının hepsi köyde 2B (2026-12-11).
-- **§15 Feodal Japonya:** ⏳ 7 birlik portre + tam boy, Bushō portresi, amblem, 4 hükümdar portresi; ⏳ §15.1 Bushō'nun
-  tabanı + 16 eşya; ⏳ §15.2 17 Japon binası (temiz). Oyunda şimdilik Osmanlı karşılıkları.
+- **§15 Feodal Japonya:** ✅ 5 birliğin (Ashigaru, Shinobi, Samuray, Kiba Musha, Kaitakusha) portre + tam boy çizimi
+  oyunda (2026-12-11 gece); ⏳ Daikan ve Hatamoto, Bushō portresi, amblem, 4 hükümdar portresi; ⏳ §15.1 Bushō'nun
+  tabanı + 16 eşya; ⏳ §15.2 17 Japon binası (temiz). Eksikler oyunda şimdilik Osmanlı karşılıklarıyla.
+- **§14 Araziler:** ☑️ 10 / 16 alındı (Kil Ocağı 0–3, Demir Madeni 0–3, Tarla 2–3; altıgen); ⏳ Ormanlık 0–3 ve Tarla 0–1
+  kare blok çizildi, altıgen olarak yeniden (§14.4). Not: Gemini şablonun boyutunu ve yerini korumadı (bloklar şablondan
+  ~%10–30 büyük, kalınlıkları farklı); her resim tek tek ölçülüp ölçeklenecek.
 - **Osmanlı bina referansları:** 16 / 16 ✅ (2026-12-10; §8). Arayüzde aşama resmi olarak kullanılıyor (seçim
   paneli, Genel Bakış › GÖRÜNÜM; `assets/buildings/osmanli/`). 16 binanın 3B low-poly modeli de bu çizimlere
   bakılarak yenilendi (2026-12-10).
@@ -733,22 +740,40 @@ and the magenta background. Draw on top of it:
 | ⏳ `arazi_orman_1` | `SMALL LOGGING SITE: the same forest but with a small clearing at the front: a few fresh tree stumps, a felled log on two wooden trestles with a two-man saw, an axe stuck in a stump, a small pile of logs. Most of the tile is still forest.` |
 | ⏳ `arazi_orman_2` | `LOGGING CAMP: a larger clearing with neat stacks of logs, a timber skid track, a small woodcutters' hut with a plank roof, a sawhorse with planks, wood chips on the ground. Trees around the edges.` |
 | ⏳ `arazi_orman_3` | `LUMBER YARD: a big cleared yard with a roofed open saw shed, tall stacks of cut planks and logs, a wooden cart loaded with timber, a timber crane, a larger lodge. A row of trees at the back edge.` |
-| ⏳ `arazi_kil_0` | `UNTOUCHED CLAY GROUND: grassy uneven ground with patches of bare reddish-orange clay soil, a small muddy puddle, a few reeds and stones.` |
-| ⏳ `arazi_kil_1` | `SMALL CLAY PIT: a shallow reddish clay pit dug into the tile, a shovel and a pick, a few wicker baskets of clay, a small heap of wet clay.` |
-| ⏳ `arazi_kil_2` | `CLAY QUARRY: a deeper stepped clay pit with terraces, wooden ladders and planks, drying racks full of clay bricks and pots, a wheelbarrow of clay.` |
-| ⏳ `arazi_kil_3` | `LARGE CLAY WORKS: a big terraced reddish quarry with several levels, a wooden ramp, long drying racks with rows of bricks and roof tiles, a small round brick kiln with a chimney, a cart loaded with bricks, a small workers' hut.` |
-| ⏳ `arazi_demir_0` | `UNTOUCHED ROCKY HILL: a rocky grey mountain outcrop rising from the tile, with rust-brown iron-stained rocks and boulders, a few hardy pine trees and grass patches around its foot.` |
-| ⏳ `arazi_demir_1` | `SMALL IRON MINE: the same rocky hill with a timber-framed mine entrance (tunnel) cut into its side, a small wooden ore cart with dark iron ore, a pickaxe, a small pile of ore.` |
-| ⏳ `arazi_demir_2` | `IRON MINE: a larger rocky hill with a sturdy timber-framed mine entrance, short rail tracks coming out with ore carts, heaps of dark iron ore, a small wooden storage shed, a lantern post.` |
-| ⏳ `arazi_demir_3` | `LARGE IRON MINE: a tall rocky mountain (like a small peak) with two timber mine entrances at different heights, a wooden ore chute, rail tracks with several ore carts, big ore heaps, a wooden hoist/winch tower and a stone-and-timber miners' hut.` |
+| ☑️ `arazi_kil_0` | `UNTOUCHED CLAY GROUND: grassy uneven ground with patches of bare reddish-orange clay soil, a small muddy puddle, a few reeds and stones.` |
+| ☑️ `arazi_kil_1` | `SMALL CLAY PIT: a shallow reddish clay pit dug into the tile, a shovel and a pick, a few wicker baskets of clay, a small heap of wet clay.` |
+| ☑️ `arazi_kil_2` | `CLAY QUARRY: a deeper stepped clay pit with terraces, wooden ladders and planks, drying racks full of clay bricks and pots, a wheelbarrow of clay.` |
+| ☑️ `arazi_kil_3` | `LARGE CLAY WORKS: a big terraced reddish quarry with several levels, a wooden ramp, long drying racks with rows of bricks and roof tiles, a small round brick kiln with a chimney, a cart loaded with bricks, a small workers' hut.` |
+| ☑️ `arazi_demir_0` | `UNTOUCHED ROCKY HILL: a rocky grey mountain outcrop rising from the tile, with rust-brown iron-stained rocks and boulders, a few hardy pine trees and grass patches around its foot.` |
+| ☑️ `arazi_demir_1` | `SMALL IRON MINE: the same rocky hill with a timber-framed mine entrance (tunnel) cut into its side, a small wooden ore cart with dark iron ore, a pickaxe, a small pile of ore.` |
+| ☑️ `arazi_demir_2` | `IRON MINE: a larger rocky hill with a sturdy timber-framed mine entrance, short rail tracks coming out with ore carts, heaps of dark iron ore, a small wooden storage shed, a lantern post.` |
+| ☑️ `arazi_demir_3` | `LARGE IRON MINE: a tall rocky mountain (like a small peak) with two timber mine entrances at different heights, a wooden ore chute, rail tracks with several ore carts, big ore heaps, a wooden hoist/winch tower and a stone-and-timber miners' hut.` |
 | ⏳ `arazi_tarla_0` | `UNTOUCHED MEADOW: wild grassland with tall grass, wildflowers and a couple of small bushes; no crops, no fences.` |
 | ⏳ `arazi_tarla_1` | `SMALL FIELD: a small plowed field with neat brown furrows and young green sprouts covering part of the tile, a hoe leaning on a short wooden fence, the rest is meadow.` |
-| ⏳ `arazi_tarla_2` | `WHEAT FIELD: most of the tile is a golden wheat field in neat rows, a simple scarecrow, a low wattle fence along one edge, a narrow dirt path.` |
-| ⏳ `arazi_tarla_3` | `RICH FARMLAND: the whole tile is a ripe golden wheat field in rows, several round haystacks, a small wooden granary on stilts, a wooden cart with sheaves, a wattle fence.` |
+| ☑️ `arazi_tarla_2` | `WHEAT FIELD: most of the tile is a golden wheat field in neat rows, a simple scarecrow, a low wattle fence along one edge, a narrow dirt path.` |
+| ☑️ `arazi_tarla_3` | `RICH FARMLAND: the whole tile is a ripe golden wheat field in rows, several round haystacks, a small wooden granary on stilts, a wooden cart with sheaves, a wattle fence.` |
 
 **Gelince ben:** resimleri macenta zeminden ayırır, şablondaki altıgene göre hizalayıp keserim ve Araziler'deki
 alan modellerinin yerine 2B çizim olarak koyarım (binalardaki `SpriteBuildingModel` kalıbı; seviye 0 / 1 / 4 / 8 →
 aşama 0 / 1 / 2 / 3). Şablon yeniden gerekirse: `godot --path . -s res://tools/arazi_sablonu.gd -- art/gemini/sablon_arazi.png`.
+
+### 14.4 Kare çizilen 6 arazinin yeniden çizimi (2026-12-11 gece)
+
+Gemini Ormanlık 0–3 ve Tarla 0–1'i **kare** blok olarak çizdi; Araziler altıgen ızgara olduğu için kullanılamaz. Şablon
+yerine beğenilen bir altıgen arazi resmini ekleyerek yaptır (Gemini kendi çizdiği bloğu daha iyi taklit ediyor).
+Her mesaja **`arazi_kil_0.jpg`'yi ekle** ve önce şu cümleyi, ardından §14.3'teki o arazinin satırını yaz:
+
+```
+EDIT: Use the attached tile ONLY as a shape reference. Draw a NEW tile on a flat magenta (#FF00FF) background with
+EXACTLY the same HEXAGONAL block as the attached image: same six-sided outline, same size, same position in the
+image, same camera angle and the same earth-side thickness. Replace only the top surface and what stands on it.
+The block must be a HEXAGON, never a square or diamond. Draw on top of it:
+```
+
+| Dosya adı | Durum |
+|---|---|
+| ⏳ `arazi_orman_0`, `arazi_orman_1`, `arazi_orman_2`, `arazi_orman_3` | kare çizildi, altıgen yeniden |
+| ⏳ `arazi_tarla_0`, `arazi_tarla_1` | kare çizildi, altıgen yeniden |
 
 
 ## 15. Feodal Japonya (2026-12-11)
@@ -770,11 +795,11 @@ satırıyla, binalar Sohbet B'de (§15.2). Hükümdarlar için yalnızca portre.
 
 | Dosya adı | Prompt / konu |
 |---|---|
-| ⏳ `portre_japon_mizrakci` / ⏳ `figur_japon_mizrakci` | `SUBJECT: Japanese ashigaru, a foot soldier recruited from the villages. A black lacquered conical jingasa hat with a small red three-comma (tomoe) crest, a simple chest armor of black lacquered iron plates over an indigo cotton jacket, white leg wraps and straw sandals, a long straight yari spear. Young, weather-beaten, steady.` |
-| ⏳ `portre_japon_gozcu` / ⏳ `figur_japon_gozcu` | `SUBJECT: Japanese shinobi scout. Dark indigo clothes with a hood and a cloth mask showing only the eyes, a short straight sword strapped on his back, a pouch of shuriken at the belt; one hand raised to his brow as he looks into the distance. Lean and alert.` |
-| ⏳ `portre_japon_kilic` / ⏳ `figur_japon_kilic` | `SUBJECT: Japanese samurai. Full black lacquered armor of laced lamellar plates with dark bronze lacing and large square shoulder guards, a black lacquered kabuto helmet with tall golden kuwagata horns in front and a flared neck guard, a dark iron menpo half-mask with a stern moustache over the lower face, a katana held in both hands at a ready guard, a short wakizashi at the belt. For the full-body image a strong wide stance, knees bent. Fierce, disciplined.` |
-| ⏳ `portre_japon_akinci` / ⏳ `figur_japon_akinci` | `SUBJECT: Japanese mounted samurai (kiba musha). Red lacquered armor with white lacing, a kabuto with a small golden crescent crest, a billowing red horo cloak on his back, a tall asymmetric yumi bow in his hand and a quiver of arrows, riding a stocky bay Japanese horse with a red tasselled harness. For the full-body image show the whole horse and rider.` |
-| ⏳ `portre_japon_gocer` / ⏳ `figur_japon_gocer` | `SUBJECT: Japanese pioneer farmer (kaitakusha) going to open new rice fields. A wide straw sugegasa hat, a straw rain cape over a patched brown kimono tucked up at the knees, straw sandals, a hoe over his shoulder and a cloth bundle. Older man with a thin grey beard, tough but kind face.` |
+| ✅ `portre_japon_mizrakci` / ✅ `figur_japon_mizrakci` | `SUBJECT: Japanese ashigaru, a foot soldier recruited from the villages. A black lacquered conical jingasa hat with a small red three-comma (tomoe) crest, a simple chest armor of black lacquered iron plates over an indigo cotton jacket, white leg wraps and straw sandals, a long straight yari spear. Young, weather-beaten, steady.` |
+| ✅ `portre_japon_gozcu` / ✅ `figur_japon_gozcu` | `SUBJECT: Japanese shinobi scout. Dark indigo clothes with a hood and a cloth mask showing only the eyes, a short straight sword strapped on his back, a pouch of shuriken at the belt; one hand raised to his brow as he looks into the distance. Lean and alert.` |
+| ✅ `portre_japon_kilic` / ✅ `figur_japon_kilic` | `SUBJECT: Japanese samurai. Full black lacquered armor of laced lamellar plates with dark bronze lacing and large square shoulder guards, a black lacquered kabuto helmet with tall golden kuwagata horns in front and a flared neck guard, a dark iron menpo half-mask with a stern moustache over the lower face, a katana held in both hands at a ready guard, a short wakizashi at the belt. For the full-body image a strong wide stance, knees bent. Fierce, disciplined.` |
+| ✅ `portre_japon_akinci` / ✅ `figur_japon_akinci` | `SUBJECT: Japanese mounted samurai (kiba musha). Red lacquered armor with white lacing, a kabuto with a small golden crescent crest, a billowing red horo cloak on his back, a tall asymmetric yumi bow in his hand and a quiver of arrows, riding a stocky bay Japanese horse with a red tasselled harness. For the full-body image show the whole horse and rider.` |
+| ✅ `portre_japon_gocer` / ✅ `figur_japon_gocer` | `SUBJECT: Japanese pioneer farmer (kaitakusha) going to open new rice fields. A wide straw sugegasa hat, a straw rain cape over a patched brown kimono tucked up at the knees, straw sandals, a hoe over his shoulder and a cloth bundle. Older man with a thin grey beard, tough but kind face.` |
 | ⏳ `portre_japon_subasi` / ⏳ `figur_japon_subasi` | `SUBJECT: Japanese daikan, the lord's magistrate who takes over towns. A formal dark blue kamishimo with stiff winged shoulders over a grey kimono, two swords at his sash, a black lacquered gunbai war fan with a gold rim held in one hand, a rolled document in the other. Middle-aged, shaved pate with a topknot, stern and clever look.` |
 | ⏳ `portre_japon_yeniceri` / ⏳ `figur_japon_yeniceri` | `SUBJECT: Japanese hatamoto, an elite bannerman of the lord's guard. Magnificent deep red lacquered armor with gold lacing and gilded fittings, a kabuto with a tall golden crest shaped like a three-comma tomoe and a red neck guard, a red lacquered menpo half-mask, a long naginata polearm with a curved blade. Proud and motionless.` |
 | ⏳ `portre_japon_hero` | `SUBJECT: the player's hero, a young Japanese samurai general (bushō). Black lacquered armor with blue lacing under a sleeveless dark green jinbaori surcoat with a white tomoe crest, a kabuto with a golden crescent-moon crest, face uncovered. Clean-shaven, black hair tied in a topknot, determined face.` |
