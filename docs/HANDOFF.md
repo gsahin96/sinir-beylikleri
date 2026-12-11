@@ -1,8 +1,53 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-11 akşamı (Vikingler birleşti, v41, keşif, bayraklar) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
+Son güncelleme: 2026-12-11 gece (Japonya, tek havuz vali sırası, mahalleli köy, tur sonu) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
+
+### ▶ SONRAKİ OTURUM BURADAN (2026-12-11 gece oturumunun tam özeti; ayrıntılar CLAUDE.md'de)
+
+**Durum:** `main`, son commit `56a1061`. **GitHub'a gönderilmemiş 7 commit** (`1d41ec1`…`56a1061`; ondan öncekiler
+2026-12-11 akşamı push edildi, `34744ec`'ye kadar). Sürüm (Release) çıkarılmadı; **sıradaki sürüm v0.7.0** (kayıt v41).
+608 test geçiyor. Bu oturumdaki işlerin hiçbiri oyunun içinde denenmedi: Görkem oyunu açık tutuyordu; ekranlar ayrı
+pencerede geçici SceneTree betikleriyle çizilip kontrol edildi (yöntem aşağıda "Yöntem"de).
+
+**Bu oturumda yapılanlar (sırayla; hepsi Görkem'in isteği/kararı):**
+1. **Feodal Japonya, dördüncü medeniyet** (CLAUDE.md §4.43): ayrı dalda başladı, Görkem'in isteğiyle main'e ileri
+   sarılarak birleşti (dal ve klasörü silindi). Adım 1 çekirdek ve adlar (Buşido: piyade eğitimi −%15, iyileşme +%10;
+   7 birlik, Jinja, 4 hükümdar, rakiplerin dörtte biri Japon klanı, tomoe bayrağı), adım 2 harita karesi ve köy
+   minyatürü, adım 3 Japon suru, granit sokaklar ve kiraz ağaçları, 7 birlik simgesi, adım 4 Gemini §15 prompt'ları,
+   adım 5 başladı: 5 birliğin (Ashigaru, Shinobi, Samuray, Kiba Musha, Kaitakusha) Gemini portre ve tam boy çizimi oyunda.
+2. **Valinin "Sen yokken neler oldu?" penceresi** (§4.17; `core/AwaySummary`, `AwaySummaryWindow`); vali portreleri
+   geçici, Gemini §16 bekleniyor.
+3. **Görevlerde Araştırma sekmesi** + 15 yeni görev (ağaç toplamı, ibadethane güçlendirmeleri; §4.27; ödüller önerim).
+4. **Düzeltmeler:** köy emri %25 eşiğinde asker çıkmıyordu (valinin otomatik işi eşiğin üstünü ayırıyordu; §4.13);
+   rakip saldırısı raporunda saldırılan köyün adı (§4.31); sağ panelde uzun yazılar paneli ekranın dışına taşırıyordu,
+   sayılar kesiliyordu.
+5. **Valinin sırası tek havuz, en ucuz yapılabilen** (katı sıranın yerine; §4.17): araştırma ağacı, Silahhane donanımı,
+   ibadethane güçlendirmeleri ve asker eğitimi de "Sıraya ekle" ile sıraya girer; sağ panelde tüm sıralar.
+6. **Köy yerleşimi mahallelere ayrıldı** (askerî kapının solunda, geliştirme arkada, ekonomi sağda ve önde) ve yollar
+   bağlı bir ağ oldu (§4.11 Köy).
+7. **Tur sonu:** tur bitince eşkıya baskınları ve rakip saldırıları sona erer (`Victory.end_hostilities`); tur sonu
+   penceresi yenilendi: kazanan medeniyetin amblemi ve adı, sonuç, turun özeti, senin turun (§4.27).
+
+**Bekleyen / sıradaki:**
+- **Gemini (Görkem çizdiriyor; DURUM bölümü güncel):** Japonya'nın kalan 37 resmi (Daikan, Hatamoto, Bushō portresi,
+  amblem, 4 hükümdar, Bushō'nun tabanı + 16 eşya, 17 bina); §14 arazilerden 10'u alındı (`art/gemini/arazi_*.jpg`; Kil 0–3,
+  Demir 0–3, Tarla 2–3), **Ormanlık 0–3 ve Tarla 0–1 kare çizildi, §14.4 ile yeniden** isteniyor; §16 4 vali portresi.
+  Araziler 16'sı tamamlanınca oyuna konacak (Gemini şablonun boyutunu/yerini korumadı: her resim tek tek ölçülüp
+  ölçeklenecek; `SpriteBuildingModel` kalıbı, seviye 0/1/4/8 → aşama 0/1/2/3).
+- Resimler geldiğinde: `python tools/figur_resimleri.py japon_<rol>`, `portre_resimleri.py`, `amblem_resimleri.py`,
+  `kahraman_katman.py japon`, `bina_resimleri.py japon_<bina>` (+ `--hd`), sonra `visuals.json`'daki geçici yollar.
+  Gemini'nin adsız dosyaları (`Gemini_Generated_Image_…`) içerik görülerek adlandırılır (özet sayfası:
+  `PIL` ile küçük resim ızgarası).
+- **Gemini paylaşım bağlantısından indirme işe yaramıyor:** sayfa resimleri yalnızca kendi içinde tutuyor, dışarı
+  aktarmayı (indirme, yerel alıcı, çerçeve) güvenlik kuralı engelliyor. Görkem resimleri kendisi `art/gemini/`'ye
+  kaydediyor.
+- **v0.7.0 sürümü** (önce sor): dışa aktar → `python tools/paketle.py 0.7.0` → zip'ten çıkan exe ile sunucu +
+  `tools/net_smoke.gd` ve istemciyi aç → onayla push + `gh release create`. Yeni dosyalar exe'de denenmeli: Japon
+  bayrağı ve amblemi (SVG), Japon simgeleri, yeni portre/çizim PNG'leri.
+- **Görkem'in oyunda denemesi:** tek havuz sırası ve "Sıraya ekle" düğmeleri, valinin penceresi, yeni köy yerleşimi
+  (üç medeniyette çizildi), Japon köyü, tur sonu penceresi.
 
 ### ▶ 2026-12-11 gece, son (Görkem'in 3 maddesi)
 
