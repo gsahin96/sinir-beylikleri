@@ -875,8 +875,8 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   (`assets/figures/hero_viking/`) ve amblem (`civ_viking.png`) Gemini'den (2026-12-11; §13, §13.1; `figur_viking_mizrakci`
   ham resminde magenta zeminin çevresinde beyaz çerçeve vardı, kesmeden önce kırpıldı). Binalar şimdilik Osmanlı
   görünümü (`viking:<bina>` kuralı yok; Gemini §13.2 bekleniyor); birlik simgeleri SVG (`assets/icons/unit_<kimlik>.svg`;
-  `importer="keep"`). Hükümdar portreleri `art/gemini/portre_hukumdar_<kimlik>.jpg` olarak alındı, oyunda henüz
-  hiçbir medeniyetin hükümdar portresi gösterilmiyor. Harita: `map_tile_model._viking_city` (kazık çit, 4+ toprak sırt, gözcü
+  `importer="keep"`). Dört Viking hükümdarının portresi de Gemini'den (`hukumdar_<kimlik>`, §4.39). Başlangıç menüsü rengi `#1F3A5C`;
+  önizleme resmi yok (Langhus'un 3. aşaması §13.2 ile gelince `preview` verilmeli). Harita: `map_tile_model._viking_city` (kazık çit, 4+ toprak sırt, gözcü
   kuleleri, ejder başlı uzun ev, çimen damlı evler, 5+ katlı ahşap Hof, 8+ ikinci salon), oyuncu köyünde uzun evler
   (`_village_center`, `_longhouse`); Araziler'deki köy minyatüründe `village_hex_model._mini_langhus`. Medeniyet
   paletleri `BuildingModel.CIV_SKINS` + `_apply_civ_skin(civ)` (Roma, Viking). Gemini promptları §13 (birlikler,
@@ -1108,7 +1108,8 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   Cami/Templum güçlendirmeleri oyunda. Gemini §11–§12 geldi: Cami ve Saray köyde 2B, mahalle evleri nüfusla
   çoğalıyor, hükümdar portreleri oyunda. Push edilmedi.
 - **Vikingler (Görkem'in isteği, 2026-12-11; §4.42):** üçüncü medeniyet; birlikler, hükümdarlar, Hof, Viking
-  yurtları, simgeler ve harita karesi oyunda; Gemini §13 bekleniyor. Ayrı dalda yapıldı (`claude/eloquent-kepler-d602da`).
+  yurtları, simgeler, harita karesi ve Gemini karakterleri oyunda; Gemini §13.2 (17 Viking binası) bekleniyor.
+  Ayrı dalda yapıldı, 2026-12-11'de main'e birleştirildi (nehirler, başlangıç menüsü, evlerle birlikte). Push edilmedi.
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.

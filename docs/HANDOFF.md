@@ -4,7 +4,16 @@ Son güncelleme: 2026-12-11 (şehir görünümü, cami) · Durum: **Faz 1–5 (p
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ 2026-12-11: Vikingler (üçüncü medeniyet; ayrı dal `claude/eloquent-kepler-d602da`)
+### ▶ 2026-12-11: Vikingler (üçüncü medeniyet) main'e birleştirildi
+
+- **Birleştirme (2026-12-11 akşamı, Görkem "viking dalını main'e al" dedi):** main'in 6 yeni commit'i (hareketli su,
+  nehirler v40, başlangıç menüsü, Gemini §11–§12, mahalle evleri) önce Viking dalına alındı, 9 dosyadaki çakışma
+  çözüldü, sonra main ileri sarıldı. Viking ordu hızı artık nehirli yol uzunluğuyla çarpılır; Vikinglere başlangıç
+  menüsü rengi ve 4 hükümdar portresi eklendi; Vikingler bölümü CLAUDE.md §4.42 oldu (§4.40 nehirler). 576 test
+  geçiyor. Kayıt v40. Şu anki `save.json` bir Viking oyunu; birleşik sürüm uyarısız açıyor. `--quit` çıkışındaki
+  RID/ObjectDB sızıntı uyarıları birleştirmeden önce de main'de vardı.
+- **Bekleyen:** Gemini §13.2 (17 Viking binası; gelince köyde 2B ve başlangıç menüsünde Viking `preview`), oyunda gözle
+  deneme (başlangıç menüsünde üçüncü sancak, Viking köyü, nehirli harita), v0.7.0 (push edilmemiş çok commit var).
 
 - Görkem'in seçimleri ve kurallar CLAUDE.md §4.42'de: ordu hızı +%15 ve saldırı +%5, yedi Viking birliği (Karl,
   Njósnari, Berserker, Hirdman, Bóndi, Goði, Varang Muhafızı), İskandinav bina/unvan/köy adları, Hof (Odin, Freyr,
@@ -15,7 +24,7 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 - Sonra: Gemini §13.1 (Bey katmanları) ve §13.2 (17 Viking binası, temiz) promptları; Viking suru kodla (toprak sur +
   kazık çit + ahşap kuleler, CLAUDE.md §4.42) ve tahta döşeli Viking sokakları. Gemini'den 37 resim geldi ve oyunda (birlikler, Bey ve
   teçhizatı, amblem; hükümdar portreleri ham olarak `art/gemini/`'de); bekleyen §13.2 17 Viking binası.
-- Kayıt sürümü değişmedi (v39); veri parmak izi değişti. 572 test geçiyor. Oyunda gözle denenmedi (kurulum ekranında
+- Kayıt sürümü değişmedi (v39); veri parmak izi değişti. 572 test geçiyordu (birleştirmeden önce). Oyunda gözle denenmedi (kurulum ekranında
   üçüncü düğme, Viking köyü, Hof/Konungshöll panelleri).
 - Birleştirmede çakışabilecek dosyalar: `data/civilizations.json`, `data/units.json`, `data/rulers.json`,
   `data/buildings.json` (cami/saray açıklaması ve `civ_effects`), `data/rivals.json`, `data/visuals.json`,
@@ -42,7 +51,7 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   3c. ✅ **Saray, Yeniçeri/Praetorianus, hükümdarlar** (2026-12-11; CLAUDE.md §4.39; kayıt v39). Gemini §12 geldi:
      Topkapı Sarayı köyde 2B, Palatium 3B + arayüz resmi, birlik portre/çizimleri, hükümdar portreleri (Saray kutusu,
      sağ panel, başlangıç menüsü).
-  6. ✅ **Başlangıç menüsü** (2026-12-11; CLAUDE.md §4.41): tam ekran medeniyet seçimi. Vikingler dalı birleşince
+  6. ✅ **Başlangıç menüsü** (2026-12-11; CLAUDE.md §4.41): tam ekran medeniyet seçimi. Vikingler birleşti: renk verildi, önizleme §13.2'yi bekliyor. Önceki not: Vikingler dalı birleşince
      `civilizations.json`'da Vikinglere `color` ve `preview` verilmeli. Hükümdar portreleri bu ekranda da
      (medeniyet kartındaki HÜKÜMDARLAR, ipucunda etkileri).
   4. ✅ **Hareketli su efekti** (2026-12-11; CLAUDE.md §4.36 "Hareketli su"; başka bir 2B çizimin suyu da
