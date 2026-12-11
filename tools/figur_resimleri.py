@@ -59,9 +59,21 @@ def key_magenta(im):
     return im
 
 
+def crop_to_key(im):
+    """Magenta zeminin dışında kalan çerçeveyi (Gemini bazen beyaz kenar ekliyor) atar."""
+    rgb = im.convert("RGB")
+    m = Image.new("L", rgb.size)
+    m.putdata([255 if min(pr, pb) - pg >= KEY_HARD else 0 for pr, pg, pb in rgb.getdata()])
+    box = m.getbbox()
+    if box is None or box == (0, 0, im.width, im.height):
+        return im
+    inset = 4   # çerçevenin yumuşak kenarı da gitsin
+    return im.crop((box[0] + inset, box[1] + inset, box[2] - inset, box[3] - inset))
+
+
 def convert(name, path):
     im = Image.open(path)
-    im = im.convert("RGBA") if im.mode == "RGBA" else key_magenta(im)
+    im = im.convert("RGBA") if im.mode == "RGBA" else key_magenta(crop_to_key(im))
     box = im.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
     im = im.crop(box)
     scale = min(BOX[0] / im.width, BOX[1] / im.height)

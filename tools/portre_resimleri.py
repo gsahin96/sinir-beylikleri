@@ -57,6 +57,39 @@ def frame_masks():
     return mask.resize((SIZE, SIZE), Image.LANCZOS), ring.resize((SIZE, SIZE), Image.LANCZOS)
 
 
+def trim_paper(im):
+    """Suluboya kenarındaki kâğıt beyazı şeridi kırpar (yalnızca neredeyse tamamı açık renk olan kenar satır/sütunları)."""
+    gray = im.convert("RGB")
+    w, h = gray.size
+    px = gray.load()
+
+    def light(x, y):
+        r, g, b = px[x, y]
+        return min(r, g, b) > 215 and max(r, g, b) - min(r, g, b) < 30
+
+    def row_light(y):
+        return sum(1 for x in range(0, w, 4) if light(x, y)) / len(range(0, w, 4))
+
+    def col_light(x):
+        return sum(1 for y in range(0, h, 4) if light(x, y)) / len(range(0, h, 4))
+
+    limit = 0.6
+    top, bottom, left, right = 0, h, 0, w
+    while top < h // 6 and row_light(top) > limit:
+        top += 1
+    while bottom > h - h // 6 and row_light(bottom - 1) > limit:
+        bottom -= 1
+    while left < w // 6 and col_light(left) > limit:
+        left += 1
+    while right > w - w // 6 and col_light(right - 1) > limit:
+        right -= 1
+    if (top, bottom, left, right) == (0, h, 0, w):
+        return im
+    pad = 6   # suluboya kenarının yumuşak geçişi de gitsin
+    return im.crop((left + pad if left else 0, top + pad if top else 0,
+            right - pad if right < w else w, bottom - pad if bottom < h else h))
+
+
 def main():
     mask, ring = frame_masks()
     sources = {}
@@ -71,7 +104,7 @@ def main():
         sources[name] = f
     os.makedirs(OUT, exist_ok=True)
     for name, f in sorted(sources.items()):
-        im = Image.open(os.path.join(SRC, f)).convert("RGBA")
+        im = trim_paper(Image.open(os.path.join(SRC, f)).convert("RGBA"))
         side = min(im.size)
         im = im.crop(((im.width - side) // 2, (im.height - side) // 2, (im.width + side) // 2, (im.height + side) // 2))
         im = im.resize((SIZE, SIZE), Image.LANCZOS)

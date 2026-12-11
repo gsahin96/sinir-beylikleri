@@ -4,6 +4,16 @@ Son güncelleme: 2026-12-11 gece (Japonya, tek havuz vali sırası, mahalleli k�
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ 2026-12-11 gece, geç (yeni Gemini resimleri)
+
+- Görkem'in kaydettiği 20 adsız resim tanınıp adlandırıldı ve işlendi: Daikan, Hatamoto (portre + tam boy), Bushō
+  portresi, Japon amblemi (`civ_japon.png`; SVG silindi), dört Japon hükümdar ve dört vali portresi oyunda
+  (`visuals.json`'daki geçici yollar gitti). `portre_resimleri.py` kâğıt beyazı kenarı, `figur_resimleri.py` magenta
+  dışı çerçeveyi kendiliğinden kırpar (Viking portreleri de düzeldi). Tüm portrelerde mipmap açık.
+- §14 arazilerin 16'sı da geldi (Ormanlık ve Tarla 0–1 yeniden; eski kareler `art/gemini/_kare/`), ama hiçbiri şablonun
+  altıgenini birebir tutmuyor: oyuna nasıl konacağı Görkem'e soruldu.
+- Japonya'dan kalan: Bushō tabanı + 16 eşya, 17 bina. Push edilmedi.
+
 ### ▶ SONRAKİ OTURUM BURADAN (2026-12-11 gece oturumunun tam özeti; ayrıntılar CLAUDE.md'de)
 
 **Durum:** `main`, son commit `56a1061`. **GitHub'a gönderilmemiş 7 commit** (`1d41ec1`…`56a1061`; ondan öncekiler

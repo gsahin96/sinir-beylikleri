@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-11 gece: §14 arazilerden 6'sı yeniden, §15 Japonya'dan 37 resim bekleniyor)
+## DURUM (son güncelleme 2026-12-11 gece, geç: §14'ün 16 arazisi geldi (biçim sorunu, aşağıda), §15'ten 12 resim ve §16 oyunda; Japonya'dan 25 resim bekleniyor)
 
 **Gemini için (bu bölümü her yeni sohbette ilk mesajla birlikte gönder):**
 
@@ -23,15 +23,12 @@ Section 9 is DONE for all 15 Ottoman buildings, the town wall and both moving pa
 Section 10, the Ottoman city view (sehir_osm), is DONE.
 Sections 11 and 12 are DONE too (mosque, temple, town houses, palaces, janissary, praetorian, eight rulers).
 Section 13.2 (all 17 Viking buildings) is DONE too.
-Section 14: 10 of the 16 field tiles are DONE (all clay, all iron, arazi_tarla_2 and arazi_tarla_3). Still needed:
-ONLY 6 tiles — arazi_orman_0, arazi_orman_1, arazi_orman_2, arazi_orman_3, arazi_tarla_0, arazi_tarla_1 — they were
-drawn as SQUARE blocks; redraw them as HEXAGONAL blocks exactly like the attached approved tile (see 14.4).
-Section 15, Feudal Japan: the first 10 images are DONE (portre/figur for japon_mizrakci, japon_gozcu, japon_kilic,
-japon_akinci, japon_gocer). Still needed: portre_japon_subasi, figur_japon_subasi, portre_japon_yeniceri,
-figur_japon_yeniceri, portre_japon_hero, amblem_japon, 4 ruler portraits (15), the hero base figure and 16 equipment
-items (15.1), and 17 buildings (15.2). Never draw a rising-sun flag, no text or kanji.
-Also SECTION 16 — four governor (steward) portraits, one per civilization (portre_osm_vali, portre_roma_vali,
-portre_viking_vali, portre_japon_vali).
+Section 14: all 16 field tiles were received (do not redraw unless asked; some came out square, see the note).
+Section 15, Feudal Japan: DONE are portre/figur for all 7 units (japon_mizrakci, japon_gozcu, japon_kilic,
+japon_akinci, japon_gocer, japon_subasi, japon_yeniceri), portre_japon_hero, amblem_japon and the 4 ruler portraits.
+Still needed: the hero base figure and 16 equipment items (15.1), and 17 buildings (15.2). Never draw a rising-sun
+flag, no text or kanji.
+Section 16, the four governor portraits, is DONE.
 ```
 
 | İşaret | Anlamı |
@@ -736,10 +733,10 @@ and the magenta background. Draw on top of it:
 
 | Dosya adı | Konu |
 |---|---|
-| ⏳ `arazi_orman_0` | `UNTOUCHED WOODLAND: a dense wild forest of tall pines and a few broad-leaved trees covering the whole tile, mossy rocks, ferns and bushes on the forest floor. No buildings, no paths.` |
-| ⏳ `arazi_orman_1` | `SMALL LOGGING SITE: the same forest but with a small clearing at the front: a few fresh tree stumps, a felled log on two wooden trestles with a two-man saw, an axe stuck in a stump, a small pile of logs. Most of the tile is still forest.` |
-| ⏳ `arazi_orman_2` | `LOGGING CAMP: a larger clearing with neat stacks of logs, a timber skid track, a small woodcutters' hut with a plank roof, a sawhorse with planks, wood chips on the ground. Trees around the edges.` |
-| ⏳ `arazi_orman_3` | `LUMBER YARD: a big cleared yard with a roofed open saw shed, tall stacks of cut planks and logs, a wooden cart loaded with timber, a timber crane, a larger lodge. A row of trees at the back edge.` |
+| ☑️ `arazi_orman_0` | `UNTOUCHED WOODLAND: a dense wild forest of tall pines and a few broad-leaved trees covering the whole tile, mossy rocks, ferns and bushes on the forest floor. No buildings, no paths.` |
+| ☑️ `arazi_orman_1` | `SMALL LOGGING SITE: the same forest but with a small clearing at the front: a few fresh tree stumps, a felled log on two wooden trestles with a two-man saw, an axe stuck in a stump, a small pile of logs. Most of the tile is still forest.` |
+| ☑️ `arazi_orman_2` | `LOGGING CAMP: a larger clearing with neat stacks of logs, a timber skid track, a small woodcutters' hut with a plank roof, a sawhorse with planks, wood chips on the ground. Trees around the edges.` |
+| ☑️ `arazi_orman_3` | `LUMBER YARD: a big cleared yard with a roofed open saw shed, tall stacks of cut planks and logs, a wooden cart loaded with timber, a timber crane, a larger lodge. A row of trees at the back edge.` |
 | ☑️ `arazi_kil_0` | `UNTOUCHED CLAY GROUND: grassy uneven ground with patches of bare reddish-orange clay soil, a small muddy puddle, a few reeds and stones.` |
 | ☑️ `arazi_kil_1` | `SMALL CLAY PIT: a shallow reddish clay pit dug into the tile, a shovel and a pick, a few wicker baskets of clay, a small heap of wet clay.` |
 | ☑️ `arazi_kil_2` | `CLAY QUARRY: a deeper stepped clay pit with terraces, wooden ladders and planks, drying racks full of clay bricks and pots, a wheelbarrow of clay.` |
@@ -748,8 +745,8 @@ and the magenta background. Draw on top of it:
 | ☑️ `arazi_demir_1` | `SMALL IRON MINE: the same rocky hill with a timber-framed mine entrance (tunnel) cut into its side, a small wooden ore cart with dark iron ore, a pickaxe, a small pile of ore.` |
 | ☑️ `arazi_demir_2` | `IRON MINE: a larger rocky hill with a sturdy timber-framed mine entrance, short rail tracks coming out with ore carts, heaps of dark iron ore, a small wooden storage shed, a lantern post.` |
 | ☑️ `arazi_demir_3` | `LARGE IRON MINE: a tall rocky mountain (like a small peak) with two timber mine entrances at different heights, a wooden ore chute, rail tracks with several ore carts, big ore heaps, a wooden hoist/winch tower and a stone-and-timber miners' hut.` |
-| ⏳ `arazi_tarla_0` | `UNTOUCHED MEADOW: wild grassland with tall grass, wildflowers and a couple of small bushes; no crops, no fences.` |
-| ⏳ `arazi_tarla_1` | `SMALL FIELD: a small plowed field with neat brown furrows and young green sprouts covering part of the tile, a hoe leaning on a short wooden fence, the rest is meadow.` |
+| ☑️ `arazi_tarla_0` | `UNTOUCHED MEADOW: wild grassland with tall grass, wildflowers and a couple of small bushes; no crops, no fences.` |
+| ☑️ `arazi_tarla_1` | `SMALL FIELD: a small plowed field with neat brown furrows and young green sprouts covering part of the tile, a hoe leaning on a short wooden fence, the rest is meadow.` |
 | ☑️ `arazi_tarla_2` | `WHEAT FIELD: most of the tile is a golden wheat field in neat rows, a simple scarecrow, a low wattle fence along one edge, a narrow dirt path.` |
 | ☑️ `arazi_tarla_3` | `RICH FARMLAND: the whole tile is a ripe golden wheat field in rows, several round haystacks, a small wooden granary on stilts, a wooden cart with sheaves, a wattle fence.` |
 
@@ -772,8 +769,12 @@ The block must be a HEXAGON, never a square or diamond. Draw on top of it:
 
 | Dosya adı | Durum |
 |---|---|
-| ⏳ `arazi_orman_0`, `arazi_orman_1`, `arazi_orman_2`, `arazi_orman_3` | kare çizildi, altıgen yeniden |
-| ⏳ `arazi_tarla_0`, `arazi_tarla_1` | kare çizildi, altıgen yeniden |
+| ☑️ `arazi_orman_0`, `arazi_orman_1`, `arazi_orman_2`, `arazi_orman_3` | kare çizildi, altıgen yeniden |
+| ☑️ `arazi_tarla_0`, `arazi_tarla_1` | kare çizildi, altıgen yeniden |
+
+**Yeniden çizimler geldi (2026-12-11 gece).** Ormanlık 0, 2, 3 ve Tarla 0 altıgen; Ormanlık 1 ve Tarla 1 yine köşeli.
+Eski kare çizimler `art/gemini/_kare/`'de. Ayrıca 16 resmin hiçbiri şablonun altıgenini birebir tutmadı (blok şablondan
+büyük, toprak yanları kalın; Kil 0, Demir 0 ve Tarla 3 kare): oyuna konmadan önce nasıl yerleşeceği Görkem'e soruldu.
 
 
 ## 15. Feodal Japonya (2026-12-11)
@@ -800,14 +801,14 @@ satırıyla, binalar Sohbet B'de (§15.2). Hükümdarlar için yalnızca portre.
 | ✅ `portre_japon_kilic` / ✅ `figur_japon_kilic` | `SUBJECT: Japanese samurai. Full black lacquered armor of laced lamellar plates with dark bronze lacing and large square shoulder guards, a black lacquered kabuto helmet with tall golden kuwagata horns in front and a flared neck guard, a dark iron menpo half-mask with a stern moustache over the lower face, a katana held in both hands at a ready guard, a short wakizashi at the belt. For the full-body image a strong wide stance, knees bent. Fierce, disciplined.` |
 | ✅ `portre_japon_akinci` / ✅ `figur_japon_akinci` | `SUBJECT: Japanese mounted samurai (kiba musha). Red lacquered armor with white lacing, a kabuto with a small golden crescent crest, a billowing red horo cloak on his back, a tall asymmetric yumi bow in his hand and a quiver of arrows, riding a stocky bay Japanese horse with a red tasselled harness. For the full-body image show the whole horse and rider.` |
 | ✅ `portre_japon_gocer` / ✅ `figur_japon_gocer` | `SUBJECT: Japanese pioneer farmer (kaitakusha) going to open new rice fields. A wide straw sugegasa hat, a straw rain cape over a patched brown kimono tucked up at the knees, straw sandals, a hoe over his shoulder and a cloth bundle. Older man with a thin grey beard, tough but kind face.` |
-| ⏳ `portre_japon_subasi` / ⏳ `figur_japon_subasi` | `SUBJECT: Japanese daikan, the lord's magistrate who takes over towns. A formal dark blue kamishimo with stiff winged shoulders over a grey kimono, two swords at his sash, a black lacquered gunbai war fan with a gold rim held in one hand, a rolled document in the other. Middle-aged, shaved pate with a topknot, stern and clever look.` |
-| ⏳ `portre_japon_yeniceri` / ⏳ `figur_japon_yeniceri` | `SUBJECT: Japanese hatamoto, an elite bannerman of the lord's guard. Magnificent deep red lacquered armor with gold lacing and gilded fittings, a kabuto with a tall golden crest shaped like a three-comma tomoe and a red neck guard, a red lacquered menpo half-mask, a long naginata polearm with a curved blade. Proud and motionless.` |
-| ⏳ `portre_japon_hero` | `SUBJECT: the player's hero, a young Japanese samurai general (bushō). Black lacquered armor with blue lacing under a sleeveless dark green jinbaori surcoat with a white tomoe crest, a kabuto with a golden crescent-moon crest, face uncovered. Clean-shaven, black hair tied in a topknot, determined face.` |
-| ⏳ `amblem_japon` | `SUBJECT: Feudal Japan emblem: a round black lacquered crest disc (#2E2A28) with a thick gold rim, in the middle a golden three-comma tomoe crest, two crossed katanas behind the disc, a few pink cherry blossom petals. No letters, no rays of a sun.` |
-| ⏳ `portre_hukumdar_takeda` | `SUBJECT: Takeda Shingen, the Tiger of Kai. A big man with a thick black beard and a shaved head under a red-lacquered kabuto with a long flowing white yak-hair crest, a dark armor, a gunbai war fan in his hand, fierce confident eyes.` |
-| ⏳ `portre_hukumdar_nobunaga` | `SUBJECT: Oda Nobunaga, the warlord who began uniting Japan. A thin face with a sharp thin moustache and a small chin beard, a topknot, a black and gold formal garment with a crest, a bold arrogant look.` |
-| ⏳ `portre_hukumdar_hideyoshi` | `SUBJECT: Toyotomi Hideyoshi, the peasant who became ruler of Japan. A small wiry man with a lively wrinkled face and a thin moustache, a tall black lacquered court hat, a rich gold and red brocade robe, a shrewd smile.` |
-| ⏳ `portre_hukumdar_ieyasu` | `SUBJECT: Tokugawa Ieyasu, the patient founder of a long peace. A round calm face, a small moustache, a black court hat, a plain dark brown robe with a hollyhock-leaf crest, wise and watchful eyes.` |
+| ✅ `portre_japon_subasi` / ✅ `figur_japon_subasi` | `SUBJECT: Japanese daikan, the lord's magistrate who takes over towns. A formal dark blue kamishimo with stiff winged shoulders over a grey kimono, two swords at his sash, a black lacquered gunbai war fan with a gold rim held in one hand, a rolled document in the other. Middle-aged, shaved pate with a topknot, stern and clever look.` |
+| ✅ `portre_japon_yeniceri` / ✅ `figur_japon_yeniceri` | `SUBJECT: Japanese hatamoto, an elite bannerman of the lord's guard. Magnificent deep red lacquered armor with gold lacing and gilded fittings, a kabuto with a tall golden crest shaped like a three-comma tomoe and a red neck guard, a red lacquered menpo half-mask, a long naginata polearm with a curved blade. Proud and motionless.` |
+| ✅ `portre_japon_hero` | `SUBJECT: the player's hero, a young Japanese samurai general (bushō). Black lacquered armor with blue lacing under a sleeveless dark green jinbaori surcoat with a white tomoe crest, a kabuto with a golden crescent-moon crest, face uncovered. Clean-shaven, black hair tied in a topknot, determined face.` |
+| ✅ `amblem_japon` | `SUBJECT: Feudal Japan emblem: a round black lacquered crest disc (#2E2A28) with a thick gold rim, in the middle a golden three-comma tomoe crest, two crossed katanas behind the disc, a few pink cherry blossom petals. No letters, no rays of a sun.` |
+| ✅ `portre_hukumdar_takeda` | `SUBJECT: Takeda Shingen, the Tiger of Kai. A big man with a thick black beard and a shaved head under a red-lacquered kabuto with a long flowing white yak-hair crest, a dark armor, a gunbai war fan in his hand, fierce confident eyes.` |
+| ✅ `portre_hukumdar_nobunaga` | `SUBJECT: Oda Nobunaga, the warlord who began uniting Japan. A thin face with a sharp thin moustache and a small chin beard, a topknot, a black and gold formal garment with a crest, a bold arrogant look.` |
+| ✅ `portre_hukumdar_hideyoshi` | `SUBJECT: Toyotomi Hideyoshi, the peasant who became ruler of Japan. A small wiry man with a lively wrinkled face and a thin moustache, a tall black lacquered court hat, a rich gold and red brocade robe, a shrewd smile.` |
+| ✅ `portre_hukumdar_ieyasu` | `SUBJECT: Tokugawa Ieyasu, the patient founder of a long peace. A round calm face, a small moustache, a black court hat, a plain dark brown robe with a hollyhock-leaf crest, wise and watchful eyes.` |
 
 ### 15.1 Japon Bey'i (Bushō): taban figür ve teçhizat katmanları
 
@@ -904,10 +905,10 @@ olsun: oyuncuya rapor veriyor.
 
 | Dosya adı | Prompt / konu |
 |---|---|
-| ⏳ `portre_osm_vali` | `SUBJECT: an Ottoman provincial governor (vali / kethüda) reporting to his lord. A white turban wrapped around a red cap, a dark green fur-trimmed kaftan, a neat grey beard, an open ledger and a reed pen in his hands, a faint respectful smile, wise and loyal eyes.` |
-| ⏳ `portre_roma_vali` | `SUBJECT: a Roman provincial steward (procurator) reporting to his patron. A white toga with a narrow purple stripe, short grey hair, clean-shaven, a wax writing tablet and a stylus in his hands, a calm attentive expression.` |
-| ⏳ `portre_viking_vali` | `SUBJECT: a Viking estate steward (bryti) reporting to his chieftain. A brown wool tunic with a fur collar, a silver brooch, a braided grey beard, holding a carved wooden tally stick with notches, a friendly but serious face.` |
-| ⏳ `portre_japon_vali` | `SUBJECT: a Japanese steward (karō) reporting to his lord. A dark grey formal kimono with a small crest, hair in a topknot, a thin grey moustache, a folding fan tucked in his sash, an open scroll ledger in his hands, a composed respectful expression.` |
+| ✅ `portre_osm_vali` | `SUBJECT: an Ottoman provincial governor (vali / kethüda) reporting to his lord. A white turban wrapped around a red cap, a dark green fur-trimmed kaftan, a neat grey beard, an open ledger and a reed pen in his hands, a faint respectful smile, wise and loyal eyes.` |
+| ✅ `portre_roma_vali` | `SUBJECT: a Roman provincial steward (procurator) reporting to his patron. A white toga with a narrow purple stripe, short grey hair, clean-shaven, a wax writing tablet and a stylus in his hands, a calm attentive expression.` |
+| ✅ `portre_viking_vali` | `SUBJECT: a Viking estate steward (bryti) reporting to his chieftain. A brown wool tunic with a fur collar, a silver brooch, a braided grey beard, holding a carved wooden tally stick with notches, a friendly but serious face.` |
+| ✅ `portre_japon_vali` | `SUBJECT: a Japanese steward (karō) reporting to his lord. A dark grey formal kimono with a small crest, hair in a topknot, a thin grey moustache, a folding fan tucked in his sash, an open scroll ledger in his hands, a composed respectful expression.` |
 
 **Gelince ben:** `tools/portre_resimleri.py` (`osm_vali` → `vali.png`, `roma_vali` → `vali_roma.png`, …) çalıştırıp
 `visuals.json › portraits`'teki geçici `vali*` yollarını değiştiririm.

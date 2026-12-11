@@ -256,7 +256,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   inşaatlar), `is_empty` (hiçbir şey olmadıysa yalnızca kısa bildirim). Metin `UiText.away_summary_sections` (İnşaat,
   Ordu ve seferler, Araştırma, Kahraman ve yükseliş). `GameState.away_summary` + `EventBus.away_summary_ready`.
   Portre `visuals.json › portraits "vali"` / `"vali_<medeniyet>"` (`VisualsDef.GOVERNOR_PORTRAIT`,
-  `Portraits.governor_id`); şimdilik geçici (Subaşı, Legatus, Goði), Gemini §16 bekleniyor. Testler
+  `Portraits.governor_id`); Gemini §16 portreleri (`assets/portraits/vali*.png`, elinde defter tutan kâhya). Testler
   `tests/test_away_summary.gd`.
 - **Otomatik geliştirme (Görkem'in isteği, 2026-12-06: "yeni köyü baştan geliştirmek sıkıcı"):** her köyde seçmeli; vali atanınca Konak panelinde "Otomatik geliştir" kutusu (`VillageState.auto_develop`, komut `set_auto_develop`, `GameState.request_set_auto_develop`; vali görevden alınınca kapanır). Oyuncunun sırası hep önce gelir; yuvanın sırası boşken `Governor.head` → `AutoBuild.pick` işi seçer (sıraya yazılmaz, her seferinde yeniden hesaplanır; `Governor.act` sonucunda `auto: true`, bildirim yok). Kurallar `tools/tempo_sim.gd`'deki ölçülmüş açgözlü oyuncuyla aynı, sayılar `governor_plan.auto` (buildings.json): arazide en düşük seviye (eşitlikte en ucuz), net tahıl saatte `crop_margin_per_hour` 3 × hızın altındaysa tarlalar `crop_field_priority` 2 seviye önde; köyde başlayabilecek veya kaynak bekleyen **tüm binalar** (askeri ve Sur dahil, en yüksek seviyeye kadar) arasında ağırlıklı maliyeti en düşük olan: inşaatı hızlandıran bina × `konak_weight` 0,5, depolama × `storage_weight` 0,6, bir kaynak `storage_full_ratio` 0,9'a dolduysa veya seçilen arazi depoya sığmıyorsa × `storage_urgent_weight` 0,2. Asker eğitmez. **Rehberi izler (Görkem'in isteği, 2026-12-07):** önce `AutoBuild.guide_job`: görevler rehber
   sırasıyla taranır, ödülü alınmamış ve tamamlanmamış ilk görevin bu yuvaya düşen işi seçilir (`quest_needs`: bina/
@@ -1080,10 +1080,12 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   filigranlı stok görsel: Gemini'ye yüklenmez, Samuray satırına sözle yazıldı. Resim araçları `japon_<rol>`'ü tanır
   (`figur_resimleri.py`, `portre_resimleri.py`, `amblem_resimleri.py`, `kahraman_katman.py japon`; `bina_resimleri.py
   japon_<bina>` → `assets/buildings/japon(_hd)/`). `kahraman_katman.py` taban yokken boş klasör kurmaz.
-- **Adım 5 çizimler (sürüyor):** ✅ Ashigaru, Shinobi, Samuray, Kiba Musha, Kaitakusha portre ve tam boy çizimleri
-  Gemini'den (2026-12-11 gece; `art/gemini/{portre,figur}_japon_<rol>.jpg` → `assets/{portraits,figures}/<kimlik>.png`).
-  Kalan: Daikan, Hatamoto, Bushō portresi ve teçhizatı, amblem, hükümdarlar, 17 bina (`japon:<bina>` 2B kuralları),
-  başlangıç menüsü önizlemesi `preview`.
+- **Adım 5 çizimler (sürüyor):** ✅ yedi birliğin portre ve tam boy çizimi, Bushō'nun portresi (`hero_japon`), amblem
+  (`civ_japon.png`; geçici SVG silindi) ve dört hükümdarın portresi Gemini'den (2026-12-11 gece). Kalan: Bushō'nun
+  tabanı + 16 eşya (§15.1; o zamana kadar teçhizat katmanları varsayılan klasörden), 17 bina (`japon:<bina>` 2B
+  kuralları), başlangıç menüsü önizlemesi `preview`. Resim araçları: `portre_resimleri.py` suluboya kenarındaki kâğıt
+  beyazı şeridi kırpar (`trim_paper`; Viking portreleri de böylece düzeldi), `figur_resimleri.py` magenta zeminin
+  dışındaki çerçeveyi atar (`crop_to_key`).
 - Kayıt sürümü değişmedi; veri parmak izi değişti. Testler `tests/test_japan.gd`; dört medeniyet bekleyen testler
   güncellendi (598 test).
 

@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <!-- Feodal Japonya amblemi (geçici, Gemini amblemi gelene kadar): koyu zeminde altın tomoe arması -->
-  <circle cx="128" cy="128" r="120" fill="#2E2A28" stroke="#C9A24A" stroke-width="8"/>
-  <circle cx="128" cy="128" r="98" fill="none" stroke="#C9A24A" stroke-width="5"/>
-  <g transform="translate(128 128) scale(1.95)"><circle r="47" fill="#C9A24A"/><path d="M0 0 A26 26 0 0 1 0.00 -47.50" fill="none" stroke="#2E2A28" stroke-width="5" stroke-linecap="round"/><path d="M0 0 A26 26 0 0 1 41.14 23.75" fill="none" stroke="#2E2A28" stroke-width="5" stroke-linecap="round"/><path d="M0 0 A26 26 0 0 1 -41.14 23.75" fill="none" stroke="#2E2A28" stroke-width="5" stroke-linecap="round"/></g>
-</svg>
