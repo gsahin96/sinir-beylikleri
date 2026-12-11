@@ -489,7 +489,8 @@ func _add_stage_images(db: GameDb, _s: GameStateData, building_id: String) -> vo
 func _fill_building(db: GameDb, building: BuildingDef) -> void:
 	var s := GameState.data
 	var group := _group_of(db, KIND_BUILDING, building.id)
-	_set_header(Icons.texture(db, "build", HEAD_ICON * 2), building.name, "(%s)" % _group_name(group))
+	_set_header(Icons.texture(db, "build", HEAD_ICON * 2), db.building_title_for(_civ, building.id),
+			"(%s)" % _group_name(group))
 	var columns: Array = []
 	var values: Array[String] = []
 	var cost := Construction.building_cost_at(db, building.id, 0)

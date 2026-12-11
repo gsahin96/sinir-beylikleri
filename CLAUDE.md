@@ -661,6 +661,13 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `GameState.civ_text` (= `Civilizations.text`) ile; kesme işaretli ekli biçimler ("Pazar'dan") listede yoksa
   değişmez. Nasıl Oynanır'da "MEDENİYETLER". Kalan adımlar: (3) Roma rakipleri → (4) Gemini görselleri → (5) Roma
   bina modelleri.
+- **Bina adları ortak (Görkem'in kararı, 2026-12-11; aşağıdaki building_names görüntü kuralının yerini alır):** özel
+  adlarla binanın ne olduğu anlaşılmıyordu. Her medeniyette ortak ad (Kışla, Ahır, Elçilik…; Osmanlı'ya özgü iki ad da
+  ortaklaştı: `saray` "Saray", `cami` "İbadethane"); `building_names` artık özel ad (Osmanlı'da Topkapı Sarayı ve Cami
+  da) ve yalnızca seçim panelinin ve Genel Bakış'ın başlığında parantez içinde: "Kışla (Castra)"
+  (`GameDb.building_title_for`, `building_special_name`; `building_name_for` ortak adı verir, `set_display_civ` yalnızca
+  unvan adlarını değiştirir). Görev ve yardım metinlerinde bina adları değişmez (`text_replacements`'tan bina girdileri
+  silindi; birim, unvan ve ibadethane tasvirleri duruyor). Test `test_civilizations.gd › test_building_names_are_shared`.
 - **Adım 3 Roma rakipleri (Görkem, 2026-12-09: yarısı Roma, gerçek şehir adları):** `rivals.json › civ_pattern`
   [osmanli, roma] (i. rakip `Rivals.civ_at(db, i)`), `civ_names.roma` 24 antik Anadolu şehri (Nicaea, Ancyra,
   Ephesus, Pergamum, Sardis…); `GameDb` her medeniyetin ad havuzunun yettiğini denetler. Rakipte `MapSite.civ` (""

@@ -73,19 +73,15 @@ func unit_for_role(civ: String, role: String) -> String:
 	return ""
 
 
-## Arayüzün gösterdiği medeniyet: bina adlarını o medeniyetinkilere çevirir (civilizations.json › building_names;
-## olmayanlar verideki ad). Yalnızca görüntü içindir (istemci kendi oyuncusunun medeniyetini verir); kurallar adlara
-## bakmaz. Sunucu çağırmaz.
+## Arayüzün gösterdiği medeniyet: unvan adlarını o medeniyetinkilere çevirir (civilizations.json › title_names).
+## Bina adları değişmez: her medeniyette ortak ad (Görkem'in kararı, 2026-12-11: özel adlarla binanın ne olduğu
+## anlaşılmıyordu), özel ad `building_special_name` ile parantez içinde gösterilir. Yalnızca görüntü içindir (istemci
+## kendi oyuncusunun medeniyetini verir); kurallar adlara bakmaz. Sunucu çağırmaz.
 func set_display_civ(civ: String) -> void:
 	display_civ = civilizations.valid_or_default(civ)
-	if _base_building_names.is_empty():
-		for id in building_ids:
-			_base_building_names[id] = buildings[id].name
+	if _base_title_names.is_empty():
 		for title in titles.titles:
 			_base_title_names[str(title["id"])] = str(title["name"])
-	var names: Dictionary = civilizations.building_names.get(civilizations.valid_or_default(civ), {})
-	for id in building_ids:
-		buildings[id].name = str(names.get(id, _base_building_names[id]))
 	var title_names: Dictionary = civilizations.title_names.get(civilizations.valid_or_default(civ), {})
 	for title in titles.titles:
 		title["name"] = str(title_names.get(str(title["id"]), _base_title_names[str(title["id"])]))
@@ -93,7 +89,6 @@ func set_display_civ(civ: String) -> void:
 
 ## Arayüzün gösterdiği medeniyet (set_display_civ; boşsa varsayılan).
 var display_civ := ""
-var _base_building_names: Dictionary[String, String] = {}
 var _base_title_names: Dictionary[String, String] = {}
 
 
@@ -104,12 +99,24 @@ func title_name_for(civ: String, rank: int) -> String:
 	return str(names.get(str(title["id"]), _base_title_names.get(str(title["id"]), title["name"])))
 
 
-## Binanın bu medeniyetteki adı (set_display_civ'den bağımsız).
-func building_name_for(civ: String, building_id: String) -> String:
+## Binanın görünen adı: her medeniyette ortak ad (`civ` yalnızca eski çağrılarla uyum için).
+func building_name_for(_civ: String, building_id: String) -> String:
+	return buildings[building_id].name
+
+
+## Binanın bu medeniyetteki özel adı (civilizations.json › building_names; ör. Roma'da Kışla "Castra"); ortak adla
+## aynıysa veya yoksa "".
+func building_special_name(civ: String, building_id: String) -> String:
 	var names: Dictionary = civilizations.building_names.get(civilizations.valid_or_default(civ), {})
-	if names.has(building_id):
-		return str(names[building_id])
-	return _base_building_names.get(building_id, buildings[building_id].name)
+	var special := str(names.get(building_id, ""))
+	return "" if special == buildings[building_id].name else special
+
+
+## "Kışla (Castra)": ortak ad ve varsa medeniyetin özel adı (seçim paneli, Genel Bakış).
+func building_title_for(civ: String, building_id: String) -> String:
+	var special := building_special_name(civ, building_id)
+	var name := buildings[building_id].name
+	return name if special.is_empty() else "%s (%s)" % [name, special]
 
 
 ## Birimin rolü (NPC'de kendi kimliği).

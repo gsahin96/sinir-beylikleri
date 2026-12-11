@@ -98,13 +98,11 @@ func test_rulers() -> void:
 
 func test_names() -> void:
 	var db := civ_db()
-	check_eq(db.building_name_for("viking", "konak"), "Langhus")
-	check_eq(db.building_name_for("viking", "cami"), "Hof")
-	check_eq(db.building_name_for("viking", "saray"), "Konungshöll")
+	check_eq(db.building_special_name("viking", "konak"), "Langhus")
+	check_eq(db.building_special_name("viking", "cami"), "Hof")
+	check_eq(db.building_special_name("viking", "saray"), "Konungshöll")
 	check_eq(db.title_name_for("viking", 4), "Konung")
-	check_eq(Civilizations.text(db, "viking", "Kışla inşa et, Kışlayı yükselt."), "Herskali inşa et, Herskali'yi yükselt.")
 	check_eq(Civilizations.text(db, "viking", "Toplam 5 Mızrakçı"), "Toplam 5 Karl")
-	check_eq(Civilizations.text(db, "viking", "Merkez Konak'ı 3'e çıkar"), "Langhus'u 3'e çıkar")
 	check_eq(Civilizations.text(db, "viking", "Zaim unvanını al"), "Hersir unvanını al")
 	var s := _state(db)
 	check_eq(s.hero_name, "Hövding")

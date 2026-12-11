@@ -195,7 +195,7 @@
       "effects": { "research_tree": { "tier_levels": [1, 4, 7], "time_reduction_per_level": 0.04 } }
     },
     "cami": {
-      "name": "Cami",
+      "name": "İbadethane",
       "description": "Kasabanın ibadethanesi; büyüdükçe görkemlenir. Güçlendirmeleri Silahhane gibi tek tek araştırılır (her biri en fazla ibadethanenin seviyesine kadar). Güçlendirmeler medeniyete göre değişir (Osmanlı'da Cami: gazâ ruhu, imaret, asker toplama, sadakat; Roma'da Templum: kutsal koruma, şifa, tanrıların lütfu, Pax Romana; Vikinglerde Hof: Odin'in öfkesi, Freyr'in bereketi, Valhalla, Eir'in şifası; Japonya'da Jinja: Hachiman'ın kudreti, Inari'nin bereketi, Susanoo, Yakushi'nin şifası).",
       "max_level": 10,
       "base_cost": { "wood": 300, "clay": 320, "iron": 220, "crop": 180 },
@@ -234,7 +234,7 @@
       }
     },
     "saray": {
-      "name": "Topkapı Sarayı",
+      "name": "Saray",
       "description": "Hükümdarın sarayı. Yalnızca başkentte kurulur; seçkin askerleri (Osmanlı'da Yeniçeri, Roma'da Praetorianus, Vikinglerde Varang Muhafızı, Japonya'da Hatamoto) eğitir, 5. seviyeden itibaren hükümdarlar birer birer eğitilir: her yetiştirilen hükümdar kalır, güçlendirmeleri toplanır.",
       "max_level": 10,
       "base_cost": { "wood": 400, "clay": 400, "iron": 380, "crop": 300 },

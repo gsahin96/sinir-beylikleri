@@ -394,7 +394,7 @@ func _refresh() -> void:
 func _fill_building(db: GameDb, s: GameStateData) -> void:
 	var building := db.buildings[_id]
 	var level := s.building_level(_id)
-	_title.text = building.name
+	_title.text = db.building_title_for(s.civilization, _id)   # "Kışla (Castra)": özel ad parantezde
 	_description.text = building.description
 	_show_building_image(db, s, level)
 	_eyebrow.text = ("SEVİYE %d / %d" % [level, building.max_level]) if level > 0 else "İNŞA EDİLMEDİ"

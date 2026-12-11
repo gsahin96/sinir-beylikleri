@@ -105,13 +105,11 @@ func test_rulers() -> void:
 
 func test_names() -> void:
 	var db := civ_db()
-	check_eq(db.building_name_for("japon", "konak"), "Tenshu")
-	check_eq(db.building_name_for("japon", "cami"), "Jinja")
-	check_eq(db.building_name_for("japon", "saray"), "Gosho")
+	check_eq(db.building_special_name("japon", "konak"), "Tenshu")
+	check_eq(db.building_special_name("japon", "cami"), "Jinja")
+	check_eq(db.building_special_name("japon", "saray"), "Gosho")
 	check_eq(db.title_name_for("japon", 4), "Shōgun")
-	check_eq(Civilizations.text(db, "japon", "Kışla inşa et, Kışlayı yükselt."), "Dōjō inşa et, Dōjō'yu yükselt.")
 	check_eq(Civilizations.text(db, "japon", "Toplam 5 Mızrakçı"), "Toplam 5 Ashigaru")
-	check_eq(Civilizations.text(db, "japon", "Merkez Konak'ı 3'e çıkar"), "Tenshu'yu 3'e çıkar")
 	check_eq(Civilizations.text(db, "japon", "Zaim unvanını al"), "Jitō unvanını al")
 	var s := _state(db)
 	check_eq(s.hero_name, "Bushō")

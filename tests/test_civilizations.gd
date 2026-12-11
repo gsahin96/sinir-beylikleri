@@ -122,22 +122,25 @@ func test_civilization_is_saved() -> void:
 	check_eq(back.civilization, "osmanli", "eski kayıtlar Osmanlı")
 
 
-func test_display_names_follow_civilization() -> void:
+## Bina adları her medeniyette ortak, özel ad parantezde (Görkem'in kararı, 2026-12-11).
+func test_building_names_are_shared() -> void:
 	var db := civ_db()
-	var base := db.buildings["kisla"].name
 	db.set_display_civ("roma")
-	check_eq(db.buildings["kisla"].name, "Castra")
-	check_eq(db.buildings["konak"].name, "Forum")
+	check_eq(db.buildings["kisla"].name, "Kışla", "görüntü medeniyeti bina adını değiştirmez")
+	check_eq(db.building_name_for("roma", "medrese"), "Medrese")
+	check_eq(db.building_special_name("roma", "kisla"), "Castra")
+	check_eq(db.building_title_for("roma", "kisla"), "Kışla (Castra)")
+	check_eq(db.building_title_for("osmanli", "kisla"), "Kışla", "özel adı olmayan bina")
+	check_eq(db.building_title_for("osmanli", "saray"), "Saray (Topkapı Sarayı)")
+	check_eq(db.building_title_for("osmanli", "cami"), "İbadethane (Cami)")
+	check_eq(db.building_title_for("japon", "cami"), "İbadethane (Jinja)")
 	db.set_display_civ("osmanli")
-	check_eq(db.buildings["kisla"].name, base, "geri döner")
-	check_eq(db.building_name_for("roma", "medrese"), "Bibliotheca")
-	check_eq(db.building_name_for("osmanli", "medrese"), db.buildings["medrese"].name)
 
 
 func test_texts_use_civilization_names() -> void:
 	var db := real_db()
-	check_eq(Civilizations.text(db, "roma", "Kışla inşa et, Kışlayı yükselt."), "Castra inşa et, Castra'yı yükselt.")
-	check_eq(Civilizations.text(db, "roma", "Merkez Konak'ı 3'e çıkar"), "Forum'u 3'e çıkar")
+	check_eq(Civilizations.text(db, "roma", "Kışla inşa et, Kışlayı yükselt."), "Kışla inşa et, Kışlayı yükselt.",
+			"bina adları değişmez")
 	check_eq(Civilizations.text(db, "roma", "Toplam 5 Mızrakçı"), "Toplam 5 Triarius")
 	check_eq(Civilizations.text(db, "roma", "Pazartesi Surlar"), "Pazartesi Surlar", "yalnızca tam sözcük")
 	check_eq(Civilizations.text(db, "osmanli", "Kışla inşa et"), "Kışla inşa et")
