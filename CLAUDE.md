@@ -745,8 +745,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   yeni `cypress_share` / `Scenery._cypress`; arsalardan, öndeki (+x, +z) tarafta `plot_front_margin` kadar daha uzak:
   2B çizimin önünü örtmesin). `village_view._build_town` kurar (ayar yoksa veya `enabled: false` ise eski düz
   yollar). Sayılar ve renkler `visuals.json › village_town.params`. Önizleme: tüm binaları en yüksek aşamada
-  arsalarına koyup oyunun kamerasıyla çizen geçici SceneTree betiği (oyun kaydına dokunmaz). Eksik: şehir resmindeki
-  gibi binaların arasını dolduran **mahalle evleri** (Gemini çizimi bekleniyor, GEMINI_PROMPTLARI §11).
+  arsalarına koyup oyunun kamerasıyla çizen geçici SceneTree betiği (oyun kaydına dokunmaz). **Mahalle evleri**
+  (2026-12-11; Gemini `art/gemini/ev_osm_1/2`, üçer ev, `python tools/bina_resimleri.py --hd osm_ev1 osm_ev2` →
+  `assets/buildings/osmanli_hd/ev{1,2}_{1..3}.png`): `village_town.params.houses` (`TownStreets._house_spots`:
+  tohumlu ızgarada arsalardan, sokaklardan, meydandan, surdan — önündeki sura `wall_front_margin` — uzak boş yerler,
+  merkezden dışa sıralı; `_build_houses`: `SpriteBuildingModel` gibi kameraya dönük levha; ağaçlar ev yerlerinden
+  kaçar). Görünen sayı nüfusla (`TownStreets.house_count`: base + nüfus / population_per_house, en fazla max);
+  `village_view._refresh_houses` bina/arazi seviyesi değişince günceller. Roma'da ev yok (`roma:village_town`'da
+  `houses` yok).
 - **Cami** (Roma'da **Templum**; kimlik `cami`): iki medeniyette aynı kurallar, ad ve görünüş medeniyete göre
   (`civilizations.json › roma.building_names`, görev metinleri için `text_replacements`). Sayılar (Görkem onayladı):
   300/320/220/180, 500 sn, Konak 5, en fazla 10. **Güçlendirmeler (Görkem'in seçimi, 2026-12-11; hepsi seviye
@@ -1048,8 +1054,8 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   Push edilmedi.
 - **Şehir görünümü ve Cami (Görkem'in isteği, 2026-12-11; §4.38):** kalan 11 Osmanlı binasının temiz çizimleri
   oyunda; köy şehre benzedi (taş sokaklar, meydan, sur içi toprak ve ağaçlar); Cami/Templum binası geçici 3B modelle.
-  Cami/Templum güçlendirmeleri oyunda. Bekleyen: Gemini §11 (cami, templum, mahalle evleri), mahalle evlerini
-  yerleştirme. Push edilmedi.
+  Cami/Templum güçlendirmeleri oyunda. Gemini §11–§12 geldi: Cami ve Saray köyde 2B, mahalle evleri nüfusla
+  çoğalıyor, hükümdar portreleri oyunda. Push edilmedi.
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.

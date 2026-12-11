@@ -6,6 +6,7 @@ Girdi: art/gemini/bina_<medeniyet>_<bina>.png (veya .jpg; insanları silinmiş b
   python tools/bina_resimleri.py            # tümü
   python tools/bina_resimleri.py roma_sur   # yalnızca biri
   python tools/bina_resimleri.py --hd osm_konak   # köyde 2B resim için büyük kesim → assets/buildings/<medeniyet>_hd/
+  python tools/bina_resimleri.py --hd osm_ev1     # mahalle evleri (art/gemini/ev_osm_1 → ev1_1..3)
 """
 import os
 import sys
@@ -21,7 +22,9 @@ HD_MAX_SIDE = 1100  # --hd: köy görünümünde 2B bina resmi (yakınlaşınca 
 TOLERANCE = 16      # zemin rengine bu kadar yakın pikseller zemin sayılır (kenardan doldurarak)
 SOFT = 10           # bunun üstündeki farkta kenarlar yumuşak geçer
 STAGES = 3
-CIV_DIRS = {"osm": "osmanli"}   # dosya adındaki kısaltma → medeniyet kimliği (klasör)
+CIV_DIRS = {"osm": "osmanli"}
+# Bina olmayan çizimler: araç adı → art/gemini dosya adı (uzantısız).
+ALIASES = {"osm_ev1": "ev_osm_1", "osm_ev2": "ev_osm_2"}   # dosya adındaki kısaltma → medeniyet kimliği (klasör)
 
 
 def background(im):
@@ -124,6 +127,9 @@ def main_rows(part):
 def convert(name, hd=False):
     # İnsanları silinmiş "_temiz" sürüm (Gemini düzenlemesi, GEMINI_PROMPTLARI §9) varsa o kullanılır.
     candidates = ["bina_%s%s.%s" % (name, suffix, ext) for suffix in ("_temiz", "") for ext in ("png", "jpg", "jpeg")]
+    # Mahalle evleri (GEMINI_PROMPTLARI §11): ev_osm_1 → osm_ev1 (üç ev → ev1_1..3); aşamalar gibi kesilir.
+    if name in ALIASES:
+        candidates = ["%s.%s" % (ALIASES[name], ext) for ext in ("png", "jpg", "jpeg")]
     path = next((os.path.join(SRC, c) for c in candidates if os.path.exists(os.path.join(SRC, c))), None)
     if path is None:
         print("%s: art/gemini/bina_%s.png/.jpg yok" % (name, name))

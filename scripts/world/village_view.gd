@@ -6,6 +6,9 @@ extends EntityView
 const SCENERY_ID := "village_scenery"
 ## Şehir görünümü: sokaklar, meydan, sur içi (visuals.json › village_town).
 const TOWN_ID := "village_town"
+
+var _town: TownStreets = null
+var _town_params: Dictionary = {}
 ## Zeminin üst yüzeyi (y).
 const GROUND_TOP := -0.18
 
@@ -17,7 +20,10 @@ const GROUND_TOP := -0.18
 
 func _ready() -> void:
 	super()
-	EventBus.building_level_changed.connect(func(building_id: String, _level: int) -> void: _refresh(building_id))
+	EventBus.building_level_changed.connect(func(building_id: String, _level: int) -> void:
+		_refresh(building_id)
+		_refresh_houses())
+	EventBus.field_level_changed.connect(func(_index: int, _level: int) -> void: _refresh_houses())
 
 
 func _selection_kind() -> String:
@@ -75,7 +81,17 @@ func _build_town() -> bool:
 	_static_root.add_child(town)
 	town.build(params, db.village_layout.roads, db.village_layout.road_width, _wall_radii(), plots,
 			db.village_layout.plot_size, GROUND_TOP)
+	_town = town
+	_town_params = params
+	_refresh_houses()
 	return true
+
+
+## Mahalle evlerinin sayısı köyün nüfusuyla (TownStreets.house_count).
+func _refresh_houses() -> void:
+	if _town == null or not is_instance_valid(_town) or not GameState.is_running():
+		return
+	_town.set_house_count(TownStreets.house_count(_town_params, Economy.population(GameState.db, GameState.data)))
 
 
 ## Sur elipsinin yarıçapları (savunma etkili binanın görsel ayarlarından; sur yoksa sıfır).
