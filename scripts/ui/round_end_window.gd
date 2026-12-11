@@ -1,12 +1,18 @@
 extends ColorRect
-## Tur sonu penceresi (EventBus.round_ended ile açılır): kazanan, oyuncunun yeri ve ZP'si, özet (unvan, köyler,
-## nüfus, saldırı/savunma puanı, bölgeler); "Sıralamaya bak", "Oynamaya devam et" (ZP donmuş kalır),
-## onaylı "Yeni tur başlat" (yeni oyun; eski kayıt kenara alınır). Karartma rengi sahnede. Durumu yalnızca okur.
+## Tur sonu penceresi (EventBus.round_ended ile açılır; Görkem'in isteği, 2026-12-11: valinin "Sen yokken" penceresi
+## gibi): solda kazanan medeniyetin amblemi, sağda "Kazandın!" / "X kazandı", kazanan medeniyet ve bölümler (Sonuç: kazanan,
+## yerin, ilk beş; Turun özeti: süre, harita, rakipler, baskınların bittiği; Senin turun: unvan, köy, nüfus, puanlar,
+## kahraman; UiText.round_summary_sections). Düğmeler: "Sıralamaya bak", "Oynamaya devam et" (ZP donmuş kalır),
+## "Yeni tur başlat" (kurulum ekranı). Karartma rengi sahnede. Durumu yalnızca okur.
 
+const CARD_WIDTH := 820
+const EMBLEM_SIZE := 150
+const LIST_HEIGHT := 400
+
+var _emblem_box := Control.new()
 var _title := Label.new()
-var _place := Label.new()
-var _summary := Label.new()
-var _new_round := Button.new()
+var _subtitle := Label.new()
+var _list := VBoxContainer.new()
 
 
 func _ready() -> void:
@@ -18,7 +24,11 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event is InputEventKey:
+	if not visible:
+		return
+	if event.is_action_pressed("clear_selection"):
+		hide()
+	if event is InputEventKey:
 		get_viewport().set_input_as_handled()
 
 
@@ -28,50 +38,64 @@ func _build() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(640, 0)
+	card.custom_minimum_size = Vector2(CARD_WIDTH, 0)
 	center.add_child(card)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	card.add_child(row)
+	_emblem_box.custom_minimum_size = Vector2(EMBLEM_SIZE, EMBLEM_SIZE)
+	_emblem_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(_emblem_box)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(column)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 10)
+	row.add_child(column)
 	var eyebrow := Label.new()
 	eyebrow.text = "TUR BİTTİ"
 	eyebrow.theme_type_variation = &"EyebrowLabel"
-	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(eyebrow)
 	_title.theme_type_variation = &"TitleLabel"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
-	_place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place.theme_type_variation = &"ValueLabel"
-	column.add_child(_place)
+	_subtitle.theme_type_variation = &"ValueLabel"
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_subtitle)
 	column.add_child(HSeparator.new())
-	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary.theme_type_variation = &"MutedLabel"
-	column.add_child(_summary)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, LIST_HEIGHT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 6)
+	scroll.add_child(_list)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	column.add_child(buttons)
 	var standings := Button.new()
 	standings.text = "Sıralamaya bak"
 	standings.focus_mode = Control.FOCUS_NONE
 	standings.custom_minimum_size = Vector2(0, 44)
+	standings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	standings.pressed.connect(func() -> void:
 		hide()
 		EventBus.view_requested.emit("standings"))
-	column.add_child(standings)
+	buttons.add_child(standings)
 	var keep := Button.new()
 	keep.text = "Oynamaya devam et"
 	keep.theme_type_variation = &"GhostButton"
 	keep.focus_mode = Control.FOCUS_NONE
+	keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	keep.tooltip_text = "Köylerin gelişmeye devam eder; Zafer Puanı ve tur sonucu donmuş kalır."
 	keep.pressed.connect(hide)
-	column.add_child(keep)
-	_new_round.text = "Yeni tur başlat"
-	_new_round.theme_type_variation = &"GhostButton"
-	_new_round.focus_mode = Control.FOCUS_NONE
-	_new_round.pressed.connect(func() -> void:
+	buttons.add_child(keep)
+	var new_round := Button.new()
+	new_round.text = "Yeni tur başlat"
+	new_round.theme_type_variation = &"GhostButton"
+	new_round.focus_mode = Control.FOCUS_NONE
+	new_round.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	new_round.pressed.connect(func() -> void:
 		hide()
 		EventBus.new_game_setup_requested.emit())
-	column.add_child(_new_round)
+	buttons.add_child(new_round)
 
 
 func _open() -> void:
@@ -84,26 +108,26 @@ func _open() -> void:
 		return
 	var won := Victory.player_won(s)
 	var winner := Victory.winner_row(s)
+	if winner.is_empty():
+		winner = rows[0]
 	var team_won: bool = won and winner.get("kind", "") == Victory.HOLDER_ALLIANCE
 	_title.text = ("Kazandınız! (%s)" % winner["name"] if team_won else "Kazandın!") if won \
-			else "%s kazandı" % str(winner.get("name", rows[0]["name"]))
-	_title.theme_type_variation = &"TitleLabel"
-	var player: Dictionary = rows.filter(func(r: Dictionary) -> bool: return Victory.is_own_row(s, r))[0]
-	var teams := s.round_teams
-	var team_row: Dictionary = {}
-	for row in teams:
-		if row["kind"] == Victory.HOLDER_ALLIANCE and Victory.is_own_team(s, row):
-			team_row = row
-			break
-	if not team_row.is_empty():
-		_place.text = "İttifakın %s, %d takım arasında %d. oldu  ·  ittifak %s ZP, sen %s ZP" % [team_row["name"],
-				teams.size(), Victory.team_rank(s, teams, "vp"), UiText.number(floori(float(team_row.get("vp", 0.0)))),
-				UiText.number(floori(float(player.get("vp", 0.0))))]
-	else:
-		_place.text = "%d rakip arasında %d. oldun  ·  %s Zafer Puanı" % [rows.size(),
-				Victory.player_rank(rows, "vp", s.player.id), UiText.number(floori(float(player.get("vp", 0.0))))]
-	_summary.text = "%s  ·  %d köy  ·  nüfus %s  ·  %d bölge  ·  saldırı puanı %s  ·  savunma puanı %s" % [
-			Titles.current(db, s)["name"], s.villages.size(), UiText.number(Titles.total_population(db, s)),
-			int(player.get("regions", 0)), UiText.number(floori(float(player.get("attack", 0.0)))),
-			UiText.number(floori(float(player.get("defense", 0.0))))]
+			else "%s kazandı" % str(winner.get("name", ""))
+	_subtitle.text = "Kazanan medeniyet: %s" % UiText.standings_row_civ(db, s, winner)
+	for child in _emblem_box.get_children():
+		child.queue_free()
+	_emblem_box.add_child(Icons.rect(db, "civ_" + UiText.winner_civ(db, s, winner), EMBLEM_SIZE))
+	for child in _list.get_children():
+		child.queue_free()
+	for section: Dictionary in UiText.round_summary_sections(db, s):
+		var heading := Label.new()
+		heading.text = str(section["title"])
+		heading.theme_type_variation = &"EyebrowLabel"
+		_list.add_child(heading)
+		for line: String in section["lines"]:
+			var label := Label.new()
+			label.text = "•  " + line
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_list.add_child(label)
 	show()

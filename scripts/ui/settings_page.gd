@@ -178,7 +178,12 @@ func _refresh() -> void:
 	_rival_attacks.text = "Açık" if s.rival_attacks_enabled else "Kapalı"
 	# Çevrimiçide yönetici ayarları (hız, rakip saldırıları, test araçları) sunucunundur.
 	_speed.disabled = GameState.online
-	_rival_attacks.disabled = GameState.online
+	_rival_attacks.disabled = GameState.online or s.round_over
+	# Tur bitince baskınlar ve rakip saldırıları sona erer (Victory.end_hostilities); yeniden açılmaz.
+	_raids.disabled = s.round_over
+	_raids.tooltip_text = "Tur bitti: eşkıya baskınları sona erdi." if s.round_over else ""
+	if s.round_over:
+		_rival_attacks.tooltip_text = "Tur bitti: rakip saldırıları sona erdi."
 	_test_row.visible = db.balance.test_tools and not GameState.online
 
 

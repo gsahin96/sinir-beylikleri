@@ -1166,6 +1166,8 @@ func _handle_event(event: Dictionary) -> void:
 					int(title["village_slots"])], "success")
 			EventBus.sound_requested.emit("fanfare")
 		Simulation.EVENT_ROUND_END:
+			EventBus.raid_changed.emit()   # baskınlar ve rakip saldırıları sona erdi (şerit, harita)
+			EventBus.sites_changed.emit()
 			EventBus.round_ended.emit()   # tur sonu penceresi açılır
 			var winner := Victory.winner_row(data)
 			if Victory.player_won(data):

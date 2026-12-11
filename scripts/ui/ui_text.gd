@@ -1320,3 +1320,93 @@ static func away_summary_sections(db: GameDb, summary: Dictionary) -> Array[Dict
 	if not other_lines.is_empty():
 		sections.append({"title": "KAHRAMAN VE YÜKSELİŞ", "lines": other_lines})
 	return sections
+
+
+## Sıralama satırının medeniyeti: oyuncuda medeniyetin adı, rakipte "Roma (Roma şehri)", ittifakta üyelerin
+## medeniyetleri ("Osmanlı, Vikingler").
+static func standings_row_civ(db: GameDb, s: GameStateData, row: Dictionary) -> String:
+	match str(row.get("kind", "")):
+		Victory.HOLDER_ALLIANCE:
+			var names: PackedStringArray = []
+			for member_id: int in row.get("members", []):
+				var p := s.player_by_id(member_id)
+				if p != null:
+					var civ_name := Civilizations.name_of(db, p.civilization)
+					if civ_name not in names:
+						names.append(civ_name)
+			return ", ".join(names)
+		Victory.HOLDER_RIVAL:
+			var civ := str(row.get("civ", ""))
+			return "%s (%s)" % [Civilizations.name_of(db, civ), Civilizations.rival_kind(db, civ)]
+	return Civilizations.name_of(db, _row_player_civ(s, row))
+
+
+## Oyuncu satırının medeniyeti (eski kayıtların tur sonucunda "civ" yok: oyuncunun kendisinden).
+static func _row_player_civ(s: GameStateData, row: Dictionary) -> String:
+	if row.has("civ"):
+		return str(row["civ"])
+	var p := s.player_by_id(int(row.get("player_id", 0)))
+	return p.civilization if p != null else ""
+
+
+## Kazananın medeniyet kimliği (amblem için): oyuncu ve rakipte satırın medeniyeti, ittifakta ilk üyeninki.
+static func winner_civ(db: GameDb, s: GameStateData, row: Dictionary) -> String:
+	if str(row.get("kind", "")) == Victory.HOLDER_ALLIANCE:
+		for member_id: int in row.get("members", []):
+			var p := s.player_by_id(member_id)
+			if p != null:
+				return p.civilization
+	if str(row.get("kind", "")) == Victory.HOLDER_PLAYER:
+		return db.civilizations.valid_or_default(_row_player_civ(s, row))
+	return db.civilizations.valid_or_default(str(row.get("civ", "")))
+
+
+## Tur sonu penceresinin bölümleri (Görkem'in isteği, 2026-12-11; valinin "Sen yokken" penceresi gibi):
+## [{title, lines}]. Sonuç (kazanan, yerin, ilk beş), turun özeti (genel bilgiler), senin turun.
+static func round_summary_sections(db: GameDb, s: GameStateData) -> Array[Dictionary]:
+	var sections: Array[Dictionary] = []
+	var rows := s.round_result
+	if rows.is_empty():
+		return sections
+	var winner := Victory.winner_row(s)
+	var result_lines: Array[String] = []
+	result_lines.append("Kazanan: %s  ·  %s  ·  %s Zafer Puanı" % [str(winner.get("name", "")),
+			standings_row_civ(db, s, winner), number(floori(float(winner.get("vp", 0.0))))])
+	var own: Array = rows.filter(func(r: Dictionary) -> bool: return Victory.is_own_row(s, r))
+	if not own.is_empty():
+		result_lines.append("Senin yerin: %d / %d  ·  %s Zafer Puanı" % [Victory.player_rank(rows, "vp", s.player.id),
+				rows.size(), number(floori(float(own[0].get("vp", 0.0))))])
+	for i in mini(5, rows.size()):
+		var row: Dictionary = rows[i]
+		result_lines.append("%d. %s  ·  %s  ·  %s ZP" % [i + 1, str(row.get("name", "")), standings_row_civ(db, s, row),
+				number(floori(float(row.get("vp", 0.0))))])
+	sections.append({"title": "SONUÇ", "lines": result_lines})
+	var rivals := {}
+	var regions_total := s.regions.size()
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival():
+			var kind := Civilizations.rival_kind(db, site.civ)
+			rivals[kind] = int(rivals.get(kind, 0)) + 1
+	var rival_parts: PackedStringArray = []
+	for kind: String in rivals:
+		rival_parts.append("%d %s" % [rivals[kind], kind])
+	var info_lines: Array[String] = []
+	info_lines.append("Tur süresi: %s oyun günü  ·  hız ×%d" % [decimal(db.victory.round_days), s.speed])
+	info_lines.append("Harita: %d × %d  ·  %d bölge" % [s.map_size, s.map_size, regions_total])
+	if s.players.size() > 1:
+		info_lines.append("Oyuncular: %d" % s.players.size())
+	if not rival_parts.is_empty():
+		info_lines.append("Rakipler: %s" % ", ".join(rival_parts))
+	info_lines.append("Eşkıya baskınları ve rakip saldırıları sona erdi; köylerin gelişmeye devam edebilir, Zafer Puanı donmuş kalır.")
+	sections.append({"title": "TURUN ÖZETİ", "lines": info_lines})
+	var mine: Array[String] = []
+	var player_row: Dictionary = own[0] if not own.is_empty() else {}
+	mine.append("Unvan: %s  ·  %d köy  ·  nüfus %s" % [Titles.current(db, s)["name"], s.villages.size(),
+			number(Titles.total_population(db, s))])
+	mine.append("Bölgeler: %d  ·  saldırı puanı %s  ·  savunma puanı %s" % [int(player_row.get("regions", 0)),
+			number(floori(float(player_row.get("attack", 0.0)))), number(floori(float(player_row.get("defense", 0.0))))])
+	mine.append("Kahraman: %s, seviye %d  ·  tamamlanan görev: %d / %d" % [s.hero_name, Hero.level(db, s),
+			s.quests_claimed.size(), db.quests.size()])
+	sections.append({"title": "SENİN TURUN", "lines": mine})
+	return sections

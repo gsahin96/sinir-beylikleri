@@ -190,3 +190,22 @@ func test_region_without_holder_is_dropped() -> void:
 	var loaded := SaveCodec.decode(db, d, 1000.0, warnings)
 	check_eq(loaded.regions.size(), 2)
 	check_eq(warnings.size(), 1)
+
+
+## Görkem'in isteği (2026-12-11): tur bitince eşkıya baskınları ve rakip saldırıları sona erer.
+func test_round_end_stops_hostilities() -> void:
+	var db := real_db()
+	var s := with_rivals(new_state(1000.0))
+	s.round_over = false
+	s.round_elapsed_days = float(db.victory.round_days) - 0.01
+	Raids.set_enabled(db, s, true, s.last)
+	s.rival_attacks_enabled = true
+	var events := Simulation.advance(db, s, s.last + 3600.0 * 24.0 / s.speed)
+	check(events.any(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_ROUND_END), "tur bitti")
+	check(s.round_over)
+	check(not s.raid_enabled, "baskınlar kapandı")
+	check(s.raid_march == null)
+	check(not s.rival_attacks_enabled, "rakip saldırıları kapandı")
+	check(s.rival_attacks.is_empty(), "yoldaki ordular döndü")
+	check_eq(s.round_result[0].get("civ", "?") is String, true, "satırda medeniyet")
+

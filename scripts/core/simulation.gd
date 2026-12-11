@@ -187,6 +187,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		_accumulate(db, s, event_time, events)
 		if round_time == first:
 			events.append({"type": EVENT_ROUND_END, "time": event_time, "standings": Victory.finish(db, s)})
+			Victory.end_hostilities(db, s, event_time)
 		elif raid_time == first:
 			_use(s, raid_player, null)
 			var raid_result := Raids.tick(db, s, event_time, now)

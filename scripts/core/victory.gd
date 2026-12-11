@@ -155,7 +155,7 @@ static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> 
 	for p in s.players:
 		s.use_player(p)
 		var row := {"kind": HOLDER_PLAYER, "player_id": p.id, "name": p.name if not p.name.is_empty() else s.capital().name,
-				"color": "", "vp": 0.0, "vp_per_day": 0.0, "regions": 0, "population": Titles.total_population(db, s),
+				"color": "", "civ": p.civilization, "vp": 0.0, "vp_per_day": 0.0, "regions": 0, "population": Titles.total_population(db, s),
 				"attack": p.attack_points, "defense": p.defense_points}
 		player_rows[p.id] = row
 		result.append(row)
@@ -256,6 +256,17 @@ static func is_own_row(s: GameStateData, row: Dictionary) -> bool:
 
 
 ## Turu bitirir: ZP donar, sıralama saklanır. Dönen: sıralama (ZP'ye göre).
+## Tur bitince eşkıya baskınları (her oyuncu) ve rakip saldırıları kapanır; yoldaki ordular geri döner
+## (Görkem'in isteği, 2026-12-11). Ayarlardan yeniden açılamaz (`round_over`).
+static func end_hostilities(db: GameDb, s: GameStateData, t: float) -> void:
+	var context := s.player
+	for p in s.players:
+		s.use_player(p)
+		Raids.set_enabled(db, s, false, t)
+	s.use_player(context)
+	Rivals.set_attacks_enabled(db, s, false, t)
+
+
 static func finish(db: GameDb, s: GameStateData) -> Array[Dictionary]:
 	s.round_over = true
 	s.round_result = standings(db, s)

@@ -507,6 +507,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - **Açılış ekranı** (`title_screen.gd`, HUD'un son çocuğu, karartma rengi sahnede): kayıt özeti (köy, unvan, turun günü, ZP), "Devam et" (ilk açılışta "Başla"), "Kayıtlı oyunlar" (§4.10), "Nasıl oynanır", "Yeni oyun" (şu anki oyunu kayıtlı oyunlara kaldırır); açıkken klavye kısayolları dünyaya geçmez; oyun gerçek zamanlı olduğu için zaman akar.
 - **Nasıl Oynanır** (`help_page.gd`, `PAGE_TABS` içinde `help`): kaynaklar ve araziler, köy ve binalar, ordu ve harita, rakip beylikler, köyler ve unvanlar, Zafer Puanı ve tur, kısayollar; sayılar veriden (rakip sayısı, tur günü, unvan adları, Göçer/Subaşı şartları). Açılış ekranından ve Ayarlar › Yardım'dan; ilk yeni oyunda bir kez kendiliğinden (`GameStateData.help_seen`, `GameState.request_mark_help_seen`).
 - **Tur sonu penceresi** (`round_end_window.gd`, EventBus `round_ended` ile; artık Sıralama sayfası kendiliğinden açılmıyor): "Kazandın!" / "X kazandı", "N beylik arasında n. oldun · ZP", özet (unvan, köy, nüfus, bölge, saldırı/savunma puanı); "Sıralamaya bak", "Oynamaya devam et", onaylı "Yeni tur başlat".
+  **Yeniden (Görkem'in isteği, 2026-12-11; valinin "Sen yokken" penceresi gibi):** solda kazanan medeniyetin amblemi
+  (`UiText.winner_civ`), "Kazanan medeniyet: X" (`UiText.standings_row_civ`: oyuncu medeniyeti, rakipte "Roma (Roma
+  şehri)", ittifakta üyelerin medeniyetleri), bölümler `UiText.round_summary_sections`: Sonuç (kazanan, yerin, ilk
+  beş), Turun özeti (süre, hız, harita, bölge, oyuncu ve rakip sayıları, baskınların bittiği), Senin turun (unvan,
+  köy, nüfus, bölge, puanlar, kahraman, tamamlanan görev). Sıralama satırlarında oyuncunun da `civ`'i (eski
+  kayıtlarda oyuncunun kendisinden). **Tur bitince eşkıya baskınları ve rakip saldırıları sona erer**
+  (`Victory.end_hostilities`: her oyuncunun baskınları ve rakip saldırıları kapanır, yoldaki ordular döner; Ayarlar'da
+  iki düğme tur bitince kilitli). Test `test_victory.gd › test_round_end_stops_hostilities`.
 - Kayıt **v19** (`guide {hidden, help_seen}`; v18'den göçte rehber görünür, yardım görülmüş sayılır).
 
 ### 4.28 Çok oyunculu (oyun planı adım 7; tasarım `docs/TASARIM_COK_OYUNCULU.md`)
