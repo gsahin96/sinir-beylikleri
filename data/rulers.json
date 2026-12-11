@@ -42,6 +42,26 @@
       "civ": "roma", "name": "Marcus Aurelius",
       "description": "Filozof imparator. Sınırlar sağlam tutulur, yaralılar iyileşir.",
       "effects": [ { "type": "defense", "value": 0.12 }, { "type": "heal", "value": 0.1 } ]
+    },
+    "ragnar": {
+      "civ": "viking", "name": "Ragnar Lodbrok",
+      "description": "Efsanevi akıncı. Ordular daha güçlü vurur ve daha hızlı yürür.",
+      "effects": [ { "type": "attack", "value": 0.12 }, { "type": "march_speed", "value": 0.15 } ]
+    },
+    "harald": {
+      "civ": "viking", "name": "Harald Hardrada",
+      "description": "Miklagard'da Varang Muhafızlarını yönetmiş kuşatma ustası. Surlu yerleri alır, fethedilen yerin sadakatini çabuk kırar.",
+      "effects": [ { "type": "conquest_loyalty", "value": 0.3 }, { "type": "walled_attack", "value": 0.15 } ]
+    },
+    "erik": {
+      "civ": "viking", "name": "Kızıl Erik",
+      "description": "Grönland'ı yurt edinen kâşif. Topraklar şenlenir, yeni yurtlar çabuk kurulur.",
+      "effects": [ { "type": "production", "value": 0.08 }, { "type": "settler_training_time", "value": 0.25 } ]
+    },
+    "knut": {
+      "civ": "viking", "name": "Büyük Knut",
+      "description": "Üç krallığın hükümdarı. Yurtlar sağlam savunulur, erzak idareli kullanılır.",
+      "effects": [ { "type": "defense", "value": 0.12 }, { "type": "upkeep", "value": 0.1 } ]
     }
   }
 }

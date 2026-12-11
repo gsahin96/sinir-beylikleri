@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Goði: Thor'un çekici (rahip-reis) -->
+<path d="M32 4 L32 12" fill="none" stroke-width="3"/>
+<circle cx="32" cy="4" r="2.5" fill="#D9A441" stroke-width="2"/>
+<path d="M27 12 H37 V34 H27 Z" fill="#C8A04A"/>
+<path d="M10 34 H54 L50 58 Q32 52 14 58 Z" fill="#D9A441"/>
+<path d="M20 40 L24 50 M32 40 V50 M44 40 L40 50" fill="none" stroke="#8C6A2A" stroke-width="2.5"/>
+</g>
+</svg>

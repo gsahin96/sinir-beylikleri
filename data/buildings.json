@@ -196,7 +196,7 @@
     },
     "cami": {
       "name": "Cami",
-      "description": "Kasabanın ibadethanesi; büyüdükçe görkemlenir. Etkileri medeniyete göre değişir (Osmanlı'da Cami: gazâ ruhu, imaret, asker toplama, sadakat; Roma'da Templum: kutsal koruma, şifa, tanrıların lütfu, Pax Romana).",
+      "description": "Kasabanın ibadethanesi; büyüdükçe görkemlenir. Etkileri medeniyete göre değişir (Osmanlı'da Cami: gazâ ruhu, imaret, asker toplama, sadakat; Roma'da Templum: kutsal koruma, şifa, tanrıların lütfu, Pax Romana; Vikinglerde Hof: Odin'in öfkesi, Freyr'in bereketi, Valhalla, Eir'in şifası).",
       "max_level": 10,
       "base_cost": { "wood": 300, "clay": 320, "iron": 220, "crop": 180 },
       "base_time_sec": 500,
@@ -216,13 +216,19 @@
             { "type": "hero_revive", "per_level": 0.03 },
             { "type": "hero_regen", "per_level": 0.03 },
             { "type": "production", "per_level": 0.005 }
+          ],
+          "viking": [
+            { "type": "attack", "per_level": 0.01 },
+            { "type": "production", "per_level": 0.005 },
+            { "type": "hero_revive", "per_level": 0.03 },
+            { "type": "heal", "per_level": 0.01 }
           ]
         }
       }
     },
     "saray": {
       "name": "Topkapı Sarayı",
-      "description": "Hükümdarın sarayı. Yalnızca başkentte kurulur; seçkin askerleri (Osmanlı'da Yeniçeri, Roma'da Praetorianus) eğitir, 5. seviyeden itibaren hükümdar eğitilir: tek bir hükümdar tüm ordulara güçlendirme verir.",
+      "description": "Hükümdarın sarayı. Yalnızca başkentte kurulur; seçkin askerleri (Osmanlı'da Yeniçeri, Roma'da Praetorianus, Vikinglerde Varang Muhafızı) eğitir, 5. seviyeden itibaren hükümdar eğitilir: tek bir hükümdar tüm ordulara güçlendirme verir.",
       "max_level": 10,
       "base_cost": { "wood": 400, "clay": 400, "iron": 380, "crop": 300 },
       "base_time_sec": 900,

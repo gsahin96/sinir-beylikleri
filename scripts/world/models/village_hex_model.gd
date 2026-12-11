@@ -18,6 +18,7 @@ var _key := ""
 var _wall_stage := 0
 var _houses := 0
 var _roman := false
+var _viking := false
 
 
 func apply_visual(info: Dictionary) -> void:
@@ -28,9 +29,11 @@ func apply_visual(info: Dictionary) -> void:
 			/ maxf(1.0, float(params.get("buildings_per_house", 2)))), houses_min, int(params.get("houses_max", 8)))
 	var konak_stage := clampi(int(info.get("konak_stage", 1)), 1, 3)
 	_roman = str(info.get("civ", "")) == "roma"
-	_apply_roman_skin(_roman)
-	colors["trim"] = "#9B1B1B" if _roman else "#1F4E9C"
-	var key := "%d|%d|%d|%s" % [konak_stage, _wall_stage, _houses, _roman]
+	_viking = str(info.get("civ", "")) == "viking"
+	_apply_civ_skin(str(info.get("civ", "")))
+	if not _viking:
+		colors["trim"] = "#9B1B1B" if _roman else "#1F4E9C"
+	var key := "%d|%d|%d|%s|%s" % [konak_stage, _wall_stage, _houses, _roman, _viking]
 	if key != _key:
 		_key = key
 		_built_stage = -1
@@ -58,7 +61,7 @@ func _build_stage(stage: int, y: float) -> void:
 	y += 0.04
 	_box(Vector3(0.2, 0.012, inner * 0.95), Vector3(0, y, inner * 0.5), "earth")
 	_box(Vector3(inner * 1.3, 0.012, 0.16), Vector3(0, y, -0.05), "earth")
-	var top := _mini_forum(stage, y) if _roman else _mini_konak(stage, y)
+	var top := _mini_forum(stage, y) if _roman else (_mini_langhus(stage, y) if _viking else _mini_konak(stage, y))
 	_place_houses(y)
 	if _wall_stage > 0:
 		top = maxf(top, _mini_wall(_wall_stage, y))
@@ -135,6 +138,28 @@ func _mini_forum(stage: int, y: float) -> float:
 			return y + 0.98
 
 
+## Langhus'un küçüğü (Vikingler): 1 uzun ev, 2 daha uzun ev + yan ambar, 3 büyük salon, ejder başları, sancak;
+## en yüksek nokta.
+func _mini_langhus(stage: int, y: float) -> float:
+	var length: float = [0.7, 0.9, 1.0][stage - 1]
+	var h: float = [0.26, 0.3, 0.36][stage - 1]
+	_box(Vector3(length, h, 0.4), Vector3(0, y, 0), "plaster")
+	for x: float in [-length / 2.0, length / 2.0]:
+		_box(Vector3(0.03, h, 0.03), Vector3(x, y, 0.2), "timber")
+	_mini_door(Vector3(0.1, y, 0.2), Vector3.BACK)
+	_gable(length + 0.1, 0.52, 0.3, y + h, Vector3.ZERO, false, "roof", "timber")
+	var top := y + h + 0.3
+	if stage >= 3:
+		for x: float in [-1.0, 1.0]:
+			_box(Vector3(0.04, 0.12, 0.04), Vector3(x * (length / 2.0 + 0.04), top - 0.04, 0), "timber")
+		_box(Vector3(0.02, 0.32, 0.02), Vector3(0.36, y, 0.28), "timber")
+		_box(Vector3(0.12, 0.09, 0.012), Vector3(0.43, y + 0.22, 0.28), "trim")
+	if stage >= 2:
+		_box(Vector3(0.24, 0.18, 0.2), Vector3(-0.3, y, -0.32), "plaster")
+		_gable(0.3, 0.26, 0.12, y + 0.18, Vector3(-0.3, 0, -0.32), true, "roof_dark", "timber")
+	return top + (0.1 if stage >= 3 else 0.0)
+
+
 ## +z ve +x yüzlerinde küçük pencereler (kamera bu yüzleri görür); `top` pencerelerin üstü.
 func _mini_windows(offset: Vector3, w: float, d: float, top: float, count: int) -> void:
 	for i in count:
@@ -187,7 +212,7 @@ func _mini_house(p: Vector3, i: int) -> void:
 		_box(Vector3(0.025, h, 0.025), p + Vector3(sx * w / 2.0, 0, d / 2.0), "timber")
 	_box(Vector3(0.06, 0.11, 0.015), p + Vector3(w * 0.2, 0, d / 2.0 + 0.005), "door")
 	_box(Vector3(0.05, 0.05, 0.015), p + Vector3(-w * 0.2, h * 0.5, d / 2.0 + 0.005), "glass")
-	if _roman:
+	if _roman or _viking:
 		_gable(w + 0.08, d + 0.08, 0.12, p.y + h, Vector3(p.x, 0, p.z), _rand(i, 85) < 0.5,
 				"roof" if _rand(i, 84) < 0.6 else "roof_dark", "plaster")
 	else:

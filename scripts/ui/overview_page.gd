@@ -314,12 +314,12 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 		values.append_array([UiText.number(unit.attack), UiText.number(unit.defense_infantry),
 				UiText.number(unit.defense_cavalry)])
 	if unit.trainable:
-		var march := ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)
+		var march := Expeditions.march_bonus(db, s)
 		columns.append(["stat_speed", "Hız (kare/sa); ordu en yavaş birliğinin hızıyla yürür"])
 		values.append([UiText.decimal(unit.speed), "+" + UiText.decimal(unit.speed * march) if march > 0.0 else "",
 				"Hız %s kare/sa%s\nOrdu, içindeki en yavaş birliğin (ve kahramanın) hızıyla yürür." % [
 				UiText.decimal(unit.speed * (1.0 + march)),
-				"  (Medrese › Yol bilgisi +%%%s)" % UiText.percent(march) if march > 0.0 else ""]])
+				"  (%s)" % _march_breakdown(db, s) if march > 0.0 else ""]])
 		for res_id in db.resource_ids:
 			columns.append([res_id, "Maliyet: %s" % db.resources[res_id].name])
 			values.append(UiText.number(unit.cost.get(res_id, 0)))
@@ -337,10 +337,10 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 	facts.add_theme_constant_override("h_separation", 10)
 	facts.add_theme_constant_override("v_separation", 8)
 	if unit.trainable:
-		var march := ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)
+		var march := Expeditions.march_bonus(db, s)
 		_fact_bonus(db, facts, "stat_speed", "Hız", UiText.decimal(unit.speed),
 				"+" + UiText.decimal(unit.speed * march) if march > 0.0 else "", " kare/sa",
-				"Medrese › Yol bilgisi +%%%s" % UiText.percent(march))
+				_march_breakdown(db, s))
 		var carry := Combat.carry_factor(db, s) - 1.0
 		if unit.carry > 0:
 			_fact_bonus(db, facts, "stat_carry", "Taşıma", UiText.number(unit.carry),
@@ -580,7 +580,28 @@ func _combat_breakdown(db: GameDb, s: GameStateData, unit: UnitDef, attacking: b
 	if civ_bonus > 0.0:   # Cami › Gazâ ruhu (etkin köy)
 		var cami := db.buildings_with_effect("civ_effects")
 		parts.append("%s (bu köy): +%%%s" % [cami[0].name if not cami.is_empty() else "Cami", UiText.percent(civ_bonus)])
+	var ruler := Rulers.bonus(db, s, RulersDef.ATTACK) if attacking else 0.0
+	if ruler > 0.0:
+		parts.append("Hükümdar: +%%%s" % UiText.percent(ruler))
+	var civ := Civilizations.bonus(db, s, "attack") if attacking else 0.0
+	if civ > 0.0:
+		parts.append("%s: +%%%s" % [Civilizations.name_of(db, s.civilization), UiText.percent(civ)])
 	return "\n".join(parts) if not parts.is_empty() else "Henüz geliştirme yok"
+
+
+## Ordu hızı artışının kaynakları (Expeditions.march_bonus).
+static func _march_breakdown(db: GameDb, s: GameStateData) -> String:
+	var parts := PackedStringArray()
+	var tree := ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)
+	if tree > 0.0:
+		parts.append("Medrese › Yol bilgisi +%%%s" % UiText.percent(tree))
+	var ruler := Rulers.bonus(db, s, RulersDef.MARCH_SPEED)
+	if ruler > 0.0:
+		parts.append("hükümdar +%%%s" % UiText.percent(ruler))
+	var civ := Civilizations.bonus(db, s, "march_speed")
+	if civ > 0.0:
+		parts.append("%s +%%%s" % [Civilizations.name_of(db, s.civilization), UiText.percent(civ)])
+	return ", ".join(parts)
 
 
 ## Silahhane (donanım) ve Medrese (araştırma ağacı) düğmeleri: geliştirmeyi yapıp etkisini burada görmek için.

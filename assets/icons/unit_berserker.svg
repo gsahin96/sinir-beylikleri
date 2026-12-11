@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Berserker: sakallı balta (ayı postu kahverengi sap sargısı) -->
+<path d="M14 60 L42 8" fill="none" stroke="#2A1B12" stroke-width="8"/>
+<path d="M14 60 L42 8" fill="none" stroke="#7A4A2A" stroke-width="4"/>
+<path d="M36 10 Q50 6 60 18 Q58 34 46 40 Q44 30 34 26 Z" fill="#C9D1DE"/>
+<path d="M44 14 Q54 18 54 30" fill="none" stroke="#8C959E" stroke-width="2"/>
+<path d="M20 50 L28 54 M18 46 L26 50" fill="none" stroke="#5A3A22" stroke-width="5"/>
+</g>
+</svg>

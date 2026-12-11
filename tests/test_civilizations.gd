@@ -9,9 +9,9 @@ func _state(db: GameDb, civ: String) -> GameStateData:
 	return s
 
 
-func test_data_has_two_civilizations_with_matching_roles() -> void:
+func test_data_has_three_civilizations_with_matching_roles() -> void:
 	var db := real_db()
-	check_eq(db.civilizations.ids, ["osmanli", "roma"] as Array[String])
+	check_eq(db.civilizations.ids, ["osmanli", "roma", "viking"] as Array[String])
 	check_eq(db.civilizations.default_id, "osmanli")
 	check_eq(db.unit_for_role("roma", "mizrakci"), "triarius")
 	check_eq(db.unit_for_role("roma", "subasi"), "legatus")

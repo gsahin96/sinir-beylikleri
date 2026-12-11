@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Karl: çapraz mızrak, önünde kırmızı-beyaz yuvarlak kalkan, demir umbo -->
+<path d="M8 60 L52 8" fill="none" stroke="#2A1B12" stroke-width="7"/>
+<path d="M8 60 L52 8" fill="none" stroke="#9C6A3E" stroke-width="3.5"/>
+<path d="M58 2 L56 14 L50 10 Z" fill="#C9D1DE"/>
+<circle cx="30" cy="38" r="20" fill="#E8DCC0"/>
+<path d="M30 18 A20 20 0 0 1 50 38 L30 38 Z" fill="#A8322B" stroke-width="2.5"/>
+<path d="M30 58 A20 20 0 0 1 10 38 L30 38 Z" fill="#A8322B" stroke-width="2.5"/>
+<circle cx="30" cy="38" r="6" fill="#8C959E" stroke-width="2.5"/>
+</g>
+</svg>

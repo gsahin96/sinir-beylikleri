@@ -51,6 +51,10 @@ const MAP_COLORS := {
 	"marble": "#E8DFC8",
 	"terracotta": "#B5532E",
 	"roman_red": "#9B1B1B",
+	"viking_wood": "#5A3E28",
+	"thatch": "#9C7A3C",
+	"turf": "#6F8F45",
+	"viking_shield": "#A8322B",
 	"vertex": "#FFFFFF",  # birleştirilmiş mesh (renkler köşe renginde)
 }
 
@@ -79,8 +83,8 @@ func apply_visual(info: Dictionary) -> void:
 	if kind == "rival":
 		# Beyliğin rengi; tabi beylikte (annexed) oyuncunun mavi bayrağı.
 		colors["flag"] = colors["home_flag"] if info.get("annexed", false) else colors["goods"]
-	# Roma oyuncusunun köyü: krem taş, aşı boyalı evler, kiremit çatılar, ortada forum.
-	_apply_roman_skin(kind in ["home", "player"] and str(info.get("site_civ", "")) == "roma")
+	# Roma oyuncusunun köyü: krem taş, aşı boyalı evler, kiremit çatılar, ortada forum; Viking: ahşap ve saman.
+	_apply_civ_skin(str(info.get("site_civ", "")) if kind in ["home", "player"] else "")
 	var key := "%s|%s|%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
 			info.get("annexed", false), info.get("site_color", ""), ",".join(PackedStringArray(info.get("town", []))),
 			info.get("site_civ", "")]
@@ -243,10 +247,13 @@ func _build_stage(_stage: int, y: float) -> void:
 		"adventure":
 			_adventure(y)
 		"rival":
-			if str(_info.get("site_civ", "")) == "roma":
-				_roman_city(y, level)
-			else:
-				_rival(y, level)
+			match str(_info.get("site_civ", "")):
+				"roma":
+					_roman_city(y, level)
+				"viking":
+					_viking_city(y, level)
+				_:
+					_rival(y, level)
 
 
 ## Karenin içinde tohumlu nokta (kenardan `half` kadar), ortadaki `clear` yarıçaplı daireden kaçınır.
@@ -393,6 +400,89 @@ func _roman_city(y: float, level: int) -> void:
 		_gable(0.36, 0.32, 0.13, p.y + 0.22, Vector3(p.x, 0, p.z), i % 2 == 0, "terracotta", "roman_plaster")
 
 
+## Viking uzun evi: ahşap duvarlar, uzun ekseni boyunca beşik çatı (saman veya çimen), iki ucunda ejder başı.
+## `c` tabanın ortası; `along_x`: uzun eksen x'te mi.
+func _longhouse(c: Vector3, length: float, width: float, height: float, along_x: bool, roof: String = "thatch") -> void:
+	var size := Vector3(length, height, width) if along_x else Vector3(width, height, length)
+	_box(size, c, "viking_wood")
+	var rise := width * 0.75
+	_gable(size.x + 0.1, size.z + 0.1, rise, c.y + height, Vector3(c.x, 0, c.z), not along_x, roof, "viking_wood")
+	var axis := Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
+	for sign_: float in [-1.0, 1.0]:
+		var tip := c + axis * sign_ * (length / 2.0 + 0.03) + Vector3(0, height + rise - 0.02, 0)
+		_box(Vector3(0.05, 0.12, 0.05), tip, "viking_wood")
+
+
+## Viking yurdu (rakip): kazık çit (4+ toprak sırt üstünde, gözcü kuleleri), ortada büyük uzun ev, çimen damlı
+## evler, 5+ ejder başlı katlı ahşap Hof, 8+ ikinci büyük salon; kulelerde yurdun renginde bayraklar.
+func _viking_city(y: float, level: int) -> void:
+	var r := 1.6
+	var bank := level >= 4
+	var segments := 26
+	for i in segments:
+		var a0 := TAU * i / segments
+		var a1 := TAU * (i + 1) / segments
+		if absf(wrapf((a0 + a1) / 2.0 - PI / 2.0, -PI, PI)) < 0.26:
+			continue  # kapı (+z)
+		var p0 := Vector3(cos(a0) * r, y, sin(a0) * r)
+		var p1 := Vector3(cos(a1) * r, y, sin(a1) * r)
+		var base := y
+		if bank:
+			var piece := _part(_model, Vector3(p0.distance_to(p1) + 0.04, 0.12, 0.26), (p0 + p1) / 2.0, _material("earth"))
+			piece.rotation.y = atan2(-(p1.z - p0.z), p1.x - p0.x)
+			base += 0.12
+		var stake := 0.34 + (0.08 if bank else 0.0)
+		for k in 3:
+			var p := p0.lerp(p1, (k + 0.5) / 3.0)
+			p.y = base
+			_cylinder(p, 0.045, stake, "viking_wood", 5)
+			_cone(p + Vector3(0, stake, 0), 0.045, 0.07, "viking_wood", 5)
+	var towers := 2 + floori(mini(level, 8) / 3.0)
+	for i in towers:
+		var a := PI / 2.0 + 0.4 + (TAU - 0.8) * i / maxf(1.0, towers - 1.0)
+		var p := Vector3(cos(a) * r, y, sin(a) * r)
+		var th := 0.6 + 0.04 * level
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				_box(Vector3(0.04, th, 0.04), p + Vector3(sx * 0.09, 0, sz * 0.09), "viking_wood")
+		_box(Vector3(0.26, 0.08, 0.26), p + Vector3(0, th - 0.08, 0), "viking_wood")
+		_gable(0.3, 0.3, 0.16, y + th, Vector3(p.x, 0, p.z), i % 2 == 0, "thatch", "viking_wood")
+		_flag(p + Vector3(0, th + 0.16, 0), 0.36, Vector2(0.24, 0.16))
+	# Merkez: büyük uzun ev; kapısında kırmızı kalkanlar.
+	var c := Vector3(-0.15, y, -0.25)
+	var hall := 1.0 + 0.04 * mini(level, 8)
+	_longhouse(c, hall, 0.55, 0.36, true)
+	for k in 3:
+		_cylinder(c + Vector3(-0.3 + 0.3 * k, 0.14, 0.29), 0.07, 0.02, "viking_shield", 8)
+	_top = 1.4 + 0.04 * level
+	# Hof (5+): katlı ahşap tapınak, iki çatı.
+	if level >= 5:
+		var m := Vector3(0.72, y, -0.5)
+		_box(Vector3(0.4, 0.34, 0.4), m, "viking_wood")
+		_cone(m + Vector3(0, 0.34, 0), 0.34, 0.2, "roof_dark", 4)
+		_box(Vector3(0.24, 0.22, 0.24), m + Vector3(0, 0.46, 0), "viking_wood")
+		_cone(m + Vector3(0, 0.68, 0), 0.22, 0.28, "roof_dark", 4)
+		_box(Vector3(0.04, 0.12, 0.04), m + Vector3(0, 0.96, 0), "viking_wood")
+		_top = maxf(_top, 1.6)
+	# İkinci salon (8+).
+	if level >= 8:
+		_longhouse(Vector3(-0.6, y, 0.55), 0.7, 0.4, 0.28, false)
+	# Çimen damlı evler.
+	var houses := 2 + floori(level / 2.0)
+	for i in houses:
+		var a := TAU * (i + 0.5) / houses + 0.35
+		var p := Vector3(cos(a) * 1.05, y, sin(a) * 1.05)
+		if absf(p.x) < 0.25 and p.z > 0.0:
+			p.x += 0.35
+		if level >= 5 and Vector2(p.x - 0.72, p.z + 0.5).length() < 0.55:
+			continue
+		if level >= 8 and Vector2(p.x + 0.6, p.z - 0.55).length() < 0.5:
+			continue
+		if Vector2(p.x + 0.15, p.z + 0.25).length() < 0.62:
+			continue
+		_longhouse(p, 0.42, 0.26, 0.2, i % 2 == 0, "turf")
+
+
 func _rival(y: float, level: int) -> void:
 	var r := 1.6
 	var stone := level >= 4
@@ -485,9 +575,16 @@ func _home(y: float) -> void:
 	_village_center(y, [Vector3(-0.8, y, 0.6), Vector3(0.85, y, 0.5), Vector3(0.75, y, -0.85), Vector3(-0.85, y, -0.75)])
 
 
-## Köyün ortası: Konak (Roma'da sütunlu forum), evler, bayrak.
+## Köyün ortası: Konak (Roma'da sütunlu forum, Vikinglerde uzun ev), evler, bayrak.
 func _village_center(y: float, houses: Array) -> void:
 	var roman := str(_info.get("site_civ", "")) == "roma"
+	if str(_info.get("site_civ", "")) == "viking":
+		_longhouse(Vector3(0, y, -0.1), 1.1, 0.55, 0.36, true)
+		for i in houses.size():
+			_longhouse(houses[i], 0.5, 0.3, 0.22, i % 2 == 0, "turf")
+		_flag(Vector3(0.3, y + 0.99, -0.2), 0.7, Vector2(0.38, 0.24))
+		_top = 1.75
+		return
 	if roman:
 		_box(Vector3(1.0, 0.12, 0.95), Vector3(0, y, -0.05), "marble")
 		_box(Vector3(0.84, 0.5, 0.6), Vector3(0, y + 0.12, -0.2), "marble")

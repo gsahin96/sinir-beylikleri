@@ -60,8 +60,9 @@ static func stat_factor(db: GameDb, s: GameStateData, unit_id: String) -> float:
 static func battle_factor(db: GameDb, s: GameStateData, unit_id: String, attacking: bool) -> float:
 	var tree := ResearchTree.unit_factors(db, s, unit_id)
 	# Cami › Gazâ ruhu: bağlam köyünden (seferin çıkış köyü) çıkan saldırılarda.
-	# + hükümdar (Yavuz / Caesar): tüm saldırılar.
-	var civ := CivEffects.village(db, s, CivEffects.ATTACK) + Rulers.bonus(db, s, RulersDef.ATTACK) if attacking else 0.0
+	# + hükümdar (Yavuz / Caesar / Ragnar) ve medeniyet bonusu (Vikingler): tüm saldırılar.
+	var civ := CivEffects.village(db, s, CivEffects.ATTACK) + Rulers.bonus(db, s, RulersDef.ATTACK) \
+			+ Civilizations.bonus(db, s, "attack") if attacking else 0.0
 	return stat_factor(db, s, unit_id) + (tree.x if attacking else tree.y) - 1.0 + civ
 
 

@@ -660,15 +660,14 @@ func _add_region_details(s: GameStateData, xy: Vector2i) -> void:
 func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	if site.vassal:
 		_description.text = "Sana tabi bir %s. Haraç öder, saldırmaz. Ordun onunkinden zayıf kalırsa isyan eder." \
-				% UiText.rival_kind(site.civ)
+				% UiText.rival_kind(db, site.civ)
 		_add_detail("Güç", "Seviye %d / %d" % [site.level, db.rivals.max_level])
 		_rival_site = site
 		_rival_attack_value = _add_detail("Haraç", _rival_attack_text(db, s, site))
 		_rival_power_value = _add_detail("İsyan", _rival_loyalty_text(db, s, site))
 		_add_detail("Tabiiyet", "%d / %d hak" % [Rivals.vassal_count(s), Rivals.vassal_slots(db, s)])
 		return
-	var roman := site.civ == "roma"
-	_description.text = ("Komşu bir Roma şehri." if roman else "Komşu bir beylik.") + " Zamanla güçlenir; yağmalayınca ganimet kazanırsın, kayıpları yavaş yavaş toparlanır. Savunmasını kırarsan (boş hakkın varsa) sana tabi olur. Ordunda Subaşı varsa tabi etmek yerine sadakatini düşürür; sadakat 0'a inince köyün olur."
+	_description.text = "Komşu bir %s." % UiText.rival_kind(db, site.civ) + " Zamanla güçlenir; yağmalayınca ganimet kazanırsın, kayıpları yavaş yavaş toparlanır. Savunmasını kırarsan (boş hakkın varsa) sana tabi olur. Ordunda Subaşı varsa tabi etmek yerine sadakatini düşürür; sadakat 0'a inince köyün olur."
 	_add_detail("Medeniyet", "%s (%s birlikleriyle savunur)" % [Civilizations.name_of(db, site.civ),
 			Civilizations.name_of(db, site.civ)])
 	_add_detail("Güç", "Seviye %d / %d" % [site.level, db.rivals.max_level])

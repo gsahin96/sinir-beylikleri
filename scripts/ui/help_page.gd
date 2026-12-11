@@ -98,8 +98,8 @@ func _fill() -> void:
 	_section("KASABA", "Bitişik karelere (çaprazlar dahil) kurduğun köyler bir kasaba olur: haritada tek surla "
 			+ "çevrilir, kasabadaki en yüksek Sur hepsini korur (yan köyde Sur kurmana gerek yok) ve bir köye saldırılınca "
 			+ "kasabanın tüm askerleri birlikte savunur. Ganimet yalnızca saldırılan köyden çalınır.")
-	_section("RAKİP BEYLİKLER", "Haritada %d rakip var: yarısı beylik, yarısı Roma şehri (Roma birlikleriyle savunur). "
-			% World.size_rules(db, GameState.data).rivals + "Zamanla güçlenir ve köyüne saldırırlar. Savunmasını kırdığın "
+	_section("RAKİP BEYLİKLER", "Haritada %d rakip var: %s; her biri kendi medeniyetinin birlikleriyle savunur. "
+			% [World.size_rules(db, GameState.data).rivals, Civilizations.rival_kinds_text(db, "ve")] + "Zamanla güçlenir ve köyüne saldırırlar. Savunmasını kırdığın "
 			+ "rakip, boş tabiiyet hakkın varsa (%s) tabi olur ve haraç öder. Ordunda" % UiText.vassal_slot_hint(db)
 			+ " Subaşı varsa tabi etmek yerine sadakatini düşürür; "
 			+ "sadakati sıfırlanan rakip köyün olur.")

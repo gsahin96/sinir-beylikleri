@@ -164,7 +164,7 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 		lines.append("Hükümdar yetiştirilebilir" if level >= unlock else "Hükümdar %d. seviyede" % unlock)
 	if fx.has("civ_effects"):
 		for e: Dictionary in CivEffects.entries(db, building, db.display_civ):
-			lines.append(civ_effect_text(str(e["type"]), float(e["per_level"]) * level))
+			lines.append(civ_effect_text(str(e["type"]), float(e["per_level"]) * level, db.display_civ))
 	if fx.has("hide_by_level"):
 		var hide: Array[int] = fx["hide_by_level"]
 		lines.append("Kaynak başına %s gizli" % number(hide[clampi(level, 0, hide.size() - 1)]))
@@ -484,6 +484,10 @@ static func civ_bonuses_text(db: GameDb, civ: String) -> String:
 								percent(base), percent(base + value)])
 			"construction_time":
 				parts.append("inşaat süresi −%%%s" % percent(value))
+			"march_speed":
+				parts.append("ordular %%%s daha hızlı yürür" % percent(value))
+			"attack":
+				parts.append("saldırı gücü +%%%s" % percent(value))
 	return ", ".join(parts) if not parts.is_empty() else "yok"
 
 
@@ -658,7 +662,23 @@ const TREE_EFFECT_LABELS := {
 
 ## Oran → yüzde metni, gerekirse bir ondalık: 0.015 → "1,5", 0.1 → "10".
 ## Medeniyete göre değişen bina etkisinin satırı (Cami / Templum; CivEffects), değer o seviyedeki toplam.
-static func civ_effect_text(type: String, value: float) -> String:
+## Medeniyete göre etkinin adı (metnin ":" öncesi); yoksa varsayılan ad (Osmanlı/Roma).
+const CIV_EFFECT_NAMES := {
+	"viking": {"attack": "Odin'in öfkesi", "production": "Freyr'in bereketi", "hero_revive": "Valhalla",
+			"heal": "Eir'in şifası"},
+}
+
+
+static func civ_effect_text(type: String, value: float, civ: String = "") -> String:
+	var text := _civ_effect_text(type, value)
+	var name: String = CIV_EFFECT_NAMES.get(civ, {}).get(type, "")
+	var colon := text.find(": ")
+	if not name.is_empty() and colon >= 0:
+		return name + text.substr(colon)
+	return text
+
+
+static func _civ_effect_text(type: String, value: float) -> String:
 	var p := percent(value)
 	match type:
 		CivEffects.ATTACK:
@@ -803,9 +823,9 @@ static func report_site_name(db: GameDb, report: Dictionary) -> String:
 	return _site_name(db, str(report.get("site_kind", "")), str(report.get("site_resource", "")))
 
 
-## Rakibin türü medeniyetine göre: "beylik" / "Roma şehri" (`capital` büyük harfle başlar).
-static func rival_kind(civ: String, capital: bool = false) -> String:
-	var text := "Roma şehri" if civ == "roma" else "beylik"
+## Rakibin türü medeniyetine göre: "beylik" / "Roma şehri" / "Viking yurdu" (`capital` büyük harfle başlar).
+static func rival_kind(db: GameDb, civ: String, capital: bool = false) -> String:
+	var text := Civilizations.rival_kind(db, civ)
 	return text[0].to_upper() + text.substr(1) if capital else text
 
 

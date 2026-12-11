@@ -1,9 +1,10 @@
 {
-  "_aciklama": "Medeniyetler (docs/TASARIM_MEDENIYET.md). default: ilk medeniyet; eski kayıtlar ve medeniyet belirtilmeyen birimler (units.json) bunun. Her medeniyet: name (görünen ad), description (kurulum ekranında kısa tanıtım), bonuses: [{type, value}] medeniyet bonusları. Bonus türleri: raid_carry (yağmada taşıma kapasitesi +oran), settler_training_time (Göçer/Colonus eğitim süresi −oran), wall_bonus_per_level (Sur'un seviye başına savunma bonusuna eklenen oran; 0,02 → %5 yerine %7), construction_time (arazi ve bina inşaat süresi −oran). Azaltan bonusların (settler_training_time, construction_time) toplamı 1'den küçük olmalı. İsteğe bağlı görünen adlar: hero_name (yeni oyunda kahramanın adı; yoksa hero.json), building_names (bina kimliği → bu medeniyette görünen ad), text_replacements ([eski, yeni] çiftleri: görev ve yardım metinlerindeki varsayılan medeniyetin adları bu medeniyette yenisiyle değişir; yalnızca tam sözcük, sırayla, uzun/ekli biçimler önce yazılmalı). title_names (unvan kimliği → bu medeniyette görünen ad; kurallar aynı), village_names (ilk köyün adı bu listeden seçilir, yeni kurulan köyler sıradaki kullanılmamış adı alır; liste biterse \"Colonia N\").",
+  "_aciklama": "Medeniyetler (docs/TASARIM_MEDENIYET.md). default: ilk medeniyet; eski kayıtlar ve medeniyet belirtilmeyen birimler (units.json) bunun. Her medeniyet: name (görünen ad), description (kurulum ekranında kısa tanıtım), bonuses: [{type, value}] medeniyet bonusları. rival_kind: bu medeniyetin rakiplerine verilen ad (\"beylik\", \"Roma şehri\"); village_fallback: köy adları bitince \"<ad> N\" (yoksa \"Yeni Köy N\"). Bonus türleri: march_speed (ordu yürüyüş hızı +oran), attack (tüm saldırılarda saldırı gücü +oran), raid_carry (yağmada taşıma kapasitesi +oran), settler_training_time (Göçer/Colonus eğitim süresi −oran), wall_bonus_per_level (Sur'un seviye başına savunma bonusuna eklenen oran; 0,02 → %5 yerine %7), construction_time (arazi ve bina inşaat süresi −oran). Azaltan bonusların (settler_training_time, construction_time) toplamı 1'den küçük olmalı. İsteğe bağlı görünen adlar: hero_name (yeni oyunda kahramanın adı; yoksa hero.json), building_names (bina kimliği → bu medeniyette görünen ad), text_replacements ([eski, yeni] çiftleri: görev ve yardım metinlerindeki varsayılan medeniyetin adları bu medeniyette yenisiyle değişir; yalnızca tam sözcük, sırayla, uzun/ekli biçimler önce yazılmalı). title_names (unvan kimliği → bu medeniyette görünen ad; kurallar aynı), village_names (ilk köyün adı bu listeden seçilir, yeni kurulan köyler sıradaki kullanılmamış adı alır; liste biterse \"Colonia N\").",
   "default": "osmanli",
   "civilizations": {
     "osmanli": {
       "name": "Osmanlı",
+      "rival_kind": "beylik",
       "description": "Akın ve yayılma: hızlı atlılar, bol ganimet, çabuk köy kurma.",
       "bonuses": [
         {
@@ -18,6 +19,8 @@
     },
     "roma": {
       "name": "Roma",
+      "rival_kind": "Roma şehri",
+      "village_fallback": "Colonia",
       "description": "Düzen ve savunma: ağır piyade, güçlü surlar, hızlı inşaat.",
       "bonuses": [
         {
@@ -392,6 +395,432 @@
         "Colossae",
         "Aizanoi",
         "Amorium"
+      ]
+    },
+    "viking": {
+      "name": "Vikingler",
+      "description": "Akın ve deniz yolları: hızlı ordular, vurucu baskınlar, zayıf savunma.",
+      "rival_kind": "Viking yurdu",
+      "village_fallback": "Landnam",
+      "bonuses": [
+        {
+          "type": "march_speed",
+          "value": 0.15
+        },
+        {
+          "type": "attack",
+          "value": 0.05
+        }
+      ],
+      "hero_name": "Hövding",
+      "building_names": {
+        "konak": "Langhus",
+        "depo": "Skemma",
+        "ambar": "Kornhlada",
+        "kisla": "Herskali",
+        "sur": "Virki",
+        "pazar": "Kaupang",
+        "siginak": "Jardhus",
+        "degirmen": "Kvern",
+        "hizarhane": "Timburhus",
+        "kiremithane": "Leirgerd",
+        "dokumhane": "Smidja",
+        "hamam": "Badstofa",
+        "ahir": "Hesthus",
+        "silahhane": "Vapnhus",
+        "elcilik": "Thing",
+        "medrese": "Runahus",
+        "cami": "Hof",
+        "saray": "Konungshöll"
+      },
+      "text_replacements": [
+        [
+          "Topkapı Sarayı'nda",
+          "Konungshöll'de"
+        ],
+        [
+          "Topkapı Sarayı'nı",
+          "Konungshöll'ü"
+        ],
+        [
+          "Topkapı Sarayı",
+          "Konungshöll"
+        ],
+        [
+          "Yeniçeriler",
+          "Varang Muhafızları"
+        ],
+        [
+          "Yeniçeri",
+          "Varang Muhafızı"
+        ],
+        [
+          "iki minareli büyük cami",
+          "ejder başlı büyük tapınak"
+        ],
+        [
+          "tek kubbeli taş cami",
+          "katlı ahşap tapınak"
+        ],
+        [
+          "minareli bir camiye",
+          "ejder başlı büyük bir tapınağa"
+        ],
+        [
+          "bir mescit",
+          "bir sunak taşı"
+        ],
+        [
+          "Camiyi",
+          "Hof'u"
+        ],
+        [
+          "Cami",
+          "Hof"
+        ],
+        [
+          "Subaşı'yı",
+          "Goði'yi"
+        ],
+        [
+          "Subaşı'lı",
+          "Goði'li"
+        ],
+        [
+          "Subaşıların",
+          "Goðilerin"
+        ],
+        [
+          "Silahhane'yle",
+          "Vapnhus'la"
+        ],
+        [
+          "Silahhane'nin",
+          "Vapnhus'un"
+        ],
+        [
+          "Pazar'dan",
+          "Kaupang'dan"
+        ],
+        [
+          "Pazar'daki",
+          "Kaupang'daki"
+        ],
+        [
+          "Ahır'daki",
+          "Hesthus'taki"
+        ],
+        [
+          "Sığınak'ın",
+          "Jardhus'un"
+        ],
+        [
+          "Kışlada",
+          "Herskali'de"
+        ],
+        [
+          "Depoda",
+          "Skemma'da"
+        ],
+        [
+          "Surda",
+          "Virki'de"
+        ],
+        [
+          "Sur'un",
+          "Virki'nin"
+        ],
+        [
+          "Kışla'da",
+          "Herskali'de"
+        ],
+        [
+          "Kışla'nın",
+          "Herskali'nin"
+        ],
+        [
+          "Merkez Konak'ı",
+          "Langhus'u"
+        ],
+        [
+          "Merkez Konak",
+          "Langhus"
+        ],
+        [
+          "Konak'ı",
+          "Langhus'u"
+        ],
+        [
+          "Konak'tan",
+          "Langhus'tan"
+        ],
+        [
+          "Konak'ta",
+          "Langhus'ta"
+        ],
+        [
+          "Konak'ın",
+          "Langhus'un"
+        ],
+        [
+          "konak",
+          "langhus"
+        ],
+        [
+          "Konak",
+          "Langhus"
+        ],
+        [
+          "Tahıl Ambarını",
+          "Kornhlada'yı"
+        ],
+        [
+          "Tahıl Ambarı",
+          "Kornhlada"
+        ],
+        [
+          "Kılıç ustaları",
+          "Berserkerler"
+        ],
+        [
+          "Kılıç Ustası",
+          "Berserker"
+        ],
+        [
+          "Ahırı",
+          "Hesthus'u"
+        ],
+        [
+          "Ahır'da",
+          "Hesthus'ta"
+        ],
+        [
+          "Ahır",
+          "Hesthus"
+        ],
+        [
+          "Akıncılar",
+          "Hirdmanlar"
+        ],
+        [
+          "Akıncı",
+          "Hirdman"
+        ],
+        [
+          "Depoyu",
+          "Skemma'yı"
+        ],
+        [
+          "Depo",
+          "Skemma"
+        ],
+        [
+          "Değirmeni",
+          "Kvern'i"
+        ],
+        [
+          "Değirmen",
+          "Kvern"
+        ],
+        [
+          "Dökümhaneyi",
+          "Smidja'yı"
+        ],
+        [
+          "Dökümhane",
+          "Smidja"
+        ],
+        [
+          "Elçiliği",
+          "Thing'i"
+        ],
+        [
+          "Elçilik",
+          "Thing"
+        ],
+        [
+          "Gözcüler",
+          "Njósnariler"
+        ],
+        [
+          "Gözcü",
+          "Njósnari"
+        ],
+        [
+          "Göçerlerin",
+          "Bóndilerin"
+        ],
+        [
+          "Göçerle",
+          "Bóndi'yle"
+        ],
+        [
+          "Göçer",
+          "Bóndi"
+        ],
+        [
+          "Hamamı",
+          "Badstofa'yı"
+        ],
+        [
+          "Hamam",
+          "Badstofa"
+        ],
+        [
+          "Hızarhaneyi",
+          "Timburhus'u"
+        ],
+        [
+          "Hızarhane",
+          "Timburhus"
+        ],
+        [
+          "Kiremithaneyi",
+          "Leirgerd'i"
+        ],
+        [
+          "Kiremithane",
+          "Leirgerd"
+        ],
+        [
+          "Kışlayı",
+          "Herskali'yi"
+        ],
+        [
+          "Kışla",
+          "Herskali"
+        ],
+        [
+          "Medresede",
+          "Runahus'ta"
+        ],
+        [
+          "Medreseyi",
+          "Runahus'u"
+        ],
+        [
+          "Medrese",
+          "Runahus"
+        ],
+        [
+          "Mızrakçılar",
+          "Karllar"
+        ],
+        [
+          "Mızrakçı",
+          "Karl"
+        ],
+        [
+          "Pazarda",
+          "Kaupang'da"
+        ],
+        [
+          "Pazarı",
+          "Kaupang'ı"
+        ],
+        [
+          "Pazar",
+          "Kaupang"
+        ],
+        [
+          "Silahhanede",
+          "Vapnhus'ta"
+        ],
+        [
+          "Silahhaneyi",
+          "Vapnhus'u"
+        ],
+        [
+          "Silahhane",
+          "Vapnhus"
+        ],
+        [
+          "Subaşılarla",
+          "Goðilerle"
+        ],
+        [
+          "Subaşı",
+          "Goði"
+        ],
+        [
+          "Sur'u",
+          "Virki'yi"
+        ],
+        [
+          "Suru",
+          "Virki'yi"
+        ],
+        [
+          "Sur",
+          "Virki"
+        ],
+        [
+          "Sığınağı",
+          "Jardhus'u"
+        ],
+        [
+          "Sığınak",
+          "Jardhus"
+        ],
+        [
+          "Ambar",
+          "Kornhlada"
+        ],
+        [
+          "Sipahi",
+          "Dreng"
+        ],
+        [
+          "Zaim",
+          "Hersir"
+        ],
+        [
+          "Alaybeyi",
+          "Lendmann"
+        ],
+        [
+          "Sancakbeyi",
+          "Jarl"
+        ],
+        [
+          "Beylerbeyi",
+          "Konung"
+        ]
+      ],
+      "title_names": {
+        "sipahi": "Dreng",
+        "zaim": "Hersir",
+        "alaybeyi": "Lendmann",
+        "sancakbeyi": "Jarl",
+        "beylerbeyi": "Konung"
+      },
+      "village_names": [
+        "Ribe",
+        "Sigtuna",
+        "Uppsala",
+        "Roskilde",
+        "Jelling",
+        "Lund",
+        "Visby",
+        "Tunsberg",
+        "Skiringssal",
+        "Aros",
+        "Nidaros",
+        "Bjorgvin",
+        "Trelleborg",
+        "Fyrkat",
+        "Aggersborg",
+        "Helgö",
+        "Borg",
+        "Hamar",
+        "Stavanger",
+        "Viborg",
+        "Odense",
+        "Hladir",
+        "Avaldsnes",
+        "Borre",
+        "Kaupanger",
+        "Gokstad"
       ]
     }
   }

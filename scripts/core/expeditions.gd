@@ -50,8 +50,14 @@ static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String,
 		speed = minf(speed, Hero.speed(db, s))
 	if speed == INF or speed <= 0.0:
 		return 0.0
-	speed *= 1.0 + ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED) + Rulers.bonus(db, s, RulersDef.MARCH_SPEED)
+	speed *= 1.0 + march_bonus(db, s)
 	return World.village_distance(s, x, y) / speed * 3600.0 / s.speed
+
+
+## Ordu hızı artışı (oran): Medrese › Yol bilgisi + hükümdar (Yavuz / Caesar / Ragnar) + medeniyet (Vikingler).
+static func march_bonus(db: GameDb, s: GameStateData) -> float:
+	return ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED) + Rulers.bonus(db, s, RulersDef.MARCH_SPEED) \
+			+ Civilizations.bonus(db, s, "march_speed")
 
 
 static func only_scouts(db: GameDb, troops: Dictionary[String, int]) -> bool:

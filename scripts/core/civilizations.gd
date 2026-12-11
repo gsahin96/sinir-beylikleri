@@ -76,8 +76,8 @@ static func start_village_name(db: GameDb, civ: String, map_seed: int, player_id
 	return str(towns[posmod(map_seed + player_id - 1, towns.size())])
 
 
-## Kurulan yeni köyün adı: medeniyetin listesinde dünyada kullanılmayan ilk ad (bitince "Colonia N"); listesiz
-## medeniyette "Yeni Köy N".
+## Kurulan yeni köyün adı: medeniyetin listesinde dünyada kullanılmayan ilk ad (bitince village_fallback + " N", ör.
+## "Colonia N"); listesiz medeniyette "Yeni Köy N".
 static func new_village_name(db: GameDb, s: GameStateData, civ: String, village_id: int) -> String:
 	var towns: Array = db.civilizations.village_names.get(db.civilizations.valid_or_default(civ), [])
 	if towns.is_empty():
@@ -88,8 +88,29 @@ static func new_village_name(db: GameDb, s: GameStateData, civ: String, village_
 	for town: String in towns:
 		if not used.has(town):
 			return town
-	return "Colonia %d" % village_id
+	var fallback: String = db.civilizations.village_fallbacks.get(db.civilizations.valid_or_default(civ), "Yeni Köy")
+	return "%s %d" % [fallback, village_id]
 
 
 static func name_of(db: GameDb, civ: String) -> String:
 	return db.civilizations.names[db.civilizations.valid_or_default(civ)]
+
+
+## Bu medeniyetin rakiplerinin adı: "beylik", "Roma şehri", "Viking yurdu" (civilizations.json › rival_kind; yoksa
+## medeniyetin adı + " şehri"). Boş veya bilinmeyen medeniyet varsayılanınki.
+static func rival_kind(db: GameDb, civ: String) -> String:
+	var id := db.civilizations.valid_or_default(civ)
+	return db.civilizations.rival_kinds.get(id, db.civilizations.names[id] + " şehri")
+
+
+## Rakiplerin türleri, okunur liste: "beylik, Roma şehri veya Viking yurdu" (rivals.json › civ_pattern sırasıyla).
+static func rival_kinds_text(db: GameDb, joiner: String = "veya") -> String:
+	var parts: PackedStringArray = []
+	var pattern: Array = db.rivals.civ_pattern if not db.rivals.civ_pattern.is_empty() else [db.civilizations.default_id]
+	for civ: String in pattern:
+		var kind := rival_kind(db, civ)
+		if kind not in parts:
+			parts.append(kind)
+	if parts.size() <= 1:
+		return "".join(parts)
+	return ", ".join(parts.slice(0, parts.size() - 1)) + " " + joiner + " " + parts[parts.size() - 1]

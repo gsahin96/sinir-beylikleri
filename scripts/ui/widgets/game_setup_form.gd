@@ -40,8 +40,8 @@ func setup(db: GameDb, mode: String) -> void:
 	vp.set_pressed_no_signal(true)
 	vp.tooltip_text = "Şimdilik tek mod; başka modlar sonra eklenecek."
 	vp.pressed.connect(func() -> void: vp.set_pressed_no_signal(true))
-	_info("Haritadaki her rakip (beylik veya Roma şehri) bir bölgenin merkezidir. %d oyun gününde en çok Zafer Puanı (ZP) toplayan kazanır."
-			% roundi(db.victory.round_days))
+	_info("Haritadaki her rakip (%s) bir bölgenin merkezidir. %d oyun gününde en çok Zafer Puanı (ZP) toplayan kazanır."
+			% [Civilizations.rival_kinds_text(db), roundi(db.victory.round_days)])
 
 	_heading("MEDENİYET" if not multiplayer_mode else "MEDENİYETİN (her oyuncu kendininkini seçer)")
 	_civ = CivPicker.new()

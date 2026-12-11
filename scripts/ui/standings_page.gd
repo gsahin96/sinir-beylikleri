@@ -171,7 +171,7 @@ func _fill_players(db: GameDb, s: GameStateData) -> void:
 		var shown := ("%s %s" % [row["name"], tag]).strip_edges()
 		_cell(grid, "Sen · %s" % shown if mine else shown, variation)
 		_cell(grid, db.title_name_for(player.civilization, player.title_rank) if player != null \
-				else UiText.rival_kind(str(row.get("civ", "")), true),
+				else UiText.rival_kind(db, str(row.get("civ", "")), true),
 				variation)
 		_cell(grid, str(player.villages.size()) if player != null else "1", variation)
 		_cell(grid, UiText.number(int(row.get("population", 0))), variation)
@@ -182,11 +182,11 @@ func _fill_players(db: GameDb, s: GameStateData) -> void:
 		_cell(grid, str(int(row.get("regions", 0))), variation)
 	_content.add_child(grid)
 	_content.add_child(HSeparator.new())
-	var rules := _label("Haritadaki her rakip (beylik veya Roma şehri) bir bölgenin merkezidir. Merkezi tutan her gün ZP biriktirir; ZP " \
+	var rules := _label(("Haritadaki her rakip (%s) bir bölgenin merkezidir. Merkezi tutan her gün ZP biriktirir; ZP " \
 			+ "merkezde durur. Bir rakibi Subaşı ile fethedersen birikmiş ZP'siyle birlikte senin olur. Tabi rakip ZP'sini " \
 			+ "kendine biriktirmeye devam eder. Başkentin ve kurduğun köyler ZP vermez. Tur bitince en çok ZP'si olan " \
 			+ "kazanır. Saldırı ve savunma puanı savaşta öldürülen düşmanlardan gelir; rakiplerin nüfusu, fethedilince " \
-			+ "dönüşecekleri köyün nüfusudur.", &"MutedLabel")
+			+ "dönüşecekleri köyün nüfusudur.") % Civilizations.rival_kinds_text(db), &"MutedLabel")
 	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_content.add_child(rules)
 
@@ -226,7 +226,7 @@ func _fill_alliances(db: GameDb, s: GameStateData) -> void:
 		elif row["kind"] == Victory.HOLDER_PLAYER:
 			members = "ittifaksız"
 		else:
-			members = UiText.rival_kind(str(row.get("civ", "")))
+			members = UiText.rival_kind(db, str(row.get("civ", "")))
 		_cell(grid, "%d." % (i + 1), variation)
 		_cell(grid, str(row["name"]), variation)
 		_cell(grid, members, variation)
@@ -260,7 +260,7 @@ func _fill_villages(db: GameDb, s: GameStateData) -> void:
 		if site.is_rival():
 			rows.append({"name": site.name, "owner": "Tabi" if site.vassal else "Bağımsız", "mine": false,
 					"population": Rivals.template_population(db, site.level), "x": site.x, "y": site.y,
-					"kind": "%s · Sv %d" % [UiText.rival_kind(site.civ, true), site.level]})
+					"kind": "%s · Sv %d" % [UiText.rival_kind(db, site.civ, true), site.level]})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["population"]) > int(b["population"]))
 	_content.add_child(_label("Dünyadaki en kalabalık köyler (%d köy ve rakip)." % rows.size(), &"MutedLabel"))
 	var grid := _grid(6)
@@ -403,7 +403,7 @@ func _fill_general(db: GameDb, s: GameStateData) -> void:
 		["Toplam nüfus", UiText.number(population)],
 		["Oyuncu başına nüfus", UiText.number(roundi(float(population) / maxi(1, s.players.size())))],
 		["En kalabalık köy", biggest if not biggest.is_empty() else "—"],
-		["Rakip (beylik ve Roma şehri)", "%d (%d tabi)" % [rivals, vassals]],
+		["Rakip (%s)" % Civilizations.rival_kinds_text(db, "ve"), "%d (%d tabi)" % [rivals, vassals]],
 		["Bölge", "%d (oyuncuların elinde %d)" % [s.regions.size(), held]],
 		["Eşkıya obası", str(camps)],
 		["Vaha", "%d (%d ilhaklı)" % [oases, annexed]],

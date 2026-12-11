@@ -63,8 +63,11 @@ func test_new_game_has_rivals_placed_by_rules() -> void:
 			if other != site:
 				check(Vector2(site.x - other.x, site.y - other.y).length() >= db.rivals.min_spacing, "aralık")
 	var civs := rivals.map(func(site: MapSite) -> String: return site.civ)
-	check_eq(civs.count("roma"), rivals.size() / 2, "yarısı Roma şehri")
-	check_eq(civs.count("osmanli"), rivals.size() - rivals.size() / 2, "yarısı beylik")
+	for i in db.rivals.civ_pattern.size():
+		var civ := db.rivals.civ_pattern[i]
+		var expected := ceili(float(rivals.size() - i) / db.rivals.civ_pattern.size())
+		check_eq(civs.count(civ), expected, "medeniyet sırası: " + civ)
+	check_eq(civs.count("viking"), rivals.size() / 3, "üçte biri Viking yurdu")
 
 
 func test_rivals_do_not_move_camps_and_oases() -> void:

@@ -3,7 +3,9 @@ extends RefCounted
 ## Medeniyetler. Kaynak: data/civilizations.json (açıklama orada). Bkz. Civilizations.
 
 ## Bilinen bonus türleri ve azaltan olanlar (toplamı 1'den küçük olmalı).
-const BONUS_TYPES: Array[String] = ["raid_carry", "settler_training_time", "wall_bonus_per_level", "construction_time"]
+## march_speed: ordu yürüyüş hızı (Expeditions.travel_time), attack: tüm saldırılarda saldırı gücü (Research.battle_factor).
+const BONUS_TYPES: Array[String] = ["raid_carry", "settler_training_time", "wall_bonus_per_level", "construction_time",
+		"march_speed", "attack"]
 const REDUCING_TYPES: Array[String] = ["settler_training_time", "construction_time"]
 
 ## Medeniyet kimlikleri (verideki sırayla) ve varsayılan.
@@ -20,6 +22,10 @@ var text_replacements: Dictionary[String, Array] = {}
 ## Unvan kimliği → görünen ad; köy adları (ilk köy ve yeni köyler). İsteğe bağlı.
 var title_names: Dictionary[String, Dictionary] = {}
 var village_names: Dictionary[String, Array] = {}
+## Rakiplerinin adı ("beylik", "Roma şehri"; yoksa medeniyetin adı + " şehri") ve köy adları bitince "<ad> N"
+## (yoksa "Yeni Köy N"). İsteğe bağlı.
+var rival_kinds: Dictionary[String, String] = {}
+var village_fallbacks: Dictionary[String, String] = {}
 
 
 func has(civ: String) -> bool:
@@ -50,7 +56,7 @@ static func parse(d: Dictionary, check: DataCheck, building_ids: Array[String] =
 		var path := DataCheck.join("civilizations", id)
 		var c := check.as_dict(src[id], path)
 		check.check_keys(c, path, ["name", "description", "bonuses", "hero_name", "building_names", "text_replacements",
-				"title_names", "village_names"])
+				"title_names", "village_names", "rival_kind", "village_fallback"])
 		var titles := {}
 		var src_titles := check.get_dict(c, "title_names", path) if c.has("title_names") else {}
 		for title_id: String in DataCheck.data_keys(src_titles):
@@ -63,6 +69,10 @@ static func parse(d: Dictionary, check: DataCheck, building_ids: Array[String] =
 		if c.has("village_names"):
 			towns.assign(check.get_string_list(c, "village_names", path))
 		def.village_names[id] = towns
+		if c.has("rival_kind"):
+			def.rival_kinds[id] = check.get_string(c, "rival_kind", path)
+		if c.has("village_fallback"):
+			def.village_fallbacks[id] = check.get_string(c, "village_fallback", path)
 		if c.has("hero_name"):
 			def.hero_names[id] = check.get_string(c, "hero_name", path)
 		var names := {}

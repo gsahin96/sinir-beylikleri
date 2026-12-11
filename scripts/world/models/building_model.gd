@@ -768,12 +768,34 @@ const ROMAN_SKIN := {
 var _skin_base := {}
 
 
+## Viking görünümü (köy karesi, köy minyatürü): koyu ahşap duvarlar, saman ve çimen damlar, gri taş.
+const VIKING_SKIN := {
+	"stone": "#7E7568",
+	"stone_dark": "#5E574D",
+	"plaster": "#7A5A3C",
+	"timber": "#4A3222",
+	"roof": "#9C7A3C",
+	"roof_dark": "#6F8F45",
+	"trim": "#2F5E9E",
+}
+const CIV_SKINS := {"roma": ROMAN_SKIN, "viking": VIKING_SKIN}
+
+
 ## Roma paletini açar/kapatır (kapalıyken modelin kendi renkleri); malzemeler apply_visual'da yenilenir.
 func _apply_roman_skin(on: bool) -> void:
-	for key: String in ROMAN_SKIN:
-		if not _skin_base.has(key):
-			_skin_base[key] = colors.get(key, ROMAN_SKIN[key])
-		colors[key] = ROMAN_SKIN[key] if on else _skin_base[key]
+	_apply_civ_skin("roma" if on else "")
+
+
+## Medeniyetin paletini açar (CIV_SKINS; bilinmeyen veya boş medeniyette modelin kendi renkleri).
+func _apply_civ_skin(civ: String) -> void:
+	for skin: Dictionary in CIV_SKINS.values():
+		for key: String in skin:
+			if not _skin_base.has(key):
+				_skin_base[key] = colors.get(key, skin[key])
+			colors[key] = _skin_base[key]
+	var chosen: Dictionary = CIV_SKINS.get(civ, {})
+	for key: String in chosen:
+		colors[key] = chosen[key]
 
 
 func _apply_palette(overrides: Dictionary) -> void:
