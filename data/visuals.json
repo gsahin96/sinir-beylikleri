@@ -212,7 +212,8 @@
       "roads": [[[0, 8.9], [0.8, 13], [-0.6, 18], [1.5, 26], [-1, 36], [2, 50], [-1, 66], [1, 82]],
                 [[-7.4, -4.6], [-12, -6], [-17, -10], [-26, -11], [-38, -17], [-52, -19], [-66, -26], [-82, -28]]],
       "far": {
-        "_aciklama": "Uzak katman: zemin half_size m yarı genişliğe kadar sürer (ekranın kenarları boş kalmasın); oyun zemininin dışı orman ve çayır. Buradaki anahtarlar üstteki ayarların yerine geçer, olmayanlar üsttekinden gelir. simple_trees: gövdesiz sade ağaçlar (performans); points_per_frame: üretim karede bu kadar noktalık parçalarla yapılır (açılış uzamasın, orman ilk saniyede belirir); draw_roads false: yollar üstte çizildi, burada yalnızca ağaçlar onlardan kaçar. farm_belt: inner..outer m halkasında count tarla (açıklık). open_ring: inner..outer m halkasında ağaç yoğunluğu density katına iner (kenarlarda fade m yumuşar; tarım kuşağı açık kalsın).",
+        "river": { "points": [[-80, 34], [-50, 28], [-25, 33], [-5, 27], [15, 31], [35, 25], [55, 30], [80, 26]], "width": 3.6, "bank": 0.7, "smooth": 3, "color": "#4F8FB8", "flow_speed": 3.0, "bridge": { "height": 0.45, "overhang": 1.6, "extra_width": 0.6 } },
+        "_aciklama": "Uzak katman: zemin half_size m yarı genişliğe kadar sürer (ekranın kenarları boş kalmasın); oyun zemininin dışı orman ve çayır. Buradaki anahtarlar üstteki ayarların yerine geçer, olmayanlar üsttekinden gelir. simple_trees: gövdesiz sade ağaçlar (performans); points_per_frame: üretim karede bu kadar noktalık parçalarla yapılır (açılış uzamasın, orman ilk saniyede belirir); draw_roads false: yollar üstte çizildi, burada yalnızca ağaçlar onlardan kaçar. farm_belt: inner..outer m halkasında count tarla (açıklık). open_ring: inner..outer m halkasında ağaç yoğunluğu density katına iner (kenarlarda fade m yumuşar; tarım kuşağı açık kalsın). river: akan nehir (yalnızca görsel; Görkem, 2026-12-11): points orta çizgi [x, z] (smooth kez yumuşatılır), width su genişliği m, bank toprak kıyı m, color su rengi, flow_speed akış hızı; yolların kestiği yerde taş köprü (bridge: height tabliye yüksekliği, overhang kıyıların ötesine taşma m, extra_width yoldan geniş). Ağaçlar ve tarlalar nehirden yollar gibi kaçar.",
         "points_per_frame": 700, "half_size": 80, "spacing": 1.7, "jitter": 0.45, "edge_margin": 0.0, "field_clearance": 0.0, "meadow_clearance": 0.0,
         "density_base": 0.62, "density_noise": 0.5, "density_edge": 0.0, "noise_scale": 9.0, "field_fade": 3.0,
         "tree_scale_min": 1.0, "tree_scale_max": 1.9, "simple_trees": true, "draw_roads": false,
@@ -221,7 +222,7 @@
       },
       "flower_colors": ["#E8D25A", "#F2F0E6", "#C9578A", "#7D6FC4"],
       "tree_scale_min": 0.85, "tree_scale_max": 1.6,
-      "colors": { "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F" }
+      "colors": { "river_bank": "#8E7B57", "bridge": "#B7A88C", "bridge_dark": "#8F826A", "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F" }
     } }],
     "map_scenery": [{ "min_level": 0, "scene": "res://scenes/views/scenery.tscn", "params": {
       "_aciklama": "Harita görünümünün dışı (yalnızca görsel): harita kenarından outer_margin m'ye kadar ground_color renkli çayır (ground_y yüksekliğinde) ve orman; harita karelerinin map_gap m dışından başlar. Orman ve tarla ayarları fields_scenery ile aynı anlamda (ölçek haritaya göre büyük). enabled false ise kurulmaz.",
@@ -247,6 +248,7 @@
       "road_width": 1.4,
       "roads": [[[0.5, 32], [3, 42], [-1.5, 55], [2, 70], [-1, 88], [1, 112]]],
       "far": {
+        "river": { "points": [[-112, 46], [-80, 41], [-55, 47], [-30, 42], [-8, 45], [12, 41], [35, 46], [60, 41], [85, 46], [112, 42]], "width": 3.6, "bank": 0.7, "smooth": 3, "color": "#4F8FB8", "flow_speed": 3.0, "bridge": { "height": 0.45, "overhang": 1.6, "extra_width": 0.6 } },
         "_aciklama": "Uzak katman (fields_scenery.far ile aynı anlam): köy alanının dışında farm_belt tarım kuşağı (köy topraklarına açılsın), ötesi orman; kapı yolu ufka uzanır.",
         "points_per_frame": 700, "half_size": 112, "spacing": 1.8, "jitter": 0.45, "edge_margin": 0.0, "field_clearance": 0.0, "meadow_clearance": 0.0,
         "density_base": 0.55, "density_noise": 0.55, "density_edge": 0.0, "noise_scale": 11.0, "field_fade": 3.0,
@@ -256,7 +258,7 @@
         "open_ring": { "inner": 34, "outer": 70, "fade": 7, "density": 0.18 }
       },
       "farm_row_gap": 0.5, "farm_ripe_share": 0.55,
-      "colors": { "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F", "soil": "#8A6A45", "wheat": "#D9B44A", "wheat_light": "#E8CF73", "crop": "#6E9E45", "crop_light": "#8DBA5A", "hay": "#D9B95A" }
+      "colors": { "river_bank": "#8E7B57", "bridge": "#B7A88C", "bridge_dark": "#8F826A", "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F", "soil": "#8A6A45", "wheat": "#D9B44A", "wheat_light": "#E8CF73", "crop": "#6E9E45", "crop_light": "#8DBA5A", "hay": "#D9B95A" }
     } }],
     "cami": [
       { "min_level": 0, "scene": "res://scenes/models/cami_model.tscn", "params": { "stage": 1 } },

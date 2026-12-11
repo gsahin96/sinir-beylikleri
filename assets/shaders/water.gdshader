@@ -19,6 +19,9 @@ uniform float scale = 1.4;
 uniform float speed = 0.25;
 uniform float sparkle = 0.55;
 uniform float ripple = 0.22;
+// Nehir (Scenery): UV.x akış boyunca metre, UV.y enine metre; desen akış yönünde `flow_speed` katı hızla kayar.
+uniform bool uv_flow = false;
+uniform float flow_speed = 3.0;
 
 varying vec3 world_pos;
 varying float facing_up;
@@ -56,11 +59,17 @@ void fragment() {
 	if (water) {
 		float t = wind.z > 0.0 ? TIME * speed : 0.0;
 		vec2 p = world_pos.xz * scale;
-		float w1 = noise(p + vec2(t, t * 0.6));
-		float w2 = noise(p * 2.1 - vec2(t * 0.7, -t * 0.45) + 3.7);
+		vec2 drift = vec2(t, t * 0.6);
+		if (uv_flow) {
+			// Akış boyunca uzamış desen, akış yönünde kayar.
+			p = vec2(UV.x * 0.6, UV.y * 1.6) * scale;
+			drift = vec2(-t * flow_speed, 0.0);
+		}
+		float w1 = noise(p + drift);
+		float w2 = noise(p * 2.1 + drift * 1.3 + 3.7);
 		float waves = w1 * 0.6 + w2 * 0.4;
 		c *= 1.0 - ripple * 0.5 + ripple * waves;
-		float glint = noise(p * 5.5 + vec2(-t * 1.6, t * 1.1) + 7.1) * waves;
+		float glint = noise(p * 5.5 + (uv_flow ? drift * 4.0 : vec2(-t * 1.6, t * 1.1)) + 7.1) * waves;
 		c = mix(c, vec3(1.0), smoothstep(0.43, 0.5, glint) * sparkle);
 		ROUGHNESS = 0.3;
 		SPECULAR = 0.6;

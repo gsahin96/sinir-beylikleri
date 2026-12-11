@@ -29,7 +29,8 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
      hareketlensin istenirse `tools/su_maskesi.py`'ye bölgesini ekle ve visuals.json'a `water_mask`). Önceki not: 3B suya (harita gölleri/vahalar, Hızarhane kanalı, ileride nehir) dalga ve parıltı
      kayan gölgelendirici; 2B çizimlerdeki suya (Hızarhane 3 kanalı) resmin mavi piksellerine kayan parıltı ekleyen
      sprite gölgelendiricisi.
-  5. **Akan nehir:** evet. Önce yalnızca görsel: Köy ve Araziler çevresinde (`Scenery`) kıvrımlı nehir + köprü, akan
+  5. ✅ **Akan nehir (görsel)** (2026-12-11; CLAUDE.md §4.36 "Akan nehir"): Köy ve Araziler çevresinde, köprülü.
+     Haritada nehir oyun kuralı olur, Görkem'e soruldu. Önceki not: evet. Önce yalnızca görsel: Köy ve Araziler çevresinde (`Scenery`) kıvrımlı nehir + köprü, akan
      su gölgelendiricisiyle. Haritada nehir (geçiş yavaşlatır mı, köprüler?) oyun kuralı olur; Görkem'e sorulacak.
   Ayrıca bekleyen: dönen kanat/çark hızının ve şehir görünümünün oyunda gözle denenmesi, yeni sürüm (v0.7.0; push
   edilmemiş çok sayıda commit var; veri parmak izi değişti). Kalan 11 temiz çizim 2026-12-11'de geldi ve oyunda.

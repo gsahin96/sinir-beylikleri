@@ -690,6 +690,12 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   `SpriteBuildingModel._add_water`: çizimin önünde maske dokulu billboard dörtgen
   (`assets/shaders/sprite_water.gdshader`, akış yönü `water_flow`; `render_priority` 1, çünkü çizim de saydam
   geçişte; `Sprite3D` özel malzemeyi kullanmadığı için `QuadMesh`). Efektler kapalıyken (küresel `wind.z` 0) desen durur.
+- **Akan nehir (yalnızca görsel; Görkem onayladı, 2026-12-11):** `Scenery` `params.river` (Köy ve Araziler'in uzak
+  katmanında, `visuals.json › village_scenery / fields_scenery .params.far.river`): orta çizgi `TownStreets.smooth`
+  ile yumuşar; toprak kıyılar (köşe renkli ana mesh, `river_bank`), su ayrı mesh (UV.x akış boyunca, UV.y enine
+  metre; `water.gdshader` `uv_flow` kipi, `flow_speed`), yolların kestiği yerlerde taş köprü (`_bridges`: ayaklar,
+  tabliye, korkuluk, rampalar; renkler `bridge`, `bridge_dark`). Ağaçlar ve tarlalar nehirden yollar gibi kaçar
+  (`_road_distance`). Haritada nehir yok (oyun kuralı olur; Görkem'e sorulacak).
 - **Ayar:** Ayarlar › Görüntü › "Ortam efektleri" (`Ambience.is_enabled/set_enabled`; `user://settings.cfg [display]
   ambient_effects`, varsayılan açık). Kapatınca rüzgâr gücü 0, duman ve yapraklar gizlenir; EventBus
   `ambient_effects_changed`. Kayıt değişmedi.
