@@ -4,6 +4,14 @@ Son güncelleme: 2026-12-11 gece (Japonya, tek havuz vali sırası, mahalleli k�
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ v0.7.0 yayınlandı (2026-12-11 gece; kayıt v41)
+
+- GitHub Release `v0.7.0` (`build/SinirBeylikleri_v0.7.0.zip`); main push edildi. Zip'ten çıkan exe ile sunucu +
+  `tools/net_smoke.gd` geçti, istemci exe'si ayrı kayıt klasörüyle (APPDATA geçici klasöre yönlendirilerek; Godot
+  Windows'ta user:// yolunu APPDATA'dan alır, Görkem'in açık oyununun kaydına dokunmaz) hatasız açıldı.
+  `assets/fields/*` (kullanılmayan 2B arazi resimleri) dışa aktarmadan hariç.
+- Görkem ve arkadaşları deneyecek. Japonya'nın 17 binası ve Bushō'nun teçhizatı hâlâ Gemini bekliyor.
+
 ### ▶ 2026-12-11 gece, geç (yeni Gemini resimleri)
 
 - Görkem'in kaydettiği 20 adsız resim tanınıp adlandırıldı ve işlendi: Daikan, Hatamoto (portre + tam boy), Bushō
