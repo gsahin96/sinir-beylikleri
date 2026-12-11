@@ -419,7 +419,7 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 				db.civilizations.names.get(_unit_civ(db, unit.id), ""),
 				", ".join(_requirement_names(db, unit))]))
 	elif unit.animal:
-		info.add_child(_paragraph("Vahaların bekçileridir. Vahayı ilhak etmek için önce onları temizlemen gerekir."))
+		info.add_child(_paragraph("Vahaların bekçileridir. Vahayı ilhak etmek için önce onları temizlemen, sonra kahramanını göndermen gerekir."))
 	else:
 		info.add_child(_paragraph("Eşkıya obalarında yaşarlar ve ara sıra köylere baskın yaparlar. Obaları yağmalayarak "
 				+ "hem ganimet hem deneyim kazanırsın."))

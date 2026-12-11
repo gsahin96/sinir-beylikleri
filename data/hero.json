@@ -34,7 +34,7 @@
     "reward_per_distance": 40
   },
   "items": {
-    "_aciklama": "Kahramanın eşyaları (docs/TASARIM_ENVANTER.md). Sağ dönülen macerada find_chance olasılıkla bir eşya bulunur: yuva rastgele, derece maceranın uzaklığına göre (tier_by_distance: uzaklık max_distance'a kadar olan ilk satırın weights'i, derece sırasıyla göreli ağırlık). Çanta bag_size eşya alır; doluyken bulunan eşya kaybolur. Birleştirme (Görkem'in isteği, 2026-12-08): aynı eşyadan merge_count tane olunca (çanta + takılı) birleşip bir üst dereceden aynı yuvanın eşyası olur (takılıysa takılı kalır); en üst derece birleşmez. Takma/çıkarma kahraman seferde değilken; takılı eşya ölümde kaybolmaz. Eşya bozdurulunca derecenin sell kadar her kaynaktan bozduran köye. tiers: dereceler = nadirlik (sırayla: Genel beyaz, Sıradan yeşil, Nadir mavi, Seçkin mor; color ad ve çerçeve rengi). slots: yuvalar (sırayla). list: eşyalar; effects: attack_pct ve defense_pct (kahramanın kendi saldırısı/savunması — taban + güç puanları — bu oranda artar; Görkem'in kararı 2026-12-07, önceden düz attack/defense), attack ve defense (düz ek, şu an kullanılmıyor), speed (kare/sa, kahramanın hızına eklenir), adventure_damage (macerada can kaybı × (1 − değer)), regen (iyileşme × (1 + değer)).",
+    "_aciklama": "Kahramanın eşyaları (docs/TASARIM_ENVANTER.md). Sağ dönülen macerada find_chance olasılıkla bir eşya bulunur: yuva rastgele, derece maceranın uzaklığına göre (tier_by_distance: uzaklık max_distance'a kadar olan ilk satırın weights'i, derece sırasıyla göreli ağırlık). Çanta bag_size eşya alır; doluyken bulunan eşya kaybolur. Birleştirme (Görkem'in isteği, 2026-12-08): aynı eşyadan merge_count tane olunca (çanta + takılı) birleşip bir üst dereceden aynı yuvanın eşyası olur (takılıysa takılı kalır); en üst derece birleşmez. Takma/çıkarma kahraman seferde değilken; takılı eşya ölümde kaybolmaz. Eşya bozdurulunca derecenin sell kadar her kaynaktan bozduran köye. tiers: dereceler = nadirlik (sırayla: Genel beyaz, Sıradan yeşil, Nadir mavi, Seçkin mor; color ad ve çerçeve rengi). slots: yuvalar (sırayla); weight: bulunan eşyanın bu yuvadan olma ağırlığı (yoksa 1; Görkem'in isteği 2026-12-11: silah 3, kılıç çok az çıkıyordu). list: eşyalar; effects: attack_pct ve defense_pct (kahramanın kendi saldırısı/savunması — taban + güç puanları — bu oranda artar; Görkem'in kararı 2026-12-07, önceden düz attack/defense), attack ve defense (düz ek, şu an kullanılmıyor), speed (kare/sa, kahramanın hızına eklenir), adventure_damage (macerada can kaybı × (1 − değer)), regen (iyileşme × (1 + değer)).",
     "find_chance": 0.3,
     "bag_size": 12,
     "tiers": [
@@ -50,7 +50,7 @@
       { "max_distance": 999, "weights": [20, 40, 28, 12] }
     ],
     "slots": [
-      { "id": "weapon", "name": "Silah" },
+      { "id": "weapon", "name": "Silah", "weight": 3 },
       { "id": "shield", "name": "Kalkan" },
       { "id": "armor", "name": "Zırh" },
       { "id": "helmet", "name": "Miğfer" },

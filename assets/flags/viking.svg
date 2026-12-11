@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" width="300" height="200">
+  <!-- Viking sancağı: kırık beyaz zemin, çeyrek daire çerçevede kuzgun (Görkem'in örneğinden esinli, özgün çizim) -->
+  <rect width="300" height="200" fill="#EFEADB"/>
+  <rect width="300" height="200" fill="none" stroke="#B8B09A" stroke-width="6"/>
+  <g fill="none" stroke="#1C1C1C" stroke-width="7" stroke-linejoin="round">
+    <path d="M72 30 L72 176"/>
+    <path d="M72 30 L238 30"/>
+    <path d="M238 30 A 166 146 0 0 1 72 176"/>
+  </g>
+  <!-- çerçevenin direk tarafı (kesik çizgi) -->
+  <g fill="#EFEADB">
+    <rect x="69" y="56" width="6" height="8"/>
+    <rect x="69" y="92" width="6" height="8"/>
+    <rect x="69" y="128" width="6" height="8"/>
+  </g>
+  <!-- yayın dışındaki dişler -->
+  <g fill="#1C1C1C">
+    <path d="M234 52 L262 46 L236 64 Z"/>
+    <path d="M226 82 L256 84 L224 96 Z"/>
+    <path d="M210 110 L238 122 L204 122 Z"/>
+    <path d="M188 134 L210 156 L180 144 Z"/>
+    <path d="M160 152 L174 180 L150 160 Z"/>
+    <path d="M128 166 L132 194 L118 170 Z"/>
+    <path d="M98 172 L94 196 L88 174 Z"/>
+  </g>
+  <!-- kuzgun -->
+  <g fill="#1C1C1C">
+    <!-- gövde ve kanatlar -->
+    <path d="M100 118 C 104 94, 120 76, 146 70 L170 62 L182 56 L176 68 L188 70 L170 78 C 164 92, 150 104, 132 112 C 122 120, 112 124, 100 118 Z"/>
+    <path d="M108 104 L96 92 L112 96 L100 80 L118 88 L110 70 L128 82 L126 62 L140 76 L118 100 Z"/>
+    <!-- kuyruk -->
+    <path d="M104 116 L84 132 L92 134 L80 146 L104 132 L100 144 L114 124 Z"/>
+    <!-- baş ve gaga -->
+    <path d="M168 60 C 172 50, 184 46, 192 50 L208 56 L192 58 C 188 66, 178 68, 170 66 Z"/>
+  </g>
+  <circle cx="186" cy="53" r="2.2" fill="#EFEADB"/>
+</svg>

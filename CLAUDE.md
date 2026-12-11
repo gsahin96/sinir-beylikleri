@@ -297,6 +297,13 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   (nadirlik)" / "Çanta dolu: X bırakıldı" / "3 X birleşti → Y (nadirlik)" (`UiText.item_found_text`,
   renkli ad `UiText.item_bbcode`). Sağ paneldeki köy ordusunda kahraman satırı
   (simge, ad, can / seferde / ölü). Nasıl Oynanır'da "KAHRAMAN VE TEÇHİZAT". Testler `tests/test_hero_items.gd`.
+- **Silah daha sık (Görkem'in isteği, 2026-12-11):** bulunan eşyanın yuvası `hero.json › items.slots[].weight`
+  ağırlığıyla seçilir (`HeroItems._pick_slot`; silah 3, diğerleri 1 → bulunanların ~%43'ü silah, maceraların ~%13'ü).
+- **Vaha kahramanla ilhak edilir (Görkem'in kararı, 2026-12-11):** kahramanın katıldığı yağma seferi vahaya varınca
+  savaştan sonra vahada hayvan kalmamışsa ve kahraman sağsa, ilhak hakkı varsa vaha çıkış köyüne ilhak edilir
+  (`Expeditions.arrive` → `World.annex`; raporda `annex: "annexed"` ya da hata kodu, Raporlar'da "İlhak" satırı).
+  Vaha panelindeki "Vahayı ilhak et" düğmesi kaldırıldı, yerine nasıl yapılacağı yazar (komut `annex` duruyor).
+  Test `test_expeditions.gd › test_hero_annexes_cleared_oasis`.
 - **Kahramanın görünümü (Görkem'in isteği, 2026-12-07):** Kahraman sekmesinde tam boy çizim `HeroFigure`
   (`scripts/ui/widgets/hero_figure.gd`): **Gemini katmanları (2026-12-10; önceki SVG katmanları ve
   `tools/kahraman_figur*.py` kaldırıldı)** `assets/figures/hero_<medeniyet>/` › `body.png` (teçhizatsız taban) ve
@@ -884,6 +891,12 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   çevre çayır levhası (`map_scenery`, 0,24 m) haritanın altından değil üstünden geçiyordu ve göl karelerini (0,1 m)
   örtüyordu (sazlar dışarı çıkıyordu; nehir göllerde kopuk görünüyordu). Artık harita alanını dışarıda bırakan çerçeve +
   karelerin altında `map_floor_y` (0,08 m) zemin.
+- **Medeniyet bayrakları (Görkem'in isteği ve örnekleri, 2026-12-11):** sefer sancakları büyüdü (`MapView.FLAG_SIZE`
+  1,15 × 0,77 m, direk 2 m) ve bezi medeniyetin bayrağı: `assets/flags/<medeniyet>.svg` (Osmanlı yeşil zemin üç beyaz
+  hilal, Roma altın zemin iki başlı siyah kartal, Vikingler kırık beyaz zemin çeyrek daire çerçevede kuzgun; özgün
+  çizimler, `importer="keep"`, dışa aktarma `include_filter`'da), `civilizations.json › flag` (`CivilizationsDef.flags`).
+  Kendi seferlerin (kervan hariç), Roma şehri / Viking yurdu orduları ve başka oyuncuların ordusu bayraklı, askerleri
+  medeniyetin renginde; beylik orduları ve eşkıyalar düz renk (`MapView._make_marker(..., civ)`, `_flag_texture`).
 - **Harita dışında süren nehir (Görkem'in isteği, 2026-12-11):** her nehrin girdiği ve çıktığı kenardan çevre
   katmanının sonuna kadar kıvrılan görsel uzantı (`map_view._river_extensions`; `map_scenery.params.river_extension`:
   genişlik, kıyı, renk ve akış haritanın nehir karesiyle aynı, `step` m adımda `meander` oranında kıvrılır; desen
@@ -1074,7 +1087,7 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
 - **Nehirler** (§4.40): köprüsüz her geçiş yola +1,5 kare ekler; ordular daha kısaysa köprüden dolanır; nehre köy
   kurulmaz.
 - **Yağma:** Savaş sonrası hayatta kalanların taşıma kapasitesi kadar ganimet, hedefteki kaynaklardan orantılı alınır.
-- **Vaha ilhakı:** Vahanın savunanları sıfırsa ilhak edilebilir. İlhak hakkı = taban(Konak seviyesi / 3). İlhak edilen vaha kendi kaynağının üretimine +%25 verir ve bir daha dolmaz.
+- **Vaha ilhakı:** Vahanın savunanları sıfırsa, kahraman (Bey) oraya gidince ilhak edilir (Görkem'in kararı, 2026-12-11; tıklamayla ilhak kaldırıldı). İlhak hakkı = taban(Konak seviyesi / 3). İlhak edilen vaha kendi kaynağının üretimine +%25 verir ve bir daha dolmaz.
 
 ### 5.8 Eşkıya baskınları (oyuncu köyüne)
 - Ayarlardan açılıp kapatılabilir. İlk baskın 5 oyun saati sonra; sonrakiler 3,2–5,6 oyun saati arayla (÷ hız; ×25'te prototipteki 12 dk ve 8–14 dk), en az 3 gerçek dakika sonra.

@@ -290,6 +290,13 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 				var result := str(report["conquest"].get("result", ""))
 				own.add_info_text("Fetih", conquest_note, &"SuccessLabel" if result == "conquered"
 						else (&"WarningLabel" if result in ["no_slot", "no_conqueror"] else &""))
+			match str(report.get("annex", "")):
+				"":
+					pass
+				"annexed":
+					own.add_info_text("İlhak", "Vaha köyüne ilhak edildi: üretimin arttı.", &"SuccessLabel")
+				_:
+					own.add_info_text("İlhak", UiText.annex_failure(db, GameState.data, str(report["annex"])), &"WarningLabel")
 			match str(report.get("vassal", "")):
 				"vassal":
 					own.add_info_text("Tabiiyet", "Sana tabi oldu: haraç ödeyecek, saldırmayacak.", &"SuccessLabel")

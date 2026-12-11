@@ -118,7 +118,7 @@
       "condition": { "type": "trades", "count": 25 } },
     { "id": "q138", "category": "insaat", "title": "Sığınak 8", "description": "Sığınak 8. seviyeye yükselt.", "reward_each": 650,
       "condition": { "type": "building_level", "building": "siginak", "level": 8 } },
-    { "id": "q10", "category": "ekonomi", "title": "Vaha beyi", "description": "Bir vahayı ilhak et (Merkez Konak 3 gerekir).", "reward_each": 800,
+    { "id": "q10", "category": "ekonomi", "title": "Vaha beyi", "description": "Bir vahayı ilhak et: hayvanlarını temizle, sonra kahramanını gönder (Merkez Konak 3 gerekir).", "reward_each": 800,
       "condition": { "type": "annexed", "count": 1 } },
     { "id": "q35", "category": "insaat", "title": "Silahhane", "description": "Silahhane inşa et (Merkez Konak 5, Kışla 3).", "reward_each": 700,
       "condition": { "type": "building_level", "building": "silahhane", "level": 1 } },

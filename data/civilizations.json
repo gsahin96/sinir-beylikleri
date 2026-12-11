@@ -5,7 +5,7 @@
     "osmanli": {
       "name": "Osmanlı",
       "rival_kind": "beylik",
-      "color": "#9E2B25", "preview": "res://assets/ui/sehir_osmanli.jpg",
+      "color": "#9E2B25", "preview": "res://assets/ui/sehir_osmanli.jpg", "flag": "res://assets/flags/osmanli.svg",
       "description": "Akın ve yayılma: hızlı atlılar, bol ganimet, çabuk köy kurma.",
       "bonuses": [
         {
@@ -22,7 +22,7 @@
       "name": "Roma",
       "rival_kind": "Roma şehri",
       "village_fallback": "Colonia",
-      "color": "#5B2E7A", "preview": "res://assets/buildings/roma/konak_3.png",
+      "color": "#5B2E7A", "preview": "res://assets/buildings/roma/konak_3.png", "flag": "res://assets/flags/roma.svg",
       "description": "Düzen ve savunma: ağır piyade, güçlü surlar, hızlı inşaat.",
       "bonuses": [
         {
@@ -404,7 +404,7 @@
       "description": "Akın ve deniz yolları: hızlı ordular, vurucu baskınlar, zayıf savunma.",
       "rival_kind": "Viking yurdu",
       "village_fallback": "Landnam",
-      "color": "#1F3A5C", "preview": "res://assets/buildings/viking/konak_3.png",
+      "color": "#1F3A5C", "preview": "res://assets/buildings/viking/konak_3.png", "flag": "res://assets/flags/viking.svg",
       "bonuses": [
         {
           "type": "march_speed",

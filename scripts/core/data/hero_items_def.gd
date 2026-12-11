@@ -16,6 +16,8 @@ var tiers: Array[Dictionary] = []
 var tier_by_distance: Array[Dictionary] = []
 var slot_ids: Array[String] = []
 var slot_names: Dictionary[String, String] = {}
+## Bulunan eşyanın yuvası bu ağırlıklarla seçilir (yoksa 1).
+var slot_weights: Dictionary[String, float] = {}
 ## Eşyalar (verideki sırayla): kimlik → {"id", "name", "slot", "tier": int, "effects": {etki: değer}}.
 var item_ids: Array[String] = []
 var items: Dictionary[String, Dictionary] = {}
@@ -56,12 +58,13 @@ static func parse(d: Dictionary, path: String, check: DataCheck) -> HeroItemsDef
 	for i in slot_list.size():
 		var p := "%s.slots[%d]" % [path, i]
 		var src := check.as_dict(slot_list[i], p)
-		check.check_keys(src, p, ["id", "name"])
+		check.check_keys(src, p, ["id", "name", "weight"])
 		var slot_id := check.get_string(src, "id", p)
 		if slot_id in def.slot_ids:
 			check.error(DataCheck.join(p, "id"), "'%s' yuvası iki kez tanımlı" % slot_id)
 		def.slot_ids.append(slot_id)
 		def.slot_names[slot_id] = check.get_string(src, "name", p)
+		def.slot_weights[slot_id] = check.get_number(src, "weight", p, 0.0) if src.has("weight") else 1.0
 	var list := check.get_dict(d, "list", path)
 	var lp := DataCheck.join(path, "list")
 	def.item_ids = DataCheck.data_keys(list)

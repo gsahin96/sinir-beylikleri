@@ -26,6 +26,8 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   döner), rapordaki oba başlığı haritada o kareyi açar, Pazar'dan elle hammadde gönderme (kapasite yoldaki kervanlarla
   paylaşılır) + takasta kaynak simgeleri. Araziler için Gemini §14 prompt'ları yazıldı (16 resim, altıgen şablon
   `art/gemini/sablon_arazi.png` üstüne); gelince Araziler'de 2B çizim olarak yerleştirilecek.
+- **Sonra:** kahraman silahı daha sık bulur (yuva ağırlığı), vaha kahramanla ilhak edilir, sefer sancakları büyüdü ve
+  medeniyet bayraklarını taşır (`assets/flags/`).
 - Thing, Hof, Konungshöll de geldi (adsız `Gemini_Generated_Image_2p2dlh…` olarak; içeriğinden tanınıp
   `bina_viking_elcilik/cami/saray.jpg` adıyla kopyalandı): 17 Viking binası köyde. Üst çubukta tahıl "net" yazar.
 - **Bekleyen:** oyunda gözle

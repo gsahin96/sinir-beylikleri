@@ -569,10 +569,11 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 			_send.set_reinforce(false)
 			_send.set_target(xy.x, xy.y)
 			_send.refresh(db, s)
-			# Vaha ilhakı: bilinen savunması yoksa düğme görünür.
-			if site.is_oasis() and not site.intel.is_empty() and Combat.total(_as_troops(site.intel["troops"])) == 0:
-				_button.visible = true
-				_button.text = "Vahayı ilhak et (hak %d / %d)" % [World.annexed_count(s), World.annex_slots(db, s)]
+			# Vaha ilhakı kahramanla (Görkem'in kararı, 2026-12-11): savunanı kalmamış vahaya kahramanı gönder.
+			if site.is_oasis():
+				_add_detail("İlhak", ("Kahramanı (%s) bu vahaya gönder (tek başına ya da askerlerle): savaştan sonra "
+						+ "vahada hayvan kalmazsa ve kahraman sağsa vaha köyüne ilhak edilir. Hak %d / %d.") % [
+						s.hero_name, World.annexed_count(s), World.annex_slots(db, s)])
 	_add_region_details(s, xy)
 
 	var lines: PackedStringArray = []

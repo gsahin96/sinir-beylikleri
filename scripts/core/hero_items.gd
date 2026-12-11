@@ -112,7 +112,7 @@ static func roll(db: GameDb, s: GameStateData, distance: float) -> Dictionary:
 		return {}
 	var rng := SeededRandom.new(s.hero_item_rng)
 	var found := rng.next_float() < rules.find_chance
-	var slot := rules.slot_ids[rng.next_int(rules.slot_ids.size())]
+	var slot := _pick_slot(rules, rng.next_float())
 	var weights := tier_weights(db, distance)
 	var total := 0.0
 	for w in weights:
@@ -136,6 +136,20 @@ static func roll(db: GameDb, s: GameStateData, distance: float) -> Dictionary:
 		s.hero_items.append(item_id)
 		merged = merge(db, s)
 	return {"item": item_id, "kept": kept, "merged": merged}
+
+
+## Yuvayı ağırlıklarla seçer (`roll` 0..1; HeroItemsDef.slot_weights).
+static func _pick_slot(rules: HeroItemsDef, roll: float) -> String:
+	var total := 0.0
+	for slot_id in rules.slot_ids:
+		total += rules.slot_weights.get(slot_id, 1.0)
+	var pick := roll * total
+	for slot_id in rules.slot_ids:
+		var w: float = rules.slot_weights.get(slot_id, 1.0)
+		if pick < w:
+			return slot_id
+		pick -= w
+	return rules.slot_ids[rules.slot_ids.size() - 1]
 
 
 ## Eşyanın kaç tanesi var (çanta + takılıysa 1).

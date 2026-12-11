@@ -246,3 +246,13 @@ func test_full_bag_accepts_item_that_completes_merge() -> void:
 	check(HeroItems.bag_full(db, s))
 	check(HeroItems.completes_merge(db, s, "kama"))
 	check(not HeroItems.completes_merge(db, s, "pala"))
+
+
+## Silah daha sık bulunur (Görkem'in isteği, 2026-12-11; hero.json › items.slots[].weight).
+func test_weapon_slot_is_weighted() -> void:
+	var db := real_db()
+	var weapons := 0
+	for i in 700:
+		if HeroItems._pick_slot(db.hero.items, (i + 0.5) / 700.0) == "weapon":
+			weapons += 1
+	check_eq(weapons, 300, "ağırlık 3 / toplam 7")

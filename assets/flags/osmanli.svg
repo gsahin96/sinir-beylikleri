@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" width="300" height="200">
+  <!-- Osmanlı sancağı: yeşil zemin, üç beyaz hilal (Görkem'in örneğinden esinli, özgün çizim) -->
+  <rect width="300" height="200" fill="#1B7A2F"/>
+  <rect width="300" height="200" fill="none" stroke="#0F4F1D" stroke-width="6"/>
+  <g fill="#F7F5EE">
+    <circle cx="112" cy="62" r="34"/>
+    <circle cx="112" cy="140" r="34"/>
+    <circle cx="180" cy="101" r="34"/>
+  </g>
+  <g fill="#1B7A2F">
+    <circle cx="122" cy="62" r="27"/>
+    <circle cx="122" cy="140" r="27"/>
+    <circle cx="190" cy="101" r="27"/>
+  </g>
+</svg>

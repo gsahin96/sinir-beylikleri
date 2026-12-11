@@ -254,3 +254,32 @@ func test_heal_ratio_is_capped_at_one() -> void:
 	var s := new_state()
 	s.building_levels["hamam"] = 10
 	check_approx(Combat.heal_ratio(db, s), 1.0, 0.0001, "toplam en fazla 1")
+
+
+## Vaha kahramanla ilhak edilir (Görkem'in kararı, 2026-12-11): temizlenmiş vahaya kahraman gidince ilhak.
+func test_hero_annexes_cleared_oasis() -> void:
+	var db := real_db()
+	var s := with_hero(new_state())
+	s.building_levels["konak"] = 3
+	var oasis := MapSite.new()
+	oasis.kind = MapSite.KIND_OASIS
+	oasis.resource = "iron"
+	oasis.level = 1
+	oasis.x = 2
+	oasis.y = 1
+	oasis.last = 1000.0
+	s.sites = {oasis.key(): oasis}
+	s.troops["mizrakci"] = 5
+	# Hayvanları olan vahaya kahramansız: ilhak yok.
+	oasis.troops = {"kurt": 1} as Dictionary[String, int]
+	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 2, 1, _troops({"mizrakci": 5}), 1000.0), Expeditions.RESULT_OK)
+	Simulation.advance(db, s, 1000.0 + Expeditions.travel_time(db, s, _troops({"mizrakci": 5}), 2, 1) + 1.0)
+	check(not oasis.annexed, "kahraman yoktu")
+	check_eq(oasis.troop_count(), 0, "temizlendi")
+	# Kahraman tek başına gider: ilhak.
+	var t := s.last
+	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 2, 1, {} as Dictionary[String, int], t, true), Expeditions.RESULT_OK)
+	Simulation.advance(db, s, t + Expeditions.travel_time(db, s, {} as Dictionary[String, int], 2, 1, true) + 1.0)
+	check(oasis.annexed, "kahramanla ilhak edildi")
+	var report: Dictionary = s.reports.filter(func(r: Dictionary) -> bool: return r.has("annex"))[0]
+	check_eq(report["annex"], "annexed")

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" width="300" height="200">
+  <!-- Roma sancağı: altın zemin, iki başlı siyah kartal (Görkem'in örneğinden esinli, sadeleştirilmiş özgün çizim) -->
+  <rect width="300" height="200" fill="#F2C21B"/>
+  <rect width="300" height="200" fill="none" stroke="#B8860B" stroke-width="6"/>
+  <!-- haleler -->
+  <g fill="#F7D96A" stroke="#A07818" stroke-width="2">
+    <circle cx="124" cy="46" r="17"/>
+    <circle cx="176" cy="46" r="17"/>
+  </g>
+  <g fill="#1A1A1A">
+    <!-- sol kanat -->
+    <path d="M140 78 L118 62 L92 50 L70 46 L58 58 L66 62 L52 70 L64 76 L50 86 L64 92 L54 104 L70 106 L64 120 L82 118 L82 132 L100 124 L104 138 L118 126 L134 120 Z"/>
+    <!-- sağ kanat -->
+    <path d="M160 78 L182 62 L208 50 L230 46 L242 58 L234 62 L248 70 L236 76 L250 86 L236 92 L246 104 L230 106 L236 120 L218 118 L218 132 L200 124 L196 138 L182 126 L166 120 Z"/>
+    <!-- gövde -->
+    <path d="M136 64 L164 64 L170 92 L164 128 L156 150 L150 158 L144 150 L136 128 L130 92 Z"/>
+    <!-- kuyruk -->
+    <path d="M138 146 L150 182 L162 146 L170 170 L150 176 L130 170 Z"/>
+    <!-- boyunlar ve başlar -->
+    <path d="M138 70 L130 52 L124 40 L114 40 L110 48 L118 50 L126 62 L132 72 Z"/>
+    <path d="M162 70 L170 52 L176 40 L186 40 L190 48 L182 50 L174 62 L168 72 Z"/>
+  </g>
+  <!-- gagalar ve diller -->
+  <g fill="#C62828">
+    <path d="M110 46 L102 49 L110 51 Z"/>
+    <path d="M190 46 L198 49 L190 51 Z"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="119" cy="44" r="1.8"/>
+    <circle cx="181" cy="44" r="1.8"/>
+  </g>
+  <!-- pençeler -->
+  <g fill="#C62828">
+    <path d="M128 132 L118 150 L112 148 L116 156 L124 152 L132 138 Z"/>
+    <path d="M172 132 L182 150 L188 148 L184 156 L176 152 L168 138 Z"/>
+  </g>
+</svg>

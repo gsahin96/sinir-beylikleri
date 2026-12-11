@@ -345,6 +345,11 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	if move.hero:
 		report["hero"] = Hero.after_battle(db, s, fight["defender_losses"], fight["attacker_ratio"])
 		hero_alive = not report["hero"]["died"]
+	# Vaha ilhakı (Görkem'in kararı, 2026-12-11): kahramanın katıldığı seferde vahada savunan kalmadıysa ve kahraman
+	# sağsa, ilhak hakkı varsa vaha çıkış köyüne ilhak edilir (önceden temizlenmiş vahaya tıklayarak ilhak ediliyordu).
+	if site.is_oasis() and hero_alive and fight["attacker_won"] and site.troop_count() == 0:
+		var annex_result := World.annex(db, s, site.key(), t)
+		report["annex"] = "annexed" if annex_result == World.RESULT_OK else annex_result
 	report["win"] = fight["attacker_won"]
 	report["sent"] = move.troops.duplicate()
 	report["lost"] = fight["attacker_losses"]

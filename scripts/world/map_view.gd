@@ -9,7 +9,9 @@ const HOME_ID := "0,0"
 const VISUAL_ID := "map_tile"
 ## Haritanın dışı (visuals.json › map_scenery).
 const SCENERY_ID := "map_scenery"
-const MARKER_HEIGHT := 1.6
+const MARKER_HEIGHT := 2.0
+## Sancak bezinin boyutu (m; Görkem'in isteği, 2026-12-11: büyütüldü, önceden 0,7 × 0,45).
+const FLAG_SIZE := Vector2(1.15, 0.77)
 ## Sancağın altında yürüyen bölük: asker sayısı seferdeki birlik sayısından (log2), en az/en çok.
 const ARMY_MIN := 1
 const ARMY_MAX := 9
@@ -614,7 +616,8 @@ func _rebuild_markers() -> void:
 		live[move.id] = true
 		if not _markers.has(move.id):
 			var soldiers := _army_size(move.troops, false) if Combat.total(move.troops) > 0 else 0
-			var marker := _make_marker(move.type, Color(0, 0, 0, 0), soldiers)
+			var marker := _make_marker(move.type, Color(0, 0, 0, 0), soldiers,
+					GameState.data.civilization if move.type != Expedition.TYPE_CARAVAN else "")
 			if move.hero:
 				_add_hero(marker)
 			_markers_root.add_child(marker)
@@ -629,7 +632,7 @@ func _rebuild_markers() -> void:
 		if not _rival_markers.has(army.id):
 			var site := Rivals.site_of(GameState.data, army)
 			var marker := _make_marker("raid", Color.from_string(site.color if site != null else "", Color.BLACK),
-					_army_size(army.troops, false))
+					_army_size(army.troops, false), site.civ if site != null else "")
 			marker.scale = Vector3.ONE * 1.3
 			_markers_root.add_child(marker)
 			_rival_markers[army.id] = marker
@@ -642,7 +645,9 @@ func _rebuild_markers() -> void:
 		var attack_id := int(attack["id"])
 		incoming_live[attack_id] = true
 		if not _incoming_markers.has(attack_id):
-			var marker := _make_marker("raid", PlayerColors.of(GameState.db, GameState.data, int(attack["player_id"])), 5)
+			var attacker := GameState.data.player_by_id(int(attack["player_id"]))
+			var marker := _make_marker("raid", PlayerColors.of(GameState.db, GameState.data, int(attack["player_id"])), 5,
+					attacker.civilization if attacker != null else "")
 			marker.scale = Vector3.ONE * 1.3
 			_markers_root.add_child(marker)
 			_incoming_markers[attack_id] = marker
@@ -716,24 +721,67 @@ func _update_markers(now: float) -> void:
 
 
 ## Sefer sancağı ve altında yürüyen bölük; renk `move_colors[type]`'tan, `color` verilirse (a > 0) o renk.
-## `soldiers`: bölükteki figür sayısı (0 = yalnızca sancak).
-func _make_marker(type: String, color: Color = Color(0, 0, 0, 0), soldiers: int = 0) -> Node3D:
+## `soldiers`: bölükteki figür sayısı (0 = yalnızca sancak). `civ` verilirse ve medeniyetin bayrağı varsa
+## (civilizations.json › flag) bez o bayrağın resmi (Görkem'in isteği, 2026-12-11), yoksa düz renk.
+func _make_marker(type: String, color: Color = Color(0, 0, 0, 0), soldiers: int = 0, civ: String = "") -> Node3D:
 	var colors: Dictionary = GameData.db.visuals.params_for(VISUAL_ID, 0).get("move_colors", {})
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color if color.a > 0.0 else Color.from_string(str(colors.get(type, "")), Color.WHITE)
 	var root := Node3D.new()
 	var pole := BoxMesh.new()
 	pole.size = Vector3(0.1, MARKER_HEIGHT, 0.1)
-	var flag := BoxMesh.new()
-	flag.size = Vector3(0.7, 0.45, 0.06)
-	for part: Array in [[pole, Vector3(0, MARKER_HEIGHT / 2.0, 0)], [flag, Vector3(0.38, MARKER_HEIGHT - 0.25, 0)]]:
-		var instance := MeshInstance3D.new()
-		instance.mesh = part[0]
-		instance.position = part[1]
-		instance.material_override = material
-		root.add_child(instance)
-	_add_army(root, material.albedo_color, soldiers)
+	var pole_instance := MeshInstance3D.new()
+	pole_instance.mesh = pole
+	pole_instance.position = Vector3(0, MARKER_HEIGHT / 2.0, 0)
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = Color("#5A3E28")
+	pole_instance.material_override = pole_material
+	root.add_child(pole_instance)
+	var flag_center := Vector3(FLAG_SIZE.x / 2.0 + 0.04, MARKER_HEIGHT - FLAG_SIZE.y / 2.0 - 0.05, 0)
+	var texture := _flag_texture(civ)
+	if texture != null:
+		var quad := QuadMesh.new()
+		quad.size = FLAG_SIZE
+		var cloth := StandardMaterial3D.new()
+		cloth.albedo_texture = texture
+		cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+		cloth.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var flag_instance := MeshInstance3D.new()
+		flag_instance.mesh = quad
+		flag_instance.position = flag_center
+		flag_instance.material_override = cloth
+		root.add_child(flag_instance)
+	else:
+		var flag := BoxMesh.new()
+		flag.size = Vector3(FLAG_SIZE.x, FLAG_SIZE.y, 0.06)
+		var flag_instance := MeshInstance3D.new()
+		flag_instance.mesh = flag
+		flag_instance.position = flag_center
+		flag_instance.material_override = material
+		root.add_child(flag_instance)
+	# Bayraklı seferde askerler medeniyetin renginde (civilizations.json › color).
+	var army_color := material.albedo_color
+	if texture != null and GameData.db.civilizations.colors.has(civ):
+		army_color = GameData.db.civilizations.colors[civ]
+	_add_army(root, army_color, soldiers)
 	return root
+
+
+## Medeniyetin bayrak dokusu (önbellekli; bayrağı yoksa null).
+static var _flag_textures: Dictionary[String, Texture2D] = {}
+
+
+static func _flag_texture(civ: String) -> Texture2D:
+	if civ.is_empty() or not GameData.db.civilizations.flags.has(civ):
+		return null
+	if not _flag_textures.has(civ):
+		var texture := Portraits.load_texture(GameData.db.civilizations.flags[civ], 256)
+		if texture != null:
+			var image := texture.get_image()
+			image.generate_mipmaps()   # uzaktan küçülünce pürüzsüz
+			texture = ImageTexture.create_from_image(image)
+		_flag_textures[civ] = texture
+	return _flag_textures[civ]
 
 
 ## Sancağın arkasında sıra sıra yürüyen low-poly askerler (gövde sancak renginin koyusu, ten rengi baş, mızrak).
