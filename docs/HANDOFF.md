@@ -9,7 +9,8 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 - Görkem dördüncü medeniyet istedi, ayrı dalda. Tasarım ve adım 1 CLAUDE.md §4.43: Buşido bonusları (piyade eğitimi
   −%15, iyileşme +%10), yedi birlik, Japon adları, Jinja, dört hükümdar, rakiplerin dörtte biri Japon klanı, bayrak.
   598 test geçiyor. Görseller geçici (Osmanlı karşılığı).
-- Sıradaki: (2) Japon klanı harita karesi + köy minyatürü + oyuncu köyü, (3) Japon suru, sokaklar, birlik simgeleri,
+- Adım 2 ✅ haritada Japon klanı kalesi, oyuncu köyü ve Araziler minyatürü (CLAUDE.md §4.43).
+- Sıradaki: (3) Japon suru, sokaklar, birlik simgeleri,
   (4) Gemini §15 prompt'ları, (5) çizimler gelince yerleştirme. Bitince main'e birleştir (main'de bu arada değişen
   veri dosyalarında çakışma beklenir: civilizations/units/rulers/rivals/visuals/buildings.json, CLAUDE.md).
 - Görkem'in örnek samuray resmi pngtree filigranlı stok görsel: kullanılmaz, Gemini'ye sözle tarif edilir.

@@ -19,6 +19,7 @@ var _wall_stage := 0
 var _houses := 0
 var _roman := false
 var _viking := false
+var _japan := false
 
 
 func apply_visual(info: Dictionary) -> void:
@@ -30,10 +31,11 @@ func apply_visual(info: Dictionary) -> void:
 	var konak_stage := clampi(int(info.get("konak_stage", 1)), 1, 3)
 	_roman = str(info.get("civ", "")) == "roma"
 	_viking = str(info.get("civ", "")) == "viking"
+	_japan = str(info.get("civ", "")) == "japon"
 	_apply_civ_skin(str(info.get("civ", "")))
-	if not _viking:
+	if not _viking and not _japan:
 		colors["trim"] = "#9B1B1B" if _roman else "#1F4E9C"
-	var key := "%d|%d|%d|%s|%s" % [konak_stage, _wall_stage, _houses, _roman, _viking]
+	var key := "%d|%d|%d|%s|%s|%s" % [konak_stage, _wall_stage, _houses, _roman, _viking, _japan]
 	if key != _key:
 		_key = key
 		_built_stage = -1
@@ -61,7 +63,15 @@ func _build_stage(stage: int, y: float) -> void:
 	y += 0.04
 	_box(Vector3(0.2, 0.012, inner * 0.95), Vector3(0, y, inner * 0.5), "earth")
 	_box(Vector3(inner * 1.3, 0.012, 0.16), Vector3(0, y, -0.05), "earth")
-	var top := _mini_forum(stage, y) if _roman else (_mini_langhus(stage, y) if _viking else _mini_konak(stage, y))
+	var top := 0.0
+	if _roman:
+		top = _mini_forum(stage, y)
+	elif _viking:
+		top = _mini_langhus(stage, y)
+	elif _japan:
+		top = _mini_tenshu(stage, y)
+	else:
+		top = _mini_konak(stage, y)
 	_place_houses(y)
 	if _wall_stage > 0:
 		top = maxf(top, _mini_wall(_wall_stage, y))
@@ -160,6 +170,14 @@ func _mini_langhus(stage: int, y: float) -> float:
 	return top + (0.1 if stage >= 3 else 0.0)
 
 
+## Tenshu'nun küçüğü: aşama kadar kat (1: tek katlı köşk, 3: üç katlı kale); 2+ yanında küçük torii.
+func _mini_tenshu(stage: int, y: float) -> float:
+	var top := _jp_keep(Vector3(0, y, -0.05), stage, 0.42, 0.34)
+	if stage >= 2:
+		_torii(Vector3(0.36, y, 0.3), 0.2, 0.16)
+	return top
+
+
 ## +z ve +x yüzlerinde küçük pencereler (kamera bu yüzleri görür); `top` pencerelerin üstü.
 func _mini_windows(offset: Vector3, w: float, d: float, top: float, count: int) -> void:
 	for i in count:
@@ -212,7 +230,10 @@ func _mini_house(p: Vector3, i: int) -> void:
 		_box(Vector3(0.025, h, 0.025), p + Vector3(sx * w / 2.0, 0, d / 2.0), "timber")
 	_box(Vector3(0.06, 0.11, 0.015), p + Vector3(w * 0.2, 0, d / 2.0 + 0.005), "door")
 	_box(Vector3(0.05, 0.05, 0.015), p + Vector3(-w * 0.2, h * 0.5, d / 2.0 + 0.005), "glass")
-	if _roman or _viking:
+	if _japan:
+		_box(Vector3(w + 0.01, h * 0.45, d + 0.01), p, "timber")
+		_gable(w + 0.1, d + 0.1, 0.11, p.y + h, Vector3(p.x, 0, p.z), _rand(i, 85) < 0.5, "roof", "plaster")
+	elif _roman or _viking:
 		_gable(w + 0.08, d + 0.08, 0.12, p.y + h, Vector3(p.x, 0, p.z), _rand(i, 85) < 0.5,
 				"roof" if _rand(i, 84) < 0.6 else "roof_dark", "plaster")
 	else:
@@ -235,6 +256,9 @@ func _mini_wall(stage: int, y: float) -> float:
 			continue
 		var p0 := Vector3(cos(a0) * r, y, sin(a0) * r)
 		var p1 := Vector3(cos(a1) * r, y, sin(a1) * r)
+		if _japan and stage >= 2:
+			_jp_wall(p0, p1, h * 0.75, 0.1)
+			continue
 		if stage == 1 or _viking:
 			if _viking and stage >= 2:
 				var bank := _part(_model, Vector3(p0.distance_to(p1) + 0.03, 0.05 * stage, 0.12), (p0 + p1) / 2.0,
@@ -263,6 +287,9 @@ func _mini_wall(stage: int, y: float) -> float:
 
 func _mini_tower(stage: int, a: float, r: float, y: float, h: float) -> float:
 	var p := Vector3(cos(a) * r, y, sin(a) * r)
+	if _japan and stage >= 2:
+		_jp_yagura(p, h + 0.2 + 0.06 * stage, 0.12)
+		return y + h + 0.4 + 0.06 * stage
 	match 1 if _viking else stage:
 		1:
 			for sx: float in [-1.0, 1.0]:

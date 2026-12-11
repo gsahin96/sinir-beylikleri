@@ -975,7 +975,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Kayıt sürümü değişmedi (medeniyet zaten kayıtta; bilinmeyen medeniyet varsayılana düşer). Veri parmak izi değişti.
   Testler `tests/test_vikings.gd`; iki medeniyet bekleyen testler üçe göre güncellendi.
 
-### 4.43 Feodal Japonya: dördüncü medeniyet (Görkem'in isteği ve seçimleri, 2026-12-11; adım 1 uygulandı; `claude/japonya` dalı)
+### 4.43 Feodal Japonya: dördüncü medeniyet (Görkem'in isteği ve seçimleri, 2026-12-11; adım 1–2 uygulandı; `claude/japonya` dalı)
 - **Kararlar (Görkem; önerilen seçenekler):** kimlik `japon`, ad "Feodal Japonya" (Buşido: disiplinli seçkin piyade).
   Bonuslar `civilizations.json › japon.bonuses`: **piyade eğitimi −%15** (yeni tür `infantry_training_time`, azaltan;
   atlı, göçer ve fetih birimi dışındakiler; `Training.unit_time`) ve **kazanılan savaşta iyileşme +%10** (yeni tür `heal`;
@@ -998,11 +998,19 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   dünyalar), `civ_names.japon` 12 kale şehri (Edo, Kyōto, Ōsaka, Himeji…).
 - **Görseller (geçici):** portre, tam boy çizim, birlik simgesi ve hükümdar portreleri Osmanlı karşılığınınki
   (`visuals.json`), Bushō'nun portresi Osmanlı kahramanınınki, teçhizat katmanları varsayılan klasörden; binalar
-  Osmanlı görünümü; harita karesi beylik görünümü. Bayrak `assets/flags/japon.svg` (kırık beyaz zemin, üstte koyu
+  Osmanlı görünümü. Bayrak `assets/flags/japon.svg` (kırık beyaz zemin, üstte koyu
   kırmızı şerit, halka içinde tomoe arması; "yükselen güneş" bayrağından bilerek kaçınıldı), geçici amblem
   `assets/icons/civ_japon.svg` (ikisi de `importer="keep"`). Başlangıç menüsü rengi `#2E2A28`, önizleme yok.
-- **Sonraki adımlar:** (2) Japon klanı harita karesi (ishigaki taş temel üstünde beyaz sıvalı, kiremit çatılı kale),
-  köy minyatürü ve oyuncu köyü; (3) Japon suru, sokaklar ve birlik simgeleri (SVG); (4) Gemini §15 prompt'ları
+- **Adım 2 harita ve minyatür:** ortak parçalar `BuildingModel`'de (`JAPAN_COLORS`, `_color` bunları da tanır; `_jp_roof`
+  geniş saçaklı koyu kiremit kırma çatı, `_jp_keep` basamaklı ishigaki üstünde küçülen beyaz katlar ve altın süslü tenshu,
+  `_jp_yagura` köşe kulesi, `_jp_wall` taş temel + beyaz duvar + kiremit başlık, `_torii`, `_pagoda`, `_machiya`) ve
+  `JAPAN_SKIN` (`CIV_SKINS`). Harita karesi `map_tile_model._japanese_city` (klan): 1–3 toprak sırtta ahşap çit ve gözcü
+  kuleleri, 4+ ishigaki sur, yagura kuleleri, çatılı kapı; tenshu katı seviye 1–2 bir, 3–5 iki, 6–8 üç, 9+ dört; 5+ torii
+  ve kırmızı tapınak; 8+ beş katlı pagoda; machiya evleri; kulelerde klanın renginde sancak (klan karesinde de Japon
+  paleti). Oyuncu köyü `_japanese_home` (taş sur, dört yagura) ve `_village_center` (iki katlı tenshu, machiya; kasabada da).
+  Köy minyatürü `village_hex_model._mini_tenshu` (aşama kadar kat, 2+ torii), alt katı ahşap evler, sur aşama 2+ ishigaki
+  ve yagura (aşama 1 ahşap çit), kenar koyu kırmızı. Önizleme `tools/model_onizle.gd -- map_tile … info.site_civ=japon`.
+- **Sonraki adımlar:** (3) Japon suru, sokaklar ve birlik simgeleri (SVG); (4) Gemini §15 prompt'ları
   (birlikler, Bushō ve teçhizatı, amblem, hükümdarlar, 18 bina); (5) çizimler gelince yerleştirme.
 - Kayıt sürümü değişmedi; veri parmak izi değişti. Testler `tests/test_japan.gd`; dört medeniyet bekleyen testler
   güncellendi (598 test).
@@ -1232,7 +1240,7 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   oyunda; köy şehre benzedi (taş sokaklar, meydan, sur içi toprak ve ağaçlar); Cami/Templum binası geçici 3B modelle.
   Cami/Templum güçlendirmeleri oyunda. Gemini §11–§12 geldi: Cami ve Saray köyde 2B, mahalle evleri nüfusla
   çoğalıyor, hükümdar portreleri oyunda. Push edilmedi.
-- **Feodal Japonya (Görkem'in isteği, 2026-12-11; §4.43):** `claude/japonya` dalında (`.claude/worktrees/japonya`); adım 1 (çekirdek, adlar, geçici görseller) ✅, sıradaki harita karesi ve köy görünümü. Main'e birleştirilmedi.
+- **Feodal Japonya (Görkem'in isteği, 2026-12-11; §4.43):** `claude/japonya` dalında (`.claude/worktrees/japonya`); adım 1 (çekirdek, adlar, geçici görseller) ✅, adım 2 (harita karesi, köy minyatürü) ✅, sıradaki Japon suru, sokaklar ve simgeler. Main'e birleştirilmedi.
 - **Vikingler (Görkem'in isteği, 2026-12-11; §4.42):** üçüncü medeniyet; birlikler, hükümdarlar, Hof, Viking
   yurtları, simgeler, harita karesi, Gemini karakterleri ve 17 binanın 2B çizimi oyunda. Ayrı dalda yapıldı,
   2026-12-11'de main'e birleştirildi. Push edilmedi.

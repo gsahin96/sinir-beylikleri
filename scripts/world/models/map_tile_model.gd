@@ -99,7 +99,8 @@ func apply_visual(info: Dictionary) -> void:
 		# Beyliğin rengi; tabi beylikte (annexed) oyuncunun mavi bayrağı.
 		colors["flag"] = colors["home_flag"] if info.get("annexed", false) else colors["goods"]
 	# Roma oyuncusunun köyü: krem taş, aşı boyalı evler, kiremit çatılar, ortada forum; Viking: ahşap ve saman.
-	_apply_civ_skin(str(info.get("site_civ", "")) if kind in ["home", "player"] else "")
+	_apply_civ_skin(str(info.get("site_civ", "")) if kind in ["home", "player"]
+			or (kind == "rival" and str(info.get("site_civ", "")) == "japon") else "")
 	var key := "%s|%s|%s|%s|%s|%s|%s|%s" % [terrain, size, kind, info.get("site_level", 0),
 			info.get("annexed", false), info.get("site_color", ""), ",".join(PackedStringArray(info.get("town", []))),
 			info.get("site_civ", "")] + "|%s|%s|%s|%s|%s" % [",".join(PackedStringArray(info.get("river", []))), info.get("bridge", false),
@@ -289,6 +290,8 @@ func _build_stage(_stage: int, y: float) -> void:
 					_roman_city(y, level)
 				"viking":
 					_viking_city(y, level)
+				"japon":
+					_japanese_city(y, level)
 				_:
 					_rival(y, level)
 
@@ -634,6 +637,83 @@ func _viking_city(y: float, level: int) -> void:
 		_longhouse(p, 0.42, 0.26, 0.2, i % 2 == 0, "turf")
 
 
+## Japon klanı (rakip): 1–3 toprak sırt üstünde ahşap çit ve gözcü kuleleri; 4+ ishigaki taş temelli beyaz sur,
+## köşelerde yagura kuleleri ve çatılı kapı; ortada seviyeyle kat kat yükselen tenshu; 5+ torii ve Şinto tapınağı,
+## 8+ beş katlı pagoda; machiya evleri; kulelerde klanın renginde sancaklar.
+func _japanese_city(y: float, level: int) -> void:
+	var r := 1.6
+	var stone := level >= 4
+	var segments := 24
+	for i in segments:
+		var a0 := TAU * i / segments
+		var a1 := TAU * (i + 1) / segments
+		if absf(wrapf((a0 + a1) / 2.0 - PI / 2.0, -PI, PI)) < 0.27:
+			continue  # kapı (+z)
+		var p0 := Vector3(cos(a0) * r, y, sin(a0) * r)
+		var p1 := Vector3(cos(a1) * r, y, sin(a1) * r)
+		if stone:
+			_jp_wall(p0, p1, 0.15 + 0.015 * mini(level - 4, 5), 0.18)
+		else:
+			var bank := _part(_model, Vector3(p0.distance_to(p1) + 0.04, 0.08, 0.24), (p0 + p1) / 2.0, _material("earth"))
+			bank.rotation.y = atan2(-(p1.z - p0.z), p1.x - p0.x)
+			for k in 3:
+				var p := p0.lerp(p1, (k + 0.5) / 3.0)
+				p.y = y + 0.08
+				_box(Vector3(0.05, 0.3, 0.05), p, "jp_wood")
+	# Kapı: iki direk üstünde çatılı kapı (4+ taş ayaklar üstünde).
+	var gate_z := r - 0.02
+	var gate_base := 0.22 if stone else 0.0
+	for gx: float in [-0.24, 0.24]:
+		if stone:
+			_box(Vector3(0.18, gate_base, 0.24), Vector3(gx, y, gate_z), "jp_stone")
+		_box(Vector3(0.05, 0.26, 0.05), Vector3(gx, y + gate_base, gate_z), "jp_wood")
+	_box(Vector3(0.56, 0.1, 0.2), Vector3(0, y + gate_base + 0.26, gate_z), "jp_plaster" if stone else "jp_wood")
+	_jp_roof(0.72, 0.32, 0.12, y + gate_base + 0.36, Vector3(0, 0, gate_z))
+	# Kuleler (seviyeyle çoğalır), her birinde sancak.
+	var towers := 2 + floori(mini(level, 8) / 2.0)
+	for i in towers:
+		var a := PI / 2.0 + 0.45 + (TAU - 0.9) * i / maxf(1.0, towers - 1.0)
+		var p := Vector3(cos(a) * r, y, sin(a) * r)
+		var th := 0.55 + 0.04 * level
+		if stone:
+			_jp_yagura(p, th, 0.24)
+			_flag(p + Vector3(0, th * 0.93 + 0.12, 0), 0.3, Vector2(0.1, 0.2))
+		else:
+			for sx: float in [-1.0, 1.0]:
+				for sz: float in [-1.0, 1.0]:
+					_box(Vector3(0.04, th, 0.04), p + Vector3(sx * 0.09, 0, sz * 0.09), "jp_wood")
+			_box(Vector3(0.24, 0.06, 0.24), p + Vector3(0, th - 0.06, 0), "jp_wood")
+			_jp_roof(0.34, 0.34, 0.12, y + th, Vector3(p.x, 0, p.z))
+			_flag(p + Vector3(0, th + 0.1, 0), 0.3, Vector2(0.1, 0.2))
+	# Tenshu: seviye 1–2 tek kat, 3–5 iki, 6–8 üç, 9+ dört kat.
+	var tiers := 1 + floori(mini(level, 9) / 3.0)
+	_top = _jp_keep(Vector3(-0.15, y, -0.3), tiers, 0.62, 0.5) + 0.35
+	# Torii ve tapınak (5+).
+	if level >= 5:
+		var m := Vector3(0.78, y, -0.5)
+		_box(Vector3(0.42, 0.06, 0.36), m, "jp_stone")
+		_box(Vector3(0.32, 0.22, 0.26), m + Vector3(0, 0.06, 0), "jp_red")
+		_gable(0.46, 0.4, 0.2, y + 0.28, Vector3(m.x, 0, m.z), false, "jp_roof", "jp_red")
+		_torii(m + Vector3(0, 0, 0.42), 0.3, 0.26)
+	# Pagoda (8+).
+	if level >= 8:
+		_top = maxf(_top, _pagoda(Vector3(-0.85, y, 0.55), 5, 0.24) + 0.2)
+	# Machiya evleri.
+	var houses := 2 + floori(level / 2.0)
+	for i in houses:
+		var a := TAU * (i + 0.5) / houses + 0.35
+		var p := Vector3(cos(a) * 1.05, y, sin(a) * 1.05)
+		if absf(p.x) < 0.3 and p.z > 0.0:
+			p.x += 0.4
+		if level >= 5 and Vector2(p.x - 0.78, p.z + 0.3).length() < 0.6:
+			continue
+		if level >= 8 and Vector2(p.x + 0.85, p.z - 0.55).length() < 0.45:
+			continue
+		if Vector2(p.x + 0.15, p.z + 0.3).length() < 0.66:
+			continue
+		_machiya(p, 0.34, 0.26, 0.26, i % 2 == 0)
+
+
 func _rival(y: float, level: int) -> void:
 	var r := 1.6
 	var stone := level >= 4
@@ -709,6 +789,9 @@ func _rival(y: float, level: int) -> void:
 
 func _home(y: float) -> void:
 	var viking := str(_info.get("site_civ", "")) == "viking"
+	if str(_info.get("site_civ", "")) == "japon":
+		_japanese_home(y)
+		return
 	var r := 1.45
 	var segments := 20
 	for i in segments:
@@ -736,9 +819,30 @@ func _home(y: float) -> void:
 	_village_center(y, [Vector3(-0.8, y, 0.6), Vector3(0.85, y, 0.5), Vector3(0.75, y, -0.85), Vector3(-0.85, y, -0.75)])
 
 
-## Köyün ortası: Konak (Roma'da sütunlu forum, Vikinglerde uzun ev), evler, bayrak.
+## Japon köyü: ishigaki taş temelli beyaz sur, kapı yanlarında ve arka köşelerde yagura.
+func _japanese_home(y: float) -> void:
+	var r := 1.45
+	var segments := 20
+	for i in segments:
+		var a0 := TAU * i / segments
+		var a1 := TAU * (i + 1) / segments
+		if absf(wrapf((a0 + a1) / 2.0 - PI / 2.0, -PI, PI)) < 0.3:
+			continue  # kapı
+		_jp_wall(Vector3(cos(a0) * r, y, sin(a0) * r), Vector3(cos(a1) * r, y, sin(a1) * r), 0.2, 0.16)
+	for a: float in [PI / 2.0 - 0.38, PI / 2.0 + 0.38, -PI / 4.0, PI + PI / 4.0]:
+		_jp_yagura(Vector3(cos(a) * r, y, sin(a) * r), 0.55, 0.22)
+	_village_center(y, [Vector3(-0.8, y, 0.6), Vector3(0.85, y, 0.5), Vector3(0.75, y, -0.85), Vector3(-0.85, y, -0.75)])
+
+
+## Köyün ortası: Konak (Roma'da sütunlu forum, Vikinglerde uzun ev, Japonya'da tenshu), evler, bayrak.
 func _village_center(y: float, houses: Array) -> void:
 	var roman := str(_info.get("site_civ", "")) == "roma"
+	if str(_info.get("site_civ", "")) == "japon":
+		_top = maxf(1.75, _jp_keep(Vector3(0, y, -0.15), 2, 0.6, 0.48) + 0.3)
+		for i in houses.size():
+			_machiya(houses[i], 0.4, 0.3, 0.28, i % 2 == 0)
+		_flag(Vector3(-0.55, y, -0.6), 1.0, Vector2(0.16, 0.4))
+		return
 	if str(_info.get("site_civ", "")) == "viking":
 		_longhouse(Vector3(0, y, -0.1), 1.1, 0.55, 0.36, true)
 		for i in houses.size():

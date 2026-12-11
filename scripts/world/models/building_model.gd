@@ -787,7 +787,28 @@ const VIKING_SKIN := {
 	"roof_dark": "#6F8F45",
 	"trim": "#2F5E9E",
 }
-const CIV_SKINS := {"roma": ROMAN_SKIN, "viking": VIKING_SKIN}
+## Japon görünümü (köy karesi, köy minyatürü): gri ishigaki taşı, beyaz sıva, koyu ahşap, koyu gri kiremit.
+const JAPAN_SKIN := {
+	"stone": "#8C8579",
+	"stone_dark": "#6E685E",
+	"plaster": "#EFEBE2",
+	"timber": "#3A2E28",
+	"roof": "#4A525C",
+	"roof_dark": "#3A4048",
+	"trim": "#8E2424",
+}
+const CIV_SKINS := {"roma": ROMAN_SKIN, "viking": VIKING_SKIN, "japon": JAPAN_SKIN}
+
+## Japon parçalarının renkleri (_jp_* yardımcıları; modelin paletinde yoksa eklenir).
+const JAPAN_COLORS := {
+	"jp_stone": "#8C8579",
+	"jp_stone_dark": "#6E685E",
+	"jp_plaster": "#EFEBE2",
+	"jp_wood": "#3A2E28",
+	"jp_roof": "#4A525C",
+	"jp_red": "#B23A2A",
+	"jp_gold": "#C9A24A",
+}
 
 
 ## Roma paletini açar/kapatır (kapalıyken modelin kendi renkleri); malzemeler apply_visual'da yenilenir.
@@ -819,7 +840,7 @@ func _apply_palette(overrides: Dictionary) -> void:
 
 
 func _color(key: String) -> Color:
-	return Color.from_string(str(colors.get(key, "")), Color.MAGENTA)
+	return Color.from_string(str(colors.get(key, JAPAN_COLORS.get(key, ""))), Color.MAGENTA)
 
 
 func _wave_material(key: String, hanging: bool = false) -> ShaderMaterial:
@@ -851,3 +872,121 @@ func _material(key: String) -> StandardMaterial3D:
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_materials[key] = mat
 	return _materials[key]
+
+
+# --- Japon parçaları (harita karesi, köy minyatürü; Feodal Japonya, CLAUDE.md §4.43) ---
+
+func _jp_colors() -> void:
+	for key: String in JAPAN_COLORS:
+		if not colors.has(key):
+			colors[key] = JAPAN_COLORS[key]
+
+
+## Geniş saçaklı koyu kiremit kırma çatı (altında ince koyu ahşap saçak şeridi).
+func _jp_roof(w: float, d: float, rise: float, y: float, offset: Vector3 = Vector3.ZERO) -> void:
+	_jp_colors()
+	_mesh(_model, _hip_roof_mesh(w, d, rise), offset + Vector3(0, y, 0), _material("jp_roof"))
+	_box(Vector3(w * 0.86, 0.035, d * 0.86), offset + Vector3(0, y - 0.035, 0), "jp_wood")
+
+
+## Kalenin tenshu'su: basamaklı taş temel (ishigaki), üstünde küçülen beyaz sıvalı katlar (üst kuşağı koyu ahşap,
+## +x/+z yüzlerinde pencereler), her katta geniş saçaklı çatı, tepede altın süs. `c` tabanın ortası. Tepe yüksekliğini döndürür.
+func _jp_keep(c: Vector3, tiers: int, w: float, d: float) -> float:
+	_jp_colors()
+	var y := c.y
+	var base_h := w * 0.32
+	for k in 3:
+		var f := 1.3 - k * 0.1
+		_box(Vector3(w * f, base_h / 3.0, d * f), Vector3(c.x, y, c.z), "jp_stone" if k != 1 else "jp_stone_dark")
+		y += base_h / 3.0
+	var tw := w
+	var td := d
+	var th := w * 0.4
+	for i in tiers:
+		var top := i == tiers - 1
+		_box(Vector3(tw, th, td), Vector3(c.x, y, c.z), "jp_plaster")
+		_box(Vector3(tw + 0.012, th * 0.22, td + 0.012), Vector3(c.x, y + th * 0.78, c.z), "jp_wood")
+		var win := Vector3(tw * 0.16, th * 0.24, 0.012)
+		for sx: float in [-0.25, 0.25]:
+			_box(win, Vector3(c.x + sx * tw, y + th * 0.38, c.z + td / 2.0), "jp_wood")
+			_box(Vector3(0.012, win.y, td * 0.16), Vector3(c.x + tw / 2.0, y + th * 0.38, c.z + sx * td), "jp_wood")
+		var rise := th * (0.75 if top else 0.42)
+		_jp_roof(tw * 1.42, td * 1.42, rise, y + th, Vector3(c.x, 0, c.z))
+		if top:
+			var ridge := absf(tw - td) / 2.0 * 1.42
+			var along_x := tw >= td
+			for sgn: float in [-1.0, 1.0]:
+				var off := Vector3(sgn * ridge, 0, 0) if along_x else Vector3(0, 0, sgn * ridge)
+				_box(Vector3(0.035, 0.06, 0.035), Vector3(c.x, y + th + rise - 0.02, c.z) + off, "jp_gold")
+			return y + th + rise
+		y += th + rise * 0.35
+		tw *= 0.74
+		td *= 0.74
+		th *= 0.9
+	return y
+
+
+## Köşe kulesi (yagura): taş temel, iki katlı beyaz kule, geniş saçaklı çatılar.
+func _jp_yagura(p: Vector3, h: float, s: float) -> void:
+	_jp_colors()
+	_box(Vector3(s * 1.25, h * 0.25, s * 1.25), p, "jp_stone")
+	var y := p.y + h * 0.25
+	_box(Vector3(s, h * 0.42, s), Vector3(p.x, y, p.z), "jp_plaster")
+	_box(Vector3(s + 0.01, h * 0.08, s + 0.01), Vector3(p.x, y + h * 0.34, p.z), "jp_wood")
+	_jp_roof(s * 1.5, s * 1.5, s * 0.32, y + h * 0.42, Vector3(p.x, 0, p.z))
+	var y2 := y + h * 0.42 + s * 0.12
+	_box(Vector3(s * 0.62, h * 0.26, s * 0.62), Vector3(p.x, y2, p.z), "jp_plaster")
+	_jp_roof(s * 1.0, s * 1.0, s * 0.42, y2 + h * 0.26, Vector3(p.x, 0, p.z))
+
+
+## Kale suru parçası: eğimli görünen taş temel (ishigaki), üstünde beyaz sıvalı duvar ve koyu kiremit başlık.
+func _jp_wall(p0: Vector3, p1: Vector3, stone_h: float, depth: float = 0.2) -> void:
+	_jp_colors()
+	var length := p0.distance_to(p1) + 0.04
+	var yaw := atan2(-(p1.z - p0.z), p1.x - p0.x)
+	var mid := (p0 + p1) / 2.0
+	for piece: Array in [[Vector3(length, stone_h * 0.55, depth), mid, "jp_stone"],
+			[Vector3(length, stone_h * 0.45, depth * 0.82), mid + Vector3(0, stone_h * 0.55, 0), "jp_stone_dark"],
+			[Vector3(length, 0.12, depth * 0.45), mid + Vector3(0, stone_h, 0), "jp_plaster"],
+			[Vector3(length, 0.035, depth * 0.7), mid + Vector3(0, stone_h + 0.12, 0), "jp_roof"]]:
+		var part := _part(_model, piece[0], piece[1], _material(piece[2]))
+		part.rotation.y = yaw
+
+
+## Torii: iki kırmızı direk, üstte uçları taşan koyu kasagi ve kırmızı kiriş, aradaki nuki.
+func _torii(p: Vector3, h: float, w: float, along_x: bool = true) -> void:
+	_jp_colors()
+	var axis := Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
+	var post := w * 0.08
+	for sgn: float in [-1.0, 1.0]:
+		_cylinder(p + axis * sgn * w / 2.0, post / 2.0, h, "jp_red", 6)
+	var beam := Vector3(w * 1.35, post * 0.8, post * 1.2) if along_x else Vector3(post * 1.2, post * 0.8, w * 1.35)
+	_box(beam, p + Vector3(0, h - post * 0.2, 0), "jp_red")
+	var cap := Vector3(w * 1.5, post * 0.6, post * 1.4) if along_x else Vector3(post * 1.4, post * 0.6, w * 1.5)
+	_box(cap, p + Vector3(0, h + post * 0.6, 0), "jp_wood")
+	var nuki := Vector3(w * 1.12, post * 0.55, post) if along_x else Vector3(post, post * 0.55, w * 1.12)
+	_box(nuki, p + Vector3(0, h * 0.72, 0), "jp_red")
+
+
+## Pagoda: kırmızı ahşap katlar, her katta geniş çatı, tepede altın direk (sorin).
+func _pagoda(p: Vector3, stories: int, s: float) -> float:
+	_jp_colors()
+	_box(Vector3(s * 1.3, s * 0.18, s * 1.3), p, "jp_stone")
+	var y := p.y + s * 0.18
+	var w := s
+	for i in stories:
+		var h := s * 0.55
+		_box(Vector3(w, h, w), Vector3(p.x, y, p.z), "jp_red")
+		_jp_roof(w * 1.7, w * 1.7, w * 0.3, y + h, Vector3(p.x, 0, p.z))
+		y += h + w * 0.18
+		w *= 0.86
+	_cylinder(Vector3(p.x, y - s * 0.1, p.z), s * 0.05, s * 0.9, "jp_gold", 6)
+	return y + s * 0.8
+
+
+## Machiya (kasaba evi): alt kat koyu ahşap, üst kat beyaz sıva, koyu kiremit beşik çatı.
+func _machiya(p: Vector3, w: float, d: float, h: float, along_x: bool) -> void:
+	_jp_colors()
+	_box(Vector3(w, h * 0.55, d), p, "jp_wood")
+	_box(Vector3(w * 0.98, h * 0.45, d * 0.98), p + Vector3(0, h * 0.55, 0), "jp_plaster")
+	_gable(w * 1.22, d * 1.22, h * 0.45, p.y + h, Vector3(p.x, 0, p.z), not along_x, "jp_roof", "jp_plaster")
