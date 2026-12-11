@@ -1,5 +1,5 @@
 {
-  "_aciklama": "ground.surroundings: köy alanının çevresindeki görsel pay (m; orman, tarlalar, yolun devamı). Köy içi yerleşim, metre cinsinden (1 birim = 1 m). Koordinatlar [x, z]; köy merkezi [0, 0]. İzometrik kamerada +x sağ-aşağı, +z sol-aşağı yönde görünür. plots: her binanın arsa merkezi (tüm binalar burada olmalı; Sur'un arsası surun merkezidir). roads: yol çizgileri, her biri en az iki noktalı. Görsel ayarlardır, oyun dengesini etkilemez.",
+  "_aciklama": "ground.surroundings: köy alanının çevresindeki görsel pay (m; orman, tarlalar, yolun devamı). Köy içi yerleşim, metre cinsinden (1 birim = 1 m). Koordinatlar [x, z]; köy merkezi [0, 0]. İzometrik kamerada +x sağ-aşağı, +z sol-aşağı yönde görünür. plots: her binanın arsa merkezi (tüm binalar burada olmalı; Sur'un arsası surun merkezidir). roads: yol çizgileri, her biri en az iki noktalı (şehir görünümünde köşeleri yumuşatılarak kıvrılır; visuals.json › village_town). Görsel ayarlardır, oyun dengesini etkilemez.",
   "ground": { "size_x": 56, "size_z": 42, "surroundings": 14 },
   "plot_size": 4,
   "plots": {
@@ -22,19 +22,19 @@
   },
   "road_width": 1.4,
   "roads": [
-    [[0, 0], [-10, -4]],
-    [[0, 0], [10, -4]],
-    [[0, 0], [-10, 6]],
-    [[0, 0], [10, 6]],
-    [[0, 0], [-16, 1]],
-    [[0, 0], [16, 1]],
-    [[0, 0], [-5, -10]],
-    [[0, 0], [5, -10]],
-    [[0, 0], [-6, 10.5]],
-    [[0, 0], [6, 10.5]],
-    [[-5, -10], [-11, -9]],
-    [[5, -10], [11, -9]],
-    [[0, 0], [0, -11]],
+    [[0, 0], [-5, -1], [-10, -4]],
+    [[0, 0], [5, -3.2], [10, -4]],
+    [[0, 0], [-5.2, 2], [-10, 6]],
+    [[0, 0], [5, 4.2], [10, 6]],
+    [[0, 0], [-8, -0.6], [-16, 1]],
+    [[0, 0], [8, 1.8], [16, 1]],
+    [[0, 0], [-3.4, -4.4], [-5, -10]],
+    [[0, 0], [3.4, -5.6], [5, -10]],
+    [[0, 0], [-3.9, 4.6], [-6, 10.5]],
+    [[0, 0], [4.4, 5.6], [6, 10.5]],
+    [[-5, -10], [-8, -10.6], [-11, -9]],
+    [[5, -10], [8, -10.4], [11, -9]],
+    [[0, 0], [0.9, -5.5], [0, -11]],
     [[0, 0], [0, 6.6], [2.7, 7.4], [2.7, 10.6], [0, 11.4], [0, 18], [1.5, 22], [-1, 26.5], [0.5, 32]]
   ]
 }

@@ -258,6 +258,32 @@
       "farm_row_gap": 0.5, "farm_ripe_share": 0.55,
       "colors": { "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F", "soil": "#8A6A45", "wheat": "#D9B44A", "wheat_light": "#E8CF73", "crop": "#6E9E45", "crop_light": "#8DBA5A", "hay": "#D9B95A" }
     } }],
+    "village_town": [{ "min_level": 0, "scene": "res://scenes/views/town_streets.tscn", "params": {
+      "_aciklama": "Köyün şehir görünümü (yalnızca görsel; Görkem, 2026-12-11; örnek art/gemini/sehir_osm.jpg): sur elipsinin içinde (wall_inset m içeride) sıkıştırılmış toprak zemin (earth: iki renk, scale m leke boyu, grass_amount payında grass renginde çimen lekeleri), village_layout yolları Arnavut kaldırımı (cobble: üç taş rengi, mortar harç, cell m taş boyu; smooth_iterations kez köşe kesilerek kıvrılır), curb_width m kenar taşı (curb_color), plaza: center [x, z] çevresinde radius m taş meydan. trees: sur içinde ağaçlar (Scenery ayarları; cypress_share servi payı; arsalardan plot_margin m, öndeki (+x, +z) tarafta plot_front_margin m daha uzak — 2B çizimin önünü örtmesin; surdan wall_margin m). enabled false ise eski düz toprak yollar.",
+      "enabled": true, "wall_inset": 0.35, "smooth_iterations": 3, "curb_width": 0.18, "curb_color": "#8C8170",
+      "cobble": { "cell": 0.26, "colors": ["#BDB29C", "#A99D86", "#CBC2AC"], "mortar": "#7D7262" },
+      "earth": { "colors": ["#B8A37B", "#A99269"], "grass": "#86A05A", "grass_amount": 0.4, "scale": 3.0 },
+      "plaza": { "center": [0, 0], "radius": 5.0 },
+      "trees": { "seed": 23, "spacing": 1.7, "jitter": 0.45, "edge_margin": 0.0, "field_clearance": 0.6, "meadow_clearance": 0.25, "field_fade": 1.5,
+        "noise_scale": 5.0, "density_base": 0.32, "density_noise": 0.35, "density_edge": 0.0,
+        "rock_share": 0.0, "bush_share": 0.12, "cypress_share": 0.5, "pine_share": 0.0, "tree_scale_min": 0.9, "tree_scale_max": 1.35,
+        "tuft_share": 0.06, "flower_share": 0.02, "flower_colors": ["#E8D25A", "#C9578A"],
+        "plot_margin": 0.4, "plot_front_margin": 1.6, "wall_margin": 1.1,
+        "colors": { "trunk": "#6B4A2E", "cypress": "#2F5A3A", "cypress_dark": "#24472E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#7E9A4E", "grass_light": "#A3B868" } }
+    } }],
+    "roma:village_town": [{ "min_level": 0, "scene": "res://scenes/views/town_streets.tscn", "params": {
+      "_aciklama": "Köyün şehir görünümü (yalnızca görsel; Görkem, 2026-12-11; örnek art/gemini/sehir_osm.jpg): sur elipsinin içinde (wall_inset m içeride) sıkıştırılmış toprak zemin (earth: iki renk, scale m leke boyu, grass_amount payında grass renginde çimen lekeleri), village_layout yolları Arnavut kaldırımı (cobble: üç taş rengi, mortar harç, cell m taş boyu; smooth_iterations kez köşe kesilerek kıvrılır), curb_width m kenar taşı (curb_color), plaza: center [x, z] çevresinde radius m taş meydan. trees: sur içinde ağaçlar (Scenery ayarları; cypress_share servi payı; arsalardan plot_margin m, öndeki (+x, +z) tarafta plot_front_margin m daha uzak — 2B çizimin önünü örtmesin; surdan wall_margin m). enabled false ise eski düz toprak yollar.",
+      "enabled": true, "wall_inset": 0.35, "smooth_iterations": 3, "curb_width": 0.18, "curb_color": "#6E6B64",
+      "cobble": { "cell": 0.38, "colors": ["#8F8C86", "#7D7A74", "#A3A099"], "mortar": "#5B5852" },
+      "earth": { "colors": ["#B8A37B", "#A99269"], "grass": "#86A05A", "grass_amount": 0.4, "scale": 3.0 },
+      "plaza": { "center": [0, 0], "radius": 5.0 },
+      "trees": { "seed": 23, "spacing": 1.7, "jitter": 0.45, "edge_margin": 0.0, "field_clearance": 0.6, "meadow_clearance": 0.25, "field_fade": 1.5,
+        "noise_scale": 5.0, "density_base": 0.32, "density_noise": 0.35, "density_edge": 0.0,
+        "rock_share": 0.0, "bush_share": 0.12, "cypress_share": 0.5, "pine_share": 0.0, "tree_scale_min": 0.9, "tree_scale_max": 1.35,
+        "tuft_share": 0.06, "flower_share": 0.02, "flower_colors": ["#E8D25A", "#C9578A"],
+        "plot_margin": 0.4, "plot_front_margin": 1.6, "wall_margin": 1.1,
+        "colors": { "trunk": "#6B4A2E", "cypress": "#2F5A3A", "cypress_dark": "#24472E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#7E9A4E", "grass_light": "#A3B868" } }
+    } }],
     "ambience": [{ "min_level": 0, "scene": "res://scenes/views/ambience.tscn", "params": {
       "_aciklama": "Ortam efektleri (yalnızca görsel; Köy ve Araziler): rüzgâr wind_direction [x, z] yönünde, wind_strength gücünde (0 = durgun); sway: ağaç ve otların sallanması (amplitude m, frequency rad/sn, height m'de tam sallanır; Scenery params.wind false ise o çevre durağan); flag: bayrak bezinin dalgası; smoke: bacalardan duman (amount parçacık, lifetime sn, speed m/sn çıkış hızı, drift rüzgârla sürüklenme, rise yükselme ivmesi, size bulut yarıçapı m, grow sonunda kaç kat büyür, color, alpha en koyu saydamlık); leaves: görünümün üstünde uçuşan yapraklar (enabled false ise yok; amount, lifetime sn, height_min/max m, speed m/sn, fall düşüş ivmesi, size [en, boy] m, colors). Oyuncu Ayarlar › Görüntü'den kapatabilir.",
       "wind_direction": [1.0, 0.35], "wind_strength": 1.0,

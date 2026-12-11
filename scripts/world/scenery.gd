@@ -243,12 +243,15 @@ func _place(at: Vector3, i: int) -> void:
 	var rock := float(_params.get("rock_share", 0.05))
 	var bush := float(_params.get("bush_share", 0.12))
 	var pine := float(_params.get("pine_share", 0.55))
+	var cypress := float(_params.get("cypress_share", 0.0))
 	var scale := lerpf(float(_params.get("tree_scale_min", 0.8)), float(_params.get("tree_scale_max", 1.5)), _rand(i, 5))
 	var turn := _rand(i, 6) * TAU
 	if roll < rock:
 		_rock(at, 0.25 + 0.35 * _rand(i, 7), turn)
 	elif roll < rock + bush:
 		_bush(at, 0.25 + 0.2 * _rand(i, 7), _shade("bush", "leaf", _rand(i, 8)))
+	elif roll < rock + bush + cypress:
+		_cypress(at, scale, turn, _shade("cypress", "cypress_dark", _rand(i, 8)))
 	elif roll < rock + bush + (1.0 - rock - bush) * pine:
 		_pine(at, scale, turn, _shade("pine", "pine_dark", _rand(i, 8)))
 	else:
@@ -306,6 +309,14 @@ func _deciduous(at: Vector3, s: float, turn: float, leaf: Color) -> void:
 	var trunk: Color = _colors.get("trunk", Color.SADDLE_BROWN)
 	_cylinder(at, 0.08 * s, 0.55 * s, 5, trunk, turn)
 	_ball(at + Vector3(0, 0.85 * s, 0), Vector3(0.48, 0.42, 0.48) * s, leaf, turn)
+
+
+## Servi (params.cypress_share; köyün içi): ince gövde, uzun sivri taç.
+func _cypress(at: Vector3, s: float, turn: float, leaf: Color) -> void:
+	var trunk: Color = _colors.get("trunk", Color.SADDLE_BROWN)
+	_cylinder(at, 0.05 * s, 0.25 * s, 5, trunk, turn)
+	_ball(at + Vector3(0, 0.95 * s, 0), Vector3(0.24, 0.8, 0.24) * s, leaf, turn)
+	_cone(at + Vector3(0, 1.5 * s, 0), 0.14 * s, 0.55 * s, 6, leaf.lightened(0.06), turn)
 
 
 func _bush(at: Vector3, r: float, leaf: Color) -> void:

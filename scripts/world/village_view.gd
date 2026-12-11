@@ -4,6 +4,8 @@ extends EntityView
 
 ## Köy çevresi (visuals.json › village_scenery).
 const SCENERY_ID := "village_scenery"
+## Şehir görünümü: sokaklar, meydan, sur içi (visuals.json › village_town).
+const TOWN_ID := "village_town"
 ## Zeminin üst yüzeyi (y).
 const GROUND_TOP := -0.18
 
@@ -54,6 +56,35 @@ func _request_upgrade(id: String) -> void:
 	GameState.request_upgrade_building(id)
 
 
+## Şehir görünümü (visuals.json › village_town, medeniyete özgü "roma:village_town"; yalnızca görsel): sur içinde
+## toprak zemin, Arnavut kaldırımı sokaklar, meydan, ağaçlar. Kurulamazsa false (eski düz yollar çizilir).
+func _build_town() -> bool:
+	var db := GameData.db
+	var civ := GameState.data.civilization if GameState.is_running() else ""
+	var entity := db.visuals.entity_for(civ, TOWN_ID)
+	var scene := db.visuals.scene_for(entity, 0)
+	var params := db.visuals.params_for(entity, 0)
+	if scene.is_empty() or not bool(params.get("enabled", true)):
+		return false
+	var plots := {}
+	var walls := db.buildings_with_effect("defense")
+	for id: String in db.village_layout.plots:
+		if walls.is_empty() or id != walls[0].id:
+			plots[id] = db.village_layout.plots[id]
+	var town := (load(scene) as PackedScene).instantiate() as TownStreets
+	_static_root.add_child(town)
+	town.build(params, db.village_layout.roads, db.village_layout.road_width, _wall_radii(), plots,
+			db.village_layout.plot_size, GROUND_TOP)
+	return true
+
+
+## Sur elipsinin yarıçapları (savunma etkili binanın görsel ayarlarından; sur yoksa sıfır).
+func _wall_radii() -> Vector2:
+	var walls := GameData.db.buildings_with_effect("defense")
+	var wall_params := GameData.db.visuals.params_for(walls[0].id, 1) if not walls.is_empty() else {}
+	return Vector2(float(wall_params.get("radius_x", 0.0)), float(wall_params.get("radius_z", 0.0)))
+
+
 ## Köyün çevresi (visuals.json › village_scenery; yalnızca görsel): surun dışında tarlalar, orman ve çayır. Sur
 ## elipsi savunma etkili binanın görsel ayarlarından (radius_x/z), yollar village_layout'tan; ikisi de boş kalır.
 func _build_scenery(outer: Vector2) -> void:
@@ -62,9 +93,7 @@ func _build_scenery(outer: Vector2) -> void:
 	if scene.is_empty():
 		return
 	var params := db.visuals.params_for(SCENERY_ID, 0)
-	var walls := db.buildings_with_effect("defense")
-	var wall_params := db.visuals.params_for(walls[0].id, 1) if not walls.is_empty() else {}
-	var radii := Vector2(float(wall_params.get("radius_x", 0.0)), float(wall_params.get("radius_z", 0.0)))
+	var radii := _wall_radii()
 	var roads: Array = []
 	for road in db.village_layout.roads:
 		var points: Array[Vector2] = []
@@ -140,13 +169,14 @@ func _build_static() -> void:
 	else:
 		_add_slab(Vector3.ZERO, Vector3(border.x, 0.2, border.y), ground_border_color, -0.2)
 		_add_slab(Vector3.ZERO, Vector3(outer.x, 0.2, outer.y), ground_color, GROUND_TOP)
-	for road in layout.roads:
-		for i in road.size() - 1:
-			var a := Vector3(road[i].x, 0.0, road[i].y)
-			var b := Vector3(road[i + 1].x, 0.0, road[i + 1].y)
-			var slab := _add_slab((a + b) / 2.0, Vector3(a.distance_to(b) + layout.road_width, 0.04, layout.road_width),
-					road_color, 0.02)
-			slab.rotation.y = atan2(-(b.z - a.z), b.x - a.x)
+	if not _build_town():
+		for road in layout.roads:
+			for i in road.size() - 1:
+				var a := Vector3(road[i].x, 0.0, road[i].y)
+				var b := Vector3(road[i + 1].x, 0.0, road[i + 1].y)
+				var slab := _add_slab((a + b) / 2.0, Vector3(a.distance_to(b) + layout.road_width, 0.04, layout.road_width),
+						road_color, 0.02)
+				slab.rotation.y = atan2(-(b.z - a.z), b.x - a.x)
 	camera.pan_bounds = Rect2(-border / 2.0, border)
 	_build_scenery(outer)
 	_add_ambience(Rect2(-border / 2.0, border), GROUND_TOP)
