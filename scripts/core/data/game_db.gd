@@ -76,6 +76,7 @@ func unit_for_role(civ: String, role: String) -> String:
 ## olmayanlar verideki ad). Yalnızca görüntü içindir (istemci kendi oyuncusunun medeniyetini verir); kurallar adlara
 ## bakmaz. Sunucu çağırmaz.
 func set_display_civ(civ: String) -> void:
+	display_civ = civilizations.valid_or_default(civ)
 	if _base_building_names.is_empty():
 		for id in building_ids:
 			_base_building_names[id] = buildings[id].name
@@ -89,6 +90,8 @@ func set_display_civ(civ: String) -> void:
 		title["name"] = str(title_names.get(str(title["id"]), _base_title_names[str(title["id"])]))
 
 
+## Arayüzün gösterdiği medeniyet (set_display_civ; boşsa varsayılan).
+var display_civ := ""
 var _base_building_names: Dictionary[String, String] = {}
 var _base_title_names: Dictionary[String, String] = {}
 
@@ -215,6 +218,7 @@ func _parse_all(files: Dictionary) -> void:
 
 	_parse_units(_check_for("units"), files["units"])
 	_check_focus(_check_for("buildings"))
+	_check_civ_effects(_check_for("buildings"))
 
 	var world_check := _check_for("world")
 	world = WorldDef.parse(files["world"], world_check, npc_unit_ids)
@@ -440,6 +444,15 @@ func _check_unit_civs(check: DataCheck) -> void:
 		for id: String in list:
 			if units[id].role not in roles:
 				check.error("player_units.%s.role" % id, "'%s' varsayılan medeniyette bir birim değil" % units[id].role)
+
+
+## civ_effects'teki medeniyetler (medeniyetler binalardan sonra okunur).
+func _check_civ_effects(check: DataCheck) -> void:
+	for b in buildings_with_effect("civ_effects"):
+		for civ: String in b.effects["civ_effects"]:
+			if civ not in civilizations.ids:
+				check.error("buildings.%s.effects.civ_effects.%s" % [b.id, civ], "bilinmeyen medeniyet")
+	_collect(check)
 
 
 ## Valinin odaklarındaki bina ve birim kimlikleri (birimler binalardan sonra okunur).

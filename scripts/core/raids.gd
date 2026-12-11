@@ -70,6 +70,7 @@ static func village_defense(db: GameDb, s: GameStateData) -> Dictionary:
 		if float(b.effects["defense"]["bonus_per_level"]) > 0.0:
 			bonus += Civilizations.bonus(db, s, "wall_bonus_per_level") * level   # Roma: güçlü sur (köyün sahibi)
 	bonus += ResearchTree.bonus(db, s, ResearchTree.VILLAGE_DEFENSE)   # Medrese › Nöbet (köyün sahibi)
+	bonus += CivEffects.village(db, s, CivEffects.VILLAGE_DEFENSE)   # Templum › Kutsal koruma (bu köy)
 	return {"flat": flat, "bonus": bonus}
 
 

@@ -67,6 +67,7 @@ static func heal_ratio(db: GameDb, s: GameStateData) -> float:
 	var ratio := 0.0
 	for b in db.buildings_with_effect("heal_per_level"):
 		ratio += float(b.effects["heal_per_level"]) * s.building_level(b.id)
+	ratio += CivEffects.village(db, s, CivEffects.HEAL)   # Templum › Şifa
 	return minf(ratio, 1.0)
 
 

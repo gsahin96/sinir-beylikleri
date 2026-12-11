@@ -59,7 +59,9 @@ static func stat_factor(db: GameDb, s: GameStateData, unit_id: String) -> float:
 ## savunma (Siper, Kale muhafızı) mı.
 static func battle_factor(db: GameDb, s: GameStateData, unit_id: String, attacking: bool) -> float:
 	var tree := ResearchTree.unit_factors(db, s, unit_id)
-	return stat_factor(db, s, unit_id) + (tree.x if attacking else tree.y) - 1.0
+	# Cami › Gazâ ruhu: bağlam köyünden (seferin çıkış köyü) çıkan saldırılarda.
+	var civ := CivEffects.village(db, s, CivEffects.ATTACK) if attacking else 0.0
+	return stat_factor(db, s, unit_id) + (tree.x if attacking else tree.y) - 1.0 + civ
 
 
 ## Birlikler için güç çarpanları (Combat.fight'a verilir; bağlam: birliklerin sahibi).

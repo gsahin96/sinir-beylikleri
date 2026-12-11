@@ -157,6 +157,9 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 		lines.append("Araştırma ağacı: %d / %d kademe açık" % [open, tiers.size()] if open > 0 else "Araştırma ağacı kapalı")
 		if level > 0:
 			lines.append("Araştırma süresi −%%%d" % roundi(minf(float(tree["time_reduction_per_level"]) * level, 1.0) * 100.0))
+	if fx.has("civ_effects"):
+		for e: Dictionary in CivEffects.entries(db, building, db.display_civ):
+			lines.append(civ_effect_text(str(e["type"]), float(e["per_level"]) * level))
 	if fx.has("hide_by_level"):
 		var hide: Array[int] = fx["hide_by_level"]
 		lines.append("Kaynak başına %s gizli" % number(hide[clampi(level, 0, hide.size() - 1)]))
@@ -592,6 +595,33 @@ const TREE_EFFECT_LABELS := {
 
 
 ## Oran → yüzde metni, gerekirse bir ondalık: 0.015 → "1,5", 0.1 → "10".
+## Medeniyete göre değişen bina etkisinin satırı (Cami / Templum; CivEffects), değer o seviyedeki toplam.
+static func civ_effect_text(type: String, value: float) -> String:
+	var p := percent(value)
+	match type:
+		CivEffects.ATTACK:
+			return "Gazâ ruhu: bu köyden çıkan seferlerde saldırı +%%%s" % p
+		CivEffects.POPULATION_UPKEEP:
+			return "İmaret: nüfusun tahıl tüketimi −%%%s" % p
+		CivEffects.INFANTRY_TRAINING:
+			return "Asker toplama: piyade eğitimi −%%%s" % p
+		CivEffects.LOYALTY_REGEN:
+			return "Sadakat %%%s daha hızlı toparlanır (çevrimiçi)" % p
+		CivEffects.LOYALTY_DROP:
+			return "Fetih birimlerinin düşürdüğü sadakat −%%%s (çevrimiçi)" % p
+		CivEffects.VILLAGE_DEFENSE:
+			return "Kutsal koruma: köyün savunması +%%%s" % p
+		CivEffects.HEAL:
+			return "Şifa: kazanılan savaşta iyileşme +%%%s" % p
+		CivEffects.HERO_REVIVE:
+			return "Tanrıların lütfu: kahramanın diriltme süresi ve bedeli −%%%s" % p
+		CivEffects.HERO_REGEN:
+			return "Tanrıların lütfu: kahramanın iyileşmesi +%%%s" % p
+		CivEffects.PRODUCTION:
+			return "Pax Romana: tüm kaynak üretimi +%%%s" % p
+	return "%s +%%%s" % [type, p]
+
+
 static func percent(ratio: float) -> String:
 	var value := ratio * 100.0
 	if is_equal_approx(value, roundf(value)):

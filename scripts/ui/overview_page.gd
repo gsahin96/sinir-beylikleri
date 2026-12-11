@@ -564,7 +564,7 @@ func _boosted(base: float, factor: float, tooltip: String) -> Array:
 	return [UiText.number(base), "+" + UiText.decimal(extra) if extra > 0.04 else "", tooltip]
 
 
-## Savaş değeri artışının kaynakları: Silahhane donanımı ve Medrese düğümleri.
+## Savaş değeri artışının kaynakları: Silahhane donanımı, Medrese düğümleri ve Cami (saldırıda, etkin köy).
 func _combat_breakdown(db: GameDb, s: GameStateData, unit: UnitDef, attacking: bool) -> String:
 	var parts := PackedStringArray()
 	var level := Research.level(s, unit.id)
@@ -576,6 +576,10 @@ func _combat_breakdown(db: GameDb, s: GameStateData, unit: UnitDef, attacking: b
 	var tree_bonus := (tree.x if attacking else tree.y) - 1.0
 	if tree_bonus > 0.0:
 		parts.append("Medrese: +%%%s" % UiText.percent(tree_bonus))
+	var civ_bonus := CivEffects.village(db, s, CivEffects.ATTACK) if attacking else 0.0
+	if civ_bonus > 0.0:   # Cami › Gazâ ruhu (etkin köy)
+		var cami := db.buildings_with_effect("civ_effects")
+		parts.append("%s (bu köy): +%%%s" % [cami[0].name if not cami.is_empty() else "Cami", UiText.percent(civ_bonus)])
 	return "\n".join(parts) if not parts.is_empty() else "Henüz geliştirme yok"
 
 

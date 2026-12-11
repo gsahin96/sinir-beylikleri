@@ -24,7 +24,10 @@ static func time_factor(db: GameDb, s: GameStateData, unit_id: String) -> float:
 ## Birim başına eğitim süresi (saniye); Medrese › Talimhane tüm birlikleri kısaltır, medeniyet bonusu
 ## (Osmanlı) göçeri kısaltır.
 static func unit_time(db: GameDb, s: GameStateData, unit_id: String) -> float:
-	var civ_factor := 1.0 - Civilizations.bonus(db, s, "settler_training_time") if db.units[unit_id].settler else 1.0
+	var unit := db.units[unit_id]
+	var civ_factor := 1.0 - Civilizations.bonus(db, s, "settler_training_time") if unit.settler else 1.0
+	if not (unit.cavalry or unit.settler or unit.conqueror):   # Cami › Asker toplama: piyade
+		civ_factor *= CivEffects.reduction(CivEffects.village(db, s, CivEffects.INFANTRY_TRAINING))
 	return db.units[unit_id].train_time_sec * time_factor(db, s, unit_id) * civ_factor \
 			* ResearchTree.reduction(db, s, ResearchTree.TRAINING_TIME) / s.speed
 

@@ -26,11 +26,13 @@ extends RefCounted
 ##   research_tree: {tier_levels: [int], time_reduction_per_level: float}   Araştırma ağacı (Medrese; en fazla bir
 ##                                                binada): kademe k bu binanın tier_levels[k−1] seviyesinde açılır,
 ##                                                araştırma süresi × (1 − değer × seviye) (bkz. ResearchTree)
+##   civ_effects: {medeniyet: [{type, per_level}]}  Medeniyete göre değişen etkiler (Cami/Templum; türler
+##                                                CivEffects.TYPES, toplam değer × seviye; medeniyetler GameDb'de doğrulanır)
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
 		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "vassal_levels_per_slot", "production_bonus",
 		"heal_per_level", "cavalry_upkeep_reduction", "unit_upgrades",
-		"governor_plan", "alliance", "caravan", "research_tree"]
+		"governor_plan", "alliance", "caravan", "research_tree", "civ_effects"]
 
 var id: String = ""
 var name: String = ""
@@ -236,6 +238,34 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 		if reduction * max_level >= 1.0:
 			check.error(DataCheck.join(p, "time_reduction_per_level"), "en yüksek seviyede süre sıfıra iner")
 		result["research_tree"] = {"tier_levels": tier_levels, "time_reduction_per_level": reduction}
+
+	if d.has("civ_effects"):
+		var p := DataCheck.join(path, "civ_effects")
+		var src := check.get_dict(d, "civ_effects", path)
+		var by_civ := {}
+		for civ in DataCheck.data_keys(src):
+			var cp := DataCheck.join(p, civ)
+			var list: Array[Dictionary] = []
+			var entries: Variant = src[civ]
+			if not entries is Array:
+				check.error(cp, "liste olmalı")
+				continue
+			for i in (entries as Array).size():
+				var ep := "%s[%d]" % [cp, i]
+				var e: Variant = entries[i]
+				if not e is Dictionary:
+					check.error(ep, "nesne olmalı")
+					continue
+				check.check_keys(e, ep, ["type", "per_level"])
+				var type := check.get_string(e, "type", ep)
+				if type not in CivEffects.TYPES:
+					check.error(DataCheck.join(ep, "type"), "bilinmeyen tür '%s' (geçerli: %s)" % [type, ", ".join(CivEffects.TYPES)])
+				var per_level := check.get_number(e, "per_level", ep, 0.0, 1.0)
+				if type in CivEffects.REDUCING and per_level * max_level >= 1.0:
+					check.error(DataCheck.join(ep, "per_level"), "en yüksek seviyede %100'e ulaşıyor" )
+				list.append({"type": type, "per_level": per_level})
+			by_civ[civ] = list
+		result["civ_effects"] = by_civ
 
 	return result
 

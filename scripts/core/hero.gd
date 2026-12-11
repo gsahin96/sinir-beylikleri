@@ -186,16 +186,19 @@ static func die(s: GameStateData) -> void:
 ## Saniyede iyileşme (oyun hızı dahil).
 static func regen_per_second(db: GameDb, s: GameStateData) -> float:
 	return db.hero.regen_per_hour * ResearchTree.factor(db, s, ResearchTree.HERO_REGEN) \
-			* (1.0 + HeroItems.bonus(db, s, "regen")) * s.speed / 3600.0
+			* (1.0 + HeroItems.bonus(db, s, "regen")) * civ_regen_factor(db, s) * s.speed / 3600.0
+
+
+## Templum › Tanrıların lütfu: iyileşme çarpanı (oyuncunun en yüksek seviyeli köyünden).
+static func civ_regen_factor(db: GameDb, s: GameStateData) -> float:
+	return 1.0 + CivEffects.best(db, s, CivEffects.HERO_REGEN)
 
 
 ## `dt` saniye boyunca iyileşir (yaşıyorsa; seferde de).
 static func regenerate(db: GameDb, s: GameStateData, dt: float) -> void:
 	if s.hero_dead or dt <= 0.0:
 		return
-	s.hero_health = minf(db.hero.max_health, s.hero_health + db.hero.regen_per_hour \
-			* ResearchTree.factor(db, s, ResearchTree.HERO_REGEN) \
-			* (1.0 + HeroItems.bonus(db, s, "regen")) * s.speed * dt / 3600.0)
+	s.hero_health = minf(db.hero.max_health, s.hero_health + regen_per_second(db, s) * dt)
 
 
 # --- Diriltme ---
@@ -203,13 +206,18 @@ static func regenerate(db: GameDb, s: GameStateData, dt: float) -> void:
 static func revive_cost(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
 	for res_id in db.resource_ids:
-		result[res_id] = db.hero.revive_cost_per_level * (level(db, s) + 1)
+		result[res_id] = roundi(db.hero.revive_cost_per_level * (level(db, s) + 1) * civ_revive_factor(db, s))
 	return result
+
+
+## Templum › Tanrıların lütfu: diriltme süresi ve bedeli çarpanı (oyuncunun en yüksek seviyeli köyünden).
+static func civ_revive_factor(db: GameDb, s: GameStateData) -> float:
+	return CivEffects.reduction(CivEffects.best(db, s, CivEffects.HERO_REVIVE))
 
 
 static func revive_time(db: GameDb, s: GameStateData) -> float:
 	return db.hero.revive_time_sec * (1.0 + db.hero.revive_time_per_level * level(db, s)) \
-			* ResearchTree.reduction(db, s, ResearchTree.REVIVE_TIME) / s.speed   # Medrese › Hekimlik
+			* ResearchTree.reduction(db, s, ResearchTree.REVIVE_TIME) * civ_revive_factor(db, s) / s.speed   # Medrese › Hekimlik
 
 
 static func is_reviving(s: GameStateData) -> bool:

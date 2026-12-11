@@ -732,9 +732,21 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   arsalarına koyup oyunun kamerasıyla çizen geçici SceneTree betiği (oyun kaydına dokunmaz). Eksik: şehir resmindeki
   gibi binaların arasını dolduran **mahalle evleri** (Gemini çizimi bekleniyor, GEMINI_PROMPTLARI §11).
 - **Cami** (Roma'da **Templum**; kimlik `cami`): iki medeniyette aynı kurallar, ad ve görünüş medeniyete göre
-  (`civilizations.json › roma.building_names`, görev metinleri için `text_replacements`). Sayılar öneri (Görkem
-  onaylamadı): 300/320/220/180, 500 sn, Konak 5, en fazla 10, **etkisi yok** (medeniyete özgü güçlendirmeler sonra
-  karar verilecek; `civilizations.json` bonuslarıyla bağlanabilir). Arsa `[-17, -6]` (köyün arka sol köşesi, Depo'dan
+  (`civilizations.json › roma.building_names`, görev metinleri için `text_replacements`). Sayılar (Görkem onayladı):
+  300/320/220/180, 500 sn, Konak 5, en fazla 10. **Güçlendirmeler (Görkem'in seçimi, 2026-12-11; hepsi seviye
+  başına, sayılar seviye 10'da):** yeni bina etkisi `civ_effects: {medeniyet: [{type, per_level}]}` (`BuildingDef`,
+  türler ve kurallar `core/CivEffects`: `in_village(db, civ, v, tür)` köyün sahibinin medeniyetine göre Σ değer ×
+  seviye, `village` bağlam köyü, `best` oyuncunun en iyi köyü, azaltanlar %100'e ulaşamaz; medeniyetler `GameDb`
+  doğrular). Osmanlı Cami: Gazâ ruhu `attack` +%10 (bu köyden çıkan seferlerde; `Research.battle_factor` saldırıda,
+  bağlam köyü = çıkış köyü; Genel Bakış ipucunda ayrı satır), İmaret `population_upkeep` −%20 (nüfusun tahıl tüketimi,
+  `Economy.upkeep_per_hour`), Asker toplama `infantry_training_time` −%20 (atlı/göçer/fetih birimi olmayanlar,
+  `Training.unit_time`), Sadakat `loyalty_regen` +%100 ve `loyalty_drop` −%30 (`Pvp.loyalty_at`, `Pvp._reduce_loyalty`;
+  yalnızca çevrimiçi). Roma Templum: Kutsal koruma `village_defense` +%10 (`Raids.village_defense` bonusuna, saldırılan
+  köy), Şifa `heal` +%10 (`Combat.heal_ratio`, savaşın çözüldüğü köy), Tanrıların lütfu `hero_revive` −%30 (diriltme
+  süresi ve bedeli) ve `hero_regen` +%30 (oyuncunun en yüksek seviyeli Templum'u; `Hero.civ_revive_factor`,
+  `civ_regen_factor`), Pax Romana `production` +%5 tüm kaynaklar (`Economy.production_bonus`). Arayüz metinleri
+  `UiText.civ_effect_text` (`building_effects` görüntü medeniyetine göre: `GameDb.display_civ`). Testler
+  `tests/test_civ_effects.gd`. Arsa `[-17, -6]` (köyün arka sol köşesi, Depo'dan
   yol). Geçici 3B modeller `cami_model` (`OttomanModel`: mescit + ahşap minare → tek kubbeli cami, üç kubbeli revak,
   minare, şadırvan → yarım kubbeli büyük cami, revaklı avlu, iki minare) ve `templum_model` (`RomanModel`: sunaklı
   tapınakçık → önü dört sütunlu tapınak → dört yanı sütunlu tapınak, heykeller); Gemini çizimi gelince 2B olur
@@ -807,7 +819,7 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 | silahhane | Silahhane | 320/280/410/160 (demir 2026-12-06'da 480'den: 9→10 depoya sığsın) | 550 sn | Konak 5, Kışla 3 | Birlik donanımı araştırması (seviye ≤ bina seviyesi), donanım başına +%2 saldırı/savunma |
 | elcilik | Elçilik | 180/150/110/90 | 330 sn | Konak 1 | Her 3 seviyede 1 tabiiyet hakkı (Konak'tan taşındı); çevrimiçi oyunda ittifaka katılma 1, kurma 3 |
 | medrese | Medrese | 260/240/180/120 | 450 sn | Konak 4, Kışla 1 | Araştırma ağacı (§4.33): kademeler seviye 1 / 4 / 7'de açılır, araştırma süresi −%4·seviye |
-| cami | Cami (Roma'da Templum) | 300/320/220/180 | 500 sn | Konak 5 | Şimdilik yok; medeniyete özgü güçlendirmeler sonra (§4.38; sayılar öneri) |
+| cami | Cami (Roma'da Templum) | 300/320/220/180 | 500 sn | Konak 5 | Medeniyete göre (§4.38): Osmanlı bu köyden saldırı +%1, nüfus tüketimi −%2, piyade eğitimi −%2, sadakat toparlanması +%10 ve düşüşü −%3; Roma köy savunması +%1, iyileşme +%1, kahraman diriltme −%3 ve iyileşme +%3, üretim +%0,5 (hepsi seviye başına) |
 
 Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; Elçilik Görkem'in, 2026-12-06; Medrese Görkem'in, 2026-12-07; Cami Görkem'in, 2026-12-11).
 
@@ -941,8 +953,8 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   (§4.36).
 - **Şehir görünümü ve Cami (Görkem'in isteği, 2026-12-11; §4.38):** kalan 11 Osmanlı binasının temiz çizimleri
   oyunda; köy şehre benzedi (taş sokaklar, meydan, sur içi toprak ve ağaçlar); Cami/Templum binası geçici 3B modelle.
-  Bekleyen: Gemini §11 (cami, templum, mahalle evleri), mahalle evlerini yerleştirme, caminin güçlendirmeleri
-  (Görkem karar verecek). Push edilmedi.
+  Cami/Templum güçlendirmeleri oyunda. Bekleyen: Gemini §11 (cami, templum, mahalle evleri), mahalle evlerini
+  yerleştirme. Push edilmedi.
 - **Oyun kurulum ekranı tamamlandı (Görkem'in isteği, 2026-12-08; §4.34):** yeni oyunda mod/hız/harita (15/25/51),
   oyunun içinden çevrimiçi oyun kurma (sunucuyu başlatır, davet kodları ve adresler), 51×51 harita performansı
   (kayıt v35). **v0.4.0 olarak yayınlandı (2026-12-08, GitHub Release).** Kalan: Görkem'in oyunda denemesi.

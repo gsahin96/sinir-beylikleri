@@ -18,8 +18,8 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
      çoğalır) — Gemini §11 `ev_osm_1/2` gelince yerleştirme kodu yazılacak (arsalardan/sokaklardan uzak boş yerler,
      2B levha, `SpriteBuildingModel` kalıbı). Açılış ekranı arka planı olarak şehir resmi istenmedi.
   3. ✅ **Taş döşeli, kıvrımlı yollar ve meydan** (2026-12-11; `TownStreets`, CLAUDE.md §4.38).
-  3b. ✅ **Cami** (Roma'da Templum; 2026-12-11; CLAUDE.md §4.38): geçici 3B modelle oyunda, sayılar öneri, etkisi
-     yok. Bekleyen: Görkem caminin (ve Templum'un) medeniyete özgü güçlendirmelerine karar verecek; Gemini §11
+  3b. ✅ **Cami** (Roma'da Templum; 2026-12-11; CLAUDE.md §4.38): geçici 3B modelle oyunda; Görkem bedeli onayladı ve 8
+     güçlendirmenin hepsini seçti (Osmanlı 4, Roma 4; CLAUDE.md §4.38, `core/CivEffects`). Bekleyen: Gemini §11
      çizimleri gelince 2B'ye geçir (`bina_resimleri.py --hd osm_cami` + `roma_cami`, visuals.json'da `cami` /
      `roma:cami` kuralları `sprite_building_model`, anchor CLAUDE.md §4.37'deki kuralla).
   4. **Hareketli su efekti:** evet. 3B suya (harita gölleri/vahalar, Hızarhane kanalı, ileride nehir) dalga ve parıltı

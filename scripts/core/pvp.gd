@@ -60,7 +60,9 @@ static func check_target(db: GameDb, s: GameStateData, target: VillageState, typ
 ## Köyün `t` anındaki sadakati (durumu değiştirmeden).
 static func loyalty_at(db: GameDb, s: GameStateData, v: VillageState, t: float) -> float:
 	var hours := maxf(0.0, t - v.loyalty_time) / 3600.0
-	return minf(db.rivals.loyalty_max, v.loyalty + db.rivals.loyalty_regen_per_hour * s.speed * hours)
+	var owner := s.owner_of(v)
+	var civ_factor := 1.0 + (CivEffects.in_village(db, owner.civilization, v, CivEffects.LOYALTY_REGEN) if owner != null else 0.0)
+	return minf(db.rivals.loyalty_max, v.loyalty + db.rivals.loyalty_regen_per_hour * civ_factor * s.speed * hours)
 
 
 ## Sefer yola çıkınca: başka oyuncuya yağma gönderen korumalı oyuncunun koruması biter. Bittiyse true.
@@ -170,6 +172,8 @@ static func _reduce_loyalty(db: GameDb, s: GameStateData, target: VillageState, 
 	var drop := 0
 	for i in n:
 		drop += Rivals.roll_loyalty_drop(db, s)
+	# Cami › Sadakat: savunan köyün düşüşü azalır.
+	drop = roundi(drop * CivEffects.reduction(CivEffects.in_village(db, defender.civilization, target, CivEffects.LOYALTY_DROP)))
 	target.loyalty = maxf(0.0, before - drop)
 	target.loyalty_time = t
 	result["result"] = "dropped"
