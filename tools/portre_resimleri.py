@@ -1,10 +1,10 @@
 """Gemini portrelerini oyun içi resimlere çevirir (oyuna dahil değil).
 
-Girdi: art/gemini/portre_<osm|roma>_<rol>.(jpg|png) veya portre_<npc>.(jpg|png) — kare, gökyüzü ve tepe zeminli (aynı adla hem .jpg hem .png
+Girdi: art/gemini/portre_<osm|roma|viking>_<rol>.(jpg|png) veya portre_<npc>.(jpg|png) — kare, gökyüzü ve tepe zeminli (aynı adla hem .jpg hem .png
 varsa .jpg kullanılır; eski deneme .png olarak duruyor).
 Çıktı: assets/portraits/<kimlik>.png — 512 × 512, yuvarlak köşeli (eski SVG portrelerle aynı: köşe yarıçapı
 %11, koyu kahve kontur). Rol → kimlik: osm_<rol> = <rol>, osm_hero = hero, roma_<rol> = Roma'nın o roldeki birimi,
-roma_hero = hero_roma.
+roma_hero = hero_roma, viking_<rol> ve viking_hero = hero_viking (CIV_UNITS).
 
   python tools/portre_resimleri.py
 """
@@ -20,8 +20,14 @@ RADIUS = 56
 STROKE = 8
 OUTLINE = (42, 27, 18, 255)   # #2A1B12
 SUPERSAMPLE = 4
-ROMA = {"mizrakci": "triarius", "gozcu": "explorator", "kilic": "legionarius", "akinci": "eques",
-        "gocer": "colonus", "subasi": "legatus", "hero": "hero_roma"}
+# Medeniyetin kısa adı → rol → birim kimliği (osm: rolün kendisi).
+CIV_UNITS = {
+    "roma": {"mizrakci": "triarius", "gozcu": "explorator", "kilic": "legionarius", "akinci": "eques",
+             "gocer": "colonus", "subasi": "legatus", "yeniceri": "praetorianus", "hero": "hero_roma"},
+    "viking": {"mizrakci": "karl", "gozcu": "njosnari", "kilic": "berserker", "akinci": "hirdman",
+               "gocer": "bondi", "subasi": "godi", "yeniceri": "varang", "hero": "hero_viking"},
+}
+ROMA = CIV_UNITS["roma"]
 
 
 def unit_id(name):
@@ -30,7 +36,7 @@ def unit_id(name):
     civ, role = name.split("_", 1)
     if civ == "osm":
         return "hero" if role == "hero" else role
-    return ROMA[role]
+    return CIV_UNITS[civ][role]
 
 
 def frame_masks():
@@ -53,7 +59,7 @@ def main():
         if not f.startswith("portre_") or not f.lower().endswith((".png", ".jpg", ".jpeg")):
             continue
         name = f[len("portre_"):].rsplit(".", 1)[0]
-        if "_" in name and name.split("_", 1)[0] not in ("osm", "roma"):
+        if "_" in name and name.split("_", 1)[0] not in ("osm", "roma", "viking"):
             continue
         if name in sources and not f.lower().endswith((".jpg", ".jpeg")):
             continue   # aynı adla .jpg varsa o kullanılır

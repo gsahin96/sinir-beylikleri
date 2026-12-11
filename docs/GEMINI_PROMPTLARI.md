@@ -23,8 +23,8 @@ Section 9 is DONE for all 15 Ottoman buildings, the town wall and both moving pa
 Section 10, the Ottoman city view (sehir_osm), is DONE.
 Still needed: SECTION 11 — the mosque (bina_osm_cami), the Roman temple (bina_roma_cami) and the town houses
 (ev_osm_1, ev_osm_2) — and SECTION 12 — the palaces (bina_osm_saray, bina_roma_saray), the janissary and the
-praetorian (portrait + full body) and the eight ruler portraits — and SECTION 13, the Vikings (seven units and the
-hero, the emblem, four ruler portraits) — in exactly the same style as the approved images;
+praetorian (portrait + full body) and the eight ruler portraits — and SECTION 13, the Vikings (seven units, the
+hero portrait, the emblem, four ruler portraits, and in 13.1 the hero's base figure and 16 equipment edits) — in exactly the same style as the approved images;
 buildings with no people, no flags or banners and no text such as "STAGE 1" in the image.
 ```
 
@@ -48,7 +48,8 @@ buildings with no people, no flags or banners and no text such as "STAGE 1" in t
 - **Şehir görünümü (§10):** ✅ `sehir_osm` (2026-12-11): köyün şehir görünümüne örnek oldu (taş sokaklar, meydan,
   servi; CLAUDE.md §4.38).
 - **§12 Saray, Yeniçeri/Praetorianus, hükümdar portreleri:** ⏳ (saray geçici 3B modelle, birlikler eski çizimlerle).
-- **§13 Vikingler:** ⏳ (7 birlik + kahraman portre/çizim, amblem, 4 hükümdar portresi; oyunda geçici görsellerle).
+- **§13 Vikingler:** ⏳ (7 birlik portre + tam boy, Bey portresi, amblem, 4 hükümdar portresi; §13.1 Bey'in tabanı + 16
+  eşya; toplam 37 resim; oyunda şimdilik Osmanlı resimleri).
 - **§11 Cami / Templum / mahalle evleri:** ⏳ (cami ve templum oyunda şimdilik geçici 3B modelle).
 - **Osmanlı bina referansları:** 16 / 16 ✅ (2026-12-10; §8). Arayüzde aşama resmi olarak kullanılıyor (seçim
   paneli, Genel Bakış › GÖRÜNÜM; `assets/buildings/osmanli/`). 16 binanın 3B low-poly modeli de bu çizimlere
@@ -592,3 +593,35 @@ satırıyla, binalar Sohbet B'de (insan, bayrak ve yazı yok). Hükümdarlar iç
 | ⏳ `portre_hukumdar_erik` | `SUBJECT: Erik the Red, explorer who settled Greenland. Flaming red hair and beard, weather-beaten face, a thick wool cloak with a fur collar, a bold adventurous look.` |
 | ⏳ `portre_hukumdar_knut` | `SUBJECT: Cnut the Great, king of England, Denmark and Norway. A simple gold crown, rich blue cloak with gold embroidery, neatly trimmed beard, calm and wise royal expression.` |
 | ⏳ `bina_viking_<bina>` (isteğe bağlı, 18 bina) | Gerekirse ayrıca yazılacak: Langhus (Konak), Skemma, Kornhlada, Herskali, Virki, Kaupang, Jardhus, Kvern, Timburhus, Leirgerd, Smidja, Badstofa, Hesthus, Vapnhus, Thing, Runahus, Hof, Konungshöll. Şimdilik Viking köyü Osmanlı binalarıyla görünüyor. |
+
+### 13.1 Vikinglerin Bey'i (Hövding): taban figür ve teçhizat katmanları
+
+§6–§7'deki yolun aynısı. Önce taban, sonra her eşya **taban resim eklenerek** §6.2'deki `EDIT the attached image…`
+mesajı + aşağıdaki eşya satırıyla. Binekler ortak (yeniden yapılmaz). Taban, Roma ve Osmanlı tabanlarıyla **aynı poz
+ve boyutta** olmalı: Osmanlı tabanını (`kahraman_osm_taban`) ekle ve mesajın başına
+`Use exactly the same pose, framing and size as the attached figure, but draw a different man as described below.`
+yaz. Portre (`portre_viking_hero`) aynı adamı göstermeli; önce tabanı yaptırıp portreyi ona bakarak yaptırmak kolay.
+
+| Dosya adı | Konu |
+|---|---|
+| ⏳ `kahraman_viking_taban` | `SUBJECT: the player's hero, a young Viking chieftain (hövding), as a BASE FIGURE with NO equipment: only a plain undyed wool tunic reaching mid-thigh, belted with a simple leather belt, grey wool trousers wrapped with leg bindings below the knee, simple leather shoes; bare head with long blond hair tied back. NO armor, NO helmet, NO cloak, NO fur, NO weapon, NO shield. Short braided blond beard, athletic build, noble and determined face. POSE (very important, every piece of equipment will later be added onto this exact pose): standing upright in three-quarter view facing right, feet a little apart, weight on both legs; his right arm hangs slightly away from the body with the right hand closed in a loose fist at hip height, knuckles forward, as if gripping an invisible sword hilt pointing down; his left forearm is bent forward at waist height, left hand closed, as if holding the strap of an invisible shield. Arms and legs must not cover the torso, so armor can be added later.` |
+| ⏳ `kahraman_viking_zirh_0` | `ITEM: a padded leather jerkin — a sleeveless vest of thick brown leather over padded wool, laced at the sides, reaching the hips over the tunic. Do not add a helmet, cloak, weapon or shield.` |
+| ⏳ `kahraman_viking_zirh_1` | `ITEM: a short mail shirt (byrnie) — grey riveted iron mail covering the torso and upper arms down to the hips, with a leather belt over it. Do not add a helmet, cloak, weapon or shield.` |
+| ⏳ `kahraman_viking_zirh_2` | `ITEM: a long mail hauberk with a bear-fur mantle — grey iron mail down to the knees, a thick dark brown bear-fur mantle over both shoulders fastened with a round bronze brooch. Do not add a helmet, weapon or shield.` |
+| ⏳ `kahraman_viking_zirh_3` | `ITEM: a splendid chieftain's armor — fine polished mail down to the knees edged with brass rings, a gilded lamellar chest piece with knotwork engraving, a red wool cape fastened with a large silver brooch on the right shoulder, a broad belt with a silver buckle. Do not add a helmet, weapon or shield.` |
+| ⏳ `kahraman_viking_migfer_0` | `ITEM: a simple rounded leather cap with fur trim around the edge, sitting on his head over the hair. Do not add armor, cloak, weapon or shield.` |
+| ⏳ `kahraman_viking_migfer_1` | `ITEM: a plain rounded iron helmet with a nasal guard bar in front of the nose, no horns. Do not add armor, cloak, weapon or shield.` |
+| ⏳ `kahraman_viking_migfer_2` | `ITEM: a spectacle helmet (gjermundbu style) — rounded iron bowl with a spike on top, an iron mask with round eye holes around the eyes and nose, a mail curtain hanging at the back of the neck, no horns. Do not add armor, cloak, weapon or shield.` |
+| ⏳ `kahraman_viking_migfer_3` | `ITEM: a magnificent chieftain's helmet — polished iron bowl covered with gilded bronze plates embossed with knotwork and dragon heads, gilded eyebrows over the eye guard, a mail curtain at the neck, no horns. Do not add armor, cloak, weapon or shield.` |
+| ⏳ `kahraman_viking_silah_0` | `ITEM: a seax — a long single-edged Norse knife with a broken-back blade and a wooden grip, its hilt gripped in his right fist, the blade pointing down. Only his right hand holds it; do not change his pose. Do not add armor, helmet, cloak or shield.` |
+| ⏳ `kahraman_viking_silah_1` | `ITEM: a bearded hand axe — an iron axe head with a long lower "beard" on a wooden haft, its haft gripped in his right fist near the end, the axe head hanging down by his leg. Only his right hand holds it; do not change his pose. Do not add armor, helmet, cloak or shield.` |
+| ⏳ `kahraman_viking_silah_2` | `ITEM: a Viking sword — a straight double-edged blade with a short iron cross-guard and a lobed silver-inlaid pommel, its hilt gripped in his right fist, the blade pointing down and slightly forward. Only his right hand holds it; do not change his pose. Do not add armor, helmet, cloak or shield.` |
+| ⏳ `kahraman_viking_silah_3` | `ITEM: a legendary Ulfberht sword — a long wide straight blade of bright pattern-welded steel, a gold-inlaid guard and a gold lobed pommel with knotwork, its hilt gripped in his right fist, the blade pointing down and slightly forward. No letters on the blade. Only his right hand holds it; do not change his pose. Do not add armor, helmet, cloak or shield.` |
+| ⏳ `kahraman_viking_kalkan_0` | `ITEM: a plain round wooden shield of unpainted planks with a small iron boss, strapped on his left forearm and held in front of him at waist height, seen at an angle. It must not hide his face. Do not add armor, helmet, cloak or weapon.` |
+| ⏳ `kahraman_viking_kalkan_1` | `ITEM: a round wooden shield painted in red and white halves with an iron boss and a leather rim, strapped on his left forearm and held in front of him at waist height, seen at an angle. It must not hide his face. Do not add armor, helmet, cloak or weapon.` |
+| ⏳ `kahraman_viking_kalkan_2` | `ITEM: a round blue shield painted with a black raven with spread wings, an iron boss and an iron rim, strapped on his left forearm and held in front of him at waist height, seen at an angle. It must not hide his face. No letters. Do not add armor, helmet, cloak or weapon.` |
+| ⏳ `kahraman_viking_kalkan_3` | `ITEM: a magnificent round chieftain's shield — deep red face with a golden coiled dragon (knotwork style), a gilded boss and a gilded rim with rivets, strapped on his left forearm and held in front of him at waist height, seen at an angle. It must not hide his face. No letters. Do not add armor, helmet, cloak or weapon.` |
+
+**Gelince ben:** `tools/portre_resimleri.py`, `figur_resimleri.py`, `amblem_resimleri.py` ve `kahraman_katman.py viking`
+çalıştırıp `visuals.json`'daki geçici yolları (`karl` → `karl.png` …, `hero_viking` portresi, `civ_viking.png`)
+değiştiririm. Dosyaları her zamanki `art/gemini/` klasörüne (ana proje klasörü) koyman yeter.

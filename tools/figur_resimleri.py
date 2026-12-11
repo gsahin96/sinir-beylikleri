@@ -2,7 +2,7 @@
 
 Girdi: art/gemini/figur_<medeniyet>_<rol>.(png|jpg) veya figur_<npc>.(png|jpg) — saydam PNG veya düz magenta (#FF00FF) zeminli.
 Çıktı: assets/figures/<birlik kimliği>.png — 600 × 900 (2:3) saydam tuval, figür ortada ve ayakları altta
-(eski SVG çizimlerle aynı kalıp). Rol → kimlik: osm_<rol> = <rol>, roma_<rol> = Roma'nın o roldeki birimi.
+(eski SVG çizimlerle aynı kalıp). Rol → kimlik: osm_<rol> = <rol>, roma_<rol> / viking_<rol> = o medeniyetin o roldeki birimi (CIV_UNITS).
 
   python tools/figur_resimleri.py            # tümü
   python tools/figur_resimleri.py osm_akinci # yalnızca biri
@@ -18,8 +18,14 @@ OUT = os.path.join(ROOT, "assets", "figures")
 CANVAS = (600, 900)
 BOX = (560, 850)          # figürün sığacağı en büyük alan
 FOOT_MARGIN = 24          # ayakların tuvalin altından uzaklığı
-ROMA = {"mizrakci": "triarius", "gozcu": "explorator", "kilic": "legionarius", "akinci": "eques",
-        "gocer": "colonus", "subasi": "legatus", "hero": "hero_roma"}
+# Medeniyetin kısa adı → rol → birim kimliği (osm: rolün kendisi).
+CIV_UNITS = {
+    "roma": {"mizrakci": "triarius", "gozcu": "explorator", "kilic": "legionarius", "akinci": "eques",
+             "gocer": "colonus", "subasi": "legatus", "yeniceri": "praetorianus", "hero": "hero_roma"},
+    "viking": {"mizrakci": "karl", "gozcu": "njosnari", "kilic": "berserker", "akinci": "hirdman",
+               "gocer": "bondi", "subasi": "godi", "yeniceri": "varang", "hero": "hero_viking"},
+}
+ROMA = CIV_UNITS["roma"]
 KEY_HARD = 150            # magenta-lık (min(R,B) − G) bunun üstündeyse tamamen saydam
 KEY_SOFT = 60             # bunun üstünde kısmi saydamlık ve renk arındırma
 
@@ -28,7 +34,7 @@ def unit_id(name):
     if "_" not in name:
         return name   # NPC (eskiya, okcu, kurt, domuz, ayi)
     civ, role = name.split("_", 1)
-    return role if civ == "osm" else ROMA[role]
+    return role if civ == "osm" else CIV_UNITS[civ][role]
 
 
 def key_magenta(im):

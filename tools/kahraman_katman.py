@@ -3,7 +3,7 @@
 Girdi (art/gemini/): kahraman_<kısa>_taban.(png|jpg) — teçhizatsız taban figür, düz magenta zemin; ve
 kahraman_<kısa>_<yuva>_<nadirlik>.(png|jpg) — AYNI resmin Gemini'de düzenlenip yalnızca o eşyanın eklendiği hali
 (yuva: zirh, migfer, silah, kalkan; nadirlik 0–3). Gemini düzenlemede gerisine dokunmadığı için (ölçüldü: kayma 0,
-eşya dışında fark ~1) eşya, taban ile farktan kesilir. Kısa adlar: osm (osmanli), roma.
+eşya dışında fark ~1) eşya, taban ile farktan kesilir. Kısa adlar: osm (osmanli), roma, viking.
 Binekler: binek_<nadirlik>.(png|jpg) — yatay, magenta zemin, sağa bakan eyerli hayvan.
 
 Çıktı: assets/figures/hero_<medeniyet>/body.png ve <katman>_<nadirlik>.png (600 × 900, hepsi aynı tuval: üst üste
@@ -25,7 +25,7 @@ from figur_resimleri import key_magenta  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "art", "gemini")
 OUT = os.path.join(ROOT, "assets", "figures")
-CIVS = {"osm": "osmanli", "roma": "roma"}
+CIVS = {"osm": "osmanli", "roma": "roma", "viking": "viking"}
 SLOTS = {"zirh": "armor", "migfer": "helmet", "silah": "weapon", "kalkan": "shield"}
 CANVAS_W = 600             # katman genişliği (yükseklik orantılı; tam boy figürlerle aynı 600 × 900)
 MOUNT_CANVAS = (1000, 900)
@@ -145,14 +145,14 @@ def mounts():
 
 
 def main():
-    which = sys.argv[1:] or ["osm", "roma", "binek"]
+    which = sys.argv[1:] or ["osm", "roma", "viking", "binek"]
     for w in which:
         if w in CIVS:
             hero(w)
         elif w == "binek":
             mounts()
         else:
-            print("bilinmeyen:", w, "(osm, roma, binek)")
+            print("bilinmeyen:", w, "(osm, roma, viking, binek)")
     return 0
 
 

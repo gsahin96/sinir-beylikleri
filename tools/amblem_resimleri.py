@@ -1,6 +1,6 @@
 """Gemini medeniyet amblemlerini oyun içi simgelere çevirir (oyuna dahil değil).
 
-Girdi: art/gemini/amblem_<osm|roma>.(png|jpg) — düz magenta (#FF00FF) zeminli kare.
+Girdi: art/gemini/amblem_<osm|roma|viking>.(png|jpg) — düz magenta (#FF00FF) zeminli kare.
 Çıktı: assets/icons/civ_<medeniyet kimliği>.png — 256 × 256 saydam, amblem ortada (visuals.json › icons `civ_<kimlik>`).
 
   python tools/amblem_resimleri.py
@@ -18,7 +18,7 @@ SRC = os.path.join(ROOT, "art", "gemini")
 OUT = os.path.join(ROOT, "assets", "icons")
 SIZE = 256
 MARGIN = 6
-CIVS = {"osm": "osmanli", "roma": "roma"}
+CIVS = {"osm": "osmanli", "roma": "roma", "viking": "viking"}
 
 
 def convert(short, path):
