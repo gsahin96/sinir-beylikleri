@@ -975,7 +975,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Kayıt sürümü değişmedi (medeniyet zaten kayıtta; bilinmeyen medeniyet varsayılana düşer). Veri parmak izi değişti.
   Testler `tests/test_vikings.gd`; iki medeniyet bekleyen testler üçe göre güncellendi.
 
-### 4.43 Feodal Japonya: dördüncü medeniyet (Görkem'in isteği ve seçimleri, 2026-12-11; adım 1–3 uygulandı; ayrı dalda başladı, Görkem'in isteğiyle main'e birleşti)
+### 4.43 Feodal Japonya: dördüncü medeniyet (Görkem'in isteği ve seçimleri, 2026-12-11; adım 1–4 uygulandı; ayrı dalda başladı, Görkem'in isteğiyle main'e birleşti)
 - **Kararlar (Görkem; önerilen seçenekler):** kimlik `japon`, ad "Feodal Japonya" (Buşido: disiplinli seçkin piyade).
   Bonuslar `civilizations.json › japon.bonuses`: **piyade eğitimi −%15** (yeni tür `infantry_training_time`, azaltan;
   atlı, göçer ve fetih birimi dışındakiler; `Training.unit_time`) ve **kazanılan savaşta iyileşme +%10** (yeni tür `heal`;
@@ -1018,8 +1018,14 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   sokaklar ve meydan, açık toprak, sur içinde çamlar ve pembe çiçekli kiraz ağaçları (`leaf`/`leaf_light` pembe).
   Birlik simgeleri `assets/icons/unit_<kimlik>.svg` (yari ve jingasa, shuriken, katana, yay ve at başı, pirinç demeti ve
   hasır şapka, gunbai yelpazesi, kuwagata boynuzlu kabuto; `importer="keep"`).
-- **Sonraki adımlar:** (4) Gemini §15 prompt'ları
-  (birlikler, Bushō ve teçhizatı, amblem, hükümdarlar, 18 bina); (5) çizimler gelince yerleştirme.
+- **Adım 4 Gemini prompt'ları:** `docs/GEMINI_PROMPTLARI.md` §15 (7 birlik portre + tam boy, Bushō portresi, amblem,
+  4 hükümdar), §15.1 (Bushō'nun tabanı + 16 eşya; Japon savaşçısı elde kalkan taşımadığı için kalkan yuvasında sol elde
+  komutan yelpazeleri: tessen, gunsen, gunbai), §15.2 (17 bina, baştan temiz; Sur kodla). Görkem'in örnek samurayı
+  filigranlı stok görsel: Gemini'ye yüklenmez, Samuray satırına sözle yazıldı. Resim araçları `japon_<rol>`'ü tanır
+  (`figur_resimleri.py`, `portre_resimleri.py`, `amblem_resimleri.py`, `kahraman_katman.py japon`; `bina_resimleri.py
+  japon_<bina>` → `assets/buildings/japon(_hd)/`). `kahraman_katman.py` taban yokken boş klasör kurmaz.
+- **Sonraki adım:** (5) çizimler gelince yerleştirme (`visuals.json`'daki geçici yollar, `japon:<bina>` 2B kuralları,
+  başlangıç menüsü önizlemesi `preview`).
 - Kayıt sürümü değişmedi; veri parmak izi değişti. Testler `tests/test_japan.gd`; dört medeniyet bekleyen testler
   güncellendi (598 test).
 
@@ -1248,7 +1254,7 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   oyunda; köy şehre benzedi (taş sokaklar, meydan, sur içi toprak ve ağaçlar); Cami/Templum binası geçici 3B modelle.
   Cami/Templum güçlendirmeleri oyunda. Gemini §11–§12 geldi: Cami ve Saray köyde 2B, mahalle evleri nüfusla
   çoğalıyor, hükümdar portreleri oyunda. Push edilmedi.
-- **Feodal Japonya (Görkem'in isteği, 2026-12-11; §4.43):** ayrı dalda başladı, Görkem'in isteğiyle main'e birleşti (dal silindi); adım 1 (çekirdek, adlar, geçici görseller) ✅, adım 2 (harita karesi, köy minyatürü) ✅, adım 3 (sur, sokaklar, simgeler) ✅, sıradaki Gemini §15 prompt'ları. Push edilmedi.
+- **Feodal Japonya (Görkem'in isteği, 2026-12-11; §4.43):** ayrı dalda başladı, Görkem'in isteğiyle main'e birleşti (dal silindi); adım 1 (çekirdek, adlar, geçici görseller) ✅, adım 2 (harita karesi, köy minyatürü) ✅, adım 3 (sur, sokaklar, simgeler) ✅, adım 4 (Gemini §15 prompt'ları) ✅, sıradaki çizimler gelince yerleştirme. Push edilmedi.
 - **Vikingler (Görkem'in isteği, 2026-12-11; §4.42):** üçüncü medeniyet; birlikler, hükümdarlar, Hof, Viking
   yurtları, simgeler, harita karesi, Gemini karakterleri ve 17 binanın 2B çizimi oyunda. Ayrı dalda yapıldı,
   2026-12-11'de main'e birleştirildi. Push edilmedi.

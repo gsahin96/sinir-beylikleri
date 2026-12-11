@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-11, §14 arazi resimleri bekleniyor)
+## DURUM (son güncelleme 2026-12-11, §14 arazi ve §15 Japonya resimleri bekleniyor)
 
 **Gemini için (bu bölümü her yeni sohbette ilk mesajla birlikte gönder):**
 
@@ -23,8 +23,10 @@ Section 9 is DONE for all 15 Ottoman buildings, the town wall and both moving pa
 Section 10, the Ottoman city view (sehir_osm), is DONE.
 Sections 11 and 12 are DONE too (mosque, temple, town houses, palaces, janissary, praetorian, eight rulers).
 Section 13.2 (all 17 Viking buildings) is DONE too.
-Still needed: only SECTION 14 — the 16 resource field tiles (arazi_*), each drawn ON the attached hexagon
-template (sablon_arazi) without changing the hexagon's shape, size or position.
+Still needed: SECTION 14 — the 16 resource field tiles (arazi_*), each drawn ON the attached hexagon
+template (sablon_arazi) without changing the hexagon's shape, size or position — and SECTION 15, Feudal Japan:
+7 unit portraits + 7 full-body figures, the hero portrait, the emblem, 4 ruler portraits (15), the hero base figure
+and 16 equipment items (15.1), and 17 buildings (15.2). Never draw a rising-sun flag, no text or kanji.
 ```
 
 | İşaret | Anlamı |
@@ -50,6 +52,8 @@ template (sablon_arazi) without changing the hexagon's shape, size or position.
 - **§11 Cami / Templum / mahalle evleri:** ✅ (2026-12-11): Cami köyde 2B, Templum 3B + arayüz resmi; mahalle evleri köyde.
 - **§13 Vikingler:** ✅ 7 birlik portre + tam boy, Bey portresi, amblem ve §13.1 Bey'in tabanı + 16 eşya oyunda
   (2026-12-11); ✅ 4 hükümdar portresi oyunda; ✅ §13.2 17 Viking binasının hepsi köyde 2B (2026-12-11).
+- **§15 Feodal Japonya:** ⏳ 7 birlik portre + tam boy, Bushō portresi, amblem, 4 hükümdar portresi; ⏳ §15.1 Bushō'nun
+  tabanı + 16 eşya; ⏳ §15.2 17 Japon binası (temiz). Oyunda şimdilik Osmanlı karşılıkları.
 - **Osmanlı bina referansları:** 16 / 16 ✅ (2026-12-10; §8). Arayüzde aşama resmi olarak kullanılıyor (seçim
   paneli, Genel Bakış › GÖRÜNÜM; `assets/buildings/osmanli/`). 16 binanın 3B low-poly modeli de bu çizimlere
   bakılarak yenilendi (2026-12-10).
@@ -743,3 +747,122 @@ and the magenta background. Draw on top of it:
 **Gelince ben:** resimleri macenta zeminden ayırır, şablondaki altıgene göre hizalayıp keserim ve Araziler'deki
 alan modellerinin yerine 2B çizim olarak koyarım (binalardaki `SpriteBuildingModel` kalıbı; seviye 0 / 1 / 4 / 8 →
 aşama 0 / 1 / 2 / 3). Şablon yeniden gerekirse: `godot --path . -s res://tools/arazi_sablonu.gd -- art/gemini/sablon_arazi.png`.
+
+
+## 15. Feodal Japonya (2026-12-11)
+
+Dördüncü medeniyet **Feodal Japonya** (CLAUDE.md §4.43). Oyunda şimdilik birliklerin portre ve çizimleri Osmanlı
+karşılıklarınınki, binalar Osmanlı görünümünde; simgeler (SVG), bayrak, haritadaki Japon kalesi, köy minyatürü, Japon
+suru ve sokaklar kodla yapıldı. Gelince karakterler `tools/figur_resimleri.py` ve `tools/portre_resimleri.py` ile
+(`japon_<rol>`; rol → kimlik: mizrakci ashigaru, gozcu shinobi, kilic samuray, akinci kiba_musha, gocer kaitakusha,
+subasi daikan, yeniceri hatamoto, hero hero_japon), amblem `tools/amblem_resimleri.py` ile `civ_japon.png`, Bushō'nun
+katmanları `tools/kahraman_katman.py japon` ile, binalar `tools/bina_resimleri.py japon_<bina>` (+ `--hd`) ile kesilir.
+
+**Görkem'in örnek samurayı hakkında:** gönderdiğin resim filigranlı bir stok görsel (lisansı yok); Gemini'ye
+**yükleme**. Beğendiğin havayı (siyah lake zırh, bronz bağcıklar, altın boynuzlu kabuto, yüz maskesi, iki elle tutulan
+katana) aşağıdaki Samuray satırına sözle yazdım.
+
+**Nasıl:** karakterler Sohbet A'da (portrede §1.1, tam boyda §1.2 FORMAT satırı + konu), amblem §3.1'in FORMAT
+satırıyla, binalar Sohbet B'de (§15.2). Hükümdarlar için yalnızca portre. Hiçbir resimde yazı veya kanji olmasın;
+"yükselen güneş" (ışınlı güneş) bayrağı çizilmesin (siyasi olarak hassas), armalarda tomoe, çiçek vb. kullanılsın.
+
+| Dosya adı | Prompt / konu |
+|---|---|
+| ⏳ `portre_japon_mizrakci` / ⏳ `figur_japon_mizrakci` | `SUBJECT: Japanese ashigaru, a foot soldier recruited from the villages. A black lacquered conical jingasa hat with a small red three-comma (tomoe) crest, a simple chest armor of black lacquered iron plates over an indigo cotton jacket, white leg wraps and straw sandals, a long straight yari spear. Young, weather-beaten, steady.` |
+| ⏳ `portre_japon_gozcu` / ⏳ `figur_japon_gozcu` | `SUBJECT: Japanese shinobi scout. Dark indigo clothes with a hood and a cloth mask showing only the eyes, a short straight sword strapped on his back, a pouch of shuriken at the belt; one hand raised to his brow as he looks into the distance. Lean and alert.` |
+| ⏳ `portre_japon_kilic` / ⏳ `figur_japon_kilic` | `SUBJECT: Japanese samurai. Full black lacquered armor of laced lamellar plates with dark bronze lacing and large square shoulder guards, a black lacquered kabuto helmet with tall golden kuwagata horns in front and a flared neck guard, a dark iron menpo half-mask with a stern moustache over the lower face, a katana held in both hands at a ready guard, a short wakizashi at the belt. For the full-body image a strong wide stance, knees bent. Fierce, disciplined.` |
+| ⏳ `portre_japon_akinci` / ⏳ `figur_japon_akinci` | `SUBJECT: Japanese mounted samurai (kiba musha). Red lacquered armor with white lacing, a kabuto with a small golden crescent crest, a billowing red horo cloak on his back, a tall asymmetric yumi bow in his hand and a quiver of arrows, riding a stocky bay Japanese horse with a red tasselled harness. For the full-body image show the whole horse and rider.` |
+| ⏳ `portre_japon_gocer` / ⏳ `figur_japon_gocer` | `SUBJECT: Japanese pioneer farmer (kaitakusha) going to open new rice fields. A wide straw sugegasa hat, a straw rain cape over a patched brown kimono tucked up at the knees, straw sandals, a hoe over his shoulder and a cloth bundle. Older man with a thin grey beard, tough but kind face.` |
+| ⏳ `portre_japon_subasi` / ⏳ `figur_japon_subasi` | `SUBJECT: Japanese daikan, the lord's magistrate who takes over towns. A formal dark blue kamishimo with stiff winged shoulders over a grey kimono, two swords at his sash, a black lacquered gunbai war fan with a gold rim held in one hand, a rolled document in the other. Middle-aged, shaved pate with a topknot, stern and clever look.` |
+| ⏳ `portre_japon_yeniceri` / ⏳ `figur_japon_yeniceri` | `SUBJECT: Japanese hatamoto, an elite bannerman of the lord's guard. Magnificent deep red lacquered armor with gold lacing and gilded fittings, a kabuto with a tall golden crest shaped like a three-comma tomoe and a red neck guard, a red lacquered menpo half-mask, a long naginata polearm with a curved blade. Proud and motionless.` |
+| ⏳ `portre_japon_hero` | `SUBJECT: the player's hero, a young Japanese samurai general (bushō). Black lacquered armor with blue lacing under a sleeveless dark green jinbaori surcoat with a white tomoe crest, a kabuto with a golden crescent-moon crest, face uncovered. Clean-shaven, black hair tied in a topknot, determined face.` |
+| ⏳ `amblem_japon` | `SUBJECT: Feudal Japan emblem: a round black lacquered crest disc (#2E2A28) with a thick gold rim, in the middle a golden three-comma tomoe crest, two crossed katanas behind the disc, a few pink cherry blossom petals. No letters, no rays of a sun.` |
+| ⏳ `portre_hukumdar_takeda` | `SUBJECT: Takeda Shingen, the Tiger of Kai. A big man with a thick black beard and a shaved head under a red-lacquered kabuto with a long flowing white yak-hair crest, a dark armor, a gunbai war fan in his hand, fierce confident eyes.` |
+| ⏳ `portre_hukumdar_nobunaga` | `SUBJECT: Oda Nobunaga, the warlord who began uniting Japan. A thin face with a sharp thin moustache and a small chin beard, a topknot, a black and gold formal garment with a crest, a bold arrogant look.` |
+| ⏳ `portre_hukumdar_hideyoshi` | `SUBJECT: Toyotomi Hideyoshi, the peasant who became ruler of Japan. A small wiry man with a lively wrinkled face and a thin moustache, a tall black lacquered court hat, a rich gold and red brocade robe, a shrewd smile.` |
+| ⏳ `portre_hukumdar_ieyasu` | `SUBJECT: Tokugawa Ieyasu, the patient founder of a long peace. A round calm face, a small moustache, a black court hat, a plain dark brown robe with a hollyhock-leaf crest, wise and watchful eyes.` |
+
+### 15.1 Japon Bey'i (Bushō): taban figür ve teçhizat katmanları
+
+§6–§7'deki yolun aynısı. Önce taban, sonra her eşya **taban resim eklenerek** §6.2'deki `EDIT the attached image…`
+mesajı + aşağıdaki eşya satırıyla. Binekler ortak (yeniden yapılmaz). Taban, diğer tabanlarla **aynı poz ve boyutta**
+olmalı: Osmanlı tabanını (`kahraman_osm_taban`) ekle ve mesajın başına
+`Use exactly the same pose, framing and size as the attached figure, but draw a different man as described below.`
+yaz. Portre (`portre_japon_hero`) aynı adamı göstermeli. Japon savaşçısı elde kalkan taşımadığı için kalkan yuvasında
+komutan yelpazeleri var (sol elde, aynı yerde).
+
+| Dosya adı | Konu |
+|---|---|
+| ⏳ `kahraman_japon_taban` | `SUBJECT: the player's hero, a young Japanese samurai (bushō), as a BASE FIGURE with NO equipment: only a plain undyed short kimono and grey hakama trousers, white tabi socks and straw sandals, a simple cloth sash; bare head with black hair tied in a topknot. NO armor, NO helmet, NO surcoat, NO sword, NO fan. Clean-shaven, athletic build, noble and determined face. POSE (very important, every piece of equipment will later be added onto this exact pose): standing upright in three-quarter view facing right, feet a little apart, weight on both legs; his right arm hangs slightly away from the body with the right hand closed in a loose fist at hip height, knuckles forward, as if gripping an invisible sword hilt pointing down; his left forearm is bent forward at waist height, left hand closed, as if holding something small. Arms and legs must not cover the torso, so armor can be added later.` |
+| ⏳ `kahraman_japon_zirh_0` | `ITEM: a padded indigo cotton armor vest with quilted rows, tied at the front, reaching the hips over the kimono. Do not add a helmet, weapon or fan.` |
+| ⏳ `kahraman_japon_zirh_1` | `ITEM: a simple foot soldier's chest armor — black lacquered horizontal iron plates covering the torso, with a short skirt of plates at the hips, tied with dark cords. Do not add a helmet, weapon or fan.` |
+| ⏳ `kahraman_japon_zirh_2` | `ITEM: a laced lamellar samurai armor — dark blue silk lacing over black lacquered small plates, large square shoulder guards, armored sleeves and a plated skirt to the thighs. Do not add a helmet, weapon or fan.` |
+| ⏳ `kahraman_japon_zirh_3` | `ITEM: a magnificent general's armor — deep red lacquered plates with gold lacing and gilded edges, large shoulder guards, a sleeveless black jinbaori surcoat over it with a golden tomoe crest on the back. Do not add a helmet, weapon or fan.` |
+| ⏳ `kahraman_japon_migfer_0` | `ITEM: a white cloth hachimaki headband tied around his forehead, the knot at the back. Do not add armor, weapon or fan.` |
+| ⏳ `kahraman_japon_migfer_1` | `ITEM: a black lacquered iron jingasa — a low wide conical hat-helmet with a small red crest, tied under the chin. Do not add armor, weapon or fan.` |
+| ⏳ `kahraman_japon_migfer_2` | `ITEM: a black lacquered kabuto — a riveted iron bowl with a flared five-plate neck guard and small turned-back side wings, a small gold crescent crest in front. Face uncovered. Do not add armor, weapon or fan.` |
+| ⏳ `kahraman_japon_migfer_3` | `ITEM: a magnificent kabuto — black lacquered bowl with gilded rivets, tall golden kuwagata horns in front, a red-laced flared neck guard, gilded side wings. Face uncovered (no mask). Do not add armor, weapon or fan.` |
+| ⏳ `kahraman_japon_silah_0` | `ITEM: a tanto — a short Japanese dagger with a white wrapped grip and a small round guard, its hilt gripped in his right fist, the blade pointing down. Only his right hand holds it; do not change his pose. Do not add armor, helmet or fan.` |
+| ⏳ `kahraman_japon_silah_1` | `ITEM: a wakizashi — a short curved Japanese sword with a black wrapped grip and a round iron guard, its hilt gripped in his right fist, the blade pointing down. Only his right hand holds it; do not change his pose. Do not add armor, helmet or fan.` |
+| ⏳ `kahraman_japon_silah_2` | `ITEM: a katana — a long gently curved single-edged blade with a visible wavy temper line, a black and white diamond-wrapped grip and a round dark iron guard, its hilt gripped in his right fist, the blade pointing down and slightly forward. Only his right hand holds it; do not change his pose. Do not add armor, helmet or fan.` |
+| ⏳ `kahraman_japon_silah_3` | `ITEM: a legendary tachi — a long deeply curved blade of bright polished steel, a gold-fitted guard and pommel cap, a red silk-wrapped grip, its hilt gripped in his right fist, the blade pointing down and slightly forward. No letters. Only his right hand holds it; do not change his pose. Do not add armor, helmet or fan.` |
+| ⏳ `kahraman_japon_kalkan_0` | `ITEM: a closed iron war fan (tessen) — black iron ribs, held in his left hand in front of him at waist height. It must not hide his face. Do not add armor, helmet or weapon.` |
+| ⏳ `kahraman_japon_kalkan_1` | `ITEM: an open folding war fan (gunsen) — cream paper with a plain red disc in the middle and black ribs, held open in his left hand in front of him at waist height, seen at an angle. No rays around the disc. It must not hide his face. Do not add armor, helmet or weapon.` |
+| ⏳ `kahraman_japon_kalkan_2` | `ITEM: a gunbai — a flat oval commander's war fan of black lacquered wood with a gold rim and a short handle, held in his left hand in front of him at waist height, seen at an angle. It must not hide his face. Do not add armor, helmet or weapon.` |
+| ⏳ `kahraman_japon_kalkan_3` | `ITEM: a magnificent gunbai — a flat oval war fan of gilded lacquer with a black three-comma tomoe crest, a red silk tassel hanging from the handle, held in his left hand in front of him at waist height, seen at an angle. No letters. It must not hide his face. Do not add armor, helmet or weapon.` |
+
+**Gelince ben:** `tools/portre_resimleri.py`, `figur_resimleri.py`, `amblem_resimleri.py` ve `kahraman_katman.py japon`
+çalıştırıp `visuals.json`'daki geçici yolları (`ashigaru` → `ashigaru.png` …, `hero_japon` portresi, `civ_japon.png`,
+hükümdar portreleri) değiştiririm. Dosyaları `art/gemini/` klasörüne (ana proje klasörü) koyman yeter.
+
+### 15.2 Japon binaları (17 resim; köyde 2B çizim olarak kullanılacak)
+
+Osmanlı ve Viking binaları gibi çizimin kendisi köyde gösterilecek (CLAUDE.md §4.37). Resimler baştan **temiz**: insan
+yok, bayrak/sancak yok, dönen parça (su çarkı) yok, yazı ve kanji yok. Hayvanlar (Umaya'daki atlar) kalabilir. Sur bu
+sete girmiyor: Japon suru (Ishigaki) oyunda kodla yapılıyor.
+
+**Nasıl gönderilir:** Sohbet B'de (bina sohbeti ya da yeni sohbette önce §4 stil mesajı). Önce §15.2.1 palet mesajını
+bir kez gönder. Her bina mesajına beğendiğin bir temiz çizimi (ör. `bina_osm_konak_temiz`) ekleyip başına
+`Match the style, camera and plot of the attached image exactly.` yaz: arsa ve kamera aynı kalsın (köyde arsaya oturtma
+buna bağlı). Dosyaları `art/gemini/` klasörüne **tablodaki adlarla** kaydet.
+
+#### 15.2.1 Japon palet mesajı (bir kez gönder)
+
+```
+From now on the buildings are JAPANESE, SENGOKU / EARLY EDO PERIOD (16th–17th century), in exactly the same style, camera, plot (the same flat pale sandstone square plot), background and three-stage layout as before — but with NO people at all (no scale villager), NO flags or banners, NO water wheels or other moving parts, and NO text or kanji. Never draw a rising-sun flag.
+
+PALETTE (feudal Japan) — replaces the previous palette
+- white lime plaster #EFEBE2, dark stained timber #3A2E28, natural cypress wood #B08A5E
+- dark grey kawara roof tiles #4A525C, copper-green roof accents #5E8C7A
+- grey castle stone (ishigaki) #8C8579, dark stone #6E685E, raked white gravel #E2DDD0
+- vermilion lacquer #B23A2A, black lacquer #2E2A28, gold #C9A24A
+- tatami straw #CDBE8A, paper screens #F2EEE4, pine green #2F5A3A, cherry blossom pink #E7A6B6, water #4F8FB8
+
+Typical Japanese details to use where they fit: wide curved eaves with dark tile roofs, hip-and-gable (irimoya) roofs with decorative gable boards, sloped stone bases (ishigaki), white plaster walls with dark timber bands, wooden lattice windows and sliding paper screens, verandas (engawa), noren cloth curtains in doorways, stone lanterns, small pine and cherry trees, raked gravel, bamboo fences, red torii gates at shrines.
+```
+
+#### 15.2.2 Binalar (her satır bir mesaj)
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `bina_japon_konak` | `BUILDING: Tenshu, the lord's residence and castle keep at the centre of the village. STAGE 1: a single-storey wooden residence on a low stone base with a dark tile hip-and-gable roof, a veranda and sliding paper screens. STAGE 2: a two-storey white-plastered keep on a sloped stone base, wide curved eaves on each storey, small lattice windows, a stone lantern beside it. STAGE 3: a grand three-storey castle keep — tall sloped ishigaki stone base, white plaster walls with dark timber bands, layered curved roofs with decorative gables, golden fish ornaments (shachihoko) on the top ridge, a small walled forecourt with a pine tree.` |
+| ⏳ `bina_japon_depo` | `BUILDING: Kura, the storehouse for timber, clay and iron. STAGE 1: an open timber shed with a tile roof, stacked logs, clay blocks and iron bars under it. STAGE 2: a thick-walled white plaster storehouse (dozo) on a stone base with a heavy dark door and a tile roof, crates outside. STAGE 3: two white plaster storehouses with black lower walls in a diamond tile pattern (namako) joined by a covered passage, a wooden loading frame, stacked logs, clay blocks and iron bars.` |
+| ⏳ `bina_japon_ambar` | `BUILDING: Kome-gura, the rice granary. STAGE 1: a small wooden storehouse raised on wooden stilts with a thatched roof and a short ladder. STAGE 2: a larger raised granary of dark planks with a tile roof, straw rice bales (tawara) stacked below. STAGE 3: a long white-plastered granary on a stone base with two tile roofs, many rice bales stacked outside, a wooden cart of rice bales.` |
+| ⏳ `bina_japon_kisla` | `BUILDING: Dojo, the training hall where infantry trains. STAGE 1: a small wooden practice hall with a tile roof and an open front, a rack of wooden practice swords and spears. STAGE 2: a larger dojo with a veranda inside a bamboo-fenced yard with straw training posts and archery targets. STAGE 3: a large training compound — a big dojo with layered curved roofs, a walled yard with a roofed gate, an archery range with targets, racks of spears and a small watchtower.` |
+| ⏳ `bina_japon_pazar` | `BUILDING: Ichiba, the market. STAGE 1: a few open wooden stalls under cloth awnings with rice sacks, fish, pottery and rolls of cloth. STAGE 2: a short row of two-storey wooden shophouses (machiya) with lattice fronts and noren curtains facing a lane, goods displayed in front. STAGE 3: a busy market street — machiya on both sides of a stone-paved lane, a large merchant house with a white plaster storehouse behind it, stacked barrels and bales, a stone lantern.` |
+| ⏳ `bina_japon_siginak` | `BUILDING: Kakushi-gura, the hidden cellar where goods are kept safe from raiders. STAGE 1: a small grassy mound with a wooden hatch and a bamboo fence. STAGE 2: a larger mound with a stone-framed doorway and steps going down, a small roof over the entrance. STAGE 3: a hillside cellar faced with fitted castle stone, a heavy dark wooden door with iron bands, a small shrine and a stone lantern on top.` |
+| ⏳ `bina_japon_degirmen` | `BUILDING: Suisha, the rice mill. STAGE 1: a wooden rice-pounding mortar with a foot-operated pestle under a thatched lean-to, rice sacks. STAGE 2: a wooden mill house beside a small stream with a stone mortar inside seen through the open side, a tile roof (no water wheel shown). STAGE 3: a large mill house on a stone base beside a millpond with a wooden flume, a white plaster rice storehouse beside it, a cart of rice bales. No visible water wheel.` |
+| ⏳ `bina_japon_hizarhane` | `BUILDING: Kobiki-ba, the timber yard. STAGE 1: a log on wooden trestles under a thatched lean-to with a long two-man saw resting on it, piles of logs. STAGE 2: an open timber workshop with a tile roof, stacks of sawn cypress planks and beams. STAGE 3: a large timber yard — a long open shed with a tile roof, tall stacks of planks and beams, a log pond with floating logs, a wooden crane frame.` |
+| ⏳ `bina_japon_kiremithane` | `BUILDING: Kawara-gama, the roof tile and pottery works. STAGE 1: a small clay pit with a wooden rack of drying clay tiles and pots. STAGE 2: a domed clay kiln with a glowing fire opening and an open drying shed with a tile roof. STAGE 3: a long climbing kiln (noborigama) stepping up a slope, a workshop with a tile roof, stacks of dark roof tiles and pots.` |
+| ⏳ `bina_japon_dokumhane` | `BUILDING: Tatara, the iron smelting works. STAGE 1: an open forge with a stone hearth, an anvil and a box bellows under a small tile-roofed lean-to. STAGE 2: a timber smithy with a glowing hearth seen through the open front and a smoke vent on the roof ridge, iron bars outside. STAGE 3: a large tatara smelting hall with a tall roof and smoke vent, a long clay furnace glowing inside, piles of charcoal and iron sand, iron blooms stacked outside.` |
+| ⏳ `bina_japon_hamam` | `BUILDING: Sento, the bath house where wounded warriors recover. STAGE 1: a small wooden bath hut with a tile roof, a wooden tub and a woodpile. STAGE 2: a larger bath house with a tall chimney for the boiler, a noren curtain at the entrance and a stone-lined outdoor bath with a little steam. STAGE 3: a grand bath house with layered curved roofs, a walled garden with a steaming stone hot spring pool (onsen), rocks, a pine tree and a stone lantern.` |
+| ⏳ `bina_japon_ahir` | `BUILDING: Umaya, the stable where cavalry trains. STAGE 1: an open wooden stable with a thatched roof, one stocky bay Japanese horse and a hay pile. STAGE 2: a stable with a tile roof and a bamboo-fenced paddock with two horses, a wooden water trough. STAGE 3: a long stable on a stone base with a tile roof, a fenced riding ground with three horses, an archery target post for mounted archery, hay stacks.` |
+| ⏳ `bina_japon_silahhane` | `BUILDING: Bugu-gura, the armory where equipment is upgraded. STAGE 1: a small workshop with an anvil and racks of spears and bows under a tile-roofed lean-to. STAGE 2: a white plaster armory with racks of spears and naginata outside and a suit of lacquered armor on a wooden stand. STAGE 3: a fortified armory on a stone base with a small two-storey corner tower, several armor stands, racks of swords, spears and bows.` |
+| ⏳ `bina_japon_elcilik` | `BUILDING: Yashiki, the residence for envoys, diplomacy and alliances. STAGE 1: a modest wooden guest house with a veranda and a small gate. STAGE 2: a walled residence with a roofed wooden gate, a reception hall with sliding screens and a small garden. STAGE 3: a grand daimyo residence — a large reception hall with layered roofs, an ornate roofed gate with copper-green accents, a garden with a pond, a stone bridge and a stone lantern.` |
+| ⏳ `bina_japon_medrese` | `BUILDING: Terakoya, the temple school where research is done. STAGE 1: a small wooden schoolroom with a veranda and low writing desks seen through open screens. STAGE 2: a temple school with a tile roof, a bell on a small frame and a raked gravel courtyard. STAGE 3: a large temple academy with layered curved roofs, a covered corridor, a bell tower and a library storehouse, a raked gravel garden with rocks.` |
+| ⏳ `bina_japon_cami` | `BUILDING: Jinja, the Shinto shrine. STAGE 1: a small wooden shrine on a stone base with a red torii gate in front and a stone lantern. STAGE 2: a shrine hall with a curved copper-green roof, a red torii gate, a purification water basin under a small roof, two stone guardian lions. STAGE 3: a grand shrine complex — a large worship hall with a curved roof and gilded fittings, a row of vermilion torii gates leading to it, a red two-storey gate, stone lanterns and a sacred tree tied with a rope.` |
+| ⏳ `bina_japon_saray` | `BUILDING: Gosho, the lord's palace (only in the capital). STAGE 1: a large wooden residence on a stone base with a hip-and-gable roof and a veranda. STAGE 2: a palace hall with a long covered corridor and a second hall around a raked gravel courtyard, a roofed gate. STAGE 3: a magnificent palace — several halls with layered curved roofs and gilded ornaments, a grand ornate gate with copper-green and gold details, a walled garden with a pond, a stone bridge, pines and cherry trees.` |
+
+**Gelince ben:** `tools/bina_resimleri.py japon_<bina>` (arayüz resmi) ve `--hd japon_<bina>` (köyde 2B) ile keser,
+`visuals.json`'da `japon:<bina>` kurallarını `sprite_building_model` ile yazar, arsa ölçülerini (`anchor`) ve duman
+noktalarını ölçerim.

@@ -2,7 +2,7 @@
 
 Girdi: art/gemini/figur_<medeniyet>_<rol>.(png|jpg) veya figur_<npc>.(png|jpg) — saydam PNG veya düz magenta (#FF00FF) zeminli.
 Çıktı: assets/figures/<birlik kimliği>.png — 600 × 900 (2:3) saydam tuval, figür ortada ve ayakları altta
-(eski SVG çizimlerle aynı kalıp). Rol → kimlik: osm_<rol> = <rol>, roma_<rol> / viking_<rol> = o medeniyetin o roldeki birimi (CIV_UNITS).
+(eski SVG çizimlerle aynı kalıp). Rol → kimlik: osm_<rol> = <rol>, roma_<rol> / viking_<rol> / japon_<rol> = o medeniyetin o roldeki birimi (CIV_UNITS).
 
   python tools/figur_resimleri.py            # tümü
   python tools/figur_resimleri.py osm_akinci # yalnızca biri
@@ -24,6 +24,8 @@ CIV_UNITS = {
              "gocer": "colonus", "subasi": "legatus", "yeniceri": "praetorianus", "hero": "hero_roma"},
     "viking": {"mizrakci": "karl", "gozcu": "njosnari", "kilic": "berserker", "akinci": "hirdman",
                "gocer": "bondi", "subasi": "godi", "yeniceri": "varang", "hero": "hero_viking"},
+    "japon": {"mizrakci": "ashigaru", "gozcu": "shinobi", "kilic": "samuray", "akinci": "kiba_musha",
+              "gocer": "kaitakusha", "subasi": "daikan", "yeniceri": "hatamoto", "hero": "hero_japon"},
 }
 ROMA = CIV_UNITS["roma"]
 KEY_HARD = 150            # magenta-lık (min(R,B) − G) bunun üstündeyse tamamen saydam

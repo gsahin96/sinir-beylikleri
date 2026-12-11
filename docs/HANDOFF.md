@@ -12,7 +12,8 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 - Adım 2 ✅ haritada Japon klanı kalesi, oyuncu köyü ve Araziler minyatürü (CLAUDE.md §4.43).
 - Görkem 3. adımda "mainden devam edelim" dedi: dal main'e ileri sarılarak birleşti, dal ve klasörü silindi.
 - Adım 3 ✅ Japon suru (ishigaki + beyaz duvar + yagura + yaguramon), granit sokaklar ve kiraz ağaçları, yedi birlik simgesi.
-- Sıradaki: (4) Gemini §15 prompt'ları (birlikler, Bushō ve teçhizatı, amblem, hükümdarlar, 18 bina), (5) çizimler gelince
+- Adım 4 ✅ Gemini §15 prompt'ları (birlikler, Bushō ve teçhizatı, amblem, hükümdarlar, 17 bina); araçlar `japon_<rol>`'ü tanır.
+- Sıradaki: (5) Görkem'in Gemini resimleri gelince
   yerleştirme (binalar köyde 2B, `japon:<bina>` kuralları; resim araçlarına `japon_<rol>` eşlemesi).
 - Görkem'in örnek samuray resmi pngtree filigranlı stok görsel: kullanılmaz, Gemini'ye sözle tarif edilir.
 

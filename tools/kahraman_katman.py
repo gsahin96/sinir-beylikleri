@@ -3,7 +3,7 @@
 Girdi (art/gemini/): kahraman_<kısa>_taban.(png|jpg) — teçhizatsız taban figür, düz magenta zemin; ve
 kahraman_<kısa>_<yuva>_<nadirlik>.(png|jpg) — AYNI resmin Gemini'de düzenlenip yalnızca o eşyanın eklendiği hali
 (yuva: zirh, migfer, silah, kalkan; nadirlik 0–3). Gemini düzenlemede gerisine dokunmadığı için (ölçüldü: kayma 0,
-eşya dışında fark ~1) eşya, taban ile farktan kesilir. Kısa adlar: osm (osmanli), roma, viking.
+eşya dışında fark ~1) eşya, taban ile farktan kesilir. Kısa adlar: osm (osmanli), roma, viking, japon.
 Binekler: binek_<nadirlik>.(png|jpg) — yatay, magenta zemin, sağa bakan eyerli hayvan.
 
 Çıktı: assets/figures/hero_<medeniyet>/body.png ve <katman>_<nadirlik>.png (600 × 900, hepsi aynı tuval: üst üste
@@ -25,7 +25,7 @@ from figur_resimleri import key_magenta  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "art", "gemini")
 OUT = os.path.join(ROOT, "assets", "figures")
-CIVS = {"osm": "osmanli", "roma": "roma", "viking": "viking"}
+CIVS = {"osm": "osmanli", "roma": "roma", "viking": "viking", "japon": "japon"}
 SLOTS = {"zirh": "armor", "migfer": "helmet", "silah": "weapon", "kalkan": "shield"}
 CANVAS_W = 600             # katman genişliği (yükseklik orantılı; tam boy figürlerle aynı 600 × 900)
 MOUNT_CANVAS = (1000, 900)
@@ -105,11 +105,11 @@ def _save(img, path, width=CANVAS_W):
 def hero(short):
     civ = CIVS[short]
     out = os.path.join(OUT, "hero_%s" % civ)
-    os.makedirs(out, exist_ok=True)
     base_path = _find("kahraman_%s_taban" % short)
     if base_path is None:
         print("taban yok: art/gemini/kahraman_%s_taban.(png|jpg)" % short)
         return
+    os.makedirs(out, exist_ok=True)   # taban yokken boş klasör kurma: oyun klasör varsa varsayılan katmanlara düşmez
     base = Image.open(base_path).convert("RGB")
     _save(_keyed(base), os.path.join(out, "body.png"))
     for slot, layer_name in SLOTS.items():
@@ -145,14 +145,14 @@ def mounts():
 
 
 def main():
-    which = sys.argv[1:] or ["osm", "roma", "viking", "binek"]
+    which = sys.argv[1:] or ["osm", "roma", "viking", "japon", "binek"]
     for w in which:
         if w in CIVS:
             hero(w)
         elif w == "binek":
             mounts()
         else:
-            print("bilinmeyen:", w, "(osm, roma, viking, binek)")
+            print("bilinmeyen:", w, "(osm, roma, viking, japon, binek)")
     return 0
 
 
