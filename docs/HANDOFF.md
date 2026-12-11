@@ -15,7 +15,9 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   rüzgârda sallanan ağaç ve bayraklar, uçuşan yapraklar; Köy ve Araziler; Ayarlar › Görüntü; CLAUDE.md §4.36).
   Push edilmedi. Ardından yapraklar kapatıldı, `docs/GEMINI_3B_DENEME.md` (Gemini'ye 3B model şartnamesi) yazıldı
   ve **2B çizim denemesi** yapıldı: Osmanlı Konak ve Depo köyde Gemini çiziminin kendisiyle görünüyor
-  (`SpriteBuildingModel`, CLAUDE.md §4.37). Görkem'in kararı bekleniyor: 2B tüm binalara mı, Gemini 3B mi, kodla 3B mi.
+  (`SpriteBuildingModel`, CLAUDE.md §4.37). **Karar: 2B.** 2026-12-11: Sur dışındaki 15 Osmanlı binası 2B (Konak, Depo, Değirmen, Hızarhane temiz yeni
+  çizimlerle; kalan 11'i özgün çizimle, temiz sürümleri GEMINI_PROMPTLARI §9'dan bekleniyor), Değirmen kanadı ve
+  Hızarhane çarkı ayrı resim olarak dönüyor (CLAUDE.md §4.37). Push edilmedi.
 
 - **Fetih köy hakkı istemez** (Görkem'in kararı; CLAUDE.md §4.22 sonu): Göçerle hakları dolduran oyuncu bölge
   alamıyor, bölgesiz unvan/hak da alamıyordu. Fethedilen köyler hak kullanmıyor; Görkem'in kaydındaki çıkmaz açılır.

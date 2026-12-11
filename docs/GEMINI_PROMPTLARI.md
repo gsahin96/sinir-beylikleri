@@ -19,8 +19,9 @@ all 16 Roman and all 16 Ottoman building references. harita_roma is NOT needed.
 Section 6 hero equipment-layer test is done (kahraman_roma_taban, kahraman_roma_zirh_2, kahraman_roma_migfer_3).
 Section 7, the full hero equipment set (both bases, 32 items, 4 mounts), is DONE too.
 Section 8, the 16 Ottoman building references (bina_osm_*), is DONE too.
-Still needed: SECTION 9, edits of the Ottoman building images (people, flags and moving parts removed:
-bina_osm_*_temiz) and the two separate moving parts (parca_osm_*).
+Section 9 is done for Konak, Depo, Degirmen, Hizarhane and both moving parts (parca_osm_*).
+Still needed: SECTION 9 for the other 11 Ottoman buildings (people and flags removed: bina_osm_*_temiz), same
+style and framing; do not write any text such as "STAGE 1" in the image.
 ```
 
 | İşaret | Anlamı |
@@ -473,15 +474,15 @@ the wall; show the stone wall and the water channel that were hidden behind it, 
 
 | | Eklenecek özgün | Ek | Kaydedilecek ad |
 |---|---|---|---|
-| ⏳ | `bina_osm_konak.jpg` | B | `bina_osm_konak_temiz` |
-| ⏳ | `bina_osm_depo.jpg` | — | `bina_osm_depo_temiz` |
+| ✅ | `bina_osm_konak.jpg` | B | `bina_osm_konak_temiz` |
+| ✅ | `bina_osm_depo.jpg` | — | `bina_osm_depo_temiz` |
 | ⏳ | `bina_osm_ambar.jpg` | — | `bina_osm_ambar_temiz` |
 | ⏳ | `bina_osm_kisla.jpg` | B | `bina_osm_kisla_temiz` |
 | ⏳ | `bina_osm_sur.jpg` | B | `bina_osm_sur_temiz` |
 | ⏳ | `bina_osm_pazar.jpg` | — | `bina_osm_pazar_temiz` |
 | ⏳ | `bina_osm_siginak.jpg` | B | `bina_osm_siginak_temiz` |
-| ⏳ | `bina_osm_degirmen.jpg` | C | `bina_osm_degirmen_temiz` |
-| ⏳ | `bina_osm_hizarhane.jpg` | D | `bina_osm_hizarhane_temiz` |
+| ✅ | `bina_osm_degirmen.jpg` | C | `bina_osm_degirmen_temiz` |
+| ✅ | `bina_osm_hizarhane.jpg` | D | `bina_osm_hizarhane_temiz` |
 | ⏳ | `bina_osm_kiremithane.jpg` | — | `bina_osm_kiremithane_temiz` |
 | ⏳ | `bina_osm_dokumhane.jpg` | — | `bina_osm_dokumhane_temiz` |
 | ⏳ | `bina_osm_hamam.jpg` | — | `bina_osm_hamam_temiz` |
@@ -497,5 +498,5 @@ siler (figürlerdeki gibi). `art/gemini/` klasörüne tablodaki adla kaydet.
 
 | | Eklenecek özgün | Prompt | Kaydedilecek ad |
 |---|---|---|---|
-| ⏳ | `bina_osm_degirmen.jpg` | `Using the attached windmill drawing only as the style reference, draw ONLY the windmill sail assembly of the middle and right windmills: four sails on wooden lattice frames with cream canvas, joined at a round wooden hub. Show it exactly face-on (orthographic front view, the sail plane parallel to the image), with the hub at the exact centre of a square image and the four arms in an X shape at 45 degrees, filling about 90 percent of the image. Same painted game-art style, dark outlines, colours and soft top-left lighting as the reference. Plain solid magenta (#FF00FF) background. No tower, no ground, no shadow, no text.` | `parca_osm_degirmen_kanat` |
-| ⏳ | `bina_osm_hizarhane.jpg` | `Using the attached sawmill drawing only as the style reference, draw ONLY the large wooden water wheel of the right-hand building: wooden rim, spokes and paddles around a round hub. Show it exactly from the side (orthographic, the wheel is a perfect circle parallel to the image), with the hub at the exact centre of a square image, filling about 90 percent of the image. Same painted game-art style, dark outlines, colours and soft top-left lighting as the reference. Plain solid magenta (#FF00FF) background. No water, no wall, no ground, no shadow, no text.` | `parca_osm_hizarhane_cark` |
+| ✅ | `bina_osm_degirmen.jpg` | `Using the attached windmill drawing only as the style reference, draw ONLY the windmill sail assembly of the middle and right windmills: four sails on wooden lattice frames with cream canvas, joined at a round wooden hub. Show it exactly face-on (orthographic front view, the sail plane parallel to the image), with the hub at the exact centre of a square image and the four arms in an X shape at 45 degrees, filling about 90 percent of the image. Same painted game-art style, dark outlines, colours and soft top-left lighting as the reference. Plain solid magenta (#FF00FF) background. No tower, no ground, no shadow, no text.` | `parca_osm_degirmen_kanat` |
+| ✅ | `bina_osm_hizarhane.jpg` | `Using the attached sawmill drawing only as the style reference, draw ONLY the large wooden water wheel of the right-hand building: wooden rim, spokes and paddles around a round hub. Show it exactly from the side (orthographic, the wheel is a perfect circle parallel to the image), with the hub at the exact centre of a square image, filling about 90 percent of the image. Same painted game-art style, dark outlines, colours and soft top-left lighting as the reference. Plain solid magenta (#FF00FF) background. No water, no wall, no ground, no shadow, no text.` | `parca_osm_hizarhane_cark` |
