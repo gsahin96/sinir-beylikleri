@@ -6,6 +6,24 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 
 ### ▶ 2026-12-10: eşkıya baskınları yürüyen ordu oldu + kahraman teçhizat görselleri sürüyor
 
+- **▶ SONRAKİ OTURUM (Görkem'in 2026-12-11 soruları; ekran görüntüsü: tam gelişmiş Osmanlı köyü, 2B binalar):**
+  1. **Hamam ve Ahır surun arkasında kalıyor** (köyün sol-ön kenarındaki arsalar; 3B Sur önlerinde, çizimlerin alt
+     yarısını örtüyor). Çözüm önerisi: bu arsaları `data/village_layout.json`'da içeri almak (yollar da) ya da sur
+     elipsini büyütmek (`visuals.json › sur.params.radius_x/z` 21 × 14,5; köy çevresi/tarlalar da elipse bağlı) ya da
+     ikisi; önce hangi arsaların sura değdiğini ölç (sur önündeki tüm arsalar). Karar Görkem'e sorulacak.
+  2. **Osmanlı İstanbul'u gibi şehir görünümü:** Gemini promptu yazıldı (`docs/GEMINI_PROMPTLARI.md` §10; açılış
+     ekranı arka planı / tanıtım resmi; oyundaki köy kodla dizildiği için şehir resmi doğrudan köyün yerine geçmez).
+  3. **Yollar örnekteki gibi taş döşeli olabilir mi:** evet. Öneri: düz kum şeritler yerine Arnavut kaldırımı
+     görünümlü yol (gölgelendiriciyle taş deseni + kenar taşı), Konak önünde meydan, ışınsal yerine kıvrımlı sokaklar
+     (`village_layout.json › roads` çoklu çizgi). Yollar kodda (`village_view._build_static`, `_add_slab`).
+  4. **Hareketli su efekti:** evet. 3B suya (harita gölleri/vahalar, Hızarhane kanalı, ileride nehir) dalga ve parıltı
+     kayan gölgelendirici; 2B çizimlerdeki suya (Hızarhane 3 kanalı) resmin mavi piksellerine kayan parıltı ekleyen
+     sprite gölgelendiricisi.
+  5. **Akan nehir:** evet. Önce yalnızca görsel: Köy ve Araziler çevresinde (`Scenery`) kıvrımlı nehir + köprü, akan
+     su gölgelendiricisiyle. Haritada nehir (geçiş yavaşlatır mı, köprüler?) oyun kuralı olur; Görkem'e sorulacak.
+  Ayrıca bekleyen: kalan 11 Osmanlı binasının temiz çizimleri (GEMINI_PROMPTLARI §9), dönen kanat/çark hızının oyunda
+  gözle denenmesi, yeni sürüm (v0.7.0; push edilmemiş çok sayıda commit var).
+
 - **v0.6.0 yayınlandı (2026-12-10):** https://github.com/gsahin96/sinir-beylikleri/releases/tag/v0.6.0
   (`build/SinirBeylikleri_v0.6.0.zip`, 92,9 MB, kayıt v38; zip'ten çıkarılan exe 51×51 sunucu kipinde net_smoke'u
   geçti, istemci hatasız açılıp kaydı yükledi). Her şey push edildi. **Osmanlı bina çizimleri

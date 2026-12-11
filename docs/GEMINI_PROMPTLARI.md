@@ -500,3 +500,14 @@ siler (figürlerdeki gibi). `art/gemini/` klasörüne tablodaki adla kaydet.
 |---|---|---|---|
 | ✅ | `bina_osm_degirmen.jpg` | `Using the attached windmill drawing only as the style reference, draw ONLY the windmill sail assembly of the middle and right windmills: four sails on wooden lattice frames with cream canvas, joined at a round wooden hub. Show it exactly face-on (orthographic front view, the sail plane parallel to the image), with the hub at the exact centre of a square image and the four arms in an X shape at 45 degrees, filling about 90 percent of the image. Same painted game-art style, dark outlines, colours and soft top-left lighting as the reference. Plain solid magenta (#FF00FF) background. No tower, no ground, no shadow, no text.` | `parca_osm_degirmen_kanat` |
 | ✅ | `bina_osm_hizarhane.jpg` | `Using the attached sawmill drawing only as the style reference, draw ONLY the large wooden water wheel of the right-hand building: wooden rim, spokes and paddles around a round hub. Show it exactly from the side (orthographic, the wheel is a perfect circle parallel to the image), with the hub at the exact centre of a square image, filling about 90 percent of the image. Same painted game-art style, dark outlines, colours and soft top-left lighting as the reference. Plain solid magenta (#FF00FF) background. No water, no wall, no ground, no shadow, no text.` | `parca_osm_hizarhane_cark` |
+
+## 10. Osmanlı şehir görünümü (tek resim; açılış ekranı / tanıtım)
+
+Görkem'in örneği: İstanbul'un izometrik minyatür dioraması. Amaç açılış ekranı arka planı veya tanıtım resmi; oyundaki
+köy binaları kodla dizildiği için bu resim köyün yerine geçmez. Bina çizimlerimizin tarzında olsun diye §8.1 palet
+mesajından sonra gönder; özgün bir bina çizimini (ör. `bina_osm_konak.jpg`) stil için ekle.
+
+| | Prompt | Kaydedilecek ad |
+|---|---|---|
+| ⏳ | `Using the attached building drawing only as the style reference (same painted low-poly game-art look, dark outlines, warm sandstone, terracotta roofs, lead-grey domes, soft top-left daylight), draw a wide isometric miniature diorama of a 16th-century Ottoman city inspired by Istanbul, seen from the same camera (orthographic, looking down 30 degrees from a corner). A grand mosque with a large central lead dome, cascading half domes and four slender pencil minarets; a smaller mosque with a domed courtyard; a stone tower on a hill; a covered bazaar (bedesten) with rows of small domes; a hamam; timber-framed konak houses with projecting upper floors and bay windows packed along winding cobblestone streets; a harbour with wooden ships and a stone quay on a calm blue strait; cypress and plane trees; a few tiny people and carts. The whole city sits on a thick square base like a board-game tile. Wide 16:9 landscape, plain light grey (#DDDDDD) background, no sky, no clouds, no text, no letters, no labels anywhere.` | `sehir_osm_istanbul` |
+
