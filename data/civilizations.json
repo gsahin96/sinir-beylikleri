@@ -4,6 +4,7 @@
   "civilizations": {
     "osmanli": {
       "name": "Osmanlı",
+      "color": "#9E2B25", "preview": "res://assets/ui/sehir_osmanli.jpg",
       "description": "Akın ve yayılma: hızlı atlılar, bol ganimet, çabuk köy kurma.",
       "bonuses": [
         {
@@ -18,6 +19,7 @@
     },
     "roma": {
       "name": "Roma",
+      "color": "#5B2E7A", "preview": "res://assets/buildings/roma/konak_3.png",
       "description": "Düzen ve savunma: ağır piyade, güçlü surlar, hızlı inşaat.",
       "bonuses": [
         {

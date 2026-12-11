@@ -6,6 +6,9 @@ extends VBoxContainer
 
 const MODE_VP := "vp"
 
+## Medeniyet başlangıç menüsünde (CivSelectScreen) seçildiyse formda yalnızca adı ve "Değiştir" görünür.
+signal civ_change_requested
+
 var _db: GameDb
 var _mode := GameStateData.MODE_SINGLE
 var _speed := 0
@@ -15,12 +18,15 @@ var _size_buttons: Dictionary[int, Button] = {}
 var _speed_info := Label.new()
 var _size_info := Label.new()
 var _civ := CivPicker.new()
+var _fixed_civ := ""
 
 
 ## `mode`: GameStateData.MODE_SINGLE veya MODE_MULTIPLAYER (seçilebilen boyutlar ve varsayılanlar kipe göre).
-func setup(db: GameDb, mode: String) -> void:
+## `fixed_civ` verilirse medeniyet seçici yerine o medeniyet ve "Değiştir" (civ_change_requested).
+func setup(db: GameDb, mode: String, fixed_civ: String = "") -> void:
 	_db = db
 	_mode = mode
+	_fixed_civ = fixed_civ
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -45,8 +51,32 @@ func setup(db: GameDb, mode: String) -> void:
 
 	_heading("MEDENİYET" if not multiplayer_mode else "MEDENİYETİN (her oyuncu kendininkini seçer)")
 	_civ = CivPicker.new()
-	add_child(_civ)
-	_civ.setup(db)
+	if _fixed_civ.is_empty():
+		add_child(_civ)
+		_civ.setup(db)
+	else:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(row)
+		var emblem := TextureRect.new()
+		emblem.custom_minimum_size = Vector2(40, 40)
+		emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		emblem.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		emblem.texture = Icons.texture(db, CivPicker.EMBLEM_PREFIX + _fixed_civ, 256)
+		row.add_child(emblem)
+		var name_label := Label.new()
+		name_label.text = db.civilizations.names.get(_fixed_civ, _fixed_civ)
+		name_label.theme_type_variation = &"ValueLabel"
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_label)
+		var change := Button.new()
+		change.text = "Değiştir"
+		change.theme_type_variation = &"GhostButton"
+		change.focus_mode = Control.FOCUS_NONE
+		change.pressed.connect(func() -> void: civ_change_requested.emit())
+		row.add_child(change)
 
 	_heading("OYUN HIZI")
 	var speeds := _button_row()
@@ -85,12 +115,12 @@ func game_mode() -> String:
 
 
 func civilization() -> String:
-	return _civ.selected()
+	return _fixed_civ if not _fixed_civ.is_empty() else _civ.selected()
 
 
 ## Seçilenler sunucu argümanı / yeni oyun seçenekleri olarak.
 func options() -> Dictionary:
-	return {"speed": _speed, "size": _size, "mode": MODE_VP, "civ": _civ.selected()}
+	return {"speed": _speed, "size": _size, "mode": MODE_VP, "civ": civilization()}
 
 
 func _select_speed(option: int) -> void:

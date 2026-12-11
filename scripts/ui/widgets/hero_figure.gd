@@ -62,6 +62,15 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 		_layers[layer].texture = _region(dir + layer_name + ".png", FIGURE_REGION) if not layer_name.is_empty() else null
 
 
+## Vitrin (başlangıç menüsü): medeniyetin kahramanı tüm katmanları `tier` nadirliğinde takılı.
+func show_kit(db: GameDb, civ: String, tier: int) -> void:
+	var dir := layer_dir(db, civ)
+	_key = "kit|%s|%d" % [dir, tier]
+	for layer in STACK:
+		var layer_name := "body" if layer == "body" else "%s_%d" % [layer, tier]
+		_layers[layer].texture = _region(dir + layer_name + ".png", FIGURE_REGION)
+
+
 ## Medeniyetin katman klasörü; yoksa varsayılan medeniyetinki.
 static func layer_dir(db: GameDb, civ: String) -> String:
 	var dir := LAYER_DIR % civ

@@ -25,6 +25,9 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   3c. ✅ **Saray, Yeniçeri/Praetorianus, hükümdarlar** (2026-12-11; CLAUDE.md §4.39; kayıt v39). Bekleyen: Gemini §12
      çizimleri (saraylar 2B'ye, birlik portre/çizimleri, hükümdar portreleri RulerBox'ta ve sağ paneldeki HÜKÜMDAR
      bölümünde gösterilecek).
+  6. ✅ **Başlangıç menüsü** (2026-12-11; CLAUDE.md §4.41): tam ekran medeniyet seçimi. Vikingler dalı birleşince
+     `civilizations.json`'da Vikinglere `color` ve `preview` verilmeli. Gemini §12 (padişahlar, Yeniçeri/Praetorianus)
+     Görkem'in göndermesini bekliyor; hükümdar portreleri gelince bu ekrana da konabilir.
   4. ✅ **Hareketli su efekti** (2026-12-11; CLAUDE.md §4.36 "Hareketli su"; başka bir 2B çizimin suyu da
      hareketlensin istenirse `tools/su_maskesi.py`'ye bölgesini ekle ve visuals.json'a `water_mask`). Önceki not: 3B suya (harita gölleri/vahalar, Hızarhane kanalı, ileride nehir) dalga ve parıltı
      kayan gölgelendirici; 2B çizimlerdeki suya (Hızarhane 3 kanalı) resmin mavi piksellerine kayan parıltı ekleyen

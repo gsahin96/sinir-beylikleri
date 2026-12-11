@@ -823,6 +823,19 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   akışa dik taş köprü (etiket "Köprü"). Sancaklar köprüden dolanan yolu izler (`map_view._march_path` →
   `Rivers.route`). Seçim panelinde nehir/köprü açıklaması; Nasıl Oynanır › ORDU VE HARİTA.
 
+### 4.41 Başlangıç menüsü: medeniyet seçimi (Görkem'in isteği, 2026-12-11; uygulandı)
+- Örnek: Görkem'in beğendiği bir strateji oyununun medeniyet seçim ekranı; düzen esinlendi, görseller ve renkler bu
+  oyunun. `CivSelectScreen` (`scripts/ui/civ_select_screen.gd`, açılış ekranının çocuğu, tam ekran): solda
+  medeniyetin kahramanı en iyi teçhizatıyla (`HeroFigure.show_kit`, nadirlik 3) ve arkasında medeniyetin renginde
+  ışık; sağda kart (medeniyet renginde başlık: amblem, ad, "Kahramanın: Bey/Tribunus"; şehir önizlemesi; özel birim —
+  rolü `yeniceri` olan birim: portre, ad, tanıtım; bonuslar; hükümdarlar; tanıtım; "Geri" / "ONAYLA"); altta her
+  medeniyet için sancak (amblem + ad; seçili altın kenarlı ve parlak). Veri: `civilizations.json` yeni isteğe bağlı
+  alanlar `color` (Osmanlı #9E2B25, Roma #5B2E7A) ve `preview` (Osmanlı `assets/ui/sehir_osmanli.jpg` — Gemini şehir
+  çizimi, Roma Forum'un 3. aşaması); `CivilizationsDef.colors/previews`. Akış: "Yeni oyun" / "Başla" → medeniyet
+  seçimi → "Onayla" → kurulum paneli (hız, harita; `GameSetupForm.setup(db, mod, civ)` medeniyeti adıyla ve "Değiştir"
+  düğmesiyle gösterir). Çevrimiçi kurma ve katılma şimdilik eski `CivPicker`'ı kullanır. Yeni medeniyet eklenince
+  `color` ve `preview` verilmeli (yoksa gri, önizlemesiz).
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
@@ -1024,6 +1037,7 @@ Son on bina prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; El�
   (`osm` → `osmanli`), visuals.json'daki Osmanlı (varsayılan) kurallarında `params.image`; 16 binanın hepsinde
   aşama resmi. 16 Osmanlı binasının 3B modeli de çizimlere göre yenilendi (§4.19 sonu); köyde ortam efektleri
   (§4.36).
+- **Başlangıç menüsü: tam ekran medeniyet seçimi (Görkem'in isteği, 2026-12-11; §4.41).** Push edilmedi.
 - **Haritada kurallı nehirler (Görkem'in kararları, 2026-12-11; §4.40):** kayıt v40. Hareketli su ve Köy/Araziler
   çevresindeki görsel nehir de eklendi (§4.36). Push edilmedi.
 - **Saray, seçkin askerler, hükümdarlar (Görkem'in isteği, 2026-12-11; §4.39):** kayıt v39; Gemini §12 bekleniyor.
