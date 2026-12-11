@@ -1,6 +1,6 @@
 {
   "_aciklama": "ground.surroundings: köy alanının çevresindeki görsel pay (m; orman, tarlalar, yolun devamı). Köy içi yerleşim, metre cinsinden (1 birim = 1 m). Koordinatlar [x, z]; köy merkezi [0, 0]. İzometrik kamerada +x sağ-aşağı, +z sol-aşağı yönde görünür. plots: her binanın arsa merkezi (tüm binalar burada olmalı; Sur'un arsası surun merkezidir). roads: yol çizgileri, her biri en az iki noktalı. Görsel ayarlardır, oyun dengesini etkilemez.",
-  "ground": { "size_x": 48, "size_z": 36, "surroundings": 14 },
+  "ground": { "size_x": 56, "size_z": 42, "surroundings": 14 },
   "plot_size": 4,
   "plots": {
     "konak": [0, 0],

@@ -7,10 +7,12 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 ### ▶ 2026-12-10: eşkıya baskınları yürüyen ordu oldu + kahraman teçhizat görselleri sürüyor
 
 - **▶ SONRAKİ OTURUM (Görkem'in 2026-12-11 soruları; ekran görüntüsü: tam gelişmiş Osmanlı köyü, 2B binalar):**
-  1. **Hamam ve Ahır surun arkasında kalıyor** (köyün sol-ön kenarındaki arsalar; 3B Sur önlerinde, çizimlerin alt
-     yarısını örtüyor). Çözüm önerisi: bu arsaları `data/village_layout.json`'da içeri almak (yollar da) ya da sur
-     elipsini büyütmek (`visuals.json › sur.params.radius_x/z` 21 × 14,5; köy çevresi/tarlalar da elipse bağlı) ya da
-     ikisi; önce hangi arsaların sura değdiğini ölç (sur önündeki tüm arsalar). Karar Görkem'e sorulacak.
+  1. ✅ **Hamam ve Ahır surun arkasında kalıyordu** (2026-12-11 çözüldü, Görkem "suru büyüt" dedi): sur elipsi
+     21 × 14,5 → 24 × 17, köy zemini 48 × 36 → 56 × 42, uzak katmanın tarım kuşağı/açık halka +4 m. Ölçüm (aşama 3,
+     duvar 2,1 m): önceden Ahır 1,3 m, Hamam 0,9, Dökümhane 0,5 örtülüyordu, şimdi hiçbir duvar arsa örtmüyor; yalnızca
+     kapı kulelerinin külahları Hamam'ın sol ön köşesine biraz değiyor (Hamam kapıyla aynı ekran sütununda).
+     Önizleme yöntemi: tüm binaları en yüksek aşamada arsalarına koyup oyunun kamerasıyla çizen geçici SceneTree
+     betiği (`tools/model_onizle.gd` kalıbı), oyun kaydına dokunmaz.
   2. **Osmanlı İstanbul'u gibi şehir görünümü:** Gemini promptu yazıldı (`docs/GEMINI_PROMPTLARI.md` §10; açılış
      ekranı arka planı / tanıtım resmi; oyundaki köy kodla dizildiği için şehir resmi doğrudan köyün yerine geçmez).
   3. **Yollar örnekteki gibi taş döşeli olabilir mi:** evet. Öneri: düz kum şeritler yerine Arnavut kaldırımı

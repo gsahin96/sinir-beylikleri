@@ -117,9 +117,9 @@
       { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/osmanli/kisla_3.png", "sprite": "res://assets/buildings/osmanli_hd/kisla_3.png", "anchor": [391.0, 388, 782.0]} }
     ],
     "sur": [
-      { "min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/sur_1.png", "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10, "colors": { "stone": "#CDB58C", "stone_dark": "#A48F6B", "timber": "#74502F", "roof": "#7F90A8", "door": "#6A4528", "flag": "#C0302A", "earth": "#A58C62" } } },
-      { "min_level": 4, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/sur_2.png", "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10, "colors": { "stone": "#CDB58C", "stone_dark": "#A48F6B", "timber": "#74502F", "roof": "#7F90A8", "door": "#6A4528", "flag": "#C0302A", "earth": "#A58C62" } } },
-      { "min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/sur_3.png", "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10, "colors": { "stone": "#CDB58C", "stone_dark": "#A48F6B", "timber": "#74502F", "roof": "#7F90A8", "door": "#6A4528", "flag": "#C0302A", "earth": "#A58C62" } } }
+      { "min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/osmanli/sur_1.png", "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "colors": { "stone": "#CDB58C", "stone_dark": "#A48F6B", "timber": "#74502F", "roof": "#7F90A8", "door": "#6A4528", "flag": "#C0302A", "earth": "#A58C62" } } },
+      { "min_level": 4, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/osmanli/sur_2.png", "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "colors": { "stone": "#CDB58C", "stone_dark": "#A48F6B", "timber": "#74502F", "roof": "#7F90A8", "door": "#6A4528", "flag": "#C0302A", "earth": "#A58C62" } } },
+      { "min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/osmanli/sur_3.png", "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "colors": { "stone": "#CDB58C", "stone_dark": "#A48F6B", "timber": "#74502F", "roof": "#7F90A8", "door": "#6A4528", "flag": "#C0302A", "earth": "#A58C62" } } }
     ],
     "pazar": [
       { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/osmanli/pazar_1.png", "sprite": "res://assets/buildings/osmanli_hd/pazar_1.png", "anchor": [389.5, 213, 779.0]} },
@@ -252,8 +252,8 @@
         "density_base": 0.55, "density_noise": 0.55, "density_edge": 0.0, "noise_scale": 11.0, "field_fade": 3.0,
         "tree_scale_min": 1.0, "tree_scale_max": 2.0, "simple_trees": true, "draw_roads": false,
         "tuft_share": 0.15, "flower_share": 0.04, "bush_share": 0.08, "rock_share": 0.03, "seed": 31,
-        "farm_belt": { "inner": 36, "outer": 62, "count": 30, "size_min": [6, 3.5], "size_max": [11, 6], "clearance": 1.0, "angle_jitter": 0.5, "attempts": 900 },
-        "open_ring": { "inner": 30, "outer": 66, "fade": 7, "density": 0.18 }
+        "farm_belt": { "inner": 40, "outer": 66, "count": 30, "size_min": [6, 3.5], "size_max": [11, 6], "clearance": 1.0, "angle_jitter": 0.5, "attempts": 900 },
+        "open_ring": { "inner": 34, "outer": 70, "fade": 7, "density": 0.18 }
       },
       "farm_row_gap": 0.5, "farm_ripe_share": 0.55,
       "colors": { "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F", "soil": "#8A6A45", "wheat": "#D9B44A", "wheat_light": "#E8CF73", "crop": "#6E9E45", "crop_light": "#8DBA5A", "hay": "#D9B95A" }
@@ -342,9 +342,9 @@
       { "min_level": 8, "scene": "res://scenes/models/castra_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/roma/kisla_3.png"} }
     ],
     "roma:sur": [
-      { "min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 1, "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10, "style": "roma", "colors": {"stone": "#D8C9A3", "stone_dark": "#A8987A", "roof": "#B5532E", "flag": "#9B1B1B"}, "image": "res://assets/buildings/roma/sur_1.png"} },
-      { "min_level": 4, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 2, "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10, "style": "roma", "colors": {"stone": "#D8C9A3", "stone_dark": "#A8987A", "roof": "#B5532E", "flag": "#9B1B1B"}, "image": "res://assets/buildings/roma/sur_2.png"} },
-      { "min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 3, "radius_x": 21, "radius_z": 14.5, "segments": 40, "towers": 10, "style": "roma", "colors": {"stone": "#D8C9A3", "stone_dark": "#A8987A", "roof": "#B5532E", "flag": "#9B1B1B"}, "image": "res://assets/buildings/roma/sur_3.png"} }
+      { "min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 1, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "roma", "colors": {"stone": "#D8C9A3", "stone_dark": "#A8987A", "roof": "#B5532E", "flag": "#9B1B1B"}, "image": "res://assets/buildings/roma/sur_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 2, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "roma", "colors": {"stone": "#D8C9A3", "stone_dark": "#A8987A", "roof": "#B5532E", "flag": "#9B1B1B"}, "image": "res://assets/buildings/roma/sur_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 3, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "roma", "colors": {"stone": "#D8C9A3", "stone_dark": "#A8987A", "roof": "#B5532E", "flag": "#9B1B1B"}, "image": "res://assets/buildings/roma/sur_3.png"} }
     ],
     "roma:pazar": [
       { "min_level": 0, "scene": "res://scenes/models/macellum_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/pazar_1.png" } },
