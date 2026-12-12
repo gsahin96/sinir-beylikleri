@@ -44,6 +44,11 @@ var _team := TeamPicker.new()
 var _connect := Button.new()
 var _status := Label.new()
 var _civ_screen := CivSelectScreen.new()
+## Kartın kaydırılan içeriği (bkz. _fit_card).
+var _card_scroll := ScrollContainer.new()
+var _card_column: VBoxContainer = null
+## Kartın ekran kenarlarına en az uzaklığı (üst + alt toplamı).
+const CARD_MARGIN := 80.0
 
 
 func _ready() -> void:
@@ -78,10 +83,22 @@ func _build() -> void:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(620, 0)
 	center.add_child(card)
+	# Kartın içeriği ekrandan uzunsa (ör. çevrimiçi oyun kurma formu) kaydırılır.
+	_card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card.add_child(_card_scroll)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(column)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var pad := MarginContainer.new()   # kaydırma çubuğu kutuların üstüne binmesin
+	pad.add_theme_constant_override("margin_right", 14)
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_scroll.add_child(pad)
+	pad.add_child(column)
+	_card_column = column
+	column.minimum_size_changed.connect(_fit_card)
+	get_viewport().size_changed.connect(_fit_card)
 	var title := Label.new()
 	title.text = "Sınır Beylikleri"
 	title.theme_type_variation = &"TitleLabel"
@@ -163,6 +180,15 @@ func _build() -> void:
 	_new_game.tooltip_text = "Oyun modunu, hızı ve harita boyutunu seçip yeni oyun kur"
 	_new_game.pressed.connect(_show_setup)
 	column.add_child(_new_game)
+
+
+## Kartın yüksekliği içeriğe göre, ama en fazla ekranın yüksekliği kadar; fazlası kaydırılır.
+func _fit_card() -> void:
+	if _card_column == null:
+		return
+	var content := (_card_column.get_parent() as Control).get_combined_minimum_size()
+	var limit := get_viewport_rect().size.y - CARD_MARGIN
+	_card_scroll.custom_minimum_size = Vector2(maxf(content.x, 620.0), minf(content.y, limit))
 
 
 ## Yeni oyun kurulum paneli (gizli başlar).
