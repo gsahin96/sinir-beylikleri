@@ -21,6 +21,15 @@ class ErrorCounter extends Logger:
 
 
 func _initialize() -> void:
+	# Veri bozuksa (ör. bir JSON yarım düzenlenmişken) testler çalıştırılmaz: bozuk veriyle bazı simülasyon döngüleri
+	# hiç bitmiyor, süreç belleği doldurana kadar dönüyordu (2026-12-12, 9 GB).
+	var data := GameDb.load_from_dir("res://data")
+	if not data.is_valid():
+		print("[HATA] Veri dosyalarında %d hata var, testler çalıştırılmadı:" % data.errors.size())
+		for e in data.errors:
+			print("  " + e)
+		quit(1)
+		return
 	var total := 0
 	var failed := 0
 	var errors := ErrorCounter.new()
