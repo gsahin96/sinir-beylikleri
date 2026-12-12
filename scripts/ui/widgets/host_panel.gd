@@ -291,11 +291,13 @@ func _on_team_mode_changed(mode_id: String) -> void:
 		_bots.max_value = 11
 
 
-## Yapay zekâ satırı yalnızca test araçları açıkken ve yeni dünya kurulurken.
+## Yapay zekâ satırı yalnızca test araçları açıkken; kayıtlı dünyaya devam ederken eksik yapay zekâlar sunucu
+## açılırken eklenir (takımlı modda boş yerlere).
 func _refresh_bots_row() -> void:
-	var shown := GameData.db.balance.test_tools and not _use_existing
+	var shown := GameData.db.balance.test_tools
 	_bots.visible = shown
 	_bots_label.visible = shown
+	_bots_label.text = "Yapay zekâ (eksikse eklenir)" if _use_existing else "Yapay zekâ oyuncu"
 	if not shown:
 		_bots.value = 0
 

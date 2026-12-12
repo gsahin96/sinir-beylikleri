@@ -54,6 +54,14 @@ func _ready() -> void:
 	var now := Time.get_unix_time_from_system()
 	var accounts := ServerAccounts.load_file(_path("accounts.json"))
 	var world := ServerStorage.load_world(db, _path("world.json"), now)
+	# Kayıtlı dünyada yapay zekâ eksikse (--bots N, deneme için) açılışta eklenir (takımlı modda boş yerlere).
+	if world != null and args.has("bots"):
+		var missing := int(settings["bots"]) - Bots.bot_count(world)
+		if missing > 0:
+			var added := Bots.add_bots(db, world, missing, now)
+			if not added.is_empty():
+				ServerStorage.save_world(world, _path("world.json"))
+				print("[Sunucu] %d yapay zekâ oyuncu eklendi." % added.size())
 	core = ServerCore.new(db, accounts, world, int(settings["speed"]), int(settings["map_size"]),
 			str(settings["team_mode"]), int(settings["bots"]))
 	if args.has("invite"):

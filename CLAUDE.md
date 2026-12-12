@@ -1206,6 +1206,8 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Düzeltmeler (Görkem'in denemesi, 2026-12-12): yazılan sayı SpinBox'ta Enter'sız da geçerli
   (`update_on_text_changed`, başlatırken `apply()`; önceden "3" yazılıp başlatılınca 0 yapay zekâyla kuruluyordu);
   editörden çalışırken sunucu konsollu Godot'la (`*_console.exe`) açılır, önceden penceresiz arka planda çalışıyordu.
+  Kayıtlı dünyaya devam ederken de yapay zekâ sayısı girilir: sunucu açılırken eksik yapay zekâlar eklenir
+  (`ServerMain`, `--bots N`; önceden yalnızca yeni dünyada ekleniyordu, "Devam ettir"le yapay zekâsız kalınıyordu).
 
 ### 4.47 Haritada oyuncular ve sınırlar belirgin (Görkem'in isteği ve seçimleri, 2026-12-12)
 - **Takım renkleri** (`PlayerColors.of`): sen `home_color` (mavi), takım arkadaşların `ally_color` (yeşil), takımlı
