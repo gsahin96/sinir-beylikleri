@@ -4,6 +4,15 @@ Son güncelleme: 2026-12-11 gece (Japonya, tek havuz vali sırası, mahalleli k�
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ 2026-12-12 akşam: çevrimiçi kasma giderildi
+
+- Görkem'in 3'e 3 ×200 + 5 YZ oyununda kasma: (1) önceki oturumdan kalan takılmış test süreci 9 GB bellek tutuyordu
+  (veri yarım düzenliyken başlatılmış; `run_tests.gd` artık veri bozuksa hemen durur); (2) sekme rozetleri her
+  simülasyon adımında 202 görevi baştan denetliyordu (`Quests.is_available` O(n²), 25 ms; zincir önbelleği), (3) başka
+  oyuncunun bina seviyesi değişince harita + bölge boyaması baştan kuruluyordu (`GameState._others_signature`).
+- Ölçüm yöntemi: ayrı portta lobili deneme sunucusu + ayrı APPDATA ile pencereli istemci, `-s` betiği autoload'lara
+  `root.get_node("GameState")` ile erişir (derlemede autoload adları tanınmaz), sinyal bağlantılarını tek tek zamanlar.
+
 ### ▶ 2026-12-12 öğleden sonra: SIRADAKİ İŞ ve oturum özeti (yeni oturum buradan başlasın)
 
 **Bu oturumda yapılanlar (hepsi commit'li, push EDİLMEDİ; v0.7.0'dan sonra; kayıt v42):**
