@@ -84,6 +84,7 @@ func _ready() -> void:
 	EventBus.sites_changed.connect(_rebuild_regions)
 	EventBus.villages_changed.connect(_rebuild_regions)
 	EventBus.state_loaded.connect(_rebuild_regions)
+	EventBus.map_regions_toggled.connect(func(shown: bool) -> void: _regions_mesh.visible = shown)
 	EventBus.state_loaded.connect(_rebuild_static_if_resized)
 	if GameState.is_running():
 		_rebuild_markers()
@@ -552,6 +553,9 @@ func _rebuild_static_if_resized() -> void:
 
 ## Komşusu başka bölgede olan her kare kenarına, karenin içinde, merkezi tutanın renginde ince bir şerit
 ## çizer (kendi köyün: home_color, başka oyuncu: player_colors, beylik: kendi rengi). Tüm şeritler tek mesh (köşe renkleri).
+## Bölgeler: her karenin zemini merkezini tutanın renginde yarı saydam (region_fill_alpha), komşusu başka bölgede olan
+## kenarlarda kalın şerit (region_border_width; dış kenarı region_border_edge kadar koyu, sınır iki bölgenin
+## renginden çift şerit olur).
 func _rebuild_regions() -> void:
 	if not GameState.is_running():
 		return
@@ -559,6 +563,9 @@ func _rebuild_regions() -> void:
 	var s := GameState.data
 	var params := db.visuals.params_for(VISUAL_ID, 0)
 	var width := float(params.get("region_border_width", 0.24))
+	var edge := minf(float(params.get("region_border_edge", 0.0)), width)
+	var darken := float(params.get("region_border_edge_darken", 0.4))
+	var fill_alpha := float(params.get("region_fill_alpha", 0.0))
 	var lift := float(params.get("region_border_lift", 0.04))
 	var heights: Dictionary = params.get("terrain_heights", {})
 	var r := World.radius(db, s)
@@ -578,21 +585,33 @@ func _rebuild_regions() -> void:
 					else Color((holder as MapSite).color)
 			var h := float(heights.get(World.tile_terrain(db, s, x, y), 0.3)) + lift
 			var c := Vector3(x * _tile_size, h, y * _tile_size)
+			if fill_alpha > 0.0:
+				var fill := Color(color, fill_alpha)
+				var f := c - Vector3(0, 0.01, 0)
+				var corners := [f + Vector3(-half, 0, -half), f + Vector3(half, 0, -half), f + Vector3(half, 0, half),
+						f + Vector3(-half, 0, half)]
+				st.set_color(fill)
+				for i: int in [0, 1, 2, 0, 2, 3]:
+					st.add_vertex(corners[i])
+				count += 1
 			for dir: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var nx := x + dir.x
 				var ny := y + dir.y
 				if absi(nx) > r or absi(ny) > r or Victory.region_at(s, nx, ny) == region:
 					continue
-				# Kenar boyunca şerit: dış kenar half, iç kenar half - width.
 				var along := Vector3(dir.y, 0.0, dir.x) * half
 				var out := Vector3(dir.x, 0.0, dir.y)
-				var a := c + out * half - along
-				var b := c + out * half + along
-				var a_in := c + out * (half - width) - along
-				var b_in := c + out * (half - width) + along
-				st.set_color(color)
-				for p: Vector3 in [a, b, b_in, a, b_in, a_in]:
-					st.add_vertex(p)
+				# Dış kenarda koyu şerit, içinde rengin kendisi.
+				for band: Array in [[half, half - edge, color.darkened(darken)], [half - edge, half - width, color]]:
+					if float(band[0]) <= float(band[1]):
+						continue
+					var a := c + out * float(band[0]) - along
+					var b := c + out * float(band[0]) + along
+					var a_in := c + out * float(band[1]) - along
+					var b_in := c + out * float(band[1]) + along
+					st.set_color(band[2])
+					for p: Vector3 in [a, b, b_in, a, b_in, a_in]:
+						st.add_vertex(p)
 				count += 1
 	if count == 0:
 		_regions_mesh.mesh = null
@@ -602,8 +621,10 @@ func _rebuild_regions() -> void:
 	material.vertex_color_is_srgb = true
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	st.set_material(material)
 	_regions_mesh.mesh = st.commit()
+	_regions_mesh.visible = Ambience.regions_shown()
 
 
 # --- Sefer işaretleri ---

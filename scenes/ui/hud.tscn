@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://scripts/ui/tree_page.gd" id="18_tree"]
 [ext_resource type="Script" path="res://scripts/ui/hero_page.gd" id="19_hero"]
 [ext_resource type="Script" path="res://scripts/ui/away_summary_window.gd" id="20_away"]
+[ext_resource type="Script" path="res://scripts/ui/widgets/map_box.gd" id="21_mapbox"]
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -236,6 +237,19 @@ script = ExtResource("13_guide")
 layout_mode = 2
 size_flags_vertical = 0
 script = ExtResource("4_side")
+
+[node name="MapBox" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -712.0
+offset_top = 130.0
+offset_right = -420.0
+offset_bottom = 170.0
+grow_horizontal = 0
+script = ExtResource("21_mapbox")
 
 [node name="Toasts" type="VBoxContainer" parent="."]
 layout_mode = 1

@@ -1203,6 +1203,25 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   yağma yollar, takım arkadaşı destek yollar; 8 oyun günü 26 sn'de simüle edilir. Testler `tests/test_bots.gd`;
   `tools/net_smoke.gd` artık dünyada başka oyuncular varken de geçer. Gerçek sunucuda `--teams 2v2 --bots 2` denendi.
 - **`balance.test_tools` şu an true (Görkem'in denemesi için); sürümden önce false yapılmalı.**
+- Düzeltmeler (Görkem'in denemesi, 2026-12-12): yazılan sayı SpinBox'ta Enter'sız da geçerli
+  (`update_on_text_changed`, başlatırken `apply()`; önceden "3" yazılıp başlatılınca 0 yapay zekâyla kuruluyordu);
+  editörden çalışırken sunucu konsollu Godot'la (`*_console.exe`) açılır, önceden penceresiz arka planda çalışıyordu.
+
+### 4.47 Haritada oyuncular ve sınırlar belirgin (Görkem'in isteği ve seçimleri, 2026-12-12)
+- **Takım renkleri** (`PlayerColors.of`): sen `home_color` (mavi), takım arkadaşların `ally_color` (yeşil), takımlı
+  dünyada rakip takım `enemy_color` (kırmızı, `visuals.json › map_tile.params`); herkes tekte diğerleri eskisi gibi
+  `player_colors` listesinden. Bayrak, sınır, boyama ve sancaklar bu renkte.
+- **Oyuncu köyü işareti** (`map_tile_model._player_marker`, `params.player_marker`): kendi ve başka oyuncu köylerinde
+  zeminde takım renginde halka (kasabada yok) ve arka köşede yüksek direkte takım renginde sancak; etiket
+  `label_scale` 1,2 kat büyük, kenarı takım renginde (`_style_label`).
+- **Bölgeler** (`map_view._rebuild_regions`): kalın sınır (`region_border_width` 0,42; dış `region_border_edge` 0,1 m
+  koyu), her karenin zemini merkezini tutanın renginde yarı saydam (`region_fill_alpha` 0,5; 0,16–0,3 neredeyse
+  görünmüyordu). Aç/kapa `Ambience.regions_shown/set_regions_shown` (`user://settings.cfg [display] map_regions`),
+  EventBus `map_regions_toggled`.
+- **Harita kutusu** `MapBox` (`scripts/ui/widgets/map_box.gd`, `hud.tscn` sağ üstte, yalnızca Harita görünümünde):
+  "Sınırlar" düğmesi ve çevrimiçi dünyada oyuncular listesi (sen, takım arkadaşların, rakipler; haritadaki renkte, takım
+  kısaltması, ipucunda ilişki, medeniyet, köy sayısı, başkent); tıklayınca kamera başkente gider ve kare seçilir.
+  Ayrı pencerede 2'ye 2 + 3 yapay zekâyla çizilip denetlendi.
 
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.

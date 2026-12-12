@@ -113,6 +113,8 @@ signal sound_requested(sound_id: String)
 
 ## Ortam efektleri (duman, rüzgâr, uçuşan yapraklar) açıldı/kapandı (Ambience; Ayarlar › Görüntü).
 signal ambient_effects_changed(enabled: bool)
+## Haritada bölge sınırları ve boyaması açıldı/kapandı (Ambience.set_regions_shown).
+signal map_regions_toggled(shown: bool)
 
 ## Yeni oyun kurulum ekranı açılsın (açılış ekranı dinler: mod, hız, harita seçilir).
 signal new_game_setup_requested()

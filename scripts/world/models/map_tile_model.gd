@@ -22,6 +22,9 @@ const GAP := 0.12
 const NO_MERGE_META := &"no_merge"
 
 var _key := ""
+## Etiketin sahnedeki yazı boyu ve kenar rengi (oyuncu köylerinde büyütülür; bkz. _style_label).
+var _label_font_size := 0
+var _label_outline := Color.BLACK
 var _size := 4.0
 var _info: Dictionary = {}
 var _terrain_color := Color("#A9C28A")
@@ -95,6 +98,8 @@ func apply_visual(info: Dictionary) -> void:
 	colors["goods"] = Color.from_string(str(info.get("site_color", "")), Color("#178A8A")).to_html(false)
 	if kind == "player":
 		colors["flag"] = colors["goods"]
+	# Oyuncu köylerinin işareti (halka, yüksek sancak, etiket kenarı): sen mavi, takım arkadaşın yeşil, rakip kırmızı.
+	colors["team"] = colors["home_flag"] if kind == "home" else colors["goods"]
 	if kind == "rival":
 		# Beyliğin rengi; tabi beylikte (annexed) oyuncunun mavi bayrağı.
 		colors["flag"] = colors["home_flag"] if info.get("annexed", false) else colors["goods"]
@@ -124,6 +129,22 @@ func apply_visual(info: Dictionary) -> void:
 		_vertex_material.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
 	_apply_water_plot(terrain == "water", bool(info.get("selected", false)))
 	_label.visible = not str(info.get("label", "")).is_empty()
+	_style_label(kind, params)
+
+
+## Oyuncu köylerinin etiketi büyük ve takım renginde kenarlı (beylik, oba ve vahalardan ayrılsın).
+func _style_label(kind: String, params: Dictionary) -> void:
+	if _label_font_size == 0:
+		_label_font_size = _label.font_size
+		_label_outline = _label.outline_modulate
+	var marker: Dictionary = params.get("player_marker", {})
+	if kind in ["home", "player"] and not marker.is_empty():
+		_label.font_size = roundi(_label_font_size * float(marker.get("label_scale", 1.0)))
+		var team := Color.from_string(str(colors.get("team", "")), Color.WHITE)
+		_label.outline_modulate = Color(team.darkened(0.35), 0.95)
+	else:
+		_label.font_size = _label_font_size
+		_label.outline_modulate = _label_outline
 
 
 ## Göl karesinin levhası hareketli su (Ambience.water_material); diğer arazilerde düz arsa malzemesi.
@@ -278,6 +299,7 @@ func _build_stage(_stage: int, y: float) -> void:
 				_home(y)
 			else:
 				_town(y, _info["town"])
+			_player_marker(y, not (_info.get("town", []) as Array).is_empty())
 		"camp":
 			_camp(y, level)
 		"oasis":
@@ -785,6 +807,30 @@ func _rival(y: float, level: int) -> void:
 		_box(Vector3(0.3, 0.22, 0.26), p, "plaster")
 		_box(Vector3(0.07, 0.12, 0.02), p + Vector3(0.05, 0, 0.135), "door")
 		_roof(0.38, 0.34, 0.15, p.y + 0.22, Vector3(p.x, 0, p.z), "roof" if i % 2 == 0 else "roof_dark")
+
+
+## Oyuncu köyünün uzaktan görünen işareti: zeminde takım renginde halka (kasabada yok: sur kare kenarında) ve arka
+## köşede yüksek direkte takım renginde sancak. Ölçüler visuals.json › map_tile.params.player_marker.
+func _player_marker(y: float, town: bool) -> void:
+	var marker: Dictionary = (_info.get("params", {}) as Dictionary).get("player_marker", {})
+	if marker.is_empty():
+		return
+	if not town:
+		var r := float(marker.get("ring_radius", 1.78))
+		var width := float(marker.get("ring_width", 0.16))
+		var height := float(marker.get("ring_height", 0.05))
+		var segments := 28
+		for i in segments:
+			var a0 := TAU * i / segments
+			var a1 := TAU * (i + 1) / segments
+			var p0 := Vector3(cos(a0) * r, y, sin(a0) * r)
+			var p1 := Vector3(cos(a1) * r, y, sin(a1) * r)
+			var piece := _part(_model, Vector3(p0.distance_to(p1) + 0.02, height, width), (p0 + p1) / 2.0, _material("team"))
+			piece.rotation.y = atan2(-(p1.z - p0.z), p1.x - p0.x)
+	var corner := _size / 2.0 - 0.35
+	var flag_size: Array = marker.get("flag_size", [1.05, 0.68])
+	var pole := float(marker.get("pole_height", 3.4))
+	_flag(Vector3(-corner, y, -corner), pole, Vector2(float(flag_size[0]), float(flag_size[1])), "team")
 
 
 func _home(y: float) -> void:

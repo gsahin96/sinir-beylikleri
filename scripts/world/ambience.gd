@@ -11,6 +11,7 @@ const ENTITY_ID := "ambience"
 const SETTINGS_PATH := "user://settings.cfg"
 const SETTINGS_SECTION := "display"
 const SETTINGS_KEY := "ambient_effects"
+const REGIONS_KEY := "map_regions"
 const SMOKE_GROUP := &"ambient_smoke"
 const WIND_GLOBAL := &"wind"
 const SWAY_SHADER := "res://assets/shaders/wind_sway.gdshader"
@@ -62,6 +63,22 @@ static func is_enabled() -> bool:
 		config.load(SETTINGS_PATH)
 		_enabled = bool(config.get_value(SETTINGS_SECTION, SETTINGS_KEY, true))
 	return _enabled
+
+
+## Haritada bölge sınırları ve boyaması görünsün mü (user://settings.cfg [display] map_regions; açık varsayılan;
+## haritadaki "Sınırlar" düğmesi, MapBox).
+static func regions_shown() -> bool:
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	return bool(config.get_value(SETTINGS_SECTION, REGIONS_KEY, true))
+
+
+static func set_regions_shown(shown: bool) -> void:
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	config.set_value(SETTINGS_SECTION, REGIONS_KEY, shown)
+	config.save(SETTINGS_PATH)
+	EventBus.map_regions_toggled.emit(shown)
 
 
 ## Ayarlar › Görüntü: efektleri açar/kapatır, ayarı saklar; açık duman ve yaprakları günceller.
