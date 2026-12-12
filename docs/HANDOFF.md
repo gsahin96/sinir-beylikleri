@@ -20,15 +20,17 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
    + yüksek sancak + büyük etiket, kalın sınır + bölge boyaması, harita kutusu (`MapBox`: "Sınırlar" + oyuncu listesi).
 6. **Oyun öncesi lobi (§4.48, son iş):** "Oyun kur › Yeni dünya kur" sunucuyu `--lobby` ile açar; Takım 1 / Takım 2
    sütunları, YZ ekle, kurucu ayarlar ve "Oyunu başlat" (`ServerLobby`, `LobbyScreen`). 620 test geçti; lobi ekranı ayrı
-   pencerede çizildi. **Henüz yapılmadı:** `tools/net_lobby_smoke.gd` ile gerçek sunucuda uçtan uca deneme
-   (sunucu: `--headless --path . res://scenes/server.tscn -- --port 7799 --data <geçici> --lobby --invite 2`, sonra
-   `-s res://tools/net_lobby_smoke.gd -- ws://127.0.0.1:7799 KOD1 KOD2`) ve Görkem'in oyunda denemesi.
+   pencerede çizildi. `tools/net_lobby_smoke.gd` gerçek sunucuda geçti (2026-12-12 akşam; sunucu:
+   `--headless --path . res://scenes/server.tscn -- --port 7799 --data <geçici> --lobby --teams teams --invite 2`,
+   sonra `-s res://tools/net_lobby_smoke.gd -- ws://127.0.0.1:7799 KOD1 KOD2`; `--teams teams` şart, yoksa lobi
+   "Herkes tek" açılır — "Oyun kur" bunu kendisi verir). Takım arkadaşları yan yana, YZ karşıda başladı.
+   **Kalan:** Görkem'in oyunda denemesi.
 
 **Görkem'in makinesinde:** eski sunucu süreçleri açık kalabiliyor (Görev Yöneticisi'nden kapatıyor; Claude yalnızca
 kendi başlattığı süreçleri kapatır). Sunucu dünyası `%APPDATA%/Godot/app_userdata/Sınır Beylikleri/server/`
 (şu an yapay zekâsız 2'ye 2 dünya; lobiyi denemek için "Yeni dünya kur").
 
-**Sıradaki:** lobinin ağ denemesi → Görkem'in denemesi → gelen geri bildirimler → yeni sürüm (v0.8.0; `test_tools`
+**Sıradaki:** ~~lobinin ağ denemesi~~ ✅ → Görkem'in denemesi → gelen geri bildirimler → yeni sürüm (v0.8.0; `test_tools`
 false, dışa aktar, `tools/paketle.py`, zip exe ile sunucu + istemci denemesi, push, GitHub Release).
 
 ### ▶ 2026-12-12: Japonya'nın çizimleri oyunda (CLAUDE.md §4.43 adım 5)
