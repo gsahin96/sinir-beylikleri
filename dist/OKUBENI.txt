@@ -114,10 +114,13 @@ C) ÇOK OYUNCULUDA NELER FARKLI
     askerleri gizlidir). Keşifler görünmez.
   - Subaşı ile başkent DIŞINDAKİ köyler fethedilebilir: zaferle köyün
     sadakati düşer, sıfırda köy fethedenin olur. Başkent fethedilemez.
-  - TAKIMLAR: oyunu kuran kişi takım modunu seçer: Herkes tek, 2'ye 2
-    veya 3'e 3. Takımlı oyunda ilk girişte (davet kodunu yazınca) boş yeri
-    olan bir takımı seçersin; takımlar sonra değişmez. Takım arkadaşların
-    haritada yanında başlar.
+  - LOBİ VE TAKIMLAR: "Yeni dünya kur" önce bir lobi açar. Bağlanan herkes
+    "Takım 1 / Takım 2" sütunlarında (ya da "Herkes tek" listesinde)
+    görünür; herkes kendi takımını ve medeniyetini seçer. Kurucu (ilk
+    giren) düzeni, hızı ve haritayı ayarlar, oyuncuları takımlar arasında
+    taşır ve "OYUNU BAŞLAT" der: herkes aynı anda başlar, takım
+    arkadaşların haritada yanında doğar. Takımlar sonra değişmez; oyun
+    başladıktan sonra gelen davetli boş bir yere katılır.
   - Takım arkadaşları birbirine keşif, yağma veya fetih gönderemez;
     haritada yeşil görünürler, etikette takımın kısaltması yazar (ör. [KIZ]).
   - DESTEK: takım arkadaşının köyünü seçip "Destek gönder". Birlikler
@@ -151,17 +154,17 @@ Sunucuyu açacak kişiye "ev sahibi" diyelim.
 A) EV SAHİBİ: SUNUCUYU AÇ
   EN KOLAYI (oyunun içinden):
   1. SinirBeylikleri.exe'yi aç › "Çevrimiçi oyna" › "Oyun kur (sunucu ol)".
-  2. Takımları (Herkes tek / 2'ye 2 / 3'e 3; takımlıysa kendi takımını),
-     hızı (×1 … ×200) ve haritayı (25×25 veya 51×51) seç; adını, şifreni,
-     kaç arkadaş geleceğini yaz (takımlı oyunda kendiliğinden) ›
-     "Sunucuyu başlat".
+  2. Adını, şifreni ve kaç arkadaş geleceğini yaz › "Sunucuyu başlat".
+     Bu bilgisayarda kayıtlı bir dünya varsa "Devam ettir" veya "Yeni
+     dünya kur" seçilir (yeni dünyada eski dünya ve hesaplar yedeklenir;
+     herkes yeni davet koduyla girer).
   3. Ayrı bir siyah sunucu penceresi açılır ve sen otomatik bağlanırsın.
-     Ekranda arkadaşlarına vereceğin davet kodları ve bu bilgisayarın
-     adresleri ("Kopyala" düğmeleriyle; 100. ile başlayan Tailscale adresi)
-     görünür. Siyah pencere açık kaldıkça arkadaşların bağlanabilir (oyunu
-     kapatsan da). Bu bilgisayarda kayıtlı bir dünya varsa "Devam ettir"
-     veya "Yeni dünya kur" seçilir (yeni dünyada eski dünya ve hesaplar
-     yedeklenir; herkes yeni davet koduyla girer).
+     Yeni dünyada önce LOBİ açılır: arkadaşlarına vereceğin davet kodları
+     ve bu bilgisayarın adresleri ("Kopyala" düğmeleriyle; 100. ile
+     başlayan Tailscale adresi) burada görünür. Takım düzenini (Herkes
+     tek / Takım 1 / Takım 2), hızı (×1 … ×200) ve haritayı (25×25 veya
+     51×51) lobide seçersin. Herkes gelince "OYUNU BAŞLAT". Siyah pencere
+     açık kaldıkça arkadaşların bağlanabilir (oyunu kapatsan da).
 
   BAT DOSYASIYLA (eski yol, hâlâ çalışır):
   1. Oyunun klasöründe Sunucu_Baslat.bat'a çift tıkla. Siyah bir pencere
