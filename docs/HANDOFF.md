@@ -4,6 +4,15 @@ Son güncelleme: 2026-12-11 gece (Japonya, tek havuz vali sırası, mahalleli k�
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ 2026-12-13 gece: v0.8.0 sunucusu donuyordu (düzeltildi, yeni sürüm bekliyor)
+
+- Görkem'in 3 kişilik çevrimiçi oyununda sunucu dondu, yeniden açılınca da aynı yerde takıldı ("Bağlanılıyor…").
+  Neden: `Raids.departure_time` obayı varış anına göre seçiyordu, `_depart` çıkış anına göre; temizlenmiş ve varıştan
+  önce dolan obada ordu kurulamıyor, `tick` "departed" deyip aynı anı sonsuza kadar işliyordu. Düzeltme: çıkış oba
+  dolunca, kurulamazsa baskın ertelenir (test `test_raids.gd` sonu). İstemciye bağlanma zaman aşımı (25 sn) ve oyunda
+  sunucu sessizliği uyarısı (30 sn). Görkem'in dünyasının kopyası (`world.json` 02:04) ile doğrulandı.
+- Yeni sürüm (v0.8.1) gerekiyor: v0.8.0 sunucusu bu dünyada her açılışta aynı yerde donar.
+
 ### ▶ v0.8.0 yayınlandı (2026-12-12 akşam; kayıt v42)
 
 - GitHub Release `v0.8.0` (`build/SinirBeylikleri_v0.8.0.zip`, 242 MB); main push edildi. `test_tools` false.
