@@ -213,6 +213,9 @@ func _build() -> void:
 	_friends.value = 3
 	_friends.tooltip_text = "Bu kadar davet kodu üretilir; her arkadaşın bir kodla ilk kez girer."
 	_bots.min_value = 0
+	# Yazılan sayı Enter'a basmadan da geçerli olsun (yoksa "3" yazılıp başlatılınca 0 yapay zekâyla kuruluyordu).
+	_bots.update_on_text_changed = true
+	_friends.update_on_text_changed = true
 	_bots.max_value = 11
 	_bots.value = 0
 	_bots.tooltip_text = "Deneme için: dünya kurulurken bu kadar yapay zekâ oyuncu eklenir (takımlı modda boş yerleri " \
@@ -337,6 +340,8 @@ func _on_start() -> void:
 		return
 	var accounts := ServerAccounts.load_file(DATA_DIR + "/accounts.json")
 	_needs_invite = not _use_existing or not accounts.users.has(player_name.to_lower())
+	_friends.apply()
+	_bots.apply()
 	var invites := int(_friends.value) + (1 if _needs_invite else 0)
 	var options := _setup.options()
 	var bots := int(_bots.value) if _bots.visible else 0
@@ -365,6 +370,10 @@ func _launch_server(port: int, speed: int, size: int, team_mode: String, bots: i
 			path = console
 		args.append_array(["--headless", "--"])
 	else:
+		# Editörden çalışırken de konsollu Godot (yoksa sunucu penceresiz, arka planda çalışıyordu).
+		var console := path.get_basename() + "_console.exe"
+		if FileAccess.file_exists(console):
+			path = console
 		args.append_array(["--headless", "--path", ProjectSettings.globalize_path("res://"), "--"])
 	args.append_array([Main.SERVER_FLAG, "--port", str(port), "--speed", str(speed), "--map", str(size),
 			"--teams", team_mode, "--bots", str(bots), "--players", "--invite", str(invites)])
