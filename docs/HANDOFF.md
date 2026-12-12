@@ -11,7 +11,7 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   önce dolan obada ordu kurulamıyor, `tick` "departed" deyip aynı anı sonsuza kadar işliyordu. Düzeltme: çıkış oba
   dolunca, kurulamazsa baskın ertelenir (test `test_raids.gd` sonu). İstemciye bağlanma zaman aşımı (25 sn) ve oyunda
   sunucu sessizliği uyarısı (30 sn). Görkem'in dünyasının kopyası (`world.json` 02:04) ile doğrulandı.
-- Yeni sürüm (v0.8.1) gerekiyor: v0.8.0 sunucusu bu dünyada her açılışta aynı yerde donar.
+- **v0.8.1 yayınlandı (2026-12-13).** Zip'ten çıkan exe sunucusu Görkem'in donan dünyasının kopyasını açıp yetiştirdi ve cevap verdi; net_smoke geçti.
 
 ### ▶ v0.8.0 yayınlandı (2026-12-12 akşam; kayıt v42)
 

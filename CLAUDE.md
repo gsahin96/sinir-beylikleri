@@ -1495,6 +1495,7 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
   İbadethane, Saray ve hükümdarlar, tek havuz vali sırası, nehirler, gözcü karşılaşması, Gemini Osmanlı köyü, şehir
   görünümü, sur ayrıntıları). Kalan: arkadaşlarla deneme; Japonya'nın binaları ve Bushō'nun teçhizatı (Gemini).
 - **v0.8.0 yayınlandı (2026-12-12 akşam, GitHub Release; kayıt v42):** takımlar ve oyun öncesi lobi, haritada belirgin oyuncular ve bölgeler, Japonya'nın çizimleri, Gemini çizimlerine göre yeni araziler, çevrimiçi kasma düzeltmeleri. `test_tools` false (YZ oyuncu yalnızca test araçlarıyla). Kalan: arkadaşlarla deneme.
+- **v0.8.1 yayınlandı (2026-12-13; kayıt v42, veri aynı):** v0.8.0'da temizlenmiş oba varıştan önce dolarken baskın sonsuz döngüye girip sunucuyu donduruyordu (`Raids.departure_time`/`tick`); bağlanma zaman aşımı 25 sn, oyunda sunucu sessizliği uyarısı 30 sn.
 - **Feodal Japonya (Görkem'in isteği, 2026-12-11; §4.43):** ayrı dalda başladı, Görkem'in isteğiyle main'e birleşti (dal silindi); adım 1 (çekirdek, adlar, geçici görseller) ✅, adım 2 (harita karesi, köy minyatürü) ✅, adım 3 (sur, sokaklar, simgeler) ✅, adım 4 (Gemini §15 prompt'ları) ✅, adım 5 çizimler ✅ (2026-12-12: Bushō'nun teçhizatı ve 16 bina; binalar tek aşama, üç aşamada aynı çizim).
 - **2026-12-11 gece (Görkem'in istekleri; özet `docs/HANDOFF.md` başında):** valinin "Sen yokken" penceresi, görevlerde
   Araştırma sekmesi, köy emri eşiği düzeltmesi, sağ panel taşması, **vali sırası tek havuz + araştırma/donanım/
