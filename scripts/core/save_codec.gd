@@ -206,6 +206,8 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 	s.help_seen = guide["help_seen"] if guide.get("help_seen") is bool else true
 	p.protected_until = maxf(0.0, float(pd["protected_until"])) if _is_number(pd.get("protected_until")) else 0.0
 	p.caravan_check_at = maxf(0.0, float(pd["caravan_check_at"])) if _is_number(pd.get("caravan_check_at")) else 0.0
+	p.ai = pd.get("ai") is bool and pd["ai"] and s.is_multiplayer()
+	p.bot_check_at = maxf(0.0, float(pd["bot_check_at"])) if _is_number(pd.get("bot_check_at")) else 0.0
 	var pressure: Dictionary = pd.get("market_pressure") if pd.get("market_pressure") is Dictionary else {}
 	for res_id: Variant in pressure:
 		var entry: Variant = pressure[res_id]

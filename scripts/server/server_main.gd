@@ -6,7 +6,8 @@ extends Node
 ##       [--new-world] [--data klasör]
 ##   (veya oyunun kendisi: <oyun> --headless -- --server [...], bkz. main.gd; oyunun "Oyun kur" ekranı da böyle açar)
 ## --speed / --map / --teams: kurulacak dünyanın hızı, harita boyutu ve takım modu (ffa, 2v2, 3v3; data/teams.json;
-## settings.json'da saklanır; dünya kurulduysa etkisiz).
+## settings.json'da saklanır; dünya kurulduysa etkisiz). --bots N: dünya kurulurken N yapay zekâ oyuncu (deneme için;
+## takımlı modda boş yerleri doldurur; bkz. Bots).
 ## --new-world: kayıtlı dünyayı ve hesapları yedek adıyla kenara alır, yeni dünya kurulur (herkes davetle girer).
 ## --invite N: N yeni davet kodu üretip yazar (sunucu çalışmaya devam eder).
 ## --players: oyuncuları listeler. --reset-password AD --new-password ŞİFRE: unutulan şifreyi değiştirir.
@@ -51,7 +52,7 @@ func _ready() -> void:
 	var accounts := ServerAccounts.load_file(_path("accounts.json"))
 	var world := ServerStorage.load_world(db, _path("world.json"), now)
 	core = ServerCore.new(db, accounts, world, int(settings["speed"]), int(settings["map_size"]),
-			str(settings["team_mode"]))
+			str(settings["team_mode"]), int(settings["bots"]))
 	if args.has("invite"):
 		var codes := accounts.create_invites(maxi(1, int(args["invite"])))
 		accounts.save_file(_path("accounts.json"))

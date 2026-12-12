@@ -10,7 +10,7 @@ const FILE := "settings.json"
 const WORLD_OLD_PREFIX := "world.old-"
 
 
-## Saklanan ayarlar + komut satırı → geçerli ayarlar {"speed", "map_size", "team_mode"} (geçersizse varsayılan; `warnings`e yazılır).
+## Saklanan ayarlar + komut satırı → geçerli ayarlar {"speed", "map_size", "team_mode", "bots"} (geçersizse varsayılan; `warnings`e yazılır).
 static func resolve(db: GameDb, args: Dictionary, stored: Dictionary, warnings: PackedStringArray) -> Dictionary:
 	var speed := int(args.get("speed", stored.get("speed", db.balance.multiplayer_default_speed)))
 	if speed <= 0:
@@ -28,7 +28,15 @@ static func resolve(db: GameDb, args: Dictionary, stored: Dictionary, warnings: 
 	if not db.teams.has_mode(team_mode) or db.teams.player_count(team_mode) > max_players:
 		warnings.append("Geçersiz takım modu (%s); \"%s\" kullanılıyor." % [team_mode, db.teams.default_id])
 		team_mode = db.teams.default_id
-	return {"speed": speed, "map_size": size, "team_mode": team_mode}
+	var max_bots := db.teams.player_count(team_mode)
+	if max_bots <= 0:
+		max_bots = max_players
+	max_bots -= 1   # kurucuya yer
+	var bots := int(args.get("bots", stored.get("bots", 0)))
+	if bots < 0 or bots > max_bots:
+		warnings.append("Geçersiz yapay zekâ sayısı (%d); 0–%d arası olmalı." % [bots, max_bots])
+		bots = clampi(bots, 0, max_bots)
+	return {"speed": speed, "map_size": size, "team_mode": team_mode, "bots": bots}
 
 
 static func load_file(path: String) -> Dictionary:

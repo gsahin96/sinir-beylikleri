@@ -1,0 +1,9 @@
+{
+  "_aciklama": "Yapay zekâ oyuncular (yalnızca çevrimiçi oyun kurarken ve balance.test_tools açıkken; deneme için). Her yapay zekâ köylerine vali atar, otomatik geliştirmeyi açar ve valinin odağıyla oynar (focus_cycle: i. yapay zekânın odağı sırayla; buildings.json › governor_plan.auto.focus.modes kimlikleri). names: adlar (sırayla, sonuna name_suffix). check_hours: kararlarını kaç oyun saatinde bir verdiği. attack: rakip takımdaki (herkes tekte herkes) oyuncu köylerine yağma; radius kare içindeki, koruması bitmiş, kendi köyünden en yakın hedef; ordu: saldırısı savunmasından yüksek birimlerin keep_share düşülmüş payından, hedefin tahmini savunmasının (köydeki ve kasabadaki askerler, destekler, Sur) power_ratio katına yeten en küçük pay (%10 adımlarla); aynı anda en fazla max_active oyuncu yağması. support: takım arkadaşının köyüne başka bir oyuncunun yağması yürüyorsa, radius kare içindeki köyünden savunma birliklerinin share'ini (yağmadan önce varabiliyorsa) destek olarak yollar.",
+  "names": ["Murad", "Orhan", "Selim", "Bayezid", "Mehmed", "Korkut", "Süleyman", "Ahmed", "Cem", "Musa", "İsa"],
+  "name_suffix": " (YZ)",
+  "focus_cycle": ["attack", "defense", "economy"],
+  "check_hours": 2,
+  "attack": { "radius": 40, "power_ratio": 1.5, "keep_share": 0.3, "max_active": 1 },
+  "support": { "radius": 12, "share": 0.5 }
+}

@@ -76,6 +76,9 @@ var protected_until: float = 0.0
 var market_pressure: Dictionary[String, Dictionary] = {}
 ## Bir sonraki kervan denetimi (bkz. Caravans).
 var caravan_check_at: float = 0.0
+## Yapay zekâ oyuncu mu (bkz. Bots) ve bir sonraki karar anı.
+var ai: bool = false
+var bot_check_at: float = 0.0
 
 
 func to_dict() -> Dictionary:
@@ -117,5 +120,7 @@ func to_dict() -> Dictionary:
 		"guide": {"hidden": guide_hidden, "help_seen": help_seen},
 		"protected_until": protected_until,
 		"caravan_check_at": caravan_check_at,
+		"ai": ai,
+		"bot_check_at": bot_check_at,
 		"market_pressure": market_pressure.duplicate(true),
 	}

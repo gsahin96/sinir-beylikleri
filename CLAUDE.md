@@ -65,7 +65,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 project.godot
 CLAUDE.md
 reference/            web prototipi (sadece referans, oyuna dahil değil)
-data/                 JSON veri dosyaları (buildings, fields, units, quests, balance, visuals, world, raids, hero, rivals, victory, titles, audio, teams, research_tree, civilizations, rulers)
+data/                 JSON veri dosyaları (buildings, fields, units, quests, balance, visuals, world, raids, hero, rivals, victory, titles, audio, teams, bots, research_tree, civilizations, rulers)
 scripts/
   autoload/           EventBus, GameData, GameState, GameClock, SaveSystem
   core/               saf oyun kuralları: economy, construction, training, combat, world, raids, quests, market
@@ -1169,6 +1169,29 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   takım testleri `TestCase.make_team`. Ağ denemesi `tools/net_team_smoke.gd` (eski `net_alliance_smoke.gd`) gerçek
   sunucuda geçti.
 
+### 4.46 Yapay zekâ oyuncular (Görkem'in isteği ve kararları, 2026-12-12; deneme için)
+- **Kararlar (Görkem):** "Oyun kur" ekranında **yapay zekâ oyuncu sayısı**; **yalnızca test araçları açıkken**
+  (`balance.test_tools`); vali kuralları + saldırı + takım arkadaşına destek.
+- Veri `data/bots.json` → `BotsDef` (`db.bots`): `names` (+ `name_suffix` " (YZ)"), `focus_cycle` (i. yapay zekânın
+  valisinin odağı: attack, defense, economy; `GameDb._check_bot_focus` doğrular), `check_hours` 2 (karar aralığı, oyun
+  saati), `attack` {radius 40, power_ratio 1,5, keep_share 0,3, max_active 1}, `support` {radius 12, share 0,5}.
+- Kod `core/Bots` (saf): `add_bots(db, s, count, now)` (çok oyunculu; takımlı modda boş yeri en çok olan takıma,
+  medeniyetler sırayla tohumdan; başkentte vali + otomatik geliştirme + odak; oyuncuda `ai`, `bot_check_at`, kayıtta
+  da, kayıt sürümü değişmedi), `next_time`, `tick` (bağlam: yapay zekâ; yeni köylere vali, `_support`: takım
+  arkadaşının köyüne yürüyen oyuncu yağmasına yağmadan önce varabilen en yakın köyden savunma birliklerinin yarısı,
+  hedef başına bir destek; `_attack`: rakip ve korumasız oyuncu köylerinden en yakını, saldırısı olan tüm savaş
+  birlikleri (keep_share köyde), `estimate_defense` (köyün gerçek durumu: kasaba askerleri, destekler, Sur; kahraman
+  sayılmaz) × power_ratio'ya yeten en küçük pay `AutoRaid.army_for(..., power_ratio)`), `estimate_defense`,
+  `bot_count`. Simülasyonda oyuncu olayı `Simulation.EVENT_BOT` (sunucu bu olayda herkese görüntü yollar). Köyü
+  geliştirme, eğitim ve oba/vaha yağması valinin kurallarıyla (AutoBuild, AutoTrain, AutoRaid).
+- Sunucu `--bots N` (`ServerSettings`: 0 … toplam oyuncu − 1; dünya kurulurken `ServerCore._new_player` →
+  `Bots.add_bots`). `HostPanel`: "Yapay zekâ oyuncu" satırı (test araçları açık ve yeni dünya), takımlı modda arkadaş
+  sayısı = toplam − 1 − yapay zekâ; herkes tekte toplam haritanın sınırını aşamaz.
+- Ölçüm (2'ye 2, ×1, sen boşta): yapay zekâlar köylerini geliştirir, saldırı odaklısı 5. günden sonra günde birkaç
+  yağma yollar, takım arkadaşı destek yollar; 8 oyun günü 26 sn'de simüle edilir. Testler `tests/test_bots.gd`;
+  `tools/net_smoke.gd` artık dünyada başka oyuncular varken de geçer. Gerçek sunucuda `--teams 2v2 --bots 2` denendi.
+- **`balance.test_tools` şu an true (Görkem'in denemesi için); sürümden önce false yapılmalı.**
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
@@ -1374,6 +1397,7 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
 - Oyun planı §7.1, adım 1 — birden çok köy + fetih. Tasarım onaylandı: `docs/TASARIM_COKLU_KOY.md` (Göçer ile yeni köy, Subaşı + sadakat ile fetih, fethedilen köyde Konak ve Sur 1 düşer, başkent fethedilemez, kervan sonra, donanım oyuncuya ait; 4 uygulama adımı, ilki çekirdek ayrımı + kayıt v12). Tempo/denge planın 5. adımı. Eski not — **denge turu, öncelik tempo (Onur, 2026-09-30).** Hedef: ×1 hızda köyün büyük ölçüde tamamlanması (binalar ve araziler üst seviyelere yakın, rakipler tabi edilebilir) **~1 ay**; Onur gerçek oyunda **×10** oynamayı düşünüyor. Analizde bulunan kesin sorunlar: Silahhane 8'de, Hamam ve Ahır 9'da takılıyor (tek kaynak maliyeti en büyük depo kapasitesi 11.800'ü aşıyor); eşkıya baskınları sınırsız büyüyor (her baskın +3 eşkıya). Onur'un kaydında: tüm kaynaklar depoda dolu, 18 alanın 11'i seviye 0 (fark etmemiş), ordu 10 Mızrakçı. Sayılar Onur'a önerilecek, kendiliğinden değiştirilmeyecek.
 - **Elçilik ve ittifaklar tamamlandı (Görkem'in isteği, 2026-12-06; §4.30, `docs/TASARIM_ITTIFAK.md`):** Elçilik binası (tabiiyet hakkı Konak'tan taşındı), ittifak kurma/davet/ayrılma, müttefike sefer yasağı, destek birlikleri, ittifakın birlikte kazanması, İttifaklar sekmesi, müttefik raporları (kayıt v24–v25). Kalan: yeni sürüm (dışa aktar + `tools/paketle.py`) ve arkadaşlarla gerçek deneme.
 - **Elçilik kaldırıldı, takım modları geldi (Görkem'in isteği, 2026-12-12; §4.45):** çevrimiçi oyunda Herkes tek / 2'ye 2 / 3'e 3, oyuncu katılırken takımını seçer, takım arkadaşları yan yana başlar; tabiiyet hakkı Konak'ta; kayıt v42. 607 test ve ağ denemesi geçti; oyunun içinde gözle denenmedi (yalnızca kurulum formu ayrı pencerede çizildi). Push edilmedi.
+- **Yapay zekâ oyuncular (Görkem'in isteği, 2026-12-12; §4.46):** "Oyun kur" ekranında, yalnızca test araçları açıkken; valinin kurallarıyla gelişir, rakip oyunculara saldırır, takım arkadaşına destek yollar. **`test_tools` şu an true; sürümden önce false.** Push edilmedi.
 - **Medrese ve araştırma ağacı tamamlandı (Görkem'in isteği, 2026-12-07; §4.33, `docs/TASARIM_MEDRESE.md`):** Medrese binası (low-poly 3 aşama, 6 görev), 19 düğümlü 3 dallı 3 kademeli ağaç, 17 etki türü oyun kurallarına bağlı, ağaç sayfası (kayıt v30). Kalan: Görkem'in oyunda denemesi, yeni sürüm.
 - **Medeniyetler (Görkem'in isteği, 2026-12-08; §4.35):** adım 1 çekirdek ✅ (kayıt v36), adım 2 seçim ve adlar ✅, adım 3 Roma
   rakipleri ✅ (kayıt v37), Roma unvanları/köy adları/simgeleri/kahraman çizimi ✅, tüm Gemini görselleri ✅ (karakterler,

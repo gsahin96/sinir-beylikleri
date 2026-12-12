@@ -11,7 +11,7 @@ extends RefCounted
 const VIEW_ENTITY_IDS: Array[String] = ["map_tile", "village_life", "village_hex", "fields_scenery", "village_scenery", "map_scenery", "ambience", "village_town"]
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "teams", "research_tree", "civilizations", "rulers"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "teams", "bots", "research_tree", "civilizations", "rulers"]
 
 var errors: PackedStringArray = []
 ## Veri dosyalarının parmak izi (çok oyunculu: istemci ve sunucu aynı veriyi kullanmalı). from_dicts'te boş.
@@ -45,6 +45,7 @@ var victory: VictoryDef = VictoryDef.new()
 var titles: TitlesDef = TitlesDef.new()
 var audio: AudioDef = AudioDef.new()
 var teams: TeamsDef = TeamsDef.new()
+var bots: BotsDef = BotsDef.new()
 var research_tree: ResearchTreeDef = ResearchTreeDef.new()
 var rulers: RulersDef = RulersDef.new()
 ## Görevler (verideki sırayla).
@@ -200,6 +201,10 @@ func _parse_all(files: Dictionary) -> void:
 	teams = TeamsDef.parse(files["teams"], teams_check)
 	_collect(teams_check)
 
+	var bots_check := _check_for("bots")
+	bots = BotsDef.parse(files["bots"], bots_check)
+	_collect(bots_check)
+
 	var buildings_check := _check_for("buildings")
 	_parse_buildings(buildings_check, files["buildings"])
 	for id in building_ids:
@@ -226,6 +231,7 @@ func _parse_all(files: Dictionary) -> void:
 
 	_parse_units(_check_for("units"), files["units"])
 	_check_focus(_check_for("buildings"))
+	_check_bot_focus(_check_for("bots"))
 	_check_civ_effects(_check_for("buildings"))
 
 	var rulers_check := _check_for("rulers")
@@ -482,6 +488,20 @@ func _check_focus(check: DataCheck) -> void:
 			for id: String in mode["train"]:
 				if id not in unit_ids:
 					check.error("%s.%s.train" % [p, mode["id"]], "'%s' tanımlı bir oyuncu birimi değil" % id)
+	_collect(check)
+
+
+## Yapay zekâların odakları valinin odak modlarından olmalı.
+func _check_bot_focus(check: DataCheck) -> void:
+	var ids := {}
+	for b in buildings_with_effect("governor_plan"):
+		var auto: Dictionary = b.effects["governor_plan"].get("auto", {})
+		if auto.has("focus"):
+			for mode: Dictionary in auto["focus"]["modes"]:
+				ids[mode["id"]] = true
+	for id in bots.focus_cycle:
+		if not ids.has(id):
+			check.error("focus_cycle", "'%s' valinin odak modlarından değil" % id)
 	_collect(check)
 
 

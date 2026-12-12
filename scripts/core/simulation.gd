@@ -31,6 +31,8 @@ const EVENT_ROUND_END := "round_end"
 const EVENT_TITLE := "title"
 ## Kervan denetimi: kaynak bekleyen köylere kervan yollandı (bkz. Caravans.tick).
 const EVENT_CARAVAN := "caravan"
+## Yapay zekâ oyuncunun kararı (yağma veya destek gönderdi; bkz. Bots.tick).
+const EVENT_BOT := "bot"
 ## Köy emri: sürekli üretim bir sipariş verdi (bkz. AutoTrain.act; "unit_id", "count").
 const EVENT_AUTO_TRAIN := "auto_train"
 ## Vali yağmaya gönderdi (Saldırı odağı; bkz. AutoRaid.act; "site", "move").
@@ -128,6 +130,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var adventure_player: PlayerState = null
 		var caravan_time := INF
 		var caravan_player: PlayerState = null
+		var bot_time := INF
+		var bot_player: PlayerState = null
 		for p in s.players:
 			s.player = p
 			s.village = s.capital()
@@ -163,6 +167,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			if caravan <= now and caravan < caravan_time:
 				caravan_time = caravan
 				caravan_player = p
+			var bot := maxf(Bots.next_time(s), s.last)
+			if bot <= now and bot < bot_time:
+				bot_time = bot
+				bot_player = p
 		# Dünya olayları (rakipler, tabi beylikler, rakip orduları, tur).
 		s.player = context_player
 		var rival_time := Rivals.next_event_time(db, s)
@@ -180,7 +188,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
 				minf(minf(rival_time, rival_attack_time), minf(minf(vassal_time, round_time), minf(caravan_time,
-				minf(minf(order_time, minf(tree_time, ruler_time)), minf(auto_raid_time, blessing_time)))))))
+				minf(minf(order_time, minf(tree_time, ruler_time)), minf(minf(auto_raid_time, bot_time), blessing_time)))))))
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -257,6 +265,12 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			if not raid.is_empty():
 				events.append({"type": EVENT_AUTO_RAID, "time": event_time, "site": raid["site"], "move": raid["move"],
 						"village": auto_raid_at[1].id, "player": auto_raid_at[0].id})
+		elif bot_time == first:
+			_use(s, bot_player, null)
+			for result in Bots.tick(db, s, event_time):
+				events.append({"type": EVENT_BOT, "time": event_time, "result": result, "player": bot_player.id})
+			if bot_player.bot_check_at <= event_time:
+				bot_player.bot_check_at = event_time + Bots.check_seconds(db, s)
 		elif caravan_time == first:
 			_use(s, caravan_player, null)
 			for result in Caravans.tick(db, s, event_time):

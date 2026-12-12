@@ -37,6 +37,8 @@ var world: GameStateData = null
 var speed: int = 2
 var map_size: int = 0
 var team_mode: String = TeamsDef.FFA
+## Dünya kurulurken eklenecek yapay zekâ oyuncu sayısı (Bots; deneme için).
+var bots: int = 0
 ## Bağlantı → oyuncu kimliği (giriş yapmış olanlar).
 var sessions: Dictionary = {}
 ## Görüntüsü gönderilecek oyuncular.
@@ -47,13 +49,14 @@ var accounts_changed := false
 
 
 func _init(p_db: GameDb, p_accounts: ServerAccounts, p_world: GameStateData, p_speed: int,
-		p_map_size: int = 0, p_team_mode: String = TeamsDef.FFA) -> void:
+		p_map_size: int = 0, p_team_mode: String = TeamsDef.FFA, p_bots: int = 0) -> void:
 	db = p_db
 	accounts = p_accounts
 	world = p_world
 	speed = p_speed
 	map_size = p_map_size
 	team_mode = p_team_mode if db.teams.has_mode(p_team_mode) else TeamsDef.FFA
+	bots = maxi(0, p_bots)
 
 
 ## Gelen bir mesajı işler. `now`: sunucu saati.
@@ -173,6 +176,7 @@ func _new_player(now: float, civ: String = "", team: int = 0) -> PlayerState:
 	if world == null:
 		world = GameStateData.create_new(db, now, randi(), GameStateData.MODE_MULTIPLAYER, speed, map_size, civ,
 				team_mode, team)
+		Bots.add_bots(db, world, bots, now)
 		_next_view_at = now
 		return world.players[0]
 	var tile := World.spawn_tile(db, world, team)
@@ -213,7 +217,10 @@ func _first_open_team() -> int:
 
 func _advance(now: float) -> void:
 	for event in Simulation.advance(db, world, now):
-		if event.has("player"):
+		if event.get("type", "") == Simulation.EVENT_BOT:
+			for p in world.players:
+				_dirty[p.id] = true   # yapay zekânın yağması/desteği hedef oyuncuyu ilgilendirir
+		elif event.has("player"):
 			_dirty[int(event["player"])] = true
 			# Müttefikler de etkilenebilir (ev sahibine varan destek, destek sahibine savunma raporu).
 			var alliance := Alliances.of(world, int(event["player"]))

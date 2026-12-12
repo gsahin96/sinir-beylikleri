@@ -30,6 +30,9 @@ var _new_world := Button.new()
 var _name := LineEdit.new()
 var _password := LineEdit.new()
 var _friends := SpinBox.new()
+## Yapay zekâ oyuncu sayısı (yalnızca test araçları açıkken ve yeni dünyada; bkz. Bots).
+var _bots := SpinBox.new()
+var _bots_label := Label.new()
 var _port := LineEdit.new()
 var _start := Button.new()
 var _status := Label.new()
@@ -205,12 +208,19 @@ func _build() -> void:
 	_password.placeholder_text = "Şifren (en az %d karakter)" % ServerAccounts.PASSWORD_MIN
 	_password.secret = true
 	_port.text = str(DEFAULT_PORT)
-	_friends.min_value = 1
+	_friends.min_value = 0
 	_friends.max_value = 11
 	_friends.value = 3
 	_friends.tooltip_text = "Bu kadar davet kodu üretilir; her arkadaşın bir kodla ilk kez girer."
-	for pair: Array in [["Adın", _name], ["Şifren", _password], ["Kaç arkadaş", _friends], ["Bağlantı noktası", _port]]:
-		var label := Label.new()
+	_bots.min_value = 0
+	_bots.max_value = 11
+	_bots.value = 0
+	_bots.tooltip_text = "Deneme için: dünya kurulurken bu kadar yapay zekâ oyuncu eklenir (takımlı modda boş yerleri " \
+			+ "doldurur). Köylerini valinin kurallarıyla geliştirir, rakip oyunculara saldırır, takım arkadaşına destek yollar."
+	_bots.value_changed.connect(func(_v: float) -> void: _on_team_mode_changed(_setup.team_mode()))
+	for pair: Array in [["Adın", _name], ["Şifren", _password], ["Kaç arkadaş", _friends], ["Yapay zekâ oyuncu", _bots],
+			["Bağlantı noktası", _port]]:
+		var label := Label.new() if pair[1] != _bots else _bots_label
 		label.text = pair[0]
 		label.theme_type_variation = &"MutedLabel"
 		fields.add_child(label)
@@ -266,12 +276,25 @@ func _build() -> void:
 	add_child(_done)
 
 
-## Takımlı modda arkadaş sayısı moddan (toplam oyuncu − 1) ve değiştirilemez.
+## Yeni dünyanın takımlı modunda arkadaş sayısı moddan (toplam oyuncu − 1 − yapay zekâ) ve değiştirilemez (var olan
+## dünyaya devam ederken mod zaten kurulu: serbest).
 func _on_team_mode_changed(mode_id: String) -> void:
-	var total := GameData.db.teams.player_count(mode_id)
+	var total := GameData.db.teams.player_count(mode_id) if not _use_existing else 0
 	_friends.editable = total <= 0
 	if total > 0:
-		_friends.value = total - 1
+		_bots.max_value = total - 1
+		_friends.value = maxi(0, total - 1 - int(_bots.value))
+	else:
+		_bots.max_value = 11
+
+
+## Yapay zekâ satırı yalnızca test araçları açıkken ve yeni dünya kurulurken.
+func _refresh_bots_row() -> void:
+	var shown := GameData.db.balance.test_tools and not _use_existing
+	_bots.visible = shown
+	_bots_label.visible = shown
+	if not shown:
+		_bots.value = 0
 
 
 func _eyebrow(text: String) -> Label:
@@ -287,6 +310,8 @@ func _select_existing(use_existing: bool) -> void:
 	_continue_world.set_pressed_no_signal(_use_existing)
 	_new_world.set_pressed_no_signal(not _use_existing)
 	_setup.visible = not _use_existing
+	_refresh_bots_row()
+	_on_team_mode_changed(_setup.team_mode())
 
 
 func _on_start() -> void:
@@ -314,8 +339,14 @@ func _on_start() -> void:
 	_needs_invite = not _use_existing or not accounts.users.has(player_name.to_lower())
 	var invites := int(_friends.value) + (1 if _needs_invite else 0)
 	var options := _setup.options()
-	var err := _launch_server(port, int(options["speed"]), int(options["size"]), str(options["team_mode"]), invites,
-			not _use_existing)
+	var bots := int(_bots.value) if _bots.visible else 0
+	var rules := GameData.db.world.size_def(int(options["size"]))
+	if rules != null and GameData.db.teams.player_count(str(options["team_mode"])) <= 0 \
+			and 1 + int(_friends.value) + bots > rules.max_players():
+		_show_status("Bu haritada en fazla %d oyuncu olabilir (sen + arkadaşlar + yapay zekâ)." % rules.max_players(), true)
+		return
+	var err := _launch_server(port, int(options["speed"]), int(options["size"]), str(options["team_mode"]), bots,
+			maxi(1, invites), not _use_existing)
 	if err != OK:
 		_show_status("Sunucu başlatılamadı (%s)." % error_string(err), true)
 		return
@@ -324,7 +355,8 @@ func _on_start() -> void:
 
 
 ## Oyunun kendi exe'sini sunucu kipinde, konsol penceresiyle başlatır.
-func _launch_server(port: int, speed: int, size: int, team_mode: String, invites: int, new_world: bool) -> Error:
+func _launch_server(port: int, speed: int, size: int, team_mode: String, bots: int, invites: int,
+		new_world: bool) -> Error:
 	var path := OS.get_executable_path()
 	var args := PackedStringArray()
 	if OS.has_feature("template"):
@@ -335,7 +367,7 @@ func _launch_server(port: int, speed: int, size: int, team_mode: String, invites
 	else:
 		args.append_array(["--headless", "--path", ProjectSettings.globalize_path("res://"), "--"])
 	args.append_array([Main.SERVER_FLAG, "--port", str(port), "--speed", str(speed), "--map", str(size),
-			"--teams", team_mode, "--players", "--invite", str(invites)])
+			"--teams", team_mode, "--bots", str(bots), "--players", "--invite", str(invites)])
 	if new_world:
 		args.append("--new-world")
 	var pid := OS.create_process(path, args, true)

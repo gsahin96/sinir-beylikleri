@@ -93,7 +93,9 @@ func _advance_steps() -> bool:
 		4:
 			# Birinci istemci, ikinci oyuncunun köyünü içeren bir görüntü almalı.
 			var view := _take(clients[0], "view")
-			if not view.is_empty() and (view["state"]["players"] as Array).size() == 2:
+			# (Dünyada yapay zekâ oyuncular da olabilir: ikinci oyuncu adıyla aranır.)
+			if not view.is_empty() and (view["state"]["players"] as Array).any(
+					func(pd: Dictionary) -> bool: return str(pd.get("name", "")) == "Ali"):
 				var queued: bool = (view["state"]["players"][0]["villages"][0]["queue"] as Dictionary).has("field")
 				print("[smoke] 1. oyuncu yeni oyuncuyu gördü; inşaatı sunucuda: %s" % queued)
 				print("[smoke] BAŞARILI")

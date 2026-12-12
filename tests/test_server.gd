@@ -296,10 +296,10 @@ func test_server_settings_resolve() -> void:
 	var warnings := PackedStringArray()
 	var s := ServerSettings.resolve(db, {}, {}, warnings)
 	check_eq(s, {"speed": db.balance.multiplayer_default_speed, "map_size": db.world.default_multiplayer_size,
-			"team_mode": TeamsDef.FFA})
+			"team_mode": TeamsDef.FFA, "bots": 0})
 	s = ServerSettings.resolve(db, {"map": "51", "teams": "3v3"}, {"speed": 10, "map_size": 25, "team_mode": "2v2"},
 			warnings)
-	check_eq(s, {"speed": 10, "map_size": 51, "team_mode": "3v3"}, "komut satırı saklananı geçer")
+	check_eq(s, {"speed": 10, "map_size": 51, "team_mode": "3v3", "bots": 0}, "komut satırı saklananı geçer")
 	check_eq(ServerSettings.resolve(db, {}, {"team_mode": "2v2"}, warnings)["team_mode"], "2v2", "saklanan mod")
 	check_eq(warnings.size(), 0)
 	check_eq(ServerSettings.resolve(db, {"teams": "9v9"}, {}, warnings)["team_mode"], TeamsDef.FFA, "bilinmeyen mod")

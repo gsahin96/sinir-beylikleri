@@ -57,9 +57,10 @@ static func worst_defense(db: GameDb, site: MapSite) -> Vector2:
 	return Vector2(inf, cav)
 
 
-## Bu savunmayı yenecek en küçük eşit pay ordu (yoksa boş).
-static func army_for(db: GameDb, s: GameStateData, pool: Dictionary[String, int], defense: Vector2) -> Dictionary[String, int]:
-	var ratio := float(AutoBuild.focus_config(db).get("raid_power_ratio", 2.0))
+## Bu savunmayı yenecek en küçük eşit pay ordu (yoksa boş). `power_ratio` < 0: valinin raid_power_ratio'su.
+static func army_for(db: GameDb, s: GameStateData, pool: Dictionary[String, int], defense: Vector2,
+		power_ratio: float = -1.0) -> Dictionary[String, int]:
+	var ratio := power_ratio if power_ratio > 0.0 else float(AutoBuild.focus_config(db).get("raid_power_ratio", 2.0))
 	for step in range(1, SHARE_STEPS + 1):
 		var troops: Dictionary[String, int] = {}
 		for unit_id: String in pool:

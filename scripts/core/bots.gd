@@ -1,0 +1,242 @@
+class_name Bots
+extends RefCounted
+## Yapay zekâ oyuncular (Görkem'in isteği, 2026-12-12; deneme için, yalnızca çevrimiçi dünyada). Saf fonksiyonlar.
+## Kurallar data/bots.json (BotsDef). Yapay zekâ sıradan bir oyuncudur (`PlayerState.ai`): köylerinde vali atanmış ve
+## otomatik geliştirme açıktır, valinin odağıyla (focus_cycle) gelişir, asker eğitir ve oba/vaha yağmalar (AutoBuild,
+## AutoTrain, AutoRaid). Bu dosya bunun üstüne, her check_hours oyun saatinde bir (`next_time`, `tick`):
+##   - yeni köylerine de vali atar,
+##   - takım arkadaşının köyüne başka oyuncunun yağması yürüyorsa destek yollar (`_support`),
+##   - rakip oyuncuların köylerinden yenebileceği en yakınına yağma gönderir (`_attack`, tüm savaş birlikleriyle);
+##     savunmayı köyün gerçek
+##     durumundan tahmin eder (`estimate_defense`: köydeki ve kasabadaki askerler, destekler, Sur; kahraman sayılmaz).
+
+## Dünyaya `count` yapay zekâ ekler (takımlı modda boş yeri en çok olan takımlara). Eklenenleri döndürür.
+static func add_bots(db: GameDb, s: GameStateData, count: int, now: float) -> Array[PlayerState]:
+	var added: Array[PlayerState] = []
+	if not s.is_multiplayer():
+		return added
+	var civs := db.civilizations.ids
+	for i in count:
+		var team := _team_for_new_bot(db, s)
+		if Alliances.has_teams(db, s) and team < 0:
+			break
+		var tile := World.spawn_tile(db, s, maxi(team, 0))
+		if tile == World.NO_TILE:
+			break
+		var index := bot_count(s)
+		var civ := civs[(s.map_seed + index) % civs.size()] if not civs.is_empty() else ""
+		var p := GameStateData.add_player(db, s, tile.x, tile.y, now, civ)
+		p.ai = true
+		p.name = db.bots.names[index % db.bots.names.size()] + db.bots.name_suffix
+		if team >= 0:
+			Alliances.join(db, s, p.id, team)
+		var previous := s.use_player(p)
+		_setup_villages(db, s, db.bots.focus_cycle[index % db.bots.focus_cycle.size()])
+		s.use_player(previous)
+		p.bot_check_at = now + check_seconds(db, s)
+		added.append(p)
+	return added
+
+
+static func bot_count(s: GameStateData) -> int:
+	var n := 0
+	for p in s.players:
+		if p.ai:
+			n += 1
+	return n
+
+
+static func check_seconds(db: GameDb, s: GameStateData) -> float:
+	return db.bots.check_hours * 3600.0 / maxf(s.speed, 0.001)
+
+
+## Bağlam oyuncusu yapay zekâysa bir sonraki karar anı, değilse INF.
+static func next_time(s: GameStateData) -> float:
+	return s.player.bot_check_at if s.player != null and s.player.ai else INF
+
+
+## Kararlar (bağlam: yapay zekâ oyuncu). Dönen: [{"kind": "attack"|"support", "move": Expedition, "target": köy}].
+static func tick(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	s.player.bot_check_at = now + check_seconds(db, s)
+	var previous_village := s.village
+	_setup_villages(db, s, "")
+	results.append_array(_support(db, s, now))
+	results.append_array(_attack(db, s, now))
+	s.use_village(previous_village)
+	return results
+
+
+## Köylerde vali ve otomatik geliştirme (odak boşsa `focus`; "" ise başkentin odağı).
+static func _setup_villages(db: GameDb, s: GameStateData, focus: String) -> void:
+	var capital_focus := focus
+	if capital_focus.is_empty() and s.capital() != null:
+		capital_focus = s.capital().auto_focus
+	var previous := s.village
+	for v in s.villages:
+		s.use_village(v)
+		Governor.appoint(db, s)
+		v.auto_develop = true
+		if v.auto_focus.is_empty():
+			v.auto_focus = capital_focus
+	s.use_village(previous)
+
+
+## Takımlı modda boş yeri en çok olan takım (eşitlikte küçük sıra); yer yoksa −1. Herkes tekte −1.
+static func _team_for_new_bot(db: GameDb, s: GameStateData) -> int:
+	if not Alliances.has_teams(db, s):
+		return -1
+	var best := -1
+	var best_free := 0
+	for i in s.alliances.size():
+		var free := Alliances.capacity(db, s) - s.alliances[i].members.size()
+		if free > best_free:
+			best = i
+			best_free = free
+	return best
+
+
+## Rakip oyuncunun köyünün tahmini savunması: Vector2(piyadeye, atlıya), Sur bonusu ve sabiti dahil.
+static func estimate_defense(db: GameDb, s: GameStateData, target: VillageState) -> Vector2:
+	var owner := s.owner_of(target)
+	if owner == null:
+		return Vector2.ZERO
+	var previous_player := s.use_player(owner)
+	var previous_village := s.use_village(target)
+	var troops: Dictionary[String, int] = {}
+	for v in Towns.members(s, target):
+		troops = Combat.plus(troops, v.troops)
+		for group in v.support:
+			troops = Combat.plus(troops, group.troops)
+	var factors := Research.factors(db, s, troops, false)
+	var inf := 0.0
+	var cav := 0.0
+	for unit_id: String in troops:
+		var unit: UnitDef = db.units.get(unit_id)
+		if unit == null:
+			continue
+		var f: float = factors.get(unit_id, 1.0)
+		inf += unit.defense_infantry * troops[unit_id] * f
+		cav += unit.defense_cavalry * troops[unit_id] * f
+	var wall := Raids.village_defense(db, s)
+	s.use_village(previous_village)
+	s.use_player(previous_player)
+	var bonus := float(wall["bonus"])
+	var flat := float(wall["flat"])
+	return Vector2((inf + flat) * bonus, (cav + flat) * bonus)
+
+
+## Oyuncu köylerine yoldaki yağmaları (gidiş).
+static func _active_attacks(s: GameStateData) -> int:
+	var n := 0
+	for move in s.moves:
+		if move.type == Expedition.TYPE_ATTACK and not move.is_return() and Pvp.target_village(s, move.x, move.y) != null:
+			n += 1
+	return n
+
+
+## Rakip oyuncuların köylerinden birine yağma (her karar anında en fazla bir).
+static func _attack(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	if _active_attacks(s) >= db.bots.attack_max_active:
+		return results
+	var best := {}
+	var best_distance := INF
+	for v in s.villages:
+		s.use_village(v)
+		var pool := _attack_pool(db, s)
+		if pool.is_empty():
+			continue
+		for other in s.players:
+			if other == s.player or Alliances.are_allied(s, s.player.id, other.id) or Pvp.is_protected(other, now):
+				continue
+			for target in other.villages:
+				var d := World.distance_between(v.x, v.y, target.x, target.y)
+				if d > db.bots.attack_radius or d >= best_distance:
+					continue
+				var troops := AutoRaid.army_for(db, s, pool, estimate_defense(db, s, target), db.bots.attack_power_ratio)
+				if troops.is_empty():
+					continue
+				best = {"village": v, "target": target, "troops": troops}
+				best_distance = d
+	if best.is_empty():
+		return results
+	var target: VillageState = best["target"]
+	s.use_village(best["village"])
+	var troops: Dictionary[String, int] = best["troops"]
+	if Expeditions.send(db, s, Expedition.TYPE_ATTACK, target.x, target.y, troops, now) == Expeditions.RESULT_OK:
+		results.append({"kind": "attack", "move": s.moves[s.moves.size() - 1], "target": target})
+	return results
+
+
+## Yağmaya gönderilebilecek birlikler: saldırısı olan savaş birlikleri (Gözcü, Göçer, Subaşı değil), her türün
+## keep_share'i köyde kalır. Ordu yine de army_for ile hedefin savunmasına yetecek en küçük paydır.
+static func _attack_pool(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	for unit_id: String in s.troops:
+		var unit: UnitDef = db.units.get(unit_id)
+		if unit == null or not unit.trainable or unit.scout or unit.settler or unit.conqueror or unit.attack <= 0:
+			continue
+		var n := floori(s.troops[unit_id] * (1.0 - db.bots.attack_keep_share))
+		if n > 0:
+			result[unit_id] = n
+	return result
+
+
+## Takım arkadaşının köyüne yürüyen yağmalara destek: hedef başına bir kez (orada desteği yoksa), yağmadan önce
+## varabilen en yakın köyden savunma birliklerinin `share`'i.
+static func _support(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	var team := Alliances.of(s, s.player.id)
+	if team == null:
+		return results
+	for other in s.players:
+		if other == s.player or Alliances.are_allied(s, s.player.id, other.id):
+			continue
+		for move in other.moves:
+			if move.type != Expedition.TYPE_ATTACK or move.is_return():
+				continue
+			var host := s.any_village_at(move.x, move.y)
+			var owner := s.owner_of(host) if host != null else null
+			if owner == null or owner == s.player or not Alliances.are_allied(s, s.player.id, owner.id):
+				continue
+			var sent := _send_support(db, s, host, move.end_time, now)
+			if not sent.is_empty():
+				results.append(sent)
+	return results
+
+
+static func _send_support(db: GameDb, s: GameStateData, host: VillageState, deadline: float, now: float) -> Dictionary:
+	var best: VillageState = null
+	var best_distance := INF
+	var best_troops: Dictionary[String, int] = {}
+	for v in s.villages:
+		if Support.find(host, s.player.id, v.id) != null:
+			return {}   # zaten orada desteği var
+		var d := World.distance_between(v.x, v.y, host.x, host.y)
+		if d > db.bots.support_radius or d >= best_distance:
+			continue
+		var troops: Dictionary[String, int] = {}
+		for unit_id: String in v.troops:
+			var unit: UnitDef = db.units.get(unit_id)
+			if unit == null or not Support.is_supportable(db, unit_id) or unit.scout:
+				continue
+			if unit.attack > maxi(unit.defense_infantry, unit.defense_cavalry):
+				continue   # saldırı birliği değil, savunma birliği yollanır
+			var n := floori(v.troops[unit_id] * db.bots.support_share)
+			if n > 0:
+				troops[unit_id] = n
+		if troops.is_empty():
+			continue
+		s.use_village(v)
+		if now + Expeditions.travel_time(db, s, troops, host.x, host.y) >= deadline:
+			continue
+		best = v
+		best_distance = d
+		best_troops = troops
+	if best == null:
+		return {}
+	s.use_village(best)
+	if Expeditions.send(db, s, Expedition.TYPE_SUPPORT, host.x, host.y, best_troops, now) != Expeditions.RESULT_OK:
+		return {}
+	return {"kind": "support", "move": s.moves[s.moves.size() - 1], "target": host}
