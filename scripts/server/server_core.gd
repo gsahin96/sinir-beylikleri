@@ -9,6 +9,7 @@ extends RefCounted
 ##   istemci → {"t": "hello", "protocol", "data", "save_version", "name", "password", "invite", "civ" ve "team" (ilk
 ##   girişte; civ: medeniyet, bilinmeyen/boş ise varsayılan; team: takımlı modda takımın sırası, 0'dan)}
 ##             {"t": "info"}  (giriş gerekmez: katılma ekranı için dünyanın takım modu ve takımları)
+##             {"t": "lobby_cmd", "cmd", "args"}  (lobide; ServerLobby.apply, kurucu "start" ile oyunu başlatır)
 ##             {"t": "cmd", "id": int, "cmd": String, "args": {...}}
 ##   sunucu  → {"t": "welcome", "player_id", "server_time", "name"}
 ##             {"t": "view", "state": {...}, "server_time"}   (ViewBuilder; her komuttan, oyuncuyu ilgilendiren
@@ -16,7 +17,11 @@ extends RefCounted
 ##             {"t": "result", "id", "result": {...}}          (Commands sonucu)
 ##             {"t": "error", "code": String}                 (giriş/protokol hatası; ardından bağlantı kapanır)
 ##             {"t": "info", "team_mode", "mode_name", "teams": [{index, name, tag, size, members}], "players",
-##              "max_players", "world": bool}
+##              "max_players", "world": bool, "lobby": bool}
+##             {"t": "lobby", ...}  (ServerLobby.view; lobideki herkese her değişiklikte)  {"t": "lobby_error", "code"}
+## Lobi (`enable_lobby`, "Oyun kur" ile açılan sunucu): dünya yokken giriş yapan lobiye girer (hesap açılır, oyuncusu
+## yok); kurucu başlatınca dünya kurulur, lobidekilere welcome + görüntü gider. Lobisiz sunucuda eskisi gibi ilk kayıt
+## dünyayı kurar. Oyuncusu olmayan hesap dünya kurulduktan sonra girerse boş yere yeni oyuncu olarak katılır.
 
 const PROTOCOL := 1
 const VIEW_INTERVAL_SEC := 5.0
@@ -41,6 +46,9 @@ var team_mode: String = TeamsDef.FFA
 var bots: int = 0
 ## Bağlantı → oyuncu kimliği (giriş yapmış olanlar).
 var sessions: Dictionary = {}
+## Oyun öncesi lobi (dünya kurulana kadar; null = lobi yok) ve lobideki bağlantılar → hesap anahtarı.
+var lobby: ServerLobby = null
+var lobby_sessions: Dictionary = {}
 ## Görüntüsü gönderilecek oyuncular.
 var _dirty: Dictionary = {}
 var _next_view_at := 0.0
@@ -74,14 +82,121 @@ func handle_message(conn: int, text: String, now: float) -> Array[Dictionary]:
 			_command(conn, msg, now, out)
 		"info":
 			out.append(_msg(conn, info()))
+		"lobby_cmd":
+			_lobby_command(conn, msg, now, out)
 		_:
 			out.append(_msg(conn, {"t": "error", "code": FAIL_BAD_MESSAGE}))
 	return out
 
 
-## Bağlantı kapandı.
-func on_disconnect(conn: int) -> void:
+## Bağlantı kapandı. Lobideyse lobidekilere yeni durum gider.
+func on_disconnect(conn: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	sessions.erase(conn)
+	if lobby_sessions.has(conn):
+		var key: String = lobby_sessions[conn]
+		lobby_sessions.erase(conn)
+		if lobby != null and not lobby_sessions.values().has(key):
+			lobby.leave(key)
+			_broadcast_lobby(out)
+	return out
+
+
+## Sunucuyu lobiyle başlatır (dünya henüz yoksa): hız, harita ve mod sunucunun ayarından.
+func enable_lobby() -> void:
+	if world != null:
+		return
+	lobby = ServerLobby.new()
+	lobby.speed = speed
+	lobby.map_size = map_size if map_size > 0 else db.world.default_multiplayer_size
+	lobby.mode = ServerLobby.MODE_FFA if int(db.teams.mode(team_mode)["teams"]) <= 0 else ServerLobby.MODE_TEAMS
+
+
+## Lobiye giriş (dünya yok): davetle hesap açar veya giriş yapar, lobiye ekler, herkese yeni durum.
+func _lobby_hello(conn: int, msg: Dictionary, out: Array[Dictionary]) -> void:
+	var name := str(msg.get("name", ""))
+	var password := str(msg.get("password", ""))
+	var invite := str(msg.get("invite", "")).strip_edges()
+	if not invite.is_empty():
+		var reg := accounts.register(invite, name, password, 0)
+		if reg != ServerAccounts.RESULT_OK:
+			_reject(conn, reg, out)
+			return
+		accounts_changed = true
+	elif not accounts.verify(name, password):
+		_reject(conn, ServerAccounts.FAIL_BAD_LOGIN, out)
+		return
+	var key := ServerAccounts.key_of(name)
+	var joined := lobby.join(db, key, accounts.display_name(name), str(msg.get("civ", "")))
+	if joined != ServerLobby.RESULT_OK:
+		_reject(conn, joined, out)
+		return
+	for other: int in lobby_sessions.keys():
+		if lobby_sessions[other] == key and other != conn:
+			lobby_sessions.erase(other)
+			out.append({"conn": other, "close": true})
+	lobby_sessions[conn] = key
+	_broadcast_lobby(out)
+
+
+func _lobby_command(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> void:
+	if lobby == null or not lobby_sessions.has(conn):
+		out.append(_msg(conn, {"t": "lobby_error", "code": FAIL_NOT_LOGGED_IN}))
+		return
+	var key: String = lobby_sessions[conn]
+	var cmd := str(msg.get("cmd", ""))
+	var args: Dictionary = msg.get("args") if msg.get("args") is Dictionary else {}
+	if cmd == "start":
+		if key != lobby.host:
+			out.append(_msg(conn, {"t": "lobby_error", "code": ServerLobby.FAIL_NOT_HOST}))
+			return
+		_start_lobby(now, out)
+		return
+	var result := lobby.apply(db, key, cmd, args)
+	if result != ServerLobby.RESULT_OK:
+		out.append(_msg(conn, {"t": "lobby_error", "code": result}))
+		return
+	_broadcast_lobby(out)
+
+
+## Kurucu başlattı: dünya kurulur, hesaplar oyuncularına bağlanır, lobidekilere welcome ve görüntü gider.
+func _start_lobby(now: float, out: Array[Dictionary]) -> void:
+	var started := lobby.start(db, now, randi())
+	if started.has("code"):
+		for conn: int in lobby_sessions:
+			out.append(_msg(conn, {"t": "lobby_error", "code": started["code"]}))
+		return
+	world = started["world"]
+	var ids: Dictionary = started["ids"]
+	for key: String in ids:
+		accounts.set_player_id(key, int(ids[key]))
+	accounts_changed = true
+	lobby = null
+	_next_view_at = now
+	for conn: int in lobby_sessions:
+		var key: String = lobby_sessions[conn]
+		if not ids.has(key):
+			continue
+		var player_id: int = ids[key]
+		sessions[conn] = player_id
+		out.append(_msg(conn, {"t": "welcome", "player_id": player_id, "server_time": now,
+				"name": world.player_by_id(player_id).name}))
+	lobby_sessions.clear()
+	for p in world.players:
+		_dirty[p.id] = true
+	_flush_views(now, out)
+
+
+func _broadcast_lobby(out: Array[Dictionary]) -> void:
+	if lobby == null:
+		return
+	var codes := PackedStringArray()
+	for code: String in accounts.invites:
+		if str(accounts.invites[code]) == "":
+			codes.append(code)
+	codes.sort()
+	for conn: int in lobby_sessions:
+		out.append(_msg(conn, lobby.view(db, str(lobby_sessions[conn]), codes)))
 
 
 ## Dünyayı `now`a ilerletir; olaydan etkilenen ve süresi gelen oyunculara görüntü gönderir.
@@ -105,11 +220,28 @@ func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> v
 	if not db.fingerprint.is_empty() and str(msg.get("data", "")) != db.fingerprint:
 		_reject(conn, FAIL_DATA, out)
 		return
+	if lobby != null and world == null:
+		_lobby_hello(conn, msg, out)
+		return
 	var name := str(msg.get("name", ""))
 	var password := str(msg.get("password", ""))
 	var invite := str(msg.get("invite", "")).strip_edges()
 	var player_id := 0
-	if not invite.is_empty():
+	var late := false
+	if invite.is_empty() and world != null and accounts.verify(name, password) and accounts.login(name, password) == 0:
+		late = true   # lobide hesap açmış ama başlangıçta yoktu: boş yere yeni oyuncu
+	if late:
+		var late_team := _first_open_team() if _has_teams() else 0
+		if (_has_teams() and not _team_open(late_team)) or World.spawn_tile(db, world, late_team) == World.NO_TILE:
+			_reject(conn, FAIL_WORLD_FULL, out)
+			return
+		var late_player := _new_player(now, str(msg.get("civ", "")), late_team)
+		late_player.name = accounts.display_name(name)
+		accounts.set_player_id(ServerAccounts.key_of(name), late_player.id)
+		accounts_changed = true
+		player_id = late_player.id
+		invite = "late"   # herkes yeni köyü görsün
+	elif not invite.is_empty():
 		var check := accounts.can_register(invite, name, password)
 		if check != ServerAccounts.RESULT_OK:
 			_reject(conn, check, out)
@@ -189,16 +321,18 @@ func _new_player(now: float, civ: String = "", team: int = 0) -> PlayerState:
 ## Katılma ekranı için dünyanın takım modu ve takımları (dünya kurulmadıysa sunucunun ayarından).
 func info() -> Dictionary:
 	var mode_id := world.team_mode if world != null else team_mode
+	var limit_rules := db.world.size_def(world.map_size if world != null else map_size)
 	var teams: Array[Dictionary] = Alliances.choices(db, world) if world != null \
-			else Alliances.choices_for_mode(db, mode_id)
+			else Alliances.choices_for_mode(db, mode_id, limit_rules.spawn_order.size() if limit_rules != null else 0)
 	var size := world.map_size if world != null else map_size
-	var max_players := db.teams.player_count(mode_id)
+	var map_rules := db.world.size_def(world.map_size if world != null else map_size)
+	var max_players := db.teams.player_count(mode_id, map_rules.spawn_order.size() if map_rules != null else 0)
 	if max_players <= 0:
 		var rules := db.world.size_def(size)
 		max_players = rules.spawn_order.size() if rules != null else 0
 	return {"t": "info", "team_mode": mode_id, "mode_name": db.teams.mode(mode_id)["name"], "teams": teams,
 			"players": world.players.size() if world != null else 0, "max_players": max_players,
-			"world": world != null}
+			"world": world != null, "lobby": lobby != null and world == null}
 
 
 func _has_teams() -> bool:

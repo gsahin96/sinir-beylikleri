@@ -4,6 +4,33 @@ Son güncelleme: 2026-12-11 gece (Japonya, tek havuz vali sırası, mahalleli k�
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ 2026-12-12 öğleden sonra: SIRADAKİ İŞ ve oturum özeti (yeni oturum buradan başlasın)
+
+**Bu oturumda yapılanlar (hepsi commit'li, push EDİLMEDİ; v0.7.0'dan sonra; kayıt v42):**
+1. Elçilik kaldırıldı, ittifaklar sabit takımlar oldu (CLAUDE.md §4.45): Herkes tek / 2'ye 2 / 3'e 3, tabiiyet hakkı
+   yeniden Konak'ta.
+2. Yapay zekâ oyuncular (§4.46, `core/Bots`, `data/bots.json`): valinin kurallarıyla gelişir, rakip oyunculara yağma,
+   takım arkadaşına destek. Yalnızca `balance.test_tools` açıkken (ŞU AN TRUE — sürümden önce false yap).
+   "Devam ettir"de eksik yapay zekâ sunucu açılırken eklenir (`--bots N`).
+3. Japonya'nın Gemini çizimleri (§4.43 adım 5): Bushō teçhizatı + 16 bina (tek aşama, üç aşamada aynı çizim;
+   `tools/bina_resimleri.py --paper --single`).
+4. Açılış ekranı kartı kaydırılır; editörden sunucu konsollu açılır; SpinBox Enter'sız; giriş reddedilince
+   "Bağlanılıyor…"da kalmıyor (sunucu hata mesajından sonra 0,5 sn bekleyip kapatır).
+5. Haritada oyuncular ve sınırlar belirgin (§4.47): takım renkleri (sen mavi, arkadaş yeşil, rakip kırmızı), köyde halka
+   + yüksek sancak + büyük etiket, kalın sınır + bölge boyaması, harita kutusu (`MapBox`: "Sınırlar" + oyuncu listesi).
+6. **Oyun öncesi lobi (§4.48, son iş):** "Oyun kur › Yeni dünya kur" sunucuyu `--lobby` ile açar; Takım 1 / Takım 2
+   sütunları, YZ ekle, kurucu ayarlar ve "Oyunu başlat" (`ServerLobby`, `LobbyScreen`). 620 test geçti; lobi ekranı ayrı
+   pencerede çizildi. **Henüz yapılmadı:** `tools/net_lobby_smoke.gd` ile gerçek sunucuda uçtan uca deneme
+   (sunucu: `--headless --path . res://scenes/server.tscn -- --port 7799 --data <geçici> --lobby --invite 2`, sonra
+   `-s res://tools/net_lobby_smoke.gd -- ws://127.0.0.1:7799 KOD1 KOD2`) ve Görkem'in oyunda denemesi.
+
+**Görkem'in makinesinde:** eski sunucu süreçleri açık kalabiliyor (Görev Yöneticisi'nden kapatıyor; Claude yalnızca
+kendi başlattığı süreçleri kapatır). Sunucu dünyası `%APPDATA%/Godot/app_userdata/Sınır Beylikleri/server/`
+(şu an yapay zekâsız 2'ye 2 dünya; lobiyi denemek için "Yeni dünya kur").
+
+**Sıradaki:** lobinin ağ denemesi → Görkem'in denemesi → gelen geri bildirimler → yeni sürüm (v0.8.0; `test_tools`
+false, dışa aktar, `tools/paketle.py`, zip exe ile sunucu + istemci denemesi, push, GitHub Release).
+
 ### ▶ 2026-12-12: Japonya'nın çizimleri oyunda (CLAUDE.md §4.43 adım 5)
 
 - Bushō'nun tabanı + 16 eşya ve 16 bina (tek aşama; üç aşamada aynı çizim, Görkem'in kararı). Kâğıt dokulu zemin için

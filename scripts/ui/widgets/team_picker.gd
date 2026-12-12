@@ -66,6 +66,9 @@ func _on_message(msg: Dictionary) -> void:
 	if _net != null:
 		_net.close()
 	_clear()
+	if bool(msg.get("lobby", false)):
+		_status.text = "Oyun henüz başlamadı: takımını bağlanınca lobide seçeceksin."
+		return
 	var teams: Array = msg.get("teams", []) if msg.get("teams") is Array else []
 	if teams.is_empty():
 		_status.text = "%s: takım yok, herkes kendi başına (en fazla %d oyuncu)." % [str(msg.get("mode_name", "")),

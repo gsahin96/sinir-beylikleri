@@ -279,10 +279,9 @@ func _build() -> void:
 	add_child(_done)
 
 
-## Yeni dünyanın takımlı modunda arkadaş sayısı moddan (toplam oyuncu − 1 − yapay zekâ) ve değiştirilemez (var olan
-## dünyaya devam ederken mod zaten kurulu: serbest).
-func _on_team_mode_changed(mode_id: String) -> void:
-	var total := GameData.db.teams.player_count(mode_id) if not _use_existing else 0
+## Arkadaş sayısı (davet kodu) serbest: yeni dünyada takımlar, hız, harita ve yapay zekâ lobide seçilir.
+func _on_team_mode_changed(_mode_id: String) -> void:
+	var total := 0
 	_friends.editable = total <= 0
 	if total > 0:
 		_bots.max_value = total - 1
@@ -291,10 +290,10 @@ func _on_team_mode_changed(mode_id: String) -> void:
 		_bots.max_value = 11
 
 
-## Yapay zekâ satırı yalnızca test araçları açıkken; kayıtlı dünyaya devam ederken eksik yapay zekâlar sunucu
-## açılırken eklenir (takımlı modda boş yerlere).
+## Yapay zekâ satırı yalnızca test araçları açıkken ve kayıtlı dünyaya devam ederken (eksik yapay zekâlar sunucu
+## açılırken eklenir); yeni dünyada yapay zekâ lobide eklenir.
 func _refresh_bots_row() -> void:
-	var shown := GameData.db.balance.test_tools
+	var shown := GameData.db.balance.test_tools and _use_existing
 	_bots.visible = shown
 	_bots_label.visible = shown
 	_bots_label.text = "Yapay zekâ (eksikse eklenir)" if _use_existing else "Yapay zekâ oyuncu"
@@ -314,7 +313,7 @@ func _select_existing(use_existing: bool) -> void:
 	_use_existing = use_existing and not _summary.is_empty()
 	_continue_world.set_pressed_no_signal(_use_existing)
 	_new_world.set_pressed_no_signal(not _use_existing)
-	_setup.visible = not _use_existing
+	_setup.visible = false   # yeni dünyanın ayarları (düzen, hız, harita, medeniyet) lobide seçilir
 	_refresh_bots_row()
 	_on_team_mode_changed(_setup.team_mode())
 
@@ -352,8 +351,9 @@ func _on_start() -> void:
 			and 1 + int(_friends.value) + bots > rules.max_players():
 		_show_status("Bu haritada en fazla %d oyuncu olabilir (sen + arkadaşlar + yapay zekâ)." % rules.max_players(), true)
 		return
-	var err := _launch_server(port, int(options["speed"]), int(options["size"]), str(options["team_mode"]), bots,
-			maxi(1, invites), not _use_existing)
+	var err := _launch_server(port, int(options["speed"]), int(options["size"]),
+			ServerLobby.MODE_TEAMS if not _use_existing else str(options["team_mode"]), bots, maxi(1, invites),
+			not _use_existing)
 	if err != OK:
 		_show_status("Sunucu başlatılamadı (%s)." % error_string(err), true)
 		return
@@ -380,7 +380,7 @@ func _launch_server(port: int, speed: int, size: int, team_mode: String, bots: i
 	args.append_array([Main.SERVER_FLAG, "--port", str(port), "--speed", str(speed), "--map", str(size),
 			"--teams", team_mode, "--bots", str(bots), "--players", "--invite", str(invites)])
 	if new_world:
-		args.append("--new-world")
+		args.append_array(["--new-world", "--lobby"])   # yeni dünya oyun öncesi lobide kurulur
 	var pid := OS.create_process(path, args, true)
 	server_pid = maxi(pid, 0)
 	return OK if pid > 0 else FAILED
@@ -460,6 +460,11 @@ func _on_net_status(state: String, detail: String) -> void:
 	if not _hosting:
 		return
 	match state:
+		"lobby":
+			# Yeni dünya: lobi ekranı açılır (davet kodları ve adres orada); kurulum paneli kapanır.
+			_password.text = ""
+			_hosting = false
+			finished.emit()
 		"online":
 			_password.text = ""
 			_show_done()

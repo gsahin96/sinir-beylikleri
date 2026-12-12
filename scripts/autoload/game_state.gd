@@ -18,6 +18,8 @@ var _net: NetClient = null
 var _hello: Dictionary = {}
 ## Sunucunun hata mesajı geldi (ardından gelen kapanış ikinci kez bildirilmesin).
 var _net_error_shown := false
+## Oyun öncesi lobideyken son lobi durumu (boş = lobide değil; bkz. ServerLobby.view).
+var lobby_state: Dictionary = {}
 var _last_view: Dictionary = {}
 var _cmd_seq := 0
 ## Gönderilen komutlar: kimlik → {"cmd", "local_ok"} (sunucu reddederse bildirmek için).
@@ -109,8 +111,15 @@ func connect_online(url: String, player_name: String, password: String, invite: 
 		EventBus.net_status.emit("error", "connect_failed")
 
 
+## Lobi komutu (ServerLobby.apply; "start" kurucunun oyunu başlatması).
+func lobby_command(cmd: String, args: Dictionary = {}) -> void:
+	if _net != null:
+		_net.send({"t": "lobby_cmd", "cmd": cmd, "args": args})
+
+
 ## Çevrimiçiden çıkar ve tek oyunculu kayda döner.
 func leave_online() -> void:
+	lobby_state = {}
 	if _net != null:
 		_net.close()
 	online = false
@@ -123,6 +132,7 @@ func leave_online() -> void:
 func _on_net_message(msg: Dictionary) -> void:
 	match str(msg.get("t", "")):
 		"welcome":
+			lobby_state = {}   # lobiden oyuna
 			GameClock.offset = float(msg.get("server_time", 0.0)) - Time.get_unix_time_from_system()
 		"view":
 			if msg.get("state") is Dictionary:
@@ -137,9 +147,23 @@ func _on_net_message(msg: Dictionary) -> void:
 		"error":
 			_net_error_shown = true
 			EventBus.net_status.emit("error", str(msg.get("code", "")))
+		"lobby":
+			var first := lobby_state.is_empty()
+			lobby_state = msg
+			EventBus.lobby_changed.emit(msg)
+			if first:
+				EventBus.net_status.emit("lobby", "")
+		"lobby_error":
+			EventBus.notification_posted.emit(UiText.lobby_error(str(msg.get("code", ""))), "error")
 
 
 func _on_net_closed(_code: int, reason: String) -> void:
+	var was_lobby := not lobby_state.is_empty()
+	lobby_state = {}
+	if was_lobby and not online:
+		EventBus.net_status.emit("closed", reason)
+		_net_error_shown = false
+		return
 	if online:
 		EventBus.notification_posted.emit("Sunucuyla bağlantı koptu", "error")
 		EventBus.net_status.emit("closed", reason)

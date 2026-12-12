@@ -73,8 +73,11 @@ signal active_village_changed
 ## Tur bitti (Zafer Puanı donar, sonuç s.round_result'ta).
 signal round_ended
 
-## Çevrimiçi bağlantı durumu: "connecting", "online", "error" (detail: hata kodu), "closed" (detail: neden).
+## Çevrimiçi bağlantı durumu: "connecting", "lobby" (oyun öncesi lobide), "online", "error" (detail: hata kodu),
+## "closed" (detail: neden).
 signal net_status(state: String, detail: String)
+## Oyun öncesi lobinin durumu geldi (ServerLobby.view; LobbyScreen).
+signal lobby_changed(state: Dictionary)
 
 ## Rehber kartı gösterildi/gizlendi.
 signal guide_changed

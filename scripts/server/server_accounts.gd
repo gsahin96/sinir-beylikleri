@@ -84,6 +84,23 @@ func login(raw_name: String, password: String) -> int:
 	return int(user["player_id"]) if hash_password(str(user["salt"]), password) == str(user["hash"]) else 0
 
 
+## Ad ve şifre doğru mu (oyuncu kimliğinden bağımsız: lobide hesabın henüz oyuncusu yok).
+func verify(raw_name: String, password: String) -> bool:
+	var user: Dictionary = users.get(raw_name.strip_edges().to_lower(), {})
+	return not user.is_empty() and hash_password(str(user["salt"]), password) == str(user["hash"])
+
+
+## Hesap anahtarı (küçük harfli ad).
+static func key_of(raw_name: String) -> String:
+	return raw_name.strip_edges().to_lower()
+
+
+## Hesabın oyuncu kimliği (lobide kurulan dünyada oyun başlayınca atanır).
+func set_player_id(key: String, player_id: int) -> void:
+	if users.has(key):
+		users[key]["player_id"] = player_id
+
+
 ## Şifreyi değiştirir (sunucu yöneticisi; unutulan şifre). Dönen sonuç kodu.
 func set_password(raw_name: String, password: String) -> String:
 	var key := raw_name.strip_edges().to_lower()

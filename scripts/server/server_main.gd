@@ -10,6 +10,7 @@ extends Node
 ## takımlı modda boş yerleri doldurur; bkz. Bots).
 ## --new-world: kayıtlı dünyayı ve hesapları yedek adıyla kenara alır, yeni dünya kurulur (herkes davetle girer).
 ## --invite N: N yeni davet kodu üretip yazar (sunucu çalışmaya devam eder).
+## --lobby: dünya yoksa oyun öncesi lobi (ServerLobby): oyuncular toplanır, takım seçer, kurucu başlatır.
 ## --players: oyuncuları listeler. --reset-password AD --new-password ŞİFRE: unutulan şifreyi değiştirir.
 
 const TICK_SEC := 0.25
@@ -64,6 +65,8 @@ func _ready() -> void:
 				print("[Sunucu] %d yapay zekâ oyuncu eklendi." % added.size())
 	core = ServerCore.new(db, accounts, world, int(settings["speed"]), int(settings["map_size"]),
 			str(settings["team_mode"]), int(settings["bots"]))
+	if args.has("lobby"):
+		core.enable_lobby()   # "Oyun kur": dünya oyuncular lobide toplanıp kurucu başlatınca kurulur
 	if args.has("invite"):
 		var codes := accounts.create_invites(maxi(1, int(args["invite"])))
 		accounts.save_file(_path("accounts.json"))
@@ -115,7 +118,7 @@ func _process(delta: float) -> void:
 				while ws.get_available_packet_count() > 0:
 					_send(core.handle_message(conn, ws.get_packet().get_string_from_utf8(), now))
 			WebSocketPeer.STATE_CLOSED:
-				core.on_disconnect(conn)
+				_send(core.on_disconnect(conn))
 				_peers.erase(conn)
 	for conn: int in _closing.keys():
 		if Time.get_ticks_msec() >= int(_closing[conn]):

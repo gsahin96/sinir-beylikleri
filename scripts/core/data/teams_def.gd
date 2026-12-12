@@ -29,7 +29,7 @@ static func parse(d: Dictionary, check: DataCheck) -> TeamsDef:
 			check.error(p, "yinelenen kimlik: %s" % id)
 		ids[id] = true
 		var teams := check.get_int(src, "teams", p, 0)
-		var size := check.get_int(src, "team_size", p, 1)
+		var size := check.get_int(src, "team_size", p, 0)
 		if teams == 1:
 			check.error(p + ".teams", "0 (herkes tek) veya en az 2 olmalı")
 		most_teams = maxi(most_teams, teams)
@@ -64,16 +64,27 @@ func has_mode(id: String) -> bool:
 	return false
 
 
-## Modun toplam oyuncu sayısı (herkes tek: 0 = haritanın sınırı).
-func player_count(id: String) -> int:
+## Modun takım sayısı ve takım başına oyuncu: Vector2i(takımlar, boy). team_size 0 ise haritanın en fazla oyuncusu
+## (`max_players`) takımlara bölünür. Herkes tekte (0, 1).
+func layout(id: String, max_players: int) -> Vector2i:
 	var m := mode(id)
-	return int(m["teams"]) * int(m["team_size"])
+	var teams := int(m["teams"])
+	var size := int(m["team_size"])
+	if teams > 0 and size <= 0:
+		size = maxi(1, max_players / teams)
+	return Vector2i(teams, maxi(size, 1))
+
+
+## Modun toplam oyuncu sayısı (herkes tek: 0 = haritanın sınırı).
+func player_count(id: String, max_players: int = 0) -> int:
+	var l := layout(id, max_players)
+	return l.x * l.y
 
 
 ## Haritada oynanabilen modlar (toplam oyuncu, haritanın en fazla oyuncusunu aşmaz).
 func modes_for(max_players: int) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for m in modes:
-		if int(m["teams"]) * int(m["team_size"]) <= max_players:
+		if player_count(str(m["id"]), max_players) <= max_players:
 			result.append(m)
 	return result

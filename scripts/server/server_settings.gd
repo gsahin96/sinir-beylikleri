@@ -25,10 +25,10 @@ static func resolve(db: GameDb, args: Dictionary, stored: Dictionary, warnings: 
 		size = db.world.default_multiplayer_size
 	var team_mode := str(args.get("teams", stored.get("team_mode", db.teams.default_id)))
 	var max_players := db.world.size_def(size).spawn_order.size()
-	if not db.teams.has_mode(team_mode) or db.teams.player_count(team_mode) > max_players:
+	if not db.teams.has_mode(team_mode) or db.teams.player_count(team_mode, max_players) > max_players:
 		warnings.append("Geçersiz takım modu (%s); \"%s\" kullanılıyor." % [team_mode, db.teams.default_id])
 		team_mode = db.teams.default_id
-	var max_bots := db.teams.player_count(team_mode)
+	var max_bots := db.teams.player_count(team_mode, max_players)
 	if max_bots <= 0:
 		max_bots = max_players
 	max_bots -= 1   # kurucuya yer

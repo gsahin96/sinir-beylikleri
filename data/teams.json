@@ -1,9 +1,10 @@
 {
-  "_aciklama": "Takım modları (yalnızca çevrimiçi oyun; oyun kurulurken seçilir, sonra değişmez). modes: id, name (arayüzde), teams (takım sayısı; 0 = herkes tek, takım yok), team_size (takım başına oyuncu). Oyuncu katılırken boş yeri olan takımı seçer. Takım arkadaşları birbirine saldıramaz, destek birliği gönderebilir, birbirinin savunma raporunu görür ve turu birlikte kazanır (ZP toplanır). team_names / team_tags: takımların adları ve kısaltmaları (sırayla; en az en büyük takım sayısı kadar). team_spacing: aynı takımdaki başkentlerin halka üzerinde birbirine uzaklığı (kare); takımlar halkada eşit aralıklı kümelerde doğar. default: varsayılan mod.",
+  "_aciklama": "Takım modları (yalnızca çevrimiçi oyun; oyun kurulurken seçilir, sonra değişmez). modes: id, name (arayüzde), teams (takım sayısı; 0 = herkes tek, takım yok), team_size (takım başına oyuncu; 0 = haritanın en fazla oyuncusu ÷ takım sayısı: lobide kurulan oyunlar teams modunu kullanır, takımlar eşit olmak zorunda değildir, boş yerlere sonradan gelen katılır). Oyuncu katılırken boş yeri olan takımı seçer. Takım arkadaşları birbirine saldıramaz, destek birliği gönderebilir, birbirinin savunma raporunu görür ve turu birlikte kazanır (ZP toplanır). team_names / team_tags: takımların adları ve kısaltmaları (sırayla; en az en büyük takım sayısı kadar). team_spacing: aynı takımdaki başkentlerin halka üzerinde birbirine uzaklığı (kare); takımlar halkada eşit aralıklı kümelerde doğar. default: varsayılan mod.",
   "modes": [
     { "id": "ffa", "name": "Herkes tek", "teams": 0, "team_size": 1 },
     { "id": "2v2", "name": "2'ye 2", "teams": 2, "team_size": 2 },
-    { "id": "3v3", "name": "3'e 3", "teams": 2, "team_size": 3 }
+    { "id": "3v3", "name": "3'e 3", "teams": 2, "team_size": 3 },
+    { "id": "teams", "name": "Takım 1 / Takım 2", "teams": 2, "team_size": 0 }
   ],
   "default": "ffa",
   "team_names": ["Kızıl Takım", "Mavi Takım", "Yeşil Takım", "Sarı Takım"],

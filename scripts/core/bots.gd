@@ -15,27 +15,43 @@ static func add_bots(db: GameDb, s: GameStateData, count: int, now: float) -> Ar
 	var added: Array[PlayerState] = []
 	if not s.is_multiplayer():
 		return added
-	var civs := db.civilizations.ids
 	for i in count:
 		var team := _team_for_new_bot(db, s)
 		if Alliances.has_teams(db, s) and team < 0:
 			break
-		var tile := World.spawn_tile(db, s, maxi(team, 0))
-		if tile == World.NO_TILE:
+		var p := add_bot(db, s, team, "", now)
+		if p == null:
 			break
-		var index := bot_count(s)
-		var civ := civs[(s.map_seed + index) % civs.size()] if not civs.is_empty() else ""
-		var p := GameStateData.add_player(db, s, tile.x, tile.y, now, civ)
-		p.ai = true
-		p.name = db.bots.names[index % db.bots.names.size()] + db.bots.name_suffix
-		if team >= 0:
-			Alliances.join(db, s, p.id, team)
-		var previous := s.use_player(p)
-		_setup_villages(db, s, db.bots.focus_cycle[index % db.bots.focus_cycle.size()])
-		s.use_player(previous)
-		p.bot_check_at = now + check_seconds(db, s)
 		added.append(p)
 	return added
+
+
+## Tek yapay zekâ: `team`. takıma (herkes tekte −1), medeniyeti `civ` (boşsa sırayla), adı `bot_name` (boşsa sıradaki
+## ad + name_suffix). Yer yoksa null.
+static func add_bot(db: GameDb, s: GameStateData, team: int, civ: String, now: float,
+		bot_name: String = "") -> PlayerState:
+	var tile := World.spawn_tile(db, s, maxi(team, 0))
+	if tile == World.NO_TILE:
+		return null
+	var index := bot_count(s)
+	var civs := db.civilizations.ids
+	if civ.is_empty() and not civs.is_empty():
+		civ = civs[(s.map_seed + index) % civs.size()]
+	var p := GameStateData.add_player(db, s, tile.x, tile.y, now, civ)
+	p.ai = true
+	p.name = bot_name if not bot_name.is_empty() else bot_display_name(db, index)
+	if team >= 0 and Alliances.has_teams(db, s):
+		Alliances.join(db, s, p.id, team)
+	var previous := s.use_player(p)
+	_setup_villages(db, s, db.bots.focus_cycle[index % db.bots.focus_cycle.size()])
+	s.use_player(previous)
+	p.bot_check_at = now + check_seconds(db, s)
+	return p
+
+
+## `index`. yapay zekânın adı ("Murad (YZ)").
+static func bot_display_name(db: GameDb, index: int) -> String:
+	return db.bots.names[index % db.bots.names.size()] + db.bots.name_suffix
 
 
 static func bot_count(s: GameStateData) -> int:

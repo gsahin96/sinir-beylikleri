@@ -503,6 +503,18 @@ func _on_net_status(state: String, detail: String) -> void:
 		"connecting":
 			_status.text = "Bağlanıyor…"
 			_status.theme_type_variation = &"MutedLabel"
+		"lobby":
+			_invite.text = ""
+			_password.text = ""
+			_connect.disabled = false
+			_online_box.hide()
+			_main_box.show()
+			hide()   # lobi ekranı (LobbyScreen) açılır
+		"left":
+			show()
+			_refresh()
+			_online_box.hide()
+			_main_box.show()
 		"online":
 			_invite.text = ""
 			_password.text = ""

@@ -98,11 +98,11 @@ static func team_slots(db: GameDb, map_seed: int, rules: MapSizeDef, team_count:
 ## Oyuncu başkentlerinin doğma yerleri: takımlı modda takımların yerleri art arda (takım t'nin j. üyesi
 ## t × takım boyu + j), herkes tekte halka (spawn_slots).
 static func slots_for(db: GameDb, map_seed: int, rules: MapSizeDef, team_mode: String) -> Array[Vector2i]:
-	var m := db.teams.mode(team_mode)
-	if int(m["teams"]) <= 0:
+	var l := db.teams.layout(team_mode, rules.spawn_order.size())
+	if l.x <= 0:
 		return spawn_slots(db, map_seed, rules)
 	var result: Array[Vector2i] = []
-	for team in team_slots(db, map_seed, rules, int(m["teams"]), int(m["team_size"])):
+	for team in team_slots(db, map_seed, rules, l.x, l.y):
 		for tile: Vector2i in team:
 			result.append(tile)
 	return result
@@ -155,7 +155,7 @@ static func spawn_tile(db: GameDb, s: GameStateData, team: int = 0) -> Vector2i:
 	var rules := size_rules(db, s)
 	var slots := player_slots(db, s)
 	var order: Array[int] = []
-	var m := db.teams.mode(s.team_mode)
+	var m := Alliances.mode(db, s)
 	if int(m["teams"]) > 0:
 		if team < 0 or team >= int(m["teams"]):
 			return NO_TILE

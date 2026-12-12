@@ -1225,6 +1225,34 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   kısaltması, ipucunda ilişki, medeniyet, köy sayısı, başkent); tıklayınca kamera başkente gider ve kare seçilir.
   Ayrı pencerede 2'ye 2 + 3 yapay zekâyla çizilip denetlendi.
 
+### 4.48 Oyun öncesi lobi (Görkem'in isteği ve kararları, 2026-12-12; örnek bir MOBA oyununun özel oyun lobisi)
+- **Kararlar (Görkem):** "Oyun kur" ile kurulan yeni dünya önce **lobi**: bağlanan herkes Takım 1 / Takım 2
+  sütunlarında görünür (ya da "Herkes tek" listesi); her oyuncu kendi takımını ve medeniyetini seçer; **kurucu**
+  (ilk giren) düzeni, hızı ve haritayı değiştirir, oyuncuları taşır, **YZ oyuncu ekler/çıkarır** (yalnızca test
+  araçları açıkken; tek tür) ve **"Oyunu başlat"** der: dünya o anda kurulur, herkes aynı anda ve takım arkadaşlarının
+  yanında başlar. Takımlar eşit olmak zorunda değil; başladıktan sonra gelen davetli boş yere katılır.
+- Takım modu `teams` (`teams.json`, `team_size` 0 = haritanın en fazla oyuncusu ÷ takım sayısı: 25×25'te takım başına
+  3, 51×51'de 6; `TeamsDef.layout`, `Alliances.mode` çözülmüş boyu verir). Eski `2v2`/`3v3` modları duruyor (sunucu
+  `--teams`, testler).
+- Sunucu: `ServerLobby` (`scripts/server/server_lobby.gd`, ağdan bağımsız: `join`, `leave` (kurucu kalır), `apply`
+  (`set_team`, `set_civ`, `add_bot`, `remove`, `move`, `settings`; `FAIL_*`), `view` (kurucuya kullanılmamış davet
+  kodları), `start` → dünya: önce kurucu `create_new`, sonra sırayla oyuncular ve `Bots.add_bot`). `ServerCore`:
+  `enable_lobby()` (`ServerMain --lobby`; `HostPanel` yeni dünyada `--new-world --lobby` verir), dünya yokken hello →
+  `_lobby_hello` (davetle hesap açılır, oyuncusu 0; ya da `ServerAccounts.verify`), mesaj `lobby_cmd` (kurucu
+  `start` → `_start_lobby`: hesaplar oyuncularına bağlanır `set_player_id`, lobidekilere welcome + görüntü),
+  `{"t": "lobby"}` herkese her değişiklikte, `lobby_error`; `on_disconnect` artık giden mesaj döndürür (lobiden çıkan).
+  Oyuncusu olmayan hesap dünya kurulduktan sonra girerse boş yere katılır. `info` lobideyse `lobby: true`. Lobisiz
+  sunucu (`Sunucu_Baslat.bat`) eskisi gibi ilk kayıtta dünyayı kurar.
+- İstemci: `GameState.lobby_state`, `lobby_command(cmd, args)`, EventBus `lobby_changed`, `net_status` yeni durumlar
+  `lobby` (açılış ekranı kapanır) ve `left` (lobiden ayrılınca açılış ekranı döner). `LobbyScreen`
+  (`scripts/ui/lobby_screen.gd`, HUD'un son çocuğu): düzen/hız/harita (kurucu), iki takım sütunu (amblem, ad, ★
+  kurucu, "(sen)", medeniyet seçici, kurucuya "→ Takım N" ve yapay zekâda "×"; boş yerler; "Bu takıma geç", "YZ
+  oyuncu ekle"), kurucuya davet kodları ve bu bilgisayarın adresleri (kopyala), "Lobiden ayrıl", "OYUNU BAŞLAT".
+  `HostPanel` yeni dünyada düzen/hız/harita/medeniyet sormaz (lobide), yapay zekâ satırı yalnızca "Devam ettir"de;
+  katılma formundaki `TeamPicker` lobideyse "takımını lobide seçeceksin" der. Hata metinleri `UiText.lobby_error`.
+- Testler `tests/test_lobby.gd`; ağ denemesi `tools/net_lobby_smoke.gd` (`-- ws://… KOD1 KOD2`, sunucu `--lobby
+  --invite 2`). Lobi sunucu yeniden başlarsa kaybolur (hesaplar kalır, yeniden girenler lobiye döner).
+
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.

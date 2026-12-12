@@ -41,9 +41,12 @@ static func are_allied(s: GameStateData, a: int, b: int) -> bool:
 	return alliance != null and b in alliance.members
 
 
-## Dünyanın takım modunun tanımı ({id, name, teams, team_size}).
+## Dünyanın takım modunun tanımı ({id, name, teams, team_size}); team_size haritaya göre çözülmüş.
 static func mode(db: GameDb, s: GameStateData) -> Dictionary:
-	return db.teams.mode(s.team_mode)
+	var m := db.teams.mode(s.team_mode).duplicate()
+	var rules := db.world.size_def(s.map_size)
+	m["team_size"] = db.teams.layout(s.team_mode, rules.spawn_order.size() if rules != null else 0).y
+	return m
 
 
 ## Dünyada takım var mı (çok oyunculu ve takımlı mod).
@@ -136,13 +139,13 @@ static func choices(db: GameDb, s: GameStateData) -> Array[Dictionary]:
 
 
 ## Henüz kurulmamış dünyanın takımları (sunucu, ilk oyuncudan önce): adlar veriden, üyeler boş.
-static func choices_for_mode(db: GameDb, mode_id: String) -> Array[Dictionary]:
-	var m := db.teams.mode(mode_id)
+static func choices_for_mode(db: GameDb, mode_id: String, max_players: int = 0) -> Array[Dictionary]:
+	var l := db.teams.layout(mode_id, max_players)
 	var result: Array[Dictionary] = []
-	for i in int(m["teams"]):
+	for i in l.x:
 		result.append({"index": i, "name": db.teams.team_names[i] if i < db.teams.team_names.size() else "",
 				"tag": db.teams.team_tags[i] if i < db.teams.team_tags.size() else "",
-				"size": int(m["team_size"]), "members": []})
+				"size": l.y, "members": []})
 	return result
 
 

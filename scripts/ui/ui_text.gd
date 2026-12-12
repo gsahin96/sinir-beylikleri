@@ -833,6 +833,25 @@ static func net_error(code: String) -> String:
 			return "Bağlantı hatası (%s)." % code
 
 
+## Lobi hata kodunun açıklaması (ServerLobby.FAIL_*).
+static func lobby_error(code: String) -> String:
+	match code:
+		ServerLobby.FAIL_NOT_HOST:
+			return "Bunu yalnızca oyunu kuran yapabilir."
+		ServerLobby.FAIL_FULL:
+			return "Lobi dolu: bu haritada daha fazla oyuncu olamaz."
+		ServerLobby.FAIL_TEAM_FULL:
+			return "Bu takım dolu."
+		ServerLobby.FAIL_MAP:
+			return "Lobideki oyuncular bu haritaya ya da düzene sığmıyor."
+		ServerLobby.FAIL_NO_BOTS:
+			return "Yapay zekâ oyuncu yalnızca test araçları açıkken eklenir."
+		ServerLobby.FAIL_EMPTY:
+			return "Oyunu kuran lobide değil."
+		_:
+			return "Lobi işlemi yapılamadı (%s)." % code
+
+
 ## Birimin karşılanmamış şartları (bina seviyeleri + unvan), "" = kilit yok.
 static func unit_lock_text(db: GameDb, s: GameStateData, unit_id: String) -> String:
 	var parts: PackedStringArray = []
