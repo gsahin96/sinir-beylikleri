@@ -9,7 +9,7 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
 - Görkem "Gemini'ye arazi yaptırdım güzel oldu, kendin dener misin?" dedi: dört arazi türünün dört aşaması
   `art/gemini/arazi_*.jpg`'ye göre kodla yeniden kuruldu (CLAUDE.md §4.19 "Araziler Gemini çizimlerine göre").
   Kalın katmanlı blok, tek mesh (çizim çağrısı ~1.840 → ~306), alçak etiketler. Görkem'in dünyasının kopyasıyla
-  oyunda ayrı pencerede çizildi; Görkem henüz görmedi.
+  oyunda ayrı pencerede çizildi; Görkem beğendi.
 
 ### ▶ 2026-12-12 akşam: çevrimiçi kasma giderildi
 
