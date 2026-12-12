@@ -60,11 +60,18 @@ static func focus(db: GameDb, s: GameStateData) -> String:
 
 
 ## Yuva için otomatik seçilen iş (yoksa null).
-static func pick(db: GameDb, s: GameStateData, slot: String) -> PlanItem:
+## `memo` (Governor.candidates): yuva seçimi iki yuvada aynı olduğu için bir kez hesaplanır.
+static func pick(db: GameDb, s: GameStateData, slot: String, memo: Variant = null) -> PlanItem:
 	if not is_active(s) or rules(db).is_empty():
 		return null
 	var mode := focus(db, s)
-	var job := guide_job(db, s) if mode == FOCUS_GUIDE else focus_job(db, s)
+	var job: Dictionary
+	if memo is Dictionary and (memo as Dictionary).has("auto_job"):
+		job = memo["auto_job"]
+	else:
+		job = guide_job(db, s) if mode == FOCUS_GUIDE else focus_job(db, s)
+		if memo is Dictionary:
+			memo["auto_job"] = job
 	if slot == GameStateData.SLOT_FIELD:
 		var lead := float(focus_rules(db, mode).get("crop_lead", rules(db)["crop_field_priority"]))
 		var field := -1 if _crop_tight(db, s) else int(job["field"])

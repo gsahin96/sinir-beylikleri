@@ -30,6 +30,11 @@ var _scene_paths: Dictionary[String, String] = {}
 var _static_root := Node3D.new()
 var _entities_root := Node3D.new()
 var _pending_click: bool = false
+## Her varlığa en son verilen görsel bilgisi: aynı bilgiyle apply_visual yeniden çağrılmaz.
+var _applied: Dictionary[String, Dictionary] = {}
+## Gizliyken gelen tümden yenileme isteği: görünüm ekrana gelince yapılır (×200 hızda vali sürekli inşaat
+## başlatırken gizli Araziler görünümü her seferinde 18 araziyi ve köy minyatürünü güncelliyordu, ~50 ms).
+var _stale := false
 var _click_position: Vector2
 
 
@@ -57,6 +62,8 @@ func set_active(active: bool) -> void:
 	visible = active
 	process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 	camera.current = active
+	if active and _stale:
+		_refresh_all()
 
 
 ## Görünümü görünür bırakıp girdiye kapatır (üstünde bir arayüz sayfası açıkken). Seçim kaldırılır.
@@ -155,6 +162,7 @@ func _rebuild() -> void:
 		child.queue_free()
 	_slots.clear()
 	_scene_paths.clear()
+	_applied.clear()
 	for id in _entity_ids():
 		var slot := Node3D.new()
 		slot.name = id
@@ -166,6 +174,10 @@ func _rebuild() -> void:
 
 
 func _refresh_all() -> void:
+	if not visible:
+		_stale = true
+		return
+	_stale = false
 	for id: String in _slots:
 		_refresh(id)
 
@@ -189,6 +201,7 @@ func _refresh(id: String) -> void:
 			return
 		slot.add_child(packed.instantiate())
 		_scene_paths[id] = scene_path
+		_applied.erase(id)
 
 	var visual := slot.get_child(slot.get_child_count() - 1)
 	if visual.has_method("apply_visual"):
@@ -201,6 +214,9 @@ func _refresh(id: String) -> void:
 			"target_level": level + 1,
 		}
 		info.merge(_entity_info(id), true)
+		if _applied.get(id, {}) == info:
+			return
+		_applied[id] = info
 		visual.call("apply_visual", info)
 
 

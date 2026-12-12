@@ -140,8 +140,9 @@ static func needs(db: GameDb, s: GameStateData, v: VillageState) -> Dictionary[S
 		# Yalnızca kaynak yüzünden bekleyen adayların en ucuzunun eksiği (bir seferde bir iş).
 		var best: Dictionary[String, int] = {}
 		var best_total := INF
+		var memo := {}
 		for slot in Governor.PLAN_SLOTS:
-			for item in Governor.candidates(db, s, slot):
+			for item in Governor.candidates(db, s, slot, memo):
 				if Governor.head_status(db, s, item) != Construction.FAIL_RESOURCES:
 					continue
 				var cost := Governor.item_cost(db, s, item)

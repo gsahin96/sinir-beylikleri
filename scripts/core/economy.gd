@@ -32,12 +32,16 @@ static func village_population(db: GameDb, v: VillageState) -> int:
 
 
 ## Tek bir alanın verilen seviyedeki saatlik üretimi: tablo × hız × (1 + bonus).
-## `level` −1 ise alanın mevcut seviyesi kullanılır.
-static func field_production_per_hour(db: GameDb, s: GameStateData, index: int, level: int = -1) -> float:
+## `level` −1 ise alanın mevcut seviyesi kullanılır. Çok alanı birden hesaplayan `bonuses`'a production_bonus'u bir kez
+## hesaplayıp verir (her alanda yeniden hesaplamak net üretimi ~1,3 ms yapıyordu; vali bunu adım başına birçok kez
+## çağırır, ×200 hızda istemci takılıyordu).
+static func field_production_per_hour(db: GameDb, s: GameStateData, index: int, level: int = -1,
+		bonuses: Variant = null) -> float:
 	var table := db.fields.production_per_hour
 	var lvl := s.field_levels[index] if level < 0 else level
 	var resource := db.fields.types[db.fields.layout[index]].resource
-	var bonus: float = production_bonus(db, s).get(resource, 0.0)
+	var all: Dictionary = bonuses if bonuses is Dictionary else production_bonus(db, s)
+	var bonus: float = all.get(resource, 0.0)
 	return table[clampi(lvl, 0, table.size() - 1)] * s.speed * (1.0 + bonus)
 
 
@@ -71,8 +75,9 @@ static func production_per_hour(db: GameDb, s: GameStateData) -> Dictionary[Stri
 	var result: Dictionary[String, float] = {}
 	for res_id in db.resource_ids:
 		result[res_id] = 0.0
+	var bonuses := production_bonus(db, s)
 	for i in s.field_levels.size():
-		result[db.fields.types[db.fields.layout[i]].resource] += field_production_per_hour(db, s, i)
+		result[db.fields.types[db.fields.layout[i]].resource] += field_production_per_hour(db, s, i, -1, bonuses)
 	var tribute := Rivals.tribute_per_hour(db, s)
 	if tribute > 0.0:
 		for res_id in db.resource_ids:

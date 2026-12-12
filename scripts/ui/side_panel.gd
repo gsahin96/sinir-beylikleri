@@ -24,6 +24,12 @@ var _plan_head_status: Dictionary[String, Label] = {}
 var _plan_auto_titles: Dictionary[String, Label] = {}
 ## Oyuncunun sırasındaki her işin durum yazısı: [{item, label}] (adayların gerçek durumu, diğerleri "sırada").
 var _plan_item_status: Array[Dictionary] = []
+## Karenin sonunda yapılacak bölüm yenilemeleri (_later).
+var _queued: Dictionary[StringName, bool] = {}
+## Sıra durum yazıları ("kaynak bekleniyor · ~3 dk") saniyede bir yenilenir: her simülasyon adımında valinin tüm
+## adaylarını hesaplamak ×200 hızda adım başına ~4 ms tutuyordu.
+const PLAN_STATUS_INTERVAL_MS := 1000
+var _plan_status_ms := -PLAN_STATUS_INTERVAL_MS
 var _research_box := VBoxContainer.new()
 var _research_card := QueueCard.new()
 var _tree_card := QueueCard.new()
@@ -154,34 +160,49 @@ func _ready() -> void:
 		_column.add_child(box)
 
 	EventBus.state_loaded.connect(_refresh)
-	EventBus.construction_changed.connect(_refresh_queue)
-	EventBus.governor_changed.connect(_refresh_plan)
+	# Sinyaller bölümleri aynı karenin sonunda bir kez yeniler: sunucu görüntüsü bir kerede birçok sinyal yayınlar,
+	# her biri ayrı ayrı yenileyince aynı bölüm birkaç kez baştan kuruluyordu (her seferinde ~5 ms).
+	EventBus.construction_changed.connect(_later.bind(&"_refresh_queue"))
+	EventBus.governor_changed.connect(_later.bind(&"_refresh_plan"))
 	# Araştırma, güçlendirme ve eğitim değişince sıradaki işlerin hedef seviyeleri ve durumları da değişir.
 	for changed: Signal in [EventBus.tree_changed, EventBus.research_changed, EventBus.blessings_changed,
 			EventBus.training_changed]:
-		changed.connect(_refresh_plan)
-	EventBus.field_level_changed.connect(func(_index: int, _level: int) -> void: _refresh_plan())
-	EventBus.training_changed.connect(_refresh_training)
-	EventBus.research_changed.connect(_refresh_research)
-	EventBus.tree_changed.connect(_refresh_research)
-	EventBus.blessings_changed.connect(_refresh_research)
-	EventBus.ruler_changed.connect(_refresh_ruler)
+		changed.connect(_later.bind(&"_refresh_plan"))
+	EventBus.field_level_changed.connect(func(_index: int, _level: int) -> void: _later(&"_refresh_plan"))
+	EventBus.training_changed.connect(_later.bind(&"_refresh_training"))
+	EventBus.research_changed.connect(_later.bind(&"_refresh_research"))
+	EventBus.tree_changed.connect(_later.bind(&"_refresh_research"))
+	EventBus.blessings_changed.connect(_later.bind(&"_refresh_research"))
+	EventBus.ruler_changed.connect(_later.bind(&"_refresh_ruler"))
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void:
-		_refresh_research()
-		_refresh_ruler()
-		_refresh_plan())
-	EventBus.troops_changed.connect(_refresh_troops)
-	EventBus.hero_changed.connect(_refresh_army)
-	EventBus.adventures_changed.connect(_refresh_army)
-	EventBus.villages_changed.connect(_refresh_army)   # çevrimiçi: müttefik köylerindeki desteklerim
-	EventBus.alliances_changed.connect(_refresh_army)
-	EventBus.moves_changed.connect(_refresh_moves)
-	EventBus.raid_changed.connect(_refresh_moves)   # rakip orduları yola çıkınca / varınca
+		_later(&"_refresh_research")
+		_later(&"_refresh_ruler")
+		_later(&"_refresh_plan"))
+	EventBus.troops_changed.connect(_later.bind(&"_refresh_troops"))
+	EventBus.hero_changed.connect(_later.bind(&"_refresh_army"))
+	EventBus.adventures_changed.connect(_later.bind(&"_refresh_army"))
+	EventBus.villages_changed.connect(_later.bind(&"_refresh_army"))   # çevrimiçi: takım arkadaşlarındaki desteklerim
+	EventBus.alliances_changed.connect(_later.bind(&"_refresh_army"))
+	EventBus.moves_changed.connect(_later.bind(&"_refresh_moves"))
+	EventBus.raid_changed.connect(_later.bind(&"_refresh_moves"))   # rakip orduları yola çıkınca / varınca
 	EventBus.simulation_advanced.connect(_on_tick)
 	EventBus.resources_changed.connect(_refresh_production)
-	EventBus.sites_changed.connect(_refresh_production)
+	EventBus.sites_changed.connect(_later.bind(&"_refresh_production"))
 	if GameState.is_running():
 		_refresh()
+
+
+## Bölüm yenilemesini karenin sonuna erteler; aynı karede aynı bölüm bir kez yenilenir.
+func _later(method: StringName) -> void:
+	if _queued.has(method):
+		return
+	_queued[method] = true
+	_run_later.call_deferred(method)
+
+
+func _run_later(method: StringName) -> void:
+	_queued.erase(method)
+	call(method)
 
 
 ## Kaydırma alanının yüksekliği: içeriğin boyu, ama en fazla panelin üstünden ekranın altına kadar.
@@ -219,7 +240,8 @@ func _on_tick(now: float) -> void:
 	_tree_card.update_time(now)
 	_blessing_card.update_time(now)
 	_ruler_card.update_time(now)
-	_update_plan_status()
+	if Time.get_ticks_msec() - _plan_status_ms >= PLAN_STATUS_INTERVAL_MS:
+		_update_plan_status()
 	for row in _training_rows:
 		var batch: TrainingBatch = row["batch"]
 		(row["countdown"] as Label).text = UiText.duration(batch.end_time() - now)
@@ -328,19 +350,21 @@ func _refresh_plan() -> void:
 func _update_plan_status() -> void:
 	if not GameState.is_running():
 		return
+	_plan_status_ms = Time.get_ticks_msec()
 	var db := GameState.db
 	var s := GameState.data
 	# Oyuncunun sırası: aday işin gerçek durumu, aynı hedefin sonraki seviyeleri "sırada".
 	var candidates := {}
+	var memo := {}
 	for slot: String in Governor.PLAN_SLOTS:
-		for item in Governor.candidates(db, s, slot):
+		for item in Governor.candidates(db, s, slot, memo):
 			candidates[item] = true
 	for entry: Dictionary in _plan_item_status:
 		var label: Label = entry["label"]
 		if is_instance_valid(label):
 			label.text = UiText.plan_head_status(db, s, entry["item"]) if candidates.has(entry["item"]) else "sırada"
 	for slot: String in _plan_head_status:
-		var item := Governor.head(db, s, slot)
+		var item := Governor.head(db, s, slot, memo)
 		var auto_title: Label = _plan_auto_titles.get(slot, null)
 		if auto_title != null and is_instance_valid(auto_title):
 			var focus_name := str(AutoBuild.focus_rules(db, AutoBuild.focus(db, s)).get("name", ""))

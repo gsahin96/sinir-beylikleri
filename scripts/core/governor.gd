@@ -63,8 +63,8 @@ static func dismiss(s: GameStateData) -> bool:
 
 ## Yuvanın sıradaki işi: oyuncunun sırasının başı, sıra boşsa otomatik geliştirmenin seçtiği iş (sıraya
 ## yazılmaz). Yoksa null.
-static func head(db: GameDb, s: GameStateData, slot: String) -> PlanItem:
-	var options := candidates(db, s, slot)
+static func head(db: GameDb, s: GameStateData, slot: String, memo: Variant = null) -> PlanItem:
+	var options := candidates(db, s, slot, memo)
 	var best: PlanItem = null
 	var best_cost := INF
 	var best_ok := false
@@ -80,7 +80,9 @@ static func head(db: GameDb, s: GameStateData, slot: String) -> PlanItem:
 
 ## Yuvanın adayları: oyuncunun sırasında her hedefin ilk işi (aynı hedefin sonraki seviyeleri öncekini bekler);
 ## arazi/köy sırası boşsa otomatik geliştirmenin seçtiği iş.
-static func candidates(db: GameDb, s: GameStateData, slot: String) -> Array[PlanItem]:
+## `memo`: aynı durumda birden çok yuvaya bakan çağıran boş bir sözlük verir; otomatik geliştirmenin seçimi (rehber
+## taraması) yuvalar arasında paylaşılır (AutoBuild.pick).
+static func candidates(db: GameDb, s: GameStateData, slot: String, memo: Variant = null) -> Array[PlanItem]:
 	var result: Array[PlanItem] = []
 	for item in items_in(s, slot):
 		var first := true
@@ -91,7 +93,7 @@ static func candidates(db: GameDb, s: GameStateData, slot: String) -> Array[Plan
 		if first:
 			result.append(item)
 	if result.is_empty() and (slot == GameStateData.SLOT_FIELD or slot == GameStateData.SLOT_VILLAGE):
-		var auto := AutoBuild.pick(db, s, slot)
+		var auto := AutoBuild.pick(db, s, slot, memo)
 		if auto != null:
 			result.append(auto)
 	return result
@@ -339,8 +341,9 @@ static func next_action_time(db: GameDb, s: GameStateData) -> float:
 	if not s.governor:
 		return INF
 	var best := INF
+	var memo := {}
 	for slot in PLAN_SLOTS:
-		for item in candidates(db, s, slot):
+		for item in candidates(db, s, slot, memo):
 			match head_status(db, s, item):
 				Construction.RESULT_OK:
 					return s.last
@@ -365,8 +368,9 @@ static func act(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 		var best: PlanItem = null
 		var best_cost := INF
 		var drops: Array[PlanItem] = []
+		var memo := {}   # her adımda yeniden: önceki adımda iş başlamış olabilir
 		for slot in PLAN_SLOTS:
-			for item in candidates(db, s, slot):
+			for item in candidates(db, s, slot, memo):
 				match head_status(db, s, item):
 					Construction.RESULT_OK:
 						var cost := total_cost(effective_cost(db, s, item))

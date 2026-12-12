@@ -39,6 +39,10 @@ var _incoming_markers: Dictionary[int, Node3D] = {}
 var _tile_size := 4.0
 ## Bölge sınırları (tek mesh; merkezi tutanın renginde).
 var _regions_mesh := MeshInstance3D.new()
+## Son kurulan bölge boyamasının imzası (bölge sahipleri ve renkleri); aynıysa yeniden kurulmaz. Gizliyken istenen
+## kurulum harita açılınca yapılır.
+var _regions_sig := ""
+var _regions_stale := false
 ## Zeminin kurulduğu harita yarıçapı (boyut değişince zemin yeniden kurulur).
 var _built_radius := -1
 ## Çevre katmanının nehir uzantılarının imzası (başka dünya yüklenince değişir, zemin yeniden kurulur).
@@ -197,6 +201,7 @@ func _rebuild() -> void:
 		child.queue_free()
 	_slots.clear()
 	_scene_paths.clear()
+	_applied.clear()
 	_pending_details.clear()
 	_rebuild_plain()
 	for id in _detail_candidates():
@@ -204,8 +209,36 @@ func _rebuild() -> void:
 
 
 func _refresh_all() -> void:
+	if not visible:
+		_stale = true
+		return
+	_stale = false
 	for id in _detail_candidates():
 		_refresh(id)
+
+
+func set_active(active: bool) -> void:
+	super.set_active(active)
+	if active and _regions_stale:
+		_rebuild_regions()
+
+
+## Bölge boyamasını belirleyenler: harita, bölge başına merkezi tutan ve rengi.
+func _regions_signature() -> String:
+	var db := GameState.db
+	var s := GameState.data
+	var parts := PackedStringArray([str(s.map_seed), str(World.radius(db, s))])
+	for region in s.regions:
+		var holder := Victory.holder(s, region)
+		if holder is VillageState:
+			parts.append("%d:v%d:%s" % [region.id, (holder as VillageState).id,
+					PlayerColors.of(db, s, s.owner_of(holder as VillageState).id).to_html()])
+		elif holder is MapSite:
+			parts.append("%d:s%s:%s" % [region.id, MapSite.key_of((holder as MapSite).x, (holder as MapSite).y),
+					(holder as MapSite).color])
+		else:
+			parts.append("%d:-" % region.id)
+	return ",".join(parts)
 
 
 ## Ayrıntılı olabilecek kareler: şu an düğümü olanlar, yerler, köyler, maceralar, seçili kare.
@@ -559,6 +592,14 @@ func _rebuild_static_if_resized() -> void:
 func _rebuild_regions() -> void:
 	if not GameState.is_running():
 		return
+	if not visible:
+		_regions_stale = true
+		return
+	_regions_stale = false
+	var sig := _regions_signature()
+	if sig == _regions_sig:
+		return
+	_regions_sig = sig
 	var db := GameState.db
 	var s := GameState.data
 	var params := db.visuals.params_for(VISUAL_ID, 0)

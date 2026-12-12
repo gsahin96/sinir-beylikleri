@@ -59,10 +59,11 @@ static func reserve(db: GameDb, s: GameStateData, focus_order: bool = false) -> 
 	var player_only := not focus_order and s.village.auto_train_threshold > 0.0
 	var next: Dictionary[String, int] = {}
 	var next_total := INF
+	var memo := {}
 	for slot: String in Governor.PLAN_SLOTS:
 		if focus_order and s.queue.has(slot):
 			continue   # odak eğitimi: inşaatı süren yuvanın işine ayırmaz
-		for item in Governor.candidates(db, s, slot):
+		for item in Governor.candidates(db, s, slot, memo):
 			if (player_only or focus_order) and not s.plan.has(item):
 				continue   # valinin kendi seçtiği işler ayrılmaz
 			var cost := Governor.item_cost(db, s, item)
@@ -112,9 +113,10 @@ static func _is_focus_order(s: GameStateData) -> bool:
 static func army_limit(db: GameDb, s: GameStateData, unit_id: String) -> int:
 	var share := float(AutoBuild.focus_config(db).get("army_crop_share", 1.0))
 	var fields_crop := 0.0
+	var bonuses := Economy.production_bonus(db, s)
 	for i in s.field_levels.size():
 		if Construction.field_type(db, i).resource == db.balance.upkeep_resource:
-			fields_crop += Economy.field_production_per_hour(db, s, i)
+			fields_crop += Economy.field_production_per_hour(db, s, i, -1, bonuses)
 	var room := share * fields_crop - Economy.army_upkeep(db, s) * s.speed
 	var upkeep := Economy.unit_upkeep(db, s, unit_id) * s.speed
 	if upkeep <= 0.0:

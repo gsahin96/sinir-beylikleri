@@ -16,6 +16,7 @@ const GROUND_TOP := -0.18
 @export var ground_border_color: Color = Color("#4E6638")
 
 var _village_model: Node3D
+var _hex_stale := false
 
 
 func _ready() -> void:
@@ -83,11 +84,21 @@ func _rebuild() -> void:
 	_update_village_hex()
 
 
+func set_active(active: bool) -> void:
+	super.set_active(active)
+	if active and _hex_stale:
+		_update_village_hex()
+
+
 ## Köy minyatürünü durumdan günceller: köy adı, Konak aşaması (inşaat süresi etkili bina), Sur aşaması
 ## (savunma etkili bina; inşa edilmediyse 0), inşa edilmiş bina sayısı. Bina kimlikleri kodda yazılmaz.
 func _update_village_hex() -> void:
 	if _village_model == null or not GameState.is_running() or not _village_model.has_method("apply_visual"):
 		return
+	if not visible:
+		_hex_stale = true   # Araziler açılınca güncellenir (gizliyken her bina yükseltmesinde ~8 ms)
+		return
+	_hex_stale = false
 	var db := GameState.db
 	var s := GameState.data
 	var built := 0
