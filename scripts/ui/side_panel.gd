@@ -162,32 +162,38 @@ func _ready() -> void:
 	EventBus.state_loaded.connect(_refresh)
 	# Sinyaller bölümleri aynı karenin sonunda bir kez yeniler: sunucu görüntüsü bir kerede birçok sinyal yayınlar,
 	# her biri ayrı ayrı yenileyince aynı bölüm birkaç kez baştan kuruluyordu (her seferinde ~5 ms).
-	EventBus.construction_changed.connect(_later.bind(&"_refresh_queue"))
-	EventBus.governor_changed.connect(_later.bind(&"_refresh_plan"))
-	# Araştırma, güçlendirme ve eğitim değişince sıradaki işlerin hedef seviyeleri ve durumları da değişir.
-	for changed: Signal in [EventBus.tree_changed, EventBus.research_changed, EventBus.blessings_changed,
-			EventBus.training_changed]:
-		changed.connect(_later.bind(&"_refresh_plan"))
+	# Her sinyal tek bağlantıyla yenilenecek bölümlerini sıraya koyar (aynı yönteme farklı bind'larla iki kez bağlanmak
+	# Godot'da "zaten bağlı" hatası verir ve ikinci bağlantı düşer).
+	var sections := {
+		EventBus.construction_changed: [&"_refresh_queue"],
+		EventBus.governor_changed: [&"_refresh_plan"],
+		# Araştırma, güçlendirme ve eğitim değişince sıradaki işlerin hedef seviyeleri ve durumları da değişir.
+		EventBus.tree_changed: [&"_refresh_plan", &"_refresh_research"],
+		EventBus.research_changed: [&"_refresh_plan", &"_refresh_research"],
+		EventBus.blessings_changed: [&"_refresh_plan", &"_refresh_research"],
+		EventBus.training_changed: [&"_refresh_plan", &"_refresh_training"],
+		EventBus.ruler_changed: [&"_refresh_ruler"],
+		EventBus.troops_changed: [&"_refresh_troops"],
+		EventBus.hero_changed: [&"_refresh_army"],
+		EventBus.adventures_changed: [&"_refresh_army"],
+		EventBus.villages_changed: [&"_refresh_army"],   # çevrimiçi: takım arkadaşlarındaki desteklerim
+		EventBus.alliances_changed: [&"_refresh_army"],
+		EventBus.moves_changed: [&"_refresh_moves"],
+		EventBus.raid_changed: [&"_refresh_moves"],   # rakip orduları yola çıkınca / varınca
+		EventBus.sites_changed: [&"_refresh_production"],
+	}
+	for sig: Signal in sections:
+		var methods: Array = sections[sig]
+		sig.connect(func() -> void:
+			for m: StringName in methods:
+				_later(m))
 	EventBus.field_level_changed.connect(func(_index: int, _level: int) -> void: _later(&"_refresh_plan"))
-	EventBus.training_changed.connect(_later.bind(&"_refresh_training"))
-	EventBus.research_changed.connect(_later.bind(&"_refresh_research"))
-	EventBus.tree_changed.connect(_later.bind(&"_refresh_research"))
-	EventBus.blessings_changed.connect(_later.bind(&"_refresh_research"))
-	EventBus.ruler_changed.connect(_later.bind(&"_refresh_ruler"))
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void:
 		_later(&"_refresh_research")
 		_later(&"_refresh_ruler")
 		_later(&"_refresh_plan"))
-	EventBus.troops_changed.connect(_later.bind(&"_refresh_troops"))
-	EventBus.hero_changed.connect(_later.bind(&"_refresh_army"))
-	EventBus.adventures_changed.connect(_later.bind(&"_refresh_army"))
-	EventBus.villages_changed.connect(_later.bind(&"_refresh_army"))   # çevrimiçi: takım arkadaşlarındaki desteklerim
-	EventBus.alliances_changed.connect(_later.bind(&"_refresh_army"))
-	EventBus.moves_changed.connect(_later.bind(&"_refresh_moves"))
-	EventBus.raid_changed.connect(_later.bind(&"_refresh_moves"))   # rakip orduları yola çıkınca / varınca
 	EventBus.simulation_advanced.connect(_on_tick)
 	EventBus.resources_changed.connect(_refresh_production)
-	EventBus.sites_changed.connect(_later.bind(&"_refresh_production"))
 	if GameState.is_running():
 		_refresh()
 
