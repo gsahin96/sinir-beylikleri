@@ -4,6 +4,14 @@ Son güncelleme: 2026-12-11 gece (Japonya, tek havuz vali sırası, mahalleli k�
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ v0.8.0 yayınlandı (2026-12-12 akşam; kayıt v42)
+
+- GitHub Release `v0.8.0` (`build/SinirBeylikleri_v0.8.0.zip`, 242 MB); main push edildi. `test_tools` false.
+- Zip'ten çıkan exe ile düz sunucu + `net_smoke` geçti; lobili sunucuda lobi akışı çalıştı, YZ ekleme beklendiği gibi
+  `lobby_bots_off`. Exe denemesi sağ panelde "zaten bağlı" sinyal hatasını yakaladı (kasma düzeltmesinden; eğitim ve
+  araştırma bölümleri yenilenmiyordu) → düzeltildi, yeniden dışa aktarıldı. İstemci exe'si ayrı kayıtla hatasız açıldı.
+- `dist/OKUBENI.txt` lobiyi anlatıyor. Kalan: Görkem ve arkadaşlarının yeni dünyada denemesi.
+
 ### ▶ 2026-12-12 akşam: araziler Gemini çizimlerine göre low-poly
 
 - Görkem "Gemini'ye arazi yaptırdım güzel oldu, kendin dener misin?" dedi: dört arazi türünün dört aşaması
