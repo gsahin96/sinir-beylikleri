@@ -10,6 +10,11 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   (veri yarım düzenliyken başlatılmış; `run_tests.gd` artık veri bozuksa hemen durur); (2) sekme rozetleri her
   simülasyon adımında 202 görevi baştan denetliyordu (`Quests.is_available` O(n²), 25 ms; zincir önbelleği), (3) başka
   oyuncunun bina seviyesi değişince harita + bölge boyaması baştan kuruluyordu (`GameState._others_signature`).
+- 2. tur (Görkem "hâlâ kasıyor"): vali + otomatik geliştirme açıkken istemci simülasyonu 12 ms'ydi
+  (`production_per_hour` bonusu 18 kez hesaplıyordu; rehber seçimi yuva başına tekrar), gizli Araziler her inşaatta
+  ~50 ms yenileniyordu (`EntityView` artık gizliyken erteler ve aynı bilgiyi yeniden uygulamaz), sağ panel aynı
+  bölümü bir görüntüde birkaç kez kuruyordu (`_later`). Görkem'in dünyasının kopyası `--reset-password` ile kopyada
+  açılıp kendi oyuncusuyla ölçüldü.
 - Ölçüm yöntemi: ayrı portta lobili deneme sunucusu + ayrı APPDATA ile pencereli istemci, `-s` betiği autoload'lara
   `root.get_node("GameState")` ile erişir (derlemede autoload adları tanınmaz), sinyal bağlantılarını tek tek zamanlar.
 
