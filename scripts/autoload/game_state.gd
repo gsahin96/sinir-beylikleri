@@ -16,6 +16,8 @@ var online := false
 var away_summary: Dictionary = {}
 var _net: NetClient = null
 var _hello: Dictionary = {}
+## Sunucunun hata mesajı geldi (ardından gelen kapanış ikinci kez bildirilmesin).
+var _net_error_shown := false
 var _last_view: Dictionary = {}
 var _cmd_seq := 0
 ## Gönderilen komutlar: kimlik → {"cmd", "local_ok"} (sunucu reddederse bildirmek için).
@@ -133,6 +135,7 @@ func _on_net_message(msg: Dictionary) -> void:
 				EventBus.notification_posted.emit("Sunucu bu işlemi kabul etmedi (%s); durum düzeltildi." % str(
 						result.get("code", "?")), "warning")
 		"error":
+			_net_error_shown = true
 			EventBus.net_status.emit("error", str(msg.get("code", "")))
 
 
@@ -140,6 +143,10 @@ func _on_net_closed(_code: int, reason: String) -> void:
 	if online:
 		EventBus.notification_posted.emit("Sunucuyla bağlantı koptu", "error")
 		EventBus.net_status.emit("closed", reason)
+	elif not _net_error_shown:
+		# Giriş tamamlanmadan kapandı (sunucu reddetti ama hata mesajı gelmedi): ekran "Bağlanılıyor…"da kalmasın.
+		EventBus.net_status.emit("error", "closed_early")
+	_net_error_shown = false
 
 
 ## Sunucudan gelen görüntüyü durum olarak kurar: ilkinde tüm arayüz yeniden kurulur, sonrakilerde yalnızca

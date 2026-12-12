@@ -808,6 +808,9 @@ static func net_error(code: String) -> String:
 	match code:
 		"connect_failed":
 			return "Sunucuya bağlanılamadı. Adresi kontrol et (ör. ws://127.0.0.1:7777)."
+		"closed_early":
+			return "Sunucu bağlantıyı kapattı. Sunucu oyunun başka bir sürümüyle açılmış olabilir: sunucuyu kapatıp " \
+					+ "yeniden başlat (ya da ad ve şifreni denetle)."
 		"protocol":
 			return "Oyunun sürümü sunucununkiyle uyuşmuyor. Aynı sürümü kullanın."
 		"data_mismatch":

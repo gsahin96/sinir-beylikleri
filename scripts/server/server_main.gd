@@ -27,6 +27,9 @@ var _next_conn := 1
 var _tick_acc := 0.0
 var _save_acc := 0.0
 var _backup_acc := 0.0
+## Kapatılacak bağlantılar → kapatma anı (ms); hata mesajı önce gitsin diye (CLOSE_DELAY_MS).
+var _closing: Dictionary = {}
+const CLOSE_DELAY_MS := 500
 
 
 func _ready() -> void:
@@ -106,6 +109,11 @@ func _process(delta: float) -> void:
 			WebSocketPeer.STATE_CLOSED:
 				core.on_disconnect(conn)
 				_peers.erase(conn)
+	for conn: int in _closing.keys():
+		if Time.get_ticks_msec() >= int(_closing[conn]):
+			if _peers.has(conn):
+				(_peers[conn] as WebSocketPeer).close()
+			_closing.erase(conn)
 	# Yeni hesap (ve ilk kayıtta yeni dünya) hemen diske: pencere hemen kapatılırsa kaybolmasın.
 	if core.accounts_changed:
 		_save_acc = 0.0
@@ -130,7 +138,8 @@ func _send(out: Array[Dictionary]) -> void:
 		if ws == null:
 			continue
 		if item.get("close", false):
-			ws.close()
+			# Hemen kapatınca az önce yollanan hata mesajı istemciye ulaşmıyordu: kısa bir süre sonra kapatılır.
+			_closing[int(item["conn"])] = Time.get_ticks_msec() + CLOSE_DELAY_MS
 		elif ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 			ws.send_text(JSON.stringify(item["msg"]))
 
