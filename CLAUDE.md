@@ -1107,6 +1107,18 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
   kuralları), başlangıç menüsü önizlemesi `preview`. Resim araçları: `portre_resimleri.py` suluboya kenarındaki kâğıt
   beyazı şeridi kırpar (`trim_paper`; Viking portreleri de böylece düzeldi), `figur_resimleri.py` magenta zeminin
   dışındaki çerçeveyi atar (`crop_to_key`).
+- **Adım 5 tamamlandı (2026-12-12):** Bushō'nun tabanı + 16 eşya (`assets/figures/hero_japon/`; zırh, miğfer, silah ve
+  sol elde yelpaze katmanları üst üste kusursuz oturuyor) ve 16 bina köyde 2B (`japon:<bina>` kuralları,
+  `sprite_building_model`; `assets/buildings/japon/` arayüz, `japon_hd/` köy; mipmap'li). Gemini binaları **tek
+  aşama** çizdi: Görkem'in kararıyla her binanın üç aşamasında aynı çizim (eşikler Viking kurallarınınki). Eşleştirme
+  (Görkem): çok katlı kale Merkez Konak (Tenshu), bahçeli konut (Elçilik/Yashiki istemiyle çizilmişti) Saray (Gosho);
+  istemdeki tek katlı Konak çizimi kullanılmadı (`art/gemini/bina_japon_konak_tek_katli_yedek.png`). Zemin düz değil
+  lekeli kâğıt dokusu olduğu için `tools/bina_resimleri.py --paper` (renk: renksiz, hafif sıcak, orta parlak; doku:
+  düz — kalenin gri kiremitleri kâğıtla aynı renkte olduğu için yerel standart sapma; ikinci gevşek geçiş konturlardan
+  uzak lekeleri siler; binaya bağlı olmayan adacıklar atılır) ve `--single` (tek aşama üçüne yazılır). Arsa ölçüsü
+  arsanın sol ve sağ köşesinden (eşyalar arsadan taşabildiği için). Başlangıç menüsü önizlemesi `japon_hd/konak_3`.
+  Bilinen: yüksek Japon suru (aşama 3) öndeki Pazar, Sığınak ve Ambar'ın alt kenarını biraz örtüyor; Değirmen'in su
+  çarkı ve bazı binaların sancakları çizimde durağan.
 - Kayıt sürümü değişmedi; veri parmak izi değişti. Testler `tests/test_japan.gd`; dört medeniyet bekleyen testler
   güncellendi (598 test).
 
@@ -1421,7 +1433,7 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
 - **v0.7.0 yayınlandı (2026-12-11 gece, GitHub Release; kayıt v41):** v0.6.0'dan beri her şey (dört medeniyet,
   İbadethane, Saray ve hükümdarlar, tek havuz vali sırası, nehirler, gözcü karşılaşması, Gemini Osmanlı köyü, şehir
   görünümü, sur ayrıntıları). Kalan: arkadaşlarla deneme; Japonya'nın binaları ve Bushō'nun teçhizatı (Gemini).
-- **Feodal Japonya (Görkem'in isteği, 2026-12-11; §4.43):** ayrı dalda başladı, Görkem'in isteğiyle main'e birleşti (dal silindi); adım 1 (çekirdek, adlar, geçici görseller) ✅, adım 2 (harita karesi, köy minyatürü) ✅, adım 3 (sur, sokaklar, simgeler) ✅, adım 4 (Gemini §15 prompt'ları) ✅, adım 5 çizimler sürüyor (5 birlik ✅, 37 resim bekleniyor).
+- **Feodal Japonya (Görkem'in isteği, 2026-12-11; §4.43):** ayrı dalda başladı, Görkem'in isteğiyle main'e birleşti (dal silindi); adım 1 (çekirdek, adlar, geçici görseller) ✅, adım 2 (harita karesi, köy minyatürü) ✅, adım 3 (sur, sokaklar, simgeler) ✅, adım 4 (Gemini §15 prompt'ları) ✅, adım 5 çizimler ✅ (2026-12-12: Bushō'nun teçhizatı ve 16 bina; binalar tek aşama, üç aşamada aynı çizim).
 - **2026-12-11 gece (Görkem'in istekleri; özet `docs/HANDOFF.md` başında):** valinin "Sen yokken" penceresi, görevlerde
   Araştırma sekmesi, köy emri eşiği düzeltmesi, sağ panel taşması, **vali sırası tek havuz + araştırma/donanım/
   güçlendirme/asker sırası**, mahalleli köy yerleşimi ve bağlı yollar, tur bitince saldırıların kesilmesi ve yeni tur

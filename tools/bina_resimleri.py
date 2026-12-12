@@ -10,6 +10,9 @@ Girdi: art/gemini/bina_<medeniyet>_<bina>.png (veya .jpg; insanları silinmiş b
   python tools/bina_resimleri.py --holes viking_hizarhane   # açık sundurmaların içinde kalan zemin ceplerini de sil
                                                             # (yalnızca nötr gri ceplere; Osmanlı'nın beyaz sıvası korunsun
                                                             # diye varsayılan değil)
+  python tools/bina_resimleri.py --paper --single japon_depo   # --paper: düz değil lekeli kâğıt dokulu gri zemin
+  python tools/bina_resimleri.py --single japon_depo   # resimde tek aşama var: üç aşamanın üçüne de o kesim yazılır
+                                                       # (Japon binaları, 2026-12-12: Gemini üç aşamayı çizmedi)
 """
 import os
 import sys
@@ -116,6 +119,117 @@ def remove_holes(rgba, im, bg):
     return rgba
 
 
+PAPER_SCALE = 1        # --paper: zemin maskesi bu kadar küçültülerek bulunur (2 ince konturları siliyor, sıvaya sızıyordu)
+PAPER_MAX_CHROMA = 40  # zemin: renk kanalları arasındaki en büyük fark (kâğıt gri, arsa kumu sıcak sarı)
+PAPER_MIN_WARM = 10    # zemin: kırmızı − mavi bu aralıkta (kâğıt hafif sıcak; gölgedeki sıva ve kiremit soğuk gri,
+PAPER_MAX_WARM = 36    # kum ve ahşap çok daha sıcak)
+PAPER_MIN_V = 95       # zemin parlaklığı (gölgede kalan koyu taş ve çatı ayrılsın)
+PAPER_MAX_V = 200      # arsanın beyazımsı kenarı zemin değildir (sınır)
+PAPER_FEATHER = 1.5    # kenar yumuşatma (piksel, tam çözünürlükte)
+PAPER_STD_WINDOW = 9   # doku ölçütü: bu kenarlı karede parlaklığın standart sapması
+PAPER_MAX_STD = 14.0
+# İkinci geçiş: arsaya yapışık koyu kâğıt lekeleri. Daha gevşek renk/doku, ama yakınında mürekkep konturu (çok koyu
+# piksel) olan yere girmez (binanın parçaları konturla çevrili, lekeler değil).
+PAPER2_MIN_V = 70
+PAPER2_MAX_STD = 24.0
+PAPER2_INK_V = 70      # bundan koyu piksel kontur sayılır
+PAPER2_INK_RADIUS = 5   # zemin düz kâğıt; kiremit, taş ve ahşap çizgili (kalenin gri kiremitleri kâğıtla aynı renkte)
+
+
+def _local_std(v, k):
+    """Her pikselin k × k komşuluğundaki parlaklık standart sapması (numpy, toplam tablosuyla)."""
+    import numpy as np
+    pad = k // 2
+    x = np.pad(v.astype(np.float64), pad, mode="edge")
+
+    def box(arr):
+        c = np.pad(arr.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+        return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
+
+    mean = box(x)
+    return np.sqrt(np.maximum(box(x * x) - mean * mean, 0.0))
+
+
+def remove_paper(im):
+    """Lekeli kâğıt dokulu zemin (Japon binaları, 2026-12-12): kenardan başlayıp zemine benzeyen pikselleri saydam
+    yapar. Zemin tek renk olmadığı için ölçüt renk (renksiz, hafif sıcak, orta parlak) ve doku (düz; kiremit, taş ve
+    ahşap çizgili): numpy ile kenardan yeniden yapılandırma."""
+    import numpy as np
+    from PIL import ImageFilter
+    w, h = im.size
+    small = im.resize((w // PAPER_SCALE, h // PAPER_SCALE), Image.BILINEAR)
+    smooth = small.filter(ImageFilter.GaussianBlur(0.8))
+    a = np.asarray(smooth, dtype=np.int16)
+    r, b = a[..., 0], a[..., 2]
+    v = a.sum(axis=2) // 3
+    chroma = a.max(axis=2) - a.min(axis=2)
+    std = _local_std(np.asarray(small.convert("L")), PAPER_STD_WINDOW)
+    cand = (chroma <= PAPER_MAX_CHROMA) & (r - b >= PAPER_MIN_WARM) & (r - b <= PAPER_MAX_WARM) \
+        & (v >= PAPER_MIN_V) & (v <= PAPER_MAX_V) & (std <= PAPER_MAX_STD)
+    mask = np.zeros_like(cand)
+    mask[0, :] = cand[0, :]
+    mask[-1, :] = cand[-1, :]
+    mask[:, 0] = cand[:, 0]
+    mask[:, -1] = cand[:, -1]
+    while True:
+        grown = mask.copy()
+        grown[1:, :] |= mask[:-1, :]
+        grown[:-1, :] |= mask[1:, :]
+        grown[:, 1:] |= mask[:, :-1]
+        grown[:, :-1] |= mask[:, 1:]
+        grown &= cand
+        if (grown == mask).all():
+            break
+        mask = grown
+    ink = np.asarray(smooth.convert("L")) < PAPER2_INK_V
+    near_ink = ink.copy()
+    for _ in range(PAPER2_INK_RADIUS):
+        grown_ink = near_ink.copy()
+        grown_ink[1:, :] |= near_ink[:-1, :]
+        grown_ink[:-1, :] |= near_ink[1:, :]
+        grown_ink[:, 1:] |= near_ink[:, :-1]
+        grown_ink[:, :-1] |= near_ink[:, 1:]
+        near_ink = grown_ink
+    cand2 = (chroma <= PAPER_MAX_CHROMA) & (r - b >= 0) & (r - b <= PAPER_MAX_WARM) & (v >= PAPER2_MIN_V) \
+        & (v <= PAPER_MAX_V) & (std <= PAPER2_MAX_STD) & ~near_ink
+    while True:
+        grown = mask.copy()
+        grown[1:, :] |= mask[:-1, :]
+        grown[:-1, :] |= mask[1:, :]
+        grown[:, 1:] |= mask[:, :-1]
+        grown[:, :-1] |= mask[:, 1:]
+        grown &= cand | cand2
+        if (grown == mask).all():
+            break
+        mask = grown
+    # Kâğıttaki lekeler adacık olarak kalır: yalnızca resmin ortasındaki (binanın) parçaya bağlı olanlar tutulur
+    # (yarı çözünürlükte yeniden yapılandırma).
+    solid = ~mask
+    half = solid[::2, ::2]
+    keep = np.zeros_like(half)
+    hh, hw = half.shape
+    keep[hh // 2 - 20:hh // 2 + 20, hw // 2 - 20:hw // 2 + 20] = half[hh // 2 - 20:hh // 2 + 20, hw // 2 - 20:hw // 2 + 20]
+    while True:
+        grown = keep.copy()
+        grown[1:, :] |= keep[:-1, :]
+        grown[:-1, :] |= keep[1:, :]
+        grown[:, 1:] |= keep[:, :-1]
+        grown[:, :-1] |= keep[:, 1:]
+        grown &= half
+        if (grown == keep).all():
+            break
+        keep = grown
+    keep_full = np.repeat(np.repeat(keep, 2, axis=0), 2, axis=1)[:solid.shape[0], :solid.shape[1]]
+    keep_full = np.pad(keep_full, ((0, solid.shape[0] - keep_full.shape[0]), (0, solid.shape[1] - keep_full.shape[1])))
+    mask = mask | ~keep_full
+    alpha = Image.fromarray(np.where(mask, 0, 255).astype(np.uint8)).resize((w, h), Image.BILINEAR)
+    alpha = alpha.filter(ImageFilter.GaussianBlur(PAPER_FEATHER))
+    out = im.convert("RGBA")
+    # Yarı saydam kenarda gri hale kalmasın diye çok düşük alfa sıfırlanır.
+    out.putalpha(alpha.point(lambda x: 0 if x < 24 else x))
+    return out
+
+
 def stage_columns(rgba):
     """Saydam olmayan sütunların kümeleri: soldan sağa aşamalar."""
     w, h = rgba.size
@@ -169,7 +283,7 @@ def main_rows(part):
     return part.crop((0, best[0], w, best[1]))
 
 
-def convert(name, hd=False, holes=False):
+def convert(name, hd=False, holes=False, single=False, paper=False):
     # İnsanları silinmiş "_temiz" sürüm (Gemini düzenlemesi, GEMINI_PROMPTLARI §9) varsa o kullanılır.
     candidates = ["bina_%s%s.%s" % (name, suffix, ext) for suffix in ("_temiz", "") for ext in ("png", "jpg", "jpeg")]
     # Mahalle evleri (GEMINI_PROMPTLARI §11): ev_osm_1 → osm_ev1 (üç ev → ev1_1..3); aşamalar gibi kesilir.
@@ -183,10 +297,10 @@ def convert(name, hd=False, holes=False):
     civ = CIV_DIRS.get(civ, civ)
     im = Image.open(path).convert("RGB")
     bg = background(im)
-    rgba = remove_background(im, bg)
+    rgba = remove_paper(im) if paper else remove_background(im, bg)
     if holes:
         rgba = remove_holes(rgba, im, bg)
-    runs = stage_columns(rgba)
+    runs = stage_columns(rgba) if not single else [[rgba.getbbox()[0], rgba.getbbox()[2]]] * STAGES
     if len(runs) != STAGES:
         print("%s: %d aşama bulundu (%d bekleniyordu), atlandı" % (name, len(runs), STAGES))
         return
@@ -203,13 +317,15 @@ def convert(name, hd=False, holes=False):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a not in ("--hd", "--holes")]
+    args = [a for a in sys.argv[1:] if a not in ("--hd", "--holes", "--single", "--paper")]
+    paper = "--paper" in sys.argv[1:]
     hd = "--hd" in sys.argv[1:]
     holes = "--holes" in sys.argv[1:]
+    single = "--single" in sys.argv[1:]
     names = args or sorted({os.path.splitext(f)[0][5:].replace("_temiz", "") for f in os.listdir(SRC)
                             if f.startswith("bina_") and os.path.splitext(f)[1] in (".png", ".jpg", ".jpeg")})
     for name in names:
-        convert(name, hd, holes)
+        convert(name, hd, holes, single, paper)
 
 
 if __name__ == "__main__":

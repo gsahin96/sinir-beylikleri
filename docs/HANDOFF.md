@@ -4,6 +4,12 @@ Son güncelleme: 2026-12-11 gece (Japonya, tek havuz vali sırası, mahalleli k�
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ 2026-12-12: Japonya'nın çizimleri oyunda (CLAUDE.md §4.43 adım 5)
+
+- Bushō'nun tabanı + 16 eşya ve 16 bina (tek aşama; üç aşamada aynı çizim, Görkem'in kararı). Kâğıt dokulu zemin için
+  `tools/bina_resimleri.py --paper --single`. Köy oyunun ışığıyla ayrı pencerede çizildi; oyunun içinde denenmedi.
+  Push edilmedi.
+
 ### ▶ 2026-12-12: Yapay zekâ oyuncular (CLAUDE.md §4.46)
 
 - "Oyun kur" ekranında "Yapay zekâ oyuncu" sayısı (yalnızca `balance.test_tools` açıkken; **şu an true, sürümden önce

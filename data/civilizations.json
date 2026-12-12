@@ -168,7 +168,7 @@
       "description": "Buşido: disiplinli seçkin piyade. Samuraylar çabuk yetişir, kazanılan savaştan az kayıpla döner.",
       "rival_kind": "Japon klanı",
       "village_fallback": "Shinden",
-      "color": "#2E2A28",
+      "color": "#2E2A28", "preview": "res://assets/buildings/japon_hd/konak_3.png",
       "flag": "res://assets/flags/japon.svg",
       "bonuses": [
         {
