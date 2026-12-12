@@ -170,15 +170,43 @@ static func chain_threshold(db: GameDb, quest: QuestDef) -> int:
 
 ## Görev görünür mü: zincirdeki daha düşük eşikli adımların hepsinin ödülü alınmış olmalı.
 static func is_available(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
-	var key := chain_key(db, quest)
+	var chains := _chains(db)
+	var key: String = chains["key"].get(quest.id, "")
 	if key.is_empty():
 		return true
-	var threshold := chain_threshold(db, quest)
-	for other in db.quests:
-		if other != quest and chain_key(db, other) == key and chain_threshold(db, other) < threshold \
-				and not is_claimed(s, other.id):
+	var threshold: int = chains["threshold"][quest.id]
+	for other: QuestDef in chains["members"][key]:
+		if other != quest and int(chains["threshold"][other.id]) < threshold and not is_claimed(s, other.id):
 			return false
 	return true
+
+
+## Zincir bilgisi önbelleği (veri değişmez; her görev için anahtar/eşiği her çağrıda metinle yeniden üretmek rozet
+## yenilemesini 202 görevde ~25 ms yapıyordu, ×200 hızda saniyede 4 kez takılma).
+static var _chain_db: GameDb = null
+static var _chain_count := -1
+static var _chain_cache := {}
+
+
+static func _chains(db: GameDb) -> Dictionary:
+	if db == _chain_db and db.quests.size() == _chain_count:
+		return _chain_cache
+	var keys := {}
+	var thresholds := {}
+	var members := {}
+	for quest in db.quests:
+		var key := chain_key(db, quest)
+		if key.is_empty():
+			continue
+		keys[quest.id] = key
+		thresholds[quest.id] = chain_threshold(db, quest)
+		if not members.has(key):
+			members[key] = []
+		(members[key] as Array).append(quest)
+	_chain_db = db
+	_chain_count = db.quests.size()
+	_chain_cache = {"key": keys, "threshold": thresholds, "members": members}
+	return _chain_cache
 
 
 ## Görevin listedeki sırası (1'den başlar; yoksa 0).

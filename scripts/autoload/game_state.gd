@@ -239,7 +239,7 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 	if _changed(old_view.get("incoming", []), view.get("incoming", [])):
 		_notify_new_incoming(old_view.get("incoming", []), view.get("incoming", []))
 		EventBus.raid_changed.emit()
-	if _changed(old_view["players"].slice(1), view["players"].slice(1)):
+	if _changed(_others_signature(old_view["players"].slice(1)), _others_signature(view["players"].slice(1))):
 		EventBus.villages_changed.emit()
 	if _changed(old_view.get("alliances", []), view.get("alliances", [])):
 		_notify_alliance_changes(old)
@@ -378,6 +378,24 @@ static func _without_resources(villages: Variant) -> Array:
 				v.erase("resources")
 				v.erase("starvation")
 				result.append(v)
+	return result
+
+
+## Diğer oyuncuların haritayı ve listeleri etkileyen bilgileri: köylerin yeri, adı, başkenti, oradaki desteklerim;
+## oyuncunun adı, medeniyeti, koruması. Bina/arazi seviyeleri, unvan ve kahraman deneyimi hariç: yapay zekâlar
+## sürekli bina yükseltirken her görüntüde harita ve bölge boyaması baştan kuruluyordu (~40 ms takılma).
+static func _others_signature(players: Array) -> Array:
+	var result: Array = []
+	for entry: Variant in players:
+		if not entry is Dictionary:
+			continue
+		var p: Dictionary = entry
+		var villages: Array = []
+		for v: Variant in p.get("villages", []):
+			if v is Dictionary:
+				villages.append([v.get("id"), v.get("name"), v.get("x"), v.get("y"), v.get("capital"),
+						v.get("support", [])])
+		result.append([p.get("id"), p.get("name"), p.get("civilization"), p.get("protected_until"), villages])
 	return result
 
 

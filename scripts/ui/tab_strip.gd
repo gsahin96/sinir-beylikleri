@@ -28,6 +28,8 @@ var _names: Dictionary[String, String] = {}
 ## Rozetlerin en sık yenilenme aralığı (ms).
 const BADGE_INTERVAL_MS := 1000
 var _last_badge_ms := 0
+var _badges_queued := false
+
 
 func _ready() -> void:
 	var group := ButtonGroup.new()
@@ -57,20 +59,30 @@ func _ready() -> void:
 	for sig: Signal in [EventBus.reports_changed, EventBus.state_loaded, EventBus.quests_changed,
 			EventBus.troops_changed, EventBus.moves_changed, EventBus.sites_changed, EventBus.hero_changed,
 			EventBus.research_changed, EventBus.governor_changed, EventBus.adventures_changed,
-			EventBus.villages_changed, EventBus.title_changed, EventBus.resources_changed]:
-		sig.connect(_refresh_badges)
+			EventBus.villages_changed, EventBus.title_changed]:
+		sig.connect(_queue_badges)
 	# Görev koşullarının bir kısmı (sayaçlar, işaretler) ayrı sinyalle gelmez: rozetler en geç saniyede bir yenilenir.
 	EventBus.simulation_advanced.connect(func(_now: float) -> void:
 		var tick := Time.get_ticks_msec()
 		if tick - _last_badge_ms >= BADGE_INTERVAL_MS:
 			_refresh_badges())
-	EventBus.building_level_changed.connect(func(_id: String, _level: int) -> void: _refresh_badges())
-	EventBus.field_level_changed.connect(func(_index: int, _level: int) -> void: _refresh_badges())
+	EventBus.building_level_changed.connect(func(_id: String, _level: int) -> void: _queue_badges())
+	EventBus.field_level_changed.connect(func(_index: int, _level: int) -> void: _queue_badges())
+
+
+## Aynı karede gelen sinyaller (sunucu görüntüsü bir kerede birçoğunu yayınlar) tek yenilemede toplanır. Kaynaklar
+## rozetleri etkilemez; onlar saniyede bir yenilemeye kalır (önceden her simülasyon adımında yenileniyordu).
+func _queue_badges() -> void:
+	if _badges_queued:
+		return
+	_badges_queued = true
+	_refresh_badges.call_deferred()
 
 
 ## Rozetler: Raporlar'da okunmamış rapor, Görevler'de alınmayı bekleyen ödül sayısı, Kahraman'da dağıtılmamış
 ## puanlar.
 func _refresh_badges() -> void:
+	_badges_queued = false
 	if not GameState.is_running():
 		return
 	_last_badge_ms = Time.get_ticks_msec()
