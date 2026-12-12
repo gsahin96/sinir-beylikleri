@@ -4,6 +4,13 @@ Son güncelleme: 2026-12-11 gece (Japonya, tek havuz vali sırası, mahalleli k�
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
+### ▶ 2026-12-12 akşam: araziler Gemini çizimlerine göre low-poly
+
+- Görkem "Gemini'ye arazi yaptırdım güzel oldu, kendin dener misin?" dedi: dört arazi türünün dört aşaması
+  `art/gemini/arazi_*.jpg`'ye göre kodla yeniden kuruldu (CLAUDE.md §4.19 "Araziler Gemini çizimlerine göre").
+  Kalın katmanlı blok, tek mesh (çizim çağrısı ~1.840 → ~306), alçak etiketler. Görkem'in dünyasının kopyasıyla
+  oyunda ayrı pencerede çizildi; Görkem henüz görmedi.
+
 ### ▶ 2026-12-12 akşam: çevrimiçi kasma giderildi
 
 - Görkem'in 3'e 3 ×200 + 5 YZ oyununda kasma: (1) önceki oturumdan kalan takılmış test süreci 9 GB bellek tutuyordu

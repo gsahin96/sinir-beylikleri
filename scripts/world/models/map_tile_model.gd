@@ -39,6 +39,8 @@ static var _flow_material: ShaderMaterial = null
 
 func _init() -> void:
 	ground_height = 0.3
+	_bake_parts = false   # kendi birleştirmesi var (_merge_model)
+	_label_low = false
 	# Parçalar tek meshte birleşir (_merge_model): dalgalanan bez ve duman olmaz.
 	_waving_flags = false
 	_smoking = false
