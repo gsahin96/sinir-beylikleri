@@ -103,7 +103,13 @@ static func departure_time(db: GameDb, s: GameStateData) -> float:
 	var camp := source(db, s, s.raid_next)
 	if camp == null:
 		return INF
-	return s.raid_next - march_seconds(db, s, camp, target(s))
+	var departure := s.raid_next - march_seconds(db, s, camp, target(s))
+	# Oba varışta dolmuş olacak ama çıkış anında boşsa (temizlenmiş, yeniden dolmayı bekliyor) ordu oba dolunca çıkar
+	# ve geç varır. Önceden çıkış anında askersiz obadan ordu kurulamıyor, aynı an sonsuza kadar işleniyordu (sunucu
+	# donuyordu, Görkem'in çevrimiçi oyunu 2026-12-13).
+	if camp.troop_count() <= 0 and camp.respawn_at > departure:
+		departure = camp.respawn_at
+	return departure
 
 
 ## Sıradaki baskın olayının anı (kalkış, yolda karşılaşma veya varış); baskın kapalıysa INF.
@@ -126,18 +132,19 @@ static func tick(db: GameDb, s: GameStateData, t: float, now: float) -> Dictiona
 			return _intercept(db, s, meet[1], t, now)
 		return {"kind": "arrived", "report": resolve(db, s, t, now)}
 	if departure_time(db, s) <= t and t < s.raid_next:
-		_depart(db, s, t)
-		return {"kind": "departed"}
+		if _depart(db, s, t):
+			return {"kind": "departed"}
+		# Ordu kurulamadı (o an askerli oba yok): baskın ertelenir; aynı an bir daha işlenmez.
 	return {"kind": "arrived", "report": resolve(db, s, t, now)}
 
 
 ## Baskın ordusunu `t` anında obadan yola çıkarır: oba, hedef köy ve saldıranlar sabitlenir. Ordu saldıran formülü
 ## kadardır ama birim birim en fazla obadaki askerler kadar (Görkem'in kararı, 2026-12-11: 15 askerli obadan 61
 ## eşkıya geliyordu); çıkanlar obadan eksilir, sağ kalanlar varışta obaya döner (_return_to_camp).
-static func _depart(db: GameDb, s: GameStateData, t: float) -> void:
+static func _depart(db: GameDb, s: GameStateData, t: float) -> bool:
 	var camp := source(db, s, t)
 	if camp == null:
-		return
+		return false
 	World.update_site(db, s, camp, t)
 	var home := target(s)
 	var march := Expedition.new()
@@ -150,6 +157,7 @@ static func _depart(db: GameDb, s: GameStateData, t: float) -> void:
 	march.start_time = t
 	march.end_time = maxf(s.raid_next, t + march_seconds(db, s, camp, home))
 	s.raid_march = march
+	return true
 
 
 ## Yoldaki baskın ordusuyla ilk karşılaşacak oyuncu seferi: [an, sefer] (yoksa [INF, null]). Yalnızca hedef köyden

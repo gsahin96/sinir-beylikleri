@@ -24,6 +24,14 @@ var _last_view: Dictionary = {}
 var _cmd_seq := 0
 ## Gönderilen komutlar: kimlik → {"cmd", "local_ok"} (sunucu reddederse bildirmek için).
 var _pending: Dictionary = {}
+## Bağlanırken sunucu bu kadar saniye cevap vermezse vazgeçilir (takılmış sunucuda ekran "Bağlanılıyor…"da kalıyordu).
+const CONNECT_TIMEOUT_SEC := 25.0
+## Oyundayken sunucudan bu kadar saniye haber gelmezse (görüntü en geç 5 sn'de bir gelir) uyarılır.
+const SILENCE_WARNING_SEC := 30.0
+var _connect_attempt := 0
+var _awaiting_reply := false
+var _last_message_ms := 0
+var _silence_warned := false
 
 var db: GameDb:
 	get:
@@ -34,6 +42,21 @@ func _ready() -> void:
 	# Durum her yüklendiğinde (yeni oyun, kayıt, çevrimiçi görüntü, köy geçişi) bina adları oyuncunun medeniyetine
 	# göre (görünüm ve paneller bu sinyali sonra dinler).
 	EventBus.state_loaded.connect(_apply_display_civ)
+	var watchdog := Timer.new()
+	watchdog.wait_time = 5.0
+	watchdog.timeout.connect(_check_server_silence)
+	add_child(watchdog)
+	watchdog.start()
+
+
+## Oyundayken sunucu sustuysa (takıldıysa) bir kez uyarır; yeniden haber gelince uyarı sıfırlanır.
+func _check_server_silence() -> void:
+	if not online or _net == null or _silence_warned:
+		return
+	if Time.get_ticks_msec() - _last_message_ms > SILENCE_WARNING_SEC * 1000.0:
+		_silence_warned = true
+		EventBus.notification_posted.emit("Sunucudan %d saniyedir haber yok; sunucu takılmış olabilir. Sunucuyu açan kişi "
+				% int(SILENCE_WARNING_SEC) + "sunucu penceresini kapatıp yeniden başlatmalı.", "error")
 
 
 func _apply_display_civ() -> void:
@@ -109,6 +132,16 @@ func connect_online(url: String, player_name: String, password: String, invite: 
 	EventBus.net_status.emit("connecting", "")
 	if _net.open(url) != OK:
 		EventBus.net_status.emit("error", "connect_failed")
+		return
+	_connect_attempt += 1
+	_awaiting_reply = true
+	var attempt := _connect_attempt
+	get_tree().create_timer(CONNECT_TIMEOUT_SEC).timeout.connect(func() -> void:
+		if attempt == _connect_attempt and _awaiting_reply:
+			_awaiting_reply = false
+			_net_error_shown = true
+			_net.close()
+			EventBus.net_status.emit("error", "no_response"))
 
 
 ## Lobi komutu (ServerLobby.apply; "start" kurucunun oyunu başlatması).
@@ -130,6 +163,9 @@ func leave_online() -> void:
 
 
 func _on_net_message(msg: Dictionary) -> void:
+	_awaiting_reply = false
+	_last_message_ms = Time.get_ticks_msec()
+	_silence_warned = false
 	match str(msg.get("t", "")):
 		"welcome":
 			lobby_state = {}   # lobiden oyuna
@@ -158,6 +194,7 @@ func _on_net_message(msg: Dictionary) -> void:
 
 
 func _on_net_closed(_code: int, reason: String) -> void:
+	_awaiting_reply = false
 	var was_lobby := not lobby_state.is_empty()
 	lobby_state = {}
 	if was_lobby and not online:

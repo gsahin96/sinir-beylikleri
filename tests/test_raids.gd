@@ -428,3 +428,40 @@ func test_raid_army_comes_from_camp_troops() -> void:
 	if s.raid_march != null:
 		Raids.set_enabled(db, s, false, s.last)
 		check_eq(camp.troops.get("eskiya", 0), 15, "geri çekilen ordu obaya katıldı")
+
+
+## Görkem'in donan sunucusu (2026-12-13): oba temizlenmiş ve varıştan önce ama çıkıştan sonra yeniden doluyordu;
+## çıkış anında askersiz obadan ordu kurulamıyor, aynı an sonsuza kadar işleniyordu. Ordu artık oba dolunca çıkar.
+func test_raid_departs_when_cleared_camp_refills() -> void:
+	var db := real_db()
+	var s := _raid_state()
+	s.raid_next = s.last + 3600.0
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_camp():
+			site.troops = {} as Dictionary[String, int]
+			site.respawn_at = s.raid_next - 1.0
+	var departure := Raids.departure_time(db, s)
+	check_approx(departure, s.raid_next - 1.0, 0.001, "ordu oba dolunca çıkar")
+	Simulation.advance(db, s, s.raid_next - 0.5)
+	check(s.raid_march != null, "ordu yola çıktı")
+	var count := s.raid_count
+	Simulation.advance(db, s, s.raid_march.end_time + 1.0)
+	check(s.raid_march == null, "baskın sonuçlandı")
+	check_eq(s.raid_count, count + 1, "baskın sayıldı")
+
+
+## Ordu kurulamazsa (o an askerli oba yok) baskın ertelenir; çıkış anı bir daha işlenmez.
+func test_raid_tick_never_repeats_failed_departure() -> void:
+	var db := real_db()
+	var s := _raid_state()
+	s.raid_next = s.last + 3600.0
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_camp():
+			site.troops = {} as Dictionary[String, int]
+			site.respawn_at = 0.0
+	var before := s.raid_next
+	var result := Raids.tick(db, s, s.last + 10.0, s.last + 10.0)
+	check(s.raid_march == null, "ordu yok")
+	check(s.raid_next > before or result.get("kind", "") == "arrived", "baskın ertelendi")
