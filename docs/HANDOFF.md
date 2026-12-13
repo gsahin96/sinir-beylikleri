@@ -27,6 +27,8 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
   temsili köyler seçim kartında büyük, sancaklar sol altta; Genel Bakış ipuçları okunur.
 - Katılınan çevrimiçi oyunlar Kayıtlı Oyunlar'da (Aç ile yeniden bağlanır; şifre client.cfg'de düz metin);
   lobi anasayfanın kartında; kayıtlı dünyada "Kaç arkadaş" gizli. Ayrı portta lobili sunucuyla denendi.
+- Kurulum (hız, mod, harita) medeniyet seçim ekranının kartında ikinci adım; seçim ekranı tam ekran kaplar;
+  menü düğmesine ikinci basışta panelin kaybolması düzeldi.
 - Effort uyarısı CLAUDE.md'den kaldırıldı (Görkem hep High kullanır).
 
 ### ▶ 2026-12-13: hükümdarlar orduyla yürüyor (uygulandı, kayıt v43; ayrıntı `docs/mimari/binalar_arastirma.md` §4.39 sonu)

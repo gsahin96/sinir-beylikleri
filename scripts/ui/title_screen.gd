@@ -158,7 +158,9 @@ func _set_card(open: bool) -> void:
 func _set_card_width(width: int) -> void:
 	_card.custom_minimum_size.x = width
 	_card_width = width
-	_fit_card()
+	# Ertelenir: _set_card bütün panelleri gizledikten hemen sonra ölçülünce kaydırma alanı yalnızca Geri kadar
+	# kalıyordu (aynı düğmeye ikinci kez basınca panel "kayboluyordu"; Görkem, 2026-12-13).
+	_fit_card.call_deferred()
 
 
 ## Menü düğmesi: tahta (üstüne gelince açık tahta), krem yazı.
@@ -370,7 +372,7 @@ func _build() -> void:
 	column.add_child(_host_panel)
 	column.add_child(_lobby)
 	_civ_screen.hide()
-	_civ_screen.confirmed.connect(_on_civ_confirmed)
+	_civ_screen.start_requested.connect(_start_with_options)
 	_civ_screen.cancelled.connect(func() -> void:
 		_setup_box.hide()
 		_set_card(false))
@@ -466,9 +468,8 @@ func _build_setup(parent: VBoxContainer) -> void:
 func _show_setup() -> void:
 	if GameState.online or not GameState.is_running():
 		return
-	_set_card(true)
-	_online_box.hide()
-	_civ_screen.open(GameState.db, GameState.data.civilization)
+	_civ_screen.open(GameState.db, GameState.data.civilization, "" if _is_fresh() else
+			"Şu anki oyunun Kayıtlı Oyunlar'a kaldırılır; oradan istediğin zaman devam edebilirsin.")
 
 
 ## Medeniyet seçildi: kurulum paneli (hız, harita) o medeniyetle.
@@ -482,7 +483,11 @@ func _on_civ_confirmed(civ: String) -> void:
 
 ## Seçeneklerle yeni oyun. İlk açılışta seçilenler hazır oyunla aynıysa (varsayılanlar) yeniden kurmaz.
 func _start_new_game() -> void:
-	var options := _setup_form.options()
+	_start_with_options(_setup_form.options())
+
+
+## Medeniyet seçim ekranının kurulum adımından ("BAŞLA") ya da kart kurulumundan gelen seçeneklerle yeni oyun.
+func _start_with_options(options: Dictionary) -> void:
 	var s := GameState.data
 	_setup_box.hide()
 	_set_card(false)

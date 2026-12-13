@@ -10,6 +10,8 @@ extends Control
 
 signal confirmed(civ: String)
 signal cancelled
+## Kurulum adımında "BAŞLA" (Görkem'in isteği, 2026-12-13: hız, oyun modu ve harita aynı ekranın kartında seçilir).
+signal start_requested(options: Dictionary)
 
 ## Geri düğmesinin çizimdeki yeri (sol üst köşe, çizimin oranı olarak): başlığın ("MEDENİYETİNİ SEÇ") altı.
 const BACK_POSITION := Vector2(0.056, 0.145)
@@ -28,6 +30,7 @@ const FIGURE_HEIGHT := 720
 const SHOWCASE_TIER := 3
 const BANNER_SIZE := Vector2(142, 142)
 const PREVIEW_HEIGHT := 330.0   # temsili köy net görünsün (Görkem, 2026-12-13)
+const SETUP_PREVIEW_HEIGHT := 200.0
 const GOLD := Color("#D9A93A")
 const TEXT := Color("#F4ECDD")
 const MUTED := Color("#CDBFA8")
@@ -52,6 +55,13 @@ var _figure := HeroFigure.new()
 var _heading := Label.new()
 var _card := PanelContainer.new()
 var _card_header := PanelContainer.new()
+## Kartın iki adımı: medeniyetin özeti (ONAYLA) ve kurulum (oyun modu, hız, harita; BAŞLA).
+var _info_box := VBoxContainer.new()
+var _setup_box := VBoxContainer.new()
+var _setup_form := GameSetupForm.new()
+var _setup_note := Label.new()
+var _setup_preview := TextureRect.new()
+var _note_text := ""
 var _emblem := TextureRect.new()
 var _civ_name := Label.new()
 var _hero_line := Label.new()
@@ -77,7 +87,9 @@ func _notification(what: int) -> void:
 
 
 ## Ekranı kurar ve `civ`'i seçer (boşsa varsayılan medeniyet).
-func open(db: GameDb, civ: String = "") -> void:
+func open(db: GameDb, civ: String = "", note: String = "") -> void:
+	_note_text = note
+	_show_info_page()
 	_db = db
 	if get_child_count() == 0:
 		_build()
@@ -151,6 +163,9 @@ func _build() -> void:
 		_back.add_theme_color_override(key, TitleScreen.CREAM)
 	_back.add_theme_font_size_override("font_size", 20)
 	_back.pressed.connect(func() -> void:
+		if _setup_box.visible:
+			_show_info_page()
+			return
 		hide()
 		cancelled.emit())
 	add_child(_back)
@@ -187,10 +202,14 @@ func _build_card() -> void:
 	_hero_line.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
 	titles.add_child(_hero_line)
 
+	_info_box.add_theme_constant_override("separation", 9)
+	_info_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_info_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_column.add_child(_info_box)
 	var preview_frame := PanelContainer.new()
 	preview_frame.add_theme_stylebox_override("panel", _frame_style())
 	preview_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_column.add_child(preview_frame)
+	_info_box.add_child(preview_frame)
 	var preview_box := Control.new()
 	preview_box.custom_minimum_size = Vector2(0, PREVIEW_HEIGHT)
 	preview_box.clip_contents = true
@@ -207,7 +226,7 @@ func _build_card() -> void:
 	var special_row := HBoxContainer.new()
 	special_row.add_theme_constant_override("separation", 12)
 	special_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_column.add_child(special_row)
+	_info_box.add_child(special_row)
 	_special_portrait.custom_minimum_size = Vector2(72, 72)
 	_special_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_special_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -228,35 +247,120 @@ func _build_card() -> void:
 	_style_text(_special_info, MUTED, 15)
 	special_text.add_child(_special_info)
 
-	card_column.add_child(_section_title("MEDENİYET BONUSLARI"))
+	_info_box.add_child(_section_title("MEDENİYET BONUSLARI"))
 	_style_text(_bonuses, BONUS, 16)
-	card_column.add_child(_bonuses)
-	card_column.add_child(_section_title("HÜKÜMDARLAR (SARAYDA)"))
+	_info_box.add_child(_bonuses)
+	_info_box.add_child(_section_title("HÜKÜMDARLAR (SARAYDA)"))
 	_rulers.add_theme_constant_override("separation", 8)
 	_rulers.alignment = BoxContainer.ALIGNMENT_CENTER
 	_rulers.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_column.add_child(_rulers)
+	_info_box.add_child(_rulers)
 	_style_text(_description, TEXT, 15)
-	card_column.add_child(_description)
+	_info_box.add_child(_description)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_column.add_child(spacer)
+	_info_box.add_child(spacer)
 
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 10)
 	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_column.add_child(buttons)
+	_info_box.add_child(buttons)
 	var confirm := Button.new()
 	confirm.text = "ONAYLA"
 	confirm.focus_mode = Control.FOCUS_NONE
 	confirm.custom_minimum_size = Vector2(0, 52)
 	confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	confirm.add_theme_font_size_override("font_size", 22)
-	confirm.pressed.connect(func() -> void:
-		hide()
-		confirmed.emit(_selected))
+	confirm.pressed.connect(_show_setup_page)
 	buttons.add_child(confirm)
+
+	_build_setup_page(card_column)
+
+## Kurulum adımı: medeniyetin başlığı kalır, altında oyun modu, hız ve harita (GameSetupForm, medeniyet satırı yok),
+## not (şu anki oyun kaldırılır) ve BAŞLA. Koyu kartta okunur tema.
+func _build_setup_page(card_column: VBoxContainer) -> void:
+	_setup_box.add_theme_constant_override("separation", 12)
+	_setup_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_setup_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_setup_box.visible = false
+	_setup_box.theme = _setup_theme()
+	card_column.add_child(_setup_box)
+	# Medeniyetin köyü üstte kalır (özetin yerinden seçiliyor hissi), altında seçenekler.
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", _frame_style())
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_setup_box.add_child(frame)
+	_setup_preview.custom_minimum_size = Vector2(0, SETUP_PREVIEW_HEIGHT)
+	_setup_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_setup_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_setup_preview.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_setup_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(_setup_preview)
+	var heading := _section_title("OYUNU KUR")
+	heading.add_theme_font_size_override("font_size", 18)
+	_setup_box.add_child(heading)
+	_setup_form.show_civ = false
+	_setup_box.add_child(_setup_form)
+	_style_text(_setup_note, Color("#F0B49A"), 15)
+	_setup_box.add_child(_setup_note)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_setup_box.add_child(spacer)
+	var start := Button.new()
+	start.text = "BAŞLA"
+	start.focus_mode = Control.FOCUS_NONE
+	start.custom_minimum_size = Vector2(0, 52)
+	start.add_theme_font_size_override("font_size", 22)
+	start.pressed.connect(func() -> void:
+		hide()
+		start_requested.emit(_setup_form.options()))
+	_setup_box.add_child(start)
+
+
+## Koyu kartta kurulum formu: açık yazılar, seçenekler tahta düğme (seçili açık tahta).
+static func _setup_theme() -> Theme:
+	var theme := Theme.new()
+	for type: String in ["Label", "ValueLabel"]:
+		theme.set_color("font_color", type, TEXT)
+	theme.set_color("font_color", "MutedLabel", MUTED)
+	theme.set_color("font_color", "EyebrowLabel", Color(GOLD, 0.95))
+	theme.set_color("font_color", "TooltipLabel", Color(0.9569, 0.9686, 0.9843))
+	# Kart geniş ve boş kalmasın: yazılar ve seçenekler iri.
+	theme.set_font_size("font_size", "Label", 18)
+	theme.set_font_size("font_size", "MutedLabel", 17)
+	theme.set_font_size("font_size", "EyebrowLabel", 16)
+	theme.set_font_size("font_size", "TabButton", 20)
+	theme.set_constant("separation", "VBoxContainer", 12)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var box: StyleBox = TitleScreen._plank_style("hover" if state in ["pressed", "hover_pressed"] else state)
+		if box is StyleBoxTexture:
+			box.content_margin_left = 14
+			box.content_margin_right = 14
+		theme.set_stylebox(state, "TabButton", box)
+	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		theme.set_color(key, "TabButton", TitleScreen.CREAM)
+	return theme
+
+
+## Kurulum adımı: sancaklar gizlenir (medeniyet seçildi), Geri özete döner.
+func _show_setup_page() -> void:
+	_setup_form.setup(_db, GameStateData.MODE_SINGLE, _selected)
+	_setup_preview.texture = _preview.texture
+	for button in _setup_form.find_children("*", "Button", true, false):
+		(button as Button).custom_minimum_size.y = 48
+	_setup_note.text = _note_text
+	_setup_note.visible = not _note_text.is_empty()
+	_info_box.hide()
+	_setup_box.show()
+	_banner_row.hide()
+
+
+func _show_info_page() -> void:
+	_setup_box.hide()
+	_info_box.show()
+	_banner_row.show()
 
 
 func _section_title(text: String) -> Label:
@@ -387,7 +491,9 @@ func _layout() -> void:
 	if _db == null:
 		return
 	var view := size
-	var fit := minf(view.x / DESIGN_SIZE.x, view.y / DESIGN_SIZE.y)
+	# Çizim ekranı kaplar (Görkem, 2026-12-13: yanlarda boş kalmasın); taşan kenar kırpılır, kart ve sancaklar ekranda
+	# kalacak biçimde sınırlanır.
+	var fit := maxf(view.x / DESIGN_SIZE.x, view.y / DESIGN_SIZE.y)
 	var picture := Rect2((view - DESIGN_SIZE * fit) / 2.0, DESIGN_SIZE * fit)
 	if _has_picture:
 		_backdrop.position = picture.position
@@ -408,6 +514,7 @@ func _layout() -> void:
 	var back_size := _back.get_combined_minimum_size()
 	_back.position = (picture.position + picture.size * BACK_POSITION).round()
 	_back.position.x = maxf(_back.position.x, SCREEN_MARGIN)
+	_back.position.y = maxf(_back.position.y, SCREEN_MARGIN)
 	_back.size = back_size
 
 	var card_width := CARD_RECT.size.x * DESIGN_SIZE.x

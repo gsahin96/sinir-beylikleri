@@ -81,6 +81,14 @@
 - **Lobi anasayfanın kartında (Görkem, 2026-12-13):** `LobbyScreen` artık `VBoxContainer` (tam ekran yarı saydam
   katman değil; `hud.tscn`'den kalktı), `TitleScreen` kartında geniş açılır (`_open_lobby`: `lobby_changed`, katılanın
   "lobby" durumu, kurucunun `HostPanel.finished`'i). Kartın Geri'si lobiden ayrılır (`LobbyScreen.leave_lobby`).
+- **Tek oyunculu kurulum seçim ekranında (Görkem, 2026-12-13):** medeniyet seçim ekranında ONAYLA kartı ikinci adıma
+  geçirir (`CivSelectScreen._show_setup_page`): başlık (medeniyet) ve köy çizimi kalır, altında oyun modu, hız ve harita
+  (`GameSetupForm.show_civ = false`; koyu karta göre tema, iri yazı, tahta seçenekler), gerekirse "şu anki oyunun
+  Kayıtlı Oyunlar'a kaldırılır" notu ve BAŞLA (`start_requested(options)` → `TitleScreen._start_with_options`).
+  Sancaklar bu adımda gizli; Geri özete döner. Kart kurulumu (`_setup_box`) tek oyunculuda artık kullanılmaz.
+  Seçim ekranının çizimi ekranı **kaplar** (yanlarda boşluk kalmaz; taşan kenar kırpılır, kart/sancak/Geri ekranda
+  sınırlanır). Kart ölçüsü ertelenir (`_set_card_width` → `_fit_card.call_deferred`): aynı menü düğmesine ikinci kez
+  basınca kart boşken ölçülüp yalnızca Geri kadar kalıyordu.
 - **Temsili köyler (Görkem'in Gemini çizimleri, 2026-12-13):** `tools/temsili_koy.py` `art/gemini/*_temsili_köy.jpeg` ve
   `sehir_osm.jpg`'nin gri zeminini saydam yapıp kırpar → `assets/ui/sehir_<civ>.png` (`civilizations.json › preview`,
   Nasıl Oynanır'ın ilk sayfası). Seçim kartında önizleme 330 px (kart uzadı, `CARD_RECT`), sancaklar sol altta

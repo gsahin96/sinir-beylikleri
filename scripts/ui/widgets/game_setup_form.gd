@@ -29,6 +29,8 @@ var _team_row: HFlowContainer = null
 var _team_heading: Label = null
 var _civ := CivPicker.new()
 var _fixed_civ := ""
+## false: medeniyet satırı hiç gösterilmez (medeniyet seçim ekranının kurulum adımında medeniyet zaten başlıkta).
+var show_civ := true
 
 
 ## `mode`: GameStateData.MODE_SINGLE veya MODE_MULTIPLAYER (seçilebilen boyutlar ve varsayılanlar kipe göre).
@@ -81,9 +83,12 @@ func setup(db: GameDb, mode: String, fixed_civ: String = "") -> void:
 		add_child(_team_heading)
 		_team_row = _button_row()
 
-	_heading("MEDENİYET" if not multiplayer_mode else "MEDENİYETİN (her oyuncu kendininkini seçer)")
 	_civ = CivPicker.new()
-	if _fixed_civ.is_empty():
+	if show_civ:
+		_heading("MEDENİYET" if not multiplayer_mode else "MEDENİYETİN (her oyuncu kendininkini seçer)")
+	if not show_civ:
+		pass
+	elif _fixed_civ.is_empty():
 		add_child(_civ)
 		_civ.setup(db)
 	else:
