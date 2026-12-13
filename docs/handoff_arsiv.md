@@ -1,0 +1,645 @@
+# Sınır Beylikleri — Devir Notu Arşivi
+
+> `docs/HANDOFF.md`'den taşındı (2026-12-13; bağlamı küçültmek için). Metin aynen. 2026-12-12 öğleden sonradan
+> önceki oturum günlükleri, eski mimari özeti ve eski plan burada. Güncel not: `docs/HANDOFF.md`.
+
+## Eski başlık (2026-12-13'e kadar)
+
+Son güncelleme: 2026-12-13 (v0.8.1: sunucu donması düzeltildi) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
+temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
+**Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
+
+## Eski oturum günlükleri
+
+### ▶ 2026-12-12: Japonya'nın çizimleri oyunda (CLAUDE.md §4.43 adım 5)
+
+- Bushō'nun tabanı + 16 eşya ve 16 bina (tek aşama; üç aşamada aynı çizim, Görkem'in kararı). Kâğıt dokulu zemin için
+  `tools/bina_resimleri.py --paper --single`. Köy oyunun ışığıyla ayrı pencerede çizildi; oyunun içinde denenmedi.
+  Push edilmedi.
+
+### ▶ 2026-12-12: Yapay zekâ oyuncular (CLAUDE.md §4.46)
+
+- "Oyun kur" ekranında "Yapay zekâ oyuncu" sayısı (yalnızca `balance.test_tools` açıkken; **şu an true, sürümden önce
+  false yap**). Yapay zekâ valinin kurallarıyla gelişir, rakip oyunculara yağma, takım arkadaşına destek yollar
+  (`core/Bots`, `data/bots.json`, sunucu `--bots N`). 615 test; gerçek sunucuda 2'ye 2 + 2 yapay zekâ denendi; panel ayrı
+  pencerede çizildi. Oyunun içinde baştan sona denenmedi. Push edilmedi.
+
+### ▶ 2026-12-12: Elçilik kaldırıldı, takım modları (kayıt v42; CLAUDE.md §4.45)
+
+- Görkem'in isteği: Elçilik ve ittifak kurma kalktı; çevrimiçi oyun kurulurken Herkes tek / 2'ye 2 / 3'e 3 seçilir,
+  oyuncu katılırken (davet kodunu yazınca) takımını seçer, takım arkadaşları halkada yan yana başlar. Tabiiyet hakkı
+  yeniden Merkez Konak'ta. Destek, saldırı yasağı, rapor kopyası ve takımın birlikte kazanması aynen.
+- 607 test, `tools/net_team_smoke.gd` gerçek sunucuda geçti; kurulum formu ve takım seçici ayrı pencerede çizildi.
+  Oyunun içinde (gerçek "Oyun kur" akışı, harita) gözle denenmedi. Push edilmedi; yeni sürüm gerekir (kayıt v42).
+
+### ▶ v0.7.0 yayınlandı (2026-12-11 gece; kayıt v41)
+
+- GitHub Release `v0.7.0` (`build/SinirBeylikleri_v0.7.0.zip`); main push edildi. Zip'ten çıkan exe ile sunucu +
+  `tools/net_smoke.gd` geçti, istemci exe'si ayrı kayıt klasörüyle (APPDATA geçici klasöre yönlendirilerek; Godot
+  Windows'ta user:// yolunu APPDATA'dan alır, Görkem'in açık oyununun kaydına dokunmaz) hatasız açıldı.
+  `assets/fields/*` (kullanılmayan 2B arazi resimleri) dışa aktarmadan hariç.
+- Görkem ve arkadaşları deneyecek. Japonya'nın 17 binası ve Bushō'nun teçhizatı hâlâ Gemini bekliyor.
+
+### ▶ 2026-12-11 gece, geç (yeni Gemini resimleri)
+
+- Görkem'in kaydettiği 20 adsız resim tanınıp adlandırıldı ve işlendi: Daikan, Hatamoto (portre + tam boy), Bushō
+  portresi, Japon amblemi (`civ_japon.png`; SVG silindi), dört Japon hükümdar ve dört vali portresi oyunda
+  (`visuals.json`'daki geçici yollar gitti). `portre_resimleri.py` kâğıt beyazı kenarı, `figur_resimleri.py` magenta
+  dışı çerçeveyi kendiliğinden kırpar (Viking portreleri de düzeldi). Tüm portrelerde mipmap açık.
+- §14 arazilerin 16'sı da geldi (Ormanlık ve Tarla 0–1 yeniden; eski kareler `art/gemini/_kare/`); şablonun altıgenini
+  tutmadılar, Görkem "olduğu gibi dene" dedi: Araziler 2B çizim (`SpriteFieldModel`, CLAUDE.md §4.44). Oyunun içinde
+  denenmedi (ayrı pencerede oyunun ışığıyla çizildi): Görkem baksın, kötü duran arazi varsa yalnızca o yeniden çizdirilir.
+  **Görkem beğenmedi, geri alındı** (low-poly araziler yeniden; 2B kod duruyor). Askerleri sıraya ekleme kaldırıldı.
+- Bina adları tüm medeniyetlerde ortak (Kışla, Ahır, Elçilik…; Saray, İbadethane), özel ad seçim panelinde parantezde:
+  "Kışla (Castra)", "Saray (Topkapı Sarayı)" (CLAUDE.md §4.35). Oyunun içinde denenmedi.
+- Surlara ayrıntı (kaide, korniş, mazgal delikleri, alem, kapı çerçevesi, fenerler; Viking kalkanları, Japon taş
+  fenerleri) ve kapılarda medeniyet bayrakları (CLAUDE.md §4.19 Sur). Ayrı pencerede dört medeniyetin üç aşaması çizildi.
+- Japonya'dan kalan: Bushō tabanı + 16 eşya, 17 bina. Push edilmedi.
+
+### ▶ SONRAKİ OTURUM BURADAN (2026-12-11 gece oturumunun tam özeti; ayrıntılar CLAUDE.md'de)
+
+**Durum:** `main`, son commit `56a1061`. **GitHub'a gönderilmemiş 7 commit** (`1d41ec1`…`56a1061`; ondan öncekiler
+2026-12-11 akşamı push edildi, `34744ec`'ye kadar). Sürüm (Release) çıkarılmadı; **sıradaki sürüm v0.7.0** (kayıt v41).
+608 test geçiyor. Bu oturumdaki işlerin hiçbiri oyunun içinde denenmedi: Görkem oyunu açık tutuyordu; ekranlar ayrı
+pencerede geçici SceneTree betikleriyle çizilip kontrol edildi (yöntem aşağıda "Yöntem"de).
+
+**Bu oturumda yapılanlar (sırayla; hepsi Görkem'in isteği/kararı):**
+1. **Feodal Japonya, dördüncü medeniyet** (CLAUDE.md §4.43): ayrı dalda başladı, Görkem'in isteğiyle main'e ileri
+   sarılarak birleşti (dal ve klasörü silindi). Adım 1 çekirdek ve adlar (Buşido: piyade eğitimi −%15, iyileşme +%10;
+   7 birlik, Jinja, 4 hükümdar, rakiplerin dörtte biri Japon klanı, tomoe bayrağı), adım 2 harita karesi ve köy
+   minyatürü, adım 3 Japon suru, granit sokaklar ve kiraz ağaçları, 7 birlik simgesi, adım 4 Gemini §15 prompt'ları,
+   adım 5 başladı: 5 birliğin (Ashigaru, Shinobi, Samuray, Kiba Musha, Kaitakusha) Gemini portre ve tam boy çizimi oyunda.
+2. **Valinin "Sen yokken neler oldu?" penceresi** (§4.17; `core/AwaySummary`, `AwaySummaryWindow`); vali portreleri
+   geçici, Gemini §16 bekleniyor.
+3. **Görevlerde Araştırma sekmesi** + 15 yeni görev (ağaç toplamı, ibadethane güçlendirmeleri; §4.27; ödüller önerim).
+4. **Düzeltmeler:** köy emri %25 eşiğinde asker çıkmıyordu (valinin otomatik işi eşiğin üstünü ayırıyordu; §4.13);
+   rakip saldırısı raporunda saldırılan köyün adı (§4.31); sağ panelde uzun yazılar paneli ekranın dışına taşırıyordu,
+   sayılar kesiliyordu.
+5. **Valinin sırası tek havuz, en ucuz yapılabilen** (katı sıranın yerine; §4.17): araştırma ağacı, Silahhane donanımı,
+   ibadethane güçlendirmeleri ve asker eğitimi de "Sıraya ekle" ile sıraya girer; sağ panelde tüm sıralar.
+6. **Köy yerleşimi mahallelere ayrıldı** (askerî kapının solunda, geliştirme arkada, ekonomi sağda ve önde) ve yollar
+   bağlı bir ağ oldu (§4.11 Köy).
+7. **Tur sonu:** tur bitince eşkıya baskınları ve rakip saldırıları sona erer (`Victory.end_hostilities`); tur sonu
+   penceresi yenilendi: kazanan medeniyetin amblemi ve adı, sonuç, turun özeti, senin turun (§4.27).
+
+**Bekleyen / sıradaki:**
+- **Gemini (Görkem çizdiriyor; DURUM bölümü güncel):** Japonya'nın kalan 37 resmi (Daikan, Hatamoto, Bushō portresi,
+  amblem, 4 hükümdar, Bushō'nun tabanı + 16 eşya, 17 bina); §14 arazilerden 10'u alındı (`art/gemini/arazi_*.jpg`; Kil 0–3,
+  Demir 0–3, Tarla 2–3), **Ormanlık 0–3 ve Tarla 0–1 kare çizildi, §14.4 ile yeniden** isteniyor; §16 4 vali portresi.
+  Araziler 16'sı tamamlanınca oyuna konacak (Gemini şablonun boyutunu/yerini korumadı: her resim tek tek ölçülüp
+  ölçeklenecek; `SpriteBuildingModel` kalıbı, seviye 0/1/4/8 → aşama 0/1/2/3).
+- Resimler geldiğinde: `python tools/figur_resimleri.py japon_<rol>`, `portre_resimleri.py`, `amblem_resimleri.py`,
+  `kahraman_katman.py japon`, `bina_resimleri.py japon_<bina>` (+ `--hd`), sonra `visuals.json`'daki geçici yollar.
+  Gemini'nin adsız dosyaları (`Gemini_Generated_Image_…`) içerik görülerek adlandırılır (özet sayfası:
+  `PIL` ile küçük resim ızgarası).
+- **Gemini paylaşım bağlantısından indirme işe yaramıyor:** sayfa resimleri yalnızca kendi içinde tutuyor, dışarı
+  aktarmayı (indirme, yerel alıcı, çerçeve) güvenlik kuralı engelliyor. Görkem resimleri kendisi `art/gemini/`'ye
+  kaydediyor.
+- **v0.7.0 sürümü** (önce sor): dışa aktar → `python tools/paketle.py 0.7.0` → zip'ten çıkan exe ile sunucu +
+  `tools/net_smoke.gd` ve istemciyi aç → onayla push + `gh release create`. Yeni dosyalar exe'de denenmeli: Japon
+  bayrağı ve amblemi (SVG), Japon simgeleri, yeni portre/çizim PNG'leri.
+- **Görkem'in oyunda denemesi:** tek havuz sırası ve "Sıraya ekle" düğmeleri, valinin penceresi, yeni köy yerleşimi
+  (üç medeniyette çizildi), Japon köyü, tur sonu penceresi.
+
+### ▶ 2026-12-11 gece, son (Görkem'in 3 maddesi)
+
+- Sağ panelde asker sayıları kesiliyordu (uzun yazılar paneli ekranın sağına taşırıyordu) → düzeltildi.
+- Valinin sırası artık tek havuz, en ucuz yapılabilen (Görkem seçti); araştırma ağacı, donanım, güçlendirme ve asker
+  eğitimi de "Sıraya ekle" ile sıraya girer (CLAUDE.md §4.17). Oyunda gözle denenmedi (ağaç sayfası ve sağ panel ayrı
+  pencerede çizildi). Push edilmedi.
+
+### ▶ 2026-12-11 gece (Japonya'dan sonra; Görkem'in 4 maddesi)
+
+- GitHub'a 50 commit gönderildi (main 34744ec'ye kadar; Görkem "commit gönder" dedi). Sürüm (Release) çıkarılmadı.
+- (1) Köy emri %25 eşiğinde asker çıkmıyordu: valinin otomatik seçtiği iş eşiğin üstünü de ayırıyordu → düzeltildi
+  (CLAUDE.md §4.13). (2) "Sen yokken neler oldu?" penceresi, vali portreli (§4.17; portreler geçici, Gemini §16).
+  (3) Görevlerde Araştırma sekmesi + 15 yeni görev (§4.27; ödüller önerim). (4) Savunma raporunda Bey ayrı: kasabada
+  askerler komşu köydeyken doğru davranış; raporda saldırılan köyün adı eksikti → eklendi (§4.31).
+- Oyunda gözle denenmedi (pencere ayrı pencerede örnek veriyle çizildi).
+
+### ▶ Feodal Japonya (main'de; 2026-12-11 gece)
+
+- Görkem dördüncü medeniyet istedi, ayrı dalda. Tasarım ve adım 1 CLAUDE.md §4.43: Buşido bonusları (piyade eğitimi
+  −%15, iyileşme +%10), yedi birlik, Japon adları, Jinja, dört hükümdar, rakiplerin dörtte biri Japon klanı, bayrak.
+  598 test geçiyor. Görseller geçici (Osmanlı karşılığı).
+- Adım 2 ✅ haritada Japon klanı kalesi, oyuncu köyü ve Araziler minyatürü (CLAUDE.md §4.43).
+- Görkem 3. adımda "mainden devam edelim" dedi: dal main'e ileri sarılarak birleşti, dal ve klasörü silindi.
+- Adım 3 ✅ Japon suru (ishigaki + beyaz duvar + yagura + yaguramon), granit sokaklar ve kiraz ağaçları, yedi birlik simgesi.
+- Adım 4 ✅ Gemini §15 prompt'ları (birlikler, Bushō ve teçhizatı, amblem, hükümdarlar, 17 bina); araçlar `japon_<rol>`'ü tanır.
+- Sıradaki: (5) Görkem'in Gemini resimleri gelince
+  yerleştirme (binalar köyde 2B, `japon:<bina>` kuralları; resim araçlarına `japon_<rol>` eşlemesi).
+- Görkem'in örnek samuray resmi pngtree filigranlı stok görsel: kullanılmaz, Gemini'ye sözle tarif edilir.
+
+### ▶ SONRAKİ OTURUM BURADAN (2026-12-11 akşamı oturumunun özeti; ayrıntılar CLAUDE.md'de)
+
+**Durum:** `main` dalı, son commit `3dcb229`; **GitHub'a gönderilmemiş 45 commit** (v0.6.0'dan beri). **Kayıt v41.**
+590 test geçiyor. Bu oturumdaki işlerin hiçbiri oyunda gözle denenmedi: Görkem oyunu açık tutuyordu (kayda dokunmamak
+için oyun çalıştırılmadı); görsel işler ayrı pencerede çizen geçici betiklerle kontrol edildi (aşağıda "Yöntem").
+Görkem'in açık oyunu eski (v40) kodla çalışıyordu: yeniden başlatınca kayıt v41'e göç eder.
+
+**Bu oturumda yapılanlar (sırayla; hepsi Görkem'in isteği/kararı):**
+1. **Vikingler main'e birleştirildi** (`claude/eloquent-kepler-d602da`; 9 dosyada çakışma çözüldü). Vikingler
+   CLAUDE.md §4.42 (nehirler §4.40). Gemini §13.2'nin 17 Viking binası köyde 2B (Thing/Hof/Konungshöll adsız gelmişti,
+   içerikten tanınıp `bina_viking_elcilik/cami/saray.jpg` adıyla kopyalandı); 4 Viking hükümdar portresi; başlangıç
+   menüsünde Viking rengi ve Langhus önizlemesi. `tools/bina_resimleri.py --holes` (sundurma içindeki zemin cepleri).
+2. **Harita ve nehirler (§4.40):** göller görünür oldu (çevre çayır levhası haritanın üstünden geçip gölleri
+   örtüyordu → çerçeve + `map_floor_y`); nehir karelerinde akan su (`Rivers.flow`, `map_tile_model._flow_water`);
+   yolundaki göller nehir olur, çıkmaz kollar atılır (`Rivers._tidy`, eski kayıtlarda da); nehir harita kenarından
+   çevre ormanına uzanır (`map_view._river_extensions`, `Scenery` birden çok nehir).
+3. **Şehir görünümü medeniyete göre** yeniden kurulur (`village_view._on_state_loaded`; Roma bazaltı ve Viking
+   sokakları önceden hiç görünmüyordu). Viking sokakları tahta yerine gri taş, toprak açık ve daha çimenli.
+4. **Üst çubuk:** kaynak ipucunda üretimin dökümü (`Economy.production_breakdown`, `UiText.production_tooltip`); tahılda
+   "net" yazar (sağ panelin Üretim listesi brüt gösterir).
+5. **Düzeltmeler:** baskınlar yeniden açılınca olağan aralıkla gelir (gerçek dakika gecikmesi kaldırıldı); kahraman
+   sayfasında ve sık yenilenen panellerde düğmeler basınca tetiklenir.
+6. **İbadethane güçlendirmeleri Silahhane gibi araştırılır** (köy başına, bedel taban × 2 × 1,3^seviye; §4.38,
+   `core/Blessings`); **Saraydaki hükümdarların hepsine sahip olunur**, etkiler toplanır (§4.39). Kayıt v41.
+7. **Genel Bakış:** medeniyet seçici, hükümdar ve kahraman sayfaları (§4.19).
+8. **Köy emrine eşik** (%25/%50/%75; §4.13), **baskın ordusu obadaki askerlerle sınırlı** (sağ kalanlar döner; §4.15),
+   **rapordaki oba başlığı haritada kareyi açar**, **Pazar'dan elle hammadde gönderme** (kapasite yoldaki kervanlarla
+   paylaşılır; §4.32), takasta kaynak simgeleri.
+9. **Kahraman silahı daha sık bulur** (yuva ağırlığı), **vaha kahramanla ilhak edilir** (tıklamayla ilhak kaldırıldı;
+   §4.18), **sefer sancakları büyüdü ve medeniyet bayraklarını taşır** (`assets/flags/*.svg`, §4.40 sonu).
+10. **Keşifte gözcüler savaş formülüyle karşılaşır** (`core/Scouting`, `scout_power`; CLAUDE.md §5.7 Keşif);
+    **rakiplerin gözcüleri** 2 + 2 × seviye (saldırıya katılmazlar).
+11. **Araziler için Gemini §14 prompt'ları** (16 resim) ve altıgen şablon (`art/gemini/sablon_arazi.png`,
+    `tools/arazi_sablonu.gd`).
+
+**Bekleyen / sıradaki:**
+- **Gemini §14 arazi resimleri** (16): gelince macenta zeminden ayırıp şablondaki altıgene göre kes, Araziler'de 2B çizim
+  yap (`SpriteBuildingModel` kalıbı; seviye 0/1/4/8 → aşama 0/1/2/3). Şablon 1024 px, altıgen alt kısımda; anchor
+  şablondan ölçülebilir (aynı kamera).
+- **Görkem'in oyunda denemesi:** yukarıdaki her şey (özellikle güçlendirme araştırması, çoklu hükümdar, Genel Bakış,
+  eşik, elle kervan, keşif, vaha ilhakı, bayraklar, nehir).
+- **v0.7.0 sürümü** (önce sor): dışa aktar → `python tools/paketle.py 0.7.0` → zip'ten çıkan exe ile sunucu +
+  `tools/net_smoke.gd` ve istemciyi aç → onayla push + `gh release create`. Yeni dosya türleri: `assets/flags/*.svg`
+  (`importer="keep"`, `export_presets.cfg` include'da), Viking PNG'leri; exe'de mutlaka dene.
+- **Konuşulup bekletilen:** yolda eşkıyayla karşılaşmada ayrı "meydan muharebesi" kuralı (şimdilik saldıran = oyuncu,
+  savunan = eşkıya; Görkem "şimdilik kalsın" dedi). Roma ev çizimleri yok (mahalle evleri yalnız Osmanlı).
+
+**Yöntem (oyun açıkken görsel kontrol):** `GameState.data`'yı `GameStateData.create_new(...)` ile doğrudan kurup
+`hud.tscn`/`map_view.tscn`'i ayrı pencerede açan geçici SceneTree betikleri (SaveSystem başlamaz, kayda dokunmaz);
+görünüm geçişi için `EventBus.view_changed.emit(...)`, panel kaydırma `ScrollContainer.scroll_vertical`. Oyun
+kapalıyken Movie Maker: `main.gd`'ye `# GECICI` satırları + kaydı önce yedekle, sonra geri koy (hash karşılaştır).
+Kayıt yazılıyor mu: `save.json`'ın değişme saatine bak. Python ile dosya yazarken `newline=''` (yoksa CRLF).
+
+### Vikingler (ayrıntı; önceki not)
+
+- Görkem'in seçimleri ve kurallar CLAUDE.md §4.42'de: ordu hızı +%15 ve saldırı +%5, yedi Viking birliği (Karl,
+  Njósnari, Berserker, Hirdman, Bóndi, Goði, Varang Muhafızı), İskandinav bina/unvan/köy adları, Hof (Odin, Freyr,
+  Valhalla, Eir), dört hükümdar (Ragnar, Harald Hardrada, Kızıl Erik, Büyük Knut), rakiplerin üçte biri Viking yurdu.
+- Görseller geçici: portre/çizimler Osmanlı karşılığınınki, binalar Osmanlı görünümü; simgeler SVG, harita karesi ve
+  köy minyatürü kodla. Gemini §13 bekleniyor (gelince `figur_resimleri.py` / `portre_resimleri.py`'ye `viking_<rol>`
+  eşlemesi eklenmeli).
+- Sonra: Gemini §13.1 (Bey katmanları) ve §13.2 (17 Viking binası, temiz) promptları; Viking suru kodla (toprak sur +
+  kazık çit + ahşap kuleler, CLAUDE.md §4.42) ve tahta döşeli Viking sokakları. Gemini'den 37 resim geldi ve oyunda (birlikler, Bey ve
+  teçhizatı, amblem; hükümdar portreleri ham olarak `art/gemini/`'de); bekleyen §13.2 17 Viking binası.
+- Kayıt sürümü değişmedi (v39); veri parmak izi değişti. 572 test geçiyordu (birleştirmeden önce). Oyunda gözle denenmedi (kurulum ekranında
+  üçüncü düğme, Viking köyü, Hof/Konungshöll panelleri).
+- Birleştirmede çakışabilecek dosyalar: `data/civilizations.json`, `data/units.json`, `data/rulers.json`,
+  `data/buildings.json` (cami/saray açıklaması ve `civ_effects`), `data/rivals.json`, `data/visuals.json`,
+  `scripts/ui/ui_text.gd` (`rival_kind` artık db alır, `civ_effect_text`), `scripts/ui/overview_page.gd`,
+  `scripts/world/models/{building,map_tile,village_hex}_model.gd`, `CLAUDE.md`, `docs/GEMINI_PROMPTLARI.md`.
+
+### ▶ 2026-12-10: eşkıya baskınları yürüyen ordu oldu + kahraman teçhizat görselleri sürüyor
+
+- **▶ SONRAKİ OTURUM (Görkem'in 2026-12-11 soruları; ekran görüntüsü: tam gelişmiş Osmanlı köyü, 2B binalar):**
+  1. ✅ **Hamam ve Ahır surun arkasında kalıyordu** (2026-12-11 çözüldü, Görkem "suru büyüt" dedi): sur elipsi
+     21 × 14,5 → 24 × 17, köy zemini 48 × 36 → 56 × 42, uzak katmanın tarım kuşağı/açık halka +4 m. Ölçüm (aşama 3,
+     duvar 2,1 m): önceden Ahır 1,3 m, Hamam 0,9, Dökümhane 0,5 örtülüyordu, şimdi hiçbir duvar arsa örtmüyor; yalnızca
+     kapı kulelerinin külahları Hamam'ın sol ön köşesine biraz değiyor (Hamam kapıyla aynı ekran sütununda).
+     Önizleme yöntemi: tüm binaları en yüksek aşamada arsalarına koyup oyunun kamerasıyla çizen geçici SceneTree
+     betiği (`tools/model_onizle.gd` kalıbı), oyun kaydına dokunmaz.
+  2. ✅ **Şehir görünümü** (2026-12-11, Görkem: "köyü şehre benzet"; Gemini'nin şehir çizimi `art/gemini/sehir_osm.jpg`
+     örnek): CLAUDE.md §4.38. **Mahalle evleri** ✅ (2026-12-11): Gemini `ev_osm_1/2`, boş yerlere 2B levha,
+     nüfusla çoğalır (CLAUDE.md §4.38). Roma için ev çizimi yok (istenirse Gemini'ye `ev_roma_1/2`). Açılış ekranı arka
+     planı olarak şehir resmi istenmedi.
+  3. ✅ **Taş döşeli, kıvrımlı yollar ve meydan** (2026-12-11; `TownStreets`, CLAUDE.md §4.38).
+  3b. ✅ **Cami** (Roma'da Templum; 2026-12-11; CLAUDE.md §4.38): geçici 3B modelle oyunda; Görkem bedeli onayladı ve 8
+     güçlendirmenin hepsini seçti (Osmanlı 4, Roma 4; CLAUDE.md §4.38, `core/CivEffects`). Gemini §11 geldi:
+     Osmanlı Camisi köyde 2B, Templum 3B model + arayüz resmi.
+  3c. ✅ **Saray, Yeniçeri/Praetorianus, hükümdarlar** (2026-12-11; CLAUDE.md §4.39; kayıt v39). Gemini §12 geldi:
+     Topkapı Sarayı köyde 2B, Palatium 3B + arayüz resmi, birlik portre/çizimleri, hükümdar portreleri (Saray kutusu,
+     sağ panel, başlangıç menüsü).
+  6. ✅ **Başlangıç menüsü** (2026-12-11; CLAUDE.md §4.41): tam ekran medeniyet seçimi. Vikingler birleşti: renk verildi, önizleme §13.2'yi bekliyor. Önceki not: Vikingler dalı birleşince
+     `civilizations.json`'da Vikinglere `color` ve `preview` verilmeli. Hükümdar portreleri bu ekranda da
+     (medeniyet kartındaki HÜKÜMDARLAR, ipucunda etkileri).
+  4. ✅ **Hareketli su efekti** (2026-12-11; CLAUDE.md §4.36 "Hareketli su"; başka bir 2B çizimin suyu da
+     hareketlensin istenirse `tools/su_maskesi.py`'ye bölgesini ekle ve visuals.json'a `water_mask`). Önceki not: 3B suya (harita gölleri/vahalar, Hızarhane kanalı, ileride nehir) dalga ve parıltı
+     kayan gölgelendirici; 2B çizimlerdeki suya (Hızarhane 3 kanalı) resmin mavi piksellerine kayan parıltı ekleyen
+     sprite gölgelendiricisi.
+  5. ✅ **Akan nehir (görsel)** (2026-12-11; CLAUDE.md §4.36 "Akan nehir"): Köy ve Araziler çevresinde, köprülü.
+     ✅ Haritada kurallı nehir de yapıldı (CLAUDE.md §4.40; kayıt v40). Önceki not: evet. Önce yalnızca görsel: Köy ve Araziler çevresinde (`Scenery`) kıvrımlı nehir + köprü, akan
+     su gölgelendiricisiyle. Haritada nehir (geçiş yavaşlatır mı, köprüler?) oyun kuralı olur; Görkem'e sorulacak.
+  Ayrıca bekleyen: dönen kanat/çark hızının ve şehir görünümünün oyunda gözle denenmesi, yeni sürüm (v0.7.0; push
+  edilmemiş çok sayıda commit var; veri parmak izi değişti). Kalan 11 temiz çizim 2026-12-11'de geldi ve oyunda.
+  **Gemini paylaşımından indirme:** paylaşım sayfasındaki resimlerin sırası `performance` listesindekiyle aynı çıktı;
+  küçükleri sayfada tuvale çizip (indirmeden) ekran görüntüsüyle tanımak yetti.
+
+- **v0.6.0 yayınlandı (2026-12-10):** https://github.com/gsahin96/sinir-beylikleri/releases/tag/v0.6.0
+  (`build/SinirBeylikleri_v0.6.0.zip`, 92,9 MB, kayıt v38; zip'ten çıkarılan exe 51×51 sunucu kipinde net_smoke'u
+  geçti, istemci hatasız açılıp kaydı yükledi). Her şey push edildi. **Osmanlı bina çizimleri
+  geldi ve oyunda** (2026-12-10; `assets/buildings/osmanli/`, visuals.json Osmanlı kurallarında `params.image`;
+  push edilmedi, sonraki sürüme girecek). **16 Osmanlı binasının 3B modeli çizimlere göre yenilendi** (`OttomanModel`,
+  CLAUDE.md §4.19 sonu; kırma çatıların ters dolanması düzeldi) ve **ortam efektleri** eklendi (bacalardan duman,
+  rüzgârda sallanan ağaç ve bayraklar, uçuşan yapraklar; Köy ve Araziler; Ayarlar › Görüntü; CLAUDE.md §4.36).
+  Push edilmedi. Ardından yapraklar kapatıldı, `docs/GEMINI_3B_DENEME.md` (Gemini'ye 3B model şartnamesi) yazıldı
+  ve **2B çizim denemesi** yapıldı: Osmanlı Konak ve Depo köyde Gemini çiziminin kendisiyle görünüyor
+  (`SpriteBuildingModel`, CLAUDE.md §4.37). **Karar: 2B.** 2026-12-11: Sur dışındaki 15 Osmanlı binası 2B (Konak, Depo, Değirmen, Hızarhane temiz yeni
+  çizimlerle; kalan 11'i özgün çizimle, temiz sürümleri GEMINI_PROMPTLARI §9'dan bekleniyor), Değirmen kanadı ve
+  Hızarhane çarkı ayrı resim olarak dönüyor (CLAUDE.md §4.37). Push edilmedi.
+
+- **Fetih köy hakkı istemez** (Görkem'in kararı; CLAUDE.md §4.22 sonu): Göçerle hakları dolduran oyuncu bölge
+  alamıyor, bölgesiz unvan/hak da alamıyordu. Fethedilen köyler hak kullanmıyor; Görkem'in kaydındaki çıkmaz açılır.
+- **Kayıtlı oyunlar** (Görkem'in isteği; CLAUDE.md §4.10): açılış ekranında liste, "Yeni oyun" eskisini saklar,
+  oynanmayan oyun dondurulur (kaydın saat kayması). Ordu satırlarında birlik adları. Oyunda gözle denenmedi
+  (oyun açıkken gerçek kayıtlarla denemek çakışırdı; testler ayrı klasörde).
+
+- **Eşkıya baskınları (Görkem'in isteği):** baskın artık obadan köye gerçekten yürüyen bir ordu (×200'de hızlı, en
+  az 15 sn uyarı), kalkış obası sabit, yoldayken o obaya yağma seferi gönderilirse ordular **yolda karşılaşıp
+  savaşır** (CLAUDE.md §4.15 "Yürüyen baskın ordusu"; kayıt v38; 548 test). Oyunda gözle denenmedi.
+- **Kahraman teçhizat katmanları tamamlandı:** Gemini'den 38 resim (iki taban, 32 eşya, 4 binek) kesilip
+  `assets/figures/hero_<medeniyet>/` ve `hero_mounts/`'a kondu, `HeroFigure` artık bu PNG katmanlarını kullanıyor;
+  eski SVG katmanları kaldırıldı (CLAUDE.md §4.18). Gemini'den bekleyen görsel yok. Gemini paylaşımında resimler
+  yükleme sırasında listelenir; bu kez 90 resmin küçükleri indirilip numaralı sayfada gözle etiketlendi, hizası
+  tabanla farkı ölçülerek doğrulandı (yöntem işe yaradı).
+
+### ▶ Önceki oturum (2026-12-09 gecesi — medeniyetler)
+
+**Önce oku:** CLAUDE.md §4.34 (oyun kurulumu, harita boyutları) ve **§4.35 (medeniyetler — bu oturumun bütün işi)**,
+`docs/TASARIM_MEDENIYET.md` (kararlar, Roma birlik sayıları, ölçüm), `docs/GEMINI_PROMPTLARI.md` (en başta **DURUM**:
+hangi görsel geldi ✅ / bekliyor ⏳).
+
+**Durum (hepsi commit'li, GitHub'a GÖNDERİLMEDİ; 542 test geçiyor; kayıt v37):**
+- v0.4.0 yayında (oyun kurulum ekranı, 15/25/51 harita, oyunun içinden çevrimiçi kurma). Sonrası v0.5.0 olacak:
+  medeniyetler + Gemini görselleri. Arkadaşların v0.4.0 exe'si v37 kaydını ve yeni veriyi açamaz.
+- **Medeniyetler (Osmanlı + Klasik Roma):** adım 1 çekirdek (Roma birlikleri rolle eşlenir, bonuslar), adım 2
+  kurulum ekranında / çevrimiçi kurmada / katılmada seçim + Roma adları (binalar, kahraman Tribunus, görev ve
+  bildirim metinleri), adım 3 rakiplerin yarısı Roma şehri (gerçek antik Anadolu adları, Roma birlikleri), Roma
+  unvanları (Decurio → Proconsul) ve köy adları (Apollonia…), Roma köyü haritada ve Araziler minyatüründe, Roma
+  birlik simgeleri ve kahramanın katmanlı Roma çizimi. Eşyalar ortak (Görkem'in kararı).
+- **Gemini görselleri:** tüm karakter çizimleri oyunda (13 tam boy + 19 portre: Osmanlı 7, Roma 7, NPC 5). Roma
+  binalarından 5'i oyunda (3B model + arayüzde aşama resmi): Forum, Horreum, Granarium, Castra, Murus.
+- **Gemini seti tamamlandı (2026-12-09 akşamı):** kalan 11 Roma binası arayüzde aşama resmi olarak (`roma:<bina>`
+  kuralları; 3B'de şimdilik Osmanlı modeli) ve iki amblem medeniyet seçicide (`tools/amblem_resimleri.py`,
+  `assets/icons/civ_*.png`). Gemini'den beklenen görsel kalmadı.
+- **11 Roma binasının 3B modeli yazıldı (2026-12-09 gecesi):** Macellum, Cryptoporticus, Pistrinum, Serraria,
+  Figlina, Fabrica, Thermae, Stabulum, Armamentarium, Curia, Bibliotheca (CLAUDE.md §4.35). Her biri
+  `tools/model_onizle.gd` ile referans resimle yan yana karşılaştırıldı; gerçek oyunda Roma köyünde birlikte
+  görülmedi.
+- **v0.5.0 yayınlandı (2026-12-09):** https://github.com/gsahin96/sinir-beylikleri/releases/tag/v0.5.0
+  (`build/SinirBeylikleri_v0.5.0.zip`, 87,7 MB, kayıt v37; zip'ten çıkarılan exe 51×51 sunucu kipinde net_smoke'u
+  geçti, istemci hatasız açıldı). Her şey push edildi. **Sıradaki:** Görkem'in ve arkadaşlarının oynaması; çevrimiçi
+  Roma katılımı gerçek arkadaş bağlantısıyla henüz denenmedi.
+- **Yayında yakalanan hata (düzeltildi):** `VisualsDef` görselleri `FileAccess.file_exists` ile doğruluyordu; dışa
+  aktarılan oyunda PNG'lerin ham dosyası pakette olmadığından exe veri doğrulamasında duruyordu (Gemini PNG'leri
+  geldiğinden beri). Artık `VisualsDef.asset_exists`: SVG ham dosya, diğerleri `ResourceLoader.exists`. Ders: yeni
+  türde dosya ekleyince dışa aktarılmış exe ile mutlaka dene (testler editörde çalıştığı için yakalamaz).
+- **Bu turda öğrenilen:** paylaşım sayfasının `performance` kaynak listesi sayfa sırasında DEĞİL, yükleme sırasındadır
+  (sayfa açılışta son yanıtı önce yükler: yeni resimler listenin BAŞINDA çıktı). Resimler sayfada `blob:` olduğundan
+  adresle eşleşmez; güvenli yol: tüm adreslerin `=s300` küçüklerini indirip boyut/içerikten tanımak. Son yanıtta
+  metin yoktu (yalnızca resimler), sıra prompt dosyasındaki sırayla aynıydı. Gemini bu kez JPEG verdi.
+
+**Gemini görsellerini alma yöntemi (bu oturumda 4 kez yapıldı):**
+1. Görkem `https://share.gemini.google/...` bağlantısı verir. Paylaşım, yayınlandığı andaki **dondurulmuş kopyadır**:
+   yeni resimler için Görkem'in yeniden paylaşması gerekir.
+2. Yerleşik tarayıcıda aç (`preview_start` url, `attestation: user_requested_site`); sayfa resimleri kaydırdıkça yükler:
+   `document.querySelector('.content-container')` öğesini adım adım kaydır (bütün sayfayı birden kaydırma sekmeyi
+   kapatabiliyor). Resim adresleri: `performance.getEntriesByType('resource')` içinde
+   `https://lh3.googleusercontent.com/gg/...` (sayfadaki sırayla; `=` sonrası boyut ekini at, `=s0` ile tam boy).
+   Yeni resimler listenin başında da olabilir (yükleme sırası; 17 → 27 → 37 → 50 resim). Sohbet metni (get_page_text / son
+   "Siz şunu dediniz" bölümü) hangi resmin ne olduğunu sırayla yazar.
+3. İndirme izni: CLAUDE.md §2.3 gereği dosya/kaynak/boyut söyleyip onay al (Görkem açıkça "indir" dediyse yeterli).
+   `curl -sI "<url>=s0"` türü ve boyutu verir; `curl -sf "<url>=s0" -o art/gemini/<ad>.<png|jpg>` (var olanın üstüne
+   yazma). İndirdikten sonra adlarla etiketli bir önizleme sayfası çizip **her resmin doğru ada gittiğini gözle doğrula**.
+4. Oyuna koyma araçları (hepsi `art/gemini`'den okur):
+   - bina: `python tools/bina_resimleri.py roma_<bina>` → `assets/buildings/roma/<bina>_<1..3>.png`; sonra
+     `visuals.json`'a `"roma:<bina>"` kuralı (Osmanlı kuralının kopyası + `params.image`), 3B model
+     `scripts/world/models/<roma_adı>_model.gd` (`RomanModel`'den; Forum/Horreum/Granarium/Castra örnek) + sahne
+     (`scenes/models/konak_model.tscn`'den kopyala, script yolunu değiştir), `tools/model_onizle.gd -- roma:<bina>
+     <png>` ile referansla karşılaştır.
+   - tam boy: `python tools/figur_resimleri.py` (magenta zemini siler) → `assets/figures/<kimlik>.png`.
+   - portre: `python tools/portre_resimleri.py` → `assets/portraits/<kimlik>.png` (yuvarlak çerçeve).
+   - Yeni PNG'lerden sonra `--import`, sonra `.png.import` dosyalarında `mipmaps/generate=true`, tekrar `--import`.
+   - Amblemler için henüz kod yok: `CivPicker` (`scripts/ui/widgets/civ_picker.gd`) düğmelerine simge olarak
+     eklenecek (magenta zemin silinmeli; figur aracının `key_magenta`'sı kullanılabilir).
+5. Her turdan sonra `docs/GEMINI_PROMPTLARI.md` › DURUM ve tablolardaki işaretleri (✅ / ☑️ / ⏳ / ➖) güncelle.
+   Gemini kendi sohbetinde "md'yi güncelledim" der ama o yalnızca Gemini'deki kopyadır.
+
+**Sonra:** Görkem'in oyunda Roma'yı denemesi; v0.5.0 paketleme (dışa aktar → `python tools/paketle.py 0.5.0` → exe
+ile sunucu + `tools/net_smoke.gd` → GitHub Release, önce sor). Çevrimiçi Roma katılımı gerçek sunucuda denenmedi.
+**Ayrı, sorulacak hata:** `BuildingModel._hip_roof_mesh` ters dolanıyor (Osmanlı çatılarının iç yüzleri görünüyor,
+çatılar koyu); düzeltirse bütün Osmanlı çatıları açılır — Görkem'e sorulmadı.
+
+**Öğrenilenler (bu oturum):** Godot'da ön yüz saat yönünde dolanır (SurfaceTool üçgenleri; `RomanModel._tri_mesh`
+doğru örnek). Heredoc `\` satır devamını yiyor: GDScript düzenlemesini Write ile yazılmış .py dosyasından ya da Edit
+aracıyla yap. Testlerde `real_db()` medeniyet bonuslarını kapatır, `civ_db()` açık veri verir. `-I` bayrağıyla
+Python kullanıcı paketlerini (PIL) görmez. Godot önizleme için pencereli çalıştır (`tools/model_onizle.gd`,
+`tools/svg_onizle.gd` headless çalışır).
+
+### ▶ Önceki oturum (2026-12-07 gecesi)
+- **Valinin odağı** (Görkem onayladı; `docs/TASARIM_VALI_ODAK.md`, CLAUDE.md §4.17 sonu): Rehber/Ekonomi/Savunma/
+  Saldırı, varsayılan Ekonomi; odakla inşaat, eğitim (gelirin %40'ı) ve Saldırı'da otomatik oba/vaha yağması
+  (`AutoRaid`), kayıt v33. Görkem oyunda denemedi.
+- **Genel Bakış'ta geliştirmeler + macera sırası** (Görkem'in isteği): birlik değerleri "10 +1,3" (yeşil artış:
+  Silahhane + Medrese), Silahhane/Medrese düğmeleri; kahraman seferdeyken "dönünce yolla" macera sırası (kayıt v32).
+- **Kahraman sekmesi ve envanter tamamlandı** (Görkem onayladı; `docs/TASARIM_ENVANTER.md`, CLAUDE.md §4.18 sonu):
+  maceralardan eşya (5 yuva, 3 derece, 15 eşya), tak/çıkar/bozdur, kayıt v31, yeni sekme 5 "Kahraman" (sekme
+  numaraları kaydı: Raporlar 6, Görevler 7, İstatistikler 8). Sağ panelde köy ordusunda kahraman satırı.
+  Rehber sırası: yeni görev eklenince `tools/quest_order.gd -- --write`.
+- **Rehber en kolaydan en zora + vali rehberi izler** (Görkem'in isteği; CLAUDE.md §4.27 ve §4.17): sıra
+  `tools/quest_difficulty.gd` tahminine göre (`tools/quest_order.gd -- --write`; yeni görev eklenince çalıştır, test
+  denetler), otomatik geliştiren vali `AutoBuild.guide_job` ile rehber sırasındaki ilk inşaat işini (gereksinimleriyle)
+  seçer. Görkem henüz oyunda denemedi.
+- **Medrese + araştırma ağacı tamamlandı** (Görkem sayıları onayladı; CLAUDE.md §4.33, `docs/TASARIM_MEDRESE.md`):
+  `data/research_tree.json` (19 düğüm, 3 dal, 3 kademe), `ResearchTree` çekirdeği (kayıt v30), 17 etki türü kurallara
+  bağlı (üretim, depo, inşaat/eğitim süresi, tüketim, saldırı/savunma donanıma eklenir, taşıma, yürüyüş, Sığınak, Sur
+  bonusu, kahraman, kervan), Medrese binası (arsa `[0,-11]`, low-poly 3 aşama, 6 görev; toplam 182 görev), ağaç
+  sayfası (`TreePage`; Medrese panelinden ve sağ paneldeki Medrese kartından açılır). 4 commit; 478 test geçiyor.
+- **Kalan:** Görkem'in oyunda denemesi (sayfa düzeni, denge hissi); sonra yeni sürüm (dışa aktar →
+  `python tools/paketle.py X.Y.Z` → exe ile sunucu + `net_smoke` → GitHub Release, önce sor). Kayıt v30, veri değişti.
+- Öğrenilen: Windows'ta Python metin kipinde yazınca dosyalar CRLF olur; `open(..., newline='')` (okuyup yazarken) kullan.
+- Bu oturumun son işleri (hepsi commit'li, 454 test): kervan yedek oranı, baskınlar en yakın obadan, beylik büyümesi 1,3,
+  rehber sırası + denetim testi, Sancakbeyi köy hakkı 5, Silahhane demiri 410 + bedel-depo testi, köy emri (sürekli
+  üretim), sağ panel kaydırma, köy geçişi donması (harita yeniden kurulmuyor), otomatik geliştirme, kasaba, kervanlar.
+- **Kayıt dosyası:** Görkem oyunu açık tutarak test ediyor; her Godot çalıştırmasından hemen önce `save.json`'ı al, hemen
+  sonra geri koy (eski yedeği değil).
+
+### ▶ Önceki not (2026-12-06 gecesi, Elçilik + ittifak işinden sonra)
+- **Elçilik ve ittifaklar tamamlandı** (Görkem'in isteği; tasarım ve kararlar `docs/TASARIM_ITTIFAK.md`, ayrıntı
+  CLAUDE.md §4.30; 5 adım, her biri ayrı commit): Elçilik binası (arsa `[11,-9]`, low-poly 3 aşama, tabiiyet hakkı
+  Konak'tan Elçilik'e, 5 görev; toplam 176 görev), ittifak kurma/davet/katılma/ayrılma/çıkarma (Elçilik 3 kurar, 1
+  katılır, en fazla 3 üye; kayıt v24), müttefike sefer yasağı, **destek birlikleri** (müttefik köyünde kalır, savunur,
+  tahılını gönderen öder, geri çağırma/yollama; kayıt v25), ittifakın tur sonunda **birlikte kazanması**
+  (`Victory.team_standings`, `round_teams`), İstatistikler › İttifaklar, müttefiklere saldırı raporu kopyası,
+  haritada yeşil müttefik rengi + "[KISA]". Testler 425; `tools/net_alliance_smoke.gd` ve `net_pvp_smoke.gd` gerçek
+  sunucuda geçti. Gerçek iki istemcili (arkadaşlarla) deneme yapılmadı.
+- **Ardından (Görkem'in test isteği, 2026-12-06):** kahraman daha hızlı seviye atlar (eşik 60×L, savaş ÷4, macera
+  50+15×uzaklık), **otomatik geliştirme** (vali sırası boşken köyü kendisi kurar; Konak panelinde kutu; kayıt v26; CLAUDE.md
+  §4.17 sonu), **kasaba** (8 yönde bitişik kendi köyler tek surla, en yüksek Sur, birlikte savunma; §4.31); ×200 test
+  hızı, Pazar'da 500'lük tek tıkla takas, **kervanlar** (Pazar'dan otomatik hammadde; kayıt v27; §4.32); sağ panel
+  kaydırılır; köy geçişinde harita yeniden kurulmaz (~5 sn → ~0,3 sn); **köy emri: sürekli üretim** (kayıt v28; §4.13);
+  baskınlar en yakın obadan (temizlenirse durur; §4.15), beylik büyümesi 1,3, kervan yedek oranı %50/%25/%10 (v29),
+  rehber sırası düzeltildi + denetim testi (§4.27). 453 test.
+- Sancakbeyi köy hakkı 4 → 5 (Görkem onayladı): Göçerle köy kuran oyuncu da 3 bölge tutup Beylerbeyi olabilir.
+- **Sıradaki öneri:** yeni sürüm (v0.3.0?): dışa aktar → `python tools/paketle.py X.Y.Z` → zip'i çıkarıp exe ile
+  sunucu + `net_smoke` denemesi → GitHub Release (önce Görkem'e sor; yayın dışa açık işlem). Kayıt v25 ve veri
+  değişti: herkes ve sunucu yeni sürüme geçmeli.
+- **Dikkat (kayıt dosyası):** Görkem oyunu oturum sırasında açık tutuyor (`Godot… --path beylikler`, 3 sn'de bir
+  kaydediyor). Godot çalıştırmaları (testler dahil) `save.json`'ı yazar: her çalıştırmadan hemen önce o anki kaydı
+  al, hemen sonra geri koy; oturum başındaki eski yedeği geri koyma.
+- Önceki oturumun (2026-12-06 akşamı) notları aşağıda.
+- **Önceki SIRADAKİ İŞ notu (yapıldı):** köye yeni arsa + Elçilik + ittifak sistemi.
+- **v0.4.0 yayınlandı** (2026-12-08; `build/SinirBeylikleri_v0.4.0.zip`, kayıt v35: oyun kurulum ekranı, harita
+  boyutları 15/25/51, oyunun içinden çevrimiçi oyun kurma; dışa aktarılan exe 51×51 sunucu kipinde net_smoke'u geçti).
+  **GitHub Release:** https://github.com/gsahin96/sinir-beylikleri/releases/tag/v0.4.0.
+- **v0.3.0 yayınlandı** (2026-12-08; `build/SinirBeylikleri_v0.3.0.zip`, kayıt v34; dışa aktarılan exe sunucu kipinde
+  net_smoke'u geçti). **GitHub Release olarak yayınlandı** (2026-12-08, https://github.com/gsahin96/sinir-beylikleri/releases/tag/v0.3.0).
+- **v0.2.0 yayınlandı** (2026-12-05; GitHub Release). O günden beri yapılanlar **GitHub'a gönderilmedi**; sonraki sürüm
+  zip adı `SinirBeylikleri_vX.Y.Z.zip` (`python tools/paketle.py X.Y.Z`). Veri değişti → herkes ve sunucu yeni sürüme geçmeli.
+- **Bu oturumda yapılanlar (2026-12-05/06, hepsi commit'li, 395 test geçiyor):**
+  - Dışa aktarma: `.svg.import` dosyaları `importer="keep"` olmalı (yoksa SVG exe'ye girmez, veri doğrulaması durur).
+  - Raporlar Travian düzeninde tablo (`ReportSide`): Saldıran/Savunan etiketleri, birlik **silah simgeleri** sütun başlığı
+    (`assets/icons/unit_<id>.svg`), Askerler/Kayıplar/İyileşen, Ganimet/Bilgi satırları (§4.14).
+  - NPC portreleri (kullanılmıyor), **Genel Bakış** sayfası (birlik/bina ansiklopedisi, tam boy SVG çizimler
+    `assets/figures/`, `tools/figur_uret.py`, değer simgeleri `stat_*`, "‹ Geri" düğmesi; §4.19).
+  - **Ses** (§4.29): CC0 müzik/ortam/efekt (`assets/audio/`, `KAYNAKLAR.md`), `Sound` autoload, `data/audio.json`,
+    Ayarlar'da ses seviyeleri ve "Sesleri dinle". Paket 1 → ~29 MB. Seçimler dinlenmeden yapıldı; Görkem beğenmezse değiştir.
+  - **Görevler 17 → 171**, beş kategori ve sekmeler, **zincirler** (bir adım öncekinin ödülü alınınca görünür;
+    `Quests.chain_key/is_available`), sayaçlar (`PlayerState.counters`: adventures, trades, camps_won, scouts,
+    raids_repelled, hero_camps, healed), yeni koşullar (governor, hero_level, research_level, vassals, hero_named,
+    hero_points, adventures, trades, fields_all, counter, population, vp). Ödül kuralları ve listeler §4.27.
+  - Arayüz düzeltmeleri: üst çubuk kayması (ana düzen yalnızca aşağı büyür, seçim paneli kaydırılır), kahraman/köy adı
+    yazılamıyordu (`LineEdit.max_length` her yenilemede atanıyordu), Görevler/Ordu rozetleri saniyede bir,
+    seçim paneli ana düğmesi basınca tetiklenir (Sıraya ekle bazen kayboluyordu), birlik adları yeşil bağlantı
+    (Genel Bakış'ı açar), bina panelinde ✓/✗ gereksinimler, köydeki ordu ve birlik gönderme satırlarında simgeler.
+  - Oyun: ilk macera oyun başında köye yakın; maceralar 3 oyun saatinde bir, en fazla 5; Hamam kuralı aynı, panelde
+    "Nasıl çalışır" ve iyileşen sayısı; haritada sefer sancağının arkasında yürüyen bölük.
+- Kahraman kaydı Genel Bakış'ta hâlâ yok; NPC baş portreleri kullanılmıyor (silinebilir).
+
+### ▶ Önceki not (2026-12-05 akşamı, görsel/arayüz turundan sonra)
+- **Oyun planı adım 1–7 tamamlandı** (çok oyunculu: büyük harita, oyuncular arası keşif/yağma/fetih, başlangıç
+  koruması, yaklaşan saldırı uyarısı; CLAUDE.md §4.28). **Dağıtım:** herkese açık depo
+  https://github.com/gsahin96/sinir-beylikleri, son Release **v0.2.0** (2026-12-05; portreler, simgeler,
+  İstatistikler, çevre ormanları, yaklaşan saldırı uyarısı). Paketleme: dışa aktar
+  (`--export-release "Windows Desktop"`) → `python tools/paketle.py X.Y.Z` → `gh release create vX.Y.Z build/SinirBeylikleri_vX.Y.Z.zip`
+  (gh: `C:\Program Files\GitHub CLI\gh.exe`; commit e-postası GitHub gizli adresi, depoda ayarlı). Kılavuzlar
+  `docs/SUNUCU.md`, oyuncu kılavuzu `dist/OKUBENI.txt` (+ `Sunucu_Baslat.bat`, `Sunucu_Sifre_Sifirla.bat`).
+- **Görsel/arayüz turu (Görkem'in istekleri):** hazır asset yok, her şey kodla/elle SVG. Görünüm çevreleri ve uzak
+  katmanlar (`Scenery`: Araziler, Köy, Harita; orman, yollar, tarım kuşağı; kareler arasında üretim), birlik ve
+  kahraman portreleri (`assets/portraits`, `Portraits`), arayüz simgeleri (`assets/icons`, `Icons`), 7. sekme
+  İstatistikler (Oyuncular/Köyler/Kahramanlar/Unvanlar/Genel). Ayrıntı CLAUDE.md §4.19 sonu ve §4.28 sonu.
+- Testler 383, hepsi geçiyor; test çalıştırıcı betik hatalarını da yakalar. Açılış ~7,7 sn, 72–75 fps.
+- **v0.2.0 yayınlandı (2026-12-05).** Sürümde bulunan tuzak: `.svg.import` dosyaları `importer="keep"` olmalı,
+  yoksa SVG'ler exe'ye girmez ve veri doğrulaması durur (CLAUDE.md §4.19). Sürüm çıkarırken zip'i çıkarıp
+  exe'yle sunucu + `tools/net_smoke.gd` denemesi yap; kaynak koddan çalışan testler bunu yakalamaz.
+- **Sonraki öneriler:** arkadaşlarla ilk gerçek deneme ve geri bildirim; NPC (eşkıya,
+  hayvan) portreleri raporlarda; ses/müzik (yok); ordu kuran yapay oyuncuyla tempo ölçümü (§4.26 "Sonra").
+
+### ▶ Önceki not (2026-12-05, çok oyunculu adım 3'ten sonra) (2026-12-05, çok oyunculu adım 3'ten sonra)
+- **Oyun planı adım 1–6 tamamlandı** (CLAUDE.md §4.22–§4.27). **Adım 7 çok oyunculu sürüyor**; tasarım
+  **`docs/TASARIM_COK_OYUNCULU.md`**, sunucu kullanımı **`docs/SUNUCU.md`**. Uygulama adımları 1 ✅ durum ayrımı (v20),
+  2 ✅ komut katmanı, 3 ✅ sunucu çekirdeği + istemci çevrimiçi kipi (§4.28). Testler 351, hepsi geçiyor; uçtan uca ağ
+  denemesi `tools/net_smoke.gd` ile geçti, gerçek istemci sunucuya bağlanıp oynadı.
+- **Adım 4 başladı (2026-12-05):** alt adımlar ve Onur'un kararları CLAUDE.md §4.28. 4a ✅ büyük harita + doğma halkası
+  (kayıt v21, `GameStateData.mode`), 4b ✅ haritada diğer oyuncular (`PlayerColors`), 4c ✅ oyuncu keşfi/yağması
+  + başlangıç koruması (`core/Pvp`, kayıt v22). 4d ✅ sadakat + başkent dışı fetih (kayıt v23), 4e ✅ uçtan uca deneme
+  (`tools/net_pvp_smoke.gd`, gerçek sunucuda geçti). **Adım 4 tamamlandı.** Adım 5 hazırlığı ✅ (oyun `--server` ile sunucu,
+  `export_presets.cfg`, `--players`/`--reset-password`, `docs/SUNUCU.md` yapılacaklar listesi). Şablonlar kuruldu, exe üretildi ve
+  denendi (`build/windows/`, zip `build/SinirBeylikleri-<sürüm>.zip`). **Kalan (Onur):** `test_tools: false` →
+  yeniden dışa aktar (SUNUCU.md §1) → Tailscale ile arkadaşlarla deneme.
+  Yaklaşan oyuncu saldırısı uyarısı eklendi (Onur onayladı; `Pvp.incoming`, görüntüde `incoming`).
+  **GitHub (2026-12-05):** herkese açık depo https://github.com/gsahin96/sinir-beylikleri (`origin`), Release v0.1.0
+  (`SinirBeylikleri-windows.zip`, test araçları kapalı). Commit e-postası GitHub gizli adresi
+  (`198047047+gsahin96@users.noreply.github.com`, depoda `git config user.email`); geçmiş bu yüzden yeniden yazıldı
+  (eski commit kimlikleri geçersiz). `gh` kurulu: `C:\Program Files\GitHub CLI\gh.exe`.
+  Test çalıştırıcı artık betik hatalarını yakalıyor (önceden sessizce geçiyordu).
+- Eski not — **uygulama adımı 4 — oyuncular arası kurallar:** büyük harita (25×25) ve doğma halkası (tek oyunculu 15×15
+  ve prototip harita testi korunmalı), başka oyuncuların köyleri haritada (map_view şimdilik yalnızca kendi köylerini
+  çiziyor; `any_village_at`), oyuncu köyüne keşif/yağma (`Raids.defend` ile savunma, iki tarafa rapor, savaş puanları),
+  oyuncu köylerinde sadakat + Subaşı ile başkent dışı fetih, başlangıç koruması (3 oyun günü), merkeze yakın bölge
+  değeri (çok oyunculuda). Tasarım §5–§6. High effort.
+- **Dikkat (süreçler):** sunucuyu denemelerde kapatırken `taskkill /IM …console.exe` kullanma (başka Godot süreçlerini
+  de kapatır); başlattığın sürecin kimliğiyle kapat (`& SRV=$!` … `kill $SRV`).
+- Bekleyen: Onur'un tek oyunculu denemesi; arkadaşlara vermeden önce `balance.json › test_tools: false`.
+- Mimari not: **bağlam köyü** (`s.village`; `s.resources` vb. ona yönlenir; bağlamı yalnızca Simulation, GameState ve bir olayı
+  belirli köyde çözen çekirdek yardımcılar değiştirip geri koyar).
+- **Kayıt klasörü paylaşılıyor:** Documents altındaki başka proje kopyaları (`beylikler_claude_yaptii`, `beylikler_gemini_orchestra`,
+  `beylikler_neon_orchestra` …) aynı oyun adıyla aynı `user://` klasörünü kullanıyor; 2026-12-04'te biri eşzamanlı çalışıp kendi
+  v1/v2 kayıtlarını yazdı, klasörde başka kopyaların v15/v16 kayıtları var. `save.json` artık "Onur'un kaydı" olmayabilir.
+  Her Godot çalıştırmasında yine yedekle/geri koy; projeye özel `user://` klasörü önerildi, Onur "şimdilik kalsın" dedi.
+- Tuzak: zincirlenmiş düzenleme betiklerinde (`a && b && c`) biri başarısız olursa arkadakiler sessizce çalışmaz; her betiği ayrı
+  çalıştırıp `echo $?` ile doğrula. Python kalıplarında sekme sayısını dosyayla birebir eşleştir. Ters eğik çizgi içeren
+  düzenlemeleri scratchpad'e yazılmış .py dosyasından yap.
+
+> Bu dosya yeni bir oturuma hızlı başlangıç içindir. Kalıcı kurallar ve kararların tek kaynağı
+> **`CLAUDE.md`**'dir (her oturumun başında okunur). Burası onu özetler, bağlamı ve açık konuların
+> planını ekler. Çelişki olursa CLAUDE.md geçerlidir.
+
+---
+
+## 1. Hızlı başlangıç
+
+| İş | Komut / yer |
+|---|---|
+| Godot (console) | `C:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe` (dikkat: `…win64.exe` bir **klasör**) |
+| Yeni dosya sonrası içe aktarma | `godot --headless --path . --import` |
+| Betik hatası kontrolü | `godot --headless --path . --quit` (çıktıda `error`/`warn`/`leaked` olmamalı) |
+| Testler (205 test) | `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1) |
+| Görsel kontrol | `godot --path . --windowed --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 12` (kısa bir pencere açar; kenarlar kırpılmış görünebilir) |
+| Prototip harita verisi | `node tests/fixtures/prototype_world.js > tests/fixtures/prototype_world.json` |
+| Onur'un kaydı | `%APPDATA%\Godot\app_userdata\Sınır Beylikleri\save.json` (Onur gerçekten oynuyor, **koru**; şu an hız ×100) |
+| Test aracı | Ayarlar › "Tüm hammaddeleri doldur" (`balance.json › test_tools: true`; dağıtımda false) |
+| Git | `main` dalı, her anlamlı adımda Türkçe commit, sonunda `Co-Authored-By` satırı |
+
+Okuma sırası önerisi: `CLAUDE.md` → bu dosya → `scripts/autoload/game_state.gd` (komutlar ve olaylar) →
+`scripts/core/simulation.gd` (zaman akışı) → ilgili sistemin `core/` dosyası. Görsel iş için:
+`scripts/world/models/building_model.gd` → `field_model.gd` → `scripts/world/village_life.gd`.
+
+---
+
+## 2. Mimari
+
+### 2.1 Katmanlar ve veri akışı
+
+```
+data/*.json ──► GameDb (core/data, doğrulanmış tipli tanımlar) ──► GameData.db (autoload)
+                                                                        │
+            ┌──────────── GameStateData (tek durum nesnesi, saf veri) ◄─┤
+            │                     ▲                                     │
+            │   core/ kuralları (saf static fonksiyonlar: db + s alır)  │
+            │                     │                                     │
+ GameClock ─┴─► GameState.advance(now) ─► Simulation.advance ─► olaylar ─► EventBus sinyalleri
+ (0,25 sn)        GameState.request_*(…) ──► core komutu ──► sonuç kodu ─┘        │
+                        ▲                                                         ▼
+                 arayüz / 3B görünümler (yalnızca OKUR, komut İSTER) ◄──── dinler, yeniden çizer
+                 SaveSystem ◄─► SaveCodec (kayıt biçimi + göç)
+```
+
+- **`scripts/core/`**: Node'a, sahneye ve arayüze bağlı değildir. Her kural `db: GameDb` ve `s: GameStateData`
+  alan `static` fonksiyonlardır. İleride sunucuya taşınabilir, headless test edilir.
+- **Komutlar** (`GameState.request_*`) önce `advance(now)` çağırır, sonra core komutunu uygular. Core komutu
+  sonuç kodu döndürür (`RESULT_OK = ""` / `FAIL_*`). Türkçe metin yalnızca `scripts/ui/ui_text.gd` (`UiText`) içinde üretilir.
+- **Arayüz durumu asla doğrudan değiştirmez.** Görsel katman (modeller, köy yaşamı) da yalnızca okur.
+- **Olay adımlı simülasyon:** `Simulation.advance` araya giren en erken olaya kadar kaynakları biriktirir, olayı uygular,
+  devam eder. Olaylar: inşaat bitişi, birlik teslimi, sefer varışı, baskın, araştırma bitişi, **vali başlatma/düşürme**
+  (kaynağın yeteceği an net üretimden hesaplanır), **kahraman dirilişi**, **macera çıkma/kaybolma**, açlıktan terk.
+  Canlı oyun ve çevrimdışı ilerleme aynı fonksiyondur. Kahramanın iyileşmesi `_accumulate` içinde.
+
+### 2.2 Autoload'lar (yükleme sırası)
+`EventBus` (yalnızca sinyaller) · `GameData` (`db`) · `GameState` (`data` + `request_*` + olay→sinyal/bildirim) ·
+`GameClock` (`now()`, düzenli `advance`) · `SaveSystem` (yükle/kaydet/kenara al, 3 sn otomatik, kapanışta kayıt).
+Açılış sırası `scripts/main.gd` içinde: veri → kayıt → `GameState.boot` (çevrimdışı ilerleme + "sen yokken" özeti) → saat → otomatik kayıt.
+
+### 2.3 Çekirdek sınıflar (`scripts/core/`)
+
+| Dosya | Sorumluluk |
+|---|---|
+| `game_state_data.gd` | Tüm durum: kaynaklar, alan/bina seviyeleri, kuyruk, birlikler, eğitim siparişleri, donanım seviyeleri + araştırma, vali + sıra, kahraman (`hero_*`), maceralar, harita yerleri, seferler, raporlar, işaretler, baskın, açlık, görevler, `next_id` |
+| `economy.gd` | Kapasite, üretim (vaha + bina + kahraman bonusu, toplanır), nüfus, tüketim (nüfus + ordu + kahraman; atlı indirimi `unit_upkeep`), biriktirme + açlık, `fill_to_capacity` (test aracı) |
+| `construction.gd`, `construction_job.gd` | Maliyet/süre (`*_cost_at`, `*_time_at`: belirli seviyeden), bina + **arazi** gereksinimi, 1 arazi + 1 köy paralel kuyruk, iptal/iade |
+| `training.gd`, `training_batch.gd` | Birlik kilidi, maliyet, süre (eğitim binasının çarpanı), her eğitim binası için paralel sıra (tek dizide), birer birer teslim |
+| `research.gd`, `research_job.gd` | Silahhane donanım araştırması: maliyet, süre, sınır, tek iş, iptal, güç çarpanları |
+| `governor.gd`, `plan_item.gd` | Vali: yuva başına sıra, öngörülen seviyeler/gereksinimler, kaynak yetme anı, otomatik başlatma/düşürme |
+| `hero.gd` (+ `data/hero_def.gd`) | Kahraman: seviye/deneyim/puanlar, savaş değerleri, can, ölüm, diriltme, savaş sonrası özet |
+| `adventures.gd`, `adventure.gd` (+ `data/adventures_def.gd`) | Maceralar: tohumlu çıkma/kaybolma, macera sonucu |
+| `world.gd`, `map_site.gd`, `seeded_random.gd` | Tohumdan arazi, oba/vaha üretimi (**prototiple birebir**), ganimet büyümesi, yeniden dolma, ilhak, vaha bonusu |
+| `combat.gd` | Savaş formülü (+ birim güç çarpanları, kahraman gücü ve saldırı çarpanı, kayıp oranları), iyileşme (Hamam), ganimet, taşıma |
+| `expeditions.gd`, `expedition.gd` | Sefer türleri attack/scout/return/**adventure**, kahraman bayrağı, yol süresi, varış, dönüş, raporlar |
+| `raids.gd` | Eşkıya baskınları (gerçek zaman), köy savunması (+ isteğe bağlı kahraman), sığınak, savunma raporu |
+| `market.gd`, `quests.gd` | Pazar takası; görev koşulları ve ödül |
+| `simulation.gd` | Zamanı ilerleten tek yer, olay listesi döndürür |
+| `save_codec.gd` | Kayıt biçimi (şu an **v20**; oyuncular `players` listesinde, köyler `villages` listesinde, seferler çıkış köyünü bilir), hoşgörülü okuma, sürüm göçü, tutarsızlık düzeltme |
+| `data/*.gd` | `GameDb` + `DataCheck` + tipli tanımlar (`*Def`) |
+
+### 2.4 Veri dosyaları (`data/`)
+`resources` · `fields` · `buildings` (etkiler anahtarla: `construction_time_factor, storage, training_time_factor, defense,
+trade_rate, hide_by_level, annex_levels_per_slot, production_bonus, heal_per_level, cavalry_upkeep_reduction,
+unit_upgrades, governor_plan`; isteğe bağlı `requires_fields`) · `balance` (başlangıç, hızlar, yuvarlama, tüketim kaynağı,
+kayıp üssü, açlık eşiği, köy adı uzunluğu, `test_tools`, zamanlama) · `units` (oyuncu + NPC) · `world` · `raids` ·
+`quests` · `hero` (kahraman + `adventures`) · `visuals` (sahne + `params`; ayrıca `village_life`) · `village_layout` · `fields_layout`.
+Her dosyada `_aciklama` alanı var; bilinmeyen anahtar hata verir; hatalı veri oyunu açmaz, hataları ekranda listeler.
+
+### 2.5 Görünümler, modeller ve arayüz
+- **3B görünümler** (`scripts/world/`, hepsi `EntityView`'dan türer): `fields` (18 altıgen), `village` (binalar, sur, köy yaşamı),
+  `map` (15×15, sefer/eşkıya sancakları, maceralar). Her birinin kendi `IsoCamera`'sı var (`focus_on(point)` ile odaklanır).
+- **Modeller** (`scripts/world/models/`, sahneler `scenes/models/`): `BuildingModel` ortak temel (sözleşme, palet, parçalar,
+  dönen parçalar, kancalar `_rebuild_plot/_fit_shape/_label_text/_plot_color/_builds_at_level_zero`); her bina `<id>_model`;
+  `WallModel` (sur halkası, ayrı); `FieldModel` (altıgen arazi temeli) + `wood/clay/iron/crop_field_model`. Aşamalar
+  `visuals.json › params.stage`. Harita kareleri `map_tile_model` (parçalar tek meshte birleşir). Yer tutucular yalnızca `default` kuralı/geri dönüş.
+- **Köy yaşamı** (`scripts/world/village_life.gd`, `scenes/views/village_life.tscn`): köylüler ve nöbetçiler (CLAUDE.md §4.20).
+- **Sayfa sekmeleri** (`army` [kahraman kartı + birlik kartları], `reports`, `quests`, `settings`): arkadaki 3B görünüm
+  duraklatılır, `PageBackdrop` karartır.
+- **HUD** (`scenes/ui/hud.tscn`): üst çubuk, baskın şeridi, sekmeler (rozetli), seçim paneli (bina/alan/kare; Konak'ta vali,
+  Kışla/Ahır'da eğitim, Silahhane'de güçlendirme, Pazar'da takas, karede sefer/macera), sayfalar, sağ panel (inşaat + vali
+  sıraları, araştırma, eğitim, seferler, ordu, üretim), bildirimler. Tema `scenes/ui/main_theme.tres`.
+
+---
+
+## 3. Mimari kurallar (özet — ayrıntı CLAUDE.md §4)
+
+1. Mantık ile görüntü ayrı; core saf ve test edilebilir.
+2. Arayüz okur, `request_*` ile ister; değişiklikler `EventBus` ile yayılır.
+3. **Kodda sabit denge sayısı yok** (formül çarpanları dahil); her şey `data/`'da. Bina/birlik kimliği kodda sabit yazılmaz:
+   etkiler `db.buildings_with_effect(key)`, eğitim binası `Training.training_building/units_trained_at` ile bulunur
+   (köy yaşamı da Sur'u `defense` etkisinden bulur). Model geometrisi (ölçüler) sanattır, kodda durabilir; görsel
+   ayarlanabilir sayılar (köy yaşamı hızları, aşama eşikleri, renkler) `visuals.json`'da.
+4. Görseller `visuals.json` ile değiştirilebilir; oyun kodu değişmez.
+5. Sabit ölçek: 1 birim = 1 m; kamera ortografik −30°/45°; kapı/pencereler kameranın gördüğü +x ve +z yüzlerinde.
+6. Zamanlar Unix saniye; oyun hızı üretim/süre/NPC büyümesine uygulanır; **baskın aralığı gerçek zaman**.
+7. Kayıt biçimi değişince `SaveCodec.CURRENT_VERSION` artar + `_migrate_step` dalı eklenir; eski kayıt silinmez.
+8. GDScript statik tipli; oyuncu metinleri Türkçe, kod adları İngilizce.
+9. Denge sayılarını Claude kendi başına değiştirmez, önerir. Emin olunmayan tasarım kararı Onur'a sorulur.
+10. **Oyun p2w olmayacak (Onur):** hiçbir şey parayla hızlandırılmaz.
+
+---
+
+## 4. Tamamlananlar ve Onur'un kararları
+
+| İş | İçerik | Onur'un kararları |
+|---|---|---|
+| Faz 1 İskelet | Proje, autoload'lar, JSON + doğrulama, durum/zaman/kayıt, köy, HUD, Theme | — |
+| Faz 2 Araziler | `EntityView`, 18 altıgen alan, üretim özeti | Ayrı 3B görünüm; her görünüm kendi kamerası; seçim solda, özet sağda |
+| Faz 3 Ordu | Birlikler, eğitim, ordu tüketimi (v2) | 3B ordu sahnesi denendi, kaldırıldı; eğitim bina panelinden |
+| Faz 4 Harita | Harita üretimi (prototiple birebir), savaş, seferler, ilhak, raporlar (v3) | 3B kare ızgara; seferler sancak + sağ panel |
+| Faz 5 Kalanlar | Baskınlar, açlık, pazar, görevler, ayarlar (v4) | Görevler sayfa + rozet; ayarlar üst çubuktan |
+| Temalı binalar | Değirmen, Hızarhane, Kiremithane, Dökümhane (+ arazi gereksinimi), Hamam, Ahır, Silahhane (v5) | Sayılar CLAUDE.md §5.4; Ahır ayrı paralel eğitim kuyruğu, eğitim çarpanı binaya özel; Silahhane tek donanım seviyesi %2 |
+| Vali | Ücretsiz, köy + arazi sıraları, katı sıra, kaynak yetince otomatik başlatma (v6) | p2w karşıtı; sıra 2 + taban(Konak/2) |
+| Kahraman | Çekirdek (v7), maceralar (v8), arayüz (Ordu sayfası kartı, sefer seçeneği, harita maceraları, rapor satırı) | Güçlü birlik + ordu bonusu; can + diriltme; puan dağıtımı; baskın savunması seçmeli (varsayılan kapalı); tüketim 4/sa |
+| Stil | Tüm köy binaları low-poly, 3 aşama; araziler 4 aşama | Godot içinde, düz renk, aşamalı |
+| Köy yaşamı | Köylüler (nüfusa göre), nöbetçiler (birliklere göre), kollar/eller, yavaş yürüyüş, sohbet | Görsel; ayarlar `visuals.json` |
+| Test aracı | Ayarlar › "Tüm hammaddeleri doldur" | `test_tools` ile kapatılabilir |
+
+**Kayıt sürümleri:** v1 → v2 ordu → v3 harita/sefer/rapor → v4 baskın/açlık/görev → v5 donanım/araştırma →
+v6 vali → v7 kahraman → v8 maceralar. Onur'un kaydı her geçişte uyarısız taşındı (her sürümde gerçek kayıtla denendi).
+
+**Doğrulama güvenceleri:** 205 headless test. Harita üretimi prototipin JavaScript koduyla (Node) birebir karşılaştırılıyor.
+Her görsel adımda Movie Maker ile gerçek görüntü kontrol edildi.
+
+---
+
+## 6. Açık konular ve plan
+
+### 6.1 Sıradaki iş: görsel temizlik turu (Onur seçti, 2026-09-30)
+Sırayla, her biri ayrı küçük adım + commit:
+1. ✅ **Animasyon hataları** (2026-09-30; Onur "hepsini düzelt" dedi, ayrıntı CLAUDE.md §4.20). Onur Godot'da başka bir hata
+   görürse eklenecek. Düzeltilen adaylar: köylüler Konak çevresinde yol değiştirirken (daire) ve yol köşelerinde yana
+   kayma (`_pose_on` segment normali köşede sıçrar); nöbetçiler burçların içinden geçiyor; sohbette iki köylü yine de
+   bazen hafif iç içe; binaya "girip" kaybolma anlık (solma yok); aynı yolda aynı yöne yürüyen köylüler üst üste binebiliyor.
+2. ✅ **Araziler'in ortasındaki köy altıgeni** (2026-09-30, `village_hex_model`; CLAUDE.md §4.19) (`fields_view._build_static` › `VillageHex`, mavi "Köye gir"): köyü temsil eden
+   küçük bir low-poly minyatür (Konak, birkaç ev, sur halkası; Konak/Sur seviyesine göre değişebilir), tıklanınca Köy'e geçme korunmalı.
+3. ✅ **Harita kareleri** (2026-09-30, `map_tile_model`; CLAUDE.md §4.19). Eski not:: low-poly stil — çayır, orman (zaten ağaçlı), tepe,
+   göl; köy, oba (çadırlar/ateş), vaha (su + hurma/ağaç), ilhaklı vaha işareti, macera sandığı. Sözleşme `apply_visual(info)`
+   ve `info` alanları (`terrain, site_kind, site_level, site_color, annexed, label`) korunmalı.
+4. ✅ Küçük arayüz pürüzleri (2026-09-30; ayrıntı CLAUDE.md §8). Eski not: Ayarlar'daki baskın `CheckButton`'u mavi dolu görünüyor (`GhostButton` varyasyonu);
+   harita/arazi etiketleri üst üste binebiliyor; arazi modellerinin tıklama prizması tüm altıgeni modelin en yüksek
+   noktası kadar kaplıyor (ör. köy altıgeninin öne bakan kenarına tıklayınca öndeki Tarla'nın prizmasına çarpılabiliyor).
+
+### 6.3 Yol haritası 6'dan kalanlar (Onur seçecek; başlamadan önce öncelik ve kapsam sorulmalı)
+1. **Yapay zekâ rakip beylikler** — ✅ Adım 1 çekirdek + arayüz (2026-09-30, CLAUDE.md §4.21; kayıt v9). Adım 2 saldırılar ✅ (kayıt v10); Adım 3 tabi etme + haraç ✅ (kayıt v11) — rakip beylikler tamamlandı; Adım 3 tabi etme + haraç. Eski not: haritada yeni yer türü (`MapSite.kind = "rival"`), zamanla büyüyen durum, kendi baskınları
+   (`Raids` genellemesi), diplomasi? Veri `data/rivals.json`. Tasarım turu + High effort.
+2. **Birden fazla köy** — köye ait durum ayrı bir `VillageState`'e; `GameStateData.villages[]` + etkin köy; core fonksiyonları köy
+   alır; vali/kahraman/araştırma köy mü oyuncu mu kararı. Kayıt göçü: mevcut durum → tek köy. **Önce tasarım oturumu, High effort.**
+3. **Mobil uyarlama** — büyük dokunma hedefleri, dar ekran yerleşimi (paneller çekmece), kısayolların dokunmatik karşılıkları.
+4. **Çok oyunculu sunucu** — core saf; yetkili sunucu, zaman/hile, veritabanı kararları. **Tasarım oturumu, High effort.**
+5. **Denge turu** — Onur'un gözlemleri üzerine öneriler.

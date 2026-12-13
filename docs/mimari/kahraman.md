@@ -1,0 +1,84 @@
+# Kahraman
+
+> CLAUDE.md'den taşındı (2026-12-13; bağlamı küçültmek için). Metin aynen; bölüm numaraları korunur.
+> Bu konudaki kararlar burada güncellenir; CLAUDE.md'deki dizin satırı gerekirse düzeltilir.
+
+### 4.18 Kahraman (uygulandı)
+- **Kararlar (Onur):** oyunun başından köyde, ücretsiz kahraman ("Bey", ad değiştirilebilir). Savaşta **güçlü birlik + ordu bonusu**: kendi saldırı/savunması (piyade; Silahhane donanımı uygulanmaz), katıldığı seferde ordunun saldırısına, köydeyken köy savunma bonusuna yüzde. **Can + diriltme:** tarafının kayıp oranı kadar can kaybı, tarafı tamamen yenilirse veya can 0'da ölür; Merkez Konak'tan bedelli/süreli diriltme, seviye ve puanlar korunur. **Puan dağıtımı:** deneyim öldürülen düşmanlardan, her seviye 4 puan (güç, saldırı bonusu, savunma bonusu, üretim). **Maceralar** olacak (Adım 2). **Baskın savunması oyuncunun seçimi, varsayılan kapalı** (kapalıyken kahraman baskında saklanır; aksi halde birliksiz yeni oyuncunun kahramanı ilk baskında ölürdü). **Tüketim 4/sa × hız en baştan.**
+- Veri `data/hero.json` → `HeroDef` (tüm sayılar; puan anahtarları `HeroDef.POINT_KEYS` sabit). Değerler: saldırı/savunma 60, hız 8, tüketim 4, taşıma 0, can 100, iyileşme 5/sa × hız, deneyim = Σ öldürülen × (saldırı + piyade savunması) / 4, seviye L→L+1 için 60 × L (seviye 1 başlar, en fazla 30; Görkem 2026-12-06: önceden /10 ve 100 × L, 10. seviye ≈ 150 macera → ≈ 28), puan başına güç +15, bonuslar +%1; diriltme 150 × (seviye + 1) her kaynak, 1800 sn × (1 + 0,1 × seviye) ÷ hız.
+- Kod: `core/Hero` (seviye toplam deneyimden hesaplanır; `after_battle` deneyim + can + rapor özeti). Durum `GameStateData.hero_*` (ad, xp, puanlar, can, ölü, diriltme başlangıç/bitiş/bedel, `hero_defends`); seferde `Expedition.hero`. `Combat.fight(..., attacker_multiplier, attacker_hero_attack, defender_hero_defense)` ve sonuçta `attacker_ratio/defender_ratio`. `Expeditions.send/check_send/travel_time(..., with_hero)`; kahraman tek başına gidebilir, keşfe gidemez (`FAIL_SCOUT_ONLY`), köyde değilse `FAIL_HERO_UNAVAILABLE`. `Raids.resolve` kahramanı `Hero.defends_raid` ise katar. Raporlarda `hero` alanı. İyileşme `Simulation._accumulate`'te; olay `EVENT_HERO_REVIVED`. Tüketim `Economy.army_upkeep`, üretim bonusu `Economy.production_bonus`.
+- Komutlar: `request_send(..., with_hero)`, `request_hero_point(key)`, `request_revive_hero()`, `request_rename_hero(name)`, `request_set_hero_defends(bool)`; sinyal `hero_changed`; seviye atlama ve ölüm bildirimleri.
+- Kayıt **v7**: `hero {name, xp, points, health, dead, revive_start, revive_end, revive_cost, defends}`, seferlerde `hero`; v6'dan göçte kahraman köyde, tam can. Tutarsız kahraman seferi (ölüyken veya birden çok) okumada düzeltilir.
+- Testlerde `TestCase.new_state()` kahramanı **ölü** kurar (eski testlerin tüketim/savunma sayıları değişmesin); kahraman testleri `with_hero(s)` kullanır.
+- **Maceralar (uygulandı):** kurallar `hero.json › adventures` → `AdventuresDef` (**ilk macera oyunun başında** (`first_after_hours` 0, `Adventures.first_delay_sec`) köye en fazla `first_max_distance` 3 kare uzakta (`Adventures.FIRST_FLAG` işareti; Görkem'in isteği 2026-12-06), sonra her 3 oyun saatinde bir (2026-12-06'da 8'den), en fazla 5 aktif (3'ten), en fazla 3, 24 oyun saati sonra kaybolur; `terrains`: çayır/orman/tepe; can kaybı 5 + rastgele(0–15) + 2 × uzaklık; sağ kalırsa deneyim 50 + 15 × uzaklık (2026-12-06'da 15 + 5'ten) ve rastgele bir kaynaktan taban(100 + 40 × uzaklık), dönüşte depoya; ölürse ödül/deneyim yok). Kod `core/Adventures` + `Adventure`; durum `s.adventures`, `adventure_next` (0 = kapalı, yalnızca testlerde), `adventure_rng` (tohumlu, `GameStateData.adventure_seed`). Sefer türü `Expedition.TYPE_ADVENTURE` (yalnızca kahraman, `target_id` macera kimliği; macera varmadan kaybolduysa kahraman geri döner). Olay `Simulation.EVENT_ADVENTURE` (`spawned` / `expired`); rapor türü `Expeditions.REPORT_ADVENTURE` ("Macera" / "Kahraman düştü", ödül). Sinyal `adventures_changed`; yeni macera bildirimi. Kayıt **v8** (`adventures {list, next, rng}`, seferlerde `target_id`); v7'den göçte ilk macera şimdiden bir aralık sonra. Testlerde `new_state()` maceraları kapalı kurar.
+- **Kahraman sekmesi ve envanter (Görkem'in isteği, 2026-12-07; `docs/TASARIM_ENVANTER.md`):** veri
+  `hero.json › items` → `HeroItemsDef` (`db.hero.items`): `find_chance` 0,3, `bag_size` 12, `tiers` (nadirlik
+  **Genel / Sıradan / Nadir / Seçkin**, ad ve çerçeve rengi beyaz / yeşil / mavi / mor (Görkem'in isteği,
+  2026-12-08; sayılar onaylandı); bozdurma `sell` 50/100/300/800 her kaynak), `merge_count` 3, `tier_by_distance` (≤3 kare
+  55/35/9/1, ≤5 35/40/20/5, ötesi 20/40/28/12), `slots` (weapon, shield, armor, helmet, mount), `list` 20 eşya (her
+  yuva × nadirlik bir eşya; Genel: Kama, Hasır kalkan, Deri zırh, Keçe külah, Katır; eski "Keçe zırh" artık
+  "Demir zırh" (kimlik `kece_zirh` kaldı); etkiler `attack_pct`/`defense_pct` (kahramanın kendi değerinin — taban + güç puanları — yüzdesi;
+  Görkem'in kararı 2026-12-07, düz +15…+70 güç puanlarının yanında görünmüyordu): Silah saldırı %5/10/20/35, Kalkan
+  savunma %5/10/20/30, Zırh savunma %6/12/25/40, Miğfer savunma %3/5/10/20, Binek hız +2/3/6/10; düz `attack`/`defense` (kullanılmıyor),
+  `speed` kare/sa, `adventure_damage` oran, `regen` oran; her yuva ve
+  derecede en az bir eşya olmalı). Kod `core/HeroItems` (saf): `bonus`, `equip` (çantadan; yuvadaki eşya çantada
+  aynı yere), `unequip`, `sell` (bağlam köyüne), `roll` (oyuncunun ayrı eşya üreteci `hero_item_rng`: macera
+  sonuçları değişmez; çanta doluysa `kept: false`, ama bulunan eşya bir birleştirmeyi tamamlıyorsa alınır),
+  **birleştirme** `merge` (aynı eşyadan 3 tane (çanta + takılı) → bir üst nadirlikteki aynı yuva eşyası; önce
+  çantadakiler harcanır, takılı olan harcandıysa sonuç takılır; zincirleme; Seçkin birleşmez; `roll` sonucunda
+  `merged [{from, to}]`, kayıt okumada da uygulanır), takma/çıkarma kahraman seferde değilken (`FAIL_AWAY`), ölüyken
+  olur, takılı eşya ölümde kalır. Etkiler: `Hero.attack/defense` = `base_attack/base_defense` × (1 + yüzde) + düz, yeni `Hero.speed` (seferde ve
+  `Expeditions.travel_time`'da), `Adventures.resolve` (can kaybı × (1 − zırh), sağ dönüşte `roll`, raporda
+  `item {item, kept}`), `Hero.regenerate` (× (1 + miğfer)). Oyuncuda `hero_items`, `hero_equipped`,
+  `hero_item_rng` (kayıtta `hero.items/equipped/item_rng`). Kayıt **v31** (okumada bilinmeyen eşya atılır, yanlış
+  yuvadaki çantaya döner, çanta sınırı). Komutlar `equip_item {index}`, `unequip_item {slot}`, `sell_item {index}`;
+  `GameState.request_equip_item/unequip_item/sell_item`. Arayüz: **Kahraman sekmesi** (`scripts/ui/hero_page.gd`,
+  `HeroPage.PAGE_ID "hero"`, sekme 5 — Raporlar 6, Görevler 7, İstatistikler 8; Input Map `tab_8`; sekme simgesi
+  `tab_hero`, rozet dağıtılmamış puan): `HeroCard` Ordu sayfasından buraya taşındı (Ordu sayfasında bağlantı),
+  TEÇHİZAT (beş `ItemTile`, `scripts/ui/widgets/item_tile.gd`: yuva simgesi, nadirlik renginde çerçeve (Genel'in
+  beyazı açık zeminde gri), renkli adlı ipucu, boş yuva soluk), ÇANTA n/12 (6 × 2), ayrıntı (ad nadirlik renginde
+  koyu konturlu, "Nadirlik: X · yuva · n / 3 → üst eşya", etkiler `UiText.item_effects_text`, takılıyla
+  karşılaştırma, Tak / Çıkar / Bozdur). Simgeler `assets/icons/item_<yuva>.svg` (kılıç, kalkan, pullu zırh, sivri
+  miğfer, eyerli at başı; `importer="keep"`; visuals.json › icons). Bildirim ve macera raporunda "Bulunan eşya: X
+  (nadirlik)" / "Çanta dolu: X bırakıldı" / "3 X birleşti → Y (nadirlik)" (`UiText.item_found_text`,
+  renkli ad `UiText.item_bbcode`). Sağ paneldeki köy ordusunda kahraman satırı
+  (simge, ad, can / seferde / ölü). Nasıl Oynanır'da "KAHRAMAN VE TEÇHİZAT". Testler `tests/test_hero_items.gd`.
+- **Silah daha sık (Görkem'in isteği, 2026-12-11):** bulunan eşyanın yuvası `hero.json › items.slots[].weight`
+  ağırlığıyla seçilir (`HeroItems._pick_slot`; silah 3, diğerleri 1 → bulunanların ~%43'ü silah, maceraların ~%13'ü).
+- **Vaha kahramanla ilhak edilir (Görkem'in kararı, 2026-12-11):** kahramanın katıldığı yağma seferi vahaya varınca
+  savaştan sonra vahada hayvan kalmamışsa ve kahraman sağsa, ilhak hakkı varsa vaha çıkış köyüne ilhak edilir
+  (`Expeditions.arrive` → `World.annex`; raporda `annex: "annexed"` ya da hata kodu, Raporlar'da "İlhak" satırı).
+  Vaha panelindeki "Vahayı ilhak et" düğmesi kaldırıldı, yerine nasıl yapılacağı yazar (komut `annex` duruyor).
+  Test `test_expeditions.gd › test_hero_annexes_cleared_oasis`.
+- **Kahramanın görünümü (Görkem'in isteği, 2026-12-07):** Kahraman sekmesinde tam boy çizim `HeroFigure`
+  (`scripts/ui/widgets/hero_figure.gd`): **Gemini katmanları (2026-12-10; önceki SVG katmanları ve
+  `tools/kahraman_figur*.py` kaldırıldı)** `assets/figures/hero_<medeniyet>/` › `body.png` (teçhizatsız taban) ve
+  `<armor|weapon|helmet|shield>_<d>.png` (yalnızca eşya; hepsi 600 × 900 aynı tuval) üst üste: body → armor → weapon →
+  helmet → shield (d = nadirlik 0–3), boş yuvanın katmanı yok; medeniyetin klasörü yoksa varsayılanınki
+  (`HeroFigure.layer_dir`). Binek resmi `assets/figures/hero_mounts/mount_<d>.png` (1000 × 900, ayak çizgisi
+  tabanla aynı: alttan 57 px). Sayfada (Görkem'in isteği, 2026-12-10): çizim solda kart ve teçhizatın boyunca
+  uzun sütun (`HeroPage.FIGURE_HEIGHT` 620), katmanlar boş kenarları kırpılarak (`HeroFigure.FIGURE_REGION`, tüm
+  katmanların ortak dolu alanı; `AtlasTexture`) çizilir; binek ayrı kutuda (`MountPicture`,
+  `scripts/ui/widgets/mount_picture.gd`: sağ sütunda eşya ayrıntısının altında, solda atın resmi, sağda ad, nadirlik,
+  etki; binek takılı değilse gizli; kahramanın arkasında duran at doğal görünmüyordu). Kart portresi 84 px
+  (`HeroCard.PORTRAIT_SIZE`). Üretim: Gemini'de taban figür, sonra her eşya **taban resmin düzenlenmesiyle**
+  (yalnızca eşya eklenir; ölçüldü: kayma 0 px, eşya dışında fark ~1), `tools/kahraman_katman.py` eşyayı taban ile
+  farktan keser (eşik, açma/kapama, boşluk doldurma, kenar yumuşatma, magenta silme + 1 px aşındırma; binekte pembe
+  arındırma). Promptlar `docs/GEMINI_PROMPTLARI.md` §6–§7, ham dosyalar `art/gemini/kahraman_<osm|roma>_*`,
+  `binek_<d>`. Haritada kahramanlı seferde bölüğün önünde altın renkli
+  kahraman (`map_view._add_hero`); binek takılıysa bineğin renginde low-poly atın üstünde (`visuals.json ›
+  map_tile.params.hero_color`, `hero_mount_colors`); kahraman tek başınaysa yalnız o. Kahraman kartında değerler
+  toplam ("Saldırı 486"); fare üstüne gelince ipucu (`RichTooltipLabel`, renkli): "360 + 126 Ejder kılıcı bonusu"
+  (eşyalar yeşil) ve "360 = taban 60 + güç puanları 300" (Görkem'in isteği 2026-12-08; önceden "180 +60") ve "Teçhizat: macerada can kaybı −%20, iyileşme +%70".
+- **Ordu hızı:** sefer en yavaş birimin (ve kahramanın) hızıyla yürür (`Expeditions.slowest_speed`); `SendTroops`
+  bilgi satırında "En yavaş: X (N kare/sa)".
+- **Macera sırası (Görkem'in isteği, 2026-12-07):** kahraman seferdeyken veya ölüyken macera karesinde "Bey dönünce
+  yolla (sıraya ekle)" / "Sıradan çıkar" (`Adventures.enqueue/dequeue`, en fazla `max_active`; gidilen macera
+  girmez). Kahraman köyüne dönünce (ölüyse dirilince) sıradaki maceradan sağ çıkacak kadar canı varsa (en kötü can
+  kaybı zırhla + 1, `Adventures.safe_health`) hemen, yoksa iyileşeceği an (`Hero.regen_per_second`) kendiliğinden
+  yola çıkar: `Adventures.queue_dispatch_time` → `next_event_time(db, s)`, `tick` → `_dispatch` (kahramanın köyünden
+  `Expeditions.send`; sonuç `dispatched`, gönderilemeyen düşer); kaybolan macera sıradan düşer. Oyuncuda
+  `adventure_queue` (kayıtta `adventures.queue`). Kayıt **v32**. Komutlar `queue_adventure`, `unqueue_adventure`;
+  `GameState.request_queue_adventure/unqueue_adventure`, "yola çıktı" bildirimi. Sağ panelde kahraman satırında
+  "sırada N macera". Testler `test_adventures.gd` sonu.
+- **Arayüz (eski, Ordu sayfası):** Ordu sayfasının üstünde `HeroCard` (ad düzenlenir, durum, seviye + deneyim çubuğu, can çubuğu, değerler, puan dağıtma "+", "Baskınlarda köyü savunsun", ölüyken diriltme bedeli/süresi/düğmesi; `simulation_advanced` ile canlı). Diriltme buradan yapılır (Merkez Konak'tan değil). `SendTroops`'ta "… katılsın (kahraman)" (kahraman köydeyse; birlik yokken de tek başına gönderilebilir). Haritada macera karesi `site_kind "adventure"` (sandık + bayrak, `visuals.json › map_tile.params.adventure_color`, `move_colors.adventure`); seçilince seçim panelinde kaybolma, yol süresi, can kaybı aralığı, kazanç ve "… maceraya gönder". Raporlarda "KAHRAMAN" satırı (`UiText.hero_report_line`). Sağ panelde macera seferleri ve kahraman ipucu. İşaret kutuları `GhostButton` varyasyonuyla (aksi halde temanın mavi düğme stilini alır).

@@ -1,0 +1,61 @@
+# Köy yaşamı, ses ve ortam efektleri
+
+> CLAUDE.md'den taşındı (2026-12-13; bağlamı küçültmek için). Metin aynen; bölüm numaraları korunur.
+> Bu konudaki kararlar burada güncellenir; CLAUDE.md'deki dizin satırı gerekirse düzeltilir.
+
+### 4.20 Köy yaşamı (uygulandı; yalnızca görsel; ŞU AN KAPALI: `enabled: false`)
+- **İstek (Onur):** köy canlı görünsün: yürüyen köylüler, surda nöbet tutan askerler.
+- `scripts/world/village_life.gd` + `scenes/views/village_life.tscn`; köy görünümü `visuals.json › village_life` sahnesini `_build_static` sonunda ekler. Oyun durumunu yalnızca okur, değiştirmez; kayıt yok.
+- **Köylüler:** sayı = sınırla(villagers_base + nüfus / population_per_villager, min, max). Konak'tan (0,0) çıkan yollarda yürür (`village_layout.json › roads`; baştan `road_start_offset`, binaya giden yollarda sondan `road_end_offset` kırpılır), yolun sonunda binaya "girer" (kısa süre görünmez) ve döner; Konak'ın çevresinden dolanarak başka yola geçer. Kapı yolunun sonu köyün dışıdır (gelen giden köylüler).
+- **Nöbetçiler:** sayı = min(köydeki toplam birlik, guards_max); Sur (savunma etkili bina) inşa edilmemişse yok. Sur çevresi (kapı hariç, `gate_gap_radians`) eşit bölümlere ayrılır, her nöbetçi kendi bölümünde ileri geri yürür; yükseklik `WallModel.STAGE_SHAPES`'ten (aşama 1 ahşap çitte zeminde, çitin iç tarafında). Kırmızı giysi, beyaz börk, mızrak.
+- Figürler low-poly: bacaklar kalçadan, kollar omuzdan (ten renkli eller) ters sallanır, gövde seker; nöbetçinin sağ eli mızrağı tutar. Parçalar figürün `parts` metasında.
+- **Davranış (Onur'un isteği, 2. tur):** yürüyüş yavaş (köylü 0,55, nöbetçi 0,3 m/sn). Yolda `chat_distance`'tan yakınlaşan iki köylü `chat_spacing` arayla karşılıklı durup `chat_min–chat_max` sn el kol hareketleriyle (kol kalkar, baş sallanır) sohbet eder; sonra yeni hız alır, yarı olasılıkla geri döner, `chat_cooldown` sn yeni sohbete girmez. Arada `idle_chance` olasılıkla tek başına durup etrafına bakar. Nöbetçi bölüm ucunda `guard_pause` sn durup surun dışına bakar.
+- **Animasyon düzeltmeleri (görsel temizlik turu 1):** figürler hedef konuma/yöne yumuşakça yaklaşır (`follow_rate`, `turn_rate`; köşede, Konak çevresine geçerken, sohbete girip çıkarken sıçrama yok); yol köşelerinde normal `corner_blend` boyunca harmanlanır; Konak çevresindeki yay eski yolun şerit noktasından yeni yolunkine gider. Binaya girerken son `fade_distance` metrede solar, çıkarken belirir; yeni/eksilen köylüler `fade_time` sn'de belirir/kaybolur (`GeometryInstance3D.transparency`, meshler `parts.meshes`'te). Kaçınma (`_avoid`): önündeki aynı yöne yürüyene yetişen arkasında kalır (`follow_gap`), duran/karşıdan gelen/çok yavaş olanın yanından geçer (`avoid_look`, `avoid_clearance`, `road_half_width`, `sidestep_rate`); Konak çevresinde yarıçap yönünde. Sohbet aralığı 0,8 m, ikisi yerlerine süzülür. Nöbetçi bölümleri kule ve kapı arasındaki boş yaylara dağıtılır (`WallModel.tower_angles/tower_radius`, `guard_tower_clearance`, `guard_min_arc`), yürüyüş hızı elips üzerinde sabit. Ölçümle doğrulandı (120 sn): kule içi 7155 → 0 kare, üst üste binme 3303 → 186, en büyük sıçrama 0,76 → 0,13 m.
+- **Yerinde yaşam (3. tur, Onur'un isteği: "sürekli yürüyen insanlar canlı hissettirmiyor"):** (1) banklarda oturup sohbet eden gruplar (`bench_groups`: iki karşılıklı bank; konuşan sırayla değişir, el kol hareketi yapar, dinleyenler ona döner ve başını sallar, arada grup güler); yerler yollardan/arsalardan uzak boş noktalardan seçildi. (2) Yük taşıyanlar (`_carriers`, `_refresh_carriers`): rotalar bina etkilerinden — üretim binası (`production_bonus`) ve köy kapısı (işlenen arazilerin ürünü, `gate_carries_field_resources`) → o kaynağı saklayan depo (`storage`); yalnızca inşa edilmiş binalar; yük `carry_props` (omuzda kütük/çuval, önde kerpiç/demir), dönüşte eli boş; sayı nüfusla (`population_per_carrier`, `carriers_max`). (3) Pazar (`trade_rate` etkili bina inşa edildiyse): aşamaya göre tezgâhların önünde tüccarlar (`market_merchants`; el sallar, yakın müşteriye döner, konuşur); Pazar yolunun sonuna gelen köylü boş müşteri yeri (`market_customers`) varsa `market_path` ara noktalarından tezgâha yürür, bakınır, ürüne uzanır, elinde bohçayla döner; köylüler Pazar yolunu `market_weight` kat daha sık seçer. Yolların bittiği bina `_road_plot`'ta. Ölçüm (180 sn, Onur'un kaydı): 4 taşıyıcı (kapıdan Depo/Ambar'a), 13 oturan köylü, 3 tüccar.
+- Tüm sayılar/hızlar/süreler/renkler `visuals.json › village_life.params`.
+- Yerleşim: kapıya giden yol artık Sığınak höyüğünün yanından kıvrılır (`[[0,0],[0,6.6],[2.7,7.4],[2.7,10.6],[0,11.4],[0,18]]`).
+
+### 4.29 Ses (uygulandı, 2026-12-06)
+- **Kararlar (Görkem):** hazır **CC0** sesler (OpenGameArt, Kenney); ilk aşamada arayüz sesleri, oyun olayları, arka plan müziği ve ortam sesleri. Kaynaklar ve lisanslar `assets/audio/KAYNAKLAR.md` (her dosya; lisans sayfada doğrulandı). Dosyalar `assets/audio/{music,ambience,sfx}/`; WAV'lar Godot'nun QOA sıkıştırmasıyla içe aktarılır; müzik ve ortam sesleri `.import`'ta döngülü (`loop=true`, WAV'da `edit/loop_mode=2`).
+- Veri `data/audio.json` → `AudioDef` (`GameDb.audio`): `volumes` (varsayılan seviyeler 0–1: master, music, effects, ambience), `music` (görünüm → çalma listesi, `fade_sec`), `ambience` (görünüm → dosya + `volume_db`), `sounds` (kimlik → `files` (biri rastgele) + `volume_db`). Kimlikler `AudioDef.SOUND_IDS` (kod bunları çalar; eksik veya bilinmeyen kimlik ve bulunamayan dosya hata). Yollar `ResourceLoader.exists` ile doğrulanır (dışa aktarılmış oyunda ham dosya değil içe aktarılmış kaynak bulunur).
+- `Sound` autoload (`scripts/autoload/sound.gd`): sunucu ve headless'ta kapalı (`enabled`). Ses yolları `Music`, `Effects`, `Ambience` (çalışırken kurulur). Olay sesleri `EventBus.sound_requested(id)` ile (GameState'teki bildirimlerin yanında: inşaat başladı/bitti, eğitim, sefer, keşif, zafer/yenilgi, fetih, ilhak, takas, ödül, unvan, kahraman seviyesi/ölümü, yaklaşan ordu davulu, tur sonu), baskın uyarısı başlarken borazan (`RaidBanner`), rehberdeki görev tamamlanınca çan (`GuideCard`), her `error` bildiriminde hata sesi, dünyada seçimde `select`, sayfa açılış/kapanış. Her `BaseButton` tıklaması kendiliğinden `click` çalar (`node_added`; istemeyen düğmeye `no_click_sound` meta). Aynı ses 0,08 sn'den sık çalmaz; 8 efekt sesi aynı anda. Müzik görünüme göre (Araziler/Köy/Harita; sayfalar müziği değiştirmez), iki çalar arasında yumuşak geçiş, her girişte listedeki sıradaki parça; ortam sesi görünüme göre.
+- Oyuncunun ayarları kayıttan ayrı: `user://settings.cfg [audio]` (dört seviye + `muted`). Ayarlar sayfasında "Ses": dört kaydırıcı, "Sesi kapat", "Sesleri dinle" (her olay sesini tek tek çalar; adlar `UiText.sound_name`).
+- Boyut: oyun paketi 1 MB → 28,8 MB (en büyükleri `music/exploration.mp3` 9,4 MB ve `ambience/wind.ogg` 8,2 MB). Seçimler dinlenmeden dosya adı/süreye göre yapıldı; beğenilmeyen ses `data/audio.json`'dan değiştirilir. `tests/test_game_db.gd › test_audio_data_is_validated`.
+
+### 4.36 Ortam efektleri (Görkem'in isteği, 2026-12-10; uygulandı)
+- **Kararlar (Görkem):** "şehir çok statik": bacalardan duman, hafif rüzgâr, uçuşan yapraklar; yalnızca **Köy ve
+  Araziler** (harita sade, 51×51 performansı için); Ayarlar'dan kapatılabilir. **Yapraklar beğenilmedi (Görkem,
+  2026-12-10): `leaves.enabled: false`** (kod duruyor); duman beğenildi.
+- `scripts/world/ambience.gd` (`Ambience`, yalnızca görsel): veri `visuals.json › ambience.params` (`wind_direction`,
+  `wind_strength`, `sway`, `flag`, `smoke`, `leaves`; görsel varlık `ambience`, `GameDb.VIEW_ENTITY_IDS`, sahne
+  `scenes/views/ambience.tscn`). `EntityView` görünüm kurulurken `Ambience.configure` çağırır; Köy ve Araziler
+  `_add_ambience(alan, zemin)` ile görünümün üstünde rüzgârla sürüklenen yaprakları kurar (GPUParticles3D, kameraya
+  dönük eşkenar dörtgen, renkler veriden). Rüzgâr küresel gölgelendirici değişkeni `wind` (project.godot
+  `[shader_globals]`; x, y yön, z güç, 0 = kapalı).
+- **Duman:** `BuildingModel._smoke(at, strength)` → `Ambience.smoke` (low-poly bulutlar yükselir, rüzgârla kayar,
+  büyüyüp solar; grup `ambient_smoke`). `BuildingModel._chimney` ve `OttomanModel._capped_chimney` bacaları tüter;
+  ocak, fırın, külhan, kamp ateşi `_smoke` ile. Harita kareleri tütmez (`_smoking = false`).
+- **Rüzgâr:** `Scenery` tek meshi `assets/shaders/wind_sway.gdshader` ile (köşe rengi; zeminden yükseldikçe ağaç ve
+  otlar eğilip salınır, zemin/tarla/yol kıpırdamaz; `params.wind: false` → durağan, harita çevresi böyle). Bayraklar
+  `BuildingModel._flag`/`_cloth` ve Sur'da `WallModel._add_cloth` ile bölünmüş bez + `flag_wave.gdshader` (direkteki
+  kenar sabit; `hanging` asılı sancak); seçim ışıması gölgelendirici parametresiyle. Harita kareleri parçaları tek
+  meshte birleştirdiği için düz bayrak (`_waving_flags = false`).
+- **Hareketli su (Görkem onayladı, 2026-12-11):** `assets/shaders/water.gdshader` (`Ambience.water_material`;
+  ayarlar `visuals.json › ambience.params.water`: scale, speed, sparkle, ripple): kayan iki katman dalga ve parıltı,
+  yalnızca yukarı bakan yüzlerde. Modellerde (`BuildingModel._swap_water`: kurulumdan sonra "water" malzemeli parçalar;
+  Roma havuz/kanal/çeşme, Osmanlı 3B parçalar) ve haritada: göl karesinin levhası (`MapTileModel._apply_water_plot`) ve
+  birleşik meshte köşe rengi suyun rengine yakın yüzler (vaha göleti; `use_vertex_color`, `water_a/b`); harita
+  kareleri `_animated_water = false`. 2B çizimlerde: `params.water_mask` (`tools/su_maskesi.py`: suyu yalnızca verilen
+  bölgede renginden tanır, çünkü kurşun kubbeler ve İznik çinileri de mavi; şimdilik yalnızca Hızarhane 3'ün kanalı) →
+  `SpriteBuildingModel._add_water`: çizimin önünde maske dokulu billboard dörtgen
+  (`assets/shaders/sprite_water.gdshader`, akış yönü `water_flow`; `render_priority` 1, çünkü çizim de saydam
+  geçişte; `Sprite3D` özel malzemeyi kullanmadığı için `QuadMesh`). Efektler kapalıyken (küresel `wind.z` 0) desen durur.
+- **Akan nehir (yalnızca görsel; Görkem onayladı, 2026-12-11):** `Scenery` `params.river` (Köy ve Araziler'in uzak
+  katmanında, `visuals.json › village_scenery / fields_scenery .params.far.river`): orta çizgi `TownStreets.smooth`
+  ile yumuşar; toprak kıyılar (köşe renkli ana mesh, `river_bank`), su ayrı mesh (UV.x akış boyunca, UV.y enine
+  metre; `water.gdshader` `uv_flow` kipi, `flow_speed`), yolların kestiği yerlerde taş köprü (`_bridges`: ayaklar,
+  tabliye, korkuluk, rampalar; renkler `bridge`, `bridge_dark`). Ağaçlar ve tarlalar nehirden yollar gibi kaçar
+  (`_road_distance`). Haritada nehir yok (oyun kuralı olur; Görkem'e sorulacak).
+- **Ayar:** Ayarlar › Görüntü › "Ortam efektleri" (`Ambience.is_enabled/set_enabled`; `user://settings.cfg [display]
+  ambient_effects`, varsayılan açık). Kapatınca rüzgâr gücü 0, duman ve yapraklar gizlenir; EventBus
+  `ambient_effects_changed`. Kayıt değişmedi.
