@@ -10,6 +10,17 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece: temizlik, Japon aşamaları (1. grup), temiz seçim arka planları
+
+- Birleşmiş 5 alt oturum dalı ve worktree'si silindi (dört boş klasör `.claude/worktrees/` altında başka bir süreç
+  kilitlediği için kaldı; uygulama kapanınca silinebilir). Takas sesi notu kaldırıldı (konu kapandı).
+- Japon binalarının eksik aşamaları, 1. grup (11 resim): Saray, Medrese, Kışla, Ahır, Kiremithane için aşama 1 ve 3,
+  Konak için aşama 2 (+ yedek çizim aşama 1). `bina_resimleri.py --stage --cool` (ayrıntı
+  `docs/mimari/viking_japon.md` §4.43 sonu, `GEMINI_PROMPTLARI` §15.3). **Görkem'e soruldu:** Gemini aşama 3'leri
+  2'den yüksek çizmedi; olduğu gibi mi kalsın, ölçekle mi büyütülsün, yeniden mi çizdirilsin.
+- Medeniyet seçim ekranı Görkem'in temiz arka planlarıyla (`*_arkaplan.jpeg`); başlık oyunda çiziliyor
+  (`docs/mimari/medeniyetler.md` §4.41 sonu). 636 test geçiyor. Oyunda gözle denenmedi (ekran görüntüsüyle bakıldı).
+
 ### ▶ 2026-12-13 akşam: YENİ SOHBET BURADAN BAŞLASIN (oturum özeti)
 
 **Durum:** main push EDİLMEDİ; v0.8.1'den sonra yayınlanmamış çok iş var, **kayıt v43**, `test_tools` false, 636 test
@@ -33,7 +44,7 @@ denemesi.
   (`round_end_window.gd`), komutlar reddedilir. Simülasyon uzun boşlukta ~2,2 kat hızlı (köy başına önbellekler).
 
 **Açık / bekleyen:** Görkem'in oyunda denemesi (anasayfa, çevrimiçi Aç, lobi kartta, kazanan sayfası, hükümdar
-seferi); Japon binalarının Gemini çizimleri (§15.3); takas sesi (`"trade"` kimliği yok); daha fazla hız gerekirse
+seferi); Japon binalarının Gemini çizimleri (§15.3); daha fazla hız gerekirse
 valinin otomatik geliştirme seçimi (`AutoBuild.pick`, olay başına ~0,6 ms). Alt oturumların worktree'leri
 (`.claude/worktrees/`) hâlâ duruyor; dalları birleşti, temizlenebilir (Görkem'e sorarak).
 
@@ -199,7 +210,6 @@ false, dışa aktar, `tools/paketle.py`, zip exe ile sunucu + istemci denemesi, 
 ### 6.2 Diğer küçük açık konular
 | Konu | Durum / öneri |
 |---|---|
-| Takas sesi | `game_state.gd` takasta `"trade"` sesini istiyor, bu kimlik `audio.json`'da yok → takasta ses çalmıyor (belgede `coins`). Tek satır; Görkem "şimdilik kalsın" dedi (2026-12-13) |
 | Tahıl açığı | Onur'un köyünde net tahıl −900/sa (nüfus + kahraman tüketimi > tarla üretimi, hız ×100). Denge önerisi olarak konuşulabilir; istenirse "tahılı dolu tut" test aracı |
 | Prototip fontları | Eklenmedi (indirme izin ister) |
 | Kaydırma | Ordu sayfası (kahraman kartıyla) ve Silahhane paneli 1080'e ancak sığıyor; birlik artarsa `ScrollContainer` |

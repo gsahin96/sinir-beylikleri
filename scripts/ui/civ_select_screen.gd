@@ -2,7 +2,8 @@ class_name CivSelectScreen
 extends Control
 ## Başlangıç menüsü: medeniyet seçimi (Görkem'in isteği, 2026-12-11; Gemini tasarımı 2026-12-13, §4.41).
 ## Arka plan medeniyetin Gemini seçim ekranı çizimi (`assets/ui/secim_<kimlik>.jpg`, tools/secim_resimleri.py): solda
-## kahraman ve şehir, üstte başlık yazıları; çizimdeki kart ve düğmeler bulanık. Onların tam üstüne veriden kart
+## kahraman ve şehir; 2026-12-13'ten beri Görkem'in temiz arka planları (kart, düğme ve yazı yok; başlık
+## "MEDENİYETİNİ SEÇ" oyunda çizilir). Kart ve sancaklar çizimin sağına ve sol altına oturur: veriden kart
 ## (amblem, ad, kahramanın adı, şehir önizlemesi — civilizations.json › preview, özel birim — rolü `yeniceri` olan
 ## birim, bonuslar, hükümdarlar, tanıtım, "Geri" / "ONAYLA") ve altta her medeniyet için sancak (amblem + ad; seçili
 ## olan parlar). Çizimi olmayan medeniyette eski görünüm: koyu zemin, renkli ışık ve kahramanın tam boy figürü.
@@ -14,7 +15,9 @@ signal cancelled
 signal start_requested(options: Dictionary)
 
 ## Geri düğmesinin çizimdeki yeri (sol üst köşe, çizimin oranı olarak): başlığın ("MEDENİYETİNİ SEÇ") altı.
-const BACK_POSITION := Vector2(0.056, 0.145)
+const BACK_POSITION := Vector2(0.026, 0.115)
+## Başlığın sol üst köşesi (çizimin oranı olarak; eski tasarım çizimlerindeki başlığın yeri).
+const TITLE_POSITION := Vector2(0.026, 0.03)
 const EMBLEM_PREFIX := "civ_"
 const SPECIAL_ROLE := "yeniceri"
 const BACKGROUND_PATH := "res://assets/ui/secim_%s.jpg"
@@ -31,8 +34,8 @@ const SHOWCASE_TIER := 3
 const BANNER_SIZE := Vector2(142, 142)
 const PREVIEW_HEIGHT := 330.0   # temsili köy net görünsün (Görkem, 2026-12-13)
 const SETUP_PREVIEW_HEIGHT := 200.0
-## Çizimdeki sol üst başlığın ("MEDENİYETİNİ SEÇ") sol kenarı, çizim genişliğinin oranı olarak (kırpma bunu kesmez).
-const TITLE_LEFT := 0.026
+## Sol üst başlığın ("MEDENİYETİNİ SEÇ") sol kenarı, çizim genişliğinin oranı olarak (kırpma bunu kesmez).
+const TITLE_LEFT := TITLE_POSITION.x
 const GOLD := Color("#D9A93A")
 const TEXT := Color("#F4ECDD")
 const MUTED := Color("#CDBFA8")
@@ -139,8 +142,14 @@ func _build() -> void:
 	figure_center.add_child(_figure)
 	_heading.text = "MEDENİYETİNİ SEÇ"
 	_heading.position = Vector2(48, 28)
-	_heading.add_theme_font_size_override("font_size", 30)
+	_heading.add_theme_font_size_override("font_size", 34)
 	_heading.add_theme_color_override("font_color", GOLD)
+	# Temiz arka planın açık göğünde de okunsun.
+	_heading.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.04, 0.9))
+	_heading.add_theme_constant_override("outline_size", 8)
+	_heading.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	_heading.add_theme_constant_override("shadow_offset_x", 2)
+	_heading.add_theme_constant_override("shadow_offset_y", 3)
 	_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_heading)
 
@@ -437,7 +446,6 @@ func select(civ: String) -> void:
 		_figure.show_kit(_db, civ, SHOWCASE_TIER)
 	_fill.visible = _has_picture
 	_stage.visible = not _has_picture
-	_heading.visible = not _has_picture
 	_card.add_theme_stylebox_override("panel", _card_style(color))
 	_card_header.add_theme_stylebox_override("panel", _header_style(color))
 	_emblem.texture = Icons.texture(_db, EMBLEM_PREFIX + civ, 256)
@@ -497,8 +505,8 @@ func _layout() -> void:
 	# kalacak biçimde sınırlanır.
 	var fit := maxf(view.x / DESIGN_SIZE.x, view.y / DESIGN_SIZE.y)
 	var picture := Rect2((view - DESIGN_SIZE * fit) / 2.0, DESIGN_SIZE * fit)
-	# Çizimdeki başlıklar ("SINIR BEYLİKLERİ" üstte ortada, "MEDENİYETİNİ SEÇ" sol üstte) kesilip kaymasın: dikeyde
-	# taşan kısım yalnızca alttan (alt şerit zaten bulanık), yatayda çoğu sağdan (kart orada, ekranda sınırlanır).
+	# Çizimin üstü (gök, başlık) kesilmesin: dikeyde taşan kısım yalnızca alttan, yatayda çoğu sağdan (kart orada,
+	# ekranda sınırlanır).
 	if picture.size.y > view.y:
 		picture.position.y = 0.0
 	if picture.size.x > view.x:
@@ -521,7 +529,10 @@ func _layout() -> void:
 	banner_pos.y = minf(banner_pos.y, view.y - banner_size.y - SCREEN_MARGIN)
 	_banner_row.position = banner_pos
 	_banner_row.size = banner_size
-	# Geri: sol üstte, çizimdeki başlığın altında (anasayfa kartlarındaki gibi oklu tahta düğme).
+	_heading.position = (picture.position + picture.size * TITLE_POSITION).round()
+	_heading.position.x = maxf(_heading.position.x, SCREEN_MARGIN)
+	_heading.position.y = maxf(_heading.position.y, SCREEN_MARGIN)
+	# Geri: sol üstte, başlığın altında (anasayfa kartlarındaki gibi oklu tahta düğme).
 	var back_size := _back.get_combined_minimum_size()
 	_back.position = (picture.position + picture.size * BACK_POSITION).round()
 	_back.position.x = maxf(_back.position.x, SCREEN_MARGIN)

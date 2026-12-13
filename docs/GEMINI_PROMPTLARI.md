@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-13: §15.3 Japon binalarının eksik aşamaları bekleniyor, 31 resim; öncesi 2026-12-11 gece)
+## DURUM (son güncelleme 2026-12-13 akşam: §15.3 1. grup (11 resim) geldi ve oyunda; 2. grup (20 resim) bekleniyor)
 
 **Gemini için (bu bölümü her yeni sohbette ilk mesajla birlikte gönder):**
 
@@ -952,17 +952,17 @@ RULES for every image:
 
 | Dosya adı | Prompt |
 |---|---|
-| ⏳ `bina_japon_saray_1` | `The attached image is STAGE 2 of Gosho, the lord's palace. Draw STAGE 1: a single large wooden residence on a low stone base with a hip-and-gable tile roof and a veranda, a simple low fence and a small gate, a lot of bare raked gravel around it. No second hall, no courtyard walls.` |
-| ⏳ `bina_japon_saray_3` | `The attached image is STAGE 2 of Gosho, the lord's palace. Draw STAGE 3: a magnificent palace filling the whole plot — a tall two-storey main hall with layered curved roofs and gilded ornaments in the middle, several connected halls with covered corridors around it, a grand ornate roofed gate with copper-green and gold details, white plaster walls with tiled tops around everything, a garden with a pond, a stone bridge, pines and cherry trees.` |
-| ⏳ `bina_japon_medrese_1` | `The attached image is STAGE 2 of Terakoya, the temple school where research is done. Draw STAGE 1: a small single wooden schoolroom with a tile roof and a narrow veranda, low writing desks seen through open paper screens, a few stepping stones; no courtyard wall.` |
-| ⏳ `bina_japon_medrese_3` | `The attached image is STAGE 2 of Terakoya, the temple school. Draw STAGE 3: a large temple academy filling the whole plot — a two-storey main hall with layered curved roofs, a covered corridor to a second hall, a tall bell tower with a bronze bell, a white plaster library storehouse, a raked gravel garden with rocks and a pine tree, a roofed gate.` |
-| ⏳ `bina_japon_kisla_1` | `The attached image is STAGE 2 of Dojo, the training hall where infantry trains. Draw STAGE 1: a small wooden practice hall with a tile roof and an open front, a rack of wooden practice swords and spears beside it, one straw training post; no walled yard.` |
-| ⏳ `bina_japon_kisla_3` | `The attached image is STAGE 2 of Dojo, the training hall. Draw STAGE 3: a large training compound filling the whole plot — a big two-storey dojo with layered curved roofs on a stone base, a walled yard with a roofed gate, an archery range with targets, racks of spears, straw training posts and a small wooden watchtower in one corner.` |
-| ⏳ `bina_japon_ahir_1` | `The attached image is STAGE 2 of Umaya, the stable where cavalry trains. Draw STAGE 1: a small open wooden stable with a thatched roof, one stocky bay Japanese horse tied at the front, a hay pile and a short simple fence.` |
-| ⏳ `bina_japon_ahir_3` | `The attached image is STAGE 2 of Umaya, the stable. Draw STAGE 3: a long two-storey stable on a stone base filling the back of the plot, a tile roof with a hayloft above the stalls, a large fenced riding ground with three horses, an archery target post for mounted archery, hay stacks and a wooden water trough.` |
-| ⏳ `bina_japon_kiremithane_1` | `The attached image is STAGE 2 of Kawara-gama, the roof tile and pottery works. Draw STAGE 1: a small clay pit, a wooden rack of drying clay tiles and pots under a small thatched lean-to, a heap of clay; no kiln building yet.` |
-| ⏳ `bina_japon_kiremithane_3` | `The attached image is STAGE 2 of Kawara-gama, the roof tile and pottery works. Draw STAGE 3: a long climbing kiln (noborigama) with several chambers stepping up a slope across the plot, two tall brick chimneys, a two-storey workshop with a tile roof, a drying shed, tall stacks of dark roof tiles and pots.` |
-| ⏳ `bina_japon_konak_2` | `The attached image is STAGE 3 of Tenshu, the lord's castle keep. Draw STAGE 2: a two-storey white-plastered keep on a sloped ishigaki stone base, wide curved eaves on each storey, small lattice windows, a short white plaster wall with a roofed gate in front, a stone lantern and a pine tree. Clearly smaller and lower than the attached castle: no moat, no bridges, no side towers.` |
+| ✅ `bina_japon_saray_1` | `The attached image is STAGE 2 of Gosho, the lord's palace. Draw STAGE 1: a single large wooden residence on a low stone base with a hip-and-gable tile roof and a veranda, a simple low fence and a small gate, a lot of bare raked gravel around it. No second hall, no courtyard walls.` |
+| ✅ `bina_japon_saray_3` | `The attached image is STAGE 2 of Gosho, the lord's palace. Draw STAGE 3: a magnificent palace filling the whole plot — a tall two-storey main hall with layered curved roofs and gilded ornaments in the middle, several connected halls with covered corridors around it, a grand ornate roofed gate with copper-green and gold details, white plaster walls with tiled tops around everything, a garden with a pond, a stone bridge, pines and cherry trees.` |
+| ✅ `bina_japon_medrese_1` | `The attached image is STAGE 2 of Terakoya, the temple school where research is done. Draw STAGE 1: a small single wooden schoolroom with a tile roof and a narrow veranda, low writing desks seen through open paper screens, a few stepping stones; no courtyard wall.` |
+| ✅ `bina_japon_medrese_3` | `The attached image is STAGE 2 of Terakoya, the temple school. Draw STAGE 3: a large temple academy filling the whole plot — a two-storey main hall with layered curved roofs, a covered corridor to a second hall, a tall bell tower with a bronze bell, a white plaster library storehouse, a raked gravel garden with rocks and a pine tree, a roofed gate.` |
+| ✅ `bina_japon_kisla_1` | `The attached image is STAGE 2 of Dojo, the training hall where infantry trains. Draw STAGE 1: a small wooden practice hall with a tile roof and an open front, a rack of wooden practice swords and spears beside it, one straw training post; no walled yard.` |
+| ✅ `bina_japon_kisla_3` | `The attached image is STAGE 2 of Dojo, the training hall. Draw STAGE 3: a large training compound filling the whole plot — a big two-storey dojo with layered curved roofs on a stone base, a walled yard with a roofed gate, an archery range with targets, racks of spears, straw training posts and a small wooden watchtower in one corner.` |
+| ✅ `bina_japon_ahir_1` | `The attached image is STAGE 2 of Umaya, the stable where cavalry trains. Draw STAGE 1: a small open wooden stable with a thatched roof, one stocky bay Japanese horse tied at the front, a hay pile and a short simple fence.` |
+| ✅ `bina_japon_ahir_3` | `The attached image is STAGE 2 of Umaya, the stable. Draw STAGE 3: a long two-storey stable on a stone base filling the back of the plot, a tile roof with a hayloft above the stalls, a large fenced riding ground with three horses, an archery target post for mounted archery, hay stacks and a wooden water trough.` |
+| ✅ `bina_japon_kiremithane_1` | `The attached image is STAGE 2 of Kawara-gama, the roof tile and pottery works. Draw STAGE 1: a small clay pit, a wooden rack of drying clay tiles and pots under a small thatched lean-to, a heap of clay; no kiln building yet.` |
+| ✅ `bina_japon_kiremithane_3` | `The attached image is STAGE 2 of Kawara-gama, the roof tile and pottery works. Draw STAGE 3: a long climbing kiln (noborigama) with several chambers stepping up a slope across the plot, two tall brick chimneys, a two-storey workshop with a tile roof, a drying shed, tall stacks of dark roof tiles and pots.` |
+| ✅ `bina_japon_konak_2` | `The attached image is STAGE 3 of Tenshu, the lord's castle keep. Draw STAGE 2: a two-storey white-plastered keep on a sloped ishigaki stone base, wide curved eaves on each storey, small lattice windows, a short white plaster wall with a roofed gate in front, a stone lantern and a pine tree. Clearly smaller and lower than the attached castle: no moat, no bridges, no side towers.` |
 
 **2. grup (sonra):**
 
@@ -988,6 +988,14 @@ RULES for every image:
 | ⏳ `bina_japon_silahhane_3` | `The attached image is STAGE 2 of Bugu-gura, the armory. Draw STAGE 3: a fortified armory on a tall stone base with a two-storey corner tower, several suits of lacquered armor on stands, racks of swords, spears and bows.` |
 | ⏳ `bina_japon_cami_1` | `The attached image is STAGE 2 of Jinja, the Shinto shrine. Draw STAGE 1: a small wooden shrine on a stone base with a red torii gate in front and a stone lantern; no tower.` |
 | ⏳ `bina_japon_cami_3` | `The attached image is STAGE 2 of Jinja, the Shinto shrine. Draw STAGE 3: a grand shrine complex — a large worship hall with a curved copper-green roof and gilded fittings, a row of vermilion torii gates leading to it, a red two-storey gate, stone lanterns and a sacred tree tied with a rope.` |
+
+**1. grup uygulandı (2026-12-13 akşam):** yeni çizimlerin zemini lekeli kâğıt değil **düz açık gri**, gölgesi hafif
+mavimsi: `python tools/bina_resimleri.py [--hd] --stage --shadow --cool japon_<bina>_<1|3>` (`--stage`: tek aşama, adın
+sonu aşama; `--cool`: mavimsi gölgeyi de siler); Konak aşama 1 yedekten (`--stage --paper japon_konak_1`, araçta
+takma ad). Arsa ölçüsü belgedeki kural (alt uç ortası, sol köşe). Konak aşama 3'ün geçici ölçeği (731) **kaldı**:
+kale çiziminde hendek ve geniş zemin var, ölçek kalkınca aşama 2'den küçük görünür. Bilinen: Gemini aşama 3'leri
+arsayı dolduruyor ama 2'den yüksek çizmedi (Saray, Medrese, Kışla, Kiremithane), aşama 1'lerin bazıları (Kışla,
+Ahır) 2'den yüksek; aşama 2'ler eski kâğıt kesimi olduğu için arsa kenarı yırtık görünüyor.
 
 **Gelince ben:** her aşamayı `tools/bina_resimleri.py --paper` ile keser (`--single` olmadan: aşama 1 → `_1`, var olan
 çizim → `_2`, yeni aşama 3 → `_3`; Konak'ta yedek → `_1`, yeni → `_2`, kale → `_3`), `visuals.json`'daki

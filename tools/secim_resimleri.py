@@ -5,6 +5,9 @@ sağda bilgi kartı, altta dört medeniyet düğmesi). Resimdeki kartın ve dü�
 oyunda kart ve sancaklar veriden çizilir. Bu yüzden o iki bölge bulanıklaştırılıp koyulaştırılır (oyundakiler tam
 üstüne gelir, küçük kaymada okunur yazı görünmez). Roma resminin üstündeki pencere başlık çubuğu kesilir.
 
+Temiz arka plan (Görkem, 2026-12-13): art/gemini/<medeniyet>_arkaplan.jpeg varsa o kullanılır: aynı çizim, ama kart,
+düğmeler ve yazılar yok. Bulanıklaştırma ve kırpma gerekmez, yalnızca küçültülür; başlık oyunda çizilir.
+
 Çıktı: assets/ui/secim_<kimlik>.jpg, 1920×1080.
 
   python tools/secim_resimleri.py                     # tümü, art/gemini'den
@@ -39,8 +42,10 @@ DARKEN = 0.5
 FEATHER = 28
 
 
-def process(path: str, crop_top: int) -> Image.Image:
+def process(path: str, crop_top: int, clean: bool = False) -> Image.Image:
     img = Image.open(path).convert("RGB")
+    if clean:
+        return img.resize(SIZE, Image.LANCZOS)
     if crop_top > 0:
         img = img.crop((0, crop_top, img.width, img.height))
     img = img.resize(DESIGN, Image.LANCZOS)
@@ -61,12 +66,15 @@ def main() -> None:
         src = sys.argv[sys.argv.index("--src") + 1]
     os.makedirs(OUT, exist_ok=True)
     for prefix, (civ, crop_top) in CIVS.items():
-        path = os.path.join(src, "%s_medeniyet_seçim_sayfası.jpeg" % prefix)
+        path = os.path.join(src, "%s_arkaplan.jpeg" % prefix)
+        clean = os.path.exists(path)
+        if not clean:
+            path = os.path.join(src, "%s_medeniyet_seçim_sayfası.jpeg" % prefix)
         if not os.path.exists(path):
             print("yok:", path)
             continue
         out = os.path.join(OUT, "secim_%s.jpg" % civ)
-        process(path, crop_top).save(out, quality=90, optimize=True)
+        process(path, crop_top, clean).save(out, quality=90, optimize=True)
         print(out, os.path.getsize(out) // 1024, "KB")
 
 

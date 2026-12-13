@@ -138,3 +138,8 @@
   büyüme ölçekle verildi. Tıklama kutusu `_top`'tan kendiliğinden uzar.
 - Kayıt sürümü değişmedi; veri parmak izi değişti. Testler `tests/test_japan.gd`; dört medeniyet bekleyen testler
   güncellendi (598 test).
+- **Eksik aşamaların 1. grubu (2026-12-13 akşam; `GEMINI_PROMPTLARI` §15.3):** Gosho (Saray), Terakoya (Medrese), Dojo
+  (Kışla), Umaya (Ahır), Kawara-gama (Kiremithane) üç ayrı aşamalı: eski tek çizim aşama 2, yeni çizimler aşama 1 ve
+  3 (`art/gemini/bina_japon_<bina>_<1|3>.jpeg`). Tenshu (Konak): aşama 1 tek katlı konut (yedek çizim), aşama 2 yeni
+  iki katlı kale kulesi (ikisi tam arsa, ölçeksiz), aşama 3 büyük kale (geçici ölçek 731 kaldı). Kalan 10 bina hâlâ
+  tek çizim (2. grup bekleniyor). `anchor`'lar ölçüldü; oyunun kamerasıyla `tools/model_onizle.gd` ile çizildi.

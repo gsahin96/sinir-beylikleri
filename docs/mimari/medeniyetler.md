@@ -188,3 +188,8 @@
   çerçevesi açık parşömen: `.jpg` önizleme çerçeveyi doldurur, saydam `.png` bina çizimi kesilmeden ortalanır.
   Yeni medeniyet eklenince seçim resmi de çizdirilmeli (yoksa eski görünüm). Çevrimiçi kurma ve katılma hâlâ
   `CivPicker`.
+- **Temiz arka planlar (Görkem, 2026-12-13 akşam):** `art/gemini/<osmanlı|roma|viking|japonya>_arkaplan.jpeg` aynı
+  çizimler, kart, düğme ve yazı olmadan. `tools/secim_resimleri.py` bunları tercih eder (yoksa eski tasarım resmi):
+  bulanıklaştırma ve kırpma yok, yalnızca 1920 × 1080'e küçültülür. Başlık "MEDENİYETİNİ SEÇ" artık her zaman oyunda
+  çizilir (`TITLE_POSITION`, altın, koyu kenarlı ve gölgeli: açık gökte de okunur), "Geri" onun altında
+  (`BACK_POSITION` 0,026 / 0,115). "SINIR BEYLİKLERİ" üst başlığı yok. Ekran görüntüsüyle kontrol edildi.

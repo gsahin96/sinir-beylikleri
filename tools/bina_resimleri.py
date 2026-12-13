@@ -13,6 +13,9 @@ Girdi: art/gemini/bina_<medeniyet>_<bina>.png (veya .jpg; insanları silinmiş b
   python tools/bina_resimleri.py --paper --single japon_depo   # --paper: düz değil lekeli kâğıt dokulu gri zemin
   python tools/bina_resimleri.py --single japon_depo   # resimde tek aşama var: üç aşamanın üçüne de o kesim yazılır
                                                        # (Japon binaları, 2026-12-12: Gemini üç aşamayı çizmedi)
+  python tools/bina_resimleri.py --stage --shadow --cool japon_kisla_1   # --stage: resimde tek aşama, adın sonu hangisi olduğunu
+                                                                # söyler (bina_japon_kisla_1 → kisla_1.png; §15.3);
+                                                                # --cool: mavimsi gölgeyi de sil
   python tools/bina_resimleri.py --hd --islands roma_konak   # --islands: aşamada binaya bağlı olmayan adacıkları at
                                                              # (Roma çizimlerinde arsanın yanında duran insanlar, 2026-12-13)
   python tools/bina_resimleri.py --shadow roma_cami   # --shadow: zemine düşen nötr gri gölgeyi de sil
@@ -36,7 +39,9 @@ SOFT = 10           # bunun üstündeki farkta kenarlar yumuşak geçer
 STAGES = 3
 CIV_DIRS = {"osm": "osmanli"}
 # Bina olmayan çizimler: araç adı → art/gemini dosya adı (uzantısız).
-ALIASES = {"osm_ev1": "ev_osm_1", "osm_ev2": "ev_osm_2"}   # dosya adındaki kısaltma → medeniyet kimliği (klasör)
+ALIASES = {"osm_ev1": "ev_osm_1", "osm_ev2": "ev_osm_2",
+           # Tenshu'nun aşama 1'i: 2026-12-12'de kullanılmayan tek katlı konut çizimi (GEMINI_PROMPTLARI §15.3)
+           "japon_konak_1": "bina_japon_konak_tek_katli_yedek"}   # dosya adındaki kısaltma → medeniyet kimliği (klasör)
 
 
 def background(im):
@@ -51,6 +56,10 @@ def diff(a, b):
 
 SHADOW_CHROMA = 10   # --shadow: zemine düşen gölge nötr gri (renk kanalları farkı en fazla bu; kum ve taş sıcak)
 SHADOW_DEPTH = 95    # zeminden en fazla bu kadar koyu (iki arsa arasındaki koyu gölge ~148)
+# --cool: gölge hafif mavimsi (Japon binalarının aşama 1/3 çizimleri, 2026-12-13: düz açık gri zemin, gölge
+# (154,159,165) gibi); mavi kırmızıdan az değilse renk farkı bu kadara kadar gölge sayılır (kum, ahşap, sıva sıcak).
+COOL_CHROMA = 24
+cool_shadow = False
 
 
 def remove_background(im, bg, shadow=0):
@@ -75,7 +84,9 @@ def remove_background(im, bg, shadow=0):
         seen[i] = 1
         c = px[x, y][:3]
         d = diff(c, bg)
-        if shadow and d > TOLERANCE and max(c) - min(c) <= SHADOW_CHROMA and min(c) >= min(bg) - shadow \
+        chroma = max(c) - min(c)
+        neutral = chroma <= SHADOW_CHROMA or (cool_shadow and chroma <= COOL_CHROMA and c[2] >= c[0] - 3)
+        if shadow and d > TOLERANCE and neutral and min(c) >= min(bg) - shadow \
                 and max(c) <= max(bg) + 2:
             d = 0   # gölge: tamamen saydam, dolgu içinden geçer
         if d > TOLERANCE + SOFT:
@@ -425,7 +436,8 @@ def cut_stages(rgba, lines):
     return stages
 
 
-def convert(name, hd=False, holes=False, single=False, paper=False, islands=False, shadow=0, components=False):
+def convert(name, hd=False, holes=False, single=False, paper=False, islands=False, shadow=0, components=False,
+            stage_mode=False):
     # İnsanları silinmiş "_temiz" sürüm (Gemini düzenlemesi, GEMINI_PROMPTLARI §9) varsa o kullanılır.
     candidates = ["bina_%s%s.%s" % (name, suffix, ext) for suffix in ("_temiz", "") for ext in ("png", "jpg", "jpeg")]
     # Mahalle evleri (GEMINI_PROMPTLARI §11): ev_osm_1 → osm_ev1 (üç ev → ev1_1..3); aşamalar gibi kesilir.
@@ -437,6 +449,12 @@ def convert(name, hd=False, holes=False, single=False, paper=False, islands=Fals
         return
     civ, building = name.split("_", 1)
     civ = CIV_DIRS.get(civ, civ)
+    # --stage: resimde tek aşama var ve adının sonu aşamayı söyler (japon_kisla_1 → kisla_1.png; GEMINI_PROMPTLARI §15.3)
+    only_stage = 0
+    if stage_mode:
+        building, digit = building.rsplit("_", 1)
+        only_stage = int(digit)
+        single = True
     im = Image.open(path).convert("RGB")
     bg = background(im)
     rgba = remove_paper(im) if paper else remove_background(im, bg, shadow)
@@ -455,6 +473,8 @@ def convert(name, hd=False, holes=False, single=False, paper=False, islands=Fals
     folder = civ + ("_hd" if hd else "")
     os.makedirs(os.path.join(OUT, folder), exist_ok=True)
     for stage, (x0, x1) in enumerate(runs, 1):
+        if only_stage and stage != only_stage:
+            continue
         source = rgba
         if masks is not None:
             source = rgba.copy()
@@ -472,7 +492,8 @@ def convert(name, hd=False, holes=False, single=False, paper=False, islands=Fals
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a not in ("--hd", "--holes", "--single", "--paper", "--islands", "--components")
+    args = [a for a in sys.argv[1:] if a not in ("--hd", "--holes", "--single", "--paper", "--islands", "--components",
+                                                 "--stage", "--cool")
             and not a.startswith("--shadow")]
     shadow = 0
     for a in sys.argv[1:]:
@@ -484,10 +505,13 @@ def main():
     hd = "--hd" in sys.argv[1:]
     holes = "--holes" in sys.argv[1:]
     single = "--single" in sys.argv[1:]
+    stage_mode = "--stage" in sys.argv[1:]
+    global cool_shadow
+    cool_shadow = "--cool" in sys.argv[1:]
     names = args or sorted({os.path.splitext(f)[0][5:].replace("_temiz", "") for f in os.listdir(SRC)
                             if f.startswith("bina_") and os.path.splitext(f)[1] in (".png", ".jpg", ".jpeg")})
     for name in names:
-        convert(name, hd, holes, single, paper, islands, shadow, components)
+        convert(name, hd, holes, single, paper, islands, shadow, components, stage_mode)
 
 
 if __name__ == "__main__":
