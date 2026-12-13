@@ -6,6 +6,10 @@ extends Control
 ## helmet → shield; eşya yuvası boşsa o katman yok. Medeniyetin klasörü yoksa varsayılan medeniyetinki.
 ## Tuvalin boş kenarları kırpılarak (FIGURE_REGION, tüm katmanların ortak dolu alanı) çizilir. Binek ayrı kutuda
 ## (MountPicture; kahramanın arkasında duran at doğal görünmüyordu).
+## Teçhizatsızken hareketli (Görkem'in isteği, 2026-12-13): klasörde idle.ogv varsa (Gemini Omni videosu, magenta
+## zemin; tools/kahraman_video.py FIGURE_REGION'a hizalayıp keser) taban çizimin yerine sessiz ve döngüde oynar,
+## zemin magenta_key gölgelendiricisiyle saydam olur. Eşya takılınca durağan katmanlara döner (hareket eden gövdeye
+## durağan eşya oturmaz). Görünmezken durur.
 
 const LAYER_DIR := "res://assets/figures/hero_%s/"
 const STACK: Array[String] = ["body", "armor", "weapon", "helmet", "shield"]
@@ -15,11 +19,18 @@ const SLOT_LAYERS := {"armor": "armor", "weapon": "weapon", "helmet": "helmet", 
 const FIGURE_REGION := Rect2(146, 8, 384, 843)
 ## Sütun genişliği (kahraman genişliğinin katı; kalkan ve silah taşmasın diye biraz pay).
 const COLUMN_WIDTH_RATIO := 1.04
+const VIDEO_NAME := "idle.ogv"
+const KEY_SHADER := "res://assets/shaders/magenta_key.gdshader"
+## Video ilk karesini çözene kadar taban çizim görünür kalır (boş kare görünmesin).
+const VIDEO_SWAP_SEC := 0.15
 
 var _height := 400.0
 var _scale := 1.0
 var _layers: Dictionary[String, TextureRect] = {}
 var _key := ""
+var _video: VideoStreamPlayer = null
+## Oynatılacak video ("" = yok: durağan katmanlar).
+var _video_path := ""
 
 
 ## `height`: çizimin yüksekliği (piksel); genişlik bundan hesaplanır.
@@ -36,6 +47,7 @@ func setup(height: int) -> void:
 		_prepare(r)
 		add_child(r)
 		_layers[layer] = r
+	visibility_changed.connect(_update_video)
 
 
 static func _prepare(r: TextureRect) -> void:
@@ -60,6 +72,8 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	for layer in STACK:
 		var layer_name := str(names.get(layer, ""))
 		_layers[layer].texture = _region(dir + layer_name + ".png", FIGURE_REGION) if not layer_name.is_empty() else null
+	_video_path = dir + VIDEO_NAME if names.size() == 1 and ResourceLoader.exists(dir + VIDEO_NAME) else ""
+	_update_video()
 
 
 ## Vitrin (başlangıç menüsü): medeniyetin kahramanı tüm katmanları `tier` nadirliğinde takılı.
@@ -69,6 +83,45 @@ func show_kit(db: GameDb, civ: String, tier: int) -> void:
 	for layer in STACK:
 		var layer_name := "body" if layer == "body" else "%s_%d" % [layer, tier]
 		_layers[layer].texture = _region(dir + layer_name + ".png", FIGURE_REGION)
+	_video_path = ""
+	_update_video()
+
+
+## Teçhizatsızken video: görünürken oynar (taban çizim ilk kare gelince gizlenir), değilse durur.
+func _update_video() -> void:
+	var body: TextureRect = _layers.get("body")
+	if _video_path.is_empty() or not is_visible_in_tree():
+		if _video != null:
+			_video.stop()
+			_video.visible = false
+		if body != null:
+			body.visible = true
+		return
+	if _video == null:
+		_video = VideoStreamPlayer.new()
+		_video.expand = true
+		_video.volume = 0.0
+		_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_video.size = body.size
+		var material := ShaderMaterial.new()
+		material.shader = load(KEY_SHADER)
+		_video.material = material
+		if "loop" in _video:
+			_video.set("loop", true)
+		_video.finished.connect(func() -> void:
+			if _video.visible:
+				_video.play())
+		add_child(_video)
+		move_child(_video, body.get_index() + 1)   # eşya katmanlarının altında (eşyasızken zaten boşlar)
+	var stream := load(_video_path) as VideoStream
+	if _video.stream != stream:
+		_video.stream = stream
+	_video.visible = true
+	if not _video.is_playing():
+		_video.play()
+		get_tree().create_timer(VIDEO_SWAP_SEC).timeout.connect(func() -> void:
+			if _video != null and _video.visible and _video.is_playing():
+				body.visible = false)
 
 
 ## Medeniyetin katman klasörü; yoksa varsayılan medeniyetinki.

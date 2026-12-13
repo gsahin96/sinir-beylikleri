@@ -82,3 +82,19 @@
   `GameState.request_queue_adventure/unqueue_adventure`, "yola çıktı" bildirimi. Sağ panelde kahraman satırında
   "sırada N macera". Testler `test_adventures.gd` sonu.
 - **Arayüz (eski, Ordu sayfası):** Ordu sayfasının üstünde `HeroCard` (ad düzenlenir, durum, seviye + deneyim çubuğu, can çubuğu, değerler, puan dağıtma "+", "Baskınlarda köyü savunsun", ölüyken diriltme bedeli/süresi/düğmesi; `simulation_advanced` ile canlı). Diriltme buradan yapılır (Merkez Konak'tan değil). `SendTroops`'ta "… katılsın (kahraman)" (kahraman köydeyse; birlik yokken de tek başına gönderilebilir). Haritada macera karesi `site_kind "adventure"` (sandık + bayrak, `visuals.json › map_tile.params.adventure_color`, `move_colors.adventure`); seçilince seçim panelinde kaybolma, yol süresi, can kaybı aralığı, kazanç ve "… maceraya gönder". Raporlarda "KAHRAMAN" satırı (`UiText.hero_report_line`). Sağ panelde macera seferleri ve kahraman ipucu. İşaret kutuları `GhostButton` varyasyonuyla (aksi halde temanın mavi düğme stilini alır).
+- **Teçhizatsızken hareketli kahraman (Görkem'in isteği, 2026-12-13 gece; Gemini Omni 1.2 Flash):** önceki "canlı
+  resim" (gölgelendiriciyle salınım, `0cdfb92`'de geri alındı) yerine gerçek video. `HeroFigure`: kahraman hiçbir eşya
+  takmamışken ve `assets/figures/hero_<medeniyet>/idle.ogv` varsa taban çizimin yerine sessiz ve döngüde oynar
+  (`VideoStreamPlayer`, ilk kare çözülene kadar 0,15 sn taban görünür), eşya takılınca durağan katmanlara döner
+  (hareket eden gövdeye durağan eşya oturmaz; Görkem bu yolu seçti, kademe başına video seçeneği yerine). Görünmezken
+  durur; `show_kit` (vitrin) hep durağan. Zemin magenta: `assets/shaders/magenta_key.gdshader` (magentalık =
+  min(r, b) − g; 0,12–0,5 arası yumuşak kenar, kenardaki magenta kırmızı/maviden düşülür; **dikkat:** Godot 4'te
+  gelen `COLOR` zaten doku × köşe rengi, dokuyu yeniden okuyup `COLOR`'la çarpmak renkleri karesiyle koyulaştırıyordu).
+  Godot yalnızca Ogg Theora oynatır: `python tools/kahraman_video.py <mp4> <medeniyet>` (ffmpeg; winget
+  `Gyan.FFmpeg.Essentials`, Görkem onayıyla kuruldu) ilk karede figürü `body.png`'ye hizalar (baş-ayak boyu, yatayda en
+  çok örtüşme; `--preview` hizalama resmi), sesi atar, `FIGURE_REGION`'u (384 × 844) keser, Theora'ya çevirir.
+  İlk video: Japon (`art/gemini/Nefes_alsın_küçük_hareketler_yapsın_514edef3.mp4`, 720 × 1280, 8 sn; ölçek 0,7036,
+  kaydırma 47 px; 1,4 MB). Gemini kahramanın eline kılıç koymuş (taban çizimde el boş); kılıcın ucu sütunun sağ
+  kenarında biraz kesiliyor. Diğer medeniyetler için istem `GEMINI_PROMPTLARI` §17. Oyunun Kahraman sekmesinde ayrı
+  APPDATA ile ekran görüntüsüyle denetlendi. Seçim ekranına da hareketli arka plan yolu hazır (`civ_select_screen.gd ›
+  VIDEO_PATH`, `assets/ui/secim_<kimlik>.ogv`, `tools/video_cevir.py`); henüz videosu yok.

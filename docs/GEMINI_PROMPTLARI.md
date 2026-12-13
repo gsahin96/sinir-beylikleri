@@ -1019,3 +1019,23 @@ olsun: oyuncuya rapor veriyor.
 
 **Gelince ben:** `tools/portre_resimleri.py` (`osm_vali` → `vali.png`, `roma_vali` → `vali_roma.png`, …) çalıştırıp
 `visuals.json › portraits`'teki geçici `vali*` yollarını değiştiririm.
+
+
+## 17. Kahramanın teçhizatsız hareketi (Gemini Omni 1.2 Flash videosu, 2026-12-13)
+
+Bey ekranında kahraman eşya takmamışken bu video oynar (CLAUDE.md §4.18 sonu, `docs/mimari/kahraman.md`). Eşya
+takılınca durağan çizime dönülür. **Ekle:** o medeniyetin taban resmi (`art/gemini/kahraman_<osm|roma|viking|japon>_taban.jpg`,
+magenta zeminli olan). Video `art/gemini/`'ye kaydedilir; ben `tools/kahraman_video.py` ile oyuna koyarım.
+
+| Medeniyet | Durum |
+|---|---|
+| Japon | ✅ (2026-12-13; elinde kılıç var, tabanda yok: sonraki denemede "elleri boş" dene) |
+| Osmanlı, Roma, Viking | ⏳ |
+
+```
+Animate the attached character as a seamless idle loop, 8 seconds, vertical. The camera is completely static: no zoom,
+no pan, no cut. The character stays in exactly the same place and size, full body always in frame. Only small, calm
+movements: breathing, a slow blink, a slight shift of weight, cloth moving gently. Do not add any weapon, shield, helmet
+or other object; keep the hands as they are in the image. Keep the solid flat magenta background exactly the same in every
+frame (no shadow, no gradient, no texture). The last frame must match the first frame so the loop has no jump.
+```

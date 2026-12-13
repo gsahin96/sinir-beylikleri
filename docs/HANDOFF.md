@@ -10,6 +10,13 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (3): bey ekranında hareketli kahraman (Gemini Omni videosu)
+
+- Görkem'in Japon kahraman videosu (Omni 1.2 Flash, magenta zemin) bey ekranında teçhizatsızken oynuyor; eşya takılınca
+  durağan katmanlara döner. ffmpeg winget ile kuruldu (Görkem onayladı). Ayrıntı `docs/mimari/kahraman.md` sonu, istem
+  `GEMINI_PROMPTLARI` §17. Seçim ekranı için `.ogv` arka plan yolu hazır, videosu yok. Diğer üç medeniyetin videosu
+  bekleniyor.
+
 ### ▶ 2026-12-13 gece (2): davet kodu kapatıldı, girişte ad/şifre denetimi
 
 - Görkem: davet kodları birikip "Oyuna geç"i karttan itiyordu → davet kodu tamamen kalktı; bilinmeyen adla ilk giriş

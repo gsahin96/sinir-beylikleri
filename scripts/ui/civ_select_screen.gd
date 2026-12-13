@@ -21,6 +21,10 @@ const TITLE_POSITION := Vector2(0.026, 0.03)
 const EMBLEM_PREFIX := "civ_"
 const SPECIAL_ROLE := "yeniceri"
 const BACKGROUND_PATH := "res://assets/ui/secim_%s.jpg"
+## Hareketli arka plan (Görkem'in isteği, 2026-12-13: Gemini Omni videosu, kahraman nefes alır, pelerin ve alev
+## kıpırdar): varsa resmin üstünde, aynı yerde, sessiz ve döngüde oynar; yoksa yalnızca resim. Godot yalnızca Ogg
+## Theora oynatır: Omni'nin MP4'ü tools/video_cevir.py ile .ogv'ye çevrilir.
+const VIDEO_PATH := "res://assets/ui/secim_%s.ogv"
 ## Çizimlerin tasarım boyutu; aşağıdaki oranlar bunun kesri. Kart ve sancaklar çizimdeki bulanık bölgelere oturur.
 const DESIGN_SIZE := Vector2(1920, 1080)
 const CARD_RECT := Rect2(0.617, 0.05, 0.368, 0.84)
@@ -50,6 +54,7 @@ var _selected := ""
 var _has_picture := false
 var _layout_queued := false
 var _backdrop := TextureRect.new()
+var _video := VideoStreamPlayer.new()
 ## Sol üstteki "Geri" (Görkem'in isteği, 2026-12-13; önceden kartta ONAYLA'nın yanındaydı).
 var _back := Button.new()
 var _fill := TextureRect.new()
@@ -125,6 +130,17 @@ func _build() -> void:
 	_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_backdrop)
+	_video.expand = true
+	_video.volume = 0.0
+	_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_video.visible = false
+	if "loop" in _video:
+		_video.set("loop", true)
+	_video.finished.connect(func() -> void:
+		if _video.visible:
+			_video.play())
+	add_child(_video)
+	visibility_changed.connect(_update_video)
 
 	# Çizimsiz görünüm: kahraman ve arkasında ışık, üstte başlık.
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -445,6 +461,7 @@ func select(civ: String) -> void:
 		_glow.texture = _gradient([Color(color.lightened(0.35), 0.55), Color(color, 0.0)], true)
 		_figure.show_kit(_db, civ, SHOWCASE_TIER)
 	_fill.visible = _has_picture
+	_update_video()
 	_stage.visible = not _has_picture
 	_card.add_theme_stylebox_override("panel", _card_style(color))
 	_card_header.add_theme_stylebox_override("panel", _header_style(color))
@@ -487,6 +504,22 @@ func select(civ: String) -> void:
 	_queue_layout()
 
 
+## Seçili medeniyetin videosu varsa ve ekran görünüyorsa oynatır; değilse durdurur (gizliyken çözülmesin).
+func _update_video() -> void:
+	var path := VIDEO_PATH % _selected
+	var wanted := _has_picture and is_visible_in_tree() and not _selected.is_empty() and ResourceLoader.exists(path)
+	if not wanted:
+		_video.stop()
+		_video.visible = false
+		return
+	var stream := load(path) as VideoStream
+	if _video.stream != stream:
+		_video.stream = stream
+	_video.visible = true
+	if not _video.is_playing():
+		_video.play()
+
+
 func _queue_layout() -> void:
 	if _layout_queued:
 		return
@@ -517,6 +550,8 @@ func _layout() -> void:
 	if _has_picture:
 		_backdrop.position = picture.position
 		_backdrop.size = picture.size
+		_video.position = picture.position
+		_video.size = picture.size
 	else:
 		_backdrop.position = Vector2.ZERO
 		_backdrop.size = view
