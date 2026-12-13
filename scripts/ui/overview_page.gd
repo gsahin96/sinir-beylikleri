@@ -6,6 +6,11 @@ extends PanelContainer
 ## etkilerinden, NPC grubu `animal` alanından. EventBus.overview_requested(kind, id) bir kaydı açar.
 
 const PAGE_ID := "overview"
+## Anasayfada gömülü kullanım (TitleScreen; Görkem'in isteği, 2026-12-13): `embedded` eklenmeden önce true yapılır;
+## görünürlüğü anasayfa yönetir (`open`), geri anasayfanın sol üstündeki düğmeyle (`can_go_back` / `go_back`; geçmiş
+## boşsa `closed`).
+signal closed
+var embedded := false
 const KIND_HOME := ""
 const KIND_GROUP := "group"
 const KIND_UNIT := "unit"
@@ -77,6 +82,8 @@ func _ready() -> void:
 	_build()
 	hide()
 	EventBus.overview_requested.connect(func(kind: String, id: String) -> void:
+		if embedded:
+			return
 		if visible:
 			_open(kind, id)
 			return
@@ -88,6 +95,8 @@ func _ready() -> void:
 	EventBus.selection_changed.connect(func(kind: String, id: String) -> void:
 		_selection = [kind, id])
 	EventBus.view_changed.connect(func(view_id: String) -> void:
+		if embedded:
+			return
 		var was_visible := visible
 		visible = view_id == PAGE_ID
 		if visible and not was_visible:
@@ -103,7 +112,10 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("clear_selection"):
 		get_viewport().set_input_as_handled()
-		EventBus.view_requested.emit("")
+		if embedded:
+			go_back()
+		else:
+			EventBus.view_requested.emit("")
 
 
 func _build() -> void:
@@ -130,11 +142,13 @@ func _build() -> void:
 	close.tooltip_text = "Kapat (Esc)"
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func() -> void: EventBus.view_requested.emit(""))
+	close.visible = not embedded
 	_back.text = "‹ Geri"
 	_back.theme_type_variation = &"GhostButton"
 	_back.focus_mode = Control.FOCUS_NONE
 	_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_back.pressed.connect(_go_back)
+	_back.visible = not embedded   # anasayfada geri, kartın sol üstündeki düğmeyle
 	header.add_child(_back)
 	header.add_child(_head_icon)
 	header.add_child(_title)
@@ -165,6 +179,28 @@ func _build() -> void:
 	_next.pressed.connect(func() -> void: _step(1))
 	_home.pressed.connect(func() -> void: _open(KIND_HOME, ""))
 	column.add_child(nav)
+
+
+## Anasayfada açılır (gömülü): ana sayfa, oyuncunun medeniyeti (oyun yoksa varsayılan).
+func open() -> void:
+	_civ = GameState.data.civilization if GameState.is_running() else ""
+	_kind = KIND_HOME
+	_id = ""
+	_history.clear()
+	show()
+	_fill()
+
+
+## Sayfa içinde geri gidilecek kayıt var mı (gömülüyken anasayfanın Geri'si önce buradan döner).
+func can_go_back() -> bool:
+	return not _history.is_empty()
+
+
+func go_back() -> void:
+	if _history.is_empty() and embedded:
+		closed.emit()
+		return
+	_go_back()
 
 
 func _open(kind: String, id: String) -> void:
@@ -728,6 +764,7 @@ func _fill_hero(db: GameDb, civ: String) -> void:
 		open.focus_mode = Control.FOCUS_NONE
 		open.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		open.pressed.connect(func() -> void: EventBus.view_requested.emit(HeroPage.PAGE_ID))
+		open.visible = not embedded   # anasayfada oyunun sekmelerine geçilmez
 		info.add_child(open)
 	row.add_child(info)
 	var figure := HeroFigure.new()
@@ -887,6 +924,7 @@ func _upgrade_buttons(db: GameDb, s: GameStateData, unit: UnitDef) -> Control:
 		b.pressed.connect(func() -> void:
 			EventBus.view_requested.emit("village")
 			EventBus.selection_requested.emit("building", armory.id))
+		b.disabled = embedded   # anasayfada yalnızca bilgi (köy açılmaz)
 		row.add_child(b)
 	var medrese := ResearchTree.building(db)
 	if medrese != null:
@@ -896,6 +934,7 @@ func _upgrade_buttons(db: GameDb, s: GameStateData, unit: UnitDef) -> Control:
 		m.theme_type_variation = &"GhostButton"
 		m.focus_mode = Control.FOCUS_NONE
 		m.pressed.connect(func() -> void: EventBus.view_requested.emit(TreePage.PAGE_ID))
+		m.disabled = embedded
 		row.add_child(m)
 	return row
 

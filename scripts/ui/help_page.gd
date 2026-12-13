@@ -1,6 +1,7 @@
 extends PanelContainer
-## "Nasıl oynanır" sayfası (açılış ekranından ve Ayarlar'dan açılır; ilk yeni oyunda bir kez kendiliğinden):
-## altı kısa bölüm ve kısayollar. Sayılar (rakip sayısı, tur süresi, unvanlar, Göçer/Subaşı şartları) veriden.
+## "Nasıl oynanır" sayfası (anasayfadan, Ayarlar'dan; ilk yeni oyunda bir kez kendiliğinden): önce tıklayarak geçilen
+## kısa özet (HowToPlay: Giriş → Gelişme → Sonuç, görselli; Görkem'in isteği, 2026-12-13), "Ayrıntılı kılavuz" ile
+## bölüm bölüm uzun metin ve kısayollar. Sayılar (rakip sayısı, tur süresi, unvanlar, Göçer/Subaşı şartları) veriden.
 
 const PAGE_ID := "help"
 ## Anasayfada gömülü kullanım (TitleScreen): `embedded` eklenmeden önce true yapılır; görünürlüğü sekmeler değil
@@ -9,6 +10,9 @@ signal closed
 var embedded := false
 
 var _body := VBoxContainer.new()
+var _slides := HowToPlay.new()
+var _scroll := ScrollContainer.new()
+var _summary_button := Button.new()
 
 
 func _ready() -> void:
@@ -17,9 +21,10 @@ func _ready() -> void:
 	EventBus.view_changed.connect(func(view_id: String) -> void:
 		if embedded:
 			return
+		var was_visible := visible
 		visible = view_id == PAGE_ID
-		if visible:
-			_fill())
+		if visible and not was_visible:
+			_show_slides())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -31,7 +36,23 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Anasayfada açılır (gömülü).
 func open() -> void:
 	show()
+	_show_slides()
+
+
+## Kısa özet (baştan).
+func _show_slides() -> void:
+	_scroll.hide()
+	_summary_button.hide()
+	_slides.show()
+	_slides.restart()
+
+
+## Ayrıntılı kılavuz (uzun metin).
+func _show_details() -> void:
 	_fill()
+	_slides.hide()
+	_scroll.show()
+	_summary_button.show()
 
 
 func _close_page() -> void:
@@ -65,18 +86,25 @@ func _build() -> void:
 	overview.focus_mode = Control.FOCUS_NONE
 	overview.pressed.connect(func() -> void: EventBus.overview_requested.emit("", ""))
 	overview.visible = not embedded   # genel bakış oyunun içinde açılır
+	_summary_button.text = "Kısa özet"
+	_summary_button.theme_type_variation = &"GhostButton"
+	_summary_button.focus_mode = Control.FOCUS_NONE
+	_summary_button.pressed.connect(_show_slides)
 	header.add_child(title)
+	header.add_child(_summary_button)
 	header.add_child(overview)
 	header.add_child(close)
 	column.add_child(header)
 	column.add_child(HSeparator.new())
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 760)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_slides.finished.connect(_close_page)
+	_slides.details_requested.connect(_show_details)
+	column.add_child(_slides)
+	_scroll.custom_minimum_size = Vector2(0, 760)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.add_theme_constant_override("separation", 6)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_body)
-	column.add_child(scroll)
+	_scroll.add_child(_body)
+	column.add_child(_scroll)
 
 
 func _fill() -> void:

@@ -39,6 +39,9 @@ const INK_MUTED := Color(0.36, 0.27, 0.17)
 const CREAM := Color(0.98, 0.95, 0.88)
 const SETTINGS_PAGE := "res://scripts/ui/settings_page.gd"
 const HELP_PAGE := "res://scripts/ui/help_page.gd"
+const OVERVIEW_PAGE := "res://scripts/ui/overview_page.gd"
+## Genel Bakış geniş içerik (değer tabloları, tam boy çizimler): kart açıkken genişler.
+const WIDE_CARD_WIDTH := 1180
 
 var _summary := Label.new()
 var _continue := Button.new()
@@ -53,11 +56,11 @@ var _host_panel := HostPanel.new()
 var _main_box := VBoxContainer.new()
 ## Menünün yanındaki kart (yeni oyun, kayıtlı oyunlar, çevrimiçi; yalnızca biri açıkken).
 var _card := PanelContainer.new()
+var _card_width := CARD_WIDTH
 ## Kartın sol üstündeki "Geri" (oklu; tüm panellerde).
 var _card_back := Button.new()
-## Kartta açılan Ayarlar ve Nasıl Oynanır (ilk açılışta kurulur).
-var _settings_page: PanelContainer = null
-var _help_page: PanelContainer = null
+## Kartta açılan Ayarlar, Nasıl Oynanır ve Genel Bakış (ilk açılışta kurulur; yol → sayfa).
+var _pages: Dictionary[String, PanelContainer] = {}
 var _online_box := VBoxContainer.new()
 var _online_button := Button.new()
 var _leave_online := Button.new()
@@ -112,8 +115,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Kartın sol üstündeki "Geri": sunucu kurma formundan çevrimiçi girişe, diğer panellerden menüye.
 func _go_back() -> void:
+	var overview: PanelContainer = _pages.get(OVERVIEW_PAGE, null)
 	if _host_panel.visible:
 		_host_panel.go_back()
+	elif overview != null and overview.visible and overview.call("can_go_back"):
+		overview.call("go_back")   # Genel Bakış'ta önce önceki kayda
 	else:
 		_show_main()
 
@@ -122,9 +128,18 @@ func _go_back() -> void:
 func _set_card(open: bool) -> void:
 	_card.visible = open
 	# Menü hep görünür: yeni panel açılınca öncekiler kapanır (açan işlev kendi panelini sonra gösterir).
-	for box: Control in [_setup_box, _saves_box, _online_box, _host_panel, _settings_page, _help_page]:
-		if box != null:
-			box.hide()
+	for box: Control in [_setup_box, _saves_box, _online_box, _host_panel]:
+		box.hide()
+	for page: Control in _pages.values():
+		page.hide()
+	_set_card_width(CARD_WIDTH)
+
+
+## Kartın genişliği (Genel Bakış geniş, diğerleri dar).
+func _set_card_width(width: int) -> void:
+	_card.custom_minimum_size.x = width
+	_card_width = width
+	_fit_card()
 
 
 ## Menü düğmesi: tahta (üstüne gelince açık tahta), krem yazı.
@@ -204,17 +219,15 @@ static func _card_theme() -> Theme:
 
 ## Kartta Ayarlar ya da Nasıl Oynanır (gömülü sayfa; ilk açılışta kurulur).
 func _open_page(path: String) -> void:
-	var page := _settings_page if path == SETTINGS_PAGE else _help_page
+	var page: PanelContainer = _pages.get(path, null)
 	if page == null:
 		page = load(path).new()
 		page.set("embedded", true)
 		page.connect("closed", _show_main)
 		_card_column.add_child(page)
-		if path == SETTINGS_PAGE:
-			_settings_page = page
-		else:
-			_help_page = page
+		_pages[path] = page
 	_set_card(true)
+	_set_card_width(WIDE_CARD_WIDTH if path == OVERVIEW_PAGE else CARD_WIDTH)
 	for box: Control in [_setup_box, _saves_box, _online_box, _host_panel]:
 		box.hide()
 	page.call("open")
@@ -367,6 +380,10 @@ func _build() -> void:
 	_leave_online.pressed.connect(func() -> void:
 		GameState.leave_online()
 		_refresh())
+	var overview := Button.new()
+	overview.text = "Genel Bakış"
+	overview.tooltip_text = "Medeniyetlerin askerleri, binaları, hükümdarları ve kahramanları"
+	overview.pressed.connect(func() -> void: _open_page(OVERVIEW_PAGE))
 	var quit := Button.new()
 	quit.text = "Çıkış"
 	quit.tooltip_text = "Oyunu kaydet ve kapat"
@@ -374,7 +391,8 @@ func _build() -> void:
 		if GameState.is_running():
 			SaveSystem.save_state(GameState.data)
 		get_tree().quit())
-	for button: Button in [_continue, _new_game, _saves_button, _online_button, settings, help, _leave_online, quit]:
+	for button: Button in [_continue, _new_game, _saves_button, _online_button, settings, help, overview, _leave_online,
+			quit]:
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(0, MENU_BUTTON_HEIGHT)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -388,7 +406,7 @@ func _fit_card() -> void:
 		return
 	var content := (_card_column.get_parent() as Control).get_combined_minimum_size()
 	var limit := get_viewport_rect().size.y - CARD_MARGIN
-	_card_scroll.custom_minimum_size = Vector2(maxf(content.x, CARD_WIDTH - CARD_CONTENT_MARGIN[0]
+	_card_scroll.custom_minimum_size = Vector2(maxf(content.x, _card_width - CARD_CONTENT_MARGIN[0]
 			- CARD_CONTENT_MARGIN[2]), minf(content.y, limit))
 
 

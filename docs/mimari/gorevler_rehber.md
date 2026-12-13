@@ -52,7 +52,17 @@
   yerine boş oyun). Anasayfadaki **Ayarlar yalnızca görüntü ve ses**; oyuna özgü ayarlar (köy adı, hız, baskınlar,
   rakip saldırıları, yeni oyun, test araçları) oyunun içindeki Ayarlar'da (`SettingsPage.embedded` gizler). Medeniyet
   seçim ekranında da Geri sol üstte, oklu tahta düğme (`CivSelectScreen._back`, çizimin başlığının altında,
-  `BACK_POSITION`); ONAYLA'nın yanındaki GERİ kalktı. Kart genişliği 780 (kurulumun hız seçenekleri tek sırada). **Stil Görkem'in örneğinden**
+  `BACK_POSITION`); ONAYLA'nın yanındaki GERİ kalktı. Kart genişliği 780 (kurulumun hız seçenekleri tek sırada).
+- **Nasıl Oynanır kısa özeti (Görkem'in isteği, 2026-12-13):** `HowToPlay` (`scripts/ui/how_to_play.gd`), tıklayarak
+  geçilen altı sayfa: Giriş (amaç: tur sonunda en çok ZP; ZP bölge merkezlerinden), Gelişme (ekonomi, askerî güç ve
+  fetih, diplomasi: tabiiyet, takım, hükümdar), Sonuç (tur sonu, unvanlar). Her sayfada oyunun kendi çizimleri
+  (Osmanlı binaları `assets/buildings/osmanli/*_3.png`, asker çizimleri `assets/figures/`, şehir `sehir_osmanli.jpg`);
+  tur süresi veriden. ‹ Önceki / Sonraki › (← → tuşları), son sayfada "Bitir"; "Ayrıntılı kılavuz" eski uzun metni
+  açar (başlıkta "Kısa özet" geri getirir). Hem anasayfada hem oyunun içindeki Nasıl Oynanır'da (`HelpPage`).
+- **Genel Bakış anasayfada:** menüde "Genel Bakış" (Nasıl Oynanır'ın altında); `OverviewPage` `embedded` kipinde
+  kartın içinde, kart genişler (`WIDE_CARD_WIDTH` 1180). Medeniyet seçiciyle tüm medeniyetlerin askerleri, binaları,
+  hükümdarları ve kahramanı görülür. Kartın Geri'si önce sayfa içi geçmişte döner (`can_go_back` / `go_back`), sonra
+  menüye; oyunun sekmelerine götüren düğmeler (Silahhane, Medrese, Kahraman sekmesi) anasayfada kapalı. **Stil Görkem'in örneğinden**
   (`art/gemini/kayıtlı_oyunlar_menüsü_örnek_görsel.jpeg`; `tools/anasayfa_resmi.py` keser): menü düğmeleri tahta
   (`assets/ui/tahta_dugme.png`, üstüne gelince `tahta_dugme_acik.png`; `StyleBoxTexture`, başlıklar gerilmez), paneller
   tahta çerçeveli, köşeleri demirli parşömen kart (`assets/ui/parsomen_kart.png`, dokuz parça; örnekteki yazılar medyan
