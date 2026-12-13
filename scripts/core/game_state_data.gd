@@ -33,6 +33,9 @@ var clock_offset: float = 0.0
 var paused_at: float = 0.0
 ## Çevrimiçi dünyanın kurucusu (oyunu durdurabilen oyuncu; 0 = bilinmiyor, Pause.host_id ilk insan oyuncuyu alır).
 var host_player: int = 0
+## Oyuncu bu oyunu kendisi kurdu ("Yeni oyun"): henüz hiç oynanmamış olsa da arkadaki kendiliğinden kurulmuş boş oyun
+## sayılmaz, kapanınca Kayıtlı Oyunlar'a kalkar (Görkem, 2026-12-13; GameState.is_fresh_state). Eski kayıtlarda yok.
+var player_started := false
 ## İstemcinin sunucu görüntüsünden kurduğu kopya mı (kayda yazılmaz). Yerel tahminde başka oyuncuların gizli
 ## verisi yoktur; oyuncular arası savaş burada çözülmez (Pvp.arrive).
 var remote := false
@@ -568,6 +571,7 @@ func to_dict() -> Dictionary:
 		"clock_offset": clock_offset,
 		"paused_at": paused_at,
 		"host_player": host_player,
+		"player_started": player_started,
 		"map_seed": map_seed,
 		"speed": speed,
 		"last": last,

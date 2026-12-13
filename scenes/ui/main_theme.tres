@@ -1,5 +1,16 @@
 [gd_resource type="Theme" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/ui/panel.png" id="t_panel"]
+[ext_resource type="Texture2D" path="res://assets/ui/ust_cubuk.png" id="t_bar"]
+[ext_resource type="Texture2D" path="res://assets/ui/kutu.png" id="t_kutu"]
+[ext_resource type="Texture2D" path="res://assets/ui/kutu_koyu.png" id="t_kutu_koyu"]
+[ext_resource type="Texture2D" path="res://assets/ui/sekme.png" id="t_sekme"]
+[ext_resource type="Texture2D" path="res://assets/ui/sekme_acik.png" id="t_sekme_acik"]
+[ext_resource type="Texture2D" path="res://assets/ui/sekme_secili.png" id="t_sekme_secili"]
+[ext_resource type="Texture2D" path="res://assets/ui/dugme.png" id="t_dugme"]
+[ext_resource type="Texture2D" path="res://assets/ui/dugme_acik.png" id="t_dugme_acik"]
+[ext_resource type="Texture2D" path="res://assets/ui/dugme_basili.png" id="t_dugme_basili"]
+
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 16.0
 content_margin_top = 14.0
@@ -318,7 +329,7 @@ content_margin_left = 0.0
 content_margin_top = 1.0
 content_margin_right = 0.0
 content_margin_bottom = 1.0
-bg_color = Color(0.7686, 0.8118, 0.7882, 1.0)
+bg_color = Color(0.55, 0.44, 0.3, 0.7)
 corner_radius_top_left = 0
 corner_radius_top_right = 0
 corner_radius_bottom_right = 0
@@ -427,10 +438,156 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxTexture" id="x_panel"]
+content_margin_left = 26.0
+content_margin_top = 24.0
+content_margin_right = 26.0
+content_margin_bottom = 24.0
+texture = ExtResource("t_panel")
+texture_margin_left = 31.0
+texture_margin_top = 31.0
+texture_margin_right = 31.0
+texture_margin_bottom = 31.0
+
+[sub_resource type="StyleBoxTexture" id="x_bar"]
+content_margin_left = 18.0
+content_margin_top = 33.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+texture = ExtResource("t_bar")
+texture_margin_left = 0.0
+texture_margin_top = 25.0
+texture_margin_right = 0.0
+texture_margin_bottom = 4.0
+axis_stretch_horizontal = 1
+
+[sub_resource type="StyleBoxTexture" id="x_kutu"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+texture = ExtResource("t_kutu")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="x_chip"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+texture = ExtResource("t_kutu_koyu")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="x_input"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+texture = ExtResource("t_kutu")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="x_tab"]
+content_margin_left = 16.0
+content_margin_top = 7.0
+content_margin_right = 16.0
+content_margin_bottom = 7.0
+texture = ExtResource("t_sekme")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="x_tab_hover"]
+content_margin_left = 16.0
+content_margin_top = 7.0
+content_margin_right = 16.0
+content_margin_bottom = 7.0
+texture = ExtResource("t_sekme_acik")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="x_tab_pressed"]
+content_margin_left = 16.0
+content_margin_top = 7.0
+content_margin_right = 16.0
+content_margin_bottom = 7.0
+texture = ExtResource("t_sekme_secili")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="x_tab_disabled"]
+content_margin_left = 16.0
+content_margin_top = 7.0
+content_margin_right = 16.0
+content_margin_bottom = 7.0
+texture = ExtResource("t_sekme")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(1, 1, 1, 0.55)
+
+[sub_resource type="StyleBoxTexture" id="x_ghost"]
+content_margin_left = 14.0
+content_margin_top = 7.0
+content_margin_right = 14.0
+content_margin_bottom = 7.0
+texture = ExtResource("t_dugme")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="x_ghost_hover"]
+content_margin_left = 14.0
+content_margin_top = 7.0
+content_margin_right = 14.0
+content_margin_bottom = 7.0
+texture = ExtResource("t_dugme_acik")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="x_ghost_pressed"]
+content_margin_left = 14.0
+content_margin_top = 7.0
+content_margin_right = 14.0
+content_margin_bottom = 7.0
+texture = ExtResource("t_dugme_basili")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="x_ghost_disabled"]
+content_margin_left = 14.0
+content_margin_top = 7.0
+content_margin_right = 14.0
+content_margin_bottom = 7.0
+texture = ExtResource("t_dugme")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(1, 1, 1, 0.55)
+
 [resource]
 default_font_size = 17
-Label/colors/font_color = Color(0.0902, 0.1451, 0.1647, 1.0)
-PanelContainer/styles/panel = SubResource("panel")
+Label/colors/font_color = Color(0.2, 0.14, 0.08, 1)
+PanelContainer/styles/panel = SubResource("x_panel")
 Button/colors/font_color = Color(0.9569, 0.9686, 0.9843, 1.0)
 Button/colors/font_hover_color = Color(0.9569, 0.9686, 0.9843, 1.0)
 Button/colors/font_pressed_color = Color(0.9569, 0.9686, 0.9843, 1.0)
@@ -443,51 +600,51 @@ Button/styles/pressed = SubResource("btn_pressed")
 Button/styles/hover_pressed = SubResource("btn_pressed")
 Button/styles/disabled = SubResource("btn_disabled")
 Button/styles/focus = SubResource("btn_focus")
-OptionButton/styles/normal = SubResource("ghost_normal")
-OptionButton/styles/hover = SubResource("ghost_hover")
-OptionButton/styles/pressed = SubResource("ghost_pressed")
+OptionButton/styles/normal = SubResource("x_ghost")
+OptionButton/styles/hover = SubResource("x_ghost_hover")
+OptionButton/styles/pressed = SubResource("x_ghost_pressed")
 OptionButton/styles/focus = SubResource("btn_focus")
-OptionButton/colors/font_color = Color(0.0902, 0.1451, 0.1647, 1.0)
-OptionButton/colors/font_hover_color = Color(0.0902, 0.1451, 0.1647, 1.0)
-OptionButton/colors/font_pressed_color = Color(0.0902, 0.1451, 0.1647, 1.0)
-OptionButton/colors/font_focus_color = Color(0.0902, 0.1451, 0.1647, 1.0)
+OptionButton/colors/font_color = Color(0.2, 0.14, 0.08, 1)
+OptionButton/colors/font_hover_color = Color(0.2, 0.14, 0.08, 1)
+OptionButton/colors/font_pressed_color = Color(0.2, 0.14, 0.08, 1)
+OptionButton/colors/font_focus_color = Color(0.2, 0.14, 0.08, 1)
 PopupMenu/styles/panel = SubResource("popup")
-PopupMenu/colors/font_color = Color(0.0902, 0.1451, 0.1647, 1.0)
+PopupMenu/colors/font_color = Color(0.2, 0.14, 0.08, 1)
 PopupMenu/colors/font_hover_color = Color(0.1216, 0.3059, 0.6118, 1.0)
 ProgressBar/styles/background = SubResource("bar_bg")
 ProgressBar/styles/fill = SubResource("bar_fill")
 HSeparator/styles/separator = SubResource("separator")
 HSeparator/constants/separation = 14
-LineEdit/styles/normal = SubResource("input_normal")
+LineEdit/styles/normal = SubResource("x_input")
 LineEdit/styles/focus = SubResource("input_focus")
-LineEdit/styles/read_only = SubResource("input_readonly")
-LineEdit/colors/font_color = Color(0.0902, 0.1451, 0.1647, 1.0)
+LineEdit/styles/read_only = SubResource("x_input")
+LineEdit/colors/font_color = Color(0.2, 0.14, 0.08, 1)
 LineEdit/colors/font_placeholder_color = Color(0.3451, 0.4078, 0.4196, 1.0)
 LineEdit/colors/caret_color = Color(0.1216, 0.3059, 0.6118, 1.0)
 LineEdit/colors/selection_color = Color(0.0902, 0.5412, 0.5412, 0.35)
-LineEdit/colors/font_selected_color = Color(0.0902, 0.1451, 0.1647, 1.0)
+LineEdit/colors/font_selected_color = Color(0.2, 0.14, 0.08, 1)
 TooltipPanel/styles/panel = SubResource("tooltip")
 TooltipLabel/colors/font_color = Color(0.9569, 0.9686, 0.9843, 1.0)
 TopBar/base_type = &"PanelContainer"
-TopBar/styles/panel = SubResource("top_bar")
+TopBar/styles/panel = SubResource("x_bar")
 CardPanel/base_type = &"PanelContainer"
-CardPanel/styles/panel = SubResource("card")
+CardPanel/styles/panel = SubResource("x_kutu")
 ChipPanel/base_type = &"PanelContainer"
-ChipPanel/styles/panel = SubResource("chip")
+ChipPanel/styles/panel = SubResource("x_chip")
 ToastPanel/base_type = &"PanelContainer"
 ToastPanel/styles/panel = SubResource("toast")
 TitleLabel/base_type = &"Label"
 TitleLabel/font_sizes/font_size = 26
-TitleLabel/colors/font_color = Color(0.0902, 0.1451, 0.1647, 1.0)
+TitleLabel/colors/font_color = Color(0.2, 0.14, 0.08, 1)
 ValueLabel/base_type = &"Label"
 ValueLabel/font_sizes/font_size = 19
-ValueLabel/colors/font_color = Color(0.0902, 0.1451, 0.1647, 1.0)
+ValueLabel/colors/font_color = Color(0.2, 0.14, 0.08, 1)
 MutedLabel/base_type = &"Label"
 MutedLabel/font_sizes/font_size = 15
-MutedLabel/colors/font_color = Color(0.3451, 0.4078, 0.4196, 1.0)
+MutedLabel/colors/font_color = Color(0.42, 0.33, 0.22, 1)
 EyebrowLabel/base_type = &"Label"
 EyebrowLabel/font_sizes/font_size = 13
-EyebrowLabel/colors/font_color = Color(0.3451, 0.4078, 0.4196, 1.0)
+EyebrowLabel/colors/font_color = Color(0.42, 0.33, 0.22, 1)
 DangerLabel/base_type = &"Label"
 DangerLabel/font_sizes/font_size = 15
 DangerLabel/colors/font_color = Color(0.7216, 0.2000, 0.1804, 1.0)
@@ -500,26 +657,26 @@ AccentLabel/colors/font_color = Color(0.1216, 0.3059, 0.6118, 1.0)
 ToastLabel/base_type = &"Label"
 ToastLabel/colors/font_color = Color(0.9569, 0.9686, 0.9843, 1.0)
 GhostButton/base_type = &"Button"
-GhostButton/styles/normal = SubResource("ghost_normal")
-GhostButton/styles/hover = SubResource("ghost_hover")
-GhostButton/styles/pressed = SubResource("ghost_pressed")
-GhostButton/styles/hover_pressed = SubResource("ghost_pressed")
-GhostButton/styles/disabled = SubResource("ghost_normal")
-GhostButton/colors/font_color = Color(0.0902, 0.1451, 0.1647, 1.0)
-GhostButton/colors/font_hover_color = Color(0.0902, 0.1451, 0.1647, 1.0)
-GhostButton/colors/font_pressed_color = Color(0.0902, 0.1451, 0.1647, 1.0)
-GhostButton/colors/font_hover_pressed_color = Color(0.0902, 0.1451, 0.1647, 1.0)
+GhostButton/styles/normal = SubResource("x_ghost")
+GhostButton/styles/hover = SubResource("x_ghost_hover")
+GhostButton/styles/pressed = SubResource("x_ghost_pressed")
+GhostButton/styles/hover_pressed = SubResource("x_ghost_pressed")
+GhostButton/styles/disabled = SubResource("x_ghost_disabled")
+GhostButton/colors/font_color = Color(0.2, 0.14, 0.08, 1)
+GhostButton/colors/font_hover_color = Color(0.2, 0.14, 0.08, 1)
+GhostButton/colors/font_pressed_color = Color(0.2, 0.14, 0.08, 1)
+GhostButton/colors/font_hover_pressed_color = Color(0.2, 0.14, 0.08, 1)
 GhostButton/colors/font_disabled_color = Color(0.7686, 0.8118, 0.7882, 1.0)
 TabButton/base_type = &"Button"
-TabButton/styles/normal = SubResource("tab_normal")
-TabButton/styles/hover = SubResource("tab_hover")
-TabButton/styles/pressed = SubResource("tab_pressed")
-TabButton/styles/hover_pressed = SubResource("tab_pressed")
-TabButton/styles/disabled = SubResource("tab_disabled")
-TabButton/colors/font_color = Color(0.0902, 0.1451, 0.1647, 1.0)
-TabButton/colors/font_hover_color = Color(0.1216, 0.3059, 0.6118, 1.0)
-TabButton/colors/font_pressed_color = Color(0.9569, 0.9686, 0.9843, 1.0)
-TabButton/colors/font_hover_pressed_color = Color(0.9569, 0.9686, 0.9843, 1.0)
+TabButton/styles/normal = SubResource("x_tab")
+TabButton/styles/hover = SubResource("x_tab_hover")
+TabButton/styles/pressed = SubResource("x_tab_pressed")
+TabButton/styles/hover_pressed = SubResource("x_tab_pressed")
+TabButton/styles/disabled = SubResource("x_tab_disabled")
+TabButton/colors/font_color = Color(0.2, 0.14, 0.08, 1)
+TabButton/colors/font_hover_color = Color(0.2, 0.14, 0.08, 1)
+TabButton/colors/font_pressed_color = Color(0.98, 0.95, 0.88, 1)
+TabButton/colors/font_hover_pressed_color = Color(0.98, 0.95, 0.88, 1)
 TabButton/colors/font_disabled_color = Color(0.3451, 0.4078, 0.4196, 0.6)
 Toast/base_type = &"Control"
 Toast/colors/info = Color(0.1216, 0.3059, 0.6118, 1.0)
@@ -552,3 +709,15 @@ LinkButton/colors/font_hover_color = Color(0.1490, 0.4000, 0.1098, 1.0)
 LinkButton/colors/font_pressed_color = Color(0.1490, 0.4000, 0.1098, 1.0)
 LinkButton/colors/font_focus_color = Color(0.2196, 0.5608, 0.1608, 1.0)
 LinkButton/font_sizes/font_size = 17
+BarTitleLabel/base_type = &"Label"
+BarTitleLabel/font_sizes/font_size = 26
+BarTitleLabel/colors/font_color = Color(0.98, 0.93, 0.8, 1)
+BarTitleLabel/colors/font_shadow_color = Color(0, 0, 0, 0.55)
+BarTitleLabel/constants/shadow_offset_y = 2
+BarLabel/base_type = &"Label"
+BarLabel/colors/font_color = Color(0.96, 0.91, 0.8, 1)
+BarLabel/colors/font_shadow_color = Color(0, 0, 0, 0.5)
+BarLabel/constants/shadow_offset_y = 1
+BarMutedLabel/base_type = &"Label"
+BarMutedLabel/font_sizes/font_size = 15
+BarMutedLabel/colors/font_color = Color(0.86, 0.77, 0.62, 1)

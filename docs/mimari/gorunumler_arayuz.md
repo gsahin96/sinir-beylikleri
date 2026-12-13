@@ -24,6 +24,16 @@
 
 ### 4.12 Arayüz (uygulandı)
 - **Theme:** `scenes/ui/main_theme.tres` (proje ayarı `gui/theme/custom`). İlk hali bir betikle üretildi; artık kaynak bu dosyadır, doğrudan (veya editörden) düzenlenir. Prototipin açık paleti. Renkler kodda değil temadadır; tür varyasyonları: `TopBar, CardPanel, ChipPanel, ToastPanel` (PanelContainer), `TitleLabel, ValueLabel, MutedLabel, EyebrowLabel, DangerLabel, SuccessLabel, WarningLabel, AccentLabel, ToastLabel` (Label), `GhostButton, TabButton` (Button); bildirim kenar renkleri `Toast/colors/{info,success,warning,error}`. Kaynak renkleri `resources.json`'dan gelir.
+- **Tahta ve parşömen görünüm (Görkem'in örneği, 2026-12-13; `art/gemini/oyun içi görsel örnek.jpeg`):** tema düz
+  renkli kutulardan dokulara geçti (`tools/oyun_ici_arayuz.py` üretir, `assets/ui/`): `PanelContainer` varsayılanı
+  `panel.png` (tahta çerçeve, pirinç köşeler; örnekteki sağ panelden kesildi, sağ köşeler aynalı, içindeki parşömen tek
+  tona çekildi), `TopBar` `ust_cubuk.png` (süslü şerit + tahta; yatayda döşenir), `CardPanel` `kutu.png`, `ChipPanel`
+  `kutu_koyu.png`, `TabButton` `sekme*.png` (seçili kırmızı, altın kenar, krem yazı), `GhostButton`/`OptionButton`
+  `dugme*.png` (tahta çerçeveli parşömen), `LineEdit` `kutu.png`; yazılar koyu mürekkep. Tahta üstündeki yazılar için
+  yeni varyasyonlar `BarTitleLabel`, `BarLabel`, `BarMutedLabel` (hud.tscn: oyun adı, köy adı, nüfus). Mavi ana düğme,
+  bildirimler ve ipuçları değişmedi. Kurulum seçenekleri (hız, harita, oyun modu) parşömen tomarı, seçili kırmızı
+  (Görkem'in örneği): `UiSkin.apply_scroll_buttons` (`scripts/ui/ui_skin.gd`, `tomar*.png`), seçim ekranının kurulum
+  kartında ve anasayfa kartında. Ayrı APPDATA'yla Araziler, Ordu, Kahraman ve kurulum ekran görüntüsüyle denetlendi.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
 - **Sık yenilenen sayfalardaki düğmeler basınca tetiklenir** (`ACTION_MODE_BUTTON_PRESS`): Kahraman sayfasının
   Tak/Çıkar/Bozdur düğmeleri ve kartın puan "+" / Dirilt düğmeleri (sayfa kaynaklar her değiştiğinde yenilenir; basma

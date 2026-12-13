@@ -10,6 +10,16 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (4): seçim ekranı ve kayıt düzeltmeleri, tahta-parşömen arayüz
+
+- Aynı medeniyete ikinci kez basınca ONAYLA kartın dışına düşüyordu (hükümdar kutucukları yeniden kurulurken etiketler
+  bir an çok uzun ölçülüyordu): seçili sancak yok sayılır, `_layout` kartı her seferinde yeniden dizer.
+- Yeni oyun kurup oynamadan kapatınca açılışta "boş oyun" sayılıp Kayıtlı Oyunlar'a düşmüyordu: dünyada
+  `player_started` (kayıt sürümü değişmedi; eskilerde yok = false), `GameState.is_fresh_state` buna bakar.
+- Oyun içi arayüz Görkem'in örneğine göre tahta ve parşömen (`docs/mimari/gorunumler_arayuz.md` §4.12), kurulum
+  seçenekleri parşömen tomarı. Oyunda gözle denenmedi (ekran görüntüleriyle bakıldı); diğer sayfalarda (Raporlar,
+  İstatistikler, Harita seçim paneli) okunmayan yazı kalmış olabilir.
+
 ### ▶ 2026-12-13 gece (3): bey ekranında hareketli kahraman (Gemini Omni videosu)
 
 - Görkem'in Japon kahraman videosu (Omni 1.2 Flash, magenta zemin) bey ekranında teçhizatsızken oynuyor; eşya takılınca

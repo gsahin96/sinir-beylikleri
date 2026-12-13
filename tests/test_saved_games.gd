@@ -98,3 +98,19 @@ func test_old_format_summary_and_bad_names() -> void:
 	check(not SaveSystem.activate("save.corrupt-1.json"), "yalnızca kayıtlı oyunlar")
 	check(not SaveSystem.delete_saved_game("save.json"), "şu anki oyun silinmez")
 	_end()
+
+
+## Oyuncunun kendi kurduğu oyun hiç oynanmamış olsa da "boş oyun" sayılmaz (açılışta Kayıtlı Oyunlar'a kalkar) ve
+## bu işaret kayıtta kalır (Görkem, 2026-12-13: yeni oyun kapatıp açınca listede görünmüyordu).
+func test_player_started_game_is_not_fresh() -> void:
+	var db := real_db()
+	var s := new_state(1000.0)
+	check(GameState.is_fresh_state(s), "kendiliğinden kurulan oyun boş sayılır")
+	s.player_started = true
+	check(not GameState.is_fresh_state(s), "oyuncunun kurduğu oyun boş sayılmaz")
+	var warnings := PackedStringArray()
+	var back := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), 1000.0, warnings)
+	check(back.player_started, "işaret kayıtta kalır")
+	var old := SaveCodec.encode(new_state(1000.0))
+	old.erase("player_started")
+	check(not SaveCodec.decode(db, old, 1000.0, warnings).player_started, "eski kayıtta yok = kendiliğinden")

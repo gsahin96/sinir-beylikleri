@@ -360,14 +360,8 @@ static func _setup_theme() -> Theme:
 	theme.set_font_size("font_size", "EyebrowLabel", 16)
 	theme.set_font_size("font_size", "TabButton", 20)
 	theme.set_constant("separation", "VBoxContainer", 12)
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		var box: StyleBox = TitleScreen._plank_style("hover" if state in ["pressed", "hover_pressed"] else state)
-		if box is StyleBoxTexture:
-			box.content_margin_left = 14
-			box.content_margin_right = 14
-		theme.set_stylebox(state, "TabButton", box)
-	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		theme.set_color(key, "TabButton", TitleScreen.CREAM)
+	# Seçenekler parşömen tomarı, seçili olan kırmızı (Görkem'in örneği, 2026-12-13).
+	UiSkin.apply_scroll_buttons(theme)
 	return theme
 
 
@@ -439,6 +433,8 @@ func _build_banners() -> void:
 		var id := civ
 		banner.gui_input.connect(func(event: InputEvent) -> void:
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				if id == _selected:
+					return   # zaten seçili: kartı yeniden kurmaya gerek yok
 				EventBus.sound_requested.emit("click")
 				select(id))
 		_banner_row.add_child(banner)
@@ -588,6 +584,10 @@ func _layout() -> void:
 	card_pos.y = maxf(SCREEN_MARGIN, minf(card_pos.y, bottom_limit - card_size.y))
 	_card.position = card_pos.round()
 	_card.size = card_size
+	# Kart aynı boyda kalsa da içi yeniden dizilsin: hükümdar kutucukları yeniden kurulurken etiketleri bir an çok uzun
+	# ölçülüp kartın içini büyütüyordu; boyut değişmeyince sütun eski (uzun) hâlinde kalıp ONAYLA kartın dışına
+	# düşüyordu (Görkem, 2026-12-13: aynı medeniyete ikinci kez basınca ONAYLA kayboluyordu).
+	_card.queue_sort()
 
 
 ## Kenar dolgusu: çizimin çok küçültülmüş kopyası (doğrusal süzgeçle büyütülünce bulanık görünür).

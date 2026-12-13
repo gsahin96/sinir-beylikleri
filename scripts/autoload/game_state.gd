@@ -1059,6 +1059,16 @@ func request_new_game(options: Dictionary = {}) -> void:
 	_put_away_current()
 	GameClock.offset = 0.0
 	new_game(GameClock.now(), options)
+	data.player_started = true
+	SaveSystem.save_state(data)
+
+
+## Arkadaki kendiliğinden kurulmuş boş oyun, oyuncunun seçtikleriyle aynıysa yeniden kurulmadan onun oyunu olur
+## (TitleScreen "BAŞLA"): artık kendi kurduğu oyun sayılır (bkz. is_fresh_state).
+func mark_player_started() -> void:
+	if not is_running() or online:
+		return
+	data.player_started = true
 	SaveSystem.save_state(data)
 
 
@@ -1068,9 +1078,11 @@ func is_fresh() -> bool:
 
 
 ## Hiç oynanmamış: tek köy, yalnızca başlangıç Konak'ı, süren inşaat, eğitim ve sefer yok. Geçen süreye bakılmaz
-## (açılışta arkada bekleyen boş oyun zamanla "oynanmış" sayılıp kayıtlı oyunlara kaldırılmasın).
+## (açılışta arkada bekleyen boş oyun zamanla "oynanmış" sayılıp kayıtlı oyunlara kaldırılmasın). Oyuncunun "Yeni
+## oyun"la kendi kurduğu oyun (`player_started`) hiç oynanmamış olsa da sayılmaz: kapatıp açınca Kayıtlı Oyunlar'da
+## durur (Görkem, 2026-12-13: kurduğu oyun listede görünmüyordu).
 func is_fresh_state(s: GameStateData) -> bool:
-	return Titles.total_population(db, s) <= 1 and s.villages.size() == 1 and s.queue.is_empty() \
+	return not s.player_started and Titles.total_population(db, s) <= 1 and s.villages.size() == 1 and s.queue.is_empty() \
 			and s.training_queue.is_empty() and s.moves.is_empty() and Combat.total(s.troops) == 0
 
 

@@ -218,12 +218,8 @@ static func _card_theme() -> Theme:
 				"font_hover_pressed_color"]:
 			theme.set_color(key, type, CREAM)
 		theme.set_color("font_disabled_color", type, Color(CREAM, 0.6))
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		# Seçenek düğmeleri (hız, harita): dar; seçili olan açık tahta.
-		var box: StyleBoxTexture = _plank_style("hover" if state in ["pressed", "hover_pressed"] else state)
-		box.content_margin_left = 14
-		box.content_margin_right = 14
-		theme.set_stylebox(state, "TabButton", box)
+	# Seçenek düğmeleri (hız, harita, oyun modu): parşömen tomarı, seçili olan kırmızı (Görkem'in örneği, 2026-12-13).
+	UiSkin.apply_scroll_buttons(theme)
 	for type: String in ["Label", "TitleLabel", "ValueLabel", "EyebrowLabel"]:
 		theme.set_color("font_color", type, INK)
 	theme.set_color("font_color", "MutedLabel", INK_MUTED)
@@ -498,6 +494,8 @@ func _start_with_options(options: Dictionary) -> void:
 	if not (_is_fresh() and s.speed == int(options["speed"]) and s.map_size == int(options["size"])
 			and s.civilization == str(options["civ"])):
 		GameState.request_new_game(options)
+	else:
+		GameState.mark_player_started()
 	EventBus.view_requested.emit("fields")
 	_close()
 
