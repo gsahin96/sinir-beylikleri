@@ -136,7 +136,7 @@ static func _accounts_path(dir: String, id: String) -> String:
 	return "%s/accounts.json" % dir if id.is_empty() else "%s/accounts.old-%s.json" % [dir, id]
 
 
-## Eski dünyayı ve hesapları yedek adıyla kenara alır (yeni dünya kurulacak; herkes yeniden davetle girer).
+## Eski dünyayı ve hesapları yedek adıyla kenara alır (yeni dünya kurulacak; herkes yeniden hesap açar).
 ## Yedeklenen dosyaların adları.
 static func retire_world(dir: String) -> PackedStringArray:
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-")

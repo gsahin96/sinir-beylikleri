@@ -72,9 +72,8 @@ func _prepare(dir: String) -> int:
 	home.troops["kilic"] = 40
 	home.troops["subasi"] = 2
 	var accounts := ServerAccounts.new()
-	var codes := accounts.create_invites(2)
-	accounts.register(codes[0], "Onur", "sifre1", onur.id)
-	accounts.register(codes[1], "Ali", "sifre2", ali.id)
+	accounts.register("Onur", "sifre1", onur.id)
+	accounts.register("Ali", "sifre2", ali.id)
 	if not ServerStorage.save_world(s, "%s/world.json" % dir) or not accounts.save_file("%s/accounts.json" % dir):
 		printerr("[pvp] yazılamadı: ", dir)
 		return 1

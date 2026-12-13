@@ -1,12 +1,16 @@
 class_name ServerAccounts
 extends RefCounted
-## Sunucu hesapları (çok oyunculu tasarım §7): davet kodları, kullanıcılar (ad → tuz, şifre karması, oyuncu kimliği).
+## Sunucu hesapları (çok oyunculu tasarım §7): kullanıcılar (ad → tuz, şifre karması, oyuncu kimliği).
 ## Şifre düz metin saklanmaz: SHA-256(tuz + şifre). Dosya biçimi:
-##   {"invites": {"KOD": "" (kullanılmadı) | "ad"}, "users": {"ad_küçük": {"name", "salt", "hash", "player_id"}}}
+##   {"invites": {...} (eski, kullanılmıyor), "users": {"ad_küçük": {"name", "salt", "hash", "player_id"}}}
+## Davet kodu kapalı (Görkem, 2026-12-13: kodlar birikip lobiyi dolduruyordu; arkadaşlar zaten yalnızca Tailscale
+## adresini biliyor): bilinmeyen bir adla ilk giriş hesabı açar; var olan hesapta şifre denetlenir.
 ## Saf veri + dosyaya yazma/okuma yardımcıları (yol parametreyle).
 
 const RESULT_OK := ""
-const FAIL_BAD_INVITE := "bad_invite"
+const FAIL_BAD_INVITE := "bad_invite"   # eski sunucular; artık üretilmez
+## Hesap var, şifre yanlış.
+const FAIL_WRONG_PASSWORD := "wrong_password"
 const FAIL_NAME_TAKEN := "name_taken"
 const FAIL_BAD_NAME := "bad_name"
 const FAIL_BAD_PASSWORD := "bad_password"
@@ -22,7 +26,7 @@ var invites: Dictionary = {}
 var users: Dictionary = {}
 
 
-## `n` yeni davet kodu üretir ve döndürür.
+## `n` yeni davet kodu üretir ve döndürür (eski; davet kodu kapalı, yalnızca eski araçlar ve testler çağırır).
 func create_invites(n: int) -> PackedStringArray:
 	var codes := PackedStringArray()
 	var rng := RandomNumberGenerator.new()
@@ -43,29 +47,24 @@ static func clean_name(raw: String) -> String:
 	return name if name.length() >= NAME_MIN and name.length() <= NAME_MAX else ""
 
 
-## Davet koduyla yeni hesap açar (oyuncu kimliği çağıran verir). Dönen sonuç kodu.
-func register(invite: String, raw_name: String, password: String, player_id: int) -> String:
-	var code := invite.strip_edges().to_upper()
-	if not invites.has(code) or str(invites[code]) != "":
-		return FAIL_BAD_INVITE
+## Yeni hesap açar (oyuncu kimliği çağıran verir). Dönen sonuç kodu.
+func register(raw_name: String, password: String, player_id: int) -> String:
+	var check := can_register(raw_name, password)
+	if check != RESULT_OK:
+		return check
 	var name := clean_name(raw_name)
-	if name.is_empty():
-		return FAIL_BAD_NAME
-	if users.has(name.to_lower()):
-		return FAIL_NAME_TAKEN
-	if password.length() < PASSWORD_MIN:
-		return FAIL_BAD_PASSWORD
 	var salt := _random_hex(16)
 	users[name.to_lower()] = {"name": name, "salt": salt, "hash": hash_password(salt, password), "player_id": player_id}
-	invites[code] = name
 	return RESULT_OK
 
 
-## Hesabı açılabilir mi (davet ve ad), oyuncu kurmadan önce kontrol için.
-func can_register(invite: String, raw_name: String, password: String) -> String:
-	var code := invite.strip_edges().to_upper()
-	if not invites.has(code) or str(invites[code]) != "":
-		return FAIL_BAD_INVITE
+## Bu adla hesap var mı.
+func has_user(raw_name: String) -> bool:
+	return users.has(key_of(raw_name))
+
+
+## Hesap açılabilir mi (ad ve şifre kuralları, ad boşta), oyuncu kurmadan önce kontrol için.
+func can_register(raw_name: String, password: String) -> String:
 	var name := clean_name(raw_name)
 	if name.is_empty():
 		return FAIL_BAD_NAME

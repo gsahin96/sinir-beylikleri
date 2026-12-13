@@ -117,11 +117,10 @@ func new_game(now: float, options: Dictionary = {}) -> void:
 
 # --- Çevrimiçi kip ---
 
-## Sunucuya bağlanır ve girer (ilk girişte davet koduyla hesap açılır). Sonuç EventBus.net_status ile gelir.
-## `civ`: yeni hesapta (davet koduyla) oyuncunun medeniyeti; girişte yok sayılır.
+## Sunucuya bağlanır ve girer (bu adla hesap yoksa ilk girişte açılır; davet kodu yok). Sonuç EventBus.net_status ile
+## gelir. `civ`: yeni hesapta oyuncunun medeniyeti; girişte yok sayılır.
 ## `team`: takımlı dünyada katılınacak takımın sırası (−1 = sunucu boş olan ilk takımı seçer; yalnızca ilk girişte).
-func connect_online(url: String, player_name: String, password: String, invite: String, civ: String = "",
-		team: int = -1) -> void:
+func connect_online(url: String, player_name: String, password: String, civ: String = "", team: int = -1) -> void:
 	if _net == null:
 		_net = NetClient.new()
 		_net.name = "Net"
@@ -130,7 +129,7 @@ func connect_online(url: String, player_name: String, password: String, invite: 
 		_net.message_received.connect(_on_net_message)
 		_net.closed.connect(_on_net_closed)
 	_hello = {"t": "hello", "protocol": ServerCore.PROTOCOL, "data": db.fingerprint,
-			"save_version": SaveCodec.CURRENT_VERSION, "name": player_name, "password": password, "invite": invite,
+			"save_version": SaveCodec.CURRENT_VERSION, "name": player_name, "password": password,
 			"civ": civ, "team": team}
 	EventBus.net_status.emit("connecting", "")
 	if _net.open(url) != OK:

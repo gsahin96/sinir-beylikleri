@@ -3,7 +3,7 @@ extends VBoxContainer
 ## Oyun öncesi lobi (çevrimiçi; ServerLobby): sunucuya bağlanan herkes burada toplanır. 2026-12-13'ten beri anasayfanın
 ## kartında (TitleScreen; Görkem'in isteği: önceden oyunun önünde yarı saydam tam ekran katmandı). Takım 1 / Takım 2
 ## sütunları (ya da herkes tek listesi), her oyuncu kendi takımını ve medeniyetini seçer; kurucu modu, hızı ve
-## haritayı değiştirir, oyuncuları taşır, yapay zekâ ekler/çıkarır (test araçları açıkken), davet kodlarını ve bu
+## haritayı değiştirir, oyuncuları taşır, yapay zekâ ekler/çıkarır (test araçları açıkken), bu
 ## bilgisayarın adresini görür ve "Oyunu başlat"la herkesi aynı anda oyuna sokar. Durumu değiştirmez: her işlem
 ## GameState.lobby_command ile sunucuya gider, ekran sunucudan gelen durumla (EventBus.lobby_changed) yeniden çizilir.
 
@@ -242,21 +242,16 @@ func _member_row(db: GameDb, index: int, m: Dictionary, is_host: bool, team: int
 	return card
 
 
-## Kurucu için: davet kodları ve bu bilgisayarın adresleri (arkadaşlar "Çevrimiçi oyna"da yazar).
+## Kurucu için: bu bilgisayarın adresleri (arkadaşlar "Çevrimiçi oyna"da yazar; davet kodu yok, 2026-12-13).
 func _host_info() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(_eyebrow("ARKADAŞLARINA VER: DAVET KODLARI (her biri bir kişi) VE BU BİLGİSAYARIN ADRESİ"))
+	box.add_child(_eyebrow("ARKADAŞLARINA VER: BU BİLGİSAYARIN ADRESİ (ad ve şifreyi kendileri seçer)"))
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 8)
 	flow.add_theme_constant_override("v_separation", 6)
 	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var codes: Array = _state.get("codes", [])
-	if codes.is_empty():
-		flow.add_child(_muted("Kullanılmamış davet kodu yok."))
-	for code: Variant in codes:
-		flow.add_child(_copy_button(str(code)))
 	for address in HostPanel.host_addresses():
 		flow.add_child(_copy_button(address))
 	box.add_child(flow)

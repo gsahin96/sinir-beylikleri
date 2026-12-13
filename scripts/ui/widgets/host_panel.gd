@@ -1,14 +1,14 @@
 class_name HostPanel
 extends VBoxContainer
 ## Açılış ekranının "Oyun kur (sunucu ol)" paneli. Oyun ayarları (GameSetupForm, çevrimiçi kip), kuranın adı ve
-## şifresi, kaç arkadaş (davet kodu), bağlantı noktası. "Devam ettir" (şu anki sunucu dünyası) / "Yeni dünya kur"
+## şifresi, bağlantı noktası (davet kodu yok, 2026-12-13). "Devam ettir" (şu anki sunucu dünyası) / "Yeni dünya kur"
 ## (eski dünya ve hesaplar kenara alınır) ve seçimin ne yapacağını anlatan satır. Bu bilgisayardaki sunucu dünyalarının
 ## listesi (Aç / Sil) 2026-12-13'ten beri anasayfanın Kayıtlı Oyunlar'ında (Görkem'in isteği); oradaki "Aç" bu paneli
 ## "Devam ettir" seçili açar. "Sunucuyu başlat": oyunun kendi exe'si
 ## sunucu kipinde ayrı bir konsol penceresinde açılır (Sunucu_Baslat.bat'taki pencerenin aynısı; o pencere açık
-## kaldıkça arkadaşlar bağlanabilir, oyun kapansa da çalışır); bağlantı noktası açılınca davet kodları sunucunun veri
-## klasöründen (user://server/accounts.json) okunur, kuran kendi koduyla (veya hesabı varsa koduz) bağlanır. Bağlanınca
-## arkadaşlara verilecek davet kodları ve bu bilgisayarın adresleri (Tailscale 100.x önde) kopyalanabilir gösterilir.
+## kaldıkça arkadaşlar bağlanabilir, oyun kapansa da çalışır); bağlantı noktası açılınca kuran adı ve şifresiyle
+## bağlanır (hesabı yoksa açılır). Bağlanınca arkadaşlara verilecek bu bilgisayarın adresleri (Tailscale 100.x önde)
+## kopyalanabilir gösterilir; arkadaşlar ad ve şifrelerini ilk girişte kendileri seçer.
 
 signal back_requested()
 signal finished()
@@ -35,8 +35,6 @@ var _choice_note := Label.new()
 var _new_world := Button.new()
 var _name := LineEdit.new()
 var _password := LineEdit.new()
-var _friends := SpinBox.new()
-var _friends_label := Label.new()
 ## Yapay zekâ oyuncu sayısı (yalnızca test araçları açıkken ve yeni dünyada; bkz. Bots).
 var _bots := SpinBox.new()
 var _bots_label := Label.new()
@@ -45,7 +43,6 @@ var _start := Button.new()
 var _status := Label.new()
 var _form := VBoxContainer.new()
 var _done := VBoxContainer.new()
-var _codes_box := VBoxContainer.new()
 var _addresses_box := VBoxContainer.new()
 
 var _hosting := false
@@ -54,7 +51,6 @@ var _use_existing := false
 var _wait_left := 0.0
 var _poll_left := 0.0
 var _probe: StreamPeerTCP = null
-var _needs_invite := true
 ## Bu panelin başlattığı sunucu sürecinin kimliği (0 = yok).
 var server_pid := 0
 
@@ -67,7 +63,7 @@ func _ready() -> void:
 	set_process(false)
 
 
-## Kurulumun sonunda (davet kodları gösterilirken) açılış ekranı kapanmasın.
+## Kurulumun sonunda (adresler gösterilirken) açılış ekranı kapanmasın.
 func is_hosting() -> bool:
 	return _hosting
 
@@ -228,22 +224,17 @@ func _build() -> void:
 	_password.placeholder_text = "Şifren (en az %d karakter)" % ServerAccounts.PASSWORD_MIN
 	_password.secret = true
 	_port.text = str(DEFAULT_PORT)
-	_friends.min_value = 0
-	_friends.max_value = 11
-	_friends.value = 3
-	_friends.tooltip_text = "Bu kadar davet kodu üretilir; her arkadaşın bir kodla ilk kez girer."
 	_bots.min_value = 0
 	# Yazılan sayı Enter'a basmadan da geçerli olsun (yoksa "3" yazılıp başlatılınca 0 yapay zekâyla kuruluyordu).
 	_bots.update_on_text_changed = true
-	_friends.update_on_text_changed = true
 	_bots.max_value = 11
 	_bots.value = 0
 	_bots.tooltip_text = "Deneme için: dünya kurulurken bu kadar yapay zekâ oyuncu eklenir (takımlı modda boş yerleri " \
 			+ "doldurur). Köylerini valinin kurallarıyla geliştirir, rakip oyunculara saldırır, takım arkadaşına destek yollar."
 	_bots.value_changed.connect(func(_v: float) -> void: _on_team_mode_changed(_setup.team_mode()))
-	for pair: Array in [["Adın", _name], ["Şifren", _password], ["Kaç arkadaş", _friends], ["Yapay zekâ oyuncu", _bots],
+	for pair: Array in [["Adın", _name], ["Şifren", _password], ["Yapay zekâ oyuncu", _bots],
 			["Bağlantı noktası", _port]]:
-		var label := _bots_label if pair[1] == _bots else (_friends_label if pair[1] == _friends else Label.new())
+		var label := _bots_label if pair[1] == _bots else Label.new()
 		label.text = pair[0]
 		label.theme_type_variation = &"MutedLabel"
 		fields.add_child(label)
@@ -276,9 +267,8 @@ func _build() -> void:
 	ok.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ok.theme_type_variation = &"SuccessLabel"
 	_done.add_child(ok)
-	_done.add_child(_eyebrow("ARKADAŞLARINA VER: DAVET KODLARI (her biri bir kişi, yalnızca ilk girişte)"))
-	_done.add_child(_codes_box)
-	_done.add_child(_eyebrow("BU BİLGİSAYARIN ADRESİ (arkadaşların \"Çevrimiçi oyna\"da sunucu adresine yazar)"))
+	_done.add_child(_eyebrow("BU BİLGİSAYARIN ADRESİ (arkadaşların \"Çevrimiçi oyna\"da sunucu adresine yazar; ad ve "
+			+ "şifrelerini ilk girişte kendileri seçer)"))
 	_done.add_child(_addresses_box)
 	var go := Button.new()
 	go.text = "Oyuna geç"
@@ -291,15 +281,9 @@ func _build() -> void:
 	add_child(_done)
 
 
-## Arkadaş sayısı (davet kodu) serbest: yeni dünyada takımlar, hız, harita ve yapay zekâ lobide seçilir.
+## Yeni dünyada takımlar, hız, harita ve yapay zekâ lobide seçilir.
 func _on_team_mode_changed(_mode_id: String) -> void:
-	var total := 0
-	_friends.editable = total <= 0
-	if total > 0:
-		_bots.max_value = total - 1
-		_friends.value = maxi(0, total - 1 - int(_bots.value))
-	else:
-		_bots.max_value = 11
+	_bots.max_value = 11
 
 
 ## Yapay zekâ satırı yalnızca test araçları açıkken ve kayıtlı dünyaya devam ederken (eksik yapay zekâlar sunucu
@@ -326,9 +310,6 @@ func _select_existing(use_existing: bool) -> void:
 	_continue_world.set_pressed_no_signal(_use_existing)
 	_new_world.set_pressed_no_signal(not _use_existing)
 	_setup.visible = false   # yeni dünyanın ayarları (düzen, hız, harita, medeniyet) lobide seçilir
-	# "Kaç arkadaş" yalnızca yeni dünyada (o kadar davet kodu üretilir); kayıtlı dünyada hesaplar zaten var.
-	_friends.visible = not _use_existing
-	_friends_label.visible = not _use_existing
 	if _use_existing:
 		var names: PackedStringArray = _summary.get("names", PackedStringArray())
 		_choice_note.text = "Şu anki dünya sürer: %d oyuncu%s, turun %d. günü. Adın ve şifrenle bağlanırsın." % [
@@ -336,7 +317,7 @@ func _select_existing(use_existing: bool) -> void:
 				int(_summary.get("day", 1))]
 	else:
 		_choice_note.text = ("Yeni dünya: \"Sunucuyu başlat\" deyince oyun öncesi lobi açılır; düzen, hız ve harita orada "
-				+ "seçilir, arkadaşların davet koduyla katılır.%s") % (
+				+ "seçilir, arkadaşların bu bilgisayarın adresiyle bağlanır.%s") % (
 				" Şu anki dünya ve hesapları Kayıtlı Oyunlar'a kalkar." if not _summary.is_empty() else "")
 	_refresh_bots_row()
 	_on_team_mode_changed(_setup.team_mode())
@@ -368,21 +349,16 @@ func _on_start() -> void:
 		_show_status("Bu bilgisayarda %d portunda bir sunucu zaten çalışıyor; ona bağlanılıyor (ayarlar değişmez)…" % port, false)
 		_begin_wait(false)
 		return
-	var accounts := ServerAccounts.load_file(DATA_DIR + "/accounts.json")
-	_needs_invite = not _use_existing or not accounts.users.has(player_name.to_lower())
-	_friends.apply()
 	_bots.apply()
-	var invites := (int(_friends.value) if not _use_existing else 0) + (1 if _needs_invite else 0)
 	var options := _setup.options()
 	var bots := int(_bots.value) if _bots.visible else 0
 	var rules := GameData.db.world.size_def(int(options["size"]))
 	if rules != null and GameData.db.teams.player_count(str(options["team_mode"])) <= 0 \
-			and 1 + int(_friends.value) + bots > rules.max_players():
-		_show_status("Bu haritada en fazla %d oyuncu olabilir (sen + arkadaşlar + yapay zekâ)." % rules.max_players(), true)
+			and 1 + bots > rules.max_players():
+		_show_status("Bu haritada en fazla %d oyuncu olabilir (sen + yapay zekâ)." % rules.max_players(), true)
 		return
 	var err := _launch_server(port, int(options["speed"]), int(options["size"]),
-			ServerLobby.MODE_TEAMS if not _use_existing else str(options["team_mode"]), bots, maxi(1, invites),
-			not _use_existing)
+			ServerLobby.MODE_TEAMS if not _use_existing else str(options["team_mode"]), bots, not _use_existing)
 	if err != OK:
 		_show_status("Sunucu başlatılamadı (%s)." % error_string(err), true)
 		return
@@ -391,8 +367,7 @@ func _on_start() -> void:
 
 
 ## Oyunun kendi exe'sini sunucu kipinde, konsol penceresiyle başlatır.
-func _launch_server(port: int, speed: int, size: int, team_mode: String, bots: int, invites: int,
-		new_world: bool) -> Error:
+func _launch_server(port: int, speed: int, size: int, team_mode: String, bots: int, new_world: bool) -> Error:
 	var path := OS.get_executable_path()
 	var args := PackedStringArray()
 	if OS.has_feature("template"):
@@ -407,7 +382,7 @@ func _launch_server(port: int, speed: int, size: int, team_mode: String, bots: i
 			path = console
 		args.append_array(["--headless", "--path", ProjectSettings.globalize_path("res://"), "--"])
 	args.append_array([Main.SERVER_FLAG, "--port", str(port), "--speed", str(speed), "--map", str(size),
-			"--teams", team_mode, "--bots", str(bots), "--players", "--invite", str(invites)])
+			"--teams", team_mode, "--bots", str(bots), "--players"])
 	if new_world:
 		args.append_array(["--new-world", "--lobby"])   # yeni dünya oyun öncesi lobide kurulur
 	var pid := OS.create_process(path, args, true)
@@ -417,7 +392,6 @@ func _launch_server(port: int, speed: int, size: int, team_mode: String, bots: i
 
 func _begin_wait(launched: bool) -> void:
 	_hosting = true
-	_needs_invite = _needs_invite and launched
 	_start.disabled = true
 	_wait_left = READY_TIMEOUT_SEC
 	_poll_left = POLL_SEC if launched else 0.0
@@ -457,20 +431,13 @@ func _process(delta: float) -> void:
 
 
 func _connect() -> void:
-	var invite := ""
-	if _needs_invite:
-		var codes := _unused_codes()
-		if codes.is_empty():
-			_fail("Sunucu davet kodu üretmedi.")
-			return
-		invite = codes[0]
 	_show_status("Bağlanılıyor…", false)
 	var config := ConfigFile.new()
 	config.load(TitleScreen.CLIENT_CONFIG)
 	config.set_value("online", "url", _local_url())
 	config.set_value("online", "name", ServerAccounts.clean_name(_name.text))
 	config.save(TitleScreen.CLIENT_CONFIG)
-	GameState.connect_online(_local_url(), ServerAccounts.clean_name(_name.text), _password.text, invite,
+	GameState.connect_online(_local_url(), ServerAccounts.clean_name(_name.text), _password.text,
 			_setup.civilization(), _setup.team() if not _use_existing else -1)
 
 
@@ -478,22 +445,12 @@ func _local_url() -> String:
 	return "ws://127.0.0.1:%s" % _port.text
 
 
-func _unused_codes() -> PackedStringArray:
-	var accounts := ServerAccounts.load_file(DATA_DIR + "/accounts.json")
-	var codes := PackedStringArray()
-	for code: String in accounts.invites:
-		if str(accounts.invites[code]) == "":
-			codes.append(code)
-	codes.sort()
-	return codes
-
-
 func _on_net_status(state: String, detail: String) -> void:
 	if not _hosting:
 		return
 	match state:
 		"lobby":
-			# Yeni dünya: lobi ekranı açılır (davet kodları ve adres orada); kurulum paneli kapanır.
+			# Yeni dünya: lobi ekranı açılır (adres orada); kurulum paneli kapanır.
 			_password.text = ""
 			_hosting = false
 			finished.emit()
@@ -514,15 +471,9 @@ func _fail(text: String) -> void:
 func _show_done() -> void:
 	_form.hide()
 	_done.show()
-	for box: VBoxContainer in [_codes_box, _addresses_box]:
-		for child in box.get_children():
-			box.remove_child(child)
-			child.queue_free()
-	var codes := _unused_codes()
-	if codes.is_empty():
-		_codes_box.add_child(_muted("Kullanılmamış davet kodu yok (Sunucu_Baslat.bat ile yenisi üretilebilir)."))
-	for code in codes:
-		_codes_box.add_child(_copy_row(code))
+	for child in _addresses_box.get_children():
+		_addresses_box.remove_child(child)
+		child.queue_free()
 	var addresses := host_addresses()
 	if addresses.is_empty():
 		_addresses_box.add_child(_muted("Ağ adresi bulunamadı."))

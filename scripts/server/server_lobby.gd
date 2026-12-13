@@ -191,8 +191,8 @@ func _open_team(db: GameDb) -> int:
 	return best if count_in(best) < team_limit(db) else -1
 
 
-## Oyuncuya gönderilen lobi durumu. Kurucuya ayrıca kullanılmamış davet kodları.
-func view(db: GameDb, viewer: String, codes: PackedStringArray) -> Dictionary:
+## Oyuncuya gönderilen lobi durumu (davet kodu yok, 2026-12-13).
+func view(db: GameDb, viewer: String) -> Dictionary:
 	var list := []
 	for m in members:
 		list.append({"name": m["name"], "civ": m["civ"], "team": m["team"], "bot": m["bot"],
@@ -203,8 +203,7 @@ func view(db: GameDb, viewer: String, codes: PackedStringArray) -> Dictionary:
 		host_name = str(members[hi]["name"])
 	return {"t": "lobby", "mode": mode, "speed": speed, "map_size": map_size, "members": list,
 			"is_host": viewer == host, "host_name": host_name, "max_players": max_players(db),
-			"team_limit": team_limit(db), "bots_allowed": db.balance.test_tools,
-			"codes": Array(codes) if viewer == host else []}
+			"team_limit": team_limit(db), "bots_allowed": db.balance.test_tools}
 
 
 ## Oyunu başlatır: dünyayı kurar (önce kurucu, sonra katılma sırasıyla; yapay zekâlar Bots.add_bot). Dönen

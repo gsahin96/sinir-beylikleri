@@ -20,17 +20,13 @@ func _types(out: Array[Dictionary]) -> Array:
 	return out.map(func(o: Dictionary) -> String: return "close" if o.get("close", false) else str(o["msg"]["t"]))
 
 
-func test_accounts_invites_register_login() -> void:
+func test_accounts_register_login() -> void:
 	var a := ServerAccounts.new()
-	var codes := a.create_invites(2)
-	check_eq(codes.size(), 2)
-	check_eq(codes[0].length(), ServerAccounts.INVITE_LENGTH)
-	check_eq(a.register("YANLIS", "Onur", "sifre1", 1), ServerAccounts.FAIL_BAD_INVITE)
-	check_eq(a.register(codes[0], "O", "sifre1", 1), ServerAccounts.FAIL_BAD_NAME)
-	check_eq(a.register(codes[0], "Onur", "123", 1), ServerAccounts.FAIL_BAD_PASSWORD)
-	check_eq(a.register(codes[0].to_lower(), " Onur ", "sifre1", 1), ServerAccounts.RESULT_OK, "kod büyük/küçük harf duyarsız")
-	check_eq(a.register(codes[0], "Ali", "sifre1", 2), ServerAccounts.FAIL_BAD_INVITE, "kullanılmış kod")
-	check_eq(a.register(codes[1], "onur", "sifre1", 2), ServerAccounts.FAIL_NAME_TAKEN, "ad büyük/küçük harf duyarsız")
+	check_eq(a.register("O", "sifre1", 1), ServerAccounts.FAIL_BAD_NAME)
+	check_eq(a.register("Onur", "123", 1), ServerAccounts.FAIL_BAD_PASSWORD)
+	check_eq(a.register(" Onur ", "sifre1", 1), ServerAccounts.RESULT_OK, "davet kodu gerekmez")
+	check(a.has_user("ONUR"))
+	check_eq(a.register("onur", "sifre1", 2), ServerAccounts.FAIL_NAME_TAKEN, "ad büyük/küçük harf duyarsız")
 	check_eq(a.login("ONUR", "sifre1"), 1)
 	check_eq(a.login("Onur", "yanlis"), 0)
 	check(not JSON.stringify(a.to_dict()).contains("sifre1"), "şifre düz metin saklanmaz")
@@ -72,7 +68,7 @@ func test_login_and_rejections() -> void:
 	core.on_disconnect(1)
 	var bad := _send(core, 2, _hello(core, "Onur", "yanlis"))
 	check_eq(_types(bad), ["error", "close"])
-	check_eq(bad[0]["msg"]["code"], ServerAccounts.FAIL_BAD_LOGIN)
+	check_eq(bad[0]["msg"]["code"], ServerAccounts.FAIL_WRONG_PASSWORD, "hesap var, şifre yanlış")
 	var good := _send(core, 3, _hello(core, "onur", "sifre1"))
 	check_eq(_types(good), ["welcome", "view"])
 	var old_version := _hello(core, "Onur", "sifre1")
@@ -157,10 +153,50 @@ func test_first_player_creates_multiplayer_world_until_full() -> void:
 	check(core.accounts.login("Fazla", "sifre1") == 0, "dolu dünyada hesap açılmaz")
 
 
+## Davet kodu kapalı (2026-12-13): bilinmeyen adla ilk giriş hesabı açar ve dünyaya katılır.
+func test_new_name_joins_without_invite() -> void:
+	var core := _core()
+	check_eq(_types(_send(core, 1, _hello(core, "Onur", "sifre1"))), ["welcome", "view"])
+	var out := _send(core, 2, _hello(core, "Ali", "sifre2"))
+	check(_types(out).has("welcome"), "ikinci oyuncu da kodsuz girer")
+	check_eq(core.world.players.size(), 2)
+	check_eq(core.accounts.login("Ali", "sifre2"), core.world.players[1].id)
+	check_eq(_send(core, 3, _hello(core, "Yeni", "123"))[0]["msg"]["code"], ServerAccounts.FAIL_BAD_PASSWORD,
+			"yeni hesapta kısa şifre")
+
+
+## Katılma formunun bağlanmadan önceki denetimi: doğru, şifre yanlış, yeni ad, kurallar, dolu dünya, sürüm.
+func test_check_tells_what_is_wrong() -> void:
+	var core := _core()
+	var ask := func(name: String, password: String) -> String:
+		var msg := _hello(core, name, password)
+		msg["t"] = "check"
+		var out := _send(core, 50, msg)
+		check_eq(_types(out), ["check"], "denetim bağlantıyı kapatmaz, giriş yapmaz")
+		return str(out[0]["msg"]["result"])
+	check_eq(ask.call("Onur", "sifre1"), ServerCore.CHECK_NEW, "dünya yokken yeni ad")
+	_send(core, 1, _hello(core, "Onur", "sifre1"))
+	check_eq(ask.call("onur", "sifre1"), ServerCore.CHECK_OK)
+	check_eq(ask.call("Onur", "yanlis"), ServerAccounts.FAIL_WRONG_PASSWORD)
+	check_eq(ask.call("Ali", "sifre2"), ServerCore.CHECK_NEW)
+	check_eq(ask.call("A", "sifre2"), ServerAccounts.FAIL_BAD_NAME)
+	check_eq(ask.call("Ali", "12"), ServerAccounts.FAIL_BAD_PASSWORD)
+	check(not core.accounts.has_user("Ali"), "denetim hesap açmaz")
+	var old := _hello(core, "Onur", "sifre1")
+	old["t"] = "check"
+	old["save_version"] = 1
+	check_eq(str(_send(core, 51, old)[0]["msg"]["result"]), ServerCore.FAIL_PROTOCOL)
+	var n := core.db.world.size_def(core.db.world.default_multiplayer_size).spawn_order.size()
+	for i in n - 1:
+		_send(core, 10 + i, _hello(core, "Oyuncu%d" % i, "sifre1"))
+	check_eq(core.world.players.size(), n)
+	check_eq(ask.call("Fazla", "sifre1"), ServerCore.FAIL_WORLD_FULL, "yer yoksa yeni ad giremez")
+	check_eq(ask.call("Onur", "sifre1"), ServerCore.CHECK_OK, "dolu dünyada var olan oyuncu girer")
+
+
 func test_admin_reset_password() -> void:
 	var a := ServerAccounts.new()
-	var codes := a.create_invites(1)
-	a.register(codes[0], "Onur", "sifre1", 1)
+	a.register("Onur", "sifre1", 1)
 	check_eq(a.set_password("onur", "123"), ServerAccounts.FAIL_BAD_PASSWORD)
 	check_eq(a.set_password("Yok", "yenisifre"), ServerAccounts.FAIL_BAD_LOGIN)
 	check_eq(a.set_password(" ONUR ", "yenisifre"), ServerAccounts.RESULT_OK)

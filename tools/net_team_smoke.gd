@@ -81,7 +81,7 @@ func _prepare(dir: String) -> int:
 	var accounts := ServerAccounts.new()
 	var codes := accounts.create_invites(3)
 	for i in 3:
-		accounts.register(codes[i], names[i], "sifre%d" % (i + 1), s.players[i].id)
+		accounts.register(names[i], "sifre%d" % (i + 1), s.players[i].id)
 	accounts.invites[INVITE] = ""
 	if not ServerStorage.save_world(s, "%s/world.json" % dir) or not accounts.save_file("%s/accounts.json" % dir):
 		printerr("[takım] yazılamadı: ", dir)

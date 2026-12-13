@@ -38,12 +38,11 @@ func test_players_gather_in_lobby_before_world() -> void:
 	check(core.world == null, "dünya henüz yok")
 	var view := _last_lobby(out, 1)
 	check(view["is_host"], "ilk giren kurucu")
-	check_eq((view["codes"] as Array).size(), 2, "kurucu kullanılmamış kodları görür")
+	check(not view.has("codes"), "davet kodu yok")
 	check_eq(view["members"][0]["civ"], "japon")
 	out = core.handle_message(2, _hello(core, "Ali", "sifre2", codes[1]), 1000.0)
 	var ali := _last_lobby(out, 2)
 	check(not ali["is_host"])
-	check(ali["codes"].is_empty(), "kodlar yalnızca kurucuya")
 	check_eq(ali["members"].size(), 2)
 	check_eq(int(ali["members"][1]["team"]), 1, "üyesi az olan takıma")
 	check(_last_lobby(out, 1).size() > 0, "kurucuya da yeni durum gider")
@@ -120,7 +119,7 @@ func test_start_builds_world_with_everyone() -> void:
 	check_eq(welcomes.size(), 2, "lobidekilere welcome")
 	check(out.any(func(o: Dictionary) -> bool: return o.has("msg") and o["msg"]["t"] == "view"), "görüntü gider")
 	check_eq(core.accounts.login("Ali", "sifre2"), ali.id, "hesap oyuncusuna bağlandı")
-	# Sonradan gelen davetle boş yere katılır (takım başına 3: yer var).
+	# Sonradan gelen (yeni ad) boş yere katılır (takım başına 3: yer var).
 	var late_code := core.accounts.create_invites(1)[0]
 	out = core.handle_message(3, _hello(core, "Veli", "sifre3", late_code), 1000.0)
 	check(out.any(func(o: Dictionary) -> bool: return o.has("msg") and o["msg"]["t"] == "welcome"), "geç katılım")

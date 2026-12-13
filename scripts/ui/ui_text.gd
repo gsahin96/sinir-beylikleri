@@ -843,15 +843,17 @@ static func net_error(code: String) -> String:
 		"data_mismatch":
 			return "Oyun verisi (denge dosyaları) sunucununkiyle aynı değil. Aynı sürümü kullanın."
 		"bad_invite":
-			return "Davet kodu geçersiz veya kullanılmış."
+			return "Sunucu eski sürüm ve davet kodu istiyor. Sunucuyu oyunun yeni sürümüyle aç."
 		"name_taken":
-			return "Bu ad alınmış; başka bir ad seç (veya davet kodunu boş bırakıp giriş yap)."
+			return "Bu ad alınmış; başka bir ad seç."
+		"wrong_password":
+			return "Şifre yanlış."
 		"bad_name":
 			return "Ad 2–20 karakter olmalı."
 		"bad_password":
 			return "Şifre en az 4 karakter olmalı."
 		"bad_login":
-			return "Ad veya şifre yanlış. İlk girişse davet kodunu da yaz."
+			return "Kullanıcı adı yanlış: bu adla bu dünyada oyuncu yok."
 		"world_full":
 			return "Dünyada boş yer kalmadı (en fazla oyuncu sayısına ulaşıldı)."
 		"team_full":

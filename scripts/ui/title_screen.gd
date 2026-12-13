@@ -7,7 +7,8 @@ extends ColorRect
 ## "Nasıl oynanır" yardım sayfasını açar. Oyun gerçek zamanlıdır: ekran açıkken de zaman akar.
 ## Kapanınca, oyuncu yardımı henüz görmediyse yardım bir kez açılır (GameState.request_mark_help_seen).
 ## Karartma rengi sahnede (hud.tscn › TitleScreen.color).
-## Çevrimiçi (çok oyunculu adım 3): "Çevrimiçi oyna" formu (sunucu adresi, ad, şifre, ilk girişte davet kodu);
+## Çevrimiçi (çok oyunculu adım 3): "Çevrimiçi oyna" formu (sunucu adresi, ad, şifre; davet kodu yok, ad ve
+## şifre bağlanmadan denetlenir: LoginCheck);
 ## adres ve ad user://client.cfg'de hatırlanır (şifre saklanmaz). Bağlantı koparsa ekran yeniden açılır;
 ## "Tek oyunculuya dön" yerel kayda döner.
 ## Yeni oyun (ilk açılıştaki "Başla" da) kurulum panelini açar: oyun modu, hız, harita (GameSetupForm); Ayarlar ve
@@ -73,8 +74,11 @@ var _leave_online := Button.new()
 var _url := LineEdit.new()
 var _name := LineEdit.new()
 var _password := LineEdit.new()
-var _invite := LineEdit.new()
-## Yeni hesabın medeniyeti (davet kodu yazılınca görünür).
+## Ad ve şifrenin bağlanmadan önceki denetimi (sonuç gelince Bağlan çıkar; Görkem'in isteği, 2026-12-13).
+var _login_check := LoginCheck.new()
+## Son denetimin sonucu ("" = henüz yok).
+var _check_result := ""
+## Yeni hesabın medeniyeti (denetim "yeni oyuncu" deyince görünür).
 var _civ_box := VBoxContainer.new()
 var _civ := CivPicker.new()
 ## Yeni hesabın takımı (takımlı dünyada; sunucudan sorulur).
@@ -392,7 +396,7 @@ func _build() -> void:
 	_saves_button.tooltip_text = "Önceki oyunların: birini açınca bıraktığın andan sürer"
 	_saves_button.pressed.connect(_show_saves)
 	_online_button.text = "Çevrimiçi Oyna"
-	_online_button.tooltip_text = "Arkadaşlarınla aynı dünyada: sunucu adresi, ad, şifre (ilk girişte davet kodu)"
+	_online_button.tooltip_text = "Arkadaşlarınla aynı dünyada: sunucu adresi, ad ve şifre (ilk girişte hesabın açılır)"
 	_online_button.pressed.connect(func() -> void: _show_online(""))
 	var settings := Button.new()
 	settings.text = "Ayarlar"
@@ -689,8 +693,8 @@ func _world_row(db: GameDb, world: Dictionary) -> Control:
 	return card
 
 
-## Katılınan çevrimiçi oyun (Görkem, 2026-12-13): arkadaşlar ilk kez "Çevrimiçi Oyna"dan girer (adres, ad, şifre,
-## davet kodu); giriş başarılı olunca bilgiler bu bilgisayarda (user://client.cfg › joined; şifre dahil) saklanır ve
+## Katılınan çevrimiçi oyun (Görkem, 2026-12-13): arkadaşlar ilk kez "Çevrimiçi Oyna"dan girer (adres, ad,
+## şifre); giriş başarılı olunca bilgiler bu bilgisayarda (user://client.cfg › joined; şifre dahil) saklanır ve
 ## oyun Kayıtlı Oyunlar'da görünür. "Aç" aynı bilgilerle yeniden bağlanır, "Sil" kaydı unutur (sunucudaki oyun durur).
 func _joined_row(db: GameDb, joined: Dictionary) -> Control:
 	var card := PanelContainer.new()
@@ -724,8 +728,7 @@ func _joined_row(db: GameDb, joined: Dictionary) -> Control:
 		_url.text = str(joined["url"])
 		_name.text = str(joined["name"])
 		_password.text = str(joined.get("password", ""))
-		_invite.text = ""
-		_show_online("")
+		_show_online("", false)
 		_on_connect())
 	row.add_child(open)
 	var remove := Button.new()
@@ -817,15 +820,21 @@ func _build_online(parent: VBoxContainer) -> void:
 	var config := ConfigFile.new()
 	config.load(CLIENT_CONFIG)
 	for field: Array in [[_url, "Sunucu adresi", str(config.get_value("online", "url", DEFAULT_URL))],
-			[_name, "Adın", str(config.get_value("online", "name", ""))], [_password, "Şifren", ""],
-			[_invite, "Davet kodu (yalnızca ilk girişte)", ""]]:
+			[_name, "Adın", str(config.get_value("online", "name", ""))], [_password, "Şifren", ""]]:
 		var edit: LineEdit = field[0]
 		edit.placeholder_text = field[1]
 		edit.text = field[2]
 		edit.custom_minimum_size = Vector2(0, 40)
+		edit.text_changed.connect(func(_text: String) -> void: _schedule_check())
 		_online_box.add_child(edit)
 	_password.secret = true
-	_password.text_submitted.connect(func(_text: String) -> void: _on_connect())
+	_password.text_submitted.connect(func(_text: String) -> void:
+		if _connect.visible and _check_result in [ServerCore.CHECK_OK, ServerCore.CHECK_NEW, LoginCheck.OLD_SERVER]:
+			_on_connect()
+		else:
+			_schedule_check(0.0))
+	add_child(_login_check)
+	_login_check.checked.connect(_on_checked)
 	var civ_heading := Label.new()
 	civ_heading.text = "MEDENİYETİN (yeni hesapta)"
 	civ_heading.theme_type_variation = &"EyebrowLabel"
@@ -834,28 +843,26 @@ func _build_online(parent: VBoxContainer) -> void:
 	_civ_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_civ.setup(GameState.db, str(config.get_value("online", "civ", "")))
 	_civ_box.add_child(_team)
-	_civ_box.visible = not _invite.text.strip_edges().is_empty()
-	_invite.text_changed.connect(func(text: String) -> void:
-		var show_box := not text.strip_edges().is_empty()
-		if show_box and not _civ_box.visible:
-			_url.text = normalize_url(_url.text)
-			_team.fetch(_url.text)
-		_civ_box.visible = show_box)
+	_civ_box.visible = false
 	_url.text_submitted.connect(func(_text: String) -> void:
 		_url.text = normalize_url(_url.text)
-		if _civ_box.visible:
-			_team.fetch(_url.text))
-	_online_box.add_child(_civ_box)
+		_schedule_check(0.0))
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.theme_type_variation = &"MutedLabel"
-	_online_box.add_child(_status)
+	_online_box.add_child(_status)   # denetimin sonucu alanların hemen altında
+	_online_box.add_child(_civ_box)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 10)
 	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_connect.text = "Bağlan"
 	_connect.focus_mode = Control.FOCUS_NONE
 	_connect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_connect.pressed.connect(_on_connect)
+	_connect.visible = false
+	_connect.pressed.connect(func() -> void:
+		if _check_result == LoginCheck.UNREACHABLE:
+			_schedule_check(0.0)   # "Yeniden dene"
+		else:
+			_on_connect())
 	buttons.add_child(_connect)
 	_online_box.add_child(buttons)
 	_online_box.add_child(HSeparator.new())
@@ -872,12 +879,73 @@ func _build_online(parent: VBoxContainer) -> void:
 	_online_box.add_child(host)
 
 
-func _show_online(status: String) -> void:
+## Çevrimiçi formu açar; `check`: ad ve şifre yazılıysa hemen denetlenir (kayıtlı oyunun "Aç"ı denetimsiz bağlanır).
+func _show_online(status: String, check: bool = true) -> void:
 	_set_card(true)
 	_online_box.show()
-	_status.text = status
-	_status.theme_type_variation = &"DangerLabel" if not status.is_empty() else &"MutedLabel"
 	_connect.disabled = false
+	if check:
+		_schedule_check(0.0)
+	if not status.is_empty():
+		_set_status(status, &"DangerLabel")
+
+
+## Ad/şifre denetimini yeniden başlatır (yazdıkça kısa bir gecikmeyle). Bağlan düğmesi sonuç gelene kadar gizli.
+func _schedule_check(delay: float = LoginCheck.DELAY_SEC) -> void:
+	_check_result = ""
+	_connect.visible = false
+	_civ_box.visible = false
+	var url := _url.text.strip_edges()
+	var player_name := _name.text.strip_edges()
+	if url.is_empty() or player_name.is_empty() or _password.text.is_empty():
+		_login_check.cancel()
+		_set_status("Sunucu adresini, adını ve şifreni yaz. Bilgiler denetlenince \"Bağlan\" çıkar.", &"MutedLabel")
+		return
+	_set_status("Ad ve şifre denetleniyor…", &"MutedLabel")
+	_login_check.request(normalize_url(url), player_name, _password.text, delay)
+
+
+## Denetimin sonucu: doğruysa Bağlan, yeni adsa "Yeni oyuncu olarak katıl" (medeniyet ve takım seçimiyle), değilse
+## neyin yanlış olduğu.
+func _on_checked(result: String, lobby: bool) -> void:
+	_check_result = result
+	_connect.visible = false
+	_civ_box.visible = false
+	match result:
+		ServerCore.CHECK_OK:
+			_set_status("Ad ve şifre doğru.", &"SuccessLabel")
+			_show_connect("Bağlan")
+		ServerCore.CHECK_NEW:
+			_set_status(("Bu adla kayıtlı oyuncu yok. Adını doğru yazdıysan yeni oyuncu olarak katılabilirsin: şifren "
+					+ "bu ad için kaydedilir.%s") % (" Takımını ve medeniyetini lobide seçeceksin." if lobby else ""),
+					&"MutedLabel")
+			_show_connect("Yeni oyuncu olarak katıl")
+			if not lobby:
+				_civ_box.visible = true
+				_team.fetch(normalize_url(_url.text))
+		ServerAccounts.FAIL_WRONG_PASSWORD:
+			_set_status("Şifre yanlış.", &"DangerLabel")
+		ServerCore.FAIL_WORLD_FULL:
+			_set_status("Kullanıcı adı yanlış: bu adla oyuncu yok, dünyada yeni oyuncuya yer de kalmadı.", &"DangerLabel")
+		LoginCheck.UNREACHABLE:
+			_set_status("Sunucuya ulaşılamadı. Adresi denetle; sunucu açık mı?", &"DangerLabel")
+			_show_connect("Yeniden dene")
+		LoginCheck.OLD_SERVER:
+			_set_status("Sunucu eski sürüm: ad ve şifre bağlanmadan denetlenemiyor.", &"MutedLabel")
+			_show_connect("Bağlan")
+		_:
+			_set_status(UiText.net_error(result), &"DangerLabel")
+
+
+func _show_connect(text: String) -> void:
+	_connect.text = text
+	_connect.visible = true
+	_connect.disabled = false
+
+
+func _set_status(text: String, variation: StringName) -> void:
+	_status.text = text
+	_status.theme_type_variation = variation
 
 
 ## Kullanıcının yazdığı sunucu adresini tamamlar: "100.1.2.3" → "ws://100.1.2.3:7777" (şema ve port yoksa
@@ -908,21 +976,22 @@ func _on_connect() -> void:
 	config.set_value("online", "name", _name.text.strip_edges())
 	config.set_value("online", "civ", _civ.selected())
 	config.save(CLIENT_CONFIG)
+	_login_check.cancel()
 	_connect.disabled = true
 	_pending_login = {"url": _url.text.strip_edges(), "name": _name.text.strip_edges(), "password": _password.text}
-	GameState.connect_online(_url.text.strip_edges(), _name.text.strip_edges(), _password.text, _invite.text.strip_edges(),
-			_civ.selected(), _team.selected())
+	var is_new := _check_result == ServerCore.CHECK_NEW
+	GameState.connect_online(_url.text.strip_edges(), _name.text.strip_edges(), _password.text,
+			_civ.selected() if is_new else "", _team.selected() if is_new else -1)
 
 
 func _on_net_status(state: String, detail: String) -> void:
 	if _host_panel.is_hosting():
-		return   # kurulum paneli kendisi gösterir (davet kodları, hata)
+		return   # kurulum paneli kendisi gösterir (adresler, hata)
 	match state:
 		"connecting":
 			_status.text = "Bağlanıyor…"
 			_status.theme_type_variation = &"MutedLabel"
 		"lobby":
-			_invite.text = ""
 			_password.text = ""
 			_connect.disabled = false
 			_open_lobby()
@@ -933,23 +1002,23 @@ func _on_net_status(state: String, detail: String) -> void:
 			_set_card(false)
 		"online":
 			_remember_joined()
-			_invite.text = ""
 			_password.text = ""
 			_online_box.hide()
 			_set_card(false)
 			hide()
 			EventBus.notification_posted.emit("Çevrimiçi: %s" % GameState.data.capital().name, "success")
 		"error":
+			if not _connect.visible:
+				_show_connect("Bağlan")
 			_connect.disabled = false
-			_status.text = UiText.net_error(detail)
-			_status.theme_type_variation = &"DangerLabel"
+			_set_status(UiText.net_error(detail), &"DangerLabel")
 			if not visible:
 				show()
-				_show_online(UiText.net_error(detail))
+				_show_online(UiText.net_error(detail), false)
 		"closed":
 			show()
 			_refresh()
-			_show_online("Sunucuyla bağlantı koptu. Yeniden bağlanabilir veya tek oyunculuya dönebilirsin.")
+			_show_online("Sunucuyla bağlantı koptu. Şifreni yazınca yeniden bağlanabilirsin.", false)
 
 
 func _refresh() -> void:

@@ -38,3 +38,19 @@
   yağma ve köyün net üretimi/kapasitesi de valinin "sıradaki an"ı gibi olaydan olaya saklanır; yalnızca o köyü
   ilgilendiren olaylarda (inşaat, teslim, vali, köy emri, güçlendirme) yalnızca o köyünki silinir, macera belirip
   kaybolunca hiçbiri (Görkem'in 01:51 yedeği, gün 6 → 30: 3.443 olay 21,5 sn → 9,6 sn).
+- **Davet kodu kapatıldı, girişte ad/şifre denetimi (Görkem'in isteği, 2026-12-13 gece):** kodlar her "Yeni dünya
+  kur"da üretilip `accounts.json`'da birikiyordu, kurma panelinin listesi "Oyuna geç"i karttan dışarı itiyordu;
+  arkadaşlar zaten Tailscale adresiyle bağlanıyor. Artık: bilinmeyen adla ilk giriş hesabı açar
+  (`ServerAccounts.register(ad, şifre, oyuncu)`, `has_user`), var olan hesapta şifre yanlışsa
+  `wrong_password` ("Şifre yanlış."); lobide de aynı. Eski `--invite` yok sayılır, `invites` alanı dosyada kalır ama
+  okunmaz; kurma panelinde "Kaç arkadaş" ve kod listesi, lobide kodlar kalktı (yalnızca adresler).
+  **Denetim:** yeni mesaj `{"t": "check", protocol, data, save_version, name, password}` → `{"t": "check", "result",
+  "lobby"}` (`ServerCore.check`: `ok`, `wrong_password`, `new`, `bad_name`, `bad_password`, `world_full`,
+  `protocol`, `data_mismatch`; giriş yapmaz, hesap açmaz). İstemcide `LoginCheck`
+  (`scripts/ui/widgets/login_check.gd`): katılma formunda adres, ad ve şifre yazılınca 0,6 sn sonra kısa bir
+  bağlantıyla sorar; "Bağlan" yalnızca sonuç gelince görünür ("Ad ve şifre doğru." / "Yeni oyuncu olarak katıl" +
+  medeniyet ve takım / "Şifre yanlış." / "Kullanıcı adı yanlış: … yer de kalmadı" / "Sunucuya ulaşılamadı" +
+  "Yeniden dene"); eski sunucu soruyu bilmezse ("bad_message") denetimsiz "Bağlan". Kayıtlı Oyunlar'daki "Aç"
+  denetimsiz bağlanır. `GameState.connect_online(url, ad, şifre, civ, team)` (davet parametresi kalktı).
+  Testler `test_server.gd › test_new_name_joins_without_invite`, `test_check_tells_what_is_wrong`; ayrı portta
+  gerçek sunucuyla `net_smoke` geçti, form üç durumda ekran görüntüsüyle denetlendi.

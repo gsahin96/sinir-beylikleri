@@ -1,6 +1,6 @@
 class_name TeamPicker
 extends VBoxContainer
-## Çevrimiçi oyuna ilk girişte takım seçimi (katılma formu; davet kodu yazılınca görünür). Sunucuya kısa bir bağlantıyla
+## Çevrimiçi oyuna ilk girişte takım seçimi (katılma formu; denetim "yeni oyuncu" deyince görünür). Sunucuya kısa bir bağlantıyla
 ## {"t": "info"} sorar (ServerCore.info): herkes tek modunda yalnızca bilgi, takımlı modda her takım için bir düğme
 ## (üyeleri ve doluluğu; dolu takım seçilemez). Seçim `selected()` (−1: seçilmedi; sunucu boş olan ilk takımı seçer).
 

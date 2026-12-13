@@ -10,6 +10,17 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (2): davet kodu kapatıldı, girişte ad/şifre denetimi
+
+- Görkem: davet kodları birikip "Oyuna geç"i karttan itiyordu → davet kodu tamamen kalktı; bilinmeyen adla ilk giriş
+  hesap açar. Katılma formu bağlanmadan sunucuya sorar (`LoginCheck`, `ServerCore.check`): "Ad ve şifre doğru" +
+  Bağlan, "Şifre yanlış", "Bu adla kayıtlı oyuncu yok" + "Yeni oyuncu olarak katıl". Ayrıntı
+  `docs/mimari/cok_oyunculu.md` sonu; `OKUBENI.txt`, `Sunucu_Baslat.bat`, `docs/SUNUCU.md` güncellendi.
+  **Eski sürümle uyumsuz:** v0.8.1 sunucusu davet kodu ister; herkes yeni sürüme geçmeli (v0.8.2).
+- Arka plan denetimi: oyun/sunucu süreci yoktu (yalnızca editör), portlar boştu. Sunucu klasöründe eski yedekler
+  (`world.2026-12-05…`, `world.2026-12-13T01-51-40.json`, üç `accounts.old-…`) ve üç Kasım tarihli `save.corrupt-…`
+  duruyor (~220 KB, yük değil).
+
 ### ▶ 2026-12-13 gece: temizlik, Japon aşamaları (1. grup), temiz seçim arka planları
 
 - Birleşmiş 5 alt oturum dalı ve worktree'si silindi (dört boş klasör `.claude/worktrees/` altında başka bir süreç

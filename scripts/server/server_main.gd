@@ -2,14 +2,14 @@ extends Node
 ## Çok oyunculu sunucu (scenes/server.tscn; ekransız çalışır). Ağ katmanı: TCPServer + WebSocketPeer; mantık
 ## ServerCore'da. Dünya ve hesaplar `--data` klasöründe (varsayılan user://server): world.json (her
 ## AUTOSAVE_SEC'de ve kapanışta), saatlik yedekler (world.<zaman>.json, son BACKUP_KEEP), accounts.json.
-##   godot --headless --path . res://scenes/server.tscn -- [--port 7777] [--speed 2] [--map 25] [--teams 2v2] [--invite N]
+##   godot --headless --path . res://scenes/server.tscn -- [--port 7777] [--speed 2] [--map 25] [--teams 2v2]
 ##       [--new-world] [--data klasör]
 ##   (veya oyunun kendisi: <oyun> --headless -- --server [...], bkz. main.gd; oyunun "Oyun kur" ekranı da böyle açar)
 ## --speed / --map / --teams: kurulacak dünyanın hızı, harita boyutu ve takım modu (ffa, 2v2, 3v3; data/teams.json;
 ## settings.json'da saklanır; dünya kurulduysa etkisiz). --bots N: dünya kurulurken N yapay zekâ oyuncu (deneme için;
 ## takımlı modda boş yerleri doldurur; bkz. Bots).
-## --new-world: kayıtlı dünyayı ve hesapları yedek adıyla kenara alır, yeni dünya kurulur (herkes davetle girer).
-## --invite N: N yeni davet kodu üretip yazar (sunucu çalışmaya devam eder).
+## --new-world: kayıtlı dünyayı ve hesapları yedek adıyla kenara alır, yeni dünya kurulur (herkes yeniden hesap açar).
+## Davet kodu yok (2026-12-13): bilinmeyen adla ilk giriş hesap açar; eski --invite N yok sayılır.
 ## --lobby: dünya yoksa oyun öncesi lobi (ServerLobby): oyuncular toplanır, takım seçer, kurucu başlatır.
 ## --players: oyuncuları listeler. --reset-password AD --new-password ŞİFRE: unutulan şifreyi değiştirir.
 
@@ -70,9 +70,7 @@ func _ready() -> void:
 	if args.has("lobby"):
 		core.enable_lobby()   # "Oyun kur": dünya oyuncular lobide toplanıp kurucu başlatınca kurulur
 	if args.has("invite"):
-		var codes := accounts.create_invites(maxi(1, int(args["invite"])))
-		accounts.save_file(_path("accounts.json"))
-		print("[Sunucu] Yeni davet kodları: ", ", ".join(codes))
+		print("[Sunucu] Davet kodu artık gerekmiyor: arkadaşların adresi yazıp kendi ad ve şifreleriyle girer.")
 	if args.has("reset-password"):
 		var reset := accounts.set_password(str(args["reset-password"]), str(args.get("new-password", "")))
 		if reset == ServerAccounts.RESULT_OK:
@@ -83,11 +81,6 @@ func _ready() -> void:
 					reset, ServerAccounts.PASSWORD_MIN])
 	if args.has("players"):
 		_print_players(db, world, accounts, now)
-	var unused := PackedStringArray()
-	for code: String in accounts.invites:
-		if str(accounts.invites[code]) == "":
-			unused.append(code)
-	print("[Sunucu] Kullanılmamış davet kodları: ", ", ".join(unused) if not unused.is_empty() else "yok")
 	# Kapalıyken geçen süre bağlantı kabul edilmeden önce işlenir (bağlanan oyuncu beklerken zaman aşımına düşmesin).
 	if core.world != null and not Pause.is_paused(core.world):
 		var gap_hours := (Pause.game_time(core.world, Time.get_unix_time_from_system(), core.world.clock_offset)

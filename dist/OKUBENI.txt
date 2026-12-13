@@ -88,14 +88,15 @@ B) OYUNA BAĞLAN
        (100.x.y.z yerine Görkem'in adresi. Sadece 100.x.y.z yazsan da olur;
         oyun başına ws:// ve sonuna :7777 ekler.)
   3. Ad: oyunda görünecek adın (2–20 karakter).
-     Şifre: en az 4 karakter. UNUTMA; her girişte soracak (oyun şifreyi
-     saklamaz, adresi ve adı hatırlar).
-  4. Davet kodu: yalnızca İLK girişte, Görkem'in sana verdiği 8 harfli kod
-     (ör. K7M2PQXA). Her kod bir kez kullanılır ve bir hesap açar.
-     Davet kodunu yazınca medeniyet seçimi çıkar (Osmanlı / Roma); sonradan
-     değiştirilemez.
-  5. "Bağlan".
-  Sonraki girişlerde: aynı adres, aynı ad ve şifre; davet kodu BOŞ.
+     Şifre: en az 4 karakter. UNUTMA; sonraki girişlerde de aynı ad ve şifre.
+     Davet kodu YOK: bu adla ilk kez giriyorsan hesabın o anda açılır.
+  4. Yazınca oyun ad ve şifreni sunucuya sorar:
+       - "Ad ve şifre doğru" › "Bağlan".
+       - "Şifre yanlış" › şifreni düzelt.
+       - "Bu adla kayıtlı oyuncu yok" › ilk girişinse "Yeni oyuncu olarak
+         katıl" (medeniyetini seçersin; sonradan değişmez). Eski hesabınla
+         girmek istiyorsan adını denetle: yanlış yazılmış ad yeni hesap açar.
+  Bir kez girdiğin oyun Kayıtlı Oyunlar'da durur; "Aç" ile yeniden bağlanırsın.
 
 C) ÇOK OYUNCULUDA NELER FARKLI
   - Harita 25×25. Her oyuncunun başkenti haritanın ortasından uzakta bir
@@ -154,13 +155,13 @@ Sunucuyu açacak kişiye "ev sahibi" diyelim.
 A) EV SAHİBİ: SUNUCUYU AÇ
   EN KOLAYI (oyunun içinden):
   1. SinirBeylikleri.exe'yi aç › "Çevrimiçi oyna" › "Oyun kur (sunucu ol)".
-  2. Adını, şifreni ve kaç arkadaş geleceğini yaz › "Sunucuyu başlat".
+  2. Adını ve şifreni yaz › "Sunucuyu başlat".
      Bu bilgisayarda kayıtlı bir dünya varsa "Devam ettir" veya "Yeni
      dünya kur" seçilir (yeni dünyada eski dünya ve hesaplar yedeklenir;
-     herkes yeni davet koduyla girer).
+     herkes yeniden hesap açar).
   3. Ayrı bir siyah sunucu penceresi açılır ve sen otomatik bağlanırsın.
-     Yeni dünyada önce LOBİ açılır: arkadaşlarına vereceğin davet kodları
-     ve bu bilgisayarın adresleri ("Kopyala" düğmeleriyle; 100. ile
+     Yeni dünyada önce LOBİ açılır: arkadaşlarına vereceğin bu
+     bilgisayarın adresleri ("Kopyala" düğmeleriyle; 100. ile
      başlayan Tailscale adresi) burada görünür. Takım düzenini (Herkes
      tek / Takım 1 / Takım 2), hızı (×1 … ×200) ve haritayı (25×25 veya
      51×51) lobide seçersin. Herkes gelince "OYUNU BAŞLAT". Siyah pencere
@@ -169,13 +170,10 @@ A) EV SAHİBİ: SUNUCUYU AÇ
   BAT DOSYASIYLA (eski yol, hâlâ çalışır):
   1. Oyunun klasöründe Sunucu_Baslat.bat'a çift tıkla. Siyah bir pencere
      açılır.
-  2. "Kaç yeni davet kodu üretilsin?" sorusuna arkadaş sayısını yaz
-     (kendin dahil; ör. 4) ve Enter. İlk açılışta en az 1 gerekir.
-     (Davet kodu istemiyorsan, ör. sonraki açılışlarda, sadece Enter.)
-  3. Pencerede şuna benzer satırlar çıkar:
-       [Sunucu] Yeni davet kodları: K7M2PQXA, 9RTW4ZHB, ...
+  2. Davet kodu yok. Pencerede şuna benzer bir satır çıkar:
        [Sunucu] Hazır: ws://<adres>:7777
-     Kodları not al ve her arkadaşa BİR kod ver.
+  3. Arkadaşlarına adresini ver; ad ve şifrelerini ilk girişte kendileri
+     seçer.
   4. Windows Güvenlik Duvarı izin isterse: "Özel ağlar" ve "Ortak ağlar"
      kutularının ikisini de işaretle › "Erişime izin ver". (Yalnızca bu
      oyun için açılır.)
@@ -185,8 +183,8 @@ A) EV SAHİBİ: SUNUCUYU AÇ
      bir kaydedilir; en fazla son birkaç saniye kaybolur. Tekrar açınca
      aynı dünya kaldığı yerden sürer.
   7. Ev sahibi de oynayacaksa: ayrıca SinirBeylikleri.exe'yi aç ›
-     "Çevrimiçi oyna" › adres ws://127.0.0.1:7777 › kendi ad/şifre ve
-     bir davet kodu. (Sunucu penceresi ve oyun aynı anda açık olabilir.)
+     "Çevrimiçi oyna" › adres ws://127.0.0.1:7777 › kendi ad ve şifren.
+     (Sunucu penceresi ve oyun aynı anda açık olabilir.)
 
   Oyun hızı: bat dosyası dünyayı ×2 hızla kurar (bir tur ~15 gün). Başka
   hız ve harita için "Oyun kur" ekranını kullan (veya Sunucu_Baslat.bat'a
@@ -206,7 +204,7 @@ B) DİĞERLERİ: EV SAHİBİNE BAĞLAN
       bilgisayarının satırındaki "..." › "Share" ile diğerlerine paylaşım
       bağlantısı gönderir; onlar kabul eder.
     - Adres: ev sahibinin Tailscale adresi › ws://100.x.y.z:7777
-  Sonra bölüm 3-B'deki gibi ad, şifre, ilk girişte davet kodu.
+  Sonra bölüm 3-B'deki gibi ad ve şifre.
 
 C) EV SAHİBİ: ŞİFRE UNUTANA YARDIM
   1. Sunucu penceresini kapat (Ctrl+C).
@@ -218,8 +216,8 @@ D) YENİ DÜNYA BAŞLATMAK (ev sahibi)
   hesaplar otomatik yedeklenir). Elle: sunucuyu kapat, şu klasördeki world.json'ı sil (veya adını değiştir):
     %APPDATA%\Godot\app_userdata\Sınır Beylikleri\server
   (Dosya Gezgini adres çubuğuna yapıştırıp Enter.) Herkes yeniden kayıt
-  olsun diye accounts.json'ı da sil; sonra Sunucu_Baslat.bat ile yeni
-  davet kodları üret. Klasördeki world.<tarih>.json dosyaları saatlik
+  olsun diye accounts.json'ı da sil; sonra Sunucu_Baslat.bat ile aç.
+  Klasördeki world.<tarih>.json dosyaları saatlik
   yedeklerdir; birini world.json adıyla kopyalarsan o ana dönersin.
 
 
@@ -228,10 +226,10 @@ D) YENİ DÜNYA BAŞLATMAK (ev sahibi)
 ---------------------------------------------------------------------
 
 Kimseyi beklemeden denemek için:
-  1. Sunucu_Baslat.bat › davet kodu: 2.
+  1. Sunucu_Baslat.bat'a çift tıkla.
   2. SinirBeylikleri.exe'yi İKİ kez aç (iki pencere).
-  3. Birinde ws://127.0.0.1:7777, ad "Deneme1", ilk kod; diğerinde
-     ws://127.0.0.1:7777, ad "Deneme2", ikinci kod.
+  3. Birinde ws://127.0.0.1:7777, ad "Deneme1"; diğerinde
+     ws://127.0.0.1:7777, ad "Deneme2" (ikisi de "Yeni oyuncu olarak katıl").
   İki oyuncu birbirini haritada görür. (Başlangıç koruması 3 oyun günü
   sürdüğü için hemen yağma gönderilemez; keşif gönderilebilir.)
 
@@ -275,13 +273,12 @@ Kimseyi beklemeden denemek için:
   - Herkes AYNI zip'i kullanmalı. Ev sahibi de. En son sürüm:
     https://github.com/gsahin96/sinir-beylikleri/releases/latest
 
-"Davet kodu geçersiz veya kullanılmış"
-  - Her kod bir kez kullanılır. Hesabın zaten varsa kodu BOŞ bırak.
-  - Yeni kod: ev sahibi Sunucu_Baslat.bat'ı kapatıp açarak üretir.
+"Sunucu eski sürüm ve davet kodu istiyor"
+  - Ev sahibi sunucuyu oyunun yeni sürümüyle açmalı.
 
-"Bu ad alınmış" › başka ad seç, ya da hesabın senin ise kodu boş bırak.
-"Ad veya şifre yanlış" › büyük/küçük harf önemli değil ama şifre önemli;
+"Şifre yanlış" › adın büyük/küçük harfi önemli değil ama şifre önemli;
   unuttuysan ev sahibine söyle (bölüm 4-C).
+"Bu adla kayıtlı oyuncu yok" › ilk girişin değilse adını yanlış yazdın.
 "Dünyada boş yer kalmadı" › bir dünyada en fazla 6 oyuncu olur.
 
 Bağlantı koptu › açılış ekranı çıkar; "Çevrimiçi oyna" ile tekrar bağlan.

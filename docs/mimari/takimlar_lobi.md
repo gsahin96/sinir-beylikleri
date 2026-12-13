@@ -126,3 +126,5 @@
   katılma formundaki `TeamPicker` lobideyse "takımını lobide seçeceksin" der. Hata metinleri `UiText.lobby_error`.
 - Testler `tests/test_lobby.gd`; ağ denemesi `tools/net_lobby_smoke.gd` (`-- ws://… KOD1 KOD2`, sunucu `--lobby
   --invite 2`). Lobi sunucu yeniden başlarsa kaybolur (hesaplar kalır, yeniden girenler lobiye döner).
+- **Davet kodu kalktı (2026-12-13 gece; `cok_oyunculu.md` sonu):** lobiye bilinmeyen adla gelen hesap açar, `view`
+  artık `codes` göndermez; kurucu yalnızca bu bilgisayarın adreslerini görür.

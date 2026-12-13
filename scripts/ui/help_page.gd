@@ -163,7 +163,7 @@ func _fill() -> void:
 			+ "merkezi fethedersen birikmiş ZP'si de senin olur ve oradan sonra sen biriktirirsin. Tur %d oyun günü sürer; "
 			% roundi(db.victory.round_days) + "sonunda en çok ZP'si olan kazanır. Sıralamayı üst çubuktaki unvan düğmesinden izle.")
 	_section("ÇOK OYUNCULU", "Açılış ekranındaki \"Çevrimiçi oyna\" ile arkadaşlarının sunucusuna bağlanırsın (ilk girişte "
-			+ "davet kodu) veya \"Oyun kur\" ile kendin sunucu olursun. Harita %s; başkentler ortadan uzakta bir halkadadır, "
+			+ "adını ve şifreni sen seçersin) veya \"Oyun kur\" ile kendin sunucu olursun. Harita %s; başkentler ortadan uzakta bir halkadadır, "
 			% UiText.map_sizes_text(db, GameStateData.MODE_MULTIPLAYER) + "haritanın ortasına yakın bölgeler daha çok "
 			+ "ZP verir. Diğer oyuncuların köyleri kendi renkleriyle görünür. İlk %s oyun günü başlangıç korumasındasın: sana "
 			% UiText.number(db.world.mp_protection_days) + "yalnızca keşif gönderilebilir; sen başka bir oyuncuya yağma "

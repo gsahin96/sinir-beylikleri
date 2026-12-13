@@ -6,9 +6,12 @@ extends RefCounted
 ## veya bağlantıyı kapatmak için {"conn": int, "close": true}.
 ##
 ## Protokol (JSON metin):
-##   istemci → {"t": "hello", "protocol", "data", "save_version", "name", "password", "invite", "civ" ve "team" (ilk
+##   istemci → {"t": "hello", "protocol", "data", "save_version", "name", "password", "civ" ve "team" (ilk
 ##   girişte; civ: medeniyet, bilinmeyen/boş ise varsayılan; team: takımlı modda takımın sırası, 0'dan)}
+##             Davet kodu yok (2026-12-13): bu adla hesap yoksa ilk giriş hesabı açar, varsa şifre denetlenir.
 ##             {"t": "info"}  (giriş gerekmez: katılma ekranı için dünyanın takım modu ve takımları)
+##             {"t": "check", "protocol", "data", "save_version", "name", "password"}  (giriş gerekmez: katılma
+##             formu bağlanmadan önce sorar; cevap {"t": "check", "result", "lobby"}, bkz. `check`)
 ##             {"t": "lobby_cmd", "cmd", "args"}  (lobide; ServerLobby.apply, kurucu "start" ile oyunu başlatır)
 ##             {"t": "cmd", "id": int, "cmd": String, "args": {...}}  ("pause" / "resume": oyunu durdurur, devam
 ##             ettirir; yalnızca kurucu, bkz. Pause)
@@ -38,6 +41,9 @@ const CMD_RESUME := "resume"
 const FAIL_WORLD_FULL := "world_full"
 ## Takımlı modda seçilen takım yok veya dolu.
 const FAIL_TEAM := "team_full"
+## `check` sonuçları (ServerAccounts'unkilerle birlikte: bad_name, bad_password, wrong_password).
+const CHECK_OK := "ok"
+const CHECK_NEW := "new"
 
 var db: GameDb
 var accounts: ServerAccounts
@@ -94,6 +100,8 @@ func handle_message(conn: int, text: String, now: float) -> Array[Dictionary]:
 				_command(conn, msg, now, out)
 		"info":
 			out.append(_msg(conn, info()))
+		"check":
+			out.append(_msg(conn, {"t": "check", "result": check(msg), "lobby": lobby != null and world == null}))
 		"lobby_cmd":
 			_lobby_command(conn, msg, now, out)
 		_:
@@ -124,19 +132,18 @@ func enable_lobby() -> void:
 	lobby.mode = ServerLobby.MODE_FFA if int(db.teams.mode(team_mode)["teams"]) <= 0 else ServerLobby.MODE_TEAMS
 
 
-## Lobiye giriş (dünya yok): davetle hesap açar veya giriş yapar, lobiye ekler, herkese yeni durum.
+## Lobiye giriş (dünya yok): hesap yoksa açar, varsa şifreyi denetler; lobiye ekler, herkese yeni durum.
 func _lobby_hello(conn: int, msg: Dictionary, out: Array[Dictionary]) -> void:
 	var name := str(msg.get("name", ""))
 	var password := str(msg.get("password", ""))
-	var invite := str(msg.get("invite", "")).strip_edges()
-	if not invite.is_empty():
-		var reg := accounts.register(invite, name, password, 0)
+	if not accounts.has_user(name):
+		var reg := accounts.register(name, password, 0)
 		if reg != ServerAccounts.RESULT_OK:
 			_reject(conn, reg, out)
 			return
 		accounts_changed = true
 	elif not accounts.verify(name, password):
-		_reject(conn, ServerAccounts.FAIL_BAD_LOGIN, out)
+		_reject(conn, ServerAccounts.FAIL_WRONG_PASSWORD, out)
 		return
 	var key := ServerAccounts.key_of(name)
 	var joined := lobby.join(db, key, accounts.display_name(name), str(msg.get("civ", "")))
@@ -203,13 +210,8 @@ func _start_lobby(now: float, out: Array[Dictionary]) -> void:
 func _broadcast_lobby(out: Array[Dictionary]) -> void:
 	if lobby == null:
 		return
-	var codes := PackedStringArray()
-	for code: String in accounts.invites:
-		if str(accounts.invites[code]) == "":
-			codes.append(code)
-	codes.sort()
 	for conn: int in lobby_sessions:
-		out.append(_msg(conn, lobby.view(db, str(lobby_sessions[conn]), codes)))
+		out.append(_msg(conn, lobby.view(db, str(lobby_sessions[conn]))))
 
 
 ## Dünyayı `now`a ilerletir; olaydan etkilenen ve süresi gelen oyunculara görüntü gönderir.
@@ -239,12 +241,14 @@ func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> v
 		return
 	var name := str(msg.get("name", ""))
 	var password := str(msg.get("password", ""))
-	var invite := str(msg.get("invite", "")).strip_edges()
 	var player_id := 0
-	var late := false
-	if invite.is_empty() and world != null and accounts.verify(name, password) and accounts.login(name, password) == 0:
-		late = true   # lobide hesap açmış ama başlangıçta yoktu: boş yere yeni oyuncu
-	if late:
+	var joined_new := false   # yeni oyuncu katıldı: herkes yeni köyü görsün
+	var known := accounts.has_user(name)
+	if known and not accounts.verify(name, password):
+		_reject(conn, ServerAccounts.FAIL_WRONG_PASSWORD, out)
+		return
+	if known and world != null and accounts.login(name, password) == 0:
+		# Lobide hesap açmış ama başlangıçta yoktu: boş yere yeni oyuncu.
 		var late_team := _first_open_team() if _has_teams() else 0
 		if (_has_teams() and not _team_open(late_team)) or World.spawn_tile(db, world, late_team) == World.NO_TILE:
 			_reject(conn, FAIL_WORLD_FULL, out)
@@ -254,11 +258,11 @@ func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> v
 		accounts.set_player_id(ServerAccounts.key_of(name), late_player.id)
 		accounts_changed = true
 		player_id = late_player.id
-		invite = "late"   # herkes yeni köyü görsün
-	elif not invite.is_empty():
-		var check := accounts.can_register(invite, name, password)
-		if check != ServerAccounts.RESULT_OK:
-			_reject(conn, check, out)
+		joined_new = true
+	elif not known:
+		var allowed := accounts.can_register(name, password)
+		if allowed != ServerAccounts.RESULT_OK:
+			_reject(conn, allowed, out)
 			return
 		var team := int(msg["team"]) if (msg.get("team") is float or msg.get("team") is int) else -1
 		if _has_teams():
@@ -274,9 +278,10 @@ func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> v
 			return
 		var player := _new_player(now, str(msg.get("civ", "")), team)
 		player.name = ServerAccounts.clean_name(name)
-		accounts.register(invite, name, password, player.id)
+		accounts.register(name, password, player.id)
 		accounts_changed = true
 		player_id = player.id
+		joined_new = true
 	else:
 		player_id = accounts.login(name, password)
 		if player_id == 0 or world == null or world.player_by_id(player_id) == null:
@@ -292,11 +297,42 @@ func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> v
 	out.append(_msg(conn, {"t": "welcome", "player_id": player_id, "server_time": now,
 			"name": world.player_by_id(player_id).name}))
 	# Yeni oyuncu katıldıysa herkes yeni köyü görsün; aksi halde yalnızca giren oyuncu.
-	if not invite.is_empty():
+	if joined_new:
 		for p in world.players:
 			_dirty[p.id] = true
 	_dirty[player_id] = true
 	_flush_views(now, out)
+
+
+## Katılma formunun bağlanmadan önceki sorusu (Görkem'in isteği, 2026-12-13: "ad ve şifre doğruysa Bağlan çıksın,
+## değilse ad mı şifre mi yanlış söylesin"). Sonuç: protocol / data_mismatch (sürüm uyuşmuyor), bad_name (ad
+## kurallara uymuyor), ok (hesap var, şifre doğru), wrong_password, new (bu adla hesap yok, yeni oyuncu olarak
+## katılabilir), bad_password (yeni hesapta şifre kısa), world_full (hesap yok ya da oyuncusu yok, dünyada da yer yok).
+func check(msg: Dictionary) -> String:
+	if int(msg.get("protocol", 0)) != PROTOCOL or int(msg.get("save_version", 0)) != SaveCodec.CURRENT_VERSION:
+		return FAIL_PROTOCOL
+	if not db.fingerprint.is_empty() and str(msg.get("data", "")) != db.fingerprint:
+		return FAIL_DATA
+	var name := str(msg.get("name", ""))
+	var password := str(msg.get("password", ""))
+	if accounts.has_user(name):
+		if not accounts.verify(name, password):
+			return ServerAccounts.FAIL_WRONG_PASSWORD
+		var has_player := world == null or accounts.login(name, password) != 0
+		return CHECK_OK if has_player or _has_room() else FAIL_WORLD_FULL
+	if ServerAccounts.clean_name(name).is_empty():
+		return ServerAccounts.FAIL_BAD_NAME
+	if password.length() < ServerAccounts.PASSWORD_MIN:
+		return ServerAccounts.FAIL_BAD_PASSWORD
+	return CHECK_NEW if world == null or _has_room() else FAIL_WORLD_FULL
+
+
+## Kurulu dünyada yeni oyuncuya yer var mı (takımlı modda boş takım ve doğma yeri).
+func _has_room() -> bool:
+	if world == null:
+		return true
+	var team := _first_open_team() if _has_teams() else 0
+	return not (_has_teams() and not _team_open(team)) and World.spawn_tile(db, world, team) != World.NO_TILE
 
 
 ## Sunucu kapalıyken geçen süreyi işler (açılışta, bağlantı kabul edilmeden önce; Görkem'in sunucusu 2026-12-13'te

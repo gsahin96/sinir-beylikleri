@@ -18,17 +18,9 @@ if not exist "%~dp0SinirBeylikleri.console.exe" (
   pause
   exit /b 1
 )
-echo Kaç yeni davet kodu üretilsin? Sayıyı yazıp Enter'a bas (gerekmiyorsa sadece Enter):
-chcp %KODSAYFASI% >nul
-set "DAVET=0"
-set /p "DAVET=> "
-chcp 65001 >nul
+echo   Davet kodu yok: arkadaşların adresi yazıp ilk girişte kendi ad ve şifresini seçer.
 echo.
-if "%DAVET%"=="0" (
-  "%~dp0SinirBeylikleri.console.exe" --headless -- --server --port 7777 --speed 2 --players
-) else (
-  "%~dp0SinirBeylikleri.console.exe" --headless -- --server --port 7777 --speed 2 --players --invite %DAVET%
-)
+"%~dp0SinirBeylikleri.console.exe" --headless -- --server --port 7777 --speed 2 --players
 echo.
 echo Sunucu kapandı.
 pause
