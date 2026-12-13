@@ -74,7 +74,7 @@
   "Kaç arkadaş" yalnızca yeni dünyada (kayıtlı dünyada davet kodu üretilmez; hesaplar zaten var).
 - **Katılınan çevrimiçi oyunlar Kayıtlı Oyunlar'da (Görkem, 2026-12-13):** arkadaşlar ilk kez "Çevrimiçi Oyna"dan girer
   (adres, ad, şifre, davet kodu); giriş başarılı olunca (`net_status "online"`) bilgiler ve oyunun özeti
-  `user://client.cfg › joined`'a yazılır (**şifre dahil, düz metin, yalnızca bu bilgisayarda**;
+  `user://client.cfg › joined`'a yazılır (**şifre dahil, düz metin, yalnızca bu bilgisayarda**; Görkem onayladı, 2026-12-13;
   `TitleScreen._remember_joined`). Listede "Çevrimiçi · <başkent> · <medeniyet>", "sunucu … · adın …"; Aç aynı
   bilgilerle yeniden bağlanır (`_on_connect`), Sil kaydı unutur (sunucudaki oyun durur). Bu bilgisayardaki sunucuya
   (127.0.0.1) girişler listelenmez, o dünya zaten sunucu dünyası satırı olarak görünür.
