@@ -129,5 +129,12 @@
   arsanın sol ve sağ köşesinden (eşyalar arsadan taşabildiği için). Başlangıç menüsü önizlemesi `japon_hd/konak_3`.
   Bilinen: yüksek Japon suru (aşama 3) öndeki Pazar, Sığınak ve Ambar'ın alt kenarını biraz örtüyor; Değirmen'in su
   çarkı ve bazı binaların sancakları çizimde durağan.
+- **Tenshu (Merkez Konak) büyütüldü (Görkem'in geri bildirimi "çok küçük", 2026-12-13):** çizimde kale, hendek ve
+  geniş toprak zeminle birlikte arsanın tamamına sığdırılmıştı (anchor genişliği 1096 = resmin eni): köyde 4,2 m
+  yükseklik, ~11 m² ile kendi köyündeki Depo, Ambar ve Jinja'dan küçüktü (Osmanlı/Viking Konak'ı aşama 3'te
+  6,2–6,4 m, 20–24 m²). Yeniden kesilmedi; yalnızca `visuals.json › japon:konak` anchor genişliği: aşama 1 **845**
+  (iç taş platformun eni: kale arsayı tam dolduruyor, ×1,3), aşama 2 **783** (×1,4), aşama 3 **731** (×1,5; Osmanlı
+  Konak'ı aşama 3 kadar). Hendek halkası arsadan taşar, meydana düşer; komşu binalara değmez. Tek çizim olduğu için
+  büyüme ölçekle verildi. Tıklama kutusu `_top`'tan kendiliğinden uzar.
 - Kayıt sürümü değişmedi; veri parmak izi değişti. Testler `tests/test_japan.gd`; dört medeniyet bekleyen testler
   güncellendi (598 test).
