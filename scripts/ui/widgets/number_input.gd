@@ -14,6 +14,9 @@ static func setup(spin: SpinBox, arrow_step: float = 0.0) -> void:
 		spin.custom_arrow_step = arrow_step
 	spin.select_all_on_focus = true
 	spin.update_on_text_changed = true
+	# Satır uzasa da (yanındaki yazı ikinci satıra geçince) kutu uzayıp okları kaymasın (Görkem, 2026-12-13: ok
+	# tıklaması kutunun eski yerine düşüp boşa gidiyordu).
+	spin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 
 ## Yazılmış ama henüz işlenmemiş metni değere geçirir ve değeri döndürür (komut göndermeden hemen önce).

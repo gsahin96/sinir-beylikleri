@@ -57,7 +57,6 @@ func setup(p_unit_id: String, unit_name: String) -> void:
 	_time.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_cost_row.add_child(_chips)
 	_cost_row.add_child(_time)
-	column.add_child(_cost_row)
 
 	_controls.add_theme_constant_override("separation", 8)
 	_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -80,6 +79,9 @@ func setup(p_unit_id: String, unit_name: String) -> void:
 	_controls.add_child(_max_button)
 	_controls.add_child(_train_button)
 	column.add_child(_controls)
+	# Maliyet adet kutusunun altında (Görkem, 2026-12-13: adet artınca maliyet çipleri genişleyip ikinci satıra
+	# taşıyor, üstteyken adet kutusunu aşağı itiyordu; ok tıklaması kutunun eski yerine düşüp boşa gidiyordu).
+	column.add_child(_cost_row)
 
 	_auto.text = "Sürekli üret (köy emri)"
 	_auto.tooltip_text = ("Eğitim sırası boşaldıkça kaynak yettiği kadar bu birimden eğitilir; valinin sıradaki "

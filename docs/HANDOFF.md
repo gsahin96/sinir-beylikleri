@@ -10,6 +10,15 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (5): sayı kutusu okları, Japon Konak boyu
+
+- Sayı kutusunun oku ilk tıklamadan sonra çalışmıyordu: Kışla satırında adet artınca maliyet çipleri ikinci satıra
+  taşıyıp adet kutusunu 38 px aşağı itiyordu, sonraki tıklama kutunun eski yerine düşüyordu. Adet kutusu ve düğmeler
+  maliyetin üstünde (`training_row.gd`), `NumberInput.setup` kutuyu satır uzasa da üst kenarda sabitler. Oyunda gerçek
+  fare tıklamasıyla denendi (1 → 2 → 3 → 2).
+- Japon Konak'ı her aşamada büyütüldü (`docs/mimari/viking_japon.md` sonu); 2. grup Japon çizimlerinin istemleri hazır
+  (`GEMINI_PROMPTLARI` §15.3: 20 resim + isteğe bağlı Saray/Medrese aşama 3). **Görkem'de:** Gemini'ye çizdirmek.
+
 ### ▶ 2026-12-13 gece (4): seçim ekranı ve kayıt düzeltmeleri, tahta-parşömen arayüz
 
 - Aynı medeniyete ikinci kez basınca ONAYLA kartın dışına düşüyordu (hükümdar kutucukları yeniden kurulurken etiketler

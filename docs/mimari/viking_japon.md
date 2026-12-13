@@ -143,3 +143,13 @@
   3 (`art/gemini/bina_japon_<bina>_<1|3>.jpeg`). Tenshu (Konak): aşama 1 tek katlı konut (yedek çizim), aşama 2 yeni
   iki katlı kale kulesi (ikisi tam arsa, ölçeksiz), aşama 3 büyük kale (geçici ölçek 731 kaldı). Kalan 10 bina hâlâ
   tek çizim (2. grup bekleniyor). `anchor`'lar ölçüldü; oyunun kamerasıyla `tools/model_onizle.gd` ile çizildi.
+- **Tenshu yeniden büyütüldü (Görkem: "merkez binası hâlâ küçük", 2026-12-13 gece):** köy seviye 2 / 5 / 10'da
+  çizilip Osmanlı köyüyle karşılaştırıldı; Konak kendi köyündeki tek çizimli Depo, Ambar ve Jinja'dan küçük
+  kalıyordu. `visuals.json › japon:konak` anchor genişliği: aşama 1 **822** (×1,33; yedek konut), aşama 2 **880**
+  (×1,25; yeni kule), aşama 3 **609** (731'den ×1,2; kale). Yükseklik ~3,6 / 4,9 / 5,7 m (Osmanlı 2,7 / 4,0 / 5,7).
+  Aşama 3'te kale meydanın kenarına biraz taşar, yollara ve binalara binmez. Ölçüm: medeniyetler arası tablo (resmin
+  tepesi ile arsa ortası arası, m) — Japon Saray, Medrese, Kışla ve Ahır'ın yeni aşama 3'leri aşama 2'den alçak
+  (Gemini geniş ama alçak çizdi); ölçekle büyütülmedi (avlu duvarları yollara taşardı), Saray ve Medrese için
+  `GEMINI_PROMPTLARI` §15.3'e isteğe bağlı yeniden çizim eklendi, 2. grup istemleri "daha yüksek" diye sıkılaştırıldı.
+  Tek çizimli Japon binaları (Depo, Ambar, Jinja…) erken seviyede büyük: aşama 2 çizimi seviye 1'den görünüyor; 2. grup
+  gelince düzelir.

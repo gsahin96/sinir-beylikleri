@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-13 akşam: §15.3 1. grup (11 resim) geldi ve oyunda; 2. grup (20 resim) bekleniyor)
+## DURUM (son güncelleme 2026-12-13 gece: §15.3 1. grup (11 resim) oyunda; **sıradaki: §15.3 2. grup, 20 resim**)
 
 **Gemini için (bu bölümü her yeni sohbette ilk mesajla birlikte gönder):**
 
@@ -28,8 +28,9 @@ Section 15, Feudal Japan: DONE are portre/figur for all 7 units (japon_mizrakci,
 japon_akinci, japon_gocer, japon_subasi, japon_yeniceri), portre_japon_hero, amblem_japon and the 4 ruler portraits.
 All Japanese images received (2026-12-12; buildings came as single images, not three stages). Never draw a rising-sun
 flag, no text or kanji.
-Section 15.3 is NEW and WAITING (⏳): the missing upgrade stages of the Japanese buildings, ONE stage per image, each
-drawn from the attached earlier Japanese building image with exactly the same plot size and camera.
+Section 15.3: the missing upgrade stages of the Japanese buildings, ONE stage per image, each drawn from the attached
+earlier Japanese building image with exactly the same plot size and camera. Group 1 (Gosho, Terakoya, Dojo, Umaya,
+Kawara-gama, Tenshu) is DONE. Group 2 (the other 10 buildings, 20 images) is WAITING (⏳).
 Section 16, the four governor portraits, is DONE.
 ```
 
@@ -61,8 +62,9 @@ Section 16, the four governor portraits, is DONE.
   tabanı + 16 eşya (2026-12-12); ☑️ §15.2 binalar geldi ama tek aşama (her binanın üç aşamasında aynı çizim; Elçilik
   çizimi kullanılmadı, Konak'ın tek katlı çizimi `bina_japon_konak_tek_katli_yedek`; zemin lekeli kâğıt:
   `bina_resimleri.py --paper --single`). ⏳ **§15.3 eksik aşamalar** (2026-12-13): var olan çizim aşama 2 sayılır,
-  her bina için aşama 1 ve 3 isteniyor (Konak'ta yalnızca aşama 2); önce Saray, Medrese, Kışla, Ahır, Kiremithane ve
-  Konak (11 resim), sonra kalan 10 bina (20 resim).
+  her bina için aşama 1 ve 3 isteniyor (Konak'ta yalnızca aşama 2). ✅ 1. grup (Saray, Medrese, Kışla, Ahır,
+  Kiremithane, Konak; 11 resim) oyunda; ⏳ **2. grup** (Depo, Ambar, Pazar, Sığınak, Değirmen, Hızarhane, Dökümhane,
+  Hamam, Silahhane, İbadethane; 20 resim) bekleniyor.
 - **§14 Araziler:** ☑️ 10 / 16 alındı (Kil Ocağı 0–3, Demir Madeni 0–3, Tarla 2–3; altıgen); ⏳ Ormanlık 0–3 ve Tarla 0–1
   kare blok çizildi, altıgen olarak yeniden (§14.4). Not: Gemini şablonun boyutunu ve yerini korumadı (bloklar şablondan
   ~%10–30 büyük, kalınlıkları farklı); her resim tek tek ölçülüp ölçeklenecek.
@@ -940,7 +942,7 @@ RULES for every image:
 - Exactly the same style, camera angle (orthographic isometric, looking down 30 degrees, one plot corner toward the viewer), lighting, background and ground texture as the attached image.
 - The plot — the patch of ground the building stands on — must have EXACTLY the same size, shape and position in the frame as in the attached image. Do not zoom in or out. Only the building on the plot changes.
 - STAGE 1 is smaller and humbler than stage 2: lower, simpler, fewer buildings, it uses clearly less of the plot (more bare ground around it).
-- STAGE 3 is larger and grander than stage 2: it fills the whole plot and rises clearly higher — about one and a half times the height of stage 2 — with more buildings, more roofs, a second storey where it fits, and richer details.
+- STAGE 3 is larger and grander than stage 2: it fills the whole plot and rises clearly higher — its highest roof about one and a half times as high above the plot as in the attached image — with more buildings, more roofs, a second or third storey and richer details. Do NOT only make it wider: a wide low compound is wrong; the main building must be TALLER than in the attached image.
 - Keep the identity of the attached building (same materials, roof type and colours), so the three stages read as ONE building growing over time.
 - No people, no flags or banners, no new moving parts, no text or kanji, never a rising-sun flag. Animals (horses) may stay.
 - One image with one building at one stage — never several stages side by side.
@@ -964,7 +966,23 @@ RULES for every image:
 | ✅ `bina_japon_kiremithane_3` | `The attached image is STAGE 2 of Kawara-gama, the roof tile and pottery works. Draw STAGE 3: a long climbing kiln (noborigama) with several chambers stepping up a slope across the plot, two tall brick chimneys, a two-storey workshop with a tile roof, a drying shed, tall stacks of dark roof tiles and pots.` |
 | ✅ `bina_japon_konak_2` | `The attached image is STAGE 3 of Tenshu, the lord's castle keep. Draw STAGE 2: a two-storey white-plastered keep on a sloped ishigaki stone base, wide curved eaves on each storey, small lattice windows, a short white plaster wall with a roofed gate in front, a stone lantern and a pine tree. Clearly smaller and lower than the attached castle: no moat, no bridges, no side towers.` |
 
-**2. grup (sonra):**
+**2. grup (sıradaki, 20 resim; 2026-12-13 gece):**
+
+1. grupta Gemini aşama 3'leri arsayı dolduracak kadar geniş ama aşama 2'den **alçak** çizdi (Saray, Medrese, Kışla,
+Ahır): oyunda bina seviye arttıkça küçülüyormuş gibi görünüyor. Kurallar mesajı bu yüzden güncellendi ("Do NOT only
+make it wider"); yeni sohbet açmadıysan önce §15.3.1'i **yeniden** gönder. Aşama 3 yine alçak gelirse aynı mesajı
+`The main building must be clearly TALLER than in the attached image, with a second and third storey.` diye yinele.
+Zemin 1. gruptaki gibi düz açık gri olabilir (ben kesiyorum); ekte her zaman o binanın var olan çizimi
+(`art/gemini/bina_japon_<bina>.png`). Dosyaları tablodaki adlarla `art/gemini/`'ye kaydet.
+
+**1. grup, isteğe bağlı yeniden çizim (alçak gelen iki aşama 3):** oyunda Saray aşama 3 (2,2 m) aşama 2'den (2,5 m),
+Medrese aşama 3 (2,1 m) aşama 2'den (3,0 m) alçak. Beğenirsen eskisinin üzerine aynı adla kaydet; ekte yine
+`bina_japon_<bina>.png`.
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `bina_japon_saray_3` | `The attached image is STAGE 2 of Gosho, the lord's palace. Draw STAGE 3: a magnificent palace filling the whole plot whose main hall is clearly TALLER than in the attached image — a three-storey main hall with layered curved roofs and gilded ornaments rising high in the middle, connected halls and covered corridors around it, a grand roofed gate with copper-green and gold details, white plaster walls with tiled tops, a garden with a pond, pines and cherry trees.` |
+| ⏳ `bina_japon_medrese_3` | `The attached image is STAGE 2 of Terakoya, the temple school. Draw STAGE 3: a large temple academy filling the whole plot whose main hall is clearly TALLER than in the attached image — a three-storey main hall with layered curved roofs, a tall bell tower with a bronze bell, a covered corridor to a second hall, a white plaster library storehouse, a raked gravel garden with rocks and a pine tree.` |
 
 | Dosya adı | Prompt |
 |---|---|
