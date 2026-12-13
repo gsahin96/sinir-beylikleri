@@ -86,6 +86,27 @@
   parçalar `RomanModel`'de (`_house`, `_shed`, `_stall`, `_kiln`, `_chimney`, `_anvil`, `_spear_rack`, `_scutum`,
   `_fountain`, `_fence`, `_hay_pile`, `_planks`, `_portico`, `_ring_wings`, `_water_wheel_z` (+z yüzüne paralel
   çark), `_channel`, `_barrel`). Böylece 16 Roma binasının hepsi kendi 3B modelini kullanır.
+- **Roma binaları da köyde 2B (Görkem'in geri bildirimi, 2026-12-13: "tüm medeniyetlerde PNG binalara geçtim ama Roma
+  binaları PNG görselleri kullanmıyor"):** Sur dışındaki 16 Roma binası (`roma:<bina>` kuralları) Osmanlı/Viking/Japon
+  gibi `sprite_building_model`; `assets/buildings/roma/` arayüz (420 px), `roma_hd/` köy (mipmap'li). Yeni çizim
+  gelmedi: kaynak 2026-12-08/09/11'deki `art/gemini/bina_roma_*` (üç aşamalı; Konak, Depo, Ambar, Kışla 1248 px
+  olduğu için ~370 px kesim, öbürleri 2496 px, ~650–990 px). Sur kodla 3B kalır (`wall_model`, `style: "roma"`);
+  Elçilik çizimi kullanılmıyor. Eski 3B Roma modelleri (`forum_model` …) duruyor; geri dönmek için kuralın `scene`'i
+  eski modele çevrilir. `tools/bina_resimleri.py`'ye üç seçenek: `--islands` (aşamada binaya bağlı olmayan adacıklar,
+  ör. arsanın yanında duran insanlar, atılır), `--shadow` (zemine düşen nötr gri gölge de silinir; `--shadow=N`
+  daha koyusunu), `--components` (aşamalar dikey kesimle değil bağlı parçalardan: arsaları yatayda üst üste taşan
+  Cami); Saray'ın arsaları birbirinin arkasına girdiği için elle ölçülen kesim çizgileri (`CUTS`). Komut:
+  `python tools/bina_resimleri.py [--hd] --islands --shadow roma_<bina>` (Cami'ye `--components`). Arsa ölçüsü
+  (`anchor`) arsanın alt kenarından (yan yüzün alt kenarı iki doğru, ön köşede buluşur; köşeler doğrudan ayrıldığı yer,
+  üst yüz = alt kenar − yan yüz kalınlığı): köşede kule/duvar duran (Kışla 3, Silahhane 3) ya da su arkı, araba
+  taşan (Değirmen 3, Hızarhane 3, Medrese 3) çizimlerde en sol sütun kuralı yanılıyordu. Değirmen (arsanın altında
+  insan) ve Saray (kesim çentiği) köşelerden ölçüldü. Cami ve Saray'ın arsası kare değil dikdörtgen çizilmiş, oyunun
+  4 m'lik arsasına genişlikten oturur. Duman: Değirmen 2–3, Dökümhane 2–3, Kiremithane 1–3, Hamam 1–3. Oyunun
+  kamerasıyla tek tek ve bütün köy olarak (tüm binalar en üst seviyede, Osmanlı köyüyle yan yana) çizilip kontrol
+  edildi; oyunun içinde denenmedi. Bilinen eksikler: çizimlerde insanlar ve sancaklar işli (Osmanlı'daki gibi temiz
+  çizim gelirse aynı komutla yeniden kesilir; Değirmen'in yanındaki insan arsanın ön yüzüne bindiği için silinmedi),
+  Değirmen 3 ve Hızarhane 2–3'ün su çarkı durağan (Osmanlı'daki `spin` / `water_mask` eklenebilir), Roma köyünde
+  mahalle evleri yok (önceden de yoktu).
 - **Medeniyet amblemleri (Gemini, 2026-12-09):** `tools/amblem_resimleri.py` (`art/gemini/amblem_<osm|roma>`, magenta
   silinir) → `assets/icons/civ_<medeniyet>.png` (256 px), `visuals.json › icons` `civ_<kimlik>`. `CivPicker`
   düğmelerinde 28 px (küçültülmüş kopya, `_small`), tanıtımın solunda 72 px.

@@ -77,7 +77,7 @@
   katman ekler: bayrak yerine dalgalanan bez, kanat/çark için Gemini'nin tam karşıdan çizdiği parça resmi
   (`parca_osm_*`) parçanın gerçek düzlemine konup döndürülür.
 - **Uygulandı (2026-12-11): Sur dışındaki 15 Osmanlı binasının hepsi 2B** (`visuals.json`, varsayılan kurallar; Sur köyü
-  çevreleyen halka olduğu için 3B `wall_model` kalır; Roma binaları 3B). Hepsi temiz çizimle (köylüsüz, bayraksız,
+  çevreleyen halka olduğu için 3B `wall_model` kalır; Roma binaları 3B idi, 2026-12-13'ten beri onlar da 2B: §4.35 sonu). Hepsi temiz çizimle (köylüsüz, bayraksız,
   kanatsız/çarksız; `art/gemini/bina_osm_<bina>_temiz.(png|jpg)`; Gemini düzenlemeyi değil yeniden çizimi verdi, biçim
   aynı; ilk dördü 2026-12-11 sabah, kalan 11'i ve Sur'unki öğleden sonra). Yeni çizim gelince
   `python tools/bina_resimleri.py --hd osm_<bina>` + `osm_<bina>` (araç `_temiz`'i kendiliğinden alır) ve `anchor`
