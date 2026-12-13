@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Geri oku (anasayfa panelleri; Claude, 2026-12-13): krem ok, koyu kahve kenar (tahta düğmede okunsun). -->
+  <path d="M28 10 L6 32 L28 54 L28 41 L58 41 L58 23 L28 23 Z"
+        fill="#FAF2E0" stroke="#2A1A0C" stroke-width="4" stroke-linejoin="round"/>
+</svg>

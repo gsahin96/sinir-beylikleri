@@ -41,6 +41,7 @@
     "time": "res://assets/icons/time.svg",
     "vp": "res://assets/icons/vp.svg",
     "settings": "res://assets/icons/settings.svg",
+    "back": "res://assets/icons/back.svg",
     "build": "res://assets/icons/build.svg",
     "tab_fields": "res://assets/icons/tab_fields.svg",
     "tab_village": "res://assets/icons/tab_village.svg",

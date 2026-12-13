@@ -52,6 +52,8 @@ var _host_panel := HostPanel.new()
 var _main_box := VBoxContainer.new()
 ## Menünün yanındaki kart (yeni oyun, kayıtlı oyunlar, çevrimiçi; yalnızca biri açıkken).
 var _card := PanelContainer.new()
+## Kartın sol üstündeki "Geri" (oklu; tüm panellerde).
+var _card_back := Button.new()
 ## Kartta açılan Ayarlar ve Nasıl Oynanır (ilk açılışta kurulur).
 var _settings_page: PanelContainer = null
 var _help_page: PanelContainer = null
@@ -99,10 +101,20 @@ func _on_first_load() -> void:
 	_refresh()
 
 
-## Açıkken klavye kısayolları dünyaya ve sekmelere geçmesin.
+## Açıkken klavye kısayolları dünyaya ve sekmelere geçmesin; Esc kartı geri alır.
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event is InputEventKey:
 		get_viewport().set_input_as_handled()
+		if event.is_action_pressed("clear_selection") and _card.visible and not _civ_screen.visible:
+			_go_back()
+
+
+## Kartın sol üstündeki "Geri": sunucu kurma formundan çevrimiçi girişe, diğer panellerden menüye.
+func _go_back() -> void:
+	if _host_panel.visible:
+		_host_panel.go_back()
+	else:
+		_show_main()
 
 
 ## Menünün yanındaki kartı açar / kapatır (menü hep görünür).
@@ -289,6 +301,17 @@ func _build() -> void:
 	_card_scroll.add_child(pad)
 	pad.add_child(column)
 	_card_column = column
+	_card_back.text = "Geri"
+	_card_back.icon = Icons.texture(GameData.db, "back", 22) if GameData.is_valid() else null
+	_card_back.expand_icon = false
+	_card_back.add_theme_constant_override("icon_max_width", 22)
+	_card_back.add_theme_constant_override("h_separation", 10)
+	_card_back.focus_mode = Control.FOCUS_NONE
+	_card_back.custom_minimum_size = Vector2(150, 46)
+	_card_back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_card_back.tooltip_text = "Geri (Esc)"
+	_card_back.pressed.connect(_go_back)
+	column.add_child(_card_back)
 	column.minimum_size_changed.connect(_fit_card)
 	get_viewport().size_changed.connect(_fit_card)
 	_build_online(column)
@@ -387,16 +410,7 @@ func _build_setup(parent: VBoxContainer) -> void:
 	start.custom_minimum_size = Vector2(0, 48)
 	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	start.pressed.connect(_start_new_game)
-	var back := Button.new()
-	back.text = "Vazgeç"
-	back.theme_type_variation = &"GhostButton"
-	back.focus_mode = Control.FOCUS_NONE
-	back.custom_minimum_size = Vector2(0, 48)
-	back.pressed.connect(func() -> void:
-		_setup_box.hide()
-		_set_card(false))
 	buttons.add_child(start)
-	buttons.add_child(back)
 	_setup_box.add_child(buttons)
 
 
@@ -452,16 +466,6 @@ func _build_saves(parent: VBoxContainer) -> void:
 	_saves_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_saves_list.add_theme_constant_override("separation", 8)
 	scroll.add_child(_saves_list)
-	var back := Button.new()
-	back.text = "Geri"
-	back.theme_type_variation = &"GhostButton"
-	back.focus_mode = Control.FOCUS_NONE
-	back.custom_minimum_size = Vector2(220, 44)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(func() -> void:
-		_saves_box.hide()
-		_set_card(false))
-	_saves_box.add_child(back)
 
 
 func _show_saves() -> void:
@@ -614,15 +618,7 @@ func _build_online(parent: VBoxContainer) -> void:
 	_connect.focus_mode = Control.FOCUS_NONE
 	_connect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_connect.pressed.connect(_on_connect)
-	var back := Button.new()
-	back.text = "Geri"
-	back.theme_type_variation = &"GhostButton"
-	back.focus_mode = Control.FOCUS_NONE
-	back.pressed.connect(func() -> void:
-		_online_box.hide()
-		_set_card(false))
 	buttons.add_child(_connect)
-	buttons.add_child(back)
 	_online_box.add_child(buttons)
 	_online_box.add_child(HSeparator.new())
 	var host_note := Label.new()

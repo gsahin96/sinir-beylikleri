@@ -244,15 +244,7 @@ func _build() -> void:
 	_start.custom_minimum_size = Vector2(0, 44)
 	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start.pressed.connect(_on_start)
-	var back := Button.new()
-	back.text = "Geri"
-	back.theme_type_variation = &"GhostButton"
-	back.focus_mode = Control.FOCUS_NONE
-	back.pressed.connect(func() -> void:
-		set_process(false)
-		back_requested.emit())
 	buttons.add_child(_start)
-	buttons.add_child(back)
 	_form.add_child(buttons)
 
 	_done.add_theme_constant_override("separation", 8)
@@ -550,3 +542,9 @@ static func host_addresses() -> PackedStringArray:
 	local.sort()
 	tailscale.append_array(local)
 	return tailscale
+
+
+## Geri (açılış ekranının kartındaki sol üst "Geri" düğmesi çağırır; önceden formun altında kendi düğmesi vardı).
+func go_back() -> void:
+	set_process(false)
+	back_requested.emit()

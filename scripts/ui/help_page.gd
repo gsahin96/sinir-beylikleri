@@ -58,6 +58,7 @@ func _build() -> void:
 	close.focus_mode = Control.FOCUS_NONE
 	close.tooltip_text = "Kapat (Esc)"
 	close.pressed.connect(_close_page)
+	close.visible = not embedded   # anasayfada geri, kartın sol üstündeki düğmeyle
 	var overview := Button.new()
 	overview.text = "Genel bakış: birlikler ve binalar"
 	overview.theme_type_variation = &"GhostButton"

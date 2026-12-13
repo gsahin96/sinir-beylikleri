@@ -67,6 +67,7 @@ func _build() -> void:
 	close.focus_mode = Control.FOCUS_NONE
 	close.tooltip_text = "Kapat (Esc)"
 	close.pressed.connect(_close_page)
+	close.visible = not embedded   # anasayfada geri, kartın sol üstündeki düğmeyle
 	header.add_child(title)
 	header.add_child(close)
 	column.add_child(header)
