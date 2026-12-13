@@ -31,8 +31,8 @@ CIVS = {
 # Bulanıklaştırılacak bölgeler, tasarım boyutunun (2720×1530) kesri olarak: sol, üst, sağ, alt.
 # Oyundaki kart (civ_select_screen.gd › CARD_RECT) ve sancak sırası bu bölgelerin içinde durur.
 REGIONS = [
-    (0.600, 0.065, 1.000, 0.835),   # bilgi kartı (dördünün birleşimi)
-    (0.310, 0.795, 0.700, 1.000),   # alttaki dört medeniyet düğmesi
+    (0.600, 0.040, 1.000, 0.985),   # bilgi kartı (dördünün birleşimi; 2026-12-13'ten beri daha uzun)
+    (0.000, 0.795, 0.700, 1.000),   # alttaki dört medeniyet düğmesi ve sol alttaki oyun sancakları
 ]
 BLUR = 22
 DARKEN = 0.5

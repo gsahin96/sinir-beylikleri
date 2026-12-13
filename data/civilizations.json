@@ -5,7 +5,7 @@
     "osmanli": {
       "name": "Osmanlı",
       "rival_kind": "beylik",
-      "color": "#9E2B25", "preview": "res://assets/ui/sehir_osmanli.jpg", "flag": "res://assets/flags/osmanli.svg",
+      "color": "#9E2B25", "preview": "res://assets/ui/sehir_osmanli.png", "flag": "res://assets/flags/osmanli.svg",
       "description": "Akın ve yayılma: hızlı atlılar, bol ganimet, çabuk köy kurma.",
       "building_names": { "saray": "Topkapı Sarayı", "cami": "Cami" },
       "bonuses": [
@@ -23,7 +23,7 @@
       "name": "Roma",
       "rival_kind": "Roma şehri",
       "village_fallback": "Colonia",
-      "color": "#5B2E7A", "preview": "res://assets/buildings/roma/konak_3.png", "flag": "res://assets/flags/roma.svg",
+      "color": "#5B2E7A", "preview": "res://assets/ui/sehir_roma.png", "flag": "res://assets/flags/roma.svg",
       "description": "Düzen ve savunma: ağır piyade, güçlü surlar, hızlı inşaat.",
       "bonuses": [
         {
@@ -95,7 +95,7 @@
       "description": "Akın ve deniz yolları: hızlı ordular, vurucu baskınlar, zayıf savunma.",
       "rival_kind": "Viking yurdu",
       "village_fallback": "Landnam",
-      "color": "#1F3A5C", "preview": "res://assets/buildings/viking/konak_3.png", "flag": "res://assets/flags/viking.svg",
+      "color": "#1F3A5C", "preview": "res://assets/ui/sehir_viking.png", "flag": "res://assets/flags/viking.svg",
       "bonuses": [
         {
           "type": "march_speed",
@@ -168,7 +168,7 @@
       "description": "Buşido: disiplinli seçkin piyade. Samuraylar çabuk yetişir, kazanılan savaştan az kayıpla döner.",
       "rival_kind": "Japon klanı",
       "village_fallback": "Shinden",
-      "color": "#2E2A28", "preview": "res://assets/buildings/japon_hd/konak_3.png",
+      "color": "#2E2A28", "preview": "res://assets/ui/sehir_japon.png",
       "flag": "res://assets/flags/japon.svg",
       "bonuses": [
         {

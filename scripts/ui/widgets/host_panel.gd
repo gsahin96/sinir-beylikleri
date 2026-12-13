@@ -1,10 +1,10 @@
 class_name HostPanel
 extends VBoxContainer
 ## Açılış ekranının "Oyun kur (sunucu ol)" paneli. Oyun ayarları (GameSetupForm, çevrimiçi kip), kuranın adı ve
-## şifresi, kaç arkadaş (davet kodu), bağlantı noktası. Bu bilgisayardaki sunucu dünyalarının listesi (şu anki ve
-## "Yeni dünya kur" ile kenara alınanlar; oyuncu sayısı ve adları, gün, hız, harita; "Aç" / "Sil" — sunucu
-## çalışırken kapalı; ServerSettings.list_worlds) ve "Devam ettir" / "Yeni dünya kur" (eski dünya ve hesaplar
-## kenara alınır). "Sunucuyu başlat": oyunun kendi exe'si
+## şifresi, kaç arkadaş (davet kodu), bağlantı noktası. "Devam ettir" (şu anki sunucu dünyası) / "Yeni dünya kur"
+## (eski dünya ve hesaplar kenara alınır) ve seçimin ne yapacağını anlatan satır. Bu bilgisayardaki sunucu dünyalarının
+## listesi (Aç / Sil) 2026-12-13'ten beri anasayfanın Kayıtlı Oyunlar'ında (Görkem'in isteği); oradaki "Aç" bu paneli
+## "Devam ettir" seçili açar. "Sunucuyu başlat": oyunun kendi exe'si
 ## sunucu kipinde ayrı bir konsol penceresinde açılır (Sunucu_Baslat.bat'taki pencerenin aynısı; o pencere açık
 ## kaldıkça arkadaşlar bağlanabilir, oyun kapansa da çalışır); bağlantı noktası açılınca davet kodları sunucunun veri
 ## klasöründen (user://server/accounts.json) okunur, kuran kendi koduyla (veya hesabı varsa koduz) bağlanır. Bağlanınca
@@ -26,6 +26,8 @@ var _existing_box := VBoxContainer.new()
 var _worlds_scroll := ScrollContainer.new()
 var _worlds_list := VBoxContainer.new()
 var _continue_world := Button.new()
+## Seçimin ne yapacağı ("şu anki dünya sürer: …" / "yeni dünya lobide kurulur, eskisi Kayıtlı Oyunlar'a kalkar").
+var _choice_note := Label.new()
 var _new_world := Button.new()
 var _name := LineEdit.new()
 var _password := LineEdit.new()
@@ -66,7 +68,7 @@ func is_hosting() -> bool:
 
 
 ## Paneli yeniden doldurur (kayıtlı dünya, varsayılan ayarlar). Açılış ekranı panel açılırken çağırır.
-func open(player_name: String) -> void:
+func open(player_name: String, use_existing: bool = false) -> void:
 	_hosting = false
 	_done.hide()
 	_form.show()
@@ -76,7 +78,7 @@ func open(player_name: String) -> void:
 	if _name.text.is_empty():
 		_name.text = player_name
 	_fill_worlds()
-	_select_existing(not _summary.is_empty())
+	_select_existing(use_existing)
 
 
 ## Sunucu dünyalarının listesi; şu anki dünyanın özeti `_summary`'de ("Devam ettir").
@@ -90,7 +92,7 @@ func _fill_worlds() -> void:
 	_continue_world.visible = not _summary.is_empty()
 	for world: Dictionary in worlds:
 		_worlds_list.add_child(_world_row(world))
-	_worlds_scroll.custom_minimum_size = Vector2(0, mini(worlds.size(), WORLD_ROWS_VISIBLE) * WORLD_ROW_HEIGHT)
+	_worlds_scroll.custom_minimum_size = Vector2.ZERO
 
 
 func _world_row(world: Dictionary) -> Control:
@@ -153,6 +155,15 @@ func _world_row(world: Dictionary) -> Control:
 	return card
 
 
+## Bağlantı noktasında bir sunucu çalışıyor mu (anasayfanın Kayıtlı Oyunlar'ı dünya dosyalarına dokunmadan sorar).
+func server_running() -> bool:
+	var port := int(_port.text) if _port.text.is_valid_int() else DEFAULT_PORT
+	var probe := TCPServer.new()
+	var free := probe.listen(port, "127.0.0.1") == OK
+	probe.stop()
+	return not free
+
+
 ## Bağlantı noktasında bir sunucu çalışıyor mu (çalışırken dünya dosyalarına dokunulmaz; durumu yazar).
 func _server_running() -> bool:
 	var port := int(_port.text) if _port.text.is_valid_int() else DEFAULT_PORT
@@ -175,8 +186,9 @@ func _build() -> void:
 
 	_existing_box.add_theme_constant_override("separation", 6)
 	_existing_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var worlds_title := _eyebrow("BU BİLGİSAYARDAKİ SUNUCU DÜNYALARI")
+	var worlds_title := _eyebrow("SUNUCU DÜNYASI")
 	_existing_box.add_child(worlds_title)
+	_worlds_scroll.visible = false   # liste Kayıtlı Oyunlar'da
 	_worlds_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_worlds_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_worlds_list.add_theme_constant_override("separation", 6)
@@ -195,6 +207,9 @@ func _build() -> void:
 		b.pressed.connect(_select_existing.bind(pair[2]))
 		choice.add_child(b)
 	_existing_box.add_child(choice)
+	_choice_note.theme_type_variation = &"MutedLabel"
+	_choice_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_existing_box.add_child(_choice_note)
 	_form.add_child(_existing_box)
 	_form.add_child(_setup)
 	_setup.team_mode_changed.connect(_on_team_mode_changed)
@@ -306,6 +321,15 @@ func _select_existing(use_existing: bool) -> void:
 	_continue_world.set_pressed_no_signal(_use_existing)
 	_new_world.set_pressed_no_signal(not _use_existing)
 	_setup.visible = false   # yeni dünyanın ayarları (düzen, hız, harita, medeniyet) lobide seçilir
+	if _use_existing:
+		var names: PackedStringArray = _summary.get("names", PackedStringArray())
+		_choice_note.text = "Şu anki dünya sürer: %d oyuncu%s, turun %d. günü. Adın ve şifrenle bağlanırsın." % [
+				int(_summary.get("players", 0)), " (" + ", ".join(names) + ")" if not names.is_empty() else "",
+				int(_summary.get("day", 1))]
+	else:
+		_choice_note.text = ("Yeni dünya: \"Sunucuyu başlat\" deyince oyun öncesi lobi açılır; düzen, hız ve harita orada "
+				+ "seçilir, arkadaşların davet koduyla katılır.%s") % (
+				" Şu anki dünya ve hesapları Kayıtlı Oyunlar'a kalkar." if not _summary.is_empty() else "")
 	_refresh_bots_row()
 	_on_team_mode_changed(_setup.team_mode())
 
@@ -328,6 +352,11 @@ func _on_start() -> void:
 	var free := probe.listen(port, "127.0.0.1") == OK
 	probe.stop()
 	if not free:
+		if not _use_existing:
+			# Yeni dünya istenirken eski sunucuya sessizce bağlanıyordu ("Yeni dünya kur çalışmıyor", 2026-12-13).
+			_show_status(("Bu bilgisayarda %d portunda bir sunucu zaten çalışıyor; yeni dünya kurmak için önce o sunucu "
+					+ "penceresini kapat (ya da başka bir bağlantı noktası seç).") % port, true)
+			return
 		_show_status("Bu bilgisayarda %d portunda bir sunucu zaten çalışıyor; ona bağlanılıyor (ayarlar değişmez)…" % port, false)
 		_begin_wait(false)
 		return

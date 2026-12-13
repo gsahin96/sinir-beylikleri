@@ -62,7 +62,20 @@
 - **Genel Bakış anasayfada:** menüde "Genel Bakış" (Nasıl Oynanır'ın altında); `OverviewPage` `embedded` kipinde
   kartın içinde, kart genişler (`WIDE_CARD_WIDTH` 1180). Medeniyet seçiciyle tüm medeniyetlerin askerleri, binaları,
   hükümdarları ve kahramanı görülür. Kartın Geri'si önce sayfa içi geçmişte döner (`can_go_back` / `go_back`), sonra
-  menüye; oyunun sekmelerine götüren düğmeler (Silahhane, Medrese, Kahraman sekmesi) anasayfada kapalı. **Stil Görkem'in örneğinden**
+  menüye; oyunun sekmelerine götüren düğmeler (Silahhane, Medrese, Kahraman sekmesi) anasayfada kapalı. Kartın
+  temasında `TooltipLabel` açık renk (Label'ın koyu mürekkebi ipuçlarına geçip okunmuyordu).
+- **Çevrimiçi dünyalar Kayıtlı Oyunlar'da (Görkem, 2026-12-13):** liste tek kişilik oyunlarla bu bilgisayardaki sunucu
+  dünyalarını (`ServerSettings.list_worlds`) birlikte, en son oynanan önde gösterir; satırın başında "Tek kişilik" /
+  "Çevrimiçi". Çevrimiçi satırda Aç (dünyayı şu anki yapar, sunucu kurma panelini "Devam ettir" seçili açar) ve Sil;
+  sunucu çalışıyorsa dokunulmaz, uyarı yazılır. `HostPanel` artık listeyi göstermez; "Devam ettir" / "Yeni dünya kur"
+  seçiminin altında ne olacağı yazar (`_choice_note`); çevrimiçi kutudaki "Oyun kur" yeni dünya seçili açar. **"Yeni
+  dünya kur çalışmıyor":** port doluyken (eski sunucu penceresi açık) "Sunucuyu başlat" yeni dünya yerine eski
+  sunucuya sessizce bağlanıyordu; artık yeni dünya seçiliyken durur ve önce o pencereyi kapatmasını söyler.
+- **Temsili köyler (Görkem'in Gemini çizimleri, 2026-12-13):** `tools/temsili_koy.py` `art/gemini/*_temsili_köy.jpeg` ve
+  `sehir_osm.jpg`'nin gri zeminini saydam yapıp kırpar → `assets/ui/sehir_<civ>.png` (`civilizations.json › preview`,
+  Nasıl Oynanır'ın ilk sayfası). Seçim kartında önizleme 330 px (kart uzadı, `CARD_RECT`), sancaklar sol altta
+  (`BANNER_POSITION`); `tools/secim_resimleri.py`'nin bulanık bölgeleri buna göre (kart 0,04–0,985; alt bant solda
+  0'dan). **Stil Görkem'in örneğinden**
   (`art/gemini/kayıtlı_oyunlar_menüsü_örnek_görsel.jpeg`; `tools/anasayfa_resmi.py` keser): menü düğmeleri tahta
   (`assets/ui/tahta_dugme.png`, üstüne gelince `tahta_dugme_acik.png`; `StyleBoxTexture`, başlıklar gerilmez), paneller
   tahta çerçeveli, köşeleri demirli parşömen kart (`assets/ui/parsomen_kart.png`, dokuz parça; örnekteki yazılar medyan

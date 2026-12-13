@@ -50,6 +50,8 @@ var _setup_box := VBoxContainer.new()
 var _saves_button := Button.new()
 var _saves_box := VBoxContainer.new()
 var _saves_list := VBoxContainer.new()
+## Kayıtlı oyunlardaki uyarı (sunucu çalışıyor, dünya açılamadı).
+var _saves_note := Label.new()
 var _setup_form := GameSetupForm.new()
 var _setup_warning := Label.new()
 var _host_panel := HostPanel.new()
@@ -202,6 +204,8 @@ static func _card_theme() -> Theme:
 	for type: String in ["Label", "TitleLabel", "ValueLabel", "EyebrowLabel"]:
 		theme.set_color("font_color", type, INK)
 	theme.set_color("font_color", "MutedLabel", INK_MUTED)
+	# İpuçları koyu zeminli kutuda: açık yazı (yoksa Label'ın koyu mürekkebi kalıyor, okunmuyordu).
+	theme.set_color("font_color", "TooltipLabel", Color(0.9569, 0.9686, 0.9843))
 	theme.set_color("font_color", "AccentLabel", Color(0.45, 0.22, 0.08))
 	theme.set_color("font_color", "DangerLabel", Color(0.62, 0.12, 0.08))
 	theme.set_color("font_color", "SuccessLabel", Color(0.18, 0.42, 0.16))
@@ -487,6 +491,9 @@ func _build_saves(parent: VBoxContainer) -> void:
 	scroll.custom_minimum_size = Vector2(0, SAVES_LIST_HEIGHT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_saves_box.add_child(scroll)
+	_saves_note.theme_type_variation = &"DangerLabel"
+	_saves_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_saves_box.add_child(_saves_note)
 	_saves_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_saves_list.add_theme_constant_override("separation", 8)
 	scroll.add_child(_saves_list)
@@ -497,6 +504,7 @@ func _show_saves() -> void:
 		return
 	GameState.advance(GameClock.now())
 	SaveSystem.save_state(GameState.data)   # şu anki oyunun özeti güncel olsun
+	_saves_note.text = ""
 	_fill_saves()
 	_set_card(true)
 	_online_box.hide()
@@ -508,17 +516,24 @@ func _fill_saves() -> void:
 		_saves_list.remove_child(child)
 		child.queue_free()
 	var db := GameState.db
-	var games := SaveSystem.list_games()
-	if games.size() <= 1 and (games.is_empty() or games[0]["current"]):
+	# Tek kişilik oyunlar ve bu bilgisayardaki çevrimiçi sunucu dünyaları (Görkem, 2026-12-13; önceden "Oyun kur"
+	# panelindeydi) tek listede, en son oynanan önde.
+	var entries: Array[Dictionary] = []
+	for game: Dictionary in SaveSystem.list_games():
+		if game["current"] and GameState.is_fresh():
+			continue   # kendiliğinden kurulmuş, oynanmamış oyun
+		entries.append({"online": false, "time": float(game["played"]), "game": game})
+	for world: Dictionary in ServerSettings.list_worlds(HostPanel.DATA_DIR):
+		entries.append({"online": true, "time": float(world["saved"]), "game": world})
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["time"] > b["time"])
+	if entries.is_empty():
 		var empty := Label.new()
 		empty.text = "Henüz kayıtlı oyunun yok. \"Yeni Oyun\" ile başla; oyunların burada en son oynadığın önde sıralanır."
 		empty.theme_type_variation = &"MutedLabel"
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_saves_list.add_child(empty)
-	for game: Dictionary in games:
-		if game["current"] and GameState.is_fresh():
-			continue   # kendiliğinden kurulmuş, oynanmamış oyun
-		_saves_list.add_child(_save_row(db, game))
+	for entry in entries:
+		_saves_list.add_child(_world_row(db, entry["game"]) if entry["online"] else _save_row(db, entry["game"]))
 
 
 func _save_row(db: GameDb, game: Dictionary) -> Control:
@@ -533,7 +548,7 @@ func _save_row(db: GameDb, game: Dictionary) -> Control:
 	row.add_child(texts)
 	var title := Label.new()
 	var civ := str(game["civ"]) if db.civilizations.names.has(str(game["civ"])) else db.civilizations.default_id
-	title.text = "%s  ·  %s" % [game["name"], db.civilizations.names[civ]]
+	title.text = "Tek kişilik  ·  %s  ·  %s" % [game["name"], db.civilizations.names[civ]]
 	title.clip_text = true
 	texts.add_child(title)
 	var info := Label.new()
@@ -578,6 +593,75 @@ func _save_row(db: GameDb, game: Dictionary) -> Control:
 			_refresh())
 	row.add_child(remove)
 	return card
+
+
+## Bu bilgisayardaki çevrimiçi sunucu dünyası: oyuncular, gün, hız, harita, takım düzeni. "Aç": dünyayı şu anki yapar
+## ve sunucu kurma panelini "Devam ettir" seçili açar (ad, şifre, "Sunucuyu başlat"); "Sil": dünyayı ve hesaplarını
+## çöp kutusuna. Sunucu çalışırken dünya dosyalarına dokunulmaz.
+func _world_row(db: GameDb, world: Dictionary) -> Control:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"CardPanel"
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(texts)
+	var names: PackedStringArray = world["names"]
+	var title := Label.new()
+	title.text = "Çevrimiçi  ·  %d oyuncu%s" % [int(world["players"]), ": " + ", ".join(names) if not names.is_empty() else ""]
+	title.clip_text = true
+	title.tooltip_text = ", ".join(names)
+	texts.add_child(title)
+	var info := Label.new()
+	info.theme_type_variation = &"MutedLabel"
+	info.text = "turun %d. günü  ·  ×%d  ·  %s  ·  %s  ·  son kayıt %s" % [int(world["day"]), int(world["speed"]),
+			UiText.map_size_name(int(world["map_size"])), db.teams.mode(str(world.get("team_mode", "")))["name"],
+			UiText.date_time(float(world["saved"]))]
+	info.clip_text = true
+	texts.add_child(info)
+	var id := str(world["id"])
+	var open := Button.new()
+	open.text = "Aç"
+	open.focus_mode = Control.FOCUS_NONE
+	open.custom_minimum_size = Vector2(80, 40)
+	open.tooltip_text = "Bu dünyanın sunucusunu bu bilgisayarda başlat (ad ve şifreyle)"
+	open.pressed.connect(func() -> void:
+		if _host_panel.server_running():
+			_saves_note.text = "Bu bilgisayarda zaten bir sunucu çalışıyor; önce o sunucu penceresini kapat."
+			return
+		if not world["current"] and not ServerSettings.activate_world(HostPanel.DATA_DIR, id):
+			_saves_note.text = "Dünya açılamadı."
+			return
+		_open_host(true))
+	row.add_child(open)
+	var remove := Button.new()
+	remove.text = "Sil"
+	remove.theme_type_variation = &"GhostButton"
+	remove.focus_mode = Control.FOCUS_NONE
+	remove.custom_minimum_size = Vector2(80, 40)
+	remove.tooltip_text = "Dünyayı ve hesaplarını çöp kutusuna taşır (iki kez bas)"
+	remove.pressed.connect(func() -> void:
+		if remove.text == "Sil":
+			remove.text = "Emin misin?"
+			return
+		if _host_panel.server_running():
+			_saves_note.text = "Bu bilgisayarda bir sunucu çalışıyor; önce o sunucu penceresini kapat."
+			return
+		if ServerSettings.delete_world(HostPanel.DATA_DIR, id):
+			_fill_saves()
+		else:
+			_saves_note.text = "Dünya silinemedi.")
+	row.add_child(remove)
+	return card
+
+
+## Sunucu kurma paneli (`use_existing`: şu anki sunucu dünyasıyla devam; değilse yeni dünya).
+func _open_host(use_existing: bool) -> void:
+	_set_card(true)
+	_host_panel.show()
+	_host_panel.open(_name.text.strip_edges(), use_existing)
 
 
 ## Çevrimiçi giriş formu (gizli başlar).
@@ -644,10 +728,7 @@ func _build_online(parent: VBoxContainer) -> void:
 	host.text = "Oyun kur (sunucu ol)"
 	host.theme_type_variation = &"GhostButton"
 	host.focus_mode = Control.FOCUS_NONE
-	host.pressed.connect(func() -> void:
-		_online_box.hide()
-		_host_panel.show()
-		_host_panel.open(_name.text.strip_edges()))
+	host.pressed.connect(func() -> void: _open_host(false))
 	_online_box.add_child(host)
 
 

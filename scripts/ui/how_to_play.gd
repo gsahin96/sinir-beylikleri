@@ -11,7 +11,7 @@ signal details_requested
 const IMAGE_HEIGHT := 190
 const BUILDING := "res://assets/buildings/osmanli/%s.png"
 const FIGURE := "res://assets/figures/%s.png"
-const CITY := "res://assets/ui/sehir_osmanli.jpg"
+const CITY := "res://assets/ui/sehir_osmanli.png"
 
 var _index := 0
 var _section := Label.new()

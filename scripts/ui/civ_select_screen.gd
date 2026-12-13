@@ -18,15 +18,16 @@ const SPECIAL_ROLE := "yeniceri"
 const BACKGROUND_PATH := "res://assets/ui/secim_%s.jpg"
 ## Çizimlerin tasarım boyutu; aşağıdaki oranlar bunun kesri. Kart ve sancaklar çizimdeki bulanık bölgelere oturur.
 const DESIGN_SIZE := Vector2(1920, 1080)
-const CARD_RECT := Rect2(0.617, 0.07, 0.368, 0.725)
-const BANNER_CENTER := Vector2(0.5, 0.9)
+const CARD_RECT := Rect2(0.617, 0.05, 0.368, 0.84)
+## Sancak sırası sol altta (Görkem, 2026-12-13; önceden ortadaydı): sol kenar ve dikey orta, çizimin oranı olarak.
+const BANNER_POSITION := Vector2(0.03, 0.9)
 ## Çizimsiz görünümde kahramanın durduğu bölge.
 const STAGE_RECT := Rect2(0.02, 0.08, 0.57, 0.76)
 const SCREEN_MARGIN := 12.0
 const FIGURE_HEIGHT := 720
 const SHOWCASE_TIER := 3
 const BANNER_SIZE := Vector2(142, 142)
-const PREVIEW_HEIGHT := 230.0
+const PREVIEW_HEIGHT := 330.0   # temsili köy net görünsün (Görkem, 2026-12-13)
 const GOLD := Color("#D9A93A")
 const TEXT := Color("#F4ECDD")
 const MUTED := Color("#CDBFA8")
@@ -398,8 +399,7 @@ func _layout() -> void:
 		_stage.size = picture.size * STAGE_RECT.size
 
 	var banner_size := _banner_row.get_combined_minimum_size()
-	var banner_center := picture.position + picture.size * BANNER_CENTER
-	var banner_pos := (banner_center - banner_size / 2.0).round()
+	var banner_pos := (picture.position + picture.size * BANNER_POSITION - Vector2(0.0, banner_size.y / 2.0)).round()
 	banner_pos.x = clampf(banner_pos.x, SCREEN_MARGIN, maxf(SCREEN_MARGIN, view.x - banner_size.x - SCREEN_MARGIN))
 	banner_pos.y = minf(banner_pos.y, view.y - banner_size.y - SCREEN_MARGIN)
 	_banner_row.position = banner_pos

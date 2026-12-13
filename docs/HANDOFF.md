@@ -23,6 +23,8 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 - Dördüncü tur: açılışta bütün oyunlar kapalı (son oyun kayıtlı oyunlara kalkar), hepsinde Aç / Sil; anasayfa
   Ayarları yalnızca görüntü + ses; seçim ekranında Geri sol üstte; kurulum kartı genişledi.
 - Nasıl Oynanır: görselli, tıklayarak geçilen 6 sayfalık özet (Giriş/Gelişme/Sonuç); Genel Bakış anasayfada.
+- Çevrimiçi dünyalar Kayıtlı Oyunlar'da (Tek kişilik / Çevrimiçi); "Yeni dünya kur" port doluyken artık uyarır;
+  temsili köyler seçim kartında büyük, sancaklar sol altta; Genel Bakış ipuçları okunur.
 - Effort uyarısı CLAUDE.md'den kaldırıldı (Görkem hep High kullanır).
 
 ### ▶ 2026-12-13: hükümdarlar orduyla yürüyor (uygulandı, kayıt v43; ayrıntı `docs/mimari/binalar_arastirma.md` §4.39 sonu)
