@@ -10,6 +10,33 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 akşam: YENİ SOHBET BURADAN BAŞLASIN (oturum özeti)
+
+**Durum:** main push EDİLMEDİ; v0.8.1'den sonra yayınlanmamış çok iş var, **kayıt v43**, `test_tools` false, 636 test
+geçiyor. Sıradaki doğal adım **v0.8.2** (Görkem isterse; akış aşağıdaki "Açık konular"da) — önce Görkem'in oyunda
+denemesi.
+
+**Bu sohbette yapılanlar (hepsi main'de, ayrıntı `docs/mimari/`):**
+- Arkadaş denemesi düzeltmeleri: keşifte savunan gözcüler ölmez; SpinBox elle giriş (`NumberInput`); İbadethane kartı.
+- Alt oturumlardan birleşenler: medeniyet sesleri, Roma 2B binaları, Japon Konak + `GEMINI_PROMPTLARI` §15.3 (Japon
+  binalarının eksik aşamaları için 31 istem; çizimler gelince kesilecek), medeniyet seçim ekranı (Gemini arka planı).
+  Bey "canlı resim" animasyonu yapıldı, Görkem beğenmedi, geri alındı.
+- Hükümdarlar orduyla yürür (§4.39 sonu; 8 sa / 10.000; ordu yok olursa düşer).
+- Anasayfa (§4.49, `gorevler_rehber.md`): Görkem'in salon resmi, sol üstte tahta menü, parşömen kart (örnek stilden),
+  oklu Geri; açılışta bütün oyunlar kapalı (Aç/Sil); Kayıtlı Oyunlar'da tek kişilik + çevrimiçi (sunucu dünyaları ve
+  katılınan oyunlar, şifre `client.cfg`'de, Görkem onayladı); Ayarlar (yalnızca ses+görüntü), Nasıl Oynanır (6 sayfalık
+  görselli özet, `HowToPlay`), Genel Bakış ve lobi kartın içinde; durdurma (`core/Pause`, çevrimiçide kurucu).
+- Yeni oyun: seçim ekranı tam ekran kaplar (başlıklar kesilmez), temsili köyler (`tools/temsili_koy.py`), sancaklar sol
+  altta; ONAYLA'dan sonra kurulum aynı kartta (BAŞLA).
+- Sunucu: kapalıyken geçen süre açılışta, port açılmadan önce işlenir ("Sunucu cevap vermiyor" düzeltmesi).
+- **Tur bitince oyun biter** (Görkem'in kararı): dünya durur (`Victory.is_finished`), kazanan sayfası
+  (`round_end_window.gd`), komutlar reddedilir. Simülasyon uzun boşlukta ~2,2 kat hızlı (köy başına önbellekler).
+
+**Açık / bekleyen:** Görkem'in oyunda denemesi (anasayfa, çevrimiçi Aç, lobi kartta, kazanan sayfası, hükümdar
+seferi); Japon binalarının Gemini çizimleri (§15.3); takas sesi (`"trade"` kimliği yok); daha fazla hız gerekirse
+valinin otomatik geliştirme seçimi (`AutoBuild.pick`, olay başına ~0,6 ms). Alt oturumların worktree'leri
+(`.claude/worktrees/`) hâlâ duruyor; dalları birleşti, temizlenebilir (Görkem'e sorarak).
+
 ### ▶ 2026-12-13: anasayfa, oyundan anasayfaya dönüş, oyunu durdurma (uygulandı; §4.49)
 
 - Anasayfa taş salon resmiyle tam ekran (oyun arkada görünmez), "Çıkış" düğmesi; üst çubukta "Anasayfa" ve

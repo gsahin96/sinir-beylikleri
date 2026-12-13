@@ -319,8 +319,8 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
   kaldırıldı), yapay zekâ oyuncular, oyun öncesi lobi.
 - **Yayında:** v0.8.1 (2026-12-13, GitHub Release; kayıt v42). `balance.test_tools` false (YZ oyuncu ve "Tüm
   hammaddeleri doldur" yalnızca test araçlarıyla; denemek için geçici true).
-- **Sıradaki:** Görkem ve arkadaşlarının v0.8.1'le çevrimiçi denemesi; geri bildirimlere göre iş. Sıradaki işi Görkem
-  söyler.
+- **main'de yayınlanmamış (2026-12-13 akşam):** kayıt v43; hükümdar seferi, anasayfa/menüler, durdurma, tur bitince
+  oyun biter, sunucu yetiştirmesi ve hız (özet `docs/HANDOFF.md` en üst). **Sıradaki:** Görkem'in denemesi, sonra v0.8.2.
 - Mobil uyarlama şimdilik planda yok.
 - Açık notlar:
   - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.
