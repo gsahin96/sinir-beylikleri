@@ -41,6 +41,9 @@
   parşömen düğme (`x_ghost*`, koyu mürekkep yazı): ONAYLA, BAŞLA ve öteki mavi düğmeler; kapalı düğme yazısı soluk
   mürekkep (`GhostButton`'da da; önceki açık gri parşömende okunmuyordu). Eski mavi `btn_*` stilleri dosyada duruyor,
   kullanılmıyor. Kaydırıcı tutamakları Godot'nun varsayılanı (yuvarlak) kaldı. Anasayfa düğmeleri tahta (değişmedi).
+- **`AccentButton` (Görkem, 2026-12-13 gece: "Ödülü al düğmeleri sönük"):** aynı tahta çerçevede kırmızı yüz, içte
+  altın çizgi, krem yazı (`dugme_vurgu*.png`, `tools/oyun_ici_arayuz.py`). Görevler sayfasının ve rehber kartının
+  "Ödülü al" düğmelerinde; öne çıkması gereken başka eylemler için de kullanılabilir.
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
 - **Sık yenilenen sayfalardaki düğmeler basınca tetiklenir** (`ACTION_MODE_BUTTON_PRESS`): Kahraman sayfasının
   Tak/Çıkar/Bozdur düğmeleri ve kartın puan "+" / Dirilt düğmeleri (sayfa kaynaklar her değiştiğinde yenilenir; basma

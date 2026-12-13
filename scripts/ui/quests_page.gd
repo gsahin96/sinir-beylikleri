@@ -147,6 +147,7 @@ func _row(number: int, quest: QuestDef, is_claimed: bool, complete: bool) -> Con
 	elif complete:
 		var button := Button.new()
 		button.text = "Ödülü al"
+		button.theme_type_variation = &"AccentButton"
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(func() -> void: GameState.request_claim_quest(quest.id))
 		row.add_child(button)

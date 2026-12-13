@@ -13,6 +13,8 @@ Oyunda 1920 genişliğe göre ölçeklenir (SCALE). Çıktılar assets/ui/ altı
   - tomar.png / tomar_acik.png / tomar_secili.png: kurulum seçenekleri için iki ucu kıvrık parşömen tomarı (Görkem'in
     örneği; seçili kırmızı).
   - dugme.png / dugme_acik.png / dugme_basili.png: tahta çerçeveli parşömen düğme (Ayarlar, Hız gibi).
+  - dugme_vurgu.png / _acik / _basili: aynı çerçevede kırmızı yüz, içte altın çizgi ("Ödülü al" gibi öne çıkan
+    eylemler; Görkem 2026-12-13: parşömen düğmeler arasında sönük kalıyordu).
 
 Kullanım: python tools/oyun_ici_arayuz.py
 """
@@ -167,7 +169,9 @@ def box(dark=False):
 def framed_button(kind):
     """Tahta çerçeveli parşömen düğme (örnekte Hız ve Ayarlar)."""
     face = {"normal": (PARCHMENT, PARCHMENT_DARK), "acik": ((248, 238, 216), (232, 214, 178)),
-            "basili": (PARCHMENT_DARK, (206, 184, 142))}[kind]
+            "basili": (PARCHMENT_DARK, (206, 184, 142)),
+            "vurgu": ((176, 66, 44), RED_DARK), "vurgu_acik": ((198, 82, 56), (132, 42, 30)),
+            "vurgu_basili": (RED_DARK, (90, 26, 18))}[kind]
     img = _canvas(48, 40)
     W, H = img.size
     d = ImageDraw.Draw(img)
@@ -177,6 +181,9 @@ def framed_button(kind):
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).rectangle([f, f, W - 1 - f, H - 1 - f], fill=255)
     img.paste(_vertical_gradient(W, H, face[0], face[1]), (0, 0), mask)
+    if kind.startswith("vurgu"):
+        o = f + SS * 2
+        d.rectangle([o, o, W - 1 - o, H - 1 - o], outline=GOLD + (220,), width=SS)
     return _down(img)
 
 
@@ -241,7 +248,8 @@ def main():
         _save(scroll(kind), "tomar%s.png" % suffix)
     _save(box(), "kutu.png")
     _save(box(dark=True), "kutu_koyu.png")
-    for kind, suffix in (("normal", ""), ("acik", "_acik"), ("basili", "_basili")):
+    for kind, suffix in (("normal", ""), ("acik", "_acik"), ("basili", "_basili"), ("vurgu", "_vurgu"),
+                         ("vurgu_acik", "_vurgu_acik"), ("vurgu_basili", "_vurgu_basili")):
         _save(framed_button(kind), "dugme%s.png" % suffix)
 
 

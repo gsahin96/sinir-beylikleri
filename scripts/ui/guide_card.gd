@@ -60,6 +60,7 @@ func _build() -> void:
 	_show.focus_mode = Control.FOCUS_NONE
 	_show.pressed.connect(_on_show)
 	_claim.focus_mode = Control.FOCUS_NONE
+	_claim.theme_type_variation = &"AccentButton"
 	_claim.pressed.connect(func() -> void: GameState.request_claim_quest(_quest_id))
 	buttons.add_child(_show)
 	buttons.add_child(_claim)

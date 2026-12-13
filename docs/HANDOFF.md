@@ -10,6 +10,13 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (14): vurgulu Ödülü al, görevler medeniyetlere göre, gerçekçi dekor tarzı
+- "Ödülü al" düğmeleri `AccentButton` (kırmızı, altın çizgi; `gorunumler_arayuz.md` §4.12 sonu).
+- Görevler: tek liste (202), her medeniyette aynı sayı ve sıra; medeniyetlerde bina/birlik ayrımı yok, yalnızca adlar.
+  **Açık:** görev metinleri birlik adlarını çeviriyor (`text_replacements`) ama bina adlarını çevirmiyor (~120 görevde
+  "Kışla", "Merkez Konak'ı", "Hızarhane"…; ayrıca "Bey", "beylik", "sancak"). Görkem'e soruldu.
+- §18 dekor istemleri daha gerçekçi tarza çevrildi; ek `art/gemini/ortak/arayuz/ornek_koy_gercekci.png` (Görkem'in örneği).
+
 ### ▶ 2026-12-13 gece (13): ağaç, çalı, kaya PNG dekoru için Gemini istemleri
 - Görkem çevre dekorunu (ağaç, çalı, kaya) binalar gibi 2B PNG istiyor; Claude serpiştirecek, performansa göre.
   `GEMINI_PROMPTLARI` §18: kurallar mesajı + 9 ortak + 7 medeniyete özel resim (bir resim = bir tür, 9–12 çeşit,

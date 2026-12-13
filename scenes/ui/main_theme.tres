@@ -10,6 +10,9 @@
 [ext_resource type="Texture2D" path="res://assets/ui/dugme.png" id="t_dugme"]
 [ext_resource type="Texture2D" path="res://assets/ui/dugme_acik.png" id="t_dugme_acik"]
 [ext_resource type="Texture2D" path="res://assets/ui/dugme_basili.png" id="t_dugme_basili"]
+[ext_resource type="Texture2D" path="res://assets/ui/dugme_vurgu.png" id="t_vurgu"]
+[ext_resource type="Texture2D" path="res://assets/ui/dugme_vurgu_acik.png" id="t_vurgu_acik"]
+[ext_resource type="Texture2D" path="res://assets/ui/dugme_vurgu_basili.png" id="t_vurgu_basili"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 16.0
@@ -584,6 +587,51 @@ texture_margin_right = 8.0
 texture_margin_bottom = 8.0
 modulate_color = Color(1, 1, 1, 0.55)
 
+[sub_resource type="StyleBoxTexture" id="x_accent"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+texture = ExtResource("t_vurgu")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="x_accent_hover"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+texture = ExtResource("t_vurgu_acik")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="x_accent_pressed"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+texture = ExtResource("t_vurgu_basili")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="x_accent_disabled"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+texture = ExtResource("t_vurgu")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(1, 1, 1, 0.55)
+
 [resource]
 default_font_size = 17
 Label/colors/font_color = Color(0.2, 0.14, 0.08, 1)
@@ -667,6 +715,19 @@ GhostButton/colors/font_hover_color = Color(0.2, 0.14, 0.08, 1)
 GhostButton/colors/font_pressed_color = Color(0.2, 0.14, 0.08, 1)
 GhostButton/colors/font_hover_pressed_color = Color(0.2, 0.14, 0.08, 1)
 GhostButton/colors/font_disabled_color = Color(0.42, 0.33, 0.22, 0.75)
+AccentButton/base_type = &"Button"
+AccentButton/styles/normal = SubResource("x_accent")
+AccentButton/styles/hover = SubResource("x_accent_hover")
+AccentButton/styles/pressed = SubResource("x_accent_pressed")
+AccentButton/styles/hover_pressed = SubResource("x_accent_pressed")
+AccentButton/styles/disabled = SubResource("x_accent_disabled")
+AccentButton/colors/font_color = Color(0.98, 0.95, 0.88, 1)
+AccentButton/colors/font_hover_color = Color(0.98, 0.95, 0.88, 1)
+AccentButton/colors/font_pressed_color = Color(0.98, 0.95, 0.88, 1)
+AccentButton/colors/font_hover_pressed_color = Color(0.98, 0.95, 0.88, 1)
+AccentButton/colors/font_disabled_color = Color(0.98, 0.95, 0.88, 0.6)
+AccentButton/colors/font_outline_color = Color(0.25, 0.07, 0.04, 0.9)
+AccentButton/constants/outline_size = 3
 TabButton/base_type = &"Button"
 TabButton/styles/normal = SubResource("x_tab")
 TabButton/styles/hover = SubResource("x_tab_hover")

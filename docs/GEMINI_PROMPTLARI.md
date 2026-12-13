@@ -1174,8 +1174,10 @@ frame (no shadow, no gradient, no texture). The last frame must match the first 
 ## 18. Ağaçlar, çalılar ve kayalar (2B dekor; Görkem, 2026-12-13 gece; 16 resim)
 
 **Neden:** binalar artık 2B Gemini çizimi. Çevredeki ağaç, çalı ve kayalar ise hâlâ kodla kurulan low-poly parçalar
-(`scripts/world/scenery.gd`), çizimlerin yanında başka bir dünyadan gelmiş gibi duruyorlar. Bunlar da aynı çizim
-tarzında PNG olacak; oyun bunları Araziler, Köy ve Harita'nın çevresine serpiştirir. Ormanlık arazilerindeki ve harita
+(`scripts/world/scenery.gd`), çizimlerin yanında başka bir dünyadan gelmiş gibi duruyorlar. Bunlar PNG olacak;
+oyun bunları Araziler, Köy ve Harita'nın çevresine serpiştirir. **Tarz (Görkem, 2026-12-13 gece): daha gerçekçi**,
+Görkem'in örnek görselindeki gibi (`art/gemini/ortak/arayuz/ornek_koy_gercekci.png`: oyunun Japon köyü ekranının
+Gemini'de gerçekçi boyanmış hali; ağaçlar sık yapraklı, doğal yeşil tonlarında, kayalar yosunlu kireçtaşı). Ormanlık arazilerindeki ve harita
 orman karelerindeki ağaçlar da sonra bunlardan seçilebilir.
 
 **Bir resim = bir tür, birden çok çeşit.** Her resimde aynı türün 9 (çalı ve kayada 12) farklı çeşidi, düz renkli
@@ -1183,8 +1185,8 @@ zeminde, birbirine değmeden dizili. Ben zemini silip her çeşidi ayrı keserim
 olmasa da olur), hepsini tek bir doku atlasına paketlerim. Oyunda boyları türe göre veriden gelir (ör. meşe 2–3,5 m),
 çizimdeki boyut önemli değil; yalnızca **bir resmin içindeki çeşitler aynı ölçekte** olmalı (küçük/genç → büyük/yaşlı).
 
-**Nasıl gönderilir:** yeni bir sohbet aç; önce §18.1 kurallar mesajını **`art/gemini/osmanli/binalar/bina_osm_konak_temiz.png`
-ekli** gönder (çizim tarzı, ışık ve kamera açısı için; binayı çizdirme). Sonra **her resim ayrı mesaj**: tablodaki
+**Nasıl gönderilir:** yeni bir sohbet aç; önce §18.1 kurallar mesajını **`art/gemini/ortak/arayuz/ornek_koy_gercekci.png`
+ekli** gönder (tarz, ışık ve kamera açısı için; köyü çizdirme). Sonra **her resim ayrı mesaj**: tablodaki
 satır. Zemin düz değilse (geçiş, doku, gölge) ya da nesneler birbirine değiyorsa aynı mesajı `The background must be ONE
 flat colour, no shadow, and the objects must not touch each other.` ekleyerek yinele. Dosyaları tablodaki adlarla
 `art/gemini/`'nin köküne kaydet (ben `art/gemini/ortak/dekor/`'a taşırım). **Önce ortak 9 resim** (her medeniyette
@@ -1209,17 +1211,18 @@ kullanılır); medeniyete özel 7 resim isteğe bağlı, sonra.
   parçaların çizimi değişir. Otlar ve çiçekler ekranda birkaç piksel olduğu için kodla kalır.
 - Ölçüm: aynı sahnede bugünkü mesh ile yeni MultiMesh'in kare süresi ve çizim çağrısı sayısı (×200, 51×51).
 
-### 18.1 Kurallar mesajı (bir kez gönder; ekte `bina_osm_konak_temiz.png`)
+### 18.1 Kurallar mesajı (bir kez gönder; ekte `ornek_koy_gercekci.png`)
 
 ```
-New task: SCENERY SPRITE SHEETS for the same strategy game as the attached building drawing. The attached image only shows the drawing style, the lighting and the camera angle — do NOT draw that building.
+New task: SCENERY SPRITE SHEETS for the strategy game shown in the attached screenshot. The attached image only shows the style, the lighting and the camera angle of the trees, bushes and rocks around the village — do NOT draw the village, the walls, the fields or the interface.
 
 STYLE
-- Exactly the same hand-painted illustration style as the attached image: clean dark outlines, soft painted shading, the same colour saturation and brightness. Not photorealistic, not low-poly.
-- Soft daylight from the upper left (lit from the upper left, darker on the lower right), exactly like the attached image.
+- The same semi-realistic, richly detailed painted look as the trees, bushes and rocks in the attached image: natural foliage made of many small leaf clumps with light and shadow inside the crown, varied natural greens (not one flat green), visible bark texture, realistic proportions, soft natural shading. Rocks are weathered grey-beige limestone with cracks and patches of moss.
+- No thick cartoon outlines, not low-poly, not flat-coloured, not a photograph.
+- Soft daylight from the upper left (lit on the upper left, darker on the lower right), exactly like the attached image.
 
 CAMERA
-- The same orthographic isometric camera as the attached image: looking down at 30 degrees. Each object is seen from slightly above, so the top of a tree crown and the upper face of a rock are visible.
+- The same orthographic isometric camera as the attached image: looking down at about 30 degrees. Each object is seen from slightly above, so the top of a tree crown and the upper face of a rock are visible.
 
 LAYOUT OF EVERY IMAGE
 - Square 1:1 image.
