@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-13 gece: §15.3 iki grup da (31 resim) oyunda; isteğe bağlı Saray/Medrese aşama 3 bekleniyor)
+## DURUM (son güncelleme 2026-12-13 gece: **sıradaki: §15.4 Japon binaları insan ölçeğinde yeniden, 48 resim (önce A grubu, 24)**)
 
 **Dosyalar (2026-12-13'ten beri):** `art/gemini/` medeniyet ve türe göre klasörlü (`art/gemini/OKU.txt`). Yeni resmi
 köke de kaydedebilirsin; ben adlandırıp yerine taşırım. Bu belgedeki `art/gemini/<ad>` yolları dosya adını söyler.
@@ -33,8 +33,9 @@ All Japanese images received (2026-12-12; buildings came as single images, not t
 flag, no text or kanji.
 Section 15.3: the missing upgrade stages of the Japanese buildings, ONE stage per image, each drawn from the attached
 earlier Japanese building image with exactly the same plot size and camera. Group 1 (Gosho, Terakoya, Dojo, Umaya,
-Kawara-gama, Tenshu) and group 2 (the other 10 buildings) are DONE. Only the optional redraws of Gosho and Terakoya
-STAGE 3 (taller) are still WAITING (⏳).
+Kawara-gama, Tenshu) and group 2 (the other 10 buildings) are DONE, but they were drawn far too small (tiny doors,
+crowded compounds). Section 15.4 is NEW and WAITING (⏳): all 16 Japanese buildings again, three stages each, at the
+same human scale as the Ottoman buildings (doors 2 m, storeys 3 m, few big buildings per plot).
 Section 16, the four governor portraits, is DONE.
 ```
 
@@ -987,8 +988,8 @@ Medrese aşama 3 (2,1 m) aşama 2'den (3,0 m) alçak. Beğenirsen eskisinin üze
 
 | Dosya adı | Prompt |
 |---|---|
-| ⏳ `bina_japon_saray_3` | `The attached image is STAGE 2 of Gosho, the lord's palace. Draw STAGE 3: a magnificent palace filling the whole plot whose main hall is clearly TALLER than in the attached image — a three-storey main hall with layered curved roofs and gilded ornaments rising high in the middle, connected halls and covered corridors around it, a grand roofed gate with copper-green and gold details, white plaster walls with tiled tops, a garden with a pond, pines and cherry trees.` |
-| ⏳ `bina_japon_medrese_3` | `The attached image is STAGE 2 of Terakoya, the temple school. Draw STAGE 3: a large temple academy filling the whole plot whose main hall is clearly TALLER than in the attached image — a three-storey main hall with layered curved roofs, a tall bell tower with a bronze bell, a covered corridor to a second hall, a white plaster library storehouse, a raked gravel garden with rocks and a pine tree.` |
+| ✖ (yerini §15.4 aldı) `bina_japon_saray_3` | `The attached image is STAGE 2 of Gosho, the lord's palace. Draw STAGE 3: a magnificent palace filling the whole plot whose main hall is clearly TALLER than in the attached image — a three-storey main hall with layered curved roofs and gilded ornaments rising high in the middle, connected halls and covered corridors around it, a grand roofed gate with copper-green and gold details, white plaster walls with tiled tops, a garden with a pond, pines and cherry trees.` |
+| ✖ (yerini §15.4 aldı) `bina_japon_medrese_3` | `The attached image is STAGE 2 of Terakoya, the temple school. Draw STAGE 3: a large temple academy filling the whole plot whose main hall is clearly TALLER than in the attached image — a three-storey main hall with layered curved roofs, a tall bell tower with a bronze bell, a covered corridor to a second hall, a white plaster library storehouse, a raked gravel garden with rocks and a pine tree.` |
 
 | Dosya adı | Prompt |
 |---|---|
@@ -1025,6 +1026,107 @@ Ahır) 2'den yüksek; aşama 2'ler eski kâğıt kesimi olduğu için arsa kenar
 çizim → `_2`, yeni aşama 3 → `_3`; Konak'ta yedek → `_1`, yeni → `_2`, kale → `_3`), `visuals.json`'daki
 `japon:<bina>` kurallarının `anchor`'larını aşama aşama ölçer, Konak'ın geçici ölçeğini kaldırırım. Bir binanın üç
 aşaması gelmeden o bina değişmez.
+
+
+### 15.4 Japon binaları insan ölçeğinde, yeniden (2026-12-13 gece; 48 resim)
+
+**Neden:** binalar 1,75 m'lik ölçü insanıyla çizilip ölçüldü (`tools/model_onizle.gd … insan=1`). Osmanlı kapıları
+insan boyunda; Japon çizimlerinde ise bir kat ~1,4 m, kapılar insanın yarısı: Gemini 4 m'lik arsaya çok sayıda
+küçük yapıdan oluşan avlular çizdi, köyde oyuncak gibi duruyor. Şimdilik ölçekle ×1,15–1,4 büyütüldü (arsadan taşıyor);
+asıl çözüm aynı arsaya **az ama büyük** yapı. Bu set her binanın üç aşamasını yeniden ister (Konak dahil).
+
+**Nasıl gönderilir:** yeni bir sohbet aç; önce §4 stil mesajı, sonra §15.2.1 Japon palet mesajı, sonra aşağıdaki
+§15.4.1 kurallar mesajını **`art/gemini/osmanli/binalar/bina_osm_konak_temiz.png` ekli** gönder (ölçek örneği). Sonra
+**her resim ayrı mesaj**: tablodaki satır + o binanın şimdiki çizimi `art/gemini/japonya/binalar/bina_japon_<bina>.png`
+(yalnızca kimlik için; ölçeği yanlış). Resim kalabalık ya da küçük ölçekli gelirse aynı mesajı `Too small and too
+crowded. Follow the SCALE rule: doors 2 m, storeys 3 m, few big buildings.` diye yinele. Dosyaları tablodaki adlarla
+`art/gemini/`'nin köküne kaydet (eskileri ben `_eski/`'ye alırım). **Önce A grubu** (merkezde ve en çok görünen 8
+bina, 24 resim), beğenirsen B grubu.
+
+#### 15.4.1 Kurallar mesajı (bir kez gönder; ekte `bina_osm_konak_temiz.png`)
+
+```
+New task: redraw the Japanese village buildings at the SAME HUMAN SCALE as the attached Ottoman building image (it shows three stages of a mansion; look at the size of its doors, windows and storeys). ONE STAGE PER IMAGE. In each next message I attach the earlier Japanese drawing of that building only to show its identity — its scale is WRONG (everything in it is drawn too small), do not copy its size.
+
+SCALE — the most important rule:
+- The square plot is 4 m x 4 m. A person would be 1.75 m tall: a little less than half of the plot's side.
+- A door is 2 m tall (half of the plot's side). One storey is about 3 m tall (three quarters of the plot's side). Windows, roof tiles, stairs, crates and barrels are drawn at this real size, exactly like in the attached Ottoman image.
+- Therefore a plot holds only a FEW BIG buildings — never a crowded compound of many tiny buildings, walls and courtyards.
+
+STAGES:
+- STAGE 1: one small, simple building or shelter (about 3–4 m high) on part of the plot.
+- STAGE 2: one main building (about 5–6 m high, one or two storeys) filling most of the plot, at most one small annex.
+- STAGE 3: the main building is grand and clearly TALLER (about 7–9 m high, two or three storeys) and fills the whole plot; at most one or two annexes. Grandeur comes from size, height and richer details — not from more small buildings.
+
+STYLE:
+- Same camera as before (orthographic isometric, looking down 30 degrees, one plot corner toward the viewer), the same flat pale sandstone square plot, plain light grey background and lighting. The plot always has the same size and position in the frame.
+- Japanese Sengoku / early Edo architecture with the Japanese palette given before.
+- No people, no flags or banners, no text or kanji, never a rising-sun flag. Water wheels stand still. Animals (horses) may stay.
+- One image = one building at one stage.
+```
+
+#### 15.4.2 A grubu (önce; 24 resim)
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `bina_japon_konak_1` | `BUILDING: Tenshu, the lord's residence and castle keep at the centre of the village. Draw STAGE 1 (at the real human scale of the rules): one single-storey wooden residence on a low stone base with a dark tile hip-and-gable roof and a veranda.` |
+| ⏳ `bina_japon_konak_2` | `BUILDING: Tenshu, the lord's residence and castle keep at the centre of the village. Draw STAGE 2 (at the real human scale of the rules): one two-storey white-plastered keep on a sloped ishigaki stone base, wide curved eaves on each storey, small lattice windows.` |
+| ⏳ `bina_japon_konak_3` | `BUILDING: Tenshu, the lord's residence and castle keep at the centre of the village. Draw STAGE 3 (at the real human scale of the rules): one tall three-storey castle keep on a high sloped ishigaki stone base, white plaster walls with dark timber bands, layered curved roofs with decorative gables and golden fish ornaments (shachihoko) on the top ridge.` |
+| ⏳ `bina_japon_depo_1` | `BUILDING: Kura, the storehouse for timber, clay and iron. Draw STAGE 1 (at the real human scale of the rules): one open timber shed with a tile roof, logs, clay blocks and iron bars stacked under it.` |
+| ⏳ `bina_japon_depo_2` | `BUILDING: Kura, the storehouse for timber, clay and iron. Draw STAGE 2 (at the real human scale of the rules): one two-storey white plaster storehouse (dozo) on a stone base with a heavy dark door and a tile roof, a few crates outside.` |
+| ⏳ `bina_japon_depo_3` | `BUILDING: Kura, the storehouse for timber, clay and iron. Draw STAGE 3 (at the real human scale of the rules): one big three-storey white plaster storehouse with black lower walls in a diamond tile pattern (namako) and a smaller attached storehouse, a wooden loading frame, logs, clay blocks and iron bars.` |
+| ⏳ `bina_japon_ambar_1` | `BUILDING: Kome-gura, the rice granary. Draw STAGE 1 (at the real human scale of the rules): one small wooden storehouse raised on wooden stilts with a thatched roof and a short ladder.` |
+| ⏳ `bina_japon_ambar_2` | `BUILDING: Kome-gura, the rice granary. Draw STAGE 2 (at the real human scale of the rules): one larger raised granary of dark planks with a tile roof, straw rice bales (tawara) stacked below it.` |
+| ⏳ `bina_japon_ambar_3` | `BUILDING: Kome-gura, the rice granary. Draw STAGE 3 (at the real human scale of the rules): one big two-storey white-plastered granary on a stone base with a tall tile roof, many rice bales stacked outside and a wooden cart.` |
+| ⏳ `bina_japon_kisla_1` | `BUILDING: Dojo, the training hall where infantry trains. Draw STAGE 1 (at the real human scale of the rules): one small wooden practice hall with a tile roof and an open front, a rack of wooden practice swords beside it.` |
+| ⏳ `bina_japon_kisla_2` | `BUILDING: Dojo, the training hall where infantry trains. Draw STAGE 2 (at the real human scale of the rules): one large dojo hall with a veranda and a tile roof, two straw training posts in front.` |
+| ⏳ `bina_japon_kisla_3` | `BUILDING: Dojo, the training hall where infantry trains. Draw STAGE 3 (at the real human scale of the rules): one grand two-storey dojo with layered curved roofs on a stone base, an archery target and one small wooden watchtower beside it.` |
+| ⏳ `bina_japon_pazar_1` | `BUILDING: Ichiba, the market. Draw STAGE 1 (at the real human scale of the rules): two open wooden stalls under cloth awnings with rice sacks, pottery and rolls of cloth.` |
+| ⏳ `bina_japon_pazar_2` | `BUILDING: Ichiba, the market. Draw STAGE 2 (at the real human scale of the rules): one two-storey wooden shophouse (machiya) with a lattice front and noren curtains, goods displayed in front.` |
+| ⏳ `bina_japon_pazar_3` | `BUILDING: Ichiba, the market. Draw STAGE 3 (at the real human scale of the rules): two big two-storey merchant houses side by side with a white plaster storehouse behind them, barrels and bales in front.` |
+| ⏳ `bina_japon_medrese_1` | `BUILDING: Terakoya, the temple school where research is done. Draw STAGE 1 (at the real human scale of the rules): one small wooden schoolroom with a narrow veranda and low writing desks seen through open screens.` |
+| ⏳ `bina_japon_medrese_2` | `BUILDING: Terakoya, the temple school where research is done. Draw STAGE 2 (at the real human scale of the rules): one temple school hall with a tile roof and a bronze bell on a small frame beside it.` |
+| ⏳ `bina_japon_medrese_3` | `BUILDING: Terakoya, the temple school where research is done. Draw STAGE 3 (at the real human scale of the rules): one grand two-storey temple hall with layered curved roofs and a tall bell tower beside it.` |
+| ⏳ `bina_japon_cami_1` | `BUILDING: Jinja, the Shinto shrine. Draw STAGE 1 (at the real human scale of the rules): one small wooden shrine on a stone base with a red torii gate in front and a stone lantern.` |
+| ⏳ `bina_japon_cami_2` | `BUILDING: Jinja, the Shinto shrine. Draw STAGE 2 (at the real human scale of the rules): one shrine hall with a curved copper-green roof, a red torii gate in front, two stone guardian lions.` |
+| ⏳ `bina_japon_cami_3` | `BUILDING: Jinja, the Shinto shrine. Draw STAGE 3 (at the real human scale of the rules): one grand worship hall with a tall curved copper-green roof and gilded fittings, a large red two-storey gate (romon) in front of it.` |
+| ⏳ `bina_japon_saray_1` | `BUILDING: Gosho, the lord's palace (only in the capital). Draw STAGE 1 (at the real human scale of the rules): one large wooden residence on a stone base with a hip-and-gable roof and a veranda.` |
+| ⏳ `bina_japon_saray_2` | `BUILDING: Gosho, the lord's palace (only in the capital). Draw STAGE 2 (at the real human scale of the rules): one palace hall with a big hip-and-gable roof and a roofed gate in front.` |
+| ⏳ `bina_japon_saray_3` | `BUILDING: Gosho, the lord's palace (only in the capital). Draw STAGE 3 (at the real human scale of the rules): one magnificent two-storey palace hall with layered curved roofs and gilded ornaments, one ornate roofed gate with copper-green and gold details.` |
+
+#### 15.4.3 B grubu (sonra; 24 resim)
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `bina_japon_siginak_1` | `BUILDING: Kakushi-gura, the hidden cellar where goods are kept safe from raiders. Draw STAGE 1 (at the real human scale of the rules): a grassy mound with a wooden hatch and a short bamboo fence.` |
+| ⏳ `bina_japon_siginak_2` | `BUILDING: Kakushi-gura, the hidden cellar where goods are kept safe from raiders. Draw STAGE 2 (at the real human scale of the rules): a larger mound with a stone-framed doorway, steps going down and a small roof over the entrance.` |
+| ⏳ `bina_japon_siginak_3` | `BUILDING: Kakushi-gura, the hidden cellar where goods are kept safe from raiders. Draw STAGE 3 (at the real human scale of the rules): a big hillside cellar faced with fitted castle stone, a heavy dark wooden door with iron bands, a small shrine and a stone lantern on top.` |
+| ⏳ `bina_japon_degirmen_1` | `BUILDING: Suisha, the rice mill. Draw STAGE 1 (at the real human scale of the rules): a thatched lean-to over a wooden rice-pounding mortar with a foot-operated pestle, rice sacks.` |
+| ⏳ `bina_japon_degirmen_2` | `BUILDING: Suisha, the rice mill. Draw STAGE 2 (at the real human scale of the rules): one wooden mill house beside a small stream with a still wooden water wheel and a tile roof.` |
+| ⏳ `bina_japon_degirmen_3` | `BUILDING: Suisha, the rice mill. Draw STAGE 3 (at the real human scale of the rules): one big two-storey mill house on a stone base beside a millpond with a still water wheel, a white plaster rice storehouse attached to it.` |
+| ⏳ `bina_japon_hizarhane_1` | `BUILDING: Kobiki-ba, the timber yard. Draw STAGE 1 (at the real human scale of the rules): a thatched lean-to over a log on wooden trestles with a long two-man saw, a few logs.` |
+| ⏳ `bina_japon_hizarhane_2` | `BUILDING: Kobiki-ba, the timber yard. Draw STAGE 2 (at the real human scale of the rules): one open timber workshop with a tile roof, stacks of sawn cypress planks and beams.` |
+| ⏳ `bina_japon_hizarhane_3` | `BUILDING: Kobiki-ba, the timber yard. Draw STAGE 3 (at the real human scale of the rules): one big two-storey timber hall with a tile roof, tall stacks of planks and beams and a wooden crane frame.` |
+| ⏳ `bina_japon_kiremithane_1` | `BUILDING: Kawara-gama, the roof tile and pottery works. Draw STAGE 1 (at the real human scale of the rules): a small clay pit with a wooden rack of drying tiles and pots under a thatched lean-to.` |
+| ⏳ `bina_japon_kiremithane_2` | `BUILDING: Kawara-gama, the roof tile and pottery works. Draw STAGE 2 (at the real human scale of the rules): one domed clay kiln with a glowing fire opening beside a drying shed with a tile roof.` |
+| ⏳ `bina_japon_kiremithane_3` | `BUILDING: Kawara-gama, the roof tile and pottery works. Draw STAGE 3 (at the real human scale of the rules): one long climbing kiln (noborigama) with a tall brick chimney beside a two-storey workshop with a tile roof, stacks of dark roof tiles.` |
+| ⏳ `bina_japon_dokumhane_1` | `BUILDING: Tatara, the iron smelting works. Draw STAGE 1 (at the real human scale of the rules): an open forge with a stone hearth, an anvil and a box bellows under a small tile-roofed lean-to.` |
+| ⏳ `bina_japon_dokumhane_2` | `BUILDING: Tatara, the iron smelting works. Draw STAGE 2 (at the real human scale of the rules): one timber smithy with a glowing hearth seen through the open front and a smoke vent on the roof ridge.` |
+| ⏳ `bina_japon_dokumhane_3` | `BUILDING: Tatara, the iron smelting works. Draw STAGE 3 (at the real human scale of the rules): one big tall tatara smelting hall with a high roof and smoke vent, a long clay furnace glowing inside, piles of charcoal outside.` |
+| ⏳ `bina_japon_hamam_1` | `BUILDING: Sento, the bath house where wounded warriors recover. Draw STAGE 1 (at the real human scale of the rules): one small wooden bath hut with a tile roof, a wooden tub and a woodpile.` |
+| ⏳ `bina_japon_hamam_2` | `BUILDING: Sento, the bath house where wounded warriors recover. Draw STAGE 2 (at the real human scale of the rules): one bath house with a tall boiler chimney, a noren curtain at the entrance and a small stone-lined outdoor bath.` |
+| ⏳ `bina_japon_hamam_3` | `BUILDING: Sento, the bath house where wounded warriors recover. Draw STAGE 3 (at the real human scale of the rules): one grand two-storey bath house with layered curved roofs and a steaming stone hot spring pool (onsen) beside it, rocks and a pine tree.` |
+| ⏳ `bina_japon_ahir_1` | `BUILDING: Umaya, the stable where cavalry trains. Draw STAGE 1 (at the real human scale of the rules): one open wooden stable with a thatched roof, one stocky bay horse and a hay pile.` |
+| ⏳ `bina_japon_ahir_2` | `BUILDING: Umaya, the stable where cavalry trains. Draw STAGE 2 (at the real human scale of the rules): one long stable with a tile roof and a small fenced paddock with two horses.` |
+| ⏳ `bina_japon_ahir_3` | `BUILDING: Umaya, the stable where cavalry trains. Draw STAGE 3 (at the real human scale of the rules): one big two-storey stable on a stone base with a hayloft under the tile roof, a fenced paddock with three horses.` |
+| ⏳ `bina_japon_silahhane_1` | `BUILDING: Bugu-gura, the armory where equipment is upgraded. Draw STAGE 1 (at the real human scale of the rules): a small workshop lean-to with an anvil and racks of spears and bows.` |
+| ⏳ `bina_japon_silahhane_2` | `BUILDING: Bugu-gura, the armory where equipment is upgraded. Draw STAGE 2 (at the real human scale of the rules): one white plaster armory with racks of spears outside and a suit of lacquered armor on a stand.` |
+| ⏳ `bina_japon_silahhane_3` | `BUILDING: Bugu-gura, the armory where equipment is upgraded. Draw STAGE 3 (at the real human scale of the rules): one fortified two-storey armory on a tall stone base with a corner tower, several armor stands and weapon racks.` |
+
+**Gelince ben:** eski Japon çizimlerini `art/gemini/japonya/binalar/_eski/`'ye alırım; yenileri
+`tools/bina_resimleri.py [--hd] --stage --shadow --cool japon_<bina>_<1|2|3>` ile keser, arsa ölçüsünü yazarım, ölçü
+insanıyla (`model_onizle.gd … insan=1`) Osmanlı'yla karşılaştırırım; ölçek doğruysa geçici büyütme (÷1,4 / ÷1,15)
+kalkar. Köyü seviye 2 / 5 / 10'da çizip bakarım.
 
 
 ## 16. Vali portreleri ("Sen yokken neler oldu?" penceresi, 2026-12-11; 4 resim)

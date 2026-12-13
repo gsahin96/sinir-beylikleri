@@ -10,6 +10,13 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (9): Japon binaları yeniden çizilecek
+
+- Görkem insan ölçeğinde yeniden çizimi seçti: `GEMINI_PROMPTLARI` §15.4 (kurallar mesajı + 48 istem; önce A grubu:
+  Konak, Depo, Ambar, Kışla, Pazar, Saray, Jinja, Medrese). Ölçek örneği `bina_osm_konak_temiz.png`; kural: arsa 4 m,
+  kapı 2 m, kat 3 m, az ama büyük yapı. **Görkem'de:** Gemini'ye çizdirmek. Gelince: eskileri `_eski/`'ye, kes, ölç,
+  geçici ×1,4 / ×1,15 büyütmeyi kaldır.
+
 ### ▶ 2026-12-13 gece (8): bayraklar, boş harita karesi, insan ölçeği
 
 - Sur kapılarının üstünde büyük medeniyet bayrağı; haritada oyuncu köylerinde medeniyet bayrağı ve yürüyen ordunun
