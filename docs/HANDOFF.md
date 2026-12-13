@@ -10,6 +10,11 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (12): köşeli arayüz, parşömen düğmeler, Değirmen temizliği
+- Pencere ve düğmelerde köşe yuvarlatması yok; mavi düz düğmeler (ONAYLA, BAŞLA…) parşömen düğme; Değirmen ve
+  Hızarhane'nin sundurma içindeki gri cepleri silindi (`gorunumler_arayuz.md` §4.12 sonu, `viking_japon.md` sonu).
+  Ayrı APPDATA'yla anasayfa, medeniyet seçimi, kurulum, Araziler, Köy, seçim paneli, Ordu ve Ayarlar çizildi.
+
 ### ▶ 2026-12-13 gece (11): Japon B grubunun ilk üçü
 - Sığınak, Değirmen, Hızarhane üç aşama yeni (insan ölçeğinde) çizimle oyunda; geçici büyütmeleri kalktı
   (`viking_japon.md` sonu). Görkem'in ilk gönderdiği 15 resim istemlere uymuyordu (çiftlik evi, balıkçı iskelesi…),

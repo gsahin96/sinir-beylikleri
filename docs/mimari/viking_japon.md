@@ -179,3 +179,5 @@
   kuralı: x = alt satırın ortası, y = en sol sütunun en üst opak pikseli, w = 2 × (x − sol); A grubunun değerlerini
   aynen verdi); ölçü insanıyla Depo'yla aynı ölçekte. Değirmen'in su çarkı çizimde durağan (dönen parça yok).
   Kiremithane, Dökümhane, Hamam, Ahır ve Silahhane hâlâ eski çizim + geçici büyütme.
+  Değirmen ve Hızarhane `--holes` ile kesilir (açık sundurmaların içinde arka planın açık grisi kalıyordu; Görkem
+  "Değirmen'in bazı kısımları beyaz kalmış"), anchor'lar değişmedi.

@@ -34,6 +34,13 @@
   bildirimler ve ipuçları değişmedi. Kurulum seçenekleri (hız, harita, oyun modu) parşömen tomarı, seçili kırmızı
   (Görkem'in örneği): `UiSkin.apply_scroll_buttons` (`scripts/ui/ui_skin.gd`, `tomar*.png`), seçim ekranının kurulum
   kartında ve anasayfa kartında. Ayrı APPDATA'yla Araziler, Ordu, Kahraman ve kurulum ekran görüntüsüyle denetlendi.
+- **Köşe yuvarlatması yok, düz mavi düğme yok (Görkem, 2026-12-13 gece):** temadaki bütün `StyleBoxFlat`'lerin
+  `corner_radius`'u 0; kodda kurulan stillerde `set_corner_radius_all` kalktı (medeniyet seçimindeki kart, sancak ve
+  başlık, anasayfa kartının satırları, eşya kutusu, kaynak çubuğu); `tools/oyun_ici_arayuz.py` sekme, kutu ve tahta
+  çerçeveli düğmeyi köşeli çizer (tomarın ruloları yuvarlak kalır). Varsayılan `Button` artık `GhostButton`'la aynı
+  parşömen düğme (`x_ghost*`, koyu mürekkep yazı): ONAYLA, BAŞLA ve öteki mavi düğmeler; kapalı düğme yazısı soluk
+  mürekkep (`GhostButton`'da da; önceki açık gri parşömende okunmuyordu). Eski mavi `btn_*` stilleri dosyada duruyor,
+  kullanılmıyor. Kaydırıcı tutamakları Godot'nun varsayılanı (yuvarlak) kaldı. Anasayfa düğmeleri tahta (değişmedi).
 - **HUD:** `scenes/ui/hud.tscn`: `PageBackdrop` (`page_backdrop.gd`), `TopBar` (`top_bar.gd`), `RaidBanner` (`raid_banner.gd`), sekmeler (`tab_strip.gd`, 1–6, rozetler), `SelectionPanel` (`selection_panel.gd`), sayfalar `ArmyPage`, `ReportsPage`, `QuestsPage`, `SettingsPage`, `SidePanel` (`side_panel.gd`: inşaat, eğitim, yoldaki seferler, köydeki ordu, üretim), `Toasts` (`toast_area.gd`). Bileşenler `scripts/ui/widgets/`: `ResourceDisplay`, `CostChips`, `QueueCard`, `TrainingRow`, `UnitCard`, `SendTroops`, `TradeBox`, `ResearchRow`; `QueueCard` hem inşaat hem araştırma için. Tema varyasyonları ayrıca `DangerBanner`, `BannerLabel`.
 - **Sık yenilenen sayfalardaki düğmeler basınca tetiklenir** (`ACTION_MODE_BUTTON_PRESS`): Kahraman sayfasının
   Tak/Çıkar/Bozdur düğmeleri ve kartın puan "+" / Dirilt düğmeleri (sayfa kaynaklar her değiştiğinde yenilenir; basma

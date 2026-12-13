@@ -628,7 +628,6 @@ static func _gradient(stops: Array[Color], radial: bool) -> GradientTexture2D:
 static func _banner_style(color: Color, selected: bool) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color if selected else color.darkened(0.35)
-	style.set_corner_radius_all(12)
 	style.set_border_width_all(4 if selected else 2)
 	style.border_color = GOLD if selected else Color(GOLD, 0.45)
 	style.shadow_color = Color(GOLD, 0.5) if selected else Color(0, 0, 0, 0.45)
@@ -641,7 +640,6 @@ static func _banner_style(color: Color, selected: bool) -> StyleBoxFlat:
 static func _card_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(color.darkened(0.8).lerp(Color("#15120F"), 0.4), 0.95)
-	style.set_corner_radius_all(10)
 	style.set_border_width_all(3)
 	style.border_color = GOLD
 	style.shadow_color = Color(0, 0, 0, 0.55)
@@ -653,7 +651,6 @@ static func _card_style(color: Color) -> StyleBoxFlat:
 static func _header_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.set_corner_radius_all(6)
 	style.border_width_bottom = 2
 	style.border_color = Color(GOLD, 0.8)
 	style.content_margin_left = 14

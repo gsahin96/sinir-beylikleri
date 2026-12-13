@@ -19,7 +19,6 @@ func setup(tile_size: int, caption: String = "") -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_style.bg_color = Color(1, 1, 1, 0.75)
-	_style.set_corner_radius_all(8)
 	_style.set_content_margin_all(6)
 	add_theme_stylebox_override("panel", _style)
 	var column := VBoxContainer.new()

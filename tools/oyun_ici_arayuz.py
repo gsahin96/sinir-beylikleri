@@ -135,33 +135,33 @@ def _vertical_gradient(w, h, top, bottom):
 
 
 def _rounded(w, h, radius, fill_top, fill_bottom, border, border_w, inner=None):
-    """Dikey geçişli, kenarlı yuvarlak köşeli kutu (4 kat büyük çizilir)."""
+    """Dikey geçişli, kenarlı kutu; radius 0 köşeli (Görkem 2026-12-13: köşe yuvarlatması yok). 4 kat büyük çizilir."""
     img = _canvas(w, h)
     W, H, r, bw = w * SS, h * SS, radius * SS, round(border_w * SS)
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, W - 1, H - 1], r, fill=255)
     img.paste(Image.new("RGBA", (W, H), border + (255,)), (0, 0), mask)
     inner_mask = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(inner_mask).rounded_rectangle([bw, bw, W - 1 - bw, H - 1 - bw], max(1, r - bw), fill=255)
+    ImageDraw.Draw(inner_mask).rounded_rectangle([bw, bw, W - 1 - bw, H - 1 - bw], max(0, r - bw), fill=255)
     img.paste(_vertical_gradient(W, H, fill_top, fill_bottom), (0, 0), inner_mask)
     if inner is not None:
         d = ImageDraw.Draw(img)
         o = bw + SS * 2
-        d.rounded_rectangle([o, o, W - 1 - o, H - 1 - o], max(1, r - o), outline=inner + (150,), width=SS)
+        d.rounded_rectangle([o, o, W - 1 - o, H - 1 - o], max(0, r - o), outline=inner + (150,), width=SS)
     return _down(img)
 
 
 def tab(kind):
     if kind == "secili":
-        return _rounded(48, 40, 5, (176, 66, 44), RED_DARK, GOLD_DARK, 1.2, inner=GOLD)
+        return _rounded(48, 40, 0, (176, 66, 44), RED_DARK, GOLD_DARK, 1.2, inner=GOLD)
     top = (246, 236, 214) if kind == "acik" else PARCHMENT
-    return _rounded(48, 40, 5, top, PARCHMENT_DARK, INK_BORDER, 1.6, inner=(250, 242, 222))
+    return _rounded(48, 40, 0, top, PARCHMENT_DARK, INK_BORDER, 1.6, inner=(250, 242, 222))
 
 
 def box(dark=False):
     if dark:
-        return _rounded(36, 36, 7, (226, 210, 176), (217, 199, 162), SOFT_BORDER, 1.2)
-    return _rounded(36, 36, 6, (243, 232, 208), (229, 213, 180), (150, 120, 82), 1.4)
+        return _rounded(36, 36, 0, (226, 210, 176), (217, 199, 162), SOFT_BORDER, 1.2)
+    return _rounded(36, 36, 0, (243, 232, 208), (229, 213, 180), (150, 120, 82), 1.4)
 
 
 def framed_button(kind):
@@ -171,11 +171,11 @@ def framed_button(kind):
     img = _canvas(48, 40)
     W, H = img.size
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, W - 1, H - 1], 6 * SS, fill=WOOD_FRAME + (255,))
-    d.rounded_rectangle([SS, SS, W - 1 - SS, H - 1 - SS], 5 * SS, outline=(140, 100, 64, 255), width=SS)
+    d.rectangle([0, 0, W - 1, H - 1], fill=WOOD_FRAME + (255,))
+    d.rectangle([SS, SS, W - 1 - SS, H - 1 - SS], outline=(140, 100, 64, 255), width=SS)
     f = 4 * SS
     mask = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([f, f, W - 1 - f, H - 1 - f], 3 * SS, fill=255)
+    ImageDraw.Draw(mask).rectangle([f, f, W - 1 - f, H - 1 - f], fill=255)
     img.paste(_vertical_gradient(W, H, face[0], face[1]), (0, 0), mask)
     return _down(img)
 

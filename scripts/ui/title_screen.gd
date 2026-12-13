@@ -233,7 +233,6 @@ static func _card_theme() -> Theme:
 	row.bg_color = Color(0.40, 0.27, 0.14, 0.12)
 	row.border_color = Color(0.40, 0.27, 0.14, 0.45)
 	row.set_border_width_all(1)
-	row.set_corner_radius_all(4)
 	row.set_content_margin_all(10)
 	theme.set_stylebox("panel", "CardPanel", row)
 	theme.set_stylebox("panel", "PanelContainer", StyleBoxEmpty.new())   # gömülü sayfaların beyaz zemini yok

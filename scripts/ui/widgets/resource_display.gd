@@ -53,7 +53,6 @@ func setup(def: ResourceDef) -> void:
 	_bar.max_value = 1.0
 	_bar.custom_minimum_size = Vector2(0, 6)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fill.set_corner_radius_all(3)
 	_bar.add_theme_stylebox_override("fill", _fill)
 	column.add_child(_bar)
 
