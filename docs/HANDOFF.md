@@ -10,6 +10,13 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (15): zemin dokuları için Gemini istemleri
+- Görkem gerçekçi görünüm istiyor (örnek `art/gemini/ortak/arayuz/ornek_koy_gercekci.png`); Claude resim çizemez, yol:
+  Gemini dokuları/çizimleri + kod. `GEMINI_PROMPTLARI` §19: 12 ortak tekrarlanabilir zemin dokusu (çimen ×3, orman,
+  toprak yol, kum, çakıl, kayalık, su, üç tarla) + 4 medeniyet sokağı; oyun tarafı planı (kenar birleştirme aracı,
+  tek zemin gölgelendiricisi, tekrar gizleme) aynı bölümde. **Görkem'de:** resimler. Işık denemesi (gölge, ortam
+  kapanması, ton eşleme) henüz yapılmadı.
+
 ### ▶ 2026-12-13 gece (14): vurgulu Ödülü al, görevler medeniyetlere göre, gerçekçi dekor tarzı
 - "Ödülü al" düğmeleri `AccentButton` (kırmızı, altın çizgi; `gorunumler_arayuz.md` §4.12 sonu).
 - Görevler: tek liste (202), her medeniyette aynı sayı ve sıra; medeniyetlerde bina/birlik ayrımı yok, yalnızca adlar.

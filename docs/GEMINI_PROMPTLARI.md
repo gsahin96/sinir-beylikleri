@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-13 gece: §15.4 A grubu (24) ve B grubunun ilk 9'u (Sığınak, Değirmen, Hızarhane) oyunda; **sıradaki: B grubunun kalan 15'i**; yeni: §18 ağaç, çalı, kaya dekoru, 16 resim)
+## DURUM (son güncelleme 2026-12-13 gece: §15.4 A grubu (24) ve B grubunun ilk 9'u (Sığınak, Değirmen, Hızarhane) oyunda; **sıradaki: B grubunun kalan 15'i**; yeni: §18 ağaç, çalı, kaya dekoru, 16 resim; §19 zemin dokuları, 16 resim)
 
 **Dosyalar (2026-12-13'ten beri):** `art/gemini/` medeniyet ve türe göre klasörlü (`art/gemini/OKU.txt`). Yeni resmi
 köke de kaydedebilirsin; ben adlandırıp yerine taşırım. Bu belgedeki `art/gemini/<ad>` yolları dosya adını söyler.
@@ -40,6 +40,7 @@ same human scale as the Ottoman buildings (doors 2 m, storeys 3 m, few big build
 Bugu-gura) are WAITING.
 Section 16, the four governor portraits, is DONE.
 Section 18 (scenery sprite sheets: trees, bushes, rocks) is NEW and WAITING (⏳).
+Section 19 (seamless ground textures: grass, roads, fields, water, streets) is NEW and WAITING (⏳).
 ```
 
 | İşaret | Anlamı |
@@ -1260,3 +1261,75 @@ In each next message I name the object and the number of variants.
 | ⏳ `dekor_japon_karacam` | `OBJECT: a Japanese black pine: a curving, leaning dark trunk with flat horizontal cloud-shaped pads of dark-green needles, like a garden pine. 9 variants: from a small young pine to a large old windswept one.` |
 | ⏳ `dekor_japon_sakura` | `OBJECT: a Japanese cherry tree in full bloom: a dark trunk and a wide crown covered in pale pink blossoms. 9 variants: from a young cherry tree to a large old one. Background: pure flat cyan #00FFFF instead of magenta.` |
 | ⏳ `dekor_japon_momiji` | `OBJECT: a Japanese maple in autumn: a slender dark trunk and a layered, lacy crown of bright red and orange leaves. 9 variants: from a young maple to a large mature one.` |
+
+
+## 19. Zemin dokuları (gerçekçi zemin; Görkem, 2026-12-13 gece; 16 resim)
+
+**Neden:** Görkem'in örneğinde (`art/gemini/ortak/arayuz/ornek_koy_gercekci.png`) çimen, toprak yollar, tarlalar ve taş
+sokaklar dokulu; oyunda bunlar kodla düz renkle çiziliyor (`scenery.gd`, `town_streets.gd`, harita kareleri). Gemini'den
+**tekrarlanabilir kare dokular** istenir; oyun bunları zemine dünya koordinatıyla giydirir (kamera açısını oyun verir,
+bu yüzden dokular **tam tepeden**, perspektifsiz çizilir).
+
+**Bir resim = bir yüzey.** Resmin tamamı o yüzeyle kenardan kenara dolu; nesne, çerçeve, gölge yönü yok. Her satırda
+resmin gerçekte kaç metrelik alanı gösterdiği yazıyor (taşların, ekin sıralarının boyu buna göre doğru çıksın).
+
+**Nasıl gönderilir:** yeni bir sohbet aç; önce §19.1 kurallar mesajını **`art/gemini/ortak/arayuz/ornek_koy_gercekci.png`
+ekli** gönder (renkler ve gerçekçilik için). Sonra **her resim ayrı mesaj**: tablodaki satır. Resim perspektifli,
+gölgeli ya da kenarında boşluk/çerçeve varsa aynı mesajı `Straight top-down, no perspective, flat even light, the surface
+fills the whole image edge to edge.` ekleyerek yinele. Dosyaları tablodaki adlarla `art/gemini/`'nin köküne kaydet (ben
+`art/gemini/ortak/zemin/`'e taşırım). **Önce ortak 12 resim**; medeniyetlerin sokak taşları (4 resim) sonra.
+
+**Gelince ben (oyun tarafı, performans):**
+- `tools/zemin_dokulari.py`: resmi kare kırpar, **kenarlarını kendim birleştiririm** (Gemini kenarları her zaman
+  tutturamıyor: yarım kaydırıp dikişi yumuşak maskeyle karıştırma), tonunu ve parlaklığını dengeler (büyük ölçekli
+  aydınlık/karanlık lekeleri düzleştirir, yoksa tekrar göze batar), 1024 px'e (sokak taşları 512) küçültür →
+  `assets/ground/` (mipmap'li, VRAM sıkıştırmalı, tekrarlı).
+- Tek bir zemin gölgelendiricisi: dünya koordinatından UV (`xz / metre`), **tekrar gizleme** (aynı dokuyu iki farklı
+  ölçek ve dönüşle örnekleyip düşük frekanslı gürültüyle karıştırma), çimen çeşitlerinin gürültü maskesiyle geçişi
+  (yeşil çimen ↔ kuru çimen ↔ çiçekli çimen), yolların kenarı yumuşak geçişli. Piksel başına 4–6 doku örneği; ekran
+  kartı için hafif. Uzak katmanda daha az örnek.
+- Tarlalar: ekin sıraları tarlanın yönüne döndürülmüş UV ile; yollar ve sokaklar mevcut şeritlerin üstüne; nehirde
+  su dokusu akış yönünde kayar, kıyıda çakıl.
+- Haritada çayır, orman tabanı ve kayalık kareler aynı dokuları kullanır (göl suyu da).
+- Ölçüm: ışık denemesiyle birlikte kare süresi (×200, 51×51).
+
+### 19.1 Kurallar mesajı (bir kez gönder; ekte `ornek_koy_gercekci.png`)
+
+```
+New task: GROUND TEXTURES for the strategy game shown in the attached screenshot. The attached image only shows the colours and the level of realism of the ground (grass, dirt paths, fields, cobbled streets, river) — do NOT draw that scene.
+
+RULES FOR EVERY IMAGE
+- Square 1:1 image, a SEAMLESS TILEABLE texture: the left edge continues exactly into the right edge and the top edge into the bottom edge, so the image can be repeated like floor tiles without visible seams.
+- Camera straight down from directly above (90 degrees, orthographic): NO perspective, no horizon, no tilt. The surface fills the whole image from edge to edge. No border, no frame, no vignette.
+- Flat, even, diffuse daylight: no strong directional shadows, no bright highlights, no large light or dark patches — the brightness must be uniform across the whole image so the repetition is not visible.
+- Natural, slightly painted realistic look with the same colours as the ground in the attached image. Fine detail evenly spread over the image; no single eye-catching object (no lone big stone, flower or puddle) that would repeat visibly.
+- Only the surface itself: no people, animals, buildings, trees, tools, text, labels, logos or watermarks.
+
+In each next message I name the surface and how many metres the image covers.
+```
+
+### 19.2 Ortak zemin (her medeniyette; 12 resim)
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `zemin_cimen` | `SURFACE: lush green meadow grass, short and slightly uneven, many shades of green, a few tiny clover leaves. The image covers 4 x 4 metres.` |
+| ⏳ `zemin_cimen_kuru` | `SURFACE: drier late-summer grass: yellow-green and straw-coloured blades with small patches of bare light-brown soil showing through. The image covers 4 x 4 metres.` |
+| ⏳ `zemin_cimen_cicekli` | `SURFACE: green meadow grass scattered evenly with many tiny wildflowers (white, yellow and a few purple). The image covers 4 x 4 metres.` |
+| ⏳ `zemin_orman` | `SURFACE: forest floor: dark soil covered with moss, fallen brown leaves, pine needles and a few tiny twigs. The image covers 4 x 4 metres.` |
+| ⏳ `zemin_toprak_yol` | `SURFACE: packed light-brown dirt of a country road, dry and dusty, with small pebbles and faint, non-directional cart marks. The image covers 3 x 3 metres.` |
+| ⏳ `zemin_kum` | `SURFACE: open sandy earth of a village square: pale beige trodden sand and fine gravel with a few small stones, some faint footprints. The image covers 3 x 3 metres.` |
+| ⏳ `zemin_cakil` | `SURFACE: river-bank gravel: rounded grey and beige pebbles of mixed sizes (2 to 10 centimetres) with a little damp sand between them. The image covers 2 x 2 metres.` |
+| ⏳ `zemin_kayalik` | `SURFACE: rocky hillside ground: weathered grey-beige limestone rock showing through thin dry grass and gravel. The image covers 4 x 4 metres.` |
+| ⏳ `zemin_su` | `SURFACE: the water surface of a calm, clear river seen from above: blue-green water with soft gentle ripples and faint sky reflections, slightly darker in places, no foam, no rocks, no riverbed objects. The image covers 4 x 4 metres.` |
+| ⏳ `zemin_tarla_bugday` | `SURFACE: a ripe golden wheat field seen from above, in straight parallel rows running from the top edge to the bottom edge of the image (about 12 rows across the image). The image covers 3 x 3 metres.` |
+| ⏳ `zemin_tarla_yesil` | `SURFACE: a young green crop field (barley or vegetables) seen from above, in straight parallel rows of green plants running from the top edge to the bottom edge with brown soil between the rows (about 10 rows across). The image covers 3 x 3 metres.` |
+| ⏳ `zemin_tarla_surulmus` | `SURFACE: a freshly ploughed field seen from above: dark brown soil in straight parallel furrows running from the top edge to the bottom edge (about 12 furrows across). The image covers 3 x 3 metres.` |
+
+### 19.3 Köy sokakları (medeniyete göre; 4 resim)
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `zemin_sokak_osm` | `SURFACE: an Ottoman town street paved with small rounded warm-beige and sand-coloured cobblestones (each about 15 centimetres) set in light mortar, slightly worn. The image covers 2 x 2 metres.` |
+| ⏳ `zemin_sokak_roma` | `SURFACE: a Roman street paved with large irregular polygonal grey basalt slabs (each about 40 centimetres) fitted tightly together, worn smooth. The image covers 3 x 3 metres.` |
+| ⏳ `zemin_sokak_viking` | `SURFACE: a Viking town path of grey fieldstones of mixed sizes (15 to 40 centimetres) with green moss and grass growing between them. The image covers 3 x 3 metres.` |
+| ⏳ `zemin_sokak_japon` | `SURFACE: a Japanese town street of light grey rectangular flagstones (about 30 x 60 centimetres) laid in a staggered pattern with fine raked gravel in the narrow gaps. The image covers 3 x 3 metres.` |
