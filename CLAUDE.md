@@ -135,7 +135,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.26 | Tempo ve denge turu, `tools/tempo_sim.gd` | `docs/mimari/zafer_unvan_tempo.md` |
 | 4.27 | Görevler ve rehber sırası, açılış ekranı, Nasıl Oynanır, tur sonu | `docs/mimari/gorevler_rehber.md` |
 | 4.28 | Çok oyunculu: `PlayerState`, komutlar, sunucu, PvP, yayın, dağıtım | `docs/mimari/cok_oyunculu.md` |
-| 4.29 | Ses | `docs/mimari/ortam_ses.md` |
+| 4.29 | Ses, medeniyet sesleri | `docs/mimari/ortam_ses.md` |
 | 4.30 | Elçilik ve ittifaklar (tarihçe; yerini §4.45 aldı), destek birlikleri | `docs/mimari/takimlar_lobi.md` |
 | 4.31 | Kasaba: bitişik köyler | `docs/mimari/koyler_fetih.md` |
 | 4.32 | Kervanlar | `docs/mimari/koyler_fetih.md` |

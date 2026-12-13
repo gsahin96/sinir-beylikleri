@@ -32,3 +32,35 @@ zorunlu değil. Lisans her dosyanın kaynak sayfasında doğrulandı (2026-12-06
 | `sfx/war_drums.wav` | William Hector — Horde War Drums loop — https://opengameart.org/content/horde-war-drums-loop |
 | `sfx/gold.wav` | Amarikah — Sack of Gold — https://opengameart.org/content/sack-of-gold |
 | `sfx/bell.wav` | PWL — Bell dings/chimes — https://opengameart.org/content/bell-dingschimes |
+
+## Medeniyet sesleri (`sfx/civ/`, 2026-12-13)
+
+Hepsi Freesound'dan, **CC0** (lisans her dosyanın sayfasında doğrulandı, 2026-12-13). Giriş gerektirmeyen yüksek
+kaliteli OGG önizlemesi indirildi; uzun olanlar kesildi (başlangıç/uzunluk parantezde), hepsinin tepe seviyesi −1 dBFS'e
+getirildi, kısa giriş/çıkış sönümü eklendi.
+
+| Dosya | Kaynak |
+|---|---|
+| `sfx/civ/osmanli_shout.ogg` | joelcarrsound — Middle Ages War Cry 3 — https://freesound.org/people/joelcarrsound/sounds/521831/ |
+| `sfx/civ/osmanli_trained.ogg` | qubodup — US Soldier War Chant — https://freesound.org/people/qubodup/sounds/184417/ |
+| `sfx/civ/osmanli_march.ogg` | kroshe — davul.wav (ilk 5 sn) — https://freesound.org/people/kroshe/sounds/468506/ |
+| `sfx/civ/osmanli_civic.ogg` | lopopopooo — saz-riff.wav (ilk 5 sn) — https://freesound.org/people/lopopopooo/sounds/558938/ |
+| `sfx/civ/osmanli_worship.ogg` | aliaref — Ankara-110-Amin - Ney (3,1 sn'den 3,4 sn) — https://freesound.org/people/aliaref/sounds/580759/ |
+| `sfx/civ/roma_shout.ogg` | reculi — gladiator — https://freesound.org/people/reculi/sounds/761733/ |
+| `sfx/civ/roma_trained.ogg` | joelcarrsound — Middle Ages War Cry 2 — https://freesound.org/people/joelcarrsound/sounds/521832/ |
+| `sfx/civ/roma_march.ogg` | adharca — war horn.wav — https://freesound.org/people/adharca/sounds/539956/ |
+| `sfx/civ/roma_march_trumpet.ogg` | joepayne — Clean Trumpet Fanfare — https://freesound.org/people/joepayne/sounds/413201/ |
+| `sfx/civ/roma_civic.ogg` | Irolan — Item Pickup Chime (lir) — https://freesound.org/people/Irolan/sounds/735168/ |
+| `sfx/civ/roma_worship.ogg` | radwoc — chromatic handbells 12 tones g1 (0,15 sn'den 3,5 sn) — https://freesound.org/people/radwoc/sounds/370007/ |
+| `sfx/civ/viking_shout.ogg` | WelvynZPorterSamples — Male Yelling out a War Cry 3 - WITH reverb (ilk 4,5 sn) — https://freesound.org/people/WelvynZPorterSamples/sounds/621352/ |
+| `sfx/civ/viking_trained.ogg` | WelvynZPorterSamples — Kingly Yell - WITH reverb (ilk 3,5 sn) — https://freesound.org/people/WelvynZPorterSamples/sounds/623448/ |
+| `sfx/civ/viking_trained_ha.ogg` | WelvynZPorterSamples — "HA!" - WITH reverb (ilk 2,5 sn) — https://freesound.org/people/WelvynZPorterSamples/sounds/623440/ |
+| `sfx/civ/viking_march.ogg` | Hedmarking — Prillarhorn — https://freesound.org/people/Hedmarking/sounds/179064/ |
+| `sfx/civ/viking_civic.ogg` | Hedmarking — Lyre.flac (7,9 sn'den 3,5 sn) — https://freesound.org/people/Hedmarking/sounds/191883/ |
+| `sfx/civ/viking_worship.ogg` | adharca — shamanic drum 1 (ilk 4 sn) — https://freesound.org/people/adharca/sounds/275376/ |
+| `sfx/civ/japon_shout.ogg` | Kloudkicker1 — kabuki.wav — https://freesound.org/people/Kloudkicker1/sounds/234907/ |
+| `sfx/civ/japon_katana.ogg` | Hano_van_Dalen — WEAPSwrd_Katana Draw_HvD_OwSFX (13,3 sn'den 1,8 sn) — https://freesound.org/people/Hano_van_Dalen/sounds/767322/ |
+| `sfx/civ/japon_trained.ogg` | Alivvie — yatta — https://freesound.org/people/Alivvie/sounds/323202/ |
+| `sfx/civ/japon_march.ogg` | RoofDog — Conch.wav (ilk 6,5 sn) — https://freesound.org/people/RoofDog/sounds/78974/ |
+| `sfx/civ/japon_civic.ogg` | pflanigan — 052216 thing (sendai) (şamisen; 5 sn'den 4,5 sn) — https://freesound.org/people/pflanigan/sounds/390284/ |
+| `sfx/civ/japon_worship.ogg` | shinephoenixstormcrow — Daitokuji bell (modified) — https://freesound.org/people/shinephoenixstormcrow/sounds/337048/ |

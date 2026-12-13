@@ -239,12 +239,22 @@ func _build_sound(column: VBoxContainer) -> void:
 	for id in AudioDef.SOUND_IDS:
 		choice.add_item(UiText.sound_name(id))
 		choice.set_item_metadata(choice.item_count - 1, id)
+	var civs := GameData.db.civilizations
+	for key in GameData.db.audio.civ_sound_keys():
+		choice.add_item("%s · %s" % [civs.names.get(key.get_slice(":", 0), key.get_slice(":", 0)),
+				UiText.sound_name(key.get_slice(":", 1))])
+		choice.set_item_metadata(choice.item_count - 1, key)
 	var listen := Button.new()
 	listen.text = "▶ Dinle"
 	listen.theme_type_variation = &"GhostButton"
 	listen.focus_mode = Control.FOCUS_NONE
 	listen.set_meta("no_click_sound", true)
-	listen.pressed.connect(func() -> void: Sound.play(str(choice.get_item_metadata(choice.selected))))
+	listen.pressed.connect(func() -> void:
+		var key := str(choice.get_item_metadata(choice.selected))
+		if ":" in key:
+			Sound.play_key(key)
+		else:
+			Sound.play(key))
 	listen_row.add_child(choice)
 	listen_row.add_child(listen)
 	column.add_child(listen_row)

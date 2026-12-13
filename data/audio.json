@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Sesler. volumes: varsayılan ses seviyeleri (0–1; oyuncu Ayarlar'dan değiştirir, bilgisayara kaydedilir). music: görünüme göre çalan parçalar (fields/village/map; sırayla döner), fade_sec geçiş süresi. ambience: görünüme göre döngüdeki ortam sesi. sounds: olay kimliği → files (biri rastgele çalar), volume_db (dosyanın ses ayarı, desibel; 0 = olduğu gibi, −6 ≈ yarısı). Kaynaklar ve lisanslar: assets/audio/KAYNAKLAR.md.",
+  "_aciklama": "Sesler. volumes: varsayılan ses seviyeleri (0–1; oyuncu Ayarlar'dan değiştirir, bilgisayara kaydedilir). music: görünüme göre çalan parçalar (fields/village/map; sırayla döner), fade_sec geçiş süresi. ambience: görünüme göre döngüdeki ortam sesi. sounds: olay kimliği → files (biri rastgele çalar), volume_db (dosyanın ses ayarı, desibel; 0 = olduğu gibi, −6 ≈ yarısı). Medeniyete özgü ses: \"<medeniyet>:<kimlik>\" anahtarı (ör. \"japon:march\"); oyuncunun medeniyetinde varsa ortak sesin yerine o çalar. building_select: köyde inşa edilmiş bina seçilince çalan ses (listede olmayan bina: select). Kaynaklar ve lisanslar: assets/audio/KAYNAKLAR.md.",
   "volumes": { "master": 0.8, "music": 0.45, "effects": 0.8, "ambience": 0.5 },
   "music": {
     "fade_sec": 2.5,
@@ -30,6 +30,35 @@
     "war_drums": { "_aciklama": "Köyüne ordu yürüyor (beylik veya oyuncu)", "files": ["res://assets/audio/sfx/war_drums.wav"], "volume_db": -6 },
     "coins": { "_aciklama": "Takas, görev ödülü alındı", "files": ["res://assets/audio/sfx/coins.ogg", "res://assets/audio/sfx/gold.wav"], "volume_db": -4 },
     "quest_done": { "_aciklama": "Rehberdeki görev tamamlandı (ödül alınabilir)", "files": ["res://assets/audio/sfx/bell.wav"], "volume_db": -6 },
-    "fanfare": { "_aciklama": "Yeni unvan, kahraman seviye atladı, tur bitti", "files": ["res://assets/audio/sfx/fanfare.ogg"], "volume_db": -3 }
+    "fanfare": { "_aciklama": "Yeni unvan, kahraman seviye atladı, tur bitti", "files": ["res://assets/audio/sfx/fanfare.ogg"], "volume_db": -3 },
+    "select_military": { "_aciklama": "Kışla, Ahır, Saray seçildi (medeniyetin asker narası)", "files": ["res://assets/audio/sfx/select.ogg"], "volume_db": -8 },
+    "select_civic": { "_aciklama": "Merkez Konak, Pazar seçildi (medeniyetin çalgısı)", "files": ["res://assets/audio/sfx/select.ogg"], "volume_db": -8 },
+    "select_worship": { "_aciklama": "İbadethane seçildi", "files": ["res://assets/audio/sfx/select.ogg"], "volume_db": -8 }
+,
+    "osmanli:select_military": { "_aciklama": "Osmanlı asker narası", "files": ["res://assets/audio/sfx/civ/osmanli_shout.ogg"], "volume_db": -6 },
+    "osmanli:unit_trained": { "_aciklama": "Osmanlı eğitim bitti", "files": ["res://assets/audio/sfx/civ/osmanli_trained.ogg"], "volume_db": -5 },
+    "osmanli:march": { "_aciklama": "Osmanlı sefer", "files": ["res://assets/audio/sfx/civ/osmanli_march.ogg"], "volume_db": -4 },
+    "osmanli:select_civic": { "_aciklama": "Osmanlı Konak/Pazar çalgısı", "files": ["res://assets/audio/sfx/civ/osmanli_civic.ogg"], "volume_db": -8 },
+    "osmanli:select_worship": { "_aciklama": "Osmanlı İbadethane", "files": ["res://assets/audio/sfx/civ/osmanli_worship.ogg"], "volume_db": -6 },
+    "roma:select_military": { "_aciklama": "Roma asker narası", "files": ["res://assets/audio/sfx/civ/roma_shout.ogg"], "volume_db": -6 },
+    "roma:unit_trained": { "_aciklama": "Roma eğitim bitti", "files": ["res://assets/audio/sfx/civ/roma_trained.ogg"], "volume_db": -5 },
+    "roma:march": { "_aciklama": "Roma sefer", "files": ["res://assets/audio/sfx/civ/roma_march.ogg", "res://assets/audio/sfx/civ/roma_march_trumpet.ogg"], "volume_db": -4 },
+    "roma:select_civic": { "_aciklama": "Roma Konak/Pazar çalgısı", "files": ["res://assets/audio/sfx/civ/roma_civic.ogg"], "volume_db": -8 },
+    "roma:select_worship": { "_aciklama": "Roma İbadethane", "files": ["res://assets/audio/sfx/civ/roma_worship.ogg"], "volume_db": -6 },
+    "viking:select_military": { "_aciklama": "Viking asker narası", "files": ["res://assets/audio/sfx/civ/viking_shout.ogg"], "volume_db": -6 },
+    "viking:unit_trained": { "_aciklama": "Viking eğitim bitti", "files": ["res://assets/audio/sfx/civ/viking_trained.ogg", "res://assets/audio/sfx/civ/viking_trained_ha.ogg"], "volume_db": -5 },
+    "viking:march": { "_aciklama": "Viking sefer", "files": ["res://assets/audio/sfx/civ/viking_march.ogg"], "volume_db": -4 },
+    "viking:select_civic": { "_aciklama": "Viking Konak/Pazar çalgısı", "files": ["res://assets/audio/sfx/civ/viking_civic.ogg"], "volume_db": -8 },
+    "viking:select_worship": { "_aciklama": "Viking İbadethane", "files": ["res://assets/audio/sfx/civ/viking_worship.ogg"], "volume_db": -6 },
+    "japon:select_military": { "_aciklama": "Japon asker narası", "files": ["res://assets/audio/sfx/civ/japon_shout.ogg", "res://assets/audio/sfx/civ/japon_katana.ogg"], "volume_db": -6 },
+    "japon:unit_trained": { "_aciklama": "Japon eğitim bitti", "files": ["res://assets/audio/sfx/civ/japon_trained.ogg"], "volume_db": -5 },
+    "japon:march": { "_aciklama": "Japon sefer", "files": ["res://assets/audio/sfx/civ/japon_march.ogg"], "volume_db": -4 },
+    "japon:select_civic": { "_aciklama": "Japon Konak/Pazar çalgısı", "files": ["res://assets/audio/sfx/civ/japon_civic.ogg"], "volume_db": -8 },
+    "japon:select_worship": { "_aciklama": "Japon İbadethane", "files": ["res://assets/audio/sfx/civ/japon_worship.ogg"], "volume_db": -6 }
+  },
+  "building_select": {
+    "kisla": "select_military", "ahir": "select_military", "saray": "select_military",
+    "konak": "select_civic", "pazar": "select_civic",
+    "cami": "select_worship"
   }
 }

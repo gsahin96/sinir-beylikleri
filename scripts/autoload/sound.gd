@@ -1,6 +1,7 @@
 extends Node
 ## Ses: olay sesleri, düğme tıklamaları, görünüme göre müzik ve ortam sesi, ses seviyeleri. Oyun durumunu
 ## değiştirmez; yalnızca EventBus'ı dinler. Dosyalar ve seviyeler data/audio.json (GameData.db.audio).
+## Oyuncunun medeniyetine özgü ses ("japon:march") tanımlıysa ortak sesin yerine o çalar.
 ## Oyuncunun ses ayarları kayıttan ayrı, bilgisayarda: user://settings.cfg [audio].
 ## Sunucuda ve headless çalışmada hiçbir şey yüklemez.
 
@@ -56,15 +57,21 @@ func _ready() -> void:
 	EventBus.notification_posted.connect(func(_text: String, kind: String) -> void:
 		if kind == "error":
 			play("error"))
-	EventBus.selection_changed.connect(func(kind: String, _id: String) -> void:
-		if not kind.is_empty():
-			play("select"))
+	EventBus.selection_changed.connect(_on_selection_changed)
 	EventBus.view_changed.connect(_on_view_changed)
 	get_tree().node_added.connect(_on_node_added)
 
 
-## `sound_id` sesini çalar (data/audio.json › sounds; birden çok dosya varsa biri rastgele).
+## `sound_id` sesini çalar (data/audio.json › sounds; birden çok dosya varsa biri rastgele). Oyuncunun
+## medeniyetine özgü "<civ>:<sound_id>" tanımlıysa o çalar.
 func play(sound_id: String) -> void:
+	if not enabled:
+		return
+	play_key(GameData.db.audio.sound_for(_civ(), sound_id))
+
+
+## Veri anahtarını medeniyete bakmadan çalar (Ayarlar › Sesleri dinle: "japon:march").
+func play_key(sound_id: String) -> void:
 	if not enabled:
 		return
 	var def: Dictionary = GameData.db.audio.sounds.get(sound_id, {})
@@ -100,6 +107,21 @@ func set_muted(value: bool) -> void:
 func _on_node_added(node: Node) -> void:
 	if node is BaseButton and not node.has_meta("no_click_sound"):
 		(node as BaseButton).pressed.connect(func() -> void: play("click"))
+
+
+## Seçim sesi; köyde inşa edilmiş binanın kendi sesi olabilir (audio.json › building_select: askerî binada asker
+## narası, İbadethane'de çan…, medeniyete göre).
+func _on_selection_changed(kind: String, id: String) -> void:
+	if kind.is_empty():
+		return
+	var sound_id := "select"
+	if kind == "building" and GameState.data != null and GameState.data.building_level(id) > 0:
+		sound_id = GameData.db.audio.building_select.get(id, "select")
+	play(sound_id)
+
+
+func _civ() -> String:
+	return GameState.data.civilization if GameState.data != null else ""
 
 
 func _on_view_changed(view_id: String) -> void:

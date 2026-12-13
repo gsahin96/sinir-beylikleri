@@ -272,7 +272,7 @@ func _parse_all(files: Dictionary) -> void:
 	_collect(victory_check)
 
 	var audio_check := _check_for("audio")
-	audio = AudioDef.parse(files["audio"], audio_check)
+	audio = AudioDef.parse(files["audio"], audio_check, civilizations.ids, building_ids)
 	_collect(audio_check)
 
 	var quests_check := _check_for("quests")

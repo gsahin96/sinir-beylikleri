@@ -21,6 +21,23 @@
 - `Sound` autoload (`scripts/autoload/sound.gd`): sunucu ve headless'ta kapalı (`enabled`). Ses yolları `Music`, `Effects`, `Ambience` (çalışırken kurulur). Olay sesleri `EventBus.sound_requested(id)` ile (GameState'teki bildirimlerin yanında: inşaat başladı/bitti, eğitim, sefer, keşif, zafer/yenilgi, fetih, ilhak, takas, ödül, unvan, kahraman seviyesi/ölümü, yaklaşan ordu davulu, tur sonu), baskın uyarısı başlarken borazan (`RaidBanner`), rehberdeki görev tamamlanınca çan (`GuideCard`), her `error` bildiriminde hata sesi, dünyada seçimde `select`, sayfa açılış/kapanış. Her `BaseButton` tıklaması kendiliğinden `click` çalar (`node_added`; istemeyen düğmeye `no_click_sound` meta). Aynı ses 0,08 sn'den sık çalmaz; 8 efekt sesi aynı anda. Müzik görünüme göre (Araziler/Köy/Harita; sayfalar müziği değiştirmez), iki çalar arasında yumuşak geçiş, her girişte listedeki sıradaki parça; ortam sesi görünüme göre.
 - Oyuncunun ayarları kayıttan ayrı: `user://settings.cfg [audio]` (dört seviye + `muted`). Ayarlar sayfasında "Ses": dört kaydırıcı, "Sesi kapat", "Sesleri dinle" (her olay sesini tek tek çalar; adlar `UiText.sound_name`).
 - Boyut: oyun paketi 1 MB → 28,8 MB (en büyükleri `music/exploration.mp3` 9,4 MB ve `ambience/wind.ogg` 8,2 MB). Seçimler dinlenmeden dosya adı/süreye göre yapıldı; beğenilmeyen ses `data/audio.json`'dan değiştirilir. `tests/test_game_db.gd › test_audio_data_is_validated`.
+- **Medeniyet sesleri (Görkem'in isteği, arkadaşlarla deneme geri bildirimi; 2026-12-13):** "Japon köyünde Kışla'ya
+  tıklayınca Japon askerler bağırsın". **Kararlar (Görkem):** dört medeniyet; olaylar askerî bina tıklama, eğitim
+  bitişi, sefer çıkışı, diğer binalar (Konak/Pazar, İbadethane); binalarda insan sesi, seferde çalgı.
+  - Veri: `audio.json › sounds`'ta `"<medeniyet>:<kimlik>"` anahtarı (ör. `"japon:march"`; `visuals.json`'daki `roma:`
+    öneki gibi); `AudioDef.sound_for(civ, id)` varsa onu, yoksa ortak kimliği verir; `Sound.play(id)` oyuncunun
+    medeniyetine (`GameState.data.civilization`) göre çözer. Yeni ortak kimlikler `select_military`, `select_civic`,
+    `select_worship` (ortak dosyaları eski `select.ogg`, yani medeniyet sesi yoksa eski davranış). `building_select`:
+    bina → seçim sesi (Kışla/Ahır/Saray askerî, Konak/Pazar çalgı, Cami İbadethane); yalnızca inşa edilmiş binada,
+    yoksa `select`. Ayarlar › Sesleri dinle medeniyet seslerini de listeler (`Sound.play_key`, "Japon · …").
+  - Dosyalar `assets/audio/sfx/civ/<medeniyet>_<tür>.ogg` (23 dosya, 1 MB; Freesound CC0, kaynaklar
+    `KAYNAKLAR.md`): Freesound'un girişsiz yüksek kaliteli OGG önizlemesi indirildi, uzunlar kesildi, tepe −1 dBFS
+    (soundfile ile; kesim noktaları `KAYNAKLAR.md`'de). Osmanlı: genel ordu narası, davul, saz, ney; Roma: gladyatör
+    narası, boru/trompet, lir, el çanı; Viking: savaş çığlığı, inek boynuzu (prillarhorn), Demir Çağı liri, şaman
+    davulu; Japon: kabuki seslenmesi + katana çekme, "yatta!", horagai (deniz kabuğu borusu), şamisen, Daitokuji
+    tapınak çanı. **Eksikler:** CC0 gerçek Japonca kiai / "ei ei oh", Osmanlı'ya özgü nara ve zurna, gerçek Roma
+    cornu kaydı bulunamadı (yerlerine yukarıdakiler). Seçimler dinlenmeden zarf ölçümüyle yapıldı; beğenilmeyen ses
+    `audio.json`'dan değiştirilir. Test `test_game_db.gd › test_civ_sounds_override_shared_ones`.
 
 ### 4.36 Ortam efektleri (Görkem'in isteği, 2026-12-10; uygulandı)
 - **Kararlar (Görkem):** "şehir çok statik": bacalardan duman, hafif rüzgâr, uçuşan yapraklar; yalnızca **Köy ve
