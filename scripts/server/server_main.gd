@@ -88,6 +88,17 @@ func _ready() -> void:
 		if str(accounts.invites[code]) == "":
 			unused.append(code)
 	print("[Sunucu] Kullanılmamış davet kodları: ", ", ".join(unused) if not unused.is_empty() else "yok")
+	# Kapalıyken geçen süre bağlantı kabul edilmeden önce işlenir (bağlanan oyuncu beklerken zaman aşımına düşmesin).
+	if core.world != null and not Pause.is_paused(core.world):
+		var gap_hours := (Pause.game_time(core.world, Time.get_unix_time_from_system(), core.world.clock_offset)
+				- core.world.last) / 3600.0
+		if gap_hours > 0.05:
+			print("[Sunucu] Kapalıyken geçen süre işleniyor: %.1f saat (×%d hızda ≈ %.0f oyun günü; biraz sürebilir)…" % [
+					gap_hours, core.world.speed, gap_hours * core.world.speed / 24.0])
+			var started := Time.get_ticks_msec()
+			core.catch_up(Time.get_unix_time_from_system())
+			print("[Sunucu] İşlendi (%.1f sn)." % ((Time.get_ticks_msec() - started) / 1000.0))
+			_save()
 	var err := _tcp.listen(port)
 	if err != OK:
 		printerr("[Sunucu] %d portu dinlenemedi: %s" % [port, error_string(err)])

@@ -29,6 +29,9 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
   lobi anasayfanın kartında; kayıtlı dünyada "Kaç arkadaş" gizli. Ayrı portta lobili sunucuyla denendi.
 - Kurulum (hız, mod, harita) medeniyet seçim ekranının kartında ikinci adım; seçim ekranı tam ekran kaplar;
   menü düğmesine ikinci basışta panelin kaybolması düzeldi.
+- "Sunucu cevap vermiyor": kayıtlı dünyada kapalıyken geçen süre ilk girişte işleniyordu (×200'de 30+ sn);
+  artık sunucu açılırken, port açılmadan önce işleniyor (`docs/mimari/cok_oyunculu.md` sonu). Optimizasyon
+  önerisi: uzun boşlukların simülasyonu (98 oyun günü ~30 sn) hızlandırılabilir.
 - Effort uyarısı CLAUDE.md'den kaldırıldı (Görkem hep High kullanır).
 
 ### ▶ 2026-12-13: hükümdarlar orduyla yürüyor (uygulandı, kayıt v43; ayrıntı `docs/mimari/binalar_arastirma.md` §4.39 sonu)

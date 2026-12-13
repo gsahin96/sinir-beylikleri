@@ -15,7 +15,11 @@ signal finished()
 
 const DATA_DIR := "user://server"
 const DEFAULT_PORT := 7777
-const READY_TIMEOUT_SEC := 30.0
+## Sunucunun portu açması için en uzun bekleme: kayıtlı dünyada kapalıyken geçen süre açılışta işlenir (×200 hızda
+## yarım gün ~35 sn sürebilir), port ancak ondan sonra açılır.
+const READY_TIMEOUT_SEC := 300.0
+## Bu kadar beklendikten sonra durum satırı neden beklendiğini söyler.
+const SLOW_NOTICE_SEC := 6.0
 const POLL_SEC := 0.5
 ## Dünya listesinin bir satırının yaklaşık yüksekliği ve kaydırmadan gösterilen en fazla satır.
 const WORLD_ROW_HEIGHT := 76
@@ -424,6 +428,9 @@ func _begin_wait(launched: bool) -> void:
 ## Bağlantı noktası açılana kadar bekler, sonra bağlanır.
 func _process(delta: float) -> void:
 	_wait_left -= delta
+	if _use_existing and _wait_left < READY_TIMEOUT_SEC - SLOW_NOTICE_SEC and _wait_left + delta >= READY_TIMEOUT_SEC - SLOW_NOTICE_SEC:
+		_show_status("Sunucu açılıyor: dünya kapalıyken geçen süre işleniyor, bu biraz sürebilir (sunucu penceresinde "
+				+ "ilerlemeyi görebilirsin)…", false)
 	if _wait_left <= 0.0:
 		set_process(false)
 		_hosting = false

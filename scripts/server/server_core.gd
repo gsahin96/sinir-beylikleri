@@ -299,6 +299,19 @@ func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> v
 	_flush_views(now, out)
 
 
+## Sunucu kapalıyken geçen süreyi işler (açılışta, bağlantı kabul edilmeden önce; Görkem'in sunucusu 2026-12-13'te
+## ×200 hızda 11,8 saatlik boşluğu ~35 sn'de yetiştirirken bağlanan oyuncu 25 sn bekleyip "Sunucu cevap vermiyor"
+## alıyordu). İşlenen oyun saatini döndürür (0 = dünya yok ya da durdurulmuş).
+func catch_up(real: float) -> float:
+	if world == null or Pause.is_paused(world):
+		return 0.0
+	var target := game_now(real)
+	var gap := maxf(0.0, target - world.last)
+	_advance(target)
+	_dirty.clear()   # henüz kimse bağlı değil
+	return gap
+
+
 ## Dünyanın saati: gerçek saat + dünyanın saat kayması; durdurulmuşsa durduğu an (dünya yoksa gerçek saat).
 func game_now(real: float) -> float:
 	return real if world == null else Pause.game_time(world, real, world.clock_offset)
