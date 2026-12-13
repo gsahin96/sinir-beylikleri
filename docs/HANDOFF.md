@@ -10,6 +10,12 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (13): ağaç, çalı, kaya PNG dekoru için Gemini istemleri
+- Görkem çevre dekorunu (ağaç, çalı, kaya) binalar gibi 2B PNG istiyor; Claude serpiştirecek, performansa göre.
+  `GEMINI_PROMPTLARI` §18: kurallar mesajı + 9 ortak + 7 medeniyete özel resim (bir resim = bir tür, 9–12 çeşit,
+  düz magenta zemin). Uygulama planı (MultiMesh, tek atlas, alpha scissor, parçalı eleme) aynı bölümde.
+  **Görkem'de:** resimler. Gelince: `tools/dekor_resimleri.py` + `Scenery`'nin çizimi.
+
 ### ▶ 2026-12-13 gece (12): köşeli arayüz, parşömen düğmeler, Değirmen temizliği
 - Pencere ve düğmelerde köşe yuvarlatması yok; mavi düz düğmeler (ONAYLA, BAŞLA…) parşömen düğme; Değirmen ve
   Hızarhane'nin sundurma içindeki gri cepleri silindi (`gorunumler_arayuz.md` §4.12 sonu, `viking_japon.md` sonu).

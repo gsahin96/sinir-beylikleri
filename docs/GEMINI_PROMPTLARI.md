@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-13 gece: §15.4 A grubu (24) ve B grubunun ilk 9'u (Sığınak, Değirmen, Hızarhane) oyunda; **sıradaki: B grubunun kalan 15'i**)
+## DURUM (son güncelleme 2026-12-13 gece: §15.4 A grubu (24) ve B grubunun ilk 9'u (Sığınak, Değirmen, Hızarhane) oyunda; **sıradaki: B grubunun kalan 15'i**; yeni: §18 ağaç, çalı, kaya dekoru, 16 resim)
 
 **Dosyalar (2026-12-13'ten beri):** `art/gemini/` medeniyet ve türe göre klasörlü (`art/gemini/OKU.txt`). Yeni resmi
 köke de kaydedebilirsin; ben adlandırıp yerine taşırım. Bu belgedeki `art/gemini/<ad>` yolları dosya adını söyler.
@@ -39,6 +39,7 @@ same human scale as the Ottoman buildings (doors 2 m, storeys 3 m, few big build
 (Tenshu, Kura, Kome-gura, Dojo, Ichiba, Terakoya, Jinja, Gosho) is DONE; in group B, Kakushi-gura, Suisha and Kobiki-ba are DONE; the other 5 buildings (Kawara-gama, Tatara, Sento, Umaya,
 Bugu-gura) are WAITING.
 Section 16, the four governor portraits, is DONE.
+Section 18 (scenery sprite sheets: trees, bushes, rocks) is NEW and WAITING (⏳).
 ```
 
 | İşaret | Anlamı |
@@ -1168,3 +1169,91 @@ movements: breathing, a slow blink, a slight shift of weight, cloth moving gentl
 or other object; keep the hands as they are in the image. Keep the solid flat magenta background exactly the same in every
 frame (no shadow, no gradient, no texture). The last frame must match the first frame so the loop has no jump.
 ```
+
+
+## 18. Ağaçlar, çalılar ve kayalar (2B dekor; Görkem, 2026-12-13 gece; 16 resim)
+
+**Neden:** binalar artık 2B Gemini çizimi. Çevredeki ağaç, çalı ve kayalar ise hâlâ kodla kurulan low-poly parçalar
+(`scripts/world/scenery.gd`), çizimlerin yanında başka bir dünyadan gelmiş gibi duruyorlar. Bunlar da aynı çizim
+tarzında PNG olacak; oyun bunları Araziler, Köy ve Harita'nın çevresine serpiştirir. Ormanlık arazilerindeki ve harita
+orman karelerindeki ağaçlar da sonra bunlardan seçilebilir.
+
+**Bir resim = bir tür, birden çok çeşit.** Her resimde aynı türün 9 (çalı ve kayada 12) farklı çeşidi, düz renkli
+zeminde, birbirine değmeden dizili. Ben zemini silip her çeşidi ayrı keserim (bağlı parçalara göre; ızgara düzgün
+olmasa da olur), hepsini tek bir doku atlasına paketlerim. Oyunda boyları türe göre veriden gelir (ör. meşe 2–3,5 m),
+çizimdeki boyut önemli değil; yalnızca **bir resmin içindeki çeşitler aynı ölçekte** olmalı (küçük/genç → büyük/yaşlı).
+
+**Nasıl gönderilir:** yeni bir sohbet aç; önce §18.1 kurallar mesajını **`art/gemini/osmanli/binalar/bina_osm_konak_temiz.png`
+ekli** gönder (çizim tarzı, ışık ve kamera açısı için; binayı çizdirme). Sonra **her resim ayrı mesaj**: tablodaki
+satır. Zemin düz değilse (geçiş, doku, gölge) ya da nesneler birbirine değiyorsa aynı mesajı `The background must be ONE
+flat colour, no shadow, and the objects must not touch each other.` ekleyerek yinele. Dosyaları tablodaki adlarla
+`art/gemini/`'nin köküne kaydet (ben `art/gemini/ortak/dekor/`'a taşırım). **Önce ortak 9 resim** (her medeniyette
+kullanılır); medeniyete özel 7 resim isteğe bağlı, sonra.
+
+**Gelince ben (oyun tarafı, performans):**
+- `tools/dekor_resimleri.py`: zemin rengini kenar yumuşatarak siler (magenta/turkuaz sızıntısını temizler), çeşitleri
+  bağlı parçalara göre keser, her birinin **taban noktasını** (gövdenin yere bastığı en alt orta) ölçer, en uzun kenarı
+  256 px'e (kaya/çalı 128 px) küçültür ve hepsini tek bir atlasa paketler (`assets/scenery/dekor_atlas.png`, mipmap'li,
+  VRAM sıkıştırmalı + `dekor_atlas.json`: her çeşidin atlas dikdörtgeni, taban noktası, en/boy oranı, türü).
+- Çizim: **MultiMesh** — tek bir dörtgen (quad) mesh'i, binlerce örnek; örnek başına konum/ölçek (dönüşüm), atlas
+  dikdörtgeni (`custom_data`) ve renk tonu + sallanma payı (`color`). Kamera dönmediği için dörtgenler kuruluşta bir
+  kez kameraya çevrilir (billboard hesabı yok). Tek gölgelendirici: ışıksız (çizim ışığını kendi taşır), **alpha
+  scissor** (yarı saydam harmanlama yok: sıralama gerekmez, derinlik doğru, aşırı çizim ucuz), gölge düşürmez;
+  rüzgârda yalnızca dörtgenin üst kısmı, örneğe göre faz kaymasıyla sallanır (köşe gölgelendiricisinde, CPU'ya yük yok).
+- Görünüm başına **parçalara bölünmüş** MultiMesh'ler (ör. 16 × 16 m'lik kareler): Godot ekran dışındakileri kare
+  kare eler; yakınlaşınca çizilen örnek sayısı düşer. Tüm türler aynı atlasta olduğu için parça başına tek çizim çağrısı.
+- Örnek verisi `PackedFloat32Array` ile `MultiMesh.buffer`'a tek seferde yazılır (bugünkü köşe köşe mesh kurmaktan
+  çok daha hızlı). Uzak katmanda (`simple_trees`) daha seyrek yerleşim ve küçük mip.
+- Ağacın altına yumuşak, ucuz bir **gölge lekesi** (atlasta tek bir bulanık elips, aynı MultiMesh'te yere yatık).
+- Yerleşim kuralları (kümeler, açıklıklar, yollar ve tarlalardan uzaklık) bugünkü `Scenery`'den aynen kalır; yalnızca
+  parçaların çizimi değişir. Otlar ve çiçekler ekranda birkaç piksel olduğu için kodla kalır.
+- Ölçüm: aynı sahnede bugünkü mesh ile yeni MultiMesh'in kare süresi ve çizim çağrısı sayısı (×200, 51×51).
+
+### 18.1 Kurallar mesajı (bir kez gönder; ekte `bina_osm_konak_temiz.png`)
+
+```
+New task: SCENERY SPRITE SHEETS for the same strategy game as the attached building drawing. The attached image only shows the drawing style, the lighting and the camera angle — do NOT draw that building.
+
+STYLE
+- Exactly the same hand-painted illustration style as the attached image: clean dark outlines, soft painted shading, the same colour saturation and brightness. Not photorealistic, not low-poly.
+- Soft daylight from the upper left (lit from the upper left, darker on the lower right), exactly like the attached image.
+
+CAMERA
+- The same orthographic isometric camera as the attached image: looking down at 30 degrees. Each object is seen from slightly above, so the top of a tree crown and the upper face of a rock are visible.
+
+LAYOUT OF EVERY IMAGE
+- Square 1:1 image.
+- One kind of object per image, in several clearly different variants (different size, shape and age), arranged in a loose grid with a WIDE gap of empty background between them. Objects never touch or overlap each other and never touch the image border.
+- All variants in one image are drawn at the SAME scale (a young tree is clearly smaller than an old one).
+- Every object is complete and stands on its own: the full crown and the full trunk down to where it meets the ground, with at most a tiny bit of soil or grass right at its foot. NO ground plane, no plot, no tile, no shadow cast on the background.
+- Background: ONE perfectly flat solid colour (pure magenta #FF00FF unless the message says otherwise) — no gradient, no texture, no vignette, no shadow, no other colour anywhere in the background.
+- No people, no animals, no buildings, no text, labels, numbers, logos or watermarks.
+
+In each next message I name the object and the number of variants.
+```
+
+### 18.2 Ortak dekor (her medeniyette; 9 resim)
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `dekor_mese` | `OBJECT: a broadleaf oak tree in summer: a short sturdy trunk and a wide, round, lumpy dark-green crown. 9 variants: from a young thin sapling to a big old oak with a broad crown and gnarled trunk.` |
+| ⏳ `dekor_kayin` | `OBJECT: a deciduous beech or linden tree in summer: a straight smooth grey-brown trunk and a tall oval light-green crown. 9 variants: from a young slender tree to a tall mature tree.` |
+| ⏳ `dekor_cam` | `OBJECT: a Scots pine: a tall straight orange-brown trunk, bare at the bottom, with an irregular flat-topped dark blue-green needle crown in layered clumps. 9 variants: from a young pine to a tall old pine.` |
+| ⏳ `dekor_goknar` | `OBJECT: a fir or spruce tree: a narrow cone of dense dark-green needle branches in drooping tiers reaching almost to the ground, a pointed top. 9 variants: from a small young fir to a tall mature fir.` |
+| ⏳ `dekor_servi` | `OBJECT: a Mediterranean cypress tree: a very tall, narrow, flame-shaped dark-green column with a pointed top and a short hidden trunk. 9 variants: from a short young cypress to a tall old cypress.` |
+| ⏳ `dekor_kavak` | `OBJECT: a Lombardy poplar: a tall slim column-shaped tree with a straight pale trunk and upward-pointing branches covered in bright fresh-green leaves. 9 variants: from a young poplar to a tall mature poplar.` |
+| ⏳ `dekor_cali` | `OBJECT: low bushes and shrubs: round leafy green bushes, some darker, two with small white or yellow flowers, one wild rose bush with a few red hips, one juniper shrub. 12 variants, each between knee and chest height.` |
+| ⏳ `dekor_kaya` | `OBJECT: rocks and boulders of grey-beige limestone: single boulders, a cluster of two or three stones, a flat slab, two with moss and a few grass blades at the foot. 12 variants, from a small stone to a boulder taller than a person.` |
+| ⏳ `dekor_kutuk` | `OBJECT: small forest details: a tree stump with roots, a stump with an axe-cut top, a fallen log, a log with mushrooms, a pile of three cut logs, a small fern clump, a dead bare tree, a thorny dry bush, a small rock pile with grass. 9 variants.` |
+
+### 18.3 Medeniyete özel dekor (isteğe bağlı; o medeniyetin köyü ve arazileri çevresinde; 7 resim)
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `dekor_osm_cinar` | `OBJECT: an oriental plane tree (Platanus orientalis), the great shade tree of Anatolian villages: a thick pale mottled trunk that forks low, a huge wide dome-shaped bright-green crown. 9 variants: from a young plane tree to a giant ancient one.` |
+| ⏳ `dekor_roma_fistikcami` | `OBJECT: an Italian stone pine (umbrella pine): a tall bare reddish trunk, sometimes leaning, ending in a wide flat umbrella-shaped dark-green crown. 9 variants: from a young stone pine to a tall old one.` |
+| ⏳ `dekor_roma_zeytin` | `OBJECT: an olive tree: a short twisted, gnarled grey trunk and a loose, rounded silvery grey-green crown. 9 variants: from a young olive tree to an ancient twisted one.` |
+| ⏳ `dekor_viking_hus` | `OBJECT: a silver birch: a slender white trunk with black marks, thin drooping branches and a light, airy yellow-green crown. 9 variants: single trunks and a clump of two or three birches, from young to mature.` |
+| ⏳ `dekor_japon_karacam` | `OBJECT: a Japanese black pine: a curving, leaning dark trunk with flat horizontal cloud-shaped pads of dark-green needles, like a garden pine. 9 variants: from a small young pine to a large old windswept one.` |
+| ⏳ `dekor_japon_sakura` | `OBJECT: a Japanese cherry tree in full bloom: a dark trunk and a wide crown covered in pale pink blossoms. 9 variants: from a young cherry tree to a large old one. Background: pure flat cyan #00FFFF instead of magenta.` |
+| ⏳ `dekor_japon_momiji` | `OBJECT: a Japanese maple in autumn: a slender dark trunk and a layered, lacy crown of bright red and orange leaves. 9 variants: from a young maple to a large mature one.` |
