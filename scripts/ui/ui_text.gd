@@ -1133,7 +1133,9 @@ static func sound_name(sound_id: String) -> String:
 			"build_start": "İnşaat başladı", "build_done": "İnşaat bitti", "unit_trained": "Birlik eğitildi",
 			"march": "Sefer yola çıktı", "scout": "Keşif raporu", "victory": "Zafer", "defeat": "Yenilgi",
 			"horn": "Baskın uyarısı (borazan)", "war_drums": "Yaklaşan ordu (davul)", "coins": "Altın / takas",
-			"quest_done": "Görev tamamlandı", "fanfare": "Unvan / seviye"}
+			"quest_done": "Görev tamamlandı", "fanfare": "Unvan / seviye",
+			"select_military": "Askerî bina seçildi (nara)", "select_civic": "Konak / Pazar seçildi",
+			"select_worship": "İbadethane seçildi"}
 	return str(NAMES.get(sound_id, sound_id))
 
 

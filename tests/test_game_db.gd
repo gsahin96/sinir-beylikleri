@@ -332,6 +332,28 @@ func test_audio_data_is_validated() -> void:
 	check_error_contains(bad.errors, ["ambience.map.file", "bulunamadı"])
 
 
+func test_civ_sounds_override_shared_ones() -> void:
+	var files := _raw()
+	files["audio"]["sounds"]["japon:march"] = {"files": ["res://assets/audio/sfx/horn.ogg"], "volume_db": 0}
+	var db := GameDb.from_dicts(files)
+	check(db.errors.is_empty(), "medeniyet sesi geçerli: %s" % [db.errors])
+	check_eq(db.audio.sound_for("japon", "march"), "japon:march", "Japon'un kendi sefer sesi")
+	check_eq(db.audio.sound_for("roma", "march"), "march", "Roma'da ortak ses")
+	check_eq(db.audio.sound_for("", "march"), "march", "medeniyet yoksa ortak ses")
+	check("japon:march" in db.audio.civ_sound_keys(), "Ayarlar listesinde")
+	check_eq(db.audio.building_select.get("kisla", ""), "select_military", "Kışla askerî ses")
+	var bad_files := _raw()
+	bad_files["audio"]["sounds"]["atlantis:march"] = {"files": ["res://assets/audio/sfx/horn.ogg"], "volume_db": 0}
+	bad_files["audio"]["sounds"]["roma:patlama"] = {"files": ["res://assets/audio/sfx/horn.ogg"], "volume_db": 0}
+	bad_files["audio"]["building_select"]["kule"] = "select_military"
+	bad_files["audio"]["building_select"]["pazar"] = "yok"
+	var bad := GameDb.from_dicts(bad_files)
+	check_error_contains(bad.errors, ["sounds.atlantis:march", "bilinmeyen medeniyet"])
+	check_error_contains(bad.errors, ["sounds.roma:patlama", "bilinmeyen ses"])
+	check_error_contains(bad.errors, ["building_select.kule", "bilinmeyen bina"])
+	check_error_contains(bad.errors, ["building_select.pazar", "bilinmeyen ses"])
+
+
 func test_vassal_slots_and_team_modes() -> void:
 	var db := real_db()
 	check_eq(db.buildings_with_effect("vassal_levels_per_slot")[0].id, "konak", "tabiiyet hakkı Merkez Konak'ta")
