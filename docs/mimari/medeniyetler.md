@@ -174,3 +174,17 @@
   seçimi → "Onayla" → kurulum paneli (hız, harita; `GameSetupForm.setup(db, mod, civ)` medeniyeti adıyla ve "Değiştir"
   düğmesiyle gösterir). Çevrimiçi kurma ve katılma şimdilik eski `CivPicker`'ı kullanır. Yeni medeniyet eklenince
   `color` ve `preview` verilmeli (yoksa gri, önizlemesiz).
+- **Gemini seçim ekranı tasarımı (Görkem, 2026-12-13):** Görkem dört medeniyet için ekranın tamamını Gemini'ye
+  çizdirdi (`art/gemini/<osmanlı|roma|viking|japonya>_medeniyet_seçim_sayfası.jpeg`, 2720 × 1530: solda kahraman ve
+  şehri, üstte "SINIR BEYLİKLERİ" / "MEDENİYETİNİ SEÇ", sağda kart, altta dört düğme). Kararı: **resmin tamamı arka
+  plan, kart ve sancaklar üstte, veriden** (resimdeki yazılar ve sayılar gerçek veriyle uyuşmuyor, ör. Yeniçeri
+  36/34/30); **karttaki şehir resmi değişmedi** (`preview`). `tools/secim_resimleri.py` resimleri
+  `assets/ui/secim_<kimlik>.jpg`'ye (1920 × 1080) çevirir: resimdeki kart ve düğmelerin bölgesi bulanıklaştırılıp
+  koyulaştırılır (oyundakiler tam üstüne gelir; küçük kaymada okunur yazı görünmez), Roma resmindeki pencere başlık
+  çubuğu kesilir. `CivSelectScreen` resmi bütünüyle gösterir (oran korunur; ekran 16:9 değilse kalan kenarları aynı
+  resmin 64 × 36'ya küçültülmüş, bulanık ve koyu kopyası doldurur), kartı (`CARD_RECT`) ve sancak sırasını
+  (`BANNER_CENTER`) resmin kesirleriyle yerleştirir; Godot'nun kendi başlığı ve `HeroFigure` yalnızca
+  resmi olmayan medeniyette (eski görünüm). Kart koyu (medeniyet renginin çok koyusu), altın kenarlı; önizleme
+  çerçevesi açık parşömen: `.jpg` önizleme çerçeveyi doldurur, saydam `.png` bina çizimi kesilmeden ortalanır.
+  Yeni medeniyet eklenince seçim resmi de çizdirilmeli (yoksa eski görünüm). Çevrimiçi kurma ve katılma hâlâ
+  `CivPicker`.
