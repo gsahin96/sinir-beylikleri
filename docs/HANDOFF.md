@@ -1,6 +1,6 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-13 gece · Durum: **v0.8.1 yayında (kayıt v42, `test_tools` false); main'de kayıt v43.** Faz 1–5, yol haritası 6 ve oyun
+Son güncelleme: 2026-12-13 gece · Durum: **v0.8.2 yayında (kayıt v43, `test_tools` false).** Faz 1–5, yol haritası 6 ve oyun
 planı adım 1–7 tamamlandı; ayrıntılı özet CLAUDE.md §8.
 
 **Bu dosya kısa tutulur** (~10 KB): yalnızca son 2–3 oturum, açık konular ve tuzaklar. Yeni oturum notu en üste eklenir;
@@ -9,6 +9,13 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 `docs/mimari/<konu>.md` (dizin CLAUDE.md §4.9) → ilgili `scripts/core/` dosyası. Komutlar CLAUDE.md §4.8.
 
 ## Son oturumlar
+
+### ▶ 2026-12-13 gece (16): v0.8.2 yayınlandı
+- GitHub Release v0.8.2 (`SinirBeylikleri_v0.8.2.zip`, 266 MB). Exe denemesinde bulunan hata düzeltildi: bugün
+  eklenen `assets/icons/back.svg` doku olarak içe aktarılmıştı, pakete SVG girmediği için dışa aktarılan oyun ve
+  sunucu veri denetiminde duruyordu → `importer="keep"`, test `test_svgs_are_kept_as_files`. Zip'teki exe ile
+  sunucu + `net_smoke` ve takımlı lobi (`--teams 2v2 --lobby`, `net_lobby_smoke … --no-bots`: yayında YZ eklenemez)
+  geçti; istemci exe'si ayrı APPDATA'yla hatasız açıldı. OKUBENI'nin tek oyunculu bölümü güncellendi.
 
 ### ▶ 2026-12-13 gece (15): zemin dokuları için Gemini istemleri
 - Görkem gerçekçi görünüm istiyor (örnek `art/gemini/ortak/arayuz/ornek_koy_gercekci.png`); Claude resim çizemez, yol:

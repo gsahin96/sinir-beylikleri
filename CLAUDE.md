@@ -317,13 +317,13 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
   ağacı, oyun kurulumu ve harita boyutları, dört medeniyet (Osmanlı, Roma, Vikingler, Feodal Japonya), Gemini çizimli
   Osmanlı/Viking/Japon köyleri, şehir görünümü, İbadethane, Saray ve hükümdarlar, nehirler, takım modları (Elçilik
   kaldırıldı), yapay zekâ oyuncular, oyun öncesi lobi.
-- **Yayında:** v0.8.1 (2026-12-13, GitHub Release; kayıt v42). `balance.test_tools` false (YZ oyuncu ve "Tüm
+- **Yayında:** v0.8.2 (2026-12-13 gece, GitHub Release; kayıt v43; v0.8.1 ile uyumsuz: davet kodu kalktı).
+  İçinde: hükümdar seferi, anasayfa/menüler, durdurma, tur bitince oyun biter, sunucu yetiştirmesi ve hız, girişte
+  ad/şifre denetimi, tahta-parşömen köşeli arayüz, bey ekranında Omni videosu, dalgalanan bayraklar, Japon binaları üç
+  aşamalı (A grubu + Sığınak/Değirmen/Hızarhane insan ölçeğinde). `balance.test_tools` false (YZ oyuncu ve "Tüm
   hammaddeleri doldur" yalnızca test araçlarıyla; denemek için geçici true).
-- **main'de yayınlanmamış (2026-12-13 akşam–gece):** kayıt v43; hükümdar seferi, anasayfa/menüler, durdurma, tur bitince
-  oyun biter, sunucu yetiştirmesi ve hız; davet kodu kaldırıldı + girişte ad/şifre denetimi (v0.8.1 sunucusuyla
-  uyumsuz), tahta-parşömen arayüz, bey ekranında Omni videosu, dalgalanan bayraklar, kayıt düzeltmeleri, Japon binaları
-  üç aşamalı ve A grubu insan ölçeğinde (özet `docs/HANDOFF.md` en üst). **Sıradaki:** Japon B grubunun kalan 15 çizimi (Sığınak, Değirmen, Hızarhane oyunda;
-  Görkem, Gemini §15.4), Görkem'in denemesi, sonra v0.8.2.
+- **Sıradaki:** arkadaşlarla v0.8.2 denemesi; Japon B grubunun kalan 15 çizimi (Gemini §15.4); dekor (§18) ve zemin
+  dokuları (§19) Gemini'den; görev metinlerinde Osmanlı bina adları (Görkem'e soruldu).
 - Mobil uyarlama şimdilik planda yok.
 - Açık notlar:
   - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.
