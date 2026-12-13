@@ -20,6 +20,10 @@ const CLIENT_CONFIG := "user://client.cfg"
 const DEFAULT_URL := "ws://127.0.0.1:7777"
 const SAVES_LIST_HEIGHT := 380
 const BACKGROUND := "res://assets/ui/anasayfa.jpg"
+## Sol üst menü: kenar boşluğu, genişlik ve düğme yüksekliği (piksel).
+const MENU_MARGIN := 56
+const MENU_WIDTH := 340
+const MENU_BUTTON_HEIGHT := 50
 
 var _summary := Label.new()
 var _continue := Button.new()
@@ -32,6 +36,8 @@ var _setup_form := GameSetupForm.new()
 var _setup_warning := Label.new()
 var _host_panel := HostPanel.new()
 var _main_box := VBoxContainer.new()
+## Menünün yanındaki kart (yeni oyun, kayıtlı oyunlar, çevrimiçi; yalnızca biri açıkken).
+var _card := PanelContainer.new()
 var _online_box := VBoxContainer.new()
 var _online_button := Button.new()
 var _leave_online := Button.new()
@@ -82,6 +88,40 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Menünün yanındaki kartı açar / kapatır (menü hep görünür).
+func _set_card(open: bool) -> void:
+	_card.visible = open
+
+
+## Menü düğmesi: koyu, yarı saydam zemin, altın kenar, açık yazı (arka plan resminin üstünde okunsun).
+## `primary` (Devam et): İznik mavisi zemin.
+static func _style_menu_button(button: Button, primary: bool) -> void:
+	var fill := Color(0.12, 0.30, 0.61, 0.92) if primary else Color(0.10, 0.08, 0.06, 0.78)
+	var states := {"normal": fill, "hover": fill.lightened(0.15), "pressed": fill.darkened(0.2),
+			"disabled": Color(fill, 0.4)}
+	for state: String in states:
+		var box := StyleBoxFlat.new()
+		box.bg_color = states[state]
+		box.border_color = Color(0.80, 0.66, 0.38, 0.95 if state != "disabled" else 0.4)
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(6)
+		box.content_margin_left = 22
+		box.content_margin_right = 22
+		button.add_theme_stylebox_override(state, box)
+	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(key, Color(0.98, 0.95, 0.88))
+	button.add_theme_font_size_override("font_size", 20)
+
+
+## Koyu arka planın üstündeki yazı: açık renk, kenarlı. `size` 0 ise temanın boyutu.
+static func _on_dark(label: Label, size: int) -> void:
+	label.add_theme_color_override("font_color", Color(0.98, 0.95, 0.88))
+	label.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.04, 0.9))
+	label.add_theme_constant_override("outline_size", 8 if size > 0 else 5)
+	if size > 0:
+		label.add_theme_font_size_override("font_size", size)
+
+
 ## Menünün ana sayfası (alt paneller kapanır).
 func _show_main() -> void:
 	_setup_box.hide()
@@ -89,7 +129,7 @@ func _show_main() -> void:
 	_online_box.hide()
 	_host_panel.hide()
 	_civ_screen.hide()
-	_main_box.show()
+	_set_card(false)
 
 
 func _build() -> void:
@@ -102,16 +142,50 @@ func _build() -> void:
 		background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(background)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(620, 0)
-	center.add_child(card)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, MENU_MARGIN if side != "right" else 40)
+	add_child(margin)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 40)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(row)
+	# Sol üst: oyunun adı, şu anki oyunun özeti ve menü düğmeleri.
+	var menu := VBoxContainer.new()
+	menu.add_theme_constant_override("separation", 12)
+	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu.custom_minimum_size = Vector2(MENU_WIDTH, 0)
+	menu.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(menu)
+	var title := Label.new()
+	title.text = "Sınır Beylikleri"
+	title.theme_type_variation = &"TitleLabel"
+	_on_dark(title, 44)
+	menu.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "Anadolu'nun sınır boylarında bir beylik kur, büyüt ve sancakları fethet."
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_on_dark(subtitle, 0)
+	menu.add_child(subtitle)
+	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_on_dark(_summary, 0)
+	menu.add_child(_summary)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 8)
+	menu.add_child(gap)
+	_main_box.add_theme_constant_override("separation", 10)
+	_main_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu.add_child(_main_box)
+	# Yanında: yeni oyun, kayıtlı oyunlar, çevrimiçi (yalnızca biri açıkken görünür).
+	_card.custom_minimum_size = Vector2(620, 0)
+	_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_card.visible = false
+	row.add_child(_card)
 	# Kartın içeriği ekrandan uzunsa (ör. çevrimiçi oyun kurma formu) kaydırılır.
 	_card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	card.add_child(_card_scroll)
+	_card.add_child(_card_scroll)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -125,24 +199,6 @@ func _build() -> void:
 	_card_column = column
 	column.minimum_size_changed.connect(_fit_card)
 	get_viewport().size_changed.connect(_fit_card)
-	var title := Label.new()
-	title.text = "Sınır Beylikleri"
-	title.theme_type_variation = &"TitleLabel"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(title)
-	var subtitle := Label.new()
-	subtitle.text = "Anadolu'nun sınır boylarında bir beylik kur, büyüt ve sancakları fethet."
-	subtitle.theme_type_variation = &"MutedLabel"
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(subtitle)
-	column.add_child(HSeparator.new())
-	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_summary)
-	_main_box.add_theme_constant_override("separation", 14)
-	_main_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_main_box)
 	_build_online(column)
 	_build_setup(column)
 	_build_saves(column)
@@ -152,70 +208,61 @@ func _build() -> void:
 		_online_box.show())
 	_host_panel.finished.connect(func() -> void:
 		_host_panel.hide()
-		_main_box.show()
+		_set_card(false)
 		_close())
 	column.add_child(_host_panel)
 	_civ_screen.hide()
 	_civ_screen.confirmed.connect(_on_civ_confirmed)
 	_civ_screen.cancelled.connect(func() -> void:
 		_setup_box.hide()
-		_main_box.show())
+		_set_card(false))
 	add_child(_civ_screen)
 	_setup_form.civ_change_requested.connect(func() -> void:
 		_civ_screen.open(GameState.db, _setup_form.civilization()))
-	column = _main_box
 	_continue.focus_mode = Control.FOCUS_NONE
-	_continue.custom_minimum_size = Vector2(0, 48)
 	_continue.pressed.connect(func() -> void:
 		if _is_fresh():
 			_show_setup()
 		else:
 			_close())
-	column.add_child(_continue)
-	_online_button.text = "Çevrimiçi oyna"
-	_online_button.theme_type_variation = &"GhostButton"
-	_online_button.focus_mode = Control.FOCUS_NONE
-	_online_button.tooltip_text = "Arkadaşlarınla aynı dünyada: sunucu adresi, ad, şifre (ilk girişte davet kodu)"
-	_online_button.pressed.connect(func() -> void: _show_online(""))
-	column.add_child(_online_button)
-	_saves_button.text = "Kayıtlı oyunlar"
-	_saves_button.theme_type_variation = &"GhostButton"
-	_saves_button.focus_mode = Control.FOCUS_NONE
+	_new_game.text = "Yeni Oyun"
+	_new_game.tooltip_text = "Medeniyeti, hızı ve harita boyutunu seçip yeni oyun kur"
+	_new_game.pressed.connect(_show_setup)
+	_saves_button.text = "Kayıtlı Oyunlar"
 	_saves_button.tooltip_text = "Önceki oyunların: birini açınca bıraktığın andan sürer"
 	_saves_button.pressed.connect(_show_saves)
-	column.add_child(_saves_button)
-	_leave_online.text = "Tek oyunculuya dön"
-	_leave_online.theme_type_variation = &"GhostButton"
-	_leave_online.focus_mode = Control.FOCUS_NONE
-	_leave_online.pressed.connect(func() -> void:
-		GameState.leave_online()
-		_refresh())
-	column.add_child(_leave_online)
+	_online_button.text = "Çevrimiçi Oyna"
+	_online_button.tooltip_text = "Arkadaşlarınla aynı dünyada: sunucu adresi, ad, şifre (ilk girişte davet kodu)"
+	_online_button.pressed.connect(func() -> void: _show_online(""))
+	var settings := Button.new()
+	settings.text = "Ayarlar"
+	settings.tooltip_text = "Köy adı, oyun hızı, ses, görüntü"
+	settings.pressed.connect(func() -> void:
+		hide()
+		EventBus.view_requested.emit("settings"))
 	var help := Button.new()
-	help.text = "Nasıl oynanır"
-	help.theme_type_variation = &"GhostButton"
-	help.focus_mode = Control.FOCUS_NONE
+	help.text = "Nasıl Oynanır"
 	help.pressed.connect(func() -> void:
 		hide()
 		GameState.request_mark_help_seen()
 		EventBus.view_requested.emit("help"))
-	column.add_child(help)
-	_new_game.text = "Yeni oyun"
-	_new_game.theme_type_variation = &"GhostButton"
-	_new_game.focus_mode = Control.FOCUS_NONE
-	_new_game.tooltip_text = "Oyun modunu, hızı ve harita boyutunu seçip yeni oyun kur"
-	_new_game.pressed.connect(_show_setup)
-	column.add_child(_new_game)
+	_leave_online.text = "Tek oyunculuya dön"
+	_leave_online.pressed.connect(func() -> void:
+		GameState.leave_online()
+		_refresh())
 	var quit := Button.new()
 	quit.text = "Çıkış"
-	quit.theme_type_variation = &"GhostButton"
-	quit.focus_mode = Control.FOCUS_NONE
 	quit.tooltip_text = "Oyunu kaydet ve kapat"
 	quit.pressed.connect(func() -> void:
 		if GameState.is_running():
 			SaveSystem.save_state(GameState.data)
 		get_tree().quit())
-	column.add_child(quit)
+	for button: Button in [_continue, _new_game, _saves_button, _online_button, settings, help, _leave_online, quit]:
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size = Vector2(0, MENU_BUTTON_HEIGHT)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_style_menu_button(button, button == _continue)
+		_main_box.add_child(button)
 
 
 ## Kartın yüksekliği içeriğe göre, ama en fazla ekranın yüksekliği kadar; fazlası kaydırılır.
@@ -258,7 +305,7 @@ func _build_setup(parent: VBoxContainer) -> void:
 	back.custom_minimum_size = Vector2(0, 48)
 	back.pressed.connect(func() -> void:
 		_setup_box.hide()
-		_main_box.show())
+		_set_card(false))
 	buttons.add_child(start)
 	buttons.add_child(back)
 	_setup_box.add_child(buttons)
@@ -267,7 +314,7 @@ func _build_setup(parent: VBoxContainer) -> void:
 func _show_setup() -> void:
 	if GameState.online or not GameState.is_running():
 		return
-	_main_box.hide()
+	_set_card(true)
 	_online_box.hide()
 	_civ_screen.open(GameState.db, GameState.data.civilization)
 
@@ -276,7 +323,7 @@ func _show_setup() -> void:
 func _on_civ_confirmed(civ: String) -> void:
 	_setup_form.setup(GameState.db, GameStateData.MODE_SINGLE, civ)
 	_setup_warning.visible = not _is_fresh()
-	_main_box.hide()
+	_set_card(true)
 	_online_box.hide()
 	_setup_box.show()
 
@@ -286,7 +333,7 @@ func _start_new_game() -> void:
 	var options := _setup_form.options()
 	var s := GameState.data
 	_setup_box.hide()
-	_main_box.show()
+	_set_card(false)
 	if not (_is_fresh() and s.speed == int(options["speed"]) and s.map_size == int(options["size"])
 			and s.civilization == str(options["civ"])):
 		GameState.request_new_game(options)
@@ -323,7 +370,7 @@ func _build_saves(parent: VBoxContainer) -> void:
 	back.custom_minimum_size = Vector2(0, 44)
 	back.pressed.connect(func() -> void:
 		_saves_box.hide()
-		_main_box.show())
+		_set_card(false))
 	_saves_box.add_child(back)
 
 
@@ -333,7 +380,7 @@ func _show_saves() -> void:
 	GameState.advance(GameClock.now())
 	SaveSystem.save_state(GameState.data)   # şu anki oyunun özeti güncel olsun
 	_fill_saves()
-	_main_box.hide()
+	_set_card(true)
 	_online_box.hide()
 	_saves_box.show()
 
@@ -392,7 +439,7 @@ func _save_row(db: GameDb, game: Dictionary) -> Control:
 	open.pressed.connect(func() -> void:
 		if GameState.request_open_saved_game(file):
 			_saves_box.hide()
-			_main_box.show()
+			_set_card(false)
 			_refresh()
 			_close())
 	row.add_child(open)
@@ -470,7 +517,7 @@ func _build_online(parent: VBoxContainer) -> void:
 	back.focus_mode = Control.FOCUS_NONE
 	back.pressed.connect(func() -> void:
 		_online_box.hide()
-		_main_box.show())
+		_set_card(false))
 	buttons.add_child(_connect)
 	buttons.add_child(back)
 	_online_box.add_child(buttons)
@@ -492,7 +539,7 @@ func _build_online(parent: VBoxContainer) -> void:
 
 
 func _show_online(status: String) -> void:
-	_main_box.hide()
+	_set_card(true)
 	_online_box.show()
 	_status.text = status
 	_status.theme_type_variation = &"DangerLabel" if not status.is_empty() else &"MutedLabel"
@@ -544,18 +591,18 @@ func _on_net_status(state: String, detail: String) -> void:
 			_password.text = ""
 			_connect.disabled = false
 			_online_box.hide()
-			_main_box.show()
+			_set_card(false)
 			hide()   # lobi ekranı (LobbyScreen) açılır
 		"left":
 			show()
 			_refresh()
 			_online_box.hide()
-			_main_box.show()
+			_set_card(false)
 		"online":
 			_invite.text = ""
 			_password.text = ""
 			_online_box.hide()
-			_main_box.show()
+			_set_card(false)
 			hide()
 			EventBus.notification_posted.emit("Çevrimiçi: %s" % GameState.data.capital().name, "success")
 		"error":
@@ -577,16 +624,17 @@ func _refresh() -> void:
 	var db := GameState.db
 	var s := GameState.data
 	var fresh := _is_fresh()
-	_continue.text = "Başla" if fresh else "Devam et"
-	_new_game.visible = not fresh and not GameState.online
+	_continue.text = "Devam et"
+	_continue.visible = not fresh or GameState.online
+	_new_game.visible = not GameState.online
 	_leave_online.visible = GameState.online
 	_saves_button.visible = not GameState.online
-	_online_button.text = "Yeniden bağlan" if GameState.online else "Çevrimiçi oyna"
+	_online_button.text = "Yeniden Bağlan" if GameState.online else "Çevrimiçi Oyna"
 	if fresh:
-		_summary.text = "Yeni bir beylik seni bekliyor: %s." % s.capital().name
+		_summary.text = "Yeni bir beylik seni bekliyor: Yeni Oyun ile başla."
 	else:
 		var round_text := "tur bitti" if s.round_over else "turun %d. günü" % (floori(s.round_elapsed_days) + 1)
-		_summary.text = "%s  ·  %s  ·  %d köy  ·  %s  ·  ZP %s" % [s.capital().name, Titles.current(db, s)["name"],
+		_summary.text = "Son oyun: %s · %s · %d köy · %s · ZP %s" % [s.capital().name, Titles.current(db, s)["name"],
 				s.villages.size(), round_text, UiText.number(floori(Victory.player_vp(s)))]
 
 

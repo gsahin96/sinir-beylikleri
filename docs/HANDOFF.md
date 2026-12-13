@@ -16,7 +16,8 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
   "Durdur"/"Devam et". Durdurulmuşken her şey kilitli; zaman yalnızca Durdur'la durur (kapalıyken akar); çevrimiçide
   yalnızca kurucu. Ekran görüntüsüyle kontrol edildi (ayrı APPDATA), çevrimiçi durdurma gerçek sunucuda denenmedi
   (yalnızca `test_pause.gd`'deki sunucu testi).
-- Bey animasyonu (canlı resim) `civ-secim-ekrani` alt oturumuna verildi.
+- Bey animasyonu (canlı resim) yapıldı, birleştirildi; Görkem beğenmedi, geri alındı (`0cdfb92`).
+- Anasayfa ikinci tur: Görkem'in boş salon resmi (`anasayfa_arka_plan.jpeg`), menü sol üstte (ortadaki kart beğenilmedi).
 - Effort uyarısı CLAUDE.md'den kaldırıldı (Görkem hep High kullanır).
 
 ### ▶ 2026-12-13: hükümdarlar orduyla yürüyor (uygulandı, kayıt v43; ayrıntı `docs/mimari/binalar_arastirma.md` §4.39 sonu)

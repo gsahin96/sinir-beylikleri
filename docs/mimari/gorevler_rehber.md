@@ -38,11 +38,14 @@
 - Kayıt **v19** (`guide {hidden, help_seen}`; v18'den göçte rehber görünür, yardım görülmüş sayılır).
 
 ### 4.49 Anasayfa, oyundan anasayfaya dönüş, oyunu durdurma (Görkem'in isteği ve kararları, 2026-12-13; uygulandı)
-- **Anasayfa:** `TitleScreen` artık oyunun önünde yarı saydam değil, tam ekran: taş salon resmi
-  (`assets/ui/anasayfa.jpg`; `tools/anasayfa_resmi.py` `art/gemini/oyun_kurulumu_görünüm.jpeg`'nin ortasındaki Gemini
-  kartını bulanıklaştırıp koyulaştırır, kartsız temiz resim gelirse `--clean`) ve ortasında menü: Devam et / Başla,
-  Çevrimiçi oyna, Kayıtlı oyunlar, Nasıl oynanır, Yeni oyun, **Çıkış** (kaydedip kapatır). Arkadaki oyun görünmez
-  (renk opak). Oyun yine açılışta yüklenir (özet ve "Devam et" için), zaman akar.
+- **Anasayfa:** `TitleScreen` artık oyunun önünde yarı saydam değil, tam ekran: Görkem'in verdiği boş taş salon /
+  harita masası resmi (`art/gemini/anasayfa_arka_plan.jpeg` → `assets/ui/anasayfa.jpg`, `tools/anasayfa_resmi.py`
+  boyutlandırır). **Menü sol üstte** (Görkem'in isteği; ilk denemede ortada kart vardı, beğenilmedi): oyunun adı, son
+  oyunun özeti ve düğmeler: Devam et (oynanmış oyun varsa, mavi), Yeni Oyun, Kayıtlı Oyunlar, Çevrimiçi Oyna,
+  Ayarlar (ayarlar sayfasını açar), Nasıl Oynanır, (çevrimiçide Tek oyunculuya dön), **Çıkış** (kaydedip kapatır).
+  Düğmeler koyu yarı saydam, altın kenarlı (`TitleScreen._style_menu_button`). Yeni oyun / kayıtlı oyunlar /
+  çevrimiçi paneli menünün sağında kart olarak açılır (`_set_card`), menü hep görünür. Arkadaki oyun görünmez (renk
+  opak). Oyun yine açılışta yüklenir (özet ve "Devam et" için), zaman akar.
 - **Oyundan anasayfaya:** üst çubukta "Anasayfa" (`EventBus.home_requested` → `TitleScreen._show_main`); kayıtlı
   oyunlara geçmek için Ayarlar › Yeni oyun › Geri yolu gerekmez. Çevrimiçide anasayfa bağlantıyı koparmaz
   ("Yeniden bağlan" / "Tek oyunculuya dön" eskisi gibi).
