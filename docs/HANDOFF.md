@@ -135,6 +135,7 @@ false, dışa aktar, `tools/paketle.py`, zip exe ile sunucu + istemci denemesi, 
 ### 6.2 Diğer küçük açık konular
 | Konu | Durum / öneri |
 |---|---|
+| Takas sesi | `game_state.gd` takasta `"trade"` sesini istiyor, bu kimlik `audio.json`'da yok → takasta ses çalmıyor (belgede `coins`). Tek satır; Görkem "şimdilik kalsın" dedi (2026-12-13) |
 | Tahıl açığı | Onur'un köyünde net tahıl −900/sa (nüfus + kahraman tüketimi > tarla üretimi, hız ×100). Denge önerisi olarak konuşulabilir; istenirse "tahılı dolu tut" test aracı |
 | Prototip fontları | Eklenmedi (indirme izin ister) |
 | Kaydırma | Ordu sayfası (kahraman kartıyla) ve Silahhane paneli 1080'e ancak sığıyor; birlik artarsa `ScrollContainer` |
