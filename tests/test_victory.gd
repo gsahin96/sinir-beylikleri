@@ -209,3 +209,27 @@ func test_round_end_stops_hostilities() -> void:
 	check(s.rival_attacks.is_empty(), "yoldaki ordular döndü")
 	check_eq(s.round_result[0].get("civ", "?") is String, true, "satırda medeniyet")
 
+
+
+## Tur bitince oyun biter, dünya durur (Görkem'in kararı, 2026-12-13): üretim, inşaat işlemez, komutlar reddedilir.
+func test_finished_round_freezes_world() -> void:
+	var db := real_db()
+	var s := _state()
+	s.speed = 100
+	var end_at := 1000.0 + db.victory.round_days * DAY / 100.0
+	check_eq(Construction.start_field_upgrade(db, s, 0, 1000.0), Construction.RESULT_OK)
+	Simulation.advance(db, s, end_at + 10.0)
+	check(Victory.is_finished(s))
+	var wood: float = s.resources["wood"]
+	var job := s.job_in(GameStateData.SLOT_FIELD)
+	Simulation.advance(db, s, end_at + 100000.0)
+	check_approx(s.resources["wood"], wood, 0.001, "biten oyunda üretim yok")
+	check(s.job_in(GameStateData.SLOT_FIELD) == job, "inşaat da işlemez")
+	check_approx(s.last, end_at + 100000.0, 0.001, "yalnızca saat ilerler")
+	var result := Commands.execute(db, s, s.player.id, "upgrade_building", {"building_id": "depo"}, s.last)
+	check_eq(result["code"], Commands.FAIL_ROUND_OVER)
+	# Testlerin "tur kapalı" durumu (sonuç yok) bitmiş sayılmaz ve kayıttan geçince de sayılmaz.
+	var closed := new_state()
+	check(closed.round_over and not Victory.is_finished(closed))
+	var back := SaveCodec.decode(db, SaveCodec.encode(closed), closed.last, PackedStringArray())
+	check(not Victory.is_finished(back))

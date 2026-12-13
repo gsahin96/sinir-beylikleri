@@ -31,7 +31,8 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
   menü düğmesine ikinci basışta panelin kaybolması düzeldi.
 - "Sunucu cevap vermiyor": kayıtlı dünyada kapalıyken geçen süre ilk girişte işleniyordu (×200'de 30+ sn);
   artık sunucu açılırken, port açılmadan önce işleniyor (`docs/mimari/cok_oyunculu.md` sonu). Optimizasyon
-  önerisi: uzun boşlukların simülasyonu (98 oyun günü ~30 sn) hızlandırılabilir.
+  önerisi uygulandı: simülasyon ~2,2 kat hızlı; tur bitince oyun biter, dünya durur, kazanan sayfası çıkar
+  (Görkem'in kararı; "oyun serbest devam eder" kalktı).
 - Effort uyarısı CLAUDE.md'den kaldırıldı (Görkem hep High kullanır).
 
 ### ▶ 2026-12-13: hükümdarlar orduyla yürüyor (uygulandı, kayıt v43; ayrıntı `docs/mimari/binalar_arastirma.md` §4.39 sonu)

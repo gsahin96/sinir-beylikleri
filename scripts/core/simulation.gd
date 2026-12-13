@@ -67,6 +67,9 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 	var events: Array[Dictionary] = []
 	if now <= s.last:
 		return events
+	if Victory.is_finished(s):
+		s.last = now   # biten oyun durur: üretim, inşaat, seferler, rakipler işlemez (yalnızca saat)
+		return events
 	var context_player := s.player
 	var contexts := _village_contexts(s)
 	# Valinin "sıradaki an"ı bu çağrı boyunca köy başına saklanır; bir olaydan sonra yalnızca o olayın oyuncusunun
@@ -74,6 +77,11 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 	# oyuncunun olduğu için davranış aynıdır; çok oyunculuda bir olay patlamasında (ör. ×200, 6 oyuncu) her olayda tüm
 	# köylerin valisi baştan hesaplanıyordu (sunucu tick'inde 200–600 ms takılmalar).
 	var governor_cache: Dictionary = {}   # VillageState → float
+	# Köy emrinin (AutoTrain) "sıradaki an"ı da aynı biçimde saklanır (her olayda 7 köyde ~1 ms'ydi; 2026-12-13).
+	var order_cache: Dictionary = {}   # VillageState → float
+	var raid_order_cache: Dictionary = {}   # VillageState → float (AutoRaid)
+	# Köyün net üretimi ve kapasiteleri (_accumulate her olayda 7 köyde ~1,9 ms harcıyordu): aynı kurallarla silinir.
+	var rates_cache: Dictionary = {}   # VillageState → {"net", "cap"}
 	while true:
 		# Köy olayları: her türün tüm oyuncuların tüm köylerindeki en erkeni (eşitlikte oyuncu ve köy sırası).
 		var job: ConstructionJob = null
@@ -112,11 +120,21 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 				if action <= now and action < governor_time:
 					governor_time = action
 					governor_at = [p, v]
-				var order := AutoTrain.next_action_time(db, s)
+				var order: float
+				if order_cache.has(v):
+					order = order_cache[v]
+				else:
+					order = AutoTrain.next_action_time(db, s)
+					order_cache[v] = order
 				if order <= now and order < order_time:
 					order_time = order
 					order_at = [p, v]
-				var auto_raid := AutoRaid.next_action_time(db, s)
+				var auto_raid: float
+				if raid_order_cache.has(v):
+					auto_raid = raid_order_cache[v]
+				else:
+					auto_raid = AutoRaid.next_action_time(db, s)
+					raid_order_cache[v] = auto_raid
 				if auto_raid <= now and auto_raid < auto_raid_time:
 					auto_raid_time = auto_raid
 					auto_raid_at = [p, v]
@@ -205,9 +223,12 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			break
 		var event_time := maxf(first, s.last)
 		var events_before := events.size()
-		_accumulate(db, s, event_time, events)
+		_accumulate(db, s, event_time, events, rates_cache)
 		if events.size() > events_before:
 			governor_cache.clear()   # açlıktan terk eden birlik (destekler başka oyuncunun köyünde olabilir)
+			order_cache.clear()
+			raid_order_cache.clear()
+			rates_cache.clear()
 		# Olayın yalnızca kendi oyuncusunu etkileyen türleri: o oyuncunun köylerinde vali yeniden hesaplanır.
 		var touched: PlayerState = null
 		if job_time == first:
@@ -236,15 +257,44 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			touched = caravan_player
 		elif delivery_time == first:
 			touched = delivery_at[0]
-		if touched == null or round_time == first or raid_time == first or rival_time == first \
+		# Yalnızca kendi köyünü etkileyen olaylar (inşaat, teslim, vali, köy emri, güçlendirme; otomatik yağma değil:
+		# yoldaki birliklerin tüketimi başkentte sayılır):
+		# o köyün önbelleği silinir (her köyün kaynağı ve kuyrukları ayrı; 2026-12-13, uzun boşlukların yetiştirmesi
+		# olay başına ~6 ms'ydi). Oyuncu olaylarında o oyuncunun köyleri, diğerlerinde hepsi.
+		var touched_village: VillageState = null
+		if job_time == first:
+			touched_village = job_at[1]
+		elif blessing_time == first:
+			touched_village = blessing_at[1]
+		elif governor_time == first:
+			touched_village = governor_at[1]
+		elif order_time == first:
+			touched_village = order_at[1]
+		elif delivery_time == first:
+			touched_village = delivery_at[1]
+		if adventure_time == first:
+			pass   # maceranın belirmesi / kaybolması köylerin üretimini, valiyi, köy emrini etkilemez
+		elif touched == null or round_time == first or raid_time == first or rival_time == first \
 				or vassal_time == first or rival_attack_time == first or arrival_time == first:
 			governor_cache.clear()   # baskın, sefer varışı, rakipler, tur: başka oyuncuları da etkileyebilir
+			order_cache.clear()
+			raid_order_cache.clear()
+			rates_cache.clear()
+		elif touched_village != null:
+			governor_cache.erase(touched_village)
+			order_cache.erase(touched_village)
+			raid_order_cache.erase(touched_village)
+			rates_cache.erase(touched_village)
 		else:
 			for tv in touched.villages:
 				governor_cache.erase(tv)
+				order_cache.erase(tv)
+				raid_order_cache.erase(tv)
+				rates_cache.erase(tv)
 		if round_time == first:
 			events.append({"type": EVENT_ROUND_END, "time": event_time, "standings": Victory.finish(db, s)})
 			Victory.end_hostilities(db, s, event_time)
+			break   # oyun bitti: dünya bu anda durur
 		elif raid_time == first:
 			_use(s, raid_player, null)
 			var raid_result := Raids.tick(db, s, event_time, now)
@@ -343,10 +393,17 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			var promoted := Titles.update(db, s)
 			if promoted >= 0:
 				events.append({"type": EVENT_TITLE, "time": event_time, "rank": promoted, "player": p.id})
-	_accumulate(db, s, now, events)
-	for p in s.players:
-		s.player = p
-		Raids.postpone_if_disabled(db, s, now)
+				governor_cache.clear()   # yeni unvan yeni binalar / köy hakkı açabilir
+				order_cache.clear()
+				raid_order_cache.clear()
+				rates_cache.clear()
+	if Victory.is_finished(s):
+		s.last = now   # tur bu çağrıda bitti: bitiş anından sonrası işlenmez
+	else:
+		_accumulate(db, s, now, events)
+		for p in s.players:
+			s.player = p
+			Raids.postpone_if_disabled(db, s, now)
 	_restore_village_contexts(s, contexts)
 	s.player = context_player if s.players.has(context_player) else s.players[0]
 	return events
@@ -376,14 +433,17 @@ static func _restore_village_contexts(s: GameStateData, contexts: Dictionary) ->
 
 
 ## Her köyün kaynaklarını `t` anına biriktirir; açlıktan köyü terk eden birlikleri olay olarak ekler.
-static func _accumulate(db: GameDb, s: GameStateData, t: float, events: Array[Dictionary]) -> void:
+static func _accumulate(db: GameDb, s: GameStateData, t: float, events: Array[Dictionary],
+		rates_cache: Dictionary = {}) -> void:
 	var context_player := s.player
 	var contexts := _village_contexts(s)
 	for p in s.players:
 		s.player = p
 		for v in p.villages:
 			s.village = v
-			for unit_id in Economy.accumulate(db, s, t - s.last):
+			if not rates_cache.has(v):
+				rates_cache[v] = Economy.village_rates(db, s)
+			for unit_id in Economy.accumulate(db, s, t - s.last, rates_cache[v]):
 				events.append({"type": EVENT_DESERTION, "time": t, "unit_id": unit_id, "village": v.id, "player": p.id})
 		Hero.regenerate(db, s, t - s.last)
 	_restore_village_contexts(s, contexts)

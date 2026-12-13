@@ -15,6 +15,7 @@ const FAIL_NOT_ALLOWED := "not_allowed"
 const FAIL_UNKNOWN_PLAYER := "unknown_player"
 const FAIL_NOT_OWN_VILLAGE := "not_own_village"
 const FAIL_NO_CHANGE := "no_change"
+const FAIL_ROUND_OVER := "round_over"
 
 ## Komut → argüman adı → tür. Yönetici komutları (dünya ayarları, test araçları) ADMIN'de; yalnızca izin
 ## verilince (yerel oyun veya sunucu sahibi) çalışır.
@@ -101,6 +102,8 @@ static func execute(db: GameDb, s: GameStateData, player_id: int, command: Strin
 	# Oyun durdurulmuşken her şey kilitli (Görkem'in kararı, 2026-12-13): yalnızca görünüş komutları ve yönetici.
 	if Pause.is_paused(s) and not Pause.allows(command) and command not in ADMIN:
 		return _fail(Pause.FAIL_PAUSED)
+	if Victory.is_finished(s) and not Pause.allows(command):
+		return _fail(FAIL_ROUND_OVER)   # oyun bitti (Görkem'in kararı, 2026-12-13): yalnızca bakılır
 	var previous_player := s.use_player(player)
 	var previous_village := s.village
 	if raw_args.has("village"):

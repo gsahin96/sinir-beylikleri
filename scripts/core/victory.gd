@@ -267,6 +267,12 @@ static func end_hostilities(db: GameDb, s: GameStateData, t: float) -> void:
 	Rivals.set_attacks_enabled(db, s, false, t)
 
 
+## Tur gerçekten bitti mi (sonucu var): oyun biter, dünya durur (Görkem'in kararı, 2026-12-13; önceden "oyun serbest
+## devam eder"di). Testlerdeki `round_over` = tur kapalı durumunda sonuç yoktur, dünya işlemeye devam eder.
+static func is_finished(s: GameStateData) -> bool:
+	return s.round_over and not s.round_result.is_empty()
+
+
 static func finish(db: GameDb, s: GameStateData) -> Array[Dictionary]:
 	s.round_over = true
 	s.round_result = standings(db, s)

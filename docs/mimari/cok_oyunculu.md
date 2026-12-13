@@ -33,4 +33,8 @@
   port dinlenmeden önce `ServerCore.catch_up` ile kapalıyken geçen süreyi işler (pencerede "Kapalıyken geçen süre
   işleniyor: X saat (×H hızda ≈ G oyun günü)…" / "İşlendi (S sn)"), kaydeder, sonra "Hazır" der. `HostPanel` portu
   300 sn'ye kadar bekler (önceden 30) ve 6 sn sonra neden beklendiğini yazar. Görkem'in 01:51 yedeğiyle (11,9 saat)
-  denendi: 29 sn'de işlendi, sonra port açıldı.
+  denendi: 29 sn'de işlendi, sonra port açıldı. Ardından (aynı gün) tur bitince dünya durduğu için yetiştirme en fazla
+  tur sonuna kadar sürer; `Simulation.advance` uzun boşlukta ~2,2 kat hızlandı (aynı olaylar): köy emri, otomatik
+  yağma ve köyün net üretimi/kapasitesi de valinin "sıradaki an"ı gibi olaydan olaya saklanır; yalnızca o köyü
+  ilgilendiren olaylarda (inşaat, teslim, vali, köy emri, güçlendirme) yalnızca o köyünki silinir, macera belirip
+  kaybolunca hiçbiri (Görkem'in 01:51 yedeği, gün 6 → 30: 3.443 olay 21,5 sn → 9,6 sn).

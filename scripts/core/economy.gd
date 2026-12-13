@@ -233,17 +233,22 @@ static func _net_per_hour(db: GameDb, s: GameStateData) -> Dictionary[String, fl
 ## Açlık: tüketilen kaynak 0'ın altına inerse açık sayaca eklenir; sayaç her
 ## starvation_deficit_per_desertion birimde köydeki en çok tüketen birlikten biri köyü terk eder.
 ## Köyü terk eden birliklerin kimliklerini (sırayla) döndürür.
-static func accumulate(db: GameDb, s: GameStateData, dt: float) -> Array[String]:
+## `rates`: isteğe bağlı önceden hesaplanmış {"net": net_per_hour, "cap": {kaynak: kapasite}} (Simulation, köyde bir
+## şey değişmedikçe olaydan olaya saklar; yoksa burada hesaplanır).
+static func accumulate(db: GameDb, s: GameStateData, dt: float, rates: Dictionary = {}) -> Array[String]:
 	var deserted: Array[String] = []
 	if dt <= 0.0:
 		return deserted
-	var net := net_per_hour(db, s)
+	if rates.is_empty():
+		rates = village_rates(db, s)
+	var net: Dictionary = rates["net"]
+	var cap: Dictionary = rates["cap"]
 	var hours := dt / 3600.0
 	for res_id in db.resource_ids:
 		var value: float = s.resources[res_id] + net[res_id] * hours
 		if value < 0.0 and res_id == db.balance.upkeep_resource:
 			s.starvation += -value
-		s.resources[res_id] = clampf(value, 0.0, capacity(db, s, res_id))
+		s.resources[res_id] = clampf(value, 0.0, cap[res_id])
 	var per := db.balance.starvation_deficit_per_desertion
 	while s.starvation >= per:
 		var unit_id := _hungriest_unit(db, s)
@@ -258,6 +263,14 @@ static func accumulate(db: GameDb, s: GameStateData, dt: float) -> Array[String]
 		s.starvation -= per
 		deserted.append(unit_id)
 	return deserted
+
+
+## Bağlam köyünün net üretimi ve kapasiteleri (accumulate'in `rates`'i).
+static func village_rates(db: GameDb, s: GameStateData) -> Dictionary:
+	var cap := {}
+	for res_id in db.resource_ids:
+		cap[res_id] = capacity(db, s, res_id)
+	return {"net": net_per_hour(db, s), "cap": cap}
 
 
 ## Bu köyden çıkmış desteklerden birim başına en çok tüketen bir birlik terk eder. Terk eden olduysa true.

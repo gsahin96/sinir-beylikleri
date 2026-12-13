@@ -253,8 +253,9 @@ static func _decode_victory(db: GameDb, s: GameStateData, d: Dictionary, warning
 	for entry: Variant in result:
 		if entry is Dictionary and _is_number(entry.get("vp")) and entry.get("kind") is String:
 			s.round_result.append(entry)
-	if s.round_over and s.round_result.is_empty():
-		s.round_result = Victory.standings(db, s)
+	# Sonucu olmayan "bitmiş tur" doldurulmaz (2026-12-13): sonucu olan tur oyunu bitirir (Victory.is_finished), testlerin
+	# "tur kapalı" durumu (round_over, sonuç yok) kayıttan geçince bitmiş oyuna dönmesin. Turu bitiren her sürüm sonucu
+	# kaydeder.
 	# Takım sonucu (ittifaklardan sonra eklendi; eski kayıtlarda yok: kazanan bireysel sonuçtan).
 	s.round_teams.clear()
 	var teams: Array = round_src.get("teams") if round_src.get("teams") is Array else []

@@ -82,6 +82,8 @@ func _open(summary: Dictionary) -> void:
 	var db := GameState.db
 	if db == null or summary.is_empty():
 		return
+	if GameState.is_running() and Victory.is_finished(GameState.data):
+		return   # biten oyunda yalnızca kazanan sayfası (RoundEndWindow)
 	for child in _portrait_box.get_children():
 		child.queue_free()
 	_portrait_box.add_child(Portraits.rect(db, Portraits.governor_id(db, GameState.data.civilization), PORTRAIT_SIZE))
