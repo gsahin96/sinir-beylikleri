@@ -3,6 +3,10 @@ extends PanelContainer
 ## altı kısa bölüm ve kısayollar. Sayılar (rakip sayısı, tur süresi, unvanlar, Göçer/Subaşı şartları) veriden.
 
 const PAGE_ID := "help"
+## Anasayfada gömülü kullanım (TitleScreen): `embedded` eklenmeden önce true yapılır; görünürlüğü sekmeler değil
+## anasayfa yönetir (`open`), "×" ve Esc `closed` yayınlar.
+signal closed
+var embedded := false
 
 var _body := VBoxContainer.new()
 
@@ -11,6 +15,8 @@ func _ready() -> void:
 	_build()
 	hide()
 	EventBus.view_changed.connect(func(view_id: String) -> void:
+		if embedded:
+			return
 		visible = view_id == PAGE_ID
 		if visible:
 			_fill())
@@ -19,6 +25,19 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("clear_selection"):
 		get_viewport().set_input_as_handled()
+		_close_page()
+
+
+## Anasayfada açılır (gömülü).
+func open() -> void:
+	show()
+	_fill()
+
+
+func _close_page() -> void:
+	if embedded:
+		closed.emit()
+	else:
 		EventBus.view_requested.emit("")
 
 
@@ -38,12 +57,13 @@ func _build() -> void:
 	close.theme_type_variation = &"GhostButton"
 	close.focus_mode = Control.FOCUS_NONE
 	close.tooltip_text = "Kapat (Esc)"
-	close.pressed.connect(func() -> void: EventBus.view_requested.emit(""))
+	close.pressed.connect(_close_page)
 	var overview := Button.new()
 	overview.text = "Genel bakış: birlikler ve binalar"
 	overview.theme_type_variation = &"GhostButton"
 	overview.focus_mode = Control.FOCUS_NONE
 	overview.pressed.connect(func() -> void: EventBus.overview_requested.emit("", ""))
+	overview.visible = not embedded   # genel bakış oyunun içinde açılır
 	header.add_child(title)
 	header.add_child(overview)
 	header.add_child(close)

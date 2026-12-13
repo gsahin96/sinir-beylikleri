@@ -23,7 +23,21 @@ const BACKGROUND := "res://assets/ui/anasayfa.jpg"
 ## Sol üst menü: kenar boşluğu, genişlik ve düğme yüksekliği (piksel).
 const MENU_MARGIN := 56
 const MENU_WIDTH := 340
-const MENU_BUTTON_HEIGHT := 50
+const MENU_BUTTON_HEIGHT := 57
+## Görkem'in örnek stilinden (art/gemini/kayıtlı_oyunlar_menüsü_örnek_görsel.jpeg; tools/anasayfa_resmi.py):
+## parşömen kart (dokuz parça; kenarları korunur, orta dilim gerilir) ve tahta düğmeler.
+const CARD_TEXTURE := "res://assets/ui/parsomen_kart.png"
+const CARD_TEXTURE_MARGIN := [108, 111, 108, 103]   # sol, üst, sağ, alt (aracın yazdığı)
+const CARD_CONTENT_MARGIN := [66, 60, 66, 56]
+const PLANK := "res://assets/ui/tahta_dugme.png"
+const PLANK_HOVER := "res://assets/ui/tahta_dugme_acik.png"
+const PLANK_CAPS := [21, 31]   # sol / sağ başlık (gerilmez)
+## Parşömen üstündeki yazı renkleri.
+const INK := Color(0.23, 0.15, 0.08)
+const INK_MUTED := Color(0.36, 0.27, 0.17)
+const CREAM := Color(0.98, 0.95, 0.88)
+const SETTINGS_PAGE := "res://scripts/ui/settings_page.gd"
+const HELP_PAGE := "res://scripts/ui/help_page.gd"
 
 var _summary := Label.new()
 var _continue := Button.new()
@@ -38,6 +52,9 @@ var _host_panel := HostPanel.new()
 var _main_box := VBoxContainer.new()
 ## Menünün yanındaki kart (yeni oyun, kayıtlı oyunlar, çevrimiçi; yalnızca biri açıkken).
 var _card := PanelContainer.new()
+## Kartta açılan Ayarlar ve Nasıl Oynanır (ilk açılışta kurulur).
+var _settings_page: PanelContainer = null
+var _help_page: PanelContainer = null
 var _online_box := VBoxContainer.new()
 var _online_button := Button.new()
 var _leave_online := Button.new()
@@ -91,26 +108,99 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Menünün yanındaki kartı açar / kapatır (menü hep görünür).
 func _set_card(open: bool) -> void:
 	_card.visible = open
+	# Menü hep görünür: yeni panel açılınca öncekiler kapanır (açan işlev kendi panelini sonra gösterir).
+	for box: Control in [_setup_box, _saves_box, _online_box, _host_panel, _settings_page, _help_page]:
+		if box != null:
+			box.hide()
 
 
-## Menü düğmesi: koyu, yarı saydam zemin, altın kenar, açık yazı (arka plan resminin üstünde okunsun).
-## `primary` (Devam et): İznik mavisi zemin.
-static func _style_menu_button(button: Button, primary: bool) -> void:
-	var fill := Color(0.12, 0.30, 0.61, 0.92) if primary else Color(0.10, 0.08, 0.06, 0.78)
-	var states := {"normal": fill, "hover": fill.lightened(0.15), "pressed": fill.darkened(0.2),
-			"disabled": Color(fill, 0.4)}
-	for state: String in states:
-		var box := StyleBoxFlat.new()
-		box.bg_color = states[state]
-		box.border_color = Color(0.80, 0.66, 0.38, 0.95 if state != "disabled" else 0.4)
-		box.set_border_width_all(2)
-		box.set_corner_radius_all(6)
-		box.content_margin_left = 22
-		box.content_margin_right = 22
-		button.add_theme_stylebox_override(state, box)
+## Menü düğmesi: tahta (üstüne gelince açık tahta), krem yazı.
+static func _style_menu_button(button: Button) -> void:
+	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		button.add_theme_stylebox_override(state, _plank_style(state))
 	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		button.add_theme_color_override(key, Color(0.98, 0.95, 0.88))
-	button.add_theme_font_size_override("font_size", 20)
+		button.add_theme_color_override(key, CREAM)
+	button.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.03, 0.85))
+	button.add_theme_constant_override("outline_size", 4)
+	button.add_theme_font_size_override("font_size", 21)
+
+
+## Tahta düğme görünümü: normal, üstüne gelince / seçili (açık tahta), basılı (koyu), kapalı (soluk).
+static func _plank_style(state: String) -> StyleBox:
+	if state == "focus":
+		return StyleBoxEmpty.new()
+	var box := StyleBoxTexture.new()
+	box.texture = load(PLANK_HOVER if state == "hover" else PLANK)
+	box.texture_margin_left = PLANK_CAPS[0]
+	box.texture_margin_right = PLANK_CAPS[1]
+	box.content_margin_left = 24
+	box.content_margin_right = 24
+	box.content_margin_top = 6
+	box.content_margin_bottom = 6
+	if state == "pressed":
+		box.modulate_color = Color(0.78, 0.74, 0.70)
+	elif state == "disabled":
+		box.modulate_color = Color(1, 1, 1, 0.5)
+	return box
+
+
+## Parşömen kart (dokuz parça).
+static func _card_style() -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = load(CARD_TEXTURE)
+	var sides := [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
+	for i in 4:
+		box.set_texture_margin(sides[i], CARD_TEXTURE_MARGIN[i])
+		box.set_content_margin(sides[i], CARD_CONTENT_MARGIN[i])
+	return box
+
+
+## Kartın içindeki denetimler parşömene göre: tahta düğmeler, koyu mürekkep yazılar, saydam alt paneller.
+static func _card_theme() -> Theme:
+	var theme := Theme.new()
+	for type: String in ["Button", "GhostButton", "TabButton"]:
+		for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+			theme.set_stylebox(state, type, _plank_style(state))
+		for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color",
+				"font_hover_pressed_color"]:
+			theme.set_color(key, type, CREAM)
+		theme.set_color("font_disabled_color", type, Color(CREAM, 0.6))
+	theme.set_stylebox("pressed", "TabButton", _plank_style("hover"))   # seçili seçenek açık tahta
+	theme.set_stylebox("hover_pressed", "TabButton", _plank_style("hover"))
+	for type: String in ["Label", "TitleLabel", "ValueLabel", "EyebrowLabel"]:
+		theme.set_color("font_color", type, INK)
+	theme.set_color("font_color", "MutedLabel", INK_MUTED)
+	theme.set_color("font_color", "AccentLabel", Color(0.45, 0.22, 0.08))
+	theme.set_color("font_color", "DangerLabel", Color(0.62, 0.12, 0.08))
+	theme.set_color("font_color", "SuccessLabel", Color(0.18, 0.42, 0.16))
+	theme.set_color("font_color", "WarningLabel", Color(0.58, 0.36, 0.05))
+	var row := StyleBoxFlat.new()
+	row.bg_color = Color(0.40, 0.27, 0.14, 0.12)
+	row.border_color = Color(0.40, 0.27, 0.14, 0.45)
+	row.set_border_width_all(1)
+	row.set_corner_radius_all(4)
+	row.set_content_margin_all(10)
+	theme.set_stylebox("panel", "CardPanel", row)
+	theme.set_stylebox("panel", "PanelContainer", StyleBoxEmpty.new())   # gömülü sayfaların beyaz zemini yok
+	return theme
+
+
+## Kartta Ayarlar ya da Nasıl Oynanır (gömülü sayfa; ilk açılışta kurulur).
+func _open_page(path: String) -> void:
+	var page := _settings_page if path == SETTINGS_PAGE else _help_page
+	if page == null:
+		page = load(path).new()
+		page.set("embedded", true)
+		page.connect("closed", _show_main)
+		_card_column.add_child(page)
+		if path == SETTINGS_PAGE:
+			_settings_page = page
+		else:
+			_help_page = page
+	_set_card(true)
+	for box: Control in [_setup_box, _saves_box, _online_box, _host_panel]:
+		box.hide()
+	page.call("open")
 
 
 ## Koyu arka planın üstündeki yazı: açık renk, kenarlı. `size` 0 ise temanın boyutu.
@@ -179,9 +269,11 @@ func _build() -> void:
 	_main_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu.add_child(_main_box)
 	# Yanında: yeni oyun, kayıtlı oyunlar, çevrimiçi (yalnızca biri açıkken görünür).
-	_card.custom_minimum_size = Vector2(620, 0)
+	_card.custom_minimum_size = Vector2(680, 0)
 	_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_card.visible = false
+	_card.add_theme_stylebox_override("panel", _card_style())
+	_card.theme = _card_theme()
 	row.add_child(_card)
 	# Kartın içeriği ekrandan uzunsa (ör. çevrimiçi oyun kurma formu) kaydırılır.
 	_card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -237,15 +329,12 @@ func _build() -> void:
 	var settings := Button.new()
 	settings.text = "Ayarlar"
 	settings.tooltip_text = "Köy adı, oyun hızı, ses, görüntü"
-	settings.pressed.connect(func() -> void:
-		hide()
-		EventBus.view_requested.emit("settings"))
+	settings.pressed.connect(func() -> void: _open_page(SETTINGS_PAGE))
 	var help := Button.new()
 	help.text = "Nasıl Oynanır"
 	help.pressed.connect(func() -> void:
-		hide()
 		GameState.request_mark_help_seen()
-		EventBus.view_requested.emit("help"))
+		_open_page(HELP_PAGE))
 	_leave_online.text = "Tek oyunculuya dön"
 	_leave_online.pressed.connect(func() -> void:
 		GameState.leave_online()
@@ -261,7 +350,7 @@ func _build() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(0, MENU_BUTTON_HEIGHT)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_style_menu_button(button, button == _continue)
+		_style_menu_button(button)
 		_main_box.add_child(button)
 
 
@@ -367,7 +456,8 @@ func _build_saves(parent: VBoxContainer) -> void:
 	back.text = "Geri"
 	back.theme_type_variation = &"GhostButton"
 	back.focus_mode = Control.FOCUS_NONE
-	back.custom_minimum_size = Vector2(0, 44)
+	back.custom_minimum_size = Vector2(220, 44)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(func() -> void:
 		_saves_box.hide()
 		_set_card(false))
@@ -393,7 +483,7 @@ func _fill_saves() -> void:
 	var games := SaveSystem.list_games()
 	if games.size() <= 1 and (games.is_empty() or games[0]["current"]):
 		var empty := Label.new()
-		empty.text = "Henüz kayıtlı başka oyunun yok. \"Yeni oyun\" şu anki oyununu buraya kaldırır."
+		empty.text = "Henüz kayıtlı oyunun yok. \"Yeni Oyun\" ile başla; oyunların burada en son oynadığın önde sıralanır."
 		empty.theme_type_variation = &"MutedLabel"
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_saves_list.add_child(empty)
@@ -423,10 +513,23 @@ func _save_row(db: GameDb, game: Dictionary) -> Control:
 	var round_text := "tur bitti" if game["round_over"] else "turun %d. günü" % int(game["day"])
 	info.text = "%d köy  ·  %s  ·  ×%d  ·  %d×%d harita%s" % [int(game["villages"]), round_text, int(game["speed"]),
 			int(game["map_size"]), int(game["map_size"]),
-			"" if game["current"] else "  ·  son oynanış %s" % UiText.date_time(float(game["played"]))]
+			"  ·  şu an açık" if game["current"] else "  ·  son oynanış %s" % UiText.date_time(float(game["played"]))]
 	info.clip_text = true
 	texts.add_child(info)
 	if game["current"]:
+		var resume := Button.new()
+		resume.text = "Başla" if _is_fresh() else "Devam et"
+		resume.focus_mode = Control.FOCUS_NONE
+		resume.custom_minimum_size = Vector2(120, 44)
+		resume.tooltip_text = "Bu oyuna dön"
+		resume.pressed.connect(func() -> void:
+			_saves_box.hide()
+			_set_card(false)
+			if _is_fresh():
+				_show_setup()
+			else:
+				_close())
+		row.add_child(resume)
 		return card
 	var newer := int(game["version"]) > SaveCodec.CURRENT_VERSION
 	var open := Button.new()
@@ -624,8 +727,8 @@ func _refresh() -> void:
 	var db := GameState.db
 	var s := GameState.data
 	var fresh := _is_fresh()
-	_continue.text = "Devam et"
-	_continue.visible = not fresh or GameState.online
+	_continue.text = "Oyuna dön"   # yalnızca çevrimiçide (tek oyunculuda Kayıtlı Oyunlar › şu anki oyun)
+	_continue.visible = GameState.online
 	_new_game.visible = not GameState.online
 	_leave_online.visible = GameState.online
 	_saves_button.visible = not GameState.online

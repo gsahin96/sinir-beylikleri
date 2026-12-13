@@ -41,11 +41,18 @@
 - **Anasayfa:** `TitleScreen` artık oyunun önünde yarı saydam değil, tam ekran: Görkem'in verdiği boş taş salon /
   harita masası resmi (`art/gemini/anasayfa_arka_plan.jpeg` → `assets/ui/anasayfa.jpg`, `tools/anasayfa_resmi.py`
   boyutlandırır). **Menü sol üstte** (Görkem'in isteği; ilk denemede ortada kart vardı, beğenilmedi): oyunun adı, son
-  oyunun özeti ve düğmeler: Devam et (oynanmış oyun varsa, mavi), Yeni Oyun, Kayıtlı Oyunlar, Çevrimiçi Oyna,
-  Ayarlar (ayarlar sayfasını açar), Nasıl Oynanır, (çevrimiçide Tek oyunculuya dön), **Çıkış** (kaydedip kapatır).
-  Düğmeler koyu yarı saydam, altın kenarlı (`TitleScreen._style_menu_button`). Yeni oyun / kayıtlı oyunlar /
-  çevrimiçi paneli menünün sağında kart olarak açılır (`_set_card`), menü hep görünür. Arkadaki oyun görünmez (renk
-  opak). Oyun yine açılışta yüklenir (özet ve "Devam et" için), zaman akar.
+  oyunun özeti ve düğmeler: Yeni Oyun, Kayıtlı Oyunlar, Çevrimiçi Oyna, Ayarlar, Nasıl Oynanır, (çevrimiçide "Oyuna
+  dön" ve "Tek oyunculuya dön"), **Çıkış** (kaydedip kapatır). **"Devam et" yok** (Görkem, 2026-12-13): şu anki oyuna
+  Kayıtlı Oyunlar'dan dönülür; liste en son oynanış tarih ve saatine göre (şu anki oyun en üstte, "Devam et"
+  düğmesiyle; hiç oynanmamış ilk oyun gösterilmez). **Stil Görkem'in örneğinden**
+  (`art/gemini/kayıtlı_oyunlar_menüsü_örnek_görsel.jpeg`; `tools/anasayfa_resmi.py` keser): menü düğmeleri tahta
+  (`assets/ui/tahta_dugme.png`, üstüne gelince `tahta_dugme_acik.png`; `StyleBoxTexture`, başlıklar gerilmez), paneller
+  tahta çerçeveli, köşeleri demirli parşömen kart (`assets/ui/parsomen_kart.png`, dokuz parça; örnekteki yazılar medyan
+  süzgeciyle silinir, kenar şeritlerine yalnızca temiz dar dilim girer); kartın içinde tahta düğmeler, koyu mürekkep
+  yazılar (`TitleScreen._card_theme`). Yeni oyun / kayıtlı oyunlar / çevrimiçi / **Ayarlar ve Nasıl Oynanır** (sayfalar
+  `embedded` kipinde kartın içinde; "×" ve Esc `closed` yayınlar, oyunun içine geçilmez) menünün sağında kart olarak
+  açılır (`_set_card`: yeni panel açılınca öncekiler kapanır), menü hep görünür. Arkadaki oyun görünmez (renk opak).
+  Oyun yine açılışta yüklenir (özet için), zaman akar.
 - **Oyundan anasayfaya:** üst çubukta "Anasayfa" (`EventBus.home_requested` → `TitleScreen._show_main`); kayıtlı
   oyunlara geçmek için Ayarlar › Yeni oyun › Geri yolu gerekmez. Çevrimiçide anasayfa bağlantıyı koparmaz
   ("Yeniden bağlan" / "Tek oyunculuya dön" eskisi gibi).

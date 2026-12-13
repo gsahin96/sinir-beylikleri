@@ -4,6 +4,10 @@ extends PanelContainer
 ## yeni oyun (onay ister; eski kayıt silinmez, kenara alınır).
 
 const PAGE_ID := "settings"
+## Anasayfada gömülü kullanım (TitleScreen): `embedded` eklenmeden önce true yapılır; görünürlüğü sekmeler değil
+## anasayfa yönetir (`open`), "×" ve Esc `closed` yayınlar.
+signal closed
+var embedded := false
 
 var _name := LineEdit.new()
 var _speed := OptionButton.new()
@@ -17,6 +21,8 @@ func _ready() -> void:
 	_build()
 	hide()
 	EventBus.view_changed.connect(func(view_id: String) -> void:
+		if embedded:
+			return
 		visible = view_id == PAGE_ID
 		_refresh())
 	EventBus.state_loaded.connect(_refresh)
@@ -28,6 +34,19 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("clear_selection"):
 		get_viewport().set_input_as_handled()
+		_close_page()
+
+
+## Anasayfada açılır (gömülü).
+func open() -> void:
+	show()
+	_refresh()
+
+
+func _close_page() -> void:
+	if embedded:
+		closed.emit()
+	else:
 		EventBus.view_requested.emit("")
 
 
@@ -47,7 +66,7 @@ func _build() -> void:
 	close.theme_type_variation = &"GhostButton"
 	close.focus_mode = Control.FOCUS_NONE
 	close.tooltip_text = "Kapat (Esc)"
-	close.pressed.connect(func() -> void: EventBus.view_requested.emit(""))
+	close.pressed.connect(_close_page)
 	header.add_child(title)
 	header.add_child(close)
 	column.add_child(header)
@@ -126,7 +145,11 @@ func _build() -> void:
 	overview.pressed.connect(func() -> void: EventBus.overview_requested.emit("", ""))
 	help_row.add_child(overview)
 	column.add_child(help_row)
-	column.add_child(HSeparator.new())
+	var help_line := HSeparator.new()
+	column.add_child(help_line)
+	if embedded:   # anasayfada: Nasıl Oynanır menüde, genel bakış oyunun içinde
+		help_row.hide()
+		help_line.hide()
 
 	_test_row = _row("Test araçları")
 	var fill := Button.new()
