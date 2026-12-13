@@ -430,3 +430,22 @@ func test_scout_fails_against_stronger_watch() -> void:
 	check_eq(s.reports[0]["lost"], {"gozcu": roundi(20 * pow(9.0 / 20.0, 1.5))} as Dictionary[String, int], "(D/A)^1,5")
 	check_eq(target.troops["gozcu"], 9, "savunan gözcüler ölmez")
 	check_eq(s.reports[0]["defenders"].get("kilic", 0), 7)
+
+
+## Hükümdar oyuncu köyüne saldıran orduya katılır (Görkem'in kararları, 2026-12-13): ordu yok olursa düşer, savunanın
+## hesabına saldıranın hükümdar etkisi geçmez.
+func test_ruler_falls_attacking_a_player_village() -> void:
+	var db := real_db()
+	var s := _world()
+	var target := _target(s)
+	target.troops["mizrakci"] = 200
+	s.rulers = ["yavuz", "kanuni"] as Array[String]
+	s.troops["mizrakci"] = 5
+	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, target.x, target.y, _troops({"mizrakci": 5}), s.last,
+			false, ["yavuz"] as Array[String]), Expeditions.RESULT_OK)
+	_arrive(s, s.moves[0])
+	var report: Dictionary = s.reports[0]
+	check(not report["win"])
+	check_eq(report["rulers"]["fallen"], ["yavuz"])
+	check_eq(s.rulers, ["kanuni"] as Array[String])
+	check(s.army_rulers.is_empty() and s.army_player == null, "bağlam temizlendi")

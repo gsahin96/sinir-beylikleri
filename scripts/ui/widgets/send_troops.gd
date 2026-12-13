@@ -4,6 +4,7 @@ extends VBoxContainer
 ## ve "Tümü", yol süresi ve taşıma kapasitesi, "Yağmaya gönder" ve "Keşfe gönder".
 ## Keşif yalnızca keşifçi (scout) birlikleri gönderir (prototipteki gibi).
 ## Kahraman köydeyse "Kahraman katılsın" seçeneği çıkar (yağmaya; tek başına da gidebilir).
+## Başkentteyken başkentteki her hükümdar için "… katılsın (hükümdar)" (yalnızca askerli yağmaya; bkz. Rulers).
 ## Takviye kipinde (hedef başka bir kendi köy) tek düğme "Takviye gönder"; Göçer yalnızca takviyeyle gönderilir.
 ## Destek kipinde (hedef müttefikin köyü) tek düğme "Destek gönder"; kahraman, Göçer ve Subaşı gönderilemez.
 
@@ -18,6 +19,10 @@ var _attack := Button.new()
 var _scout := Button.new()
 var _buttons := HBoxContainer.new()
 var _hero := CheckBox.new()
+## Hükümdar seçenekleri (kimlik → işaret kutusu); başkentteki hükümdarlar değişince yeniden kurulur.
+var _rulers_box := VBoxContainer.new()
+var _ruler_checks: Dictionary[String, CheckBox] = {}
+var _ruler_key := ""
 ## Satırları yeniden kurmak gerekip gerekmediğini anlamak için köydeki birlik türleri.
 var _row_key := ""
 var _reinforce := false
@@ -38,6 +43,9 @@ func _init() -> void:
 	_hero.theme_type_variation = &"GhostButton"
 	_hero.toggled.connect(func(_on: bool) -> void: _update_info())
 	add_child(_hero)
+	_rulers_box.add_theme_constant_override("separation", 4)
+	_rulers_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_rulers_box)
 	_empty.theme_type_variation = &"MutedLabel"
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_empty)
@@ -108,6 +116,7 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 		_hero.add_theme_constant_override("icon_max_width", 26)
 	if not hero_home:
 		_hero.set_pressed_no_signal(false)
+	_refresh_rulers(db, s)
 	var anything := not available.is_empty() or hero_home
 	_empty.visible = available.is_empty()
 	var trainer := Training.training_building(db, db.unit_ids[0]) if not db.unit_ids.is_empty() else ""
@@ -120,6 +129,40 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 		has_scouts = has_scouts or db.units[unit_id].scout
 	_scout.visible = has_scouts and not _reinforce and not _support
 	_update_info()
+
+
+## Başkentteki hükümdarlar için işaret kutuları (yağma kipinde, başkentten gönderirken).
+func _refresh_rulers(db: GameDb, s: GameStateData) -> void:
+	var home: Array[String] = Rulers.at_home(s) if not _reinforce and not _support and s.village == s.capital() \
+			else ([] as Array[String])
+	var key := ",".join(home)
+	if key != _ruler_key:
+		_ruler_key = key
+		for child in _rulers_box.get_children():
+			_rulers_box.remove_child(child)
+			child.queue_free()
+		_ruler_checks.clear()
+		for ruler_id in home:
+			var check := CheckBox.new()
+			check.text = "%s katılsın (hükümdar)" % Rulers.name_of(db, ruler_id)
+			check.tooltip_text = ("Yalnızca bu orduda: %s\nOrdusunun hiçbir askeri sağ kalmazsa düşer; Sarayda yeniden "
+					+ "yetiştirilir.") % UiText.ruler_army_effects_text(db, ruler_id)
+			check.focus_mode = Control.FOCUS_NONE
+			check.theme_type_variation = &"GhostButton"
+			check.toggled.connect(func(_on: bool) -> void: _update_info())
+			_rulers_box.add_child(check)
+			_ruler_checks[ruler_id] = check
+	_rulers_box.visible = not home.is_empty()
+
+
+func _selected_rulers() -> Array[String]:
+	var result: Array[String] = []
+	if not _rulers_box.visible:
+		return result
+	for ruler_id: String in _ruler_checks:
+		if _ruler_checks[ruler_id].button_pressed:
+			result.append(ruler_id)
+	return result
 
 
 func release_input_focus() -> void:
@@ -198,7 +241,8 @@ func _update_info() -> void:
 		_attack.disabled = true
 	else:
 		_info.text = "Yol süresi %s  ·  %s  ·  Taşıma %s" % [
-				UiText.duration(Expeditions.travel_time(db, GameState.data, troops, _x, _y, with_hero)),
+				UiText.duration(Expeditions.travel_time(db, GameState.data, troops, _x, _y, with_hero,
+						_selected_rulers())),
 				_slowest_text(db, troops, with_hero),
 				UiText.number(Combat.carry_capacity(db, troops, Combat.carry_factor(db, GameState.data)))]
 		_attack.disabled = false
@@ -213,8 +257,11 @@ func _send(type: String) -> void:
 		type = Expedition.TYPE_SUPPORT
 	var troops := _selected(type == Expedition.TYPE_SCOUT)
 	var with_hero := type != Expedition.TYPE_SCOUT and _hero.visible and _hero.button_pressed
-	if GameState.request_send(type, _x, _y, troops, with_hero):
+	var rulers: Array[String] = _selected_rulers() if type == Expedition.TYPE_ATTACK else ([] as Array[String])
+	if GameState.request_send(type, _x, _y, troops, with_hero, rulers):
 		for spin: SpinBox in _spins.values():
 			spin.set_value_no_signal(0)
 		_hero.set_pressed_no_signal(false)
+		for check: CheckBox in _ruler_checks.values():
+			check.set_pressed_no_signal(false)
 		_update_info()

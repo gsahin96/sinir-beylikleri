@@ -22,6 +22,10 @@ const FAIL_HERO_ONLY := "hero_only"
 const FAIL_VASSAL := "vassal"
 const FAIL_NOT_OWN_VILLAGE := "not_own_village"
 const FAIL_SETTLER_ONLY := "settler_only"
+## Hükümdar başkentte değil (seferde, düşmüş ya da hiç yetiştirilmemiş).
+const FAIL_RULER_UNAVAILABLE := "ruler_unavailable"
+## Hükümdar yalnızca başkentten çıkan, askerli yağma seferine katılır.
+const FAIL_RULER_ARMY := "ruler_army"
 
 const REPORT_SCOUT := "scout"
 const REPORT_ATTACK := "attack"
@@ -44,17 +48,20 @@ static func slowest_speed(db: GameDb, troops: Dictionary[String, int]) -> float:
 ## Bağlam köyünden (x, y) karesine gidiş süresi (saniye; Medrese › Yol bilgisi hızlandırır). Birlik ve kahraman
 ## yoksa 0.
 static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String, int], x: int, y: int,
-		with_hero: bool = false) -> float:
+		with_hero: bool = false, rulers: Array[String] = []) -> float:
 	var speed := slowest_speed(db, troops)
 	if with_hero:
 		speed = minf(speed, Hero.speed(db, s))
 	if speed == INF or speed <= 0.0:
 		return 0.0
+	var army := Rulers.begin_army(s, rulers)   # hükümdarın ordu hızı yalnızca katıldığı orduya
 	speed *= 1.0 + march_bonus(db, s)
+	Rulers.end_army(s, army)
 	return World.travel_distance(db, s, s.village.x, s.village.y, x, y) / speed * 3600.0 / s.speed
 
 
-## Ordu hızı artışı (oran): Medrese › Yol bilgisi + hükümdar (Yavuz / Caesar / Ragnar) + medeniyet (Vikingler).
+## Ordu hızı artışı (oran): Medrese › Yol bilgisi + hükümdar (Yavuz / Caesar / Ragnar; yalnızca katıldığı ordu,
+## Rulers.begin_army) + medeniyet (Vikingler).
 static func march_bonus(db: GameDb, s: GameStateData) -> float:
 	return ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED) + Rulers.bonus(db, s, RulersDef.MARCH_SPEED) \
 			+ Civilizations.bonus(db, s, "march_speed")
@@ -76,7 +83,29 @@ static func resolve_type(db: GameDb, type: String, troops: Dictionary[String, in
 
 
 static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
-		troops: Dictionary[String, int], with_hero: bool = false) -> String:
+		troops: Dictionary[String, int], with_hero: bool = false, rulers: Array[String] = []) -> String:
+	var result := _check_send(db, s, type, x, y, troops, with_hero)
+	if result != RESULT_OK or rulers.is_empty():
+		return result
+	return _check_rulers(db, s, type, troops, with_hero, rulers)
+
+
+## Hükümdarlar: başkentten çıkan, en az bir savaşçı askeri olan yağma seferi; her biri başkentte, tekrarsız.
+static func _check_rulers(db: GameDb, s: GameStateData, type: String, troops: Dictionary[String, int],
+		with_hero: bool, rulers: Array[String]) -> String:
+	if type != Expedition.TYPE_ATTACK or s.village != s.capital() or Combat.total(troops) <= 0 \
+			or resolve_type(db, type, troops, with_hero) != Expedition.TYPE_ATTACK or only_scouts(db, troops):
+		return FAIL_RULER_ARMY
+	var seen: Array[String] = []
+	for ruler_id in rulers:
+		if ruler_id in seen or not Rulers.is_home(s, ruler_id):
+			return FAIL_RULER_UNAVAILABLE
+		seen.append(ruler_id)
+	return RESULT_OK
+
+
+static func _check_send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
+		troops: Dictionary[String, int], with_hero: bool) -> String:
 	if type == Expedition.TYPE_ADVENTURE:
 		return _check_adventure(s, x, y, troops, with_hero)
 	if type == Expedition.TYPE_REINFORCE:
@@ -165,12 +194,12 @@ static func _check_adventure(s: GameStateData, x: int, y: int, troops: Dictionar
 
 ## Seferi yola çıkarır: birlikler (ve kahraman) köyden düşer. Sonuç kodu döner.
 static func send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
-		troops: Dictionary[String, int], now: float, with_hero: bool = false) -> String:
+		troops: Dictionary[String, int], now: float, with_hero: bool = false, rulers: Array[String] = []) -> String:
 	var clean: Dictionary[String, int] = {}
 	for unit_id: String in troops:
 		if troops[unit_id] > 0:
 			clean[unit_id] = troops[unit_id]
-	var result := check_send(db, s, type, x, y, clean, with_hero)
+	var result := check_send(db, s, type, x, y, clean, with_hero, rulers)
 	if result != RESULT_OK:
 		return result
 	for unit_id: String in clean:
@@ -182,11 +211,12 @@ static func send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
 	move.y = y
 	move.troops = clean
 	move.hero = with_hero
+	move.rulers = rulers.duplicate()
 	move.from_village = s.village.id
 	if type == Expedition.TYPE_ADVENTURE:
 		move.target_id = Adventures.at(s, x, y).id
 	move.start_time = now
-	move.end_time = now + travel_time(db, s, clean, x, y, with_hero)
+	move.end_time = now + travel_time(db, s, clean, x, y, with_hero, rulers)
 	s.moves.append(move)
 	Pvp.on_sent(s, move)
 	return RESULT_OK
@@ -223,7 +253,9 @@ static func next_arrival(s: GameStateData) -> Expedition:
 ## Seferin çıkış köyünün bağlamında işler (takviyede hedef köyün); çağıranın bağlamı geri konur.
 static func arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dictionary]:
 	var previous := s.use_village(s.village_or_capital(move.from_village))
+	var army := Rulers.begin_army(s, move.rulers)   # hükümdarların savaş etkileri bu orduya
 	var results := _arrive(db, s, move)
+	Rulers.end_army(s, army)
 	s.use_village(previous)
 	return results
 
@@ -359,6 +391,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	if move.hero:
 		report["hero"] = Hero.after_battle(db, s, fight["defender_losses"], fight["attacker_ratio"])
 		hero_alive = not report["hero"]["died"]
+	Rulers.after_battle(s, move, survivors, report)
 	# Vaha ilhakı (Görkem'in kararı, 2026-12-11): kahramanın katıldığı seferde vahada savunan kalmadıysa ve kahraman
 	# sağsa, ilhak hakkı varsa vaha çıkış köyüne ilhak edilir (önceden temizlenmiş vahaya tıklayarak ilhak ediliyordu).
 	if site.is_oasis() and hero_alive and fight["attacker_won"] and site.troop_count() == 0:
@@ -457,6 +490,7 @@ static func turn_back(s: GameStateData, move: Expedition, now: float) -> void:
 	back.y = move.y
 	back.troops = move.troops.duplicate()
 	back.hero = move.hero
+	back.rulers = move.rulers.duplicate()
 	back.from_village = move.from_village
 	back.start_time = now
 	back.end_time = now + maxf(0.0, now - move.start_time)
@@ -474,6 +508,7 @@ static func send_back(s: GameStateData, move: Expedition, troops: Dictionary[Str
 	back.troops = troops.duplicate()
 	back.loot = loot.duplicate()
 	back.hero = hero
+	back.rulers = move.rulers.duplicate()   # düşenler Rulers.fall ile seferden önceden silinir
 	back.from_village = move.from_village
 	back.auto = move.auto
 	back.start_time = move.end_time

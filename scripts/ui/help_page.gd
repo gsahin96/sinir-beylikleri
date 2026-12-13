@@ -221,6 +221,8 @@ func _palace_text(db: GameDb) -> String:
 	for unit_id in Training.units_trained_at(db, b.id, s.civilization):
 		elite.append(db.units[unit_id].name)
 	return ("%s yalnızca başkentte kurulur (Merkez Konak %d). Seçkin askeri (%s) burada yetişir. %d. seviyeden "
-			+ "itibaren tek bir hükümdar yetiştirirsin; başkentte oturur, savaşa girmez, ölmez ve güçlendirmeleri tüm "
-			+ "köylerinde ve ordularında geçerlidir. Yenisi yetişince eskisinin yerini alır. Hükümdarlar: %s.") % [
+			+ "itibaren hükümdarları birer birer yetiştirirsin, her biri kalır. Başkentten çıkan yağma seferine "
+			+ "katılabilirler (gönderirken \"… katılsın (hükümdar)\"): savaş güçlendirmeleri yalnızca katıldıkları orduda, "
+			+ "diğerleri her yerde geçerlidir. Ordularının hiçbir askeri sağ kalmazsa düşerler; Sarayda aynı bedel ve "
+			+ "süreyle yeniden yetiştirilirler. Hükümdarlar: %s.") % [
 			b.name, int(b.requires.get("konak", 0)), ", ".join(elite), Rulers.unlock_level(db), "; ".join(names)]

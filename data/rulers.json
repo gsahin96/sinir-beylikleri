@@ -1,7 +1,7 @@
 {
-  "_aciklama": "Hükümdarlar (Görkem'in isteği, 2026-12-11; CLAUDE.md §4.39). Sarayda (ruler etkili bina, unlock_level seviyesinden itibaren) eğitilir; bedel her kaynaktan cost_each, süre train_hours oyun saati (÷ hız). Oyuncunun aynı anda tek hükümdarı olur; yenisini eğitince eskisi gider. Hükümdar başkentte oturur, savaşa girmez, ölmez; etkileri oyuncunun tüm köylerinde ve ordularında geçerlidir. civ: hangi medeniyetin hükümdarı. effects: [{type, value}] — production (tüm kaynak üretimi +), settler_training_time (Göçer/Colonus eğitimi −), conquest_loyalty (fetih biriminin düşürdüğü sadakat +), walled_attack (surlu hedefe — rakip ve oyuncu köyü — saldırı +), attack (tüm saldırı +), march_speed (ordu hızı +), defense (köylerin savunması +), upkeep (tüm tahıl tüketimi −), construction_time (inşaat süresi −), heal (kazanılan savaşta iyileşme +). Azaltan türler (−) 1'den küçük olmalı.",
-  "cost_each": 4000,
-  "train_hours": 24,
+  "_aciklama": "Hükümdarlar (Görkem'in isteği, 2026-12-11; CLAUDE.md §4.39). Sarayda (ruler etkili bina, unlock_level seviyesinden itibaren) birer birer eğitilir, yetiştirilen her hükümdar kalır; bedel her kaynaktan cost_each, süre train_hours oyun saati (÷ hız) (2026-12-13: 4.000 / 24 saatten). Hükümdar başkentten çıkan, askerli yağma seferine katılabilir (2026-12-13): savaş etkileri (attack, march_speed, walled_attack, conquest_loyalty, heal) yalnızca katıldığı orduda, diğerleri sağ olduğu sürece her yerde. Ordusunun hiçbir askeri sağ kalmazsa düşer; Sarayda aynı bedel ve süreyle yeniden yetiştirilir. civ: hangi medeniyetin hükümdarı. effects: [{type, value}] — production (tüm kaynak üretimi +), settler_training_time (Göçer/Colonus eğitimi −), conquest_loyalty (fetih biriminin düşürdüğü sadakat +), walled_attack (surlu hedefe — rakip ve oyuncu köyü — saldırı +), attack (tüm saldırı +), march_speed (ordu hızı +), defense (köylerin savunması +), upkeep (tüm tahıl tüketimi −), construction_time (inşaat süresi −), heal (kazanılan savaşta iyileşme +). Azaltan türler (−) 1'den küçük olmalı.",
+  "cost_each": 10000,
+  "train_hours": 8,
   "rulers": {
     "osman_gazi": {
       "civ": "osmanli", "name": "Osman Gazi",

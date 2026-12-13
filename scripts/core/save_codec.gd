@@ -50,7 +50,8 @@ extends RefCounted
 ##   35: Harita boyutu (dünyada "map_size": kenar uzunluğu; eski dünyalar tek oyunculuda 15, çok oyunculuda 25)
 ##   42: Takım modu (dünyada "team_mode"; eski kayıtlarda "ffa"); Elçilik kaldırıldı (bina okumada atılır),
 ##       ittifaklar takım oldu (kurucu, davet ve bekleme süresi atılır; eski ittifaklar takım gibi kalır)
-const CURRENT_VERSION := 42
+##   43: Hükümdarlar orduyla yürür (seferde isteğe bağlı "rulers"; eski seferlerde hükümdar yok)
+const CURRENT_VERSION := 43
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -215,6 +216,7 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 				and _is_number(entry.get("time")):
 			p.market_pressure[str(res_id)] = {"value": maxf(0.0, float(entry["value"])), "time": float(entry["time"])}
 	_fix_hero_moves(s, warnings)
+	_fix_ruler_moves(s, warnings)
 	s.use_player(previous)
 
 
@@ -616,6 +618,20 @@ static func _decode_adventures(db: GameDb, s: GameStateData, d: Dictionary, now:
 			s.adventure_queue.append(int(entry))
 
 
+## Seferlerdeki hükümdarlar: yalnızca sahip olunanlar, her biri en fazla bir seferde.
+static func _fix_ruler_moves(s: GameStateData, warnings: PackedStringArray) -> void:
+	var seen: Array[String] = []
+	for move in s.moves:
+		var kept: Array[String] = []
+		for ruler_id in move.rulers:
+			if ruler_id in s.rulers and ruler_id not in seen:
+				kept.append(ruler_id)
+				seen.append(ruler_id)
+			else:
+				warnings.append("Bir seferde tutarsız hükümdar vardı, seferden çıkarıldı.")
+		move.rulers = kept
+
+
 ## Seferlerdeki kahraman bayrağını tutarlı kılar: kahraman ölüyse hiçbirinde, değilse en fazla birinde.
 static func _fix_hero_moves(s: GameStateData, warnings: PackedStringArray) -> void:
 	var seen := false
@@ -855,6 +871,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		42:
+			pass  # v42 → v43: seferlerde hükümdar ("rulers"); eski seferlerde yok, hükümdarlar başkentte.
 		41:
 			pass  # v41 → v42: takım modu (eksikse herkes tek); Elçilik ve ittifak davetleri okumada atılır.
 		40:

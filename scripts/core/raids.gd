@@ -198,6 +198,7 @@ static func meeting_time(a0: float, a1: float, b0: float, b1: float) -> float:
 static func _intercept(db: GameDb, s: GameStateData, move: Expedition, t: float, now: float) -> Dictionary:
 	var march := s.raid_march
 	var previous := s.use_village(s.village_or_capital(move.from_village))
+	var army := Rulers.begin_army(s, move.rulers)
 	var raiders := march.troops.duplicate()
 	var fight := Combat.fight(db, move.troops, raiders, 1.0, 0.0, Research.factors(db, s, move.troops, true), {},
 			1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0), Hero.attack(db, s) if move.hero else 0.0)
@@ -217,6 +218,7 @@ static func _intercept(db: GameDb, s: GameStateData, move: Expedition, t: float,
 	if move.hero:
 		report["hero"] = Hero.after_battle(db, s, fight["defender_losses"], fight["attacker_ratio"])
 		hero_alive = not report["hero"]["died"]
+	Rulers.after_battle(s, move, survivors, report)
 	report["win"] = fight["attacker_won"]
 	report["sent"] = move.troops.duplicate()
 	report["lost"] = fight["attacker_losses"]
@@ -238,6 +240,7 @@ static func _intercept(db: GameDb, s: GameStateData, move: Expedition, t: float,
 		s.flags["raid_repelled"] = true
 		Quests.count(s, Quests.COUNTER_RAIDS)
 		_schedule_next(db, s, t, now)
+	Rulers.end_army(s, army)
 	s.use_village(previous)
 	return {"kind": "intercepted", "report": report, "over": over, "move": move}
 

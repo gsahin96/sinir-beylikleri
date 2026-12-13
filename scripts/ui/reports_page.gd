@@ -338,6 +338,10 @@ func _own_side(db: GameDb, report: Dictionary, role: String, badge: String, troo
 	var hero_line := UiText.hero_report_line(report)
 	if not hero_line.is_empty():
 		side.add_info_text("Kahraman", hero_line, &"DangerLabel" if hero.get("died", false) else &"SuccessLabel")
+	var ruler_line := UiText.rulers_report_line(db, report)
+	if not ruler_line.is_empty():
+		var fell: bool = report.get("rulers") is Dictionary and not (report["rulers"].get("fallen", []) as Array).is_empty()
+		side.add_info_text("Hükümdar", ruler_line, &"DangerLabel" if fell else &"SuccessLabel")
 	return side
 
 

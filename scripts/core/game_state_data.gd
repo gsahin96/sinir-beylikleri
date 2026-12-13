@@ -342,6 +342,11 @@ var route_cache: Dictionary = {}
 ## pahalıdır (51×51 haritayı taramak ~40 ms sürüyordu); tohum değişirse önbellek silinir.
 var terrain_cache: Dictionary = {}   # Vector2i → String
 var terrain_cache_seed: int = 0
+## Savaşı ya da yolu hesaplanan ordunun hükümdarları ve sahibi (kayda yazılmaz; Rulers.begin_army/end_army).
+## Hükümdarın savaş etkileri (RulersDef.ARMY_TYPES) yalnızca bağlam oyuncusu bu ordunun sahibiyken buradan gelir;
+## savunan tarafın hesabına (use_player ile) geçilince sızmaz.
+var army_rulers: Array[String] = []
+var army_player: PlayerState = null
 var round_elapsed_days: float = 0.0
 var round_over: bool = false
 var round_result: Array[Dictionary] = []

@@ -2,8 +2,12 @@ class_name Rulers
 extends RefCounted
 ## Hükümdarlar (Görkem'in isteği, 2026-12-11; CLAUDE.md §4.39): Sarayda (ruler etkili bina, yalnızca başkentte)
 ## unlock_level seviyesinden itibaren birer birer eğitilir; yetiştirilen her hükümdar kalır ve etkileri toplanır
-## (Görkem'in kararı, 2026-12-11; önceden yenisi eskisinin yerini alırdı). Hükümdar savaşa girmez, ölmez; etkileri
-## (data/rulers.json) oyuncunun tüm köylerinde ve ordularında.
+## (Görkem'in kararı, 2026-12-11; önceden yenisi eskisinin yerini alırdı).
+## Orduyla yürür (Görkem'in kararları, 2026-12-13; önceden başkentte oturur, savaşa girmez, ölmezdi): başkentten çıkan,
+## askerli yağma seferine katılır (Expedition.rulers). Savaş etkileri (RulersDef.ARMY_TYPES: saldırı, ordu hızı,
+## surlu hedef, fetih sadakati, iyileşme) yalnızca katıldığı orduda; diğer etkileri sağ olduğu sürece her yerde.
+## Kendi gücü yoktur; ordusunun hiçbir askeri sağ kalmazsa düşer (sahip olunanlardan çıkar) ve Sarayda ilk
+## yetiştirmeyle aynı bedel ve süreyle yeniden yetiştirilir.
 ## Bedel başkentten ödenir, iptalde tamamı başkente döner. Saf; bağlam oyuncusu GameStateData'dan.
 
 const RESULT_OK := ""
@@ -112,12 +116,83 @@ static func complete(s: GameStateData) -> RulerJob:
 	return job
 
 
-## Bağlam oyuncusunun hükümdarlarının bu türdeki etkilerinin toplamı (yoksa 0).
+## Bağlam oyuncusunun hükümdarlarının bu türdeki etkilerinin toplamı (yoksa 0). Savaş etkileri (ARMY_TYPES) yalnızca
+## hesabı yapılan ordunun hükümdarlarından (begin_army; bağlam oyuncusu o ordunun sahibiyse), diğerleri sahip olunan
+## tüm hükümdarlardan.
 static func bonus(db: GameDb, s: GameStateData, type: String) -> float:
+	var army := type in RulersDef.ARMY_TYPES
+	if army and (s.army_player == null or s.army_player != s.player):
+		return 0.0
+	var total := 0.0
+	for ruler_id in (s.army_rulers if army else s.rulers):
+		if ruler_id in s.rulers:
+			total += effect_of(db, ruler_id, type)
+	return total
+
+
+## Sahip olunan tüm hükümdarların bu türdeki etkilerinin toplamı (savaş etkileri dahil; arayüzde "orduya
+## katılırsa" göstermek için).
+static func owned_bonus(db: GameDb, s: GameStateData, type: String) -> float:
 	var total := 0.0
 	for ruler_id in s.rulers:
 		total += effect_of(db, ruler_id, type)
 	return total
+
+
+## Bir ordunun hesabı için hükümdarlarını bağlama koyar (sahibi bağlam oyuncusu); öncekini döndürür (end_army'ye).
+static func begin_army(s: GameStateData, rulers: Array[String]) -> Array:
+	var previous := [s.army_rulers, s.army_player]
+	s.army_rulers = rulers.duplicate()
+	s.army_player = s.player
+	return previous
+
+
+static func end_army(s: GameStateData, previous: Array) -> void:
+	s.army_rulers = previous[0]
+	s.army_player = previous[1]
+
+
+## Bağlam oyuncusunun yoldaki seferlerindeki hükümdarlar.
+static func marching(s: GameStateData) -> Array[String]:
+	var result: Array[String] = []
+	for move in s.moves:
+		result.append_array(move.rulers)
+	return result
+
+
+## Hükümdar sahip olunuyor ve seferde değil (başkentte).
+static func is_home(s: GameStateData, ruler_id: String) -> bool:
+	return ruler_id in s.rulers and ruler_id not in marching(s)
+
+
+## Başkentteki (seferde olmayan) hükümdarlar, yetiştirilme sırasıyla.
+static func at_home(s: GameStateData) -> Array[String]:
+	var away := marching(s)
+	var result: Array[String] = []
+	for ruler_id in s.rulers:
+		if ruler_id not in away:
+			result.append(ruler_id)
+	return result
+
+
+## Ordusu yok olan seferin hükümdarları düşer: sahip olunanlardan çıkar, seferden silinir. Düşenleri döndürür.
+static func fall(s: GameStateData, move: Expedition) -> Array[String]:
+	var fallen: Array[String] = []
+	for ruler_id in move.rulers:
+		if ruler_id in s.rulers:
+			s.rulers.erase(ruler_id)
+			fallen.append(ruler_id)
+	move.rulers = [] as Array[String]
+	return fallen
+
+
+## Savaştan sonra: hükümdar katıldıysa rapora {"joined", "fallen"} yazar; sağ kalan asker yoksa hükümdarlar düşer.
+static func after_battle(s: GameStateData, move: Expedition, survivors: Dictionary[String, int], report: Dictionary) -> void:
+	if move.rulers.is_empty():
+		return
+	var joined := move.rulers.duplicate()
+	var fallen: Array[String] = fall(s, move) if Combat.total(survivors) <= 0 else ([] as Array[String])
+	report["rulers"] = {"joined": joined, "fallen": fallen}
 
 
 static func effect_of(db: GameDb, ruler_id: String, type: String) -> float:

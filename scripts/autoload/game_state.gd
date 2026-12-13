@@ -820,9 +820,11 @@ func request_cancel_research() -> bool:
 
 
 ## Sefer gönderir. `type`: Expedition.TYPE_*. `with_hero`: kahraman da katılır.
-func request_send(type: String, x: int, y: int, troops: Dictionary[String, int], with_hero: bool = false) -> bool:
+func request_send(type: String, x: int, y: int, troops: Dictionary[String, int], with_hero: bool = false,
+		rulers: Array[String] = []) -> bool:
 	var was_protected := data != null and Pvp.is_protected(data.player, GameClock.now())
-	var result := _command("send", {"type": type, "x": x, "y": y, "troops": troops, "with_hero": with_hero})
+	var result := _command("send", {"type": type, "x": x, "y": y, "troops": troops, "with_hero": with_hero,
+			"rulers": rulers})
 	if not result["ok"]:
 		if data != null:
 			EventBus.notification_posted.emit(UiText.send_failure(result["code"]), "error")
@@ -831,6 +833,8 @@ func request_send(type: String, x: int, y: int, troops: Dictionary[String, int],
 	EventBus.troops_changed.emit()
 	if with_hero:
 		EventBus.hero_changed.emit()
+	if not rulers.is_empty():
+		EventBus.ruler_changed.emit()
 	EventBus.notification_posted.emit("Gözcüler yola çıktı" if result["move_type"] == Expedition.TYPE_SCOUT
 			else "Birlikler yola çıktı", "info")
 	EventBus.sound_requested.emit("march")
@@ -1309,6 +1313,7 @@ func _handle_event(event: Dictionary) -> void:
 
 ## Raporda kahraman varsa: seviye atladıysa veya öldüyse bildirim.
 func _notify_hero(report: Dictionary) -> void:
+	_notify_rulers(report)
 	var hero: Dictionary = report.get("hero", {})
 	if hero.is_empty():
 		return
@@ -1320,6 +1325,18 @@ func _notify_hero(report: Dictionary) -> void:
 		EventBus.notification_posted.emit("%s seviye %d oldu (+%d puan)" % [data.hero_name, int(hero["level"]),
 				int(hero["levels"]) * db.hero.points_per_level], "success")
 		EventBus.sound_requested.emit("fanfare")
+
+
+## Savaşa katılan hükümdarlar: düşen varsa bildirim (Sarayda yeniden yetiştirilir).
+func _notify_rulers(report: Dictionary) -> void:
+	var rulers: Dictionary = report.get("rulers", {}) if report.get("rulers") is Dictionary else {}
+	if rulers.is_empty():
+		return
+	EventBus.ruler_changed.emit()
+	for ruler_id: Variant in rulers.get("fallen", []):
+		EventBus.notification_posted.emit("%s savaşta düştü. Sarayda yeniden yetiştirebilirsin." % Rulers.name_of(
+				db, str(ruler_id)), "error")
+		EventBus.sound_requested.emit("defeat")
 
 
 func _handle_expedition(result: Dictionary) -> void:

@@ -1,6 +1,6 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-13 · Durum: **v0.8.1 yayında (kayıt v42, `test_tools` false).** Faz 1–5, yol haritası 6 ve oyun
+Son güncelleme: 2026-12-13 · Durum: **v0.8.1 yayında (kayıt v42, `test_tools` false); main'de kayıt v43.** Faz 1–5, yol haritası 6 ve oyun
 planı adım 1–7 tamamlandı; ayrıntılı özet CLAUDE.md §8.
 
 **Bu dosya kısa tutulur** (~10 KB): yalnızca son 2–3 oturum, açık konular ve tuzaklar. Yeni oturum notu en üste eklenir;
@@ -10,9 +10,9 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
-### ▶ 2026-12-13: hükümdarlar orduyla yürüyecek (KARARLAR, henüz uygulanmadı)
+### ▶ 2026-12-13: hükümdarlar orduyla yürüyor (uygulandı, kayıt v43; ayrıntı `docs/mimari/binalar_arastirma.md` §4.39 sonu)
 
-Görkem'in isteği ve seçimleri (CLAUDE.md §4.39'daki "pasif, savaşa girmez, ölmez" kuralının yerini alacak):
+Görkem'in isteği ve seçimleri (§4.39'daki "pasif, savaşa girmez, ölmez" kuralının yerini aldı; oyunda gözle denenmedi):
 - Hükümdar orduyla sefere çıkar (gönderme penceresinde kahraman gibi seçilir). **Savaş etkileri yalnızca yanındaki
   orduda:** saldırı, ordu hızı, surlu hedefe saldırı, fetih sadakati, iyileşme. **Üretim, tahıl tüketimi, inşaat,
   Göçer süresi ve köy savunması eskisi gibi her yerde** (hükümdar sağken).

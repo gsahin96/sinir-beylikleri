@@ -34,8 +34,8 @@ func _init() -> void:
 
 func refresh(db: GameDb, s: GameStateData) -> void:
 	var job := s.ruler_job
-	var signature := "%s|%s|%s|%d" % [",".join(s.rulers), job.ruler_id if job != null else "", s.civilization,
-			Rulers.palace_level(db, s)]
+	var signature := "%s|%s|%s|%d|%s" % [",".join(s.rulers), job.ruler_id if job != null else "", s.civilization,
+			Rulers.palace_level(db, s), ",".join(Rulers.marching(s))]   # seferdekiler: "seferde" etiketi
 	if signature != _signature:
 		_signature = signature
 		_rebuild(db, s)
@@ -50,8 +50,9 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 	_progress = null
 	_progress_label = null
 	var b := Rulers.building(db)
-	_info.text = ("Sarayda hükümdarlar birer birer yetiştirilir: başkentte otururlar, savaşa girmez ve ölmezler. "
-			+ "Yetiştirdiğin her hükümdar kalır ve güçlendirmeleri toplanarak tüm köylerinde ve ordularında geçerlidir. "
+	_info.text = ("Sarayda hükümdarlar birer birer yetiştirilir ve kalır. Başkentten çıkan yağma seferine katılabilirler: "
+			+ "savaş güçlendirmeleri (saldırı, hız, surlu hedef, fetih, iyileşme) yalnızca katıldıkları orduda, diğerleri "
+			+ "her yerde geçerlidir. Ordularının hiçbir askeri sağ kalmazsa düşerler ve yeniden yetiştirilmeleri gerekir. "
 			+ "%s %d. seviyede açılır, bedel başkentten ödenir.") % [b.name if b != null else "Saray", Rulers.unlock_level(db)]
 	var all_ids := Rulers.ids(db, s)
 	var owned_label := Label.new()
@@ -78,7 +79,8 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 		_dynamic.add_child(HSeparator.new())
 		var info := _portrait_row(db, ruler_id, LIST_PORTRAIT, _dynamic)
 		var name_label := Label.new()
-		name_label.text = Rulers.name_of(db, ruler_id) + ("  ✓ hükümdarın" if ruler_id in s.rulers else "")
+		name_label.text = Rulers.name_of(db, ruler_id) + ("" if ruler_id not in s.rulers
+				else "  ✓ hükümdarın" + (" · seferde" if not Rulers.is_home(s, ruler_id) else ""))
 		name_label.theme_type_variation = &"ValueLabel"
 		info.add_child(name_label)
 		var description := Label.new()

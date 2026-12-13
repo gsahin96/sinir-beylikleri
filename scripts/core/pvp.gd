@@ -126,6 +126,7 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	if move.hero:
 		report["hero"] = Hero.after_battle(db, s, defender_losses, fight["attacker_ratio"])
 		hero_alive = not report["hero"]["died"]
+	Rulers.after_battle(s, move, survivors, report)
 	report["win"] = fight["attacker_won"]
 	report["sent"] = move.troops.duplicate()
 	report["lost"] = attacker_losses

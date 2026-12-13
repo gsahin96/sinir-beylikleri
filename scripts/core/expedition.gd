@@ -30,6 +30,8 @@ var troops: Dictionary[String, int] = {}
 var loot: Dictionary[String, int] = {}
 ## Kahraman bu seferde mi.
 var hero: bool = false
+## Seferdeki hükümdarlar (data/rulers.json kimlikleri; bkz. Rulers): yalnızca başkentten çıkan yağma seferinde.
+var rulers: Array[String] = []
 ## Macera seferinde hedef maceranın kimliği; rakip ordusunda hedef köyün kimliği (diğerlerinde 0).
 var target_id: int = 0
 ## Seferin çıktığı (dönüşte döneceği) köyün kimliği; 0 = başkent (eski kayıtlar).
@@ -51,12 +53,15 @@ func progress(now: float) -> float:
 
 
 func to_dict() -> Dictionary:
-	return {
+	var d := {
 		"id": id, "type": type, "x": x, "y": y,
 		"troops": troops.duplicate(), "loot": loot.duplicate(), "hero": hero, "target_id": target_id,
 		"from": from_village, "auto": auto,
 		"start_time": start_time, "end_time": end_time,
 	}
+	if not rulers.is_empty():
+		d["rulers"] = rulers.duplicate()
+	return d
 
 
 ## Kayıttan okur. Biçim bozuksa null döner.
@@ -74,6 +79,10 @@ static func from_dict(d: Dictionary) -> Expedition:
 	move.troops = MapSite._int_map(d["troops"])
 	move.loot = MapSite._int_map(d["loot"]) if d.get("loot") is Dictionary else {} as Dictionary[String, int]
 	move.hero = d.get("hero") is bool and d["hero"]
+	var ruler_list: Array = d.get("rulers") if d.get("rulers") is Array else []
+	for ruler_id: Variant in ruler_list:
+		if ruler_id is String and ruler_id not in move.rulers:
+			move.rulers.append(ruler_id)
 	move.target_id = int(d.get("target_id", 0)) if typeof(d.get("target_id")) in [TYPE_INT, TYPE_FLOAT] else 0
 	move.from_village = int(d.get("from", 0)) if typeof(d.get("from")) in [TYPE_INT, TYPE_FLOAT] else 0
 	move.auto = d.get("auto") is bool and d["auto"]

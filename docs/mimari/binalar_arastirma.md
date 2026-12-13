@@ -112,3 +112,22 @@
   (2026-12-11): Osmanlı Sarayı ve Cami köyde 2B (`sprite_building_model`), Palatium ve Templum 3B model + arayüz resmi
   (`assets/buildings/roma/{saray,cami}_*.png`; kesimlerde komşu aşamadan taşan parçalar elle silindi), Yeniçeri ve
   Praetorianus portre ve tam boy çizimleri kendi resimleri.
+- **Hükümdarlar orduyla yürür (Görkem'in isteği ve seçimleri, 2026-12-13; uygulandı; "pasif, savaşa girmez, ölmez"
+  kuralının yerini aldı):** başkentten çıkan, en az bir savaşçı askeri olan yağma seferine katılır (gönderme
+  penceresinde "… katılsın (hükümdar)"; keşfe, takviyeye, desteğe, yalnızca gözcülerle ya da yalnızca kahramanla
+  gitmez; `Expeditions.FAIL_RULER_ARMY`, seferde veya düşmüşse `FAIL_RULER_UNAVAILABLE`). Seferde `Expedition.rulers`
+  (kayıtta isteğe bağlı `"rulers"`, **kayıt v43**; okumada sahip olunmayan ya da iki seferde görünen atılır,
+  `SaveCodec._fix_ruler_moves`), dönüşte orduyla döner (`send_back`/`turn_back` taşır). **Savaş etkileri yalnızca
+  katıldığı orduda** (`RulersDef.ARMY_TYPES`: saldırı, ordu hızı, surlu hedef, fetih sadakati, iyileşme): `Rulers.bonus`
+  bunları bağlamdaki ordudan alır (`GameStateData.army_rulers` / `army_player`, kayda yazılmaz; `Rulers.begin_army` /
+  `end_army`: `Expeditions.arrive`, `travel_time(…, rulers)`, `Raids._intercept`); bağlam oyuncusu ordunun sahibi
+  değilse (savunan tarafın hesabı, `use_player`) 0, sızmaz. Üretim, tahıl tüketimi, inşaat, Göçer süresi ve köy
+  savunması sağ olduğu sürece her yerde (sahip olunanlardan). **Ölüm:** kendi gücü yok; savaştan sonra ordusunun hiçbir
+  askeri sağ kalmazsa (kahraman sayılmaz) düşer: sahip olunanlardan çıkar (`Rulers.fall`, `Rulers.after_battle`; rakip
+  beylik, oba, vaha, oyuncu köyü ve yolda eşkıya ordusu), raporda `"rulers": {joined, fallen}` ("HÜKÜMDAR" satırı,
+  `UiText.rulers_report_line`), bildirim. Sarayda **ilk yetiştirmeyle aynı bedel ve süreyle** yeniden yetiştirilir.
+  **Süre ve bedel:** 8 oyun saati / her kaynaktan 10.000 (24 saat / 4.000'den; `rulers.json`). Komut `send`'e isteğe
+  bağlı `"rulers"` listesi (`Commands.execute`; eski araçlar göndermez). Arayüz: Saray kutusunda "· seferde", sağ panelde
+  "(seferde)", etki metinleri "Katıldığı ordunun …" (`UiText.ruler_effect_text`, `ruler_army_effects_text`), Genel
+  Bakış'ta "Hükümdar orduya katılırsa" (`Rulers.owned_bonus`). Valinin yağmaları ve yapay zekâ oyuncular hükümdar
+  götürmez. Testler `test_rulers.gd` (5 yeni) ve `test_pvp.gd › test_ruler_falls_attacking_a_player_village`.

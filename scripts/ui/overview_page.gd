@@ -650,8 +650,9 @@ func _fill_ruler(db: GameDb, ruler_id: String) -> void:
 	effects.text = UiText.ruler_effects_text(db, ruler_id, "\n")
 	effects.theme_type_variation = &"SuccessLabel"
 	info.add_child(effects)
-	info.add_child(_paragraph("Yetiştirdiğin her hükümdar kalır; güçlendirmeleri toplanarak tüm köylerinde ve "
-			+ "ordularında geçerlidir. Savaşa girmez, ölmez."))
+	info.add_child(_paragraph("Yetiştirdiğin her hükümdar kalır. Başkentten çıkan yağma seferine katılabilir: savaş "
+			+ "güçlendirmeleri yalnızca katıldığı orduda, diğerleri her yerde geçerlidir. Ordusunun hiçbir askeri sağ "
+			+ "kalmazsa düşer ve Sarayda yeniden yetiştirilir."))
 	var columns: Array = []
 	var values: Array = []
 	for res_id in db.resource_ids:
@@ -843,9 +844,9 @@ func _combat_breakdown(db: GameDb, s: GameStateData, unit: UnitDef, attacking: b
 	if civ_bonus > 0.0:   # Cami › Gazâ ruhu (etkin köy)
 		var cami := db.buildings_with_effect("civ_effects")
 		parts.append("%s (bu köy): +%%%s" % [cami[0].name if not cami.is_empty() else "Cami", UiText.percent(civ_bonus)])
-	var ruler := Rulers.bonus(db, s, RulersDef.ATTACK) if attacking else 0.0
+	var ruler := Rulers.owned_bonus(db, s, RulersDef.ATTACK) if attacking else 0.0
 	if ruler > 0.0:
-		parts.append("Hükümdar: +%%%s" % UiText.percent(ruler))
+		parts.append("Hükümdar orduya katılırsa: +%%%s" % UiText.percent(ruler))
 	var civ := Civilizations.bonus(db, s, "attack") if attacking else 0.0
 	if civ > 0.0:
 		parts.append("%s: +%%%s" % [Civilizations.name_of(db, s.civilization), UiText.percent(civ)])
@@ -858,9 +859,9 @@ static func _march_breakdown(db: GameDb, s: GameStateData) -> String:
 	var tree := ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)
 	if tree > 0.0:
 		parts.append("Medrese › Yol bilgisi +%%%s" % UiText.percent(tree))
-	var ruler := Rulers.bonus(db, s, RulersDef.MARCH_SPEED)
+	var ruler := Rulers.owned_bonus(db, s, RulersDef.MARCH_SPEED)
 	if ruler > 0.0:
-		parts.append("hükümdar +%%%s" % UiText.percent(ruler))
+		parts.append("hükümdar orduya katılırsa +%%%s" % UiText.percent(ruler))
 	var civ := Civilizations.bonus(db, s, "march_speed")
 	if civ > 0.0:
 		parts.append("%s +%%%s" % [Civilizations.name_of(db, s.civilization), UiText.percent(civ)])

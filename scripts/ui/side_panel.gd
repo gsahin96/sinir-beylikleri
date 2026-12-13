@@ -178,7 +178,7 @@ func _ready() -> void:
 		EventBus.adventures_changed: [&"_refresh_army"],
 		EventBus.villages_changed: [&"_refresh_army"],   # çevrimiçi: takım arkadaşlarındaki desteklerim
 		EventBus.alliances_changed: [&"_refresh_army"],
-		EventBus.moves_changed: [&"_refresh_moves"],
+		EventBus.moves_changed: [&"_refresh_moves", &"_refresh_ruler"],   # hükümdar sefere çıkınca / dönünce
 		EventBus.raid_changed: [&"_refresh_moves"],   # rakip orduları yola çıkınca / varınca
 		EventBus.sites_changed: [&"_refresh_production"],
 	}
@@ -427,7 +427,8 @@ func _refresh_ruler() -> void:
 	_ruler_portrait.texture = Portraits.texture(db, Portraits.ruler_id(latest), RULER_PORTRAIT_SIZE * 2) if has_ruler else null
 	_ruler_portrait.visible = has_ruler
 	if has_ruler:
-		_ruler_name.text = ", ".join(s.rulers.map(func(id: String) -> String: return Rulers.name_of(db, id)))
+		_ruler_name.text = ", ".join(s.rulers.map(func(id: String) -> String:
+			return Rulers.name_of(db, id) + ("" if Rulers.is_home(s, id) else " (seferde)")))
 		_ruler_effects.text = UiText.rulers_effects_text(db, s.rulers, "\n")
 	else:
 		_ruler_name.text = "Henüz hükümdar yok"

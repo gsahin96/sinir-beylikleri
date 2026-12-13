@@ -84,6 +84,17 @@ static func execute(db: GameDb, s: GameStateData, player_id: int, command: Strin
 	var args := _validate(SPECS[command], raw_args)
 	if args.is_empty() and not (SPECS[command] as Dictionary).is_empty():
 		return _fail(FAIL_BAD_ARGS)
+	if command == "send":
+		# İsteğe bağlı: seferdeki hükümdarlar (eski istemciler ve araçlar göndermez).
+		var raw_rulers: Variant = raw_args.get("rulers", [])
+		if not raw_rulers is Array:
+			return _fail(FAIL_BAD_ARGS)
+		var rulers: Array[String] = []
+		for ruler_id: Variant in raw_rulers:
+			if not ruler_id is String:
+				return _fail(FAIL_BAD_ARGS)
+			rulers.append(ruler_id)
+		args["rulers"] = rulers
 	var player := s.player_by_id(player_id)
 	if player == null:
 		return _fail(FAIL_UNKNOWN_PLAYER)
@@ -181,7 +192,8 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 				if n == null:
 					return _fail(FAIL_BAD_ARGS)
 				troops[str(unit_id)] = n
-			var sent := _code(Expeditions.send(db, s, a["type"], a["x"], a["y"], troops, now, a["with_hero"]))
+			var sent := _code(Expeditions.send(db, s, a["type"], a["x"], a["y"], troops, now, a["with_hero"],
+					a["rulers"]))
 			if sent["ok"]:
 				sent["move_type"] = s.moves.back().type
 			return sent

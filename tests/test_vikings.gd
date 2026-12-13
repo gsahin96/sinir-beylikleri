@@ -92,8 +92,10 @@ func test_rulers() -> void:
 	check_eq(Rulers.start(db, s, "ragnar", 1000.0), Rulers.RESULT_OK)
 	Simulation.advance(db, s, 1000.0 + Rulers.time(db, s) + 1.0)
 	check_eq(s.rulers, ["ragnar"] as Array[String])
+	var army := Rulers.begin_army(s, s.rulers)   # savaş etkileri yalnızca katıldığı orduda
 	check_approx(Rulers.bonus(db, s, RulersDef.ATTACK), 0.12)
 	check_approx(Expeditions.march_bonus(db, s), 0.15, 0.0001, "real_db: medeniyet bonusu kapalı, yalnızca Ragnar")
+	Rulers.end_army(s, army)
 
 
 func test_names() -> void:

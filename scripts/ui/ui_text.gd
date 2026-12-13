@@ -614,13 +614,13 @@ static func ruler_effect_text(type: String, value: float) -> String:
 		RulersDef.SETTLER_TRAINING_TIME:
 			return "Göçer eğitimi −%%%s" % p
 		RulersDef.CONQUEST_LOYALTY:
-			return "Fetih biriminin düşürdüğü sadakat +%%%s" % p
+			return "Katıldığı orduda fetih biriminin düşürdüğü sadakat +%%%s" % p
 		RulersDef.WALLED_ATTACK:
-			return "Surlu hedeflere (beylik, şehir, oyuncu köyü) saldırı +%%%s" % p
+			return "Katıldığı orduyla surlu hedeflere (beylik, şehir, oyuncu köyü) saldırı +%%%s" % p
 		RulersDef.ATTACK:
-			return "Tüm saldırılar +%%%s" % p
+			return "Katıldığı ordunun saldırısı +%%%s" % p
 		RulersDef.MARCH_SPEED:
-			return "Ordu hızı +%%%s" % p
+			return "Katıldığı ordunun hızı +%%%s" % p
 		RulersDef.DEFENSE:
 			return "Köylerin savunması +%%%s" % p
 		RulersDef.UPKEEP:
@@ -628,8 +628,33 @@ static func ruler_effect_text(type: String, value: float) -> String:
 		RulersDef.CONSTRUCTION_TIME:
 			return "İnşaat süresi −%%%s" % p
 		RulersDef.HEAL:
-			return "Kazanılan savaşta iyileşme +%%%s" % p
+			return "Katıldığı ordu kazanınca iyileşme +%%%s" % p
 	return "%s +%%%s" % [type, p]
+
+
+## Hükümdarın yalnızca katıldığı orduda geçen etkileri (RulersDef.ARMY_TYPES); yoksa "savaş etkisi yok".
+static func ruler_army_effects_text(db: GameDb, ruler_id: String) -> String:
+	var parts := PackedStringArray()
+	if db.rulers.has(ruler_id):
+		var effects: Dictionary = db.rulers.rulers[ruler_id]["effects"]
+		for type: String in effects:
+			if type in RulersDef.ARMY_TYPES:
+				parts.append(ruler_effect_text(type, float(effects[type])))
+	return " · ".join(parts) if not parts.is_empty() else "savaş etkisi yok (etkileri her yerde)"
+
+
+## Rapordaki hükümdar satırı: "Fatih Sultan Mehmet katıldı" / "… savaşta düştü"; katılmadıysa "".
+static func rulers_report_line(db: GameDb, report: Dictionary) -> String:
+	var rulers: Dictionary = report.get("rulers", {}) if report.get("rulers") is Dictionary else {}
+	if rulers.is_empty():
+		return ""
+	var fallen: Array = rulers.get("fallen", [])
+	var parts := PackedStringArray()
+	for ruler_id: Variant in rulers.get("joined", []):
+		var name := Rulers.name_of(db, str(ruler_id))
+		parts.append("%s savaşta düştü (Sarayda yeniden yetiştirilir)" % name if ruler_id in fallen
+				else "%s katıldı" % name)
+	return " · ".join(parts)
 
 
 ## Hükümdarın etkileri tek satırda ("Tüm saldırılar +%12 · Ordu hızı +%15"); `separator` "\n" ise alt alta.
@@ -1008,6 +1033,10 @@ static func send_failure(code: String) -> String:
 			return "Takviye başka bir kendi köyüne gönderilir"
 		Expeditions.FAIL_SETTLER_ONLY:
 			return "Köy kurmaya yalnızca bir Göçer gider"
+		Expeditions.FAIL_RULER_UNAVAILABLE:
+			return "Hükümdar başkentte değil (seferde ya da düşmüş)"
+		Expeditions.FAIL_RULER_ARMY:
+			return "Hükümdar yalnızca başkentten çıkan, askerli yağma seferine katılır"
 		Villages.FAIL_TILE_OCCUPIED:
 			return "Bu kareye köy kurulamaz (dolu veya göl)"
 		Villages.FAIL_NO_SLOT:
