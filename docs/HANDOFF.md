@@ -10,6 +10,11 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (10): Japon A grubu insan ölçeğinde
+
+- §15.4 A grubu (24 resim) oyunda, ölçek Osmanlı'yla aynı (`docs/mimari/viking_japon.md` sonu). **Görkem'de:** B grubu
+  (24 resim) Gemini'ye. Köy seviye 2 / 5 / 10'da ekran görüntüsüyle bakıldı, oyunda gözle denenmedi.
+
 ### ▶ 2026-12-13 gece (9): Japon binaları yeniden çizilecek
 
 - Görkem insan ölçeğinde yeniden çizimi seçti: `GEMINI_PROMPTLARI` §15.4 (kurallar mesajı + 48 istem; önce A grubu:

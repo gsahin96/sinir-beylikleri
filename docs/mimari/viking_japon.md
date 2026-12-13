@@ -168,3 +168,9 @@
   arsadan taşar (en çok ~0,8 m), köy seviye 2 / 5 / 10'da çizildi: komşulara binmiyor, Konak en belirgin. Daha
   fazlası için Gemini'den daha az ama daha büyük yapılı yeniden çizim ya da arsaları büyütmek gerekir (Görkem'e
   soruldu).
+- **§15.4 A grubu insan ölçeğinde yeniden çizildi (2026-12-13 gece):** Konak, Depo, Ambar, Kışla, Pazar, Medrese,
+  Jinja ve Saray üç aşama (24 Gemini resmi, 2048², düz gri zemin; Pazar'da 13. resim aşama 3, 14. aşama 2). Eski
+  çizimler `art/gemini/japonya/binalar/_eski/` (araçlar bakmaz; `bina_resimleri.py`'deki eski Konak takma adı
+  kaldırıldı). Ölçü insanıyla Osmanlı'yla aynı ölçekte; anchor'lar ölçeksiz, yalnızca Konak ×1,15 (aşama 3 ~5,7 m,
+  Osmanlı Konak'ı kadar). B grubu (Sığınak, Değirmen, Hızarhane, Kiremithane, Dökümhane, Hamam, Ahır, Silahhane) eski
+  çizim ve geçici ×1,4 / ×1,15 büyütmeyle; yeni çizimleri gelince büyütme kalkar.

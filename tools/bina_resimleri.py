@@ -40,9 +40,7 @@ SOFT = 10           # bunun üstündeki farkta kenarlar yumuşak geçer
 STAGES = 3
 CIV_DIRS = {"osm": "osmanli"}
 # Bina olmayan çizimler: araç adı → art/gemini dosya adı (uzantısız).
-ALIASES = {"osm_ev1": "ev_osm_1", "osm_ev2": "ev_osm_2",
-           # Tenshu'nun aşama 1'i: 2026-12-12'de kullanılmayan tek katlı konut çizimi (GEMINI_PROMPTLARI §15.3)
-           "japon_konak_1": "bina_japon_konak_tek_katli_yedek"}   # dosya adındaki kısaltma → medeniyet kimliği (klasör)
+ALIASES = {"osm_ev1": "ev_osm_1", "osm_ev2": "ev_osm_2"}   # dosya adındaki kısaltma → medeniyet kimliği (klasör)
 
 
 def background(im):
