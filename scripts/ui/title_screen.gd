@@ -58,6 +58,10 @@ var _host_panel := HostPanel.new()
 var _main_box := VBoxContainer.new()
 ## Menünün yanındaki kart (yeni oyun, kayıtlı oyunlar, çevrimiçi; yalnızca biri açıkken).
 var _card := PanelContainer.new()
+## Oyun öncesi lobi (kartın içinde; Görkem'in isteği, 2026-12-13).
+var _lobby := LobbyScreen.new()
+## "Çevrimiçi Oyna"dan girişin bilgileri: giriş başarılı olunca Kayıtlı Oyunlar'a eklenir (bkz. _remember_joined).
+var _pending_login: Dictionary = {}
 var _card_width := CARD_WIDTH
 ## Kartın sol üstündeki "Geri" (oklu; tüm panellerde).
 var _card_back := Button.new()
@@ -96,6 +100,7 @@ func _ready() -> void:
 		show()
 		_refresh()
 		_show_setup())
+	EventBus.lobby_changed.connect(func(_state: Dictionary) -> void: _open_lobby())
 	EventBus.home_requested.connect(func() -> void:
 		show()
 		_refresh()
@@ -115,10 +120,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			_go_back()
 
 
-## Kartın sol üstündeki "Geri": sunucu kurma formundan çevrimiçi girişe, diğer panellerden menüye.
+## Lobiyi kartta açar (anasayfa görünür kalır).
+func _open_lobby() -> void:
+	if _lobby.visible and _card.visible and visible:
+		return
+	show()
+	_set_card(true)
+	_set_card_width(WIDE_CARD_WIDTH)
+	_lobby.show()
+
+
+## Kartın sol üstündeki "Geri": sunucu kurma formundan çevrimiçi girişe, lobiden ayrılır, diğer panellerden menüye.
 func _go_back() -> void:
 	var overview: PanelContainer = _pages.get(OVERVIEW_PAGE, null)
-	if _host_panel.visible:
+	if _lobby.visible:
+		_lobby.leave_lobby()
+	elif _host_panel.visible:
 		_host_panel.go_back()
 	elif overview != null and overview.visible and overview.call("can_go_back"):
 		overview.call("go_back")   # Genel Bakış'ta önce önceki kayda
@@ -130,7 +147,7 @@ func _go_back() -> void:
 func _set_card(open: bool) -> void:
 	_card.visible = open
 	# Menü hep görünür: yeni panel açılınca öncekiler kapanır (açan işlev kendi panelini sonra gösterir).
-	for box: Control in [_setup_box, _saves_box, _online_box, _host_panel]:
+	for box: Control in [_setup_box, _saves_box, _online_box, _host_panel, _lobby]:
 		box.hide()
 	for page: Control in _pages.values():
 		page.hide()
@@ -345,9 +362,13 @@ func _build() -> void:
 		_online_box.show())
 	_host_panel.finished.connect(func() -> void:
 		_host_panel.hide()
+		if not GameState.lobby_state.is_empty():
+			_open_lobby()   # yeni dünya: lobi anasayfanın kartında
+			return
 		_set_card(false)
 		_close())
 	column.add_child(_host_panel)
+	column.add_child(_lobby)
 	_civ_screen.hide()
 	_civ_screen.confirmed.connect(_on_civ_confirmed)
 	_civ_screen.cancelled.connect(func() -> void:
@@ -525,6 +546,9 @@ func _fill_saves() -> void:
 		entries.append({"online": false, "time": float(game["played"]), "game": game})
 	for world: Dictionary in ServerSettings.list_worlds(HostPanel.DATA_DIR):
 		entries.append({"online": true, "time": float(world["saved"]), "game": world})
+	for joined in _joined_games():
+		if not _is_local_url(str(joined["url"])):   # bu bilgisayardaki sunucu yukarıda dünya olarak
+			entries.append({"online": true, "joined": true, "time": float(joined.get("time", 0.0)), "game": joined})
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["time"] > b["time"])
 	if entries.is_empty():
 		var empty := Label.new()
@@ -533,7 +557,10 @@ func _fill_saves() -> void:
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_saves_list.add_child(empty)
 	for entry in entries:
-		_saves_list.add_child(_world_row(db, entry["game"]) if entry["online"] else _save_row(db, entry["game"]))
+		if entry.get("joined", false):
+			_saves_list.add_child(_joined_row(db, entry["game"]))
+		else:
+			_saves_list.add_child(_world_row(db, entry["game"]) if entry["online"] else _save_row(db, entry["game"]))
 
 
 func _save_row(db: GameDb, game: Dictionary) -> Control:
@@ -657,6 +684,114 @@ func _world_row(db: GameDb, world: Dictionary) -> Control:
 	return card
 
 
+## Katılınan çevrimiçi oyun (Görkem, 2026-12-13): arkadaşlar ilk kez "Çevrimiçi Oyna"dan girer (adres, ad, şifre,
+## davet kodu); giriş başarılı olunca bilgiler bu bilgisayarda (user://client.cfg › joined; şifre dahil) saklanır ve
+## oyun Kayıtlı Oyunlar'da görünür. "Aç" aynı bilgilerle yeniden bağlanır, "Sil" kaydı unutur (sunucudaki oyun durur).
+func _joined_row(db: GameDb, joined: Dictionary) -> Control:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"CardPanel"
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(texts)
+	var civ := str(joined.get("civ", ""))
+	var title := Label.new()
+	title.text = "Çevrimiçi  ·  %s%s" % [str(joined.get("capital", joined["name"])),
+			"  ·  " + db.civilizations.names[civ] if db.civilizations.names.has(civ) else ""]
+	title.clip_text = true
+	texts.add_child(title)
+	var info := Label.new()
+	info.theme_type_variation = &"MutedLabel"
+	info.text = "sunucu %s  ·  adın %s  ·  ×%d  ·  %s  ·  son giriş %s" % [_url_host(str(joined["url"])),
+			str(joined["name"]), int(joined.get("speed", 0)), UiText.map_size_name(int(joined.get("map_size", 0))),
+			UiText.date_time(float(joined.get("time", 0.0)))]
+	info.clip_text = true
+	texts.add_child(info)
+	var open := Button.new()
+	open.text = "Aç"
+	open.focus_mode = Control.FOCUS_NONE
+	open.custom_minimum_size = Vector2(80, 40)
+	open.tooltip_text = "Bu oyuna yeniden bağlan (sunucusu açık olmalı)"
+	open.pressed.connect(func() -> void:
+		_url.text = str(joined["url"])
+		_name.text = str(joined["name"])
+		_password.text = str(joined.get("password", ""))
+		_invite.text = ""
+		_show_online("")
+		_on_connect())
+	row.add_child(open)
+	var remove := Button.new()
+	remove.text = "Sil"
+	remove.theme_type_variation = &"GhostButton"
+	remove.focus_mode = Control.FOCUS_NONE
+	remove.custom_minimum_size = Vector2(80, 40)
+	remove.tooltip_text = "Bu bilgisayardan unut (sunucudaki oyunun silinmez; iki kez bas)"
+	remove.pressed.connect(func() -> void:
+		if remove.text == "Sil":
+			remove.text = "Emin misin?"
+			return
+		_forget_joined(str(joined["key"]))
+		_fill_saves())
+	row.add_child(remove)
+	return card
+
+
+## Katılınan çevrimiçi oyunlar (user://client.cfg › joined): {key, url, name, password, time, capital, civ, speed,
+## map_size}.
+static func _joined_games() -> Array[Dictionary]:
+	var config := ConfigFile.new()
+	config.load(CLIENT_CONFIG)
+	var result: Array[Dictionary] = []
+	if not config.has_section("joined"):
+		return result
+	for key: String in config.get_section_keys("joined"):
+		var value: Variant = config.get_value("joined", key)
+		if value is Dictionary and value.has("url") and value.has("name"):
+			var entry: Dictionary = value.duplicate()
+			entry["key"] = key
+			result.append(entry)
+	return result
+
+
+## Girişi başarılı olan "Çevrimiçi Oyna" bilgilerini (ve oyunun özetini) Kayıtlı Oyunlar için saklar.
+func _remember_joined() -> void:
+	if _pending_login.is_empty() or not GameState.is_running():
+		return
+	var s := GameState.data
+	var key := ("%s|%s" % [_pending_login["url"], str(_pending_login["name"]).to_lower()]).replace("=", "-").replace(" ", "_")
+	var entry := _pending_login.duplicate()
+	entry["time"] = Time.get_unix_time_from_system()
+	entry["capital"] = s.capital().name if s.capital() != null else ""
+	entry["civ"] = s.civilization
+	entry["speed"] = s.speed
+	entry["map_size"] = s.map_size
+	var config := ConfigFile.new()
+	config.load(CLIENT_CONFIG)
+	config.set_value("joined", key.uri_encode(), entry)
+	config.save(CLIENT_CONFIG)
+	_pending_login = {}
+
+
+static func _forget_joined(key: String) -> void:
+	var config := ConfigFile.new()
+	config.load(CLIENT_CONFIG)
+	if config.has_section_key("joined", key):
+		config.erase_section_key("joined", key)
+		config.save(CLIENT_CONFIG)
+
+
+static func _is_local_url(url: String) -> bool:
+	return url.contains("127.0.0.1") or url.contains("localhost")
+
+
+## "ws://100.1.2.3:7777" → "100.1.2.3:7777".
+static func _url_host(url: String) -> String:
+	return url.get_slice("://", 1) if url.contains("://") else url
+
+
 ## Sunucu kurma paneli (`use_existing`: şu anki sunucu dünyasıyla devam; değilse yeni dünya).
 func _open_host(use_existing: bool) -> void:
 	_set_card(true)
@@ -769,6 +904,7 @@ func _on_connect() -> void:
 	config.set_value("online", "civ", _civ.selected())
 	config.save(CLIENT_CONFIG)
 	_connect.disabled = true
+	_pending_login = {"url": _url.text.strip_edges(), "name": _name.text.strip_edges(), "password": _password.text}
 	GameState.connect_online(_url.text.strip_edges(), _name.text.strip_edges(), _password.text, _invite.text.strip_edges(),
 			_civ.selected(), _team.selected())
 
@@ -784,15 +920,14 @@ func _on_net_status(state: String, detail: String) -> void:
 			_invite.text = ""
 			_password.text = ""
 			_connect.disabled = false
-			_online_box.hide()
-			_set_card(false)
-			hide()   # lobi ekranı (LobbyScreen) açılır
+			_open_lobby()
 		"left":
 			show()
 			_refresh()
 			_online_box.hide()
 			_set_card(false)
 		"online":
+			_remember_joined()
 			_invite.text = ""
 			_password.text = ""
 			_online_box.hide()

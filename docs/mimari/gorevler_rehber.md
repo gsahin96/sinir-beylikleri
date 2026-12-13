@@ -71,6 +71,16 @@
   seçiminin altında ne olacağı yazar (`_choice_note`); çevrimiçi kutudaki "Oyun kur" yeni dünya seçili açar. **"Yeni
   dünya kur çalışmıyor":** port doluyken (eski sunucu penceresi açık) "Sunucuyu başlat" yeni dünya yerine eski
   sunucuya sessizce bağlanıyordu; artık yeni dünya seçiliyken durur ve önce o pencereyi kapatmasını söyler.
+  "Kaç arkadaş" yalnızca yeni dünyada (kayıtlı dünyada davet kodu üretilmez; hesaplar zaten var).
+- **Katılınan çevrimiçi oyunlar Kayıtlı Oyunlar'da (Görkem, 2026-12-13):** arkadaşlar ilk kez "Çevrimiçi Oyna"dan girer
+  (adres, ad, şifre, davet kodu); giriş başarılı olunca (`net_status "online"`) bilgiler ve oyunun özeti
+  `user://client.cfg › joined`'a yazılır (**şifre dahil, düz metin, yalnızca bu bilgisayarda**;
+  `TitleScreen._remember_joined`). Listede "Çevrimiçi · <başkent> · <medeniyet>", "sunucu … · adın …"; Aç aynı
+  bilgilerle yeniden bağlanır (`_on_connect`), Sil kaydı unutur (sunucudaki oyun durur). Bu bilgisayardaki sunucuya
+  (127.0.0.1) girişler listelenmez, o dünya zaten sunucu dünyası satırı olarak görünür.
+- **Lobi anasayfanın kartında (Görkem, 2026-12-13):** `LobbyScreen` artık `VBoxContainer` (tam ekran yarı saydam
+  katman değil; `hud.tscn`'den kalktı), `TitleScreen` kartında geniş açılır (`_open_lobby`: `lobby_changed`, katılanın
+  "lobby" durumu, kurucunun `HostPanel.finished`'i). Kartın Geri'si lobiden ayrılır (`LobbyScreen.leave_lobby`).
 - **Temsili köyler (Görkem'in Gemini çizimleri, 2026-12-13):** `tools/temsili_koy.py` `art/gemini/*_temsili_köy.jpeg` ve
   `sehir_osm.jpg`'nin gri zeminini saydam yapıp kırpar → `assets/ui/sehir_<civ>.png` (`civilizations.json › preview`,
   Nasıl Oynanır'ın ilk sayfası). Seçim kartında önizleme 330 px (kart uzadı, `CARD_RECT`), sancaklar sol altta

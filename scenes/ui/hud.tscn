@@ -21,7 +21,6 @@
 [ext_resource type="Script" path="res://scripts/ui/hero_page.gd" id="19_hero"]
 [ext_resource type="Script" path="res://scripts/ui/away_summary_window.gd" id="20_away"]
 [ext_resource type="Script" path="res://scripts/ui/widgets/map_box.gd" id="21_mapbox"]
-[ext_resource type="Script" path="res://scripts/ui/lobby_screen.gd" id="22_lobby"]
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -303,13 +302,3 @@ grow_vertical = 2
 color = Color(0.05, 0.07, 0.1, 0.7)
 script = ExtResource("15_title")
 
-[node name="LobbyScreen" type="ColorRect" parent="."]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.05, 0.07, 0.1, 0.82)
-script = ExtResource("22_lobby")

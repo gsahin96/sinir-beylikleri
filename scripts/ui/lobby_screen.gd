@@ -1,54 +1,32 @@
 class_name LobbyScreen
-extends ColorRect
-## Oyun öncesi lobi ekranı (çevrimiçi; ServerLobby): sunucuya bağlanan herkes burada toplanır. Takım 1 / Takım 2
+extends VBoxContainer
+## Oyun öncesi lobi (çevrimiçi; ServerLobby): sunucuya bağlanan herkes burada toplanır. 2026-12-13'ten beri anasayfanın
+## kartında (TitleScreen; Görkem'in isteği: önceden oyunun önünde yarı saydam tam ekran katmandı). Takım 1 / Takım 2
 ## sütunları (ya da herkes tek listesi), her oyuncu kendi takımını ve medeniyetini seçer; kurucu modu, hızı ve
 ## haritayı değiştirir, oyuncuları taşır, yapay zekâ ekler/çıkarır (test araçları açıkken), davet kodlarını ve bu
 ## bilgisayarın adresini görür ve "Oyunu başlat"la herkesi aynı anda oyuna sokar. Durumu değiştirmez: her işlem
 ## GameState.lobby_command ile sunucuya gider, ekran sunucudan gelen durumla (EventBus.lobby_changed) yeniden çizilir.
 
-const CARD_WIDTH := 1180.0
-const COLUMN_WIDTH := 540.0
+const CARD_WIDTH := 1040.0
+const COLUMN_WIDTH := 505.0
 
 var _state: Dictionary = {}
 var _card_column := VBoxContainer.new()
-var _scroll := ScrollContainer.new()
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	color = Color(0.05, 0.07, 0.1, 0.82)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-	var card := PanelContainer.new()
-	center.add_child(card)
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	card.add_child(_scroll)
-	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_right", 14)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_scroll.add_child(pad)
 	_card_column.add_theme_constant_override("separation", 12)
 	_card_column.custom_minimum_size = Vector2(CARD_WIDTH, 0)
 	_card_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.add_child(_card_column)
-	_card_column.minimum_size_changed.connect(_fit)
-	get_viewport().size_changed.connect(_fit)
+	add_child(_card_column)
 	EventBus.lobby_changed.connect(func(state: Dictionary) -> void:
 		_state = state
-		visible = true
 		_rebuild())
 	EventBus.net_status.connect(func(state: String, _detail: String) -> void:
 		if state in ["online", "closed", "error"]:
 			visible = false)
-
-
-func _fit() -> void:
-	var content := (_card_column.get_parent() as Control).get_combined_minimum_size()
-	_scroll.custom_minimum_size = Vector2(content.x, minf(content.y, get_viewport_rect().size.y - 60.0))
 
 
 func _rebuild() -> void:
@@ -86,10 +64,7 @@ func _rebuild() -> void:
 	leave.text = "Lobiden ayrıl"
 	leave.theme_type_variation = &"GhostButton"
 	leave.focus_mode = Control.FOCUS_NONE
-	leave.pressed.connect(func() -> void:
-		visible = false
-		GameState.leave_online()
-		EventBus.net_status.emit("left", ""))   # açılış ekranı geri gelir
+	leave.pressed.connect(leave_lobby)
 	footer.add_child(leave)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -105,6 +80,13 @@ func _rebuild() -> void:
 	else:
 		footer.add_child(_muted("Oyunu kuranın başlatması bekleniyor…"))
 	_card_column.add_child(footer)
+
+
+## Lobiden ayrılır (anasayfanın sol üstteki Geri'si de bunu çağırır); anasayfa menüye döner.
+func leave_lobby() -> void:
+	visible = false
+	GameState.leave_online()
+	EventBus.net_status.emit("left", "")
 
 
 ## Mod, hız ve harita (kurucu değiştirir; diğerleri yalnızca görür).

@@ -25,6 +25,8 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 - Nasıl Oynanır: görselli, tıklayarak geçilen 6 sayfalık özet (Giriş/Gelişme/Sonuç); Genel Bakış anasayfada.
 - Çevrimiçi dünyalar Kayıtlı Oyunlar'da (Tek kişilik / Çevrimiçi); "Yeni dünya kur" port doluyken artık uyarır;
   temsili köyler seçim kartında büyük, sancaklar sol altta; Genel Bakış ipuçları okunur.
+- Katılınan çevrimiçi oyunlar Kayıtlı Oyunlar'da (Aç ile yeniden bağlanır; şifre client.cfg'de düz metin);
+  lobi anasayfanın kartında; kayıtlı dünyada "Kaç arkadaş" gizli. Ayrı portta lobili sunucuyla denendi.
 - Effort uyarısı CLAUDE.md'den kaldırıldı (Görkem hep High kullanır).
 
 ### ▶ 2026-12-13: hükümdarlar orduyla yürüyor (uygulandı, kayıt v43; ayrıntı `docs/mimari/binalar_arastirma.md` §4.39 sonu)

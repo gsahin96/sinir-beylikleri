@@ -32,6 +32,7 @@ var _new_world := Button.new()
 var _name := LineEdit.new()
 var _password := LineEdit.new()
 var _friends := SpinBox.new()
+var _friends_label := Label.new()
 ## Yapay zekâ oyuncu sayısı (yalnızca test araçları açıkken ve yeni dünyada; bkz. Bots).
 var _bots := SpinBox.new()
 var _bots_label := Label.new()
@@ -238,7 +239,7 @@ func _build() -> void:
 	_bots.value_changed.connect(func(_v: float) -> void: _on_team_mode_changed(_setup.team_mode()))
 	for pair: Array in [["Adın", _name], ["Şifren", _password], ["Kaç arkadaş", _friends], ["Yapay zekâ oyuncu", _bots],
 			["Bağlantı noktası", _port]]:
-		var label := Label.new() if pair[1] != _bots else _bots_label
+		var label := _bots_label if pair[1] == _bots else (_friends_label if pair[1] == _friends else Label.new())
 		label.text = pair[0]
 		label.theme_type_variation = &"MutedLabel"
 		fields.add_child(label)
@@ -321,6 +322,9 @@ func _select_existing(use_existing: bool) -> void:
 	_continue_world.set_pressed_no_signal(_use_existing)
 	_new_world.set_pressed_no_signal(not _use_existing)
 	_setup.visible = false   # yeni dünyanın ayarları (düzen, hız, harita, medeniyet) lobide seçilir
+	# "Kaç arkadaş" yalnızca yeni dünyada (o kadar davet kodu üretilir); kayıtlı dünyada hesaplar zaten var.
+	_friends.visible = not _use_existing
+	_friends_label.visible = not _use_existing
 	if _use_existing:
 		var names: PackedStringArray = _summary.get("names", PackedStringArray())
 		_choice_note.text = "Şu anki dünya sürer: %d oyuncu%s, turun %d. günü. Adın ve şifrenle bağlanırsın." % [
@@ -364,7 +368,7 @@ func _on_start() -> void:
 	_needs_invite = not _use_existing or not accounts.users.has(player_name.to_lower())
 	_friends.apply()
 	_bots.apply()
-	var invites := int(_friends.value) + (1 if _needs_invite else 0)
+	var invites := (int(_friends.value) if not _use_existing else 0) + (1 if _needs_invite else 0)
 	var options := _setup.options()
 	var bots := int(_bots.value) if _bots.visible else 0
 	var rules := GameData.db.world.size_def(int(options["size"]))
