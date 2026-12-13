@@ -9,6 +9,7 @@ roma_hero = hero_roma, viking_<rol> ve viking_hero = hero_viking (CIV_UNITS); ro
 
   python tools/portre_resimleri.py
 """
+import gemini_yol
 import os
 
 from PIL import Image, ImageDraw
@@ -93,7 +94,7 @@ def trim_paper(im):
 def main():
     mask, ring = frame_masks()
     sources = {}
-    for f in sorted(os.listdir(SRC)):
+    for f in sorted(gemini_yol.names()):
         if not f.startswith("portre_") or not f.lower().endswith((".png", ".jpg", ".jpeg")):
             continue
         name = f[len("portre_"):].rsplit(".", 1)[0]
@@ -104,7 +105,7 @@ def main():
         sources[name] = f
     os.makedirs(OUT, exist_ok=True)
     for name, f in sorted(sources.items()):
-        im = trim_paper(Image.open(os.path.join(SRC, f)).convert("RGBA"))
+        im = trim_paper(Image.open(gemini_yol.path(f)).convert("RGBA"))
         side = min(im.size)
         im = im.crop(((im.width - side) // 2, (im.height - side) // 2, (im.width + side) // 2, (im.height + side) // 2))
         im = im.resize((SIZE, SIZE), Image.LANCZOS)

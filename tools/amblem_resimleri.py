@@ -5,6 +5,7 @@ Girdi: art/gemini/amblem_<osm|roma|viking|japon>.(png|jpg) — düz magenta (#FF
 
   python tools/amblem_resimleri.py
 """
+import gemini_yol
 import os
 import sys
 
@@ -35,12 +36,12 @@ def convert(short, path):
 
 
 def main():
-    for f in sorted(os.listdir(SRC)):
+    for f in sorted(gemini_yol.names()):
         if not f.startswith("amblem_") or not f.lower().endswith((".png", ".jpg", ".jpeg")):
             continue
         short = f[len("amblem_"):].rsplit(".", 1)[0]
         if short in CIVS:
-            convert(short, os.path.join(SRC, f))
+            convert(short, gemini_yol.path(f))
 
 
 if __name__ == "__main__":

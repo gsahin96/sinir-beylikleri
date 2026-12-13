@@ -7,6 +7,7 @@ Girdi: art/gemini/figur_<medeniyet>_<rol>.(png|jpg) veya figur_<npc>.(png|jpg) �
   python tools/figur_resimleri.py            # tümü
   python tools/figur_resimleri.py osm_akinci # yalnızca biri
 """
+import gemini_yol
 import os
 import sys
 
@@ -88,13 +89,13 @@ def convert(name, path):
 
 def main():
     wanted = sys.argv[1:]
-    for f in sorted(os.listdir(SRC)):
+    for f in sorted(gemini_yol.names()):
         if not f.startswith("figur_") or not f.lower().endswith((".png", ".jpg", ".jpeg")):
             continue
         name = f[len("figur_"):].rsplit(".", 1)[0]
         if wanted and name not in wanted:
             continue
-        convert(name, os.path.join(SRC, f))
+        convert(name, gemini_yol.path(f))
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ altıgenini çizer (kontrol için).
 
   python tools/arazi_resimleri.py [--preview önizleme.png] [orman_0 kil_2 ...]
 """
+import gemini_yol
 import json
 import os
 import sys
@@ -75,14 +76,14 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     anchors = {}
     shots = []
-    for f in sorted(os.listdir(SRC)):
+    for f in sorted(gemini_yol.names()):
         if not f.startswith("arazi_") or not f.lower().endswith((".png", ".jpg", ".jpeg")):
             continue
         name = f[len("arazi_"):].rsplit(".", 1)[0]
         kind, _, stage = name.partition("_")
         if kind not in TYPES or args and name not in args:
             continue
-        im = key_magenta(crop_to_key(Image.open(os.path.join(SRC, f)).convert("RGB")))
+        im = key_magenta(crop_to_key(Image.open(gemini_yol.path(f)).convert("RGB")))
         box = im.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
         pad = 8
         im = im.crop((max(0, box[0] - pad), max(0, box[1] - pad), min(im.width, box[2] + pad), min(im.height, box[3] + pad)))

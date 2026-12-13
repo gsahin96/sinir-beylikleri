@@ -10,6 +10,13 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (7): Japon binaları tamam, art/gemini klasörlü
+
+- §15.3 2. grup (20 resim) oyunda: bütün Japon binaları üç aşamalı (`docs/mimari/viking_japon.md` sonu). İsteğe bağlı
+  Saray/Medrese aşama 3 yeniden çizimi bekleniyor.
+- `art/gemini/` medeniyet ve türe göre klasörlere ayrıldı (Görkem'in isteği; `art/gemini/OKU.txt`); araçlar resmi
+  adıyla bulur (`tools/gemini_yol.py`). Yeni resimler köke bırakılabilir, Claude adlandırıp taşır.
+
 ### ▶ 2026-12-13 gece (6): kayıtlı oyun kopyaları, son oynanış zamanı
 
 - Aynı oyunun üç kopyası: iki pencere aynı anda açıkken eski pencere kaldırılan kaydı geri yazıyordu; artık yazmaz

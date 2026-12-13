@@ -6,6 +6,7 @@ kalacak biçimde kare kırpılır, en fazla 1024 px.
   python tools/parca_resimleri.py            # tümü
   python tools/parca_resimleri.py osm_degirmen_kanat
 """
+import gemini_yol
 import os
 import sys
 
@@ -38,8 +39,8 @@ def key_magenta(im):
 
 
 def convert(name):
-    path = next((os.path.join(SRC, "parca_%s.%s" % (name, e)) for e in ("png", "jpg", "jpeg")
-                 if os.path.exists(os.path.join(SRC, "parca_%s.%s" % (name, e)))), None)
+    path = next((gemini_yol.path("parca_%s.%s" % (name, e)) for e in ("png", "jpg", "jpeg")
+                 if os.path.exists(gemini_yol.path("parca_%s.%s" % (name, e)))), None)
     if path is None:
         print("%s: art/gemini/parca_%s.* yok" % (name, name))
         return
@@ -59,7 +60,7 @@ def convert(name):
 
 
 def main():
-    names = sys.argv[1:] or sorted({os.path.splitext(f)[0][6:] for f in os.listdir(SRC) if f.startswith("parca_")})
+    names = sys.argv[1:] or sorted({os.path.splitext(f)[0][6:] for f in gemini_yol.names() if f.startswith("parca_")})
     for name in names:
         convert(name)
 

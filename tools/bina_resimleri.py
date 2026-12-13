@@ -23,6 +23,7 @@ Girdi: art/gemini/bina_<medeniyet>_<bina>.png (veya .jpg; insanları silinmiş b
   python tools/bina_resimleri.py --components roma_cami   # --components: aşamaları dikey kesimle değil bağlı parçalardan
                                                           # ayır (arsaları yan yana taşan Cami ve Saray çizimleri)
 """
+import gemini_yol
 import os
 import sys
 from collections import deque
@@ -443,7 +444,7 @@ def convert(name, hd=False, holes=False, single=False, paper=False, islands=Fals
     # Mahalle evleri (GEMINI_PROMPTLARI §11): ev_osm_1 → osm_ev1 (üç ev → ev1_1..3); aşamalar gibi kesilir.
     if name in ALIASES:
         candidates = ["%s.%s" % (ALIASES[name], ext) for ext in ("png", "jpg", "jpeg")]
-    path = next((os.path.join(SRC, c) for c in candidates if os.path.exists(os.path.join(SRC, c))), None)
+    path = next((gemini_yol.path(c) for c in candidates if os.path.exists(gemini_yol.path(c))), None)
     if path is None:
         print("%s: art/gemini/bina_%s.png/.jpg yok" % (name, name))
         return
@@ -508,7 +509,7 @@ def main():
     stage_mode = "--stage" in sys.argv[1:]
     global cool_shadow
     cool_shadow = "--cool" in sys.argv[1:]
-    names = args or sorted({os.path.splitext(f)[0][5:].replace("_temiz", "") for f in os.listdir(SRC)
+    names = args or sorted({os.path.splitext(f)[0][5:].replace("_temiz", "") for f in gemini_yol.names()
                             if f.startswith("bina_") and os.path.splitext(f)[1] in (".png", ".jpg", ".jpeg")})
     for name in names:
         convert(name, hd, holes, single, paper, islands, shadow, components, stage_mode)

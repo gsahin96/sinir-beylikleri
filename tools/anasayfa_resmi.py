@@ -11,6 +11,7 @@
 
 Kullanım: python tools/anasayfa_resmi.py
 """
+import gemini_yol
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -18,8 +19,8 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 GEMINI = ROOT / "art" / "gemini"
 UI = ROOT / "assets" / "ui"
-BACKGROUND = GEMINI / "anasayfa_arka_plan.jpeg"
-SAMPLE = GEMINI / "kayıtlı_oyunlar_menüsü_örnek_görsel.jpeg"
+BACKGROUND = Path(gemini_yol.path("anasayfa_arka_plan.jpeg"))
+SAMPLE = Path(gemini_yol.path("kayıtlı_oyunlar_menüsü_örnek_görsel.jpeg"))
 SIZE = (1920, 1080)
 # Örnekte kartın yeri (piksel) ve kart içindeki bölgeler (kartın kendi koordinatlarında).
 PANEL = (598, 76, 1486, 852)

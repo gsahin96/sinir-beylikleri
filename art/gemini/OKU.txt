@@ -1,1 +1,19 @@
-Gemini çıktıları (ham PNG). Godot bu klasörü görmez (.gdignore); oyuna giren sürümleri assets/ altında.
+Gemini çıktıları (ham resimler). Godot bu klasörü görmez (.gdignore); oyuna giren sürümleri assets/ altında.
+
+Klasörler (2026-12-13):
+  osmanli/, roma/, viking/, japonya/
+      binalar/            bina_<medeniyet>_<bina>[_1|_3|_temiz], mahalle evleri, dönen parçalar
+      birlikler/          figur_ ve portre_<medeniyet>_<birlik>
+      kahraman/           kahraman_<medeniyet>_taban ve eşyalar, kahramanın portresi, hareket videosu
+      hukumdar_ve_vali/   hükümdar portreleri, valinin portresi
+      secim_ekrani/       medeniyet seçim ekranı arka planları, temsili köy
+      amblem_<medeniyet>  (medeniyetin kendi klasöründe)
+  ortak/
+      arayuz/             anasayfa, kayıtlı oyunlar, kurulum ve oyun içi arayüz örnekleri
+      araziler/           arazi çizimleri ve şablonu
+      binekler/           kahramanın binekleri
+      npc/                eşkıya, okçu ve hayvanların portreleri ve çizimleri
+  _adsiz/                 adı verilmemiş ham Gemini çıktıları (araçlar bakmaz)
+
+Yeni resimler doğrudan bu klasörün köküne de kaydedilebilir; Claude adlandırıp yerine taşır.
+Araçlar (tools/*.py) resimleri yalnızca adıyla arar (tools/gemini_yol.py), hangi klasörde olduğu önemli değil.

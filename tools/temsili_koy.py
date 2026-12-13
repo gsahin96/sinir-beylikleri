@@ -8,6 +8,7 @@ küçültülür. Çıktı assets/ui/sehir_<kimlik>.png (saydam; parşömen ve ko
 
   python tools/temsili_koy.py
 """
+import gemini_yol
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -58,7 +59,7 @@ def process(path: Path) -> Image.Image:
 
 def main() -> None:
     for civ, name in SOURCES.items():
-        path = SRC / name
+        path = Path(gemini_yol.path(name))
         if not path.exists():
             print("yok:", path)
             continue

@@ -13,6 +13,7 @@ düğmeler ve yazılar yok. Bulanıklaştırma ve kırpma gerekmez, yalnızca k�
   python tools/secim_resimleri.py                     # tümü, art/gemini'den
   python tools/secim_resimleri.py --src <klasör>      # ham resimler başka yerdeyse (ör. ana kopyanın art/gemini'si)
 """
+import gemini_yol
 import os
 import sys
 
@@ -61,15 +62,14 @@ def process(path: str, crop_top: int, clean: bool = False) -> Image.Image:
 
 
 def main() -> None:
-    src = os.path.join(ROOT, "art", "gemini")
-    if "--src" in sys.argv:
-        src = sys.argv[sys.argv.index("--src") + 1]
+    src = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else ""
+    find = (lambda name: os.path.join(src, name)) if src else gemini_yol.path
     os.makedirs(OUT, exist_ok=True)
     for prefix, (civ, crop_top) in CIVS.items():
-        path = os.path.join(src, "%s_arkaplan.jpeg" % prefix)
+        path = find("%s_arkaplan.jpeg" % prefix)
         clean = os.path.exists(path)
         if not clean:
-            path = os.path.join(src, "%s_medeniyet_seçim_sayfası.jpeg" % prefix)
+            path = find("%s_medeniyet_seçim_sayfası.jpeg" % prefix)
         if not os.path.exists(path):
             print("yok:", path)
             continue

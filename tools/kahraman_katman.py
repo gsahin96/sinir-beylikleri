@@ -13,6 +13,7 @@ kahramanınkiyle aynı çizgide).
   python tools/kahraman_katman.py            # iki medeniyet + binekler
   python tools/kahraman_katman.py roma       # yalnızca biri (osm, roma, binek)
 """
+import gemini_yol
 import os
 import sys
 
@@ -40,7 +41,7 @@ GROW_PX = 3                # maske kenarı bu kadar genişler (kenar yumuşatmas
 
 def _find(name):
     for ext in ("png", "jpg", "jpeg"):
-        p = os.path.join(SRC, "%s.%s" % (name, ext))
+        p = gemini_yol.path("%s.%s" % (name, ext))
         if os.path.exists(p):
             return p
     return None

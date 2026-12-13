@@ -153,3 +153,8 @@
   `GEMINI_PROMPTLARI` §15.3'e isteğe bağlı yeniden çizim eklendi, 2. grup istemleri "daha yüksek" diye sıkılaştırıldı.
   Tek çizimli Japon binaları (Depo, Ambar, Jinja…) erken seviyede büyük: aşama 2 çizimi seviye 1'den görünüyor; 2. grup
   gelince düzelir.
+- **Eksik aşamaların 2. grubu (2026-12-13 gece):** Depo, Ambar, Pazar, Sığınak, Değirmen, Hızarhane, Dökümhane, Hamam,
+  Silahhane ve Jinja'nın aşama 1 ve 3'ü (20 resim, düz gri zemin: `bina_resimleri.py --stage --shadow --cool`, ölçüler
+  belgedeki kurala göre). Artık bütün Japon binaları üç aşamalı (Konak'ın aşama 1'i yedek çizim). Gemini aşama 3'leri
+  çoğunlukla arsayı dolduran alçak yapı toplulukları olarak çizdi (ör. Jinja 4,6 → 2,2 m); köy seviye 2 / 5 / 10'da
+  çizildi, büyüme okunuyor, ölçeklenmedi. Değirmen'in aşama 1'inde su çarkı yok, aşama 3'ünde çark durağan.

@@ -16,12 +16,13 @@ Oyunda 1920 genişliğe göre ölçeklenir (SCALE). Çıktılar assets/ui/ altı
 
 Kullanım: python tools/oyun_ici_arayuz.py
 """
+import gemini_yol
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageStat
 
 ROOT = Path(__file__).resolve().parent.parent
-REF = ROOT / "art" / "gemini" / "oyun içi görsel örnek.jpeg"
+REF = Path(gemini_yol.path("oyun içi görsel örnek.jpeg"))
 UI = ROOT / "assets" / "ui"
 SCALE = 1920 / 2720
 SS = 4   # çizimde süper örnekleme
