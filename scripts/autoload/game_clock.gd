@@ -9,8 +9,12 @@ var _timer: Timer
 var offset: float = 0.0
 
 
-## Şu anki Unix zaman damgası (saniye). Oyunda zaman her zaman buradan okunur.
+## Şu anki Unix zaman damgası (saniye). Oyunda zaman her zaman buradan okunur. Oyun durdurulmuşsa durduğu an
+## (bkz. Pause; çevrimiçide görüntüdeki durma anı).
 func now() -> float:
+	var s: GameStateData = GameState.data
+	if s != null and s.paused_at > 0.0:
+		return s.paused_at
 	return Time.get_unix_time_from_system() + offset
 
 

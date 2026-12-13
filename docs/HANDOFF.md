@@ -10,6 +10,15 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13: anasayfa, oyundan anasayfaya dönüş, oyunu durdurma (uygulandı; §4.49)
+
+- Anasayfa taş salon resmiyle tam ekran (oyun arkada görünmez), "Çıkış" düğmesi; üst çubukta "Anasayfa" ve
+  "Durdur"/"Devam et". Durdurulmuşken her şey kilitli; zaman yalnızca Durdur'la durur (kapalıyken akar); çevrimiçide
+  yalnızca kurucu. Ekran görüntüsüyle kontrol edildi (ayrı APPDATA), çevrimiçi durdurma gerçek sunucuda denenmedi
+  (yalnızca `test_pause.gd`'deki sunucu testi).
+- Bey animasyonu (canlı resim) `civ-secim-ekrani` alt oturumuna verildi.
+- Effort uyarısı CLAUDE.md'den kaldırıldı (Görkem hep High kullanır).
+
 ### ▶ 2026-12-13: hükümdarlar orduyla yürüyor (uygulandı, kayıt v43; ayrıntı `docs/mimari/binalar_arastirma.md` §4.39 sonu)
 
 Görkem'in isteği ve seçimleri (§4.39'daki "pasif, savaşa girmez, ölmez" kuralının yerini aldı; oyunda gözle denenmedi):
@@ -180,4 +189,4 @@ false, dışa aktar, `tools/paketle.py`, zip exe ile sunucu + istemci denemesi, 
   `CheckBox`/`CheckButton` temanın mavi düğme stilini alır → `theme_type_variation = &"GhostButton"`.
 - **Testlerde** `TestCase.new_state()` baskınları ve maceraları kapalı, kahramanı ölü kurar; ilgili testler açıkça açar
   (`with_hero(s)`). Sürüm testlerinde `CURRENT_VERSION >= N` kullan (tam eşitlik bir sonraki sürümde kırılır).
-- Her adım sonunda Onur'a: ne değişti + Godot'da ne test etmeli (Türkçe, kısa). Zor işlerde önce "Bu görev için High effort önerilir".
+- Her adım sonunda Onur'a: ne değişti + Godot'da ne test etmeli (Türkçe, kısa). Effort uyarısı verilmez (Görkem hep High kullanır).

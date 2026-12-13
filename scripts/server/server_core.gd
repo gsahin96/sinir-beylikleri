@@ -10,7 +10,8 @@ extends RefCounted
 ##   girişte; civ: medeniyet, bilinmeyen/boş ise varsayılan; team: takımlı modda takımın sırası, 0'dan)}
 ##             {"t": "info"}  (giriş gerekmez: katılma ekranı için dünyanın takım modu ve takımları)
 ##             {"t": "lobby_cmd", "cmd", "args"}  (lobide; ServerLobby.apply, kurucu "start" ile oyunu başlatır)
-##             {"t": "cmd", "id": int, "cmd": String, "args": {...}}
+##             {"t": "cmd", "id": int, "cmd": String, "args": {...}}  ("pause" / "resume": oyunu durdurur, devam
+##             ettirir; yalnızca kurucu, bkz. Pause)
 ##   sunucu  → {"t": "welcome", "player_id", "server_time", "name"}
 ##             {"t": "view", "state": {...}, "server_time"}   (ViewBuilder; her komuttan, oyuncuyu ilgilendiren
 ##             olaydan sonra ve en geç VIEW_INTERVAL_SEC'de bir)
@@ -22,6 +23,8 @@ extends RefCounted
 ## Lobi (`enable_lobby`, "Oyun kur" ile açılan sunucu): dünya yokken giriş yapan lobiye girer (hesap açılır, oyuncusu
 ## yok); kurucu başlatınca dünya kurulur, lobidekilere welcome + görüntü gider. Lobisiz sunucuda eskisi gibi ilk kayıt
 ## dünyayı kurar. Oyuncusu olmayan hesap dünya kurulduktan sonra girerse boş yere yeni oyuncu olarak katılır.
+## Saat: ağ katmanı gerçek saati verir; dünyanın saati gerçek saat + `world.clock_offset`, durdurulmuşsa durduğu an
+## (`game_now`, Pause). Görüntülerin ve welcome'ın "server_time"ı dünyanın saatidir.
 
 const PROTOCOL := 1
 const VIEW_INTERVAL_SEC := 5.0
@@ -29,6 +32,8 @@ const FAIL_PROTOCOL := "protocol"
 const FAIL_DATA := "data_mismatch"
 const FAIL_NOT_LOGGED_IN := "not_logged_in"
 const FAIL_BAD_MESSAGE := "bad_message"
+const CMD_PAUSE := "pause"
+const CMD_RESUME := "resume"
 ## Doğma yeri kalmadı (en fazla oyuncu = world.json › multiplayer.spawn_order uzunluğu).
 const FAIL_WORLD_FULL := "world_full"
 ## Takımlı modda seçilen takım yok veya dolu.
@@ -54,6 +59,8 @@ var _dirty: Dictionary = {}
 var _next_view_at := 0.0
 ## Hesaplar veya dünya değişti (kaydedilmeli).
 var accounts_changed := false
+## Oyun durduruldu / devam etti (ağ katmanı dünyayı hemen kaydeder).
+var pause_changed := false
 
 
 func _init(p_db: GameDb, p_accounts: ServerAccounts, p_world: GameStateData, p_speed: int,
@@ -69,6 +76,8 @@ func _init(p_db: GameDb, p_accounts: ServerAccounts, p_world: GameStateData, p_s
 
 ## Gelen bir mesajı işler. `now`: sunucu saati.
 func handle_message(conn: int, text: String, now: float) -> Array[Dictionary]:
+	var real := now
+	now = game_now(real)
 	var out: Array[Dictionary] = []
 	var json := JSON.new()
 	if json.parse(text) != OK or not json.data is Dictionary:
@@ -79,7 +88,10 @@ func handle_message(conn: int, text: String, now: float) -> Array[Dictionary]:
 		"hello":
 			_hello(conn, msg, now, out)
 		"cmd":
-			_command(conn, msg, now, out)
+			if str(msg.get("cmd", "")) in [CMD_PAUSE, CMD_RESUME]:
+				_pause_command(conn, msg, real, out)
+			else:
+				_command(conn, msg, now, out)
 		"info":
 			out.append(_msg(conn, info()))
 		"lobby_cmd":
@@ -168,6 +180,7 @@ func _start_lobby(now: float, out: Array[Dictionary]) -> void:
 		return
 	world = started["world"]
 	var ids: Dictionary = started["ids"]
+	world.host_player = int(ids.get(lobby.host, 0))   # oyunu durdurabilen kurucu
 	for key: String in ids:
 		accounts.set_player_id(key, int(ids[key]))
 	accounts_changed = true
@@ -204,6 +217,7 @@ func tick(now: float) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if world == null:
 		return out
+	now = game_now(now)
 	_advance(now)
 	if now >= _next_view_at:
 		_next_view_at = now + VIEW_INTERVAL_SEC
@@ -285,6 +299,36 @@ func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> v
 	_flush_views(now, out)
 
 
+## Dünyanın saati: gerçek saat + dünyanın saat kayması; durdurulmuşsa durduğu an (dünya yoksa gerçek saat).
+func game_now(real: float) -> float:
+	return real if world == null else Pause.game_time(world, real, world.clock_offset)
+
+
+## Oyunu durdurur / devam ettirir (yalnızca kurucu). Herkese yeni görüntü gider (durdurulmuş saat ve server_time).
+func _pause_command(conn: int, msg: Dictionary, real: float, out: Array[Dictionary]) -> void:
+	if not sessions.has(conn) or world == null:
+		_reject(conn, FAIL_NOT_LOGGED_IN, out)
+		return
+	var player_id: int = sessions[conn]
+	var result := {"ok": false, "code": Pause.FAIL_NOT_HOST}
+	if Pause.can_control(world, player_id):
+		if str(msg.get("cmd", "")) == CMD_PAUSE:
+			_advance(game_now(real))
+			var code := Pause.pause(world, game_now(real))
+			result = {"ok": code == Pause.RESULT_OK, "code": code}
+		elif Pause.is_paused(world):
+			world.clock_offset = Pause.resume(world, real, world.clock_offset)
+			result = {"ok": true, "code": Pause.RESULT_OK}
+		else:
+			result = {"ok": false, "code": Pause.FAIL_NO_CHANGE}
+	out.append(_msg(conn, {"t": "result", "id": msg.get("id", 0), "result": result}))
+	if result["ok"]:
+		pause_changed = true
+		for p in world.players:
+			_dirty[p.id] = true
+	_flush_views(game_now(real), out)
+
+
 func _command(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> void:
 	if not sessions.has(conn):
 		_reject(conn, FAIL_NOT_LOGGED_IN, out)
@@ -309,6 +353,7 @@ func _new_player(now: float, civ: String = "", team: int = 0) -> PlayerState:
 		world = GameStateData.create_new(db, now, randi(), GameStateData.MODE_MULTIPLAYER, speed, map_size, civ,
 				team_mode, team)
 		Bots.add_bots(db, world, bots, now)
+		world.host_player = world.players[0].id   # dünyayı kuran: oyunu durdurabilen kurucu
 		_next_view_at = now
 		return world.players[0]
 	var tile := World.spawn_tile(db, world, team)

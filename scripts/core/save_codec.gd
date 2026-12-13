@@ -50,7 +50,8 @@ extends RefCounted
 ##   35: Harita boyutu (dünyada "map_size": kenar uzunluğu; eski dünyalar tek oyunculuda 15, çok oyunculuda 25)
 ##   42: Takım modu (dünyada "team_mode"; eski kayıtlarda "ffa"); Elçilik kaldırıldı (bina okumada atılır),
 ##       ittifaklar takım oldu (kurucu, davet ve bekleme süresi atılır; eski ittifaklar takım gibi kalır)
-##   43: Hükümdarlar orduyla yürür (seferde isteğe bağlı "rulers"; eski seferlerde hükümdar yok)
+##   43: Hükümdarlar orduyla yürür (seferde isteğe bağlı "rulers"; eski seferlerde hükümdar yok); oyunu durdurma
+##       (dünyada "paused_at": durduğu oyun anı, 0 = akıyor) ve çevrimiçi kurucu ("host_player"); eskilerde yok
 const CURRENT_VERSION := 43
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
@@ -99,6 +100,10 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 
 	if _is_number(d.get("clock_offset")):
 		s.clock_offset = float(d["clock_offset"])
+	if _is_number(d.get("paused_at")):
+		s.paused_at = maxf(0.0, float(d["paused_at"]))
+	if _is_number(d.get("host_player")):
+		s.host_player = int(d["host_player"])
 	if _is_number(d.get("map_seed")):
 		s.map_seed = int(d["map_seed"])
 	else:

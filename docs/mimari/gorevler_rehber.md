@@ -36,3 +36,28 @@
   (`Victory.end_hostilities`: her oyuncunun baskınları ve rakip saldırıları kapanır, yoldaki ordular döner; Ayarlar'da
   iki düğme tur bitince kilitli). Test `test_victory.gd › test_round_end_stops_hostilities`.
 - Kayıt **v19** (`guide {hidden, help_seen}`; v18'den göçte rehber görünür, yardım görülmüş sayılır).
+
+### 4.49 Anasayfa, oyundan anasayfaya dönüş, oyunu durdurma (Görkem'in isteği ve kararları, 2026-12-13; uygulandı)
+- **Anasayfa:** `TitleScreen` artık oyunun önünde yarı saydam değil, tam ekran: taş salon resmi
+  (`assets/ui/anasayfa.jpg`; `tools/anasayfa_resmi.py` `art/gemini/oyun_kurulumu_görünüm.jpeg`'nin ortasındaki Gemini
+  kartını bulanıklaştırıp koyulaştırır, kartsız temiz resim gelirse `--clean`) ve ortasında menü: Devam et / Başla,
+  Çevrimiçi oyna, Kayıtlı oyunlar, Nasıl oynanır, Yeni oyun, **Çıkış** (kaydedip kapatır). Arkadaki oyun görünmez
+  (renk opak). Oyun yine açılışta yüklenir (özet ve "Devam et" için), zaman akar.
+- **Oyundan anasayfaya:** üst çubukta "Anasayfa" (`EventBus.home_requested` → `TitleScreen._show_main`); kayıtlı
+  oyunlara geçmek için Ayarlar › Yeni oyun › Geri yolu gerekmez. Çevrimiçide anasayfa bağlantıyı koparmaz
+  ("Yeniden bağlan" / "Tek oyunculuya dön" eskisi gibi).
+- **Durdurma** (`core/Pause`): üst çubukta "Durdur" / "Devam et" (tek oyunculuda; çevrimiçide yalnızca kurucu) ve
+  durdurulmuşken altında kırmızı şerit (`PauseBanner`, kurucuda "Devam et" düğmesi). **Kararlar:** durdurulmuşken her
+  şey kilitli (oyun komutları `Pause.FAIL_PAUSED`; `Pause.ALLOWED_WHILE_PAUSED`: köy geçişi, raporları okundu sayma,
+  yardım/rehber; yönetici komutları serbest), zaman yalnızca "Durdur"la durur: anasayfada ve oyun kapalıyken akar
+  (çevrimdışı ilerleme aynen); durdurulmuş oyun kapatılıp açılınca yine durdurulmuştur (`GameState.boot` durma anına
+  ilerletir). Kayıtta dünyada `paused_at` (oyun saati; 0 = akıyor) ve `host_player` (**kayıt v43**, eskilerde yok).
+  Saat: `GameClock.now()` durdurulmuşken `data.paused_at` döner; devam edince `Pause.resume` saat kaymasını
+  (tek oyunculuda `GameClock.offset`, sunucuda dünyanın `clock_offset`'i) gerçek saat + kayma = durduğu an olacak
+  biçimde kurar. **Sunucu:** `ServerCore.game_now(real)` dünyanın saati (handle_message ve tick girişte çevirir;
+  görüntülerin ve welcome'ın `server_time`'ı dünyanın saati), `{"t": "cmd", "cmd": "pause" | "resume"}`
+  (`_pause_command`, yalnızca `Pause.can_control`; herkese görüntü, `pause_changed` ile dünya hemen kaydedilir).
+  Kurucu: lobide kurucunun oyuncusu, lobisiz dünyada dünyayı kuran; kayıtta yoksa yapay zekâ olmayan ilk oyuncu
+  (`Pause.host_id`). İstemci görüntüde durma durumu değişince saat kaymasını `server_time`'dan yeniden kurar ve
+  `pause_changed` yayınlar. Durdurulmuşken reddedilen komutların hata bildirimleri gizlenir, yerine tek "Oyun
+  durduruldu" uyarısı (`GameState._notify_paused`, `ToastArea`). Testler `tests/test_pause.gd`.

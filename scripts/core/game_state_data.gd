@@ -29,6 +29,10 @@ var team_mode: String = TeamsDef.FFA
 ## Tek oyunculu kaydın saat kayması (saniye; GameClock.offset): kayıtlı oyunlar arasında geçince oynanmayan oyun
 ## dondurulur, dönünce aradaki süre bundan düşülür (SaveSystem). Sunucu ve yeni oyun 0.
 var clock_offset: float = 0.0
+## Oyun durdurulduysa durduğu an (oyun saati); 0 = akıyor (bkz. Pause).
+var paused_at: float = 0.0
+## Çevrimiçi dünyanın kurucusu (oyunu durdurabilen oyuncu; 0 = bilinmiyor, Pause.host_id ilk insan oyuncuyu alır).
+var host_player: int = 0
 ## İstemcinin sunucu görüntüsünden kurduğu kopya mı (kayda yazılmaz). Yerel tahminde başka oyuncuların gizli
 ## verisi yoktur; oyuncular arası savaş burada çözülmez (Pvp.arrive).
 var remote := false
@@ -562,6 +566,8 @@ func to_dict() -> Dictionary:
 		"map_size": map_size,
 		"team_mode": team_mode,
 		"clock_offset": clock_offset,
+		"paused_at": paused_at,
+		"host_player": host_player,
 		"map_seed": map_seed,
 		"speed": speed,
 		"last": last,

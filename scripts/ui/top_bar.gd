@@ -2,7 +2,9 @@ extends PanelContainer
 ## Üst çubuk: oyun ve köy adı, dört kaynak (miktar / kapasite, doluluk, saatlik net),
 ## nüfus, oyun hızı seçimi ve ayarlar düğmesi. Birden çok köy varsa köy adının yerine köy seçici
 ## (ad + koordinat); PageUp / PageDown ile köyler arasında geçilir. Zafer Puanı düğmesi (ZP, günlük kazanç,
-## turun kalanı) Zafer Puanı sayfasını açar.
+## turun kalanı) Zafer Puanı sayfasını açar. "Durdur" / "Devam et" (tek oyunculuda ve çevrimiçi kurucuda; bkz. Pause) ve
+## "Anasayfa" (açılış ekranına döner: kayıtlı oyunlar, yeni oyun, çevrimiçi) ayarların yanında; durdurulmuşken altta
+## PauseBanner.
 
 ## Üst çubuk simgeleri (piksel).
 const ICON_SIZE := 22
@@ -10,6 +12,9 @@ const ICON_SIZE := 22
 var _displays: Array[ResourceDisplay] = []
 var _village_select := OptionButton.new()
 var _vp := Button.new()
+var _pause := Button.new()
+var _home := Button.new()
+var _pause_banner := PauseBanner.new()
 
 @onready var _village_name: Label = %VillageName
 @onready var _resources_row: HBoxContainer = %Resources
@@ -24,6 +29,22 @@ func _ready() -> void:
 	_settings.focus_mode = Control.FOCUS_NONE
 	_settings.tooltip_text = "Köy adı, oyun hızı, baskınlar, yeni oyun"
 	_settings.pressed.connect(func() -> void: EventBus.view_requested.emit("settings"))
+	for button: Button in [_pause, _home]:
+		button.focus_mode = Control.FOCUS_NONE
+		button.theme_type_variation = &"GhostButton"
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_settings.add_sibling(button)
+		_settings.get_parent().move_child(button, _settings.get_index())
+	_home.text = "Anasayfa"
+	_home.tooltip_text = "Anasayfaya dön: kayıtlı oyunlar, yeni oyun, çevrimiçi oyna"
+	_home.pressed.connect(func() -> void: EventBus.home_requested.emit())
+	_pause.pressed.connect(func() -> void:
+		if GameState.is_paused():
+			GameState.request_resume()
+		else:
+			GameState.request_pause())
+	EventBus.pause_changed.connect(func(_paused: bool) -> void: _refresh_pause())
+	add_sibling.call_deferred(_pause_banner)   # üst çubuğun hemen altında
 	_village_select.focus_mode = Control.FOCUS_NONE
 	_village_select.tooltip_text = "Köylerin arasında geç (PageUp / PageDown)"
 	_village_select.item_selected.connect(func(index: int) -> void:
@@ -54,7 +75,15 @@ func _ready() -> void:
 		_rebuild()
 
 
+func _refresh_pause() -> void:
+	_pause.visible = GameState.can_control_pause()
+	_pause.text = "Devam et" if GameState.is_paused() else "Durdur"
+	_pause.tooltip_text = ("Oyunu devam ettir: zaman durduğu andan sürer" if GameState.is_paused()
+			else "Oyunu durdur: zaman durur, her şey kilitlenir" + (" (yalnızca kurucu)" if GameState.online else ""))
+
+
 func _rebuild() -> void:
+	_refresh_pause()
 	var db := GameState.db
 	if _displays.is_empty():
 		for res_id in db.resource_ids:

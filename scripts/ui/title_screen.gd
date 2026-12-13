@@ -1,6 +1,8 @@
 class_name TitleScreen
 extends ColorRect
-## Açılış ekranı: oyun açılınca dünyanın önünde (karartılmış) görünür. Kayıt varsa özeti (köy, unvan, turun günü,
+## Anasayfa (Görkem'in isteği, 2026-12-13; önceden "açılış ekranı" oyunun önünde yarı saydamdı): oyun açılınca tam
+## ekran taş salon resmi (assets/ui/anasayfa.jpg, tools/anasayfa_resmi.py) ve ortasında menü; arkadaki oyun görünmez.
+## Oyundan üst çubuktaki "Anasayfa" ile dönülür (EventBus.home_requested). "Çıkış" kaydedip kapatır. Kayıt varsa özeti (köy, unvan, turun günü,
 ## ZP) ve "Devam et"; ilk açılışta "Başla". "Yeni oyun" kurulum panelini açar (eski kayıt silinmez, kenara alınır),
 ## "Nasıl oynanır" yardım sayfasını açar. Oyun gerçek zamanlıdır: ekran açıkken de zaman akar.
 ## Kapanınca, oyuncu yardımı henüz görmediyse yardım bir kez açılır (GameState.request_mark_help_seen).
@@ -17,6 +19,7 @@ extends ColorRect
 const CLIENT_CONFIG := "user://client.cfg"
 const DEFAULT_URL := "ws://127.0.0.1:7777"
 const SAVES_LIST_HEIGHT := 380
+const BACKGROUND := "res://assets/ui/anasayfa.jpg"
 
 var _summary := Label.new()
 var _continue := Button.new()
@@ -62,6 +65,10 @@ func _ready() -> void:
 		show()
 		_refresh()
 		_show_setup())
+	EventBus.home_requested.connect(func() -> void:
+		show()
+		_refresh()
+		_show_main())
 
 
 func _on_first_load() -> void:
@@ -75,7 +82,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Menünün ana sayfası (alt paneller kapanır).
+func _show_main() -> void:
+	_setup_box.hide()
+	_saves_box.hide()
+	_online_box.hide()
+	_host_panel.hide()
+	_civ_screen.hide()
+	_main_box.show()
+
+
 func _build() -> void:
+	color = Color(0.05, 0.07, 0.1, 1.0)   # resim yüklenemezse koyu, saydam değil (oyun arkada görünmesin)
+	if ResourceLoader.exists(BACKGROUND):
+		var background := TextureRect.new()
+		background.texture = load(BACKGROUND)
+		background.set_anchors_preset(Control.PRESET_FULL_RECT)
+		background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(background)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -180,6 +206,16 @@ func _build() -> void:
 	_new_game.tooltip_text = "Oyun modunu, hızı ve harita boyutunu seçip yeni oyun kur"
 	_new_game.pressed.connect(_show_setup)
 	column.add_child(_new_game)
+	var quit := Button.new()
+	quit.text = "Çıkış"
+	quit.theme_type_variation = &"GhostButton"
+	quit.focus_mode = Control.FOCUS_NONE
+	quit.tooltip_text = "Oyunu kaydet ve kapat"
+	quit.pressed.connect(func() -> void:
+		if GameState.is_running():
+			SaveSystem.save_state(GameState.data)
+		get_tree().quit())
+	column.add_child(quit)
 
 
 ## Kartın yüksekliği içeriğe göre, ama en fazla ekranın yüksekliği kadar; fazlası kaydırılır.

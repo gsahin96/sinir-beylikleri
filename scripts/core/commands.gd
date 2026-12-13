@@ -98,6 +98,9 @@ static func execute(db: GameDb, s: GameStateData, player_id: int, command: Strin
 	var player := s.player_by_id(player_id)
 	if player == null:
 		return _fail(FAIL_UNKNOWN_PLAYER)
+	# Oyun durdurulmuşken her şey kilitli (Görkem'in kararı, 2026-12-13): yalnızca görünüş komutları ve yönetici.
+	if Pause.is_paused(s) and not Pause.allows(command) and command not in ADMIN:
+		return _fail(Pause.FAIL_PAUSED)
 	var previous_player := s.use_player(player)
 	var previous_village := s.village
 	if raw_args.has("village"):

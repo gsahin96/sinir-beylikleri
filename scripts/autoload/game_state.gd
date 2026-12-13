@@ -86,6 +86,8 @@ func boot(loaded: GameStateData, now: float, options: Dictionary = {}) -> void:
 		return
 
 	data = loaded
+	if Pause.is_paused(data):
+		now = data.paused_at   # durdurulmuş oyun kapalıyken de durur: çevrimdışı ilerleme yok
 	_apply_display_civ()   # çevrimdışı ilerlemenin bildirimleri de doğru adlarla
 	data.use_village(data.village_or_capital(data.active_village))   # komutların ve görünümlerin köyü
 	var away := now - data.last
@@ -172,11 +174,14 @@ func _on_net_message(msg: Dictionary) -> void:
 			GameClock.offset = float(msg.get("server_time", 0.0)) - Time.get_unix_time_from_system()
 		"view":
 			if msg.get("state") is Dictionary:
-				_apply_view(msg["state"])
+				_apply_view(msg["state"], float(msg.get("server_time", 0.0)))
 		"result":
 			var sent: Dictionary = _pending.get(int(msg.get("id", 0)), {})
 			_pending.erase(int(msg.get("id", 0)))
 			var result: Dictionary = msg.get("result", {}) if msg.get("result") is Dictionary else {}
+			if str(sent.get("cmd", "")) in [ServerCore.CMD_PAUSE, ServerCore.CMD_RESUME] and not result.get("ok", false) \
+					and str(result.get("code", "")) == Pause.FAIL_NOT_HOST:
+				EventBus.notification_posted.emit("Oyunu yalnızca kurucu durdurup devam ettirebilir", "warning")
 			if not result.get("ok", false) and sent.get("local_ok", false):
 				EventBus.notification_posted.emit("Sunucu bu işlemi kabul etmedi (%s); durum düzeltildi." % str(
 						result.get("code", "?")), "warning")
@@ -212,11 +217,12 @@ func _on_net_closed(_code: int, reason: String) -> void:
 
 ## Sunucudan gelen görüntüyü durum olarak kurar: ilkinde tüm arayüz yeniden kurulur, sonrakilerde yalnızca
 ## değişen bölümlerin sinyalleri yayınlanır (görünümler gereksiz yere yeniden kurulmasın).
-func _apply_view(view: Dictionary) -> void:
+func _apply_view(view: Dictionary, server_time: float = 0.0) -> void:
 	var warnings := PackedStringArray()
 	var fresh := SaveCodec.decode(db, view, GameClock.now(), warnings)
 	if fresh == null:
 		return
+	var was_paused := Pause.is_paused(data)
 	fresh.remote = true   # yerel tahmin: oyuncular arası savaşı sunucu çözer
 	var old := data
 	if old != null and old.map_seed == fresh.map_seed and old.rivers == fresh.rivers:
@@ -229,11 +235,19 @@ func _apply_view(view: Dictionary) -> void:
 	data = fresh
 	data.use_village(data.village_or_capital(data.active_village))
 	_last_view = view
+	if server_time > 0.0 and not Pause.is_paused(data):
+		if was_paused or old_view.is_empty():
+			# Devam etti: dünyanın saati durduğu andan sürer (sunucunun saat kayması değişti).
+			GameClock.offset = server_time - Time.get_unix_time_from_system()
 	if not online or old_view.is_empty():
 		online = true
 		EventBus.net_status.emit("online", "")
 		EventBus.state_loaded.emit()
 		return
+	if was_paused != Pause.is_paused(data):
+		EventBus.pause_changed.emit(Pause.is_paused(data))
+		EventBus.notification_posted.emit("Oyun durduruldu" if Pause.is_paused(data) else "Oyun devam ediyor",
+				"warning" if Pause.is_paused(data) else "info")
 	_emit_view_changes(old, old_view, view)
 	Economy.begin_memo()
 	EventBus.resources_changed.emit()
@@ -484,6 +498,9 @@ func advance(now: float) -> void:
 func _command(command: String, args: Dictionary = {}) -> Dictionary:
 	if data == null:
 		return {"ok": false, "code": Commands.FAIL_UNKNOWN_PLAYER}
+	if Pause.is_paused(data) and not Pause.allows(command) and command not in Commands.ADMIN:
+		_notify_paused()
+		return {"ok": false, "code": Pause.FAIL_PAUSED}
 	var now := GameClock.now()
 	advance(now)
 	if not online:
@@ -496,6 +513,64 @@ func _command(command: String, args: Dictionary = {}) -> Dictionary:
 	_pending[_cmd_seq] = {"cmd": command, "local_ok": local["ok"]}
 	_net.send({"t": "cmd", "id": _cmd_seq, "cmd": command, "args": send_args})
 	return local
+
+
+# --- Oyunu durdurma (Pause) ---
+
+var _paused_notice_ms := -100000
+
+
+func is_paused() -> bool:
+	return Pause.is_paused(data)
+
+
+## Bu oyuncu oyunu durdurup devam ettirebilir mi (tek oyunculuda hep, çevrimiçide yalnızca kurucu).
+func can_control_pause() -> bool:
+	return data != null and (not online or Pause.can_control(data, data.player.id))
+
+
+## Oyunu durdurur. Çevrimiçide sunucuya sorulur (yalnızca kurucu); sonuç görüntüyle gelir.
+func request_pause() -> void:
+	if data == null or Pause.is_paused(data):
+		return
+	if online:
+		_send_pause_command(ServerCore.CMD_PAUSE)
+		return
+	advance(GameClock.now())
+	Pause.pause(data, GameClock.now())
+	SaveSystem.save_state(data)
+	EventBus.pause_changed.emit(true)
+	EventBus.notification_posted.emit("Oyun durduruldu", "warning")
+
+
+## Oyunu devam ettirir: saat durduğu andan sürer.
+func request_resume() -> void:
+	if data == null or not Pause.is_paused(data):
+		return
+	if online:
+		_send_pause_command(ServerCore.CMD_RESUME)
+		return
+	GameClock.offset = Pause.resume(data, Time.get_unix_time_from_system(), GameClock.offset)
+	SaveSystem.save_state(data)
+	EventBus.pause_changed.emit(false)
+	EventBus.notification_posted.emit("Oyun devam ediyor", "info")
+
+
+func _send_pause_command(command: String) -> void:
+	if not can_control_pause():
+		EventBus.notification_posted.emit("Oyunu yalnızca kurucu durdurup devam ettirebilir", "warning")
+		return
+	_cmd_seq += 1
+	_pending[_cmd_seq] = {"cmd": command, "local_ok": false}
+	_net.send({"t": "cmd", "id": _cmd_seq, "cmd": command, "args": {}})
+
+
+## Durdurulmuşken komut denendi: kısa uyarı (art arda tıklamada bir kez).
+func _notify_paused() -> void:
+	if Time.get_ticks_msec() - _paused_notice_ms < 2000:
+		return
+	_paused_notice_ms = Time.get_ticks_msec()
+	EventBus.notification_posted.emit("Oyun durduruldu: devam ettirilince işlem yapılabilir", "warning")
 
 
 ## Alanı yükseltir; hemen başlayamıyorsa ve vali atandıysa sıraya ekler.

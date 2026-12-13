@@ -55,6 +55,8 @@ func _ready() -> void:
 	var now := Time.get_unix_time_from_system()
 	var accounts := ServerAccounts.load_file(_path("accounts.json"))
 	var world := ServerStorage.load_world(db, _path("world.json"), now)
+	if world != null:
+		now = Pause.game_time(world, now, world.clock_offset)   # dünyanın saati (durdurulmuşsa durduğu an)
 	# Kayıtlı dünyada yapay zekâ eksikse (--bots N, deneme için) açılışta eklenir (takımlı modda boş yerlere).
 	if world != null and args.has("bots"):
 		var missing := int(settings["bots"]) - Bots.bot_count(world)
@@ -125,7 +127,11 @@ func _process(delta: float) -> void:
 			if _peers.has(conn):
 				(_peers[conn] as WebSocketPeer).close()
 			_closing.erase(conn)
-	# Yeni hesap (ve ilk kayıtta yeni dünya) hemen diske: pencere hemen kapatılırsa kaybolmasın.
+	# Yeni hesap (ve ilk kayıtta yeni dünya) hemen diske: pencere hemen kapatılırsa kaybolmasın. Durdurma da.
+	if core.pause_changed:
+		core.pause_changed = false
+		_save_acc = 0.0
+		_save()
 	if core.accounts_changed:
 		_save_acc = 0.0
 		_save()

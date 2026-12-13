@@ -13,6 +13,8 @@ func _ready() -> void:
 
 func _show(text: String, kind: String) -> void:
 	print("[Bildirim/%s] %s" % [kind, text])
+	if kind == "error" and GameState.is_paused():
+		return   # durdurulmuşken reddedilen komutların hata metinleri (yerine tek "Oyun durduruldu" uyarısı)
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"ToastPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
