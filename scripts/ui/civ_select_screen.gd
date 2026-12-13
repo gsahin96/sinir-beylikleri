@@ -1,30 +1,51 @@
 class_name CivSelectScreen
 extends Control
-## Başlangıç menüsü: medeniyet seçimi (Görkem'in isteği, 2026-12-11; düzen strateji oyunlarının seçim ekranlarından
-## esinli, görseller ve renkler bu oyunun). Solda medeniyetin kahramanı en iyi teçhizatıyla (HeroFigure.show_kit),
-## arkasında medeniyetin renginde ışık; sağda kart: amblem, ad, kahramanın adı, şehir önizlemesi (civilizations.json ›
-## preview), özel birim (rolü `yeniceri` olan birim: portre ve ad), bonuslar, hükümdarlar, tanıtım; "Onayla" ve
-## "Geri". Altta her medeniyet için bir sancak (amblem + ad; seçili olan parlar). Veriden; durumu değiştirmez:
-## `confirmed(civ)` ve `cancelled` sinyalleriyle bildirir.
+## Başlangıç menüsü: medeniyet seçimi (Görkem'in isteği, 2026-12-11; Gemini tasarımı 2026-12-13, §4.41).
+## Arka plan medeniyetin Gemini seçim ekranı çizimi (`assets/ui/secim_<kimlik>.jpg`, tools/secim_resimleri.py): solda
+## kahraman ve şehir, üstte başlık yazıları; çizimdeki kart ve düğmeler bulanık. Onların tam üstüne veriden kart
+## (amblem, ad, kahramanın adı, şehir önizlemesi — civilizations.json › preview, özel birim — rolü `yeniceri` olan
+## birim, bonuslar, hükümdarlar, tanıtım, "Geri" / "ONAYLA") ve altta her medeniyet için sancak (amblem + ad; seçili
+## olan parlar). Çizimi olmayan medeniyette eski görünüm: koyu zemin, renkli ışık ve kahramanın tam boy figürü.
+## Durumu değiştirmez: `confirmed(civ)` ve `cancelled` sinyalleriyle bildirir.
 
 signal confirmed(civ: String)
 signal cancelled
 
 const EMBLEM_PREFIX := "civ_"
 const SPECIAL_ROLE := "yeniceri"
-const FIGURE_HEIGHT := 760
+const BACKGROUND_PATH := "res://assets/ui/secim_%s.jpg"
+## Çizimlerin tasarım boyutu; aşağıdaki oranlar bunun kesri. Kart ve sancaklar çizimdeki bulanık bölgelere oturur.
+const DESIGN_SIZE := Vector2(1920, 1080)
+const CARD_RECT := Rect2(0.617, 0.07, 0.368, 0.725)
+const BANNER_CENTER := Vector2(0.5, 0.9)
+## Çizimsiz görünümde kahramanın durduğu bölge.
+const STAGE_RECT := Rect2(0.02, 0.08, 0.57, 0.76)
+const SCREEN_MARGIN := 12.0
+const FIGURE_HEIGHT := 720
 const SHOWCASE_TIER := 3
-const BANNER_SIZE := Vector2(150, 150)
-const PREVIEW_HEIGHT := 250.0
+const BANNER_SIZE := Vector2(142, 142)
+const PREVIEW_HEIGHT := 230.0
 const GOLD := Color("#D9A93A")
-const RULER_PORTRAIT := 72
-const RULER_TILE_WIDTH := 150
+const TEXT := Color("#F4ECDD")
+const MUTED := Color("#CDBFA8")
+const BONUS := Color("#9BD8A4")
+const RULER_PORTRAIT := 64
+## Ekran 16:9 değilse çizimin yanında kalan kenarlar: aynı çizimin çok küçültülüp büyütülmüş (bulanık), koyu kopyası.
+const FILL_SIZE := Vector2i(64, 36)
+const FILL_TINT := Color(0.5, 0.5, 0.5)
 
 var _db: GameDb
 var _selected := ""
+var _has_picture := false
+var _layout_queued := false
 var _backdrop := TextureRect.new()
+var _fill := TextureRect.new()
+var _fill_cache: Dictionary[String, Texture2D] = {}
+var _stage := Control.new()
 var _glow := TextureRect.new()
 var _figure := HeroFigure.new()
+var _heading := Label.new()
+var _card := PanelContainer.new()
 var _card_header := PanelContainer.new()
 var _emblem := TextureRect.new()
 var _civ_name := Label.new()
@@ -45,6 +66,11 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_queue_layout()
+
+
 ## Ekranı kurar ve `civ`'i seçer (boşsa varsayılan medeniyet).
 func open(db: GameDb, civ: String = "") -> void:
 	_db = db
@@ -60,69 +86,62 @@ func selected() -> String:
 
 
 func _build() -> void:
-	# Arka plan: koyu zemin ve üstünde medeniyetin renginde yukarıdan aşağı geçiş.
 	var base := ColorRect.new()
 	base.color = Color("#16141B")
 	base.set_anchors_preset(Control.PRESET_FULL_RECT)
 	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(base)
-	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fill.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_fill.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_fill.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_fill.modulate = FILL_TINT
+	_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fill)
 	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_backdrop.stretch_mode = TextureRect.STRETCH_SCALE
+	_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_backdrop)
 
-	var root := MarginContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right", "top", "bottom"]:
-		root.add_theme_constant_override("margin_" + side, 48 if side in ["left", "right"] else 28)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 18)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(column)
-
-	var heading := Label.new()
-	heading.text = "MEDENİYETİNİ SEÇ"
-	heading.add_theme_font_size_override("font_size", 30)
-	heading.add_theme_color_override("font_color", GOLD)
-	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(heading)
-
-	var middle := HBoxContainer.new()
-	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	middle.add_theme_constant_override("separation", 40)
-	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(middle)
-
-	# Sol: kahraman ve arkasında ışık.
-	var stage := Control.new()
-	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	middle.add_child(stage)
+	# Çizimsiz görünüm: kahraman ve arkasında ışık, üstte başlık.
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_stage)
 	_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_glow.stretch_mode = TextureRect.STRETCH_SCALE
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
-	stage.add_child(_glow)
+	_stage.add_child(_glow)
 	var figure_center := CenterContainer.new()
 	figure_center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	figure_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.add_child(figure_center)
+	_stage.add_child(figure_center)
 	_figure.setup(FIGURE_HEIGHT)
 	figure_center.add_child(_figure)
+	_heading.text = "MEDENİYETİNİ SEÇ"
+	_heading.position = Vector2(48, 28)
+	_heading.add_theme_font_size_override("font_size", 30)
+	_heading.add_theme_color_override("font_color", GOLD)
+	_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_heading)
 
-	# Sağ: medeniyet kartı.
-	var card := PanelContainer.new()
-	card.theme_type_variation = &"CardPanel"
-	card.custom_minimum_size = Vector2(720, 0)
-	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	middle.add_child(card)
+	_build_card()
+	add_child(_card)
+	_card.minimum_size_changed.connect(_queue_layout)
+
+	_banner_row.add_theme_constant_override("separation", 16)
+	_banner_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_banner_row)
+	_banner_row.minimum_size_changed.connect(_queue_layout)
+
+
+## Sağdaki medeniyet kartı: koyu, altın kenarlı; başlığı medeniyetin renginde.
+func _build_card() -> void:
+	_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	var card_column := VBoxContainer.new()
-	card_column.add_theme_constant_override("separation", 12)
+	card_column.add_theme_constant_override("separation", 9)
 	card_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(card_column)
+	_card.add_child(card_column)
 
 	var header_row := HBoxContainer.new()
 	header_row.add_theme_constant_override("separation", 14)
@@ -138,31 +157,38 @@ func _build() -> void:
 	header_row.add_child(_emblem)
 	var titles := VBoxContainer.new()
 	titles.alignment = BoxContainer.ALIGNMENT_CENTER
+	titles.add_theme_constant_override("separation", 0)
 	titles.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header_row.add_child(titles)
 	_civ_name.add_theme_font_size_override("font_size", 34)
-	_civ_name.add_theme_color_override("font_color", Color.WHITE)
+	_civ_name.add_theme_color_override("font_color", Color("#F6DFA0"))
 	titles.add_child(_civ_name)
-	_hero_line.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
+	_hero_line.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
 	titles.add_child(_hero_line)
 
+	var preview_frame := PanelContainer.new()
+	preview_frame.add_theme_stylebox_override("panel", _frame_style())
+	preview_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_column.add_child(preview_frame)
 	var preview_box := Control.new()
 	preview_box.custom_minimum_size = Vector2(0, PREVIEW_HEIGHT)
 	preview_box.clip_contents = true
 	preview_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_column.add_child(preview_box)
+	preview_frame.add_child(preview_box)
 	_preview.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_preview.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	preview_box.add_child(_preview)
+
 	# Özel birim: portre, ad ve tanıtım.
 	var special_row := HBoxContainer.new()
 	special_row.add_theme_constant_override("separation", 12)
 	special_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_column.add_child(special_row)
 	_special_portrait.custom_minimum_size = Vector2(72, 72)
+	_special_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_special_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_special_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_special_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -170,36 +196,45 @@ func _build() -> void:
 	special_row.add_child(_special_portrait)
 	var special_text := VBoxContainer.new()
 	special_text.alignment = BoxContainer.ALIGNMENT_CENTER
+	special_text.add_theme_constant_override("separation", 1)
 	special_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	special_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	special_row.add_child(special_text)
 	special_text.add_child(_section_title("ÖZEL BİRİM"))
-	_special_name.theme_type_variation = &"ValueLabel"
+	_special_name.add_theme_font_size_override("font_size", 20)
+	_special_name.add_theme_color_override("font_color", TEXT)
 	special_text.add_child(_special_name)
-	_special_info.theme_type_variation = &"MutedLabel"
-	_special_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_style_text(_special_info, MUTED, 15)
 	special_text.add_child(_special_info)
+
 	card_column.add_child(_section_title("MEDENİYET BONUSLARI"))
-	_bonuses.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_bonuses.theme_type_variation = &"SuccessLabel"
+	_style_text(_bonuses, BONUS, 16)
 	card_column.add_child(_bonuses)
 	card_column.add_child(_section_title("HÜKÜMDARLAR (SARAYDA)"))
-	_rulers.add_theme_constant_override("separation", 12)
+	_rulers.add_theme_constant_override("separation", 8)
+	_rulers.alignment = BoxContainer.ALIGNMENT_CENTER
 	_rulers.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_column.add_child(_rulers)
-	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_description.theme_type_variation = &"MutedLabel"
+	_style_text(_description, TEXT, 15)
 	card_column.add_child(_description)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_column.add_child(spacer)
 
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 10)
 	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_column.add_child(buttons)
 	var back := Button.new()
-	back.text = "Geri"
+	back.text = "GERİ"
 	back.theme_type_variation = &"GhostButton"
 	back.focus_mode = Control.FOCUS_NONE
-	back.custom_minimum_size = Vector2(140, 54)
+	back.custom_minimum_size = Vector2(150, 52)
+	back.add_theme_font_size_override("font_size", 19)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		back.add_theme_color_override("font_%s_color" % state if state != "normal" else "font_color", TEXT)
+		back.add_theme_stylebox_override(state, _back_style(state != "normal"))
 	back.pressed.connect(func() -> void:
 		hide()
 		cancelled.emit())
@@ -207,7 +242,7 @@ func _build() -> void:
 	var confirm := Button.new()
 	confirm.text = "ONAYLA"
 	confirm.focus_mode = Control.FOCUS_NONE
-	confirm.custom_minimum_size = Vector2(0, 54)
+	confirm.custom_minimum_size = Vector2(0, 52)
 	confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	confirm.add_theme_font_size_override("font_size", 22)
 	confirm.pressed.connect(func() -> void:
@@ -215,20 +250,19 @@ func _build() -> void:
 		confirmed.emit(_selected))
 	buttons.add_child(confirm)
 
-	# Alt: sancaklar.
-	var banner_center := CenterContainer.new()
-	banner_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(banner_center)
-	_banner_row.add_theme_constant_override("separation", 18)
-	_banner_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner_center.add_child(_banner_row)
-
 
 func _section_title(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.theme_type_variation = &"EyebrowLabel"
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", Color(GOLD, 0.9))
 	return label
+
+
+static func _style_text(label: Label, color: Color, font_size: int) -> void:
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", font_size)
 
 
 func _build_banners() -> void:
@@ -248,7 +282,7 @@ func _build_banners() -> void:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		banner.add_child(box)
 		var emblem := TextureRect.new()
-		emblem.custom_minimum_size = Vector2(88, 88)
+		emblem.custom_minimum_size = Vector2(84, 84)
 		emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		emblem.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -259,7 +293,9 @@ func _build_banners() -> void:
 		label.text = _db.civilizations.names[civ]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_color_override("font_color", Color.WHITE)
-		label.add_theme_font_size_override("font_size", 18)
+		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+		label.add_theme_constant_override("outline_size", 4)
+		label.add_theme_font_size_override("font_size", 17)
 		box.add_child(label)
 		var id := civ
 		banner.gui_input.connect(func(event: InputEvent) -> void:
@@ -276,16 +312,29 @@ func select(civ: String) -> void:
 	for key: String in _banners:
 		_banners[key].add_theme_stylebox_override("panel", _banner_style(_db.civilizations.colors.get(key, color),
 				key == civ))
-	_backdrop.texture = _gradient([color.darkened(0.55), Color("#16141B")], false)
-	_glow.texture = _gradient([Color(color.lightened(0.35), 0.55), Color(color, 0.0)], true)
+	var picture_path := BACKGROUND_PATH % civ
+	_has_picture = ResourceLoader.exists(picture_path)
+	if _has_picture:
+		_backdrop.texture = load(picture_path) as Texture2D
+		_fill.texture = _blurred(civ, _backdrop.texture)
+	else:
+		_backdrop.texture = _gradient([color.darkened(0.55), Color("#16141B")], false)
+		_glow.texture = _gradient([Color(color.lightened(0.35), 0.55), Color(color, 0.0)], true)
+		_figure.show_kit(_db, civ, SHOWCASE_TIER)
+	_fill.visible = _has_picture
+	_stage.visible = not _has_picture
+	_heading.visible = not _has_picture
+	_card.add_theme_stylebox_override("panel", _card_style(color))
 	_card_header.add_theme_stylebox_override("panel", _header_style(color))
-	_figure.show_kit(_db, civ, SHOWCASE_TIER)
 	_emblem.texture = Icons.texture(_db, EMBLEM_PREFIX + civ, 256)
 	_civ_name.text = _db.civilizations.names[civ]
 	var hero := str(_db.civilizations.hero_names.get(civ, "Bey"))
 	_hero_line.text = "Kahramanın: %s" % hero
 	var preview := str(_db.civilizations.previews.get(civ, ""))
 	_preview.texture = load(preview) as Texture2D if not preview.is_empty() and ResourceLoader.exists(preview) else null
+	# Şehir çizimi (jpg) çerçeveyi doldurur; saydam zeminli bina çizimi (png) kesilmeden ortalanır.
+	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if preview.ends_with(".jpg") \
+			else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var special := _db.unit_for_role(civ, SPECIAL_ROLE)
 	_special_name.text = _db.units[special].name if _db.units.has(special) else "—"
 	_special_portrait.texture = Portraits.texture(_db, special, 112) if _db.units.has(special) else null
@@ -295,10 +344,12 @@ func select(civ: String) -> void:
 	for child in _rulers.get_children():
 		_rulers.remove_child(child)
 		child.queue_free()
-	for ruler_id in _db.rulers.ids_of(civ):
+	var ruler_ids := _db.rulers.ids_of(civ)
+	var tile_width := floorf((CARD_RECT.size.x * DESIGN_SIZE.x - 40.0) / maxf(1.0, ruler_ids.size())) - 8.0
+	for ruler_id in ruler_ids:
 		var tile := VBoxContainer.new()
 		tile.add_theme_constant_override("separation", 2)
-		tile.custom_minimum_size = Vector2(RULER_TILE_WIDTH, 0)
+		tile.custom_minimum_size = Vector2(tile_width, 0)
 		tile.mouse_filter = Control.MOUSE_FILTER_PASS
 		tile.tooltip_text = "%s\n%s" % [str(_db.rulers.rulers[ruler_id]["name"]), UiText.ruler_effects_text(_db, ruler_id, "\n")]
 		var portrait := Portraits.rect(_db, Portraits.ruler_id(ruler_id), RULER_PORTRAIT)
@@ -307,11 +358,75 @@ func select(civ: String) -> void:
 		var label := Label.new()
 		label.text = str(_db.rulers.rulers[ruler_id]["name"])
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.theme_type_variation = &"MutedLabel"
+		_style_text(label, TEXT, 15)
 		tile.add_child(label)
 		_rulers.add_child(tile)
 	_description.text = _db.civilizations.descriptions[civ]
+	_queue_layout()
+
+
+func _queue_layout() -> void:
+	if _layout_queued:
+		return
+	_layout_queued = true
+	_layout.call_deferred()
+
+
+## Çizim bütünüyle görünür (oran korunur; ekran 16:9 değilse yanları ya da altı-üstü bulanık kopyayla dolar); kart ve
+## sancaklar çizimdeki yerlerine oturur.
+func _layout() -> void:
+	_layout_queued = false
+	if _db == null:
+		return
+	var view := size
+	var fit := minf(view.x / DESIGN_SIZE.x, view.y / DESIGN_SIZE.y)
+	var picture := Rect2((view - DESIGN_SIZE * fit) / 2.0, DESIGN_SIZE * fit)
+	if _has_picture:
+		_backdrop.position = picture.position
+		_backdrop.size = picture.size
+	else:
+		_backdrop.position = Vector2.ZERO
+		_backdrop.size = view
+		_stage.position = picture.position + picture.size * STAGE_RECT.position
+		_stage.size = picture.size * STAGE_RECT.size
+
+	var banner_size := _banner_row.get_combined_minimum_size()
+	var banner_center := picture.position + picture.size * BANNER_CENTER
+	var banner_pos := (banner_center - banner_size / 2.0).round()
+	banner_pos.x = clampf(banner_pos.x, SCREEN_MARGIN, maxf(SCREEN_MARGIN, view.x - banner_size.x - SCREEN_MARGIN))
+	banner_pos.y = minf(banner_pos.y, view.y - banner_size.y - SCREEN_MARGIN)
+	_banner_row.position = banner_pos
+	_banner_row.size = banner_size
+
+	var card_width := CARD_RECT.size.x * DESIGN_SIZE.x
+	_card.custom_minimum_size = Vector2(card_width, CARD_RECT.size.y * DESIGN_SIZE.y)
+	var card_size := _card.get_combined_minimum_size()
+	var target := Rect2(picture.position + picture.size * CARD_RECT.position, picture.size * CARD_RECT.size)
+	var card_pos := target.get_center() - card_size / 2.0
+	card_pos.y = target.position.y
+	card_pos.x = clampf(card_pos.x, SCREEN_MARGIN, maxf(SCREEN_MARGIN, view.x - card_size.x - SCREEN_MARGIN))
+	# Kart sancakların üstüne binmesin; yer yoksa yukarı kayar.
+	var bottom_limit := view.y - SCREEN_MARGIN
+	if card_pos.x < banner_pos.x + banner_size.x:
+		bottom_limit = minf(bottom_limit, banner_pos.y - 8.0)
+	card_pos.y = maxf(SCREEN_MARGIN, minf(card_pos.y, bottom_limit - card_size.y))
+	_card.position = card_pos.round()
+	_card.size = card_size
+
+
+## Kenar dolgusu: çizimin çok küçültülmüş kopyası (doğrusal süzgeçle büyütülünce bulanık görünür).
+func _blurred(civ: String, texture: Texture2D) -> Texture2D:
+	if _fill_cache.has(civ):
+		return _fill_cache[civ]
+	var image := texture.get_image() if texture != null else null
+	if image == null:
+		return null
+	if image.is_compressed():
+		image.decompress()
+	image.resize(FILL_SIZE.x, FILL_SIZE.y, Image.INTERPOLATE_LANCZOS)
+	var blurred := ImageTexture.create_from_image(image)
+	_fill_cache[civ] = blurred
+	return blurred
 
 
 ## Doğrusal (yukarıdan aşağı) ya da dairesel geçiş dokusu.
@@ -337,24 +452,57 @@ static func _gradient(stops: Array[Color], radial: bool) -> GradientTexture2D:
 static func _banner_style(color: Color, selected: bool) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color if selected else color.darkened(0.35)
-	style.set_corner_radius_all(14)
+	style.set_corner_radius_all(12)
 	style.set_border_width_all(4 if selected else 2)
-	style.border_color = GOLD if selected else Color(GOLD, 0.35)
-	style.shadow_color = Color(GOLD, 0.45) if selected else Color(0, 0, 0, 0.3)
-	style.shadow_size = 14 if selected else 4
-	style.content_margin_left = 10
-	style.content_margin_right = 10
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
+	style.border_color = GOLD if selected else Color(GOLD, 0.45)
+	style.shadow_color = Color(GOLD, 0.5) if selected else Color(0, 0, 0, 0.45)
+	style.shadow_size = 16 if selected else 6
+	style.set_content_margin_all(8)
+	return style
+
+
+## Kart: medeniyetin renginin çok koyusu, altın kenar, gölge.
+static func _card_style(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(color.darkened(0.8).lerp(Color("#15120F"), 0.4), 0.95)
+	style.set_corner_radius_all(10)
+	style.set_border_width_all(3)
+	style.border_color = GOLD
+	style.shadow_color = Color(0, 0, 0, 0.55)
+	style.shadow_size = 18
+	style.set_content_margin_all(16)
 	return style
 
 
 static func _header_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.set_corner_radius_all(10)
+	style.set_corner_radius_all(6)
+	style.border_width_bottom = 2
+	style.border_color = Color(GOLD, 0.8)
 	style.content_margin_left = 14
 	style.content_margin_right = 14
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	return style
+
+
+## "Geri": saydam, altın kenarlı; üstüne gelince hafif aydınlanır.
+static func _back_style(lit: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(1, 1, 1, 0.12) if lit else Color(1, 1, 1, 0.04)
+	style.set_corner_radius_all(6)
+	style.set_border_width_all(2)
+	style.border_color = Color(GOLD, 0.9 if lit else 0.6)
+	style.set_content_margin_all(8)
+	return style
+
+
+## Şehir önizlemesinin çerçevesi: açık parşömen zemin (saydam bina çizimleri bunun üstünde durur), altın kenar.
+static func _frame_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#E8DDC6")
+	style.set_border_width_all(2)
+	style.border_color = Color(GOLD, 0.75)
+	style.set_content_margin_all(2)
 	return style
