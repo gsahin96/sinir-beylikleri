@@ -54,8 +54,7 @@ func _init() -> void:
 	amount_label.theme_type_variation = &"MutedLabel"
 	_amount.min_value = 0
 	_amount.max_value = 999999
-	_amount.step = 50
-	_amount.rounded = true
+	NumberInput.setup(_amount, 50)
 	_amount.custom_minimum_size = Vector2(120, 0)
 	_amount.value_changed.connect(func(_v: float) -> void: _update())
 	_amount.get_line_edit().text_submitted.connect(func(_t: String) -> void: _trade())
@@ -194,9 +193,10 @@ func _quick_trade(give: String) -> void:
 
 
 func _trade() -> void:
+	var amount := NumberInput.read(_amount)
 	release_input_focus()
 	if _ids.is_empty():
 		return
-	if GameState.request_trade(_ids[_give.selected], _ids[_get.selected], int(_amount.value)):
+	if GameState.request_trade(_ids[_give.selected], _ids[_get.selected], amount):
 		_amount.set_value_no_signal(0)
 		_update()

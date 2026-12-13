@@ -396,11 +396,11 @@ func test_scouts_duel_like_battle() -> void:
 	var duel := Scouting.duel(db, {"gozcu": 1}, {"gozcu": 9})
 	check(not duel["success"], "1 gözcü 9 gözcülü köyü göremez")
 	check_eq(duel["attacker_losses"], {"gozcu": 1} as Dictionary[String, int], "saldıranların hepsi düşer")
-	check_approx(duel["defender_ratio"], pow(1.0 / 9.0, db.balance.combat_loss_exponent))
+	check_approx(duel["defender_ratio"], 0.0, 0.0001, "savunan gözcüler ölmez")
 	duel = Scouting.duel(db, {"gozcu": 9}, {"gozcu": 4})
 	check(duel["success"])
 	check_eq(duel["attacker_losses"], {"gozcu": roundi(9 * pow(4.0 / 9.0, 1.5))} as Dictionary[String, int], "(D/A)^1,5")
-	check_approx(duel["defender_ratio"], 1.0, 0.0001, "savunan gözcülerin hepsi düşer")
+	check_approx(duel["defender_ratio"], 0.0, 0.0001, "başarılı keşifte de savunan gözcüler ölmez")
 	check_approx(Scouting.power(db, {"gozcu": 3, "mizrakci": 50}), 3 * power, 0.001, "yalnızca keşif birimleri")
 	check(Scouting.duel(db, {"gozcu": 1}, {"mizrakci": 50})["success"], "gözcüsüz hedef her zaman görülür")
 
@@ -419,13 +419,14 @@ func test_scout_fails_against_stronger_watch() -> void:
 	check(not report["win"], "keşif başarısız")
 	check((report["stash"] as Dictionary).is_empty(), "bilgi gelmez")
 	check(s.moves.is_empty(), "gözcü düştü, dönen yok")
-	check_eq(target.troops["gozcu"], 9 - roundi(9 * pow(1.0 / 9.0, 1.5)), "savunanlardan (1/9)^1,5 oranında")
+	check_eq(target.troops["gozcu"], 9, "savunan gözcüler ölmez")
 	var watch: Dictionary = s.players[1].reports[0]
 	check(watch.get("scout", false) and watch["win"], "savunana rapor: keşif püskürtüldü")
-	# Güçlü keşif: başarılı, savunan gözcülerin hepsi düşer.
+	# Güçlü keşif: başarılı, saldıranlardan (D/A)^1,5 oranında düşer, savunan gözcüler yine ölmez.
 	s.troops["gozcu"] = 20
 	Expeditions.send(db, s, Expedition.TYPE_SCOUT, target.x, target.y, _troops({"gozcu": 20}), s.last)
 	_arrive(s, s.moves[0])
 	check(s.reports[0]["win"])
-	check_eq(target.troops["gozcu"], 0)
+	check_eq(s.reports[0]["lost"], {"gozcu": roundi(20 * pow(9.0 / 20.0, 1.5))} as Dictionary[String, int], "(D/A)^1,5")
+	check_eq(target.troops["gozcu"], 9, "savunan gözcüler ölmez")
 	check_eq(s.reports[0]["defenders"].get("kilic", 0), 7)

@@ -63,7 +63,7 @@ func setup(p_unit_id: String, unit_name: String) -> void:
 	_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_count.min_value = 0
 	_count.max_value = 9999
-	_count.rounded = true
+	NumberInput.setup(_count)
 	_count.value = 1
 	_count.custom_minimum_size = Vector2(96, 0)
 	_count.tooltip_text = "Kaç birlik?"
@@ -161,5 +161,6 @@ func _on_count_changed() -> void:
 
 
 func _train() -> void:
+	var count := NumberInput.read(_count)
 	release_input_focus()
-	GameState.request_train(unit_id, int(_count.value))
+	GameState.request_train(unit_id, count)

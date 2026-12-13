@@ -268,6 +268,9 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 		EventBus.troops_changed.emit()
 		EventBus.training_changed.emit()
 		EventBus.governor_changed.emit()
+		# Güçlendirmeler köy bölümünde (araştırma ve ağaç gibi ayrı anahtarı yok): sinyal gitmeyince sağ paneldeki
+		# ibadethane kartı biten araştırmada takılı kalıyordu (arkadaş denemesi, 2026-12-13).
+		EventBus.blessings_changed.emit()
 		EventBus.village_renamed.emit()
 	var by_key := {"moves": EventBus.moves_changed, "reports": EventBus.reports_changed, "hero": EventBus.hero_changed,
 			"adventures": EventBus.adventures_changed, "research": EventBus.research_changed,

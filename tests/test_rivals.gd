@@ -197,7 +197,7 @@ func test_scout_reports_rival_troops() -> void:
 	var pair := _state_with_rival(3)
 	var s: GameStateData = pair[0]
 	var site: MapSite = pair[1]
-	# Seviye 3 beyliğin 8 gözcüsü var: 1 gözcü göremez, 20 gözcü görür (gözcüleri düşer).
+	# Seviye 3 beyliğin 8 gözcüsü var: 1 gözcü göremez, 20 gözcü görür (beyliğin gözcüleri ölmez, 2026-12-13).
 	s.troops["gozcu"] = 21
 	Expeditions.send(db, s, Expedition.TYPE_SCOUT, 5, 0, _troops({"gozcu": 1}), 1000.0)
 	Simulation.advance(db, s, s.moves[0].end_time)
@@ -206,7 +206,7 @@ func test_scout_reports_rival_troops() -> void:
 	Expeditions.send(db, s, Expedition.TYPE_SCOUT, 5, 0, _troops({"gozcu": 20}), s.last)
 	Simulation.advance(db, s, s.moves[0].end_time)
 	check(s.reports[0]["win"])
-	check_eq(site.troops.get("gozcu", 0), 0, "beyliğin gözcüleri düştü")
+	check_eq(site.troops.get("gozcu", 0), 8, "beyliğin gözcüleri ölmez")
 	check_eq(site.intel["troops"], site.troops)
 
 

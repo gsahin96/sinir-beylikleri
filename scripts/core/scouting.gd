@@ -1,10 +1,11 @@
 class_name Scouting
 extends RefCounted
 ## Keşifte gözcülerin karşılaşması (Görkem'in isteği, 2026-12-11: "1 gözcü 9 gözcülü köyü görmesin"). Saf.
-## Gözleme gücü = Σ adet × units.json › scout_power (yalnızca keşif birimleri). Savaş formülünün aynısı (Combat):
-##   saldıranın gücü A, hedefteki gözcülerin gücü D. D = 0 ise keşif kayıpsız başarılır.
-##   A > D: keşif başarılı; saldıran gözcülerin (D/A)^üs'ü ölür, hedefteki gözcülerin hepsi ölür.
-##   A ≤ D: keşif başarısız (bilgi gelmez); saldıran gözcülerin hepsi ölür, hedeftekilerin (A/D)^üs'ü ölür.
+## Gözleme gücü = Σ adet × units.json › scout_power (yalnızca keşif birimleri). Saldıranın gücü A, hedefteki
+## gözcülerin gücü D. D = 0 ise keşif kayıpsız başarılır.
+##   A > D: keşif başarılı; saldıran gözcülerin (D/A)^üs'ü ölür.
+##   A ≤ D: keşif başarısız (bilgi gelmez); saldıran gözcülerin hepsi ölür.
+## Hedefteki gözcüler hiç ölmez (Görkem, arkadaş denemesi 2026-12-13; önceden savaştaki gibi onlar da kayıp veriyordu).
 ## Üs balance.combat_loss_exponent; kayıplar en yakın tam sayıya yuvarlanır (Combat gibi).
 
 
@@ -29,7 +30,7 @@ static func scouts_of(db: GameDb, troops: Dictionary) -> Dictionary[String, int]
 
 
 ## Karşılaşma: {"success", "attack", "defense", "attacker_losses", "defender_ratio"} (defender_ratio: hedefteki
-## her gözcü türünden ölen oranı; başarıda 1).
+## gözcülerden ölen oran; 2026-12-13'ten beri hep 0, raporlar ve çağıranlar aynı kalsın diye alan duruyor).
 static func duel(db: GameDb, attackers: Dictionary, defenders: Dictionary) -> Dictionary:
 	var a := power(db, attackers)
 	var d := power(db, defenders)
@@ -44,8 +45,7 @@ static func duel(db: GameDb, attackers: Dictionary, defenders: Dictionary) -> Di
 		var lost := roundi(n * attacker_ratio) if success else n
 		if lost > 0:
 			losses[str(unit_id)] = mini(lost, n)
-	return {"success": success, "attack": a, "defense": d, "attacker_losses": losses,
-			"defender_ratio": 1.0 if success else pow(a / d, exponent)}
+	return {"success": success, "attack": a, "defense": d, "attacker_losses": losses, "defender_ratio": 0.0}
 
 
 ## Hedefteki gözcülerin kaybını uygular (oranla, en yakın tam sayı); düşenleri döndürür.

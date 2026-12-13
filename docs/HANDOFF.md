@@ -10,6 +10,20 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13: arkadaş denemesinin geri bildirimleri
+
+- **Keşif:** savunan gözcüler artık hiç ölmez; saldıranın kaybı savaştaki gibi (D/A)^1,5, başarısızlıkta hepsi
+  (Görkem seçti; `Scouting.duel` `defender_ratio` hep 0; CLAUDE.md §5.7, Nasıl Oynanır metni).
+- **Elle girilen sayılar:** SpinBox'a yazılan metin Enter/odak kaybına kadar değere geçmiyordu, odak kaybı da bir kare
+  sonra işleniyordu ("Eğit"/"Takas et" eski değeri okuyordu); Pazar ve kervanda adım 50 yazılanı yuvarlıyordu.
+  `NumberInput` (`scripts/ui/widgets/number_input.gd`): adım 1, oklar 50, yazdıkça değer, tıklayınca seçili; komuttan
+  önce `NumberInput.read` (`SpinBox.apply`). Kışla/Ahır/Saray satırları, Pazar takası, kervan, sefer gönderme.
+- **İbadethane kartı 00:00'da kalıyordu:** çevrimiçi görüntüde güçlendirmeler köy bölümünde, `blessings_changed`
+  yayınlanmıyordu → sağ panel kartı bitmiş işi gösteriyordu (`GameState._emit_view_changes`). Ayrıca `BlessingBox`
+  bedel renkleri artık canlı. Oyunda gözle denenmedi.
+- Alt oturumlar (kendi worktree'lerinde): medeniyete özel sesler (`civ-sesler`), Roma binaları 2B PNG (`roma-png`);
+  dalları Görkem'in onayıyla birleştirilecek.
+
 ### ▶ 2026-12-13: sıradaki adım
 
 - Main push edildi. Performans düzeltmeleri (`b7f6dc5`) henüz bir sürümde değil: sıradaki sürüm **v0.8.2**

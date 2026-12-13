@@ -146,7 +146,7 @@ func _rebuild_rows(db: GameDb, available: Array[String]) -> void:
 		count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var spin := SpinBox.new()
 		spin.min_value = 0
-		spin.rounded = true
+		NumberInput.setup(spin)
 		spin.custom_minimum_size = Vector2(90, 0)
 		spin.value = previous.get(unit_id, 0)
 		spin.value_changed.connect(func(_v: float) -> void: _update_info())
@@ -167,7 +167,7 @@ func _rebuild_rows(db: GameDb, available: Array[String]) -> void:
 func _selected(scouts_only: bool) -> Dictionary[String, int]:
 	var troops: Dictionary[String, int] = {}
 	for unit_id: String in _spins:
-		var n := int(_spins[unit_id].value)
+		var n := NumberInput.read(_spins[unit_id])
 		if n > 0 and (not scouts_only or GameState.db.units[unit_id].scout):
 			troops[unit_id] = n
 	return troops

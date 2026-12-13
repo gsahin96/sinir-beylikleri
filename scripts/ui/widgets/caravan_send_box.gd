@@ -56,8 +56,7 @@ func _build(db: GameDb) -> void:
 		var spin := SpinBox.new()
 		spin.min_value = 0
 		spin.max_value = 999999
-		spin.step = 50
-		spin.rounded = true
+		NumberInput.setup(spin, 50)
 		spin.custom_minimum_size = Vector2(110, 0)
 		spin.tooltip_text = db.resources[res_id].name
 		spin.value_changed.connect(func(_v: float) -> void: _update())
@@ -98,7 +97,7 @@ func release_input_focus() -> void:
 func _wanted() -> Dictionary:
 	var result := {}
 	for res_id: String in _amounts:
-		var n := int(_amounts[res_id].value)
+		var n := NumberInput.read(_amounts[res_id])
 		if n > 0:
 			result[res_id] = n
 	return result

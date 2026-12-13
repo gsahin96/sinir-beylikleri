@@ -9,7 +9,7 @@ var _info := Label.new()
 var _dynamic := VBoxContainer.new()
 var _progress: ProgressBar = null
 var _progress_label: Label = null
-var _rows: Array[Dictionary] = []   # {id, button, reason}
+var _rows: Array[Dictionary] = []   # {id, button, reason, chips}
 var _signature := ""
 
 
@@ -115,7 +115,7 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 		reason.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(reason)
 		_dynamic.add_child(row)
-		_rows.append({"id": id, "button": button, "reason": reason})
+		_rows.append({"id": id, "button": button, "reason": reason, "chips": chips})
 
 
 func _refresh_live(db: GameDb, s: GameStateData) -> void:
@@ -133,6 +133,8 @@ func _refresh_live(db: GameDb, s: GameStateData) -> void:
 		# Başlayamıyorsa ve vali atandıysa seviye seviye sıraya eklenir (Görkem'in isteği, 2026-12-11).
 		var queueable := Governor.is_appointed(s) and queued_level < Blessings.max_level(db) and code in [
 				Blessings.FAIL_BUSY, Blessings.FAIL_BUILDING_LEVEL, Blessings.FAIL_CAPACITY, Blessings.FAIL_RESOURCES]
+		# Bedelin renkleri kaynaklarla birlikte (yalnızca yeniden kurulunca boyanıyordu, kırmızı takılı kalıyordu).
+		(row["chips"] as CostChips).show_cost(db, Blessings.cost(db, s, id), s.resources)
 		var button: Button = row["button"]
 		button.disabled = code != Blessings.RESULT_OK and not queueable
 		if code == Blessings.RESULT_OK:
