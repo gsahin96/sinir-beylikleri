@@ -43,13 +43,15 @@ Gereken: Windows 10/11 (64 bit). Ekran kartı çok eski değilse yeterli.
 2. TEK BAŞINA OYNAMAK (İNTERNETSİZ)
 ---------------------------------------------------------------------
 
-Açılış ekranında "Başla" (sonraki açılışlarda "Devam et"). Yeni oyunda oyun
-modu, medeniyet, hız (×1 … ×200; sonra Ayarlar'dan da değişir) ve harita
-(15×15, 25×25 veya 51×51) seçilir.
-  - Medeniyet: Osmanlı (akın ve yayılma: yağmada daha çok ganimet, Göçer
-    daha çabuk) veya Roma (düzen ve savunma: güçlü sur, hızlı inşaat).
-    Birlikler, binalar ve unvanlar medeniyete göre değişir; rakiplerin
-    yarısı beylik, yarısı Roma şehridir.
+Anasayfada "Yeni Oyun": önce medeniyetini seçersin, "ONAYLA"dan sonra oyun
+modu, hız (×1 … ×200; sonra Ayarlar'dan da değişir) ve harita (15×15, 25×25
+veya 51×51), sonra "BAŞLA". Eski oyunlara "Kayıtlı Oyunlar"dan dönülür.
+  - Medeniyet: Osmanlı, Roma, Vikingler veya Feodal Japonya. Her birinin
+    bonusu, özel birimi ve hükümdarları seçim ekranında yazar. Birliklerin,
+    binaların ve unvanların adları ve görünüşü medeniyete göre değişir;
+    rakipler beylik, Roma şehri, Viking yurdu ve Japon klanıdır.
+  - Oyunun üst çubuğunda "Durdur" oyunu dondurur, "Anasayfa" anasayfaya
+    döner (oyun kayıtlı kalır).
   - Oyun kendini 3 saniyede bir ve kapatınca kaydeder.
   - "Nasıl oynanır" düğmesi kuralları anlatır (Ayarlar › Yardım'da da var).
   - Tek oyunculu oyun, çok oyunculu oyundan tamamen ayrıdır; ikisi birbirini

@@ -2,7 +2,9 @@ extends SceneTree
 ## Oyun öncesi lobinin ağ denemesi (oyuna dahil değil). Çalışan, lobili bir sunucuya (`--lobby`, iki davet kodu)
 ## iki istemciyle bağlanır: kurucu (Onur) ve Ali lobiye girer, Ali Takım 1'e geçer, kurucu Takım 2'ye bir yapay zekâ
 ## ekler ve oyunu başlatır; ikisi de welcome + görüntü almalı, dünyada 3 oyuncu (biri yapay zekâ) olmalı.
-##   godot --headless --path . -s res://tools/net_lobby_smoke.gd -- ws://127.0.0.1:7777 KOD1 KOD2
+##   godot --headless --path . -s res://tools/net_lobby_smoke.gd -- ws://127.0.0.1:7777 KOD1 KOD2 [--no-bots]
+## --no-bots: yapay zekâ eklenmez, iki oyunculu dünya beklenir (yayın sürümünde test_tools false: YZ eklenemez).
+## Davet kodu 2026-12-13'ten beri yok; KOD1 KOD2 yerine herhangi iki sözcük yazılır.
 ## Başarıda çıkış kodu 0.
 
 const TIMEOUT_SEC := 30.0
@@ -15,11 +17,13 @@ var elapsed := 0.0
 var step := 0
 var lobby := {}
 var views := {}
+var no_bots := false
 
 
 func _initialize() -> void:
 	db = GameDb.load_from_dir("res://data")
 	var args := OS.get_cmdline_user_args()
+	no_bots = "--no-bots" in args
 	if args.size() >= 3:
 		url = args[0]
 		codes = PackedStringArray([args[1], args[2]])
@@ -80,7 +84,11 @@ func _process(delta: float) -> bool:
 				_send("Ali", {"t": "lobby_cmd", "cmd": "set_team", "args": {"team": 0}})
 				step = 2
 		2:
-			if int(lobby["Onur"]["members"][1]["team"]) == 0:
+			if int(lobby["Onur"]["members"][1]["team"]) == 0 and no_bots:
+				print("[lobi] yapay zekâsız; başlatılıyor")
+				_send("Onur", {"t": "lobby_cmd", "cmd": "start", "args": {}})
+				step = 4
+			elif int(lobby["Onur"]["members"][1]["team"]) == 0:
 				print("[lobi] kurucu Takım 2'ye yapay zekâ ekliyor")
 				_send("Onur", {"t": "lobby_cmd", "cmd": "add_bot", "args": {"team": 1}})
 				step = 3
@@ -96,8 +104,9 @@ func _process(delta: float) -> bool:
 				var ai := players.filter(func(p: Dictionary) -> bool: return p.get("ai", false)).size()
 				print("[lobi] ikisi de oyunda: %d oyuncu görünüyor, mod %s" % [players.size(),
 						views["Ali"].get("team_mode", "")])
-				if players.size() != 3:
-					print("[lobi] BAŞARISIZ: 3 oyuncu bekleniyordu")
+				var expected := 2 if no_bots else 3
+				if players.size() != expected:
+					print("[lobi] BAŞARISIZ: %d oyuncu bekleniyordu" % expected)
 					quit(1)
 					return true
 				print("[lobi] BAŞARILI (%d yapay zekâ görünüyor)" % ai)

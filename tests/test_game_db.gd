@@ -421,3 +421,22 @@ func test_every_cost_fits_the_largest_storage() -> void:
 				if cost[res_id] > largest[res_id]:
 					problems.append("donanım %s %d→%d: %s %d" % [unit_id, level, level + 1, res_id, cost[res_id]])
 	check(problems.is_empty(), "depoya sığmayan bedeller:\n" + "\n".join(problems))
+
+
+## Dışa aktarılan oyun SVG'leri dosya olarak okur (VisualsDef.asset_exists, Icons): export_presets.cfg bu klasörlerin
+## .svg'lerini olduğu gibi alır, ama .import'u "texture" olan SVG pakete yalnızca doku olarak girer ve oyun açılışta
+## "simge dosyası bulunamadı" der (v0.8.2 öncesi, back.svg). Her SVG "keep" ile içe aktarılmalı.
+func test_svgs_are_kept_as_files() -> void:
+	for dir_path: String in ["res://assets/icons", "res://assets/portraits", "res://assets/figures", "res://assets/flags"]:
+		var dir := DirAccess.open(dir_path)
+		check(dir != null, "%s açılamadı" % dir_path)
+		if dir == null:
+			continue
+		for file: String in dir.get_files():
+			if file.get_extension().to_lower() != "svg":
+				continue
+			var import_path := "%s/%s.import" % [dir_path, file]
+			if not FileAccess.file_exists(import_path):
+				continue
+			var text := FileAccess.get_file_as_string(import_path)
+			check(text.contains("importer=\"keep\""), "%s/%s \"keep\" ile içe aktarılmalı (yoksa dışa aktarılan oyunda bulunamaz)" % [dir_path, file])
