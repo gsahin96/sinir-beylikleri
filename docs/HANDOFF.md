@@ -10,6 +10,14 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13: sıradaki adım
+
+- Main push edildi. Performans düzeltmeleri (`b7f6dc5`) henüz bir sürümde değil: sıradaki sürüm **v0.8.2**
+  (Görkem isterse; oyunda gözle denenmedi). Açık öneriler: kısmi sunucu görüntüsü, valinin sonucunu tick'ler arasında
+  saklamak (aşağıdaki performans notu).
+- CLAUDE.md 270 → 31 KB inceltildi (ayrıntılar `docs/mimari/`, dizin §4.9). Alt oturum kuralı CLAUDE.md §2 madde 7:
+  görsel/ses işleri kendi worktree'sinde, oyun kuralları tek oturumda ana dalda; her konu yeni sohbet.
+
 ### ▶ 2026-12-13: performans ölçümü (×200, 51×51, 3'e 3 + 3 YZ)
 
 - Görkem "nehir gibi özellikler oyunu yoruyorsa kaldıralım mı" diye sordu; önce ölçüldü. **Nehir yük değil:**
