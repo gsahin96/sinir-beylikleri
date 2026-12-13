@@ -13,6 +13,12 @@ Girdi: art/gemini/bina_<medeniyet>_<bina>.png (veya .jpg; insanları silinmiş b
   python tools/bina_resimleri.py --paper --single japon_depo   # --paper: düz değil lekeli kâğıt dokulu gri zemin
   python tools/bina_resimleri.py --single japon_depo   # resimde tek aşama var: üç aşamanın üçüne de o kesim yazılır
                                                        # (Japon binaları, 2026-12-12: Gemini üç aşamayı çizmedi)
+  python tools/bina_resimleri.py --hd --islands roma_konak   # --islands: aşamada binaya bağlı olmayan adacıkları at
+                                                             # (Roma çizimlerinde arsanın yanında duran insanlar, 2026-12-13)
+  python tools/bina_resimleri.py --shadow roma_cami   # --shadow: zemine düşen nötr gri gölgeyi de sil
+                                                    # (--shadow=120: daha koyu gölgeyi de; Saray'ın arsaları arası)
+  python tools/bina_resimleri.py --components roma_cami   # --components: aşamaları dikey kesimle değil bağlı parçalardan
+                                                          # ayır (arsaları yan yana taşan Cami ve Saray çizimleri)
 """
 import os
 import sys
@@ -43,7 +49,11 @@ def diff(a, b):
     return max(abs(a[0] - b[0]), abs(a[1] - b[1]), abs(a[2] - b[2]))
 
 
-def remove_background(im, bg):
+SHADOW_CHROMA = 10   # --shadow: zemine düşen gölge nötr gri (renk kanalları farkı en fazla bu; kum ve taş sıcak)
+SHADOW_DEPTH = 95    # zeminden en fazla bu kadar koyu (iki arsa arasındaki koyu gölge ~148)
+
+
+def remove_background(im, bg, shadow=0):
     """Kenardan başlayıp zemine benzeyen pikselleri saydam yapar (iç boşluklar korunur)."""
     w, h = im.size
     px = im.load()
@@ -63,7 +73,11 @@ def remove_background(im, bg):
         if seen[i]:
             continue
         seen[i] = 1
-        d = diff(px[x, y][:3], bg)
+        c = px[x, y][:3]
+        d = diff(c, bg)
+        if shadow and d > TOLERANCE and max(c) - min(c) <= SHADOW_CHROMA and min(c) >= min(bg) - shadow \
+                and max(c) <= max(bg) + 2:
+            d = 0   # gölge: tamamen saydam, dolgu içinden geçer
         if d > TOLERANCE + SOFT:
             continue
         ap[x, y] = 0 if d <= TOLERANCE else int(255 * (d - TOLERANCE) / SOFT)
@@ -283,7 +297,135 @@ def main_rows(part):
     return part.crop((0, best[0], w, best[1]))
 
 
-def convert(name, hd=False, holes=False, single=False, paper=False):
+def largest_island(part):
+    """--islands: aşamanın en büyük bağlı parçası (arsa ve bina) kalır; yanında ayrık duran şeyler (insanlar, kopuk duman)
+    saydam olur. Yarı çözünürlükte bulunur, kenar yumuşaklığı kalsın diye bir piksel genişletilir."""
+    w, h = part.size
+    a = part.getchannel("A")
+    hw, hh = (w + 1) // 2, (h + 1) // 2
+    small = a.resize((hw, hh), Image.BOX).load()
+    solid = bytearray(hw * hh)
+    for y in range(hh):
+        for x in range(hw):
+            if small[x, y] > 40:
+                solid[y * hw + x] = 1
+    label = [0] * (hw * hh)
+    best, best_size, current = 0, 0, 0
+    for start in range(hw * hh):
+        if not solid[start] or label[start]:
+            continue
+        current += 1
+        label[start] = current
+        size, queue = 0, deque([start])
+        while queue:
+            i = queue.popleft()
+            size += 1
+            x, y = i % hw, i // hw
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                j = ny * hw + nx
+                if 0 <= nx < hw and 0 <= ny < hh and solid[j] and not label[j]:
+                    label[j] = current
+                    queue.append(j)
+        if size > best_size:
+            best, best_size = current, size
+    keep = bytearray(hw * hh)
+    for i in range(hw * hh):
+        if label[i] == best:
+            x, y = i % hw, i // hw
+            for nx in (x - 1, x, x + 1):
+                for ny in (y - 1, y, y + 1):
+                    if 0 <= nx < hw and 0 <= ny < hh:
+                        keep[ny * hw + nx] = 1
+    ap = a.load()
+    for y in range(h):
+        row = (y // 2) * hw
+        for x in range(w):
+            if not keep[row + x // 2]:
+                ap[x, y] = 0
+    out = part.copy()
+    out.putalpha(a)
+    return out
+
+
+def component_stages(rgba):
+    """--components: en büyük üç bağlı parça (yarı çözünürlükte) soldan sağa aşamalar; her aşama yalnızca kendi
+    parçasını taşır (arsaların dikey izdüşümü üst üste binse de). Dönen: [(x0, x1, maske)] (maske tam boy, L)."""
+    w, h = rgba.size
+    hw, hh = (w + 1) // 2, (h + 1) // 2
+    small = rgba.getchannel("A").resize((hw, hh), Image.BOX).load()
+    label = [0] * (hw * hh)
+    comps, current = [], 0
+    for start in range(hw * hh):
+        if label[start] or small[start % hw, start // hw] <= 128:
+            continue
+        current += 1
+        label[start] = current
+        size, sx, queue = 0, 0, deque([start])
+        while queue:
+            i = queue.popleft()
+            x, y = i % hw, i // hw
+            size += 1
+            sx += x
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= nx < hw and 0 <= ny < hh:
+                    j = ny * hw + nx
+                    if not label[j] and small[nx, ny] > 128:
+                        label[j] = current
+                        queue.append(j)
+        comps.append((size, sx / size, current))
+    comps = sorted(sorted(comps, reverse=True)[:STAGES], key=lambda c: c[1])
+    stages = []
+    for _, _, lab in comps:
+        mask = Image.new("L", (hw, hh), 0)
+        mp = mask.load()
+        for i in range(hw * hh):
+            if label[i] == lab:
+                x, y = i % hw, i // hw
+                for nx in (x - 1, x, x + 1):
+                    for ny in (y - 1, y, y + 1):
+                        if 0 <= nx < hw and 0 <= ny < hh:
+                            mp[nx, ny] = 255
+        mask = mask.resize((hw * 2, hh * 2), Image.NEAREST).crop((0, 0, w, h))
+        box = mask.getbbox()
+        stages.append((box[0], box[2], mask))
+    return stages
+
+
+# Aşamaların arsaları çizimde birbirinin arkasına giriyorsa (bağlı parça olarak ayrılamıyorsa) elle ölçülen kesim
+# çizgileri: her çizgi yukarıdan aşağı (y artan) noktalar, tam çözünürlüklü ham resmin pikselinde; çizginin solu önceki
+# aşama. Roma Saray (2026-12-13): 2. aşamanın arsa köşesi 1.'nin çatısının, 3.'nün arsa köşesi 2.'nin revakının arkasında.
+CUTS = {
+    "roma_saray": [
+        [(735, 0), (735, 982), (756, 998), (756, 1015), (905, 1110), (1000, 1664)],
+        [(1340, 0), (1340, 795), (1550, 935), (1550, 1000), (1640, 1065), (1700, 1664)],
+    ],
+}
+
+
+def cut_stages(rgba, lines):
+    """CUTS çizgilerine göre aşama maskeleri: [(x0, x1, maske)] (component_stages gibi)."""
+    w, h = rgba.size
+    stages = []
+    def line_x(line, y):
+        for (xa, ya), (xb, yb) in zip(line, line[1:]):
+            if ya <= y <= yb:
+                return xa + (xb - xa) * (y - ya) / max(yb - ya, 1)
+        return line[-1][0]
+    for i in range(len(lines) + 1):
+        mask = Image.new("L", (w, h), 0)
+        mp = mask.load()
+        for y in range(h):
+            left = line_x(lines[i - 1], y) if i > 0 else -1
+            right = line_x(lines[i], y) if i < len(lines) else w
+            for x in range(max(int(left) + 1, 0), min(int(right) + 1, w)):
+                mp[x, y] = 255
+        from PIL import ImageChops
+        box = ImageChops.multiply(rgba.getchannel("A"), mask).getbbox()
+        stages.append((box[0], box[2], mask))
+    return stages
+
+
+def convert(name, hd=False, holes=False, single=False, paper=False, islands=False, shadow=0, components=False):
     # İnsanları silinmiş "_temiz" sürüm (Gemini düzenlemesi, GEMINI_PROMPTLARI §9) varsa o kullanılır.
     candidates = ["bina_%s%s.%s" % (name, suffix, ext) for suffix in ("_temiz", "") for ext in ("png", "jpg", "jpeg")]
     # Mahalle evleri (GEMINI_PROMPTLARI §11): ev_osm_1 → osm_ev1 (üç ev → ev1_1..3); aşamalar gibi kesilir.
@@ -297,17 +439,30 @@ def convert(name, hd=False, holes=False, single=False, paper=False):
     civ = CIV_DIRS.get(civ, civ)
     im = Image.open(path).convert("RGB")
     bg = background(im)
-    rgba = remove_paper(im) if paper else remove_background(im, bg)
+    rgba = remove_paper(im) if paper else remove_background(im, bg, shadow)
     if holes:
         rgba = remove_holes(rgba, im, bg)
-    runs = stage_columns(rgba) if not single else [[rgba.getbbox()[0], rgba.getbbox()[2]]] * STAGES
+    masks = None
+    if name in CUTS or components:
+        stages = cut_stages(rgba, CUTS[name]) if name in CUTS else component_stages(rgba)
+        runs = [[x0, x1] for x0, x1, _ in stages]
+        masks = [m for _, _, m in stages]
+    else:
+        runs = stage_columns(rgba) if not single else [[rgba.getbbox()[0], rgba.getbbox()[2]]] * STAGES
     if len(runs) != STAGES:
         print("%s: %d aşama bulundu (%d bekleniyordu), atlandı" % (name, len(runs), STAGES))
         return
     folder = civ + ("_hd" if hd else "")
     os.makedirs(os.path.join(OUT, folder), exist_ok=True)
     for stage, (x0, x1) in enumerate(runs, 1):
-        part = rgba.crop((x0, 0, x1, rgba.size[1]))
+        source = rgba
+        if masks is not None:
+            source = rgba.copy()
+            from PIL import ImageChops
+            source.putalpha(ImageChops.multiply(rgba.getchannel("A"), masks[stage - 1]))
+        part = source.crop((x0, 0, x1, rgba.size[1]))
+        if islands:
+            part = largest_island(part)
         part = main_rows(part.crop(part.getbbox()))
         side = HD_MAX_SIDE if hd else MAX_SIDE
         part.thumbnail((side, side), Image.LANCZOS)
@@ -317,7 +472,14 @@ def convert(name, hd=False, holes=False, single=False, paper=False):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a not in ("--hd", "--holes", "--single", "--paper")]
+    args = [a for a in sys.argv[1:] if a not in ("--hd", "--holes", "--single", "--paper", "--islands", "--components")
+            and not a.startswith("--shadow")]
+    shadow = 0
+    for a in sys.argv[1:]:
+        if a.startswith("--shadow"):
+            shadow = int(a.split("=", 1)[1]) if "=" in a else SHADOW_DEPTH
+    components = "--components" in sys.argv[1:]
+    islands = "--islands" in sys.argv[1:]
     paper = "--paper" in sys.argv[1:]
     hd = "--hd" in sys.argv[1:]
     holes = "--holes" in sys.argv[1:]
@@ -325,7 +487,7 @@ def main():
     names = args or sorted({os.path.splitext(f)[0][5:].replace("_temiz", "") for f in os.listdir(SRC)
                             if f.startswith("bina_") and os.path.splitext(f)[1] in (".png", ".jpg", ".jpeg")})
     for name in names:
-        convert(name, hd, holes, single, paper)
+        convert(name, hd, holes, single, paper, islands, shadow, components)
 
 
 if __name__ == "__main__":

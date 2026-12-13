@@ -262,9 +262,9 @@
       { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/osmanli/cami_3.png", "sprite": "res://assets/buildings/osmanli_hd/cami_3.png", "anchor": [366.0, 557, 728.0]} }
     ],
     "roma:cami": [
-      { "min_level": 0, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/cami_1.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/cami_2.png" } },
-      { "min_level": 8, "scene": "res://scenes/models/templum_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/cami_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/cami_1.png", "sprite": "res://assets/buildings/roma_hd/cami_1.png", "anchor": [384.5, 417, 769.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/cami_2.png", "sprite": "res://assets/buildings/roma_hd/cami_2.png", "anchor": [453.5, 511, 903.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/cami_3.png", "sprite": "res://assets/buildings/roma_hd/cami_3.png", "anchor": [496.5, 599, 991.0] } }
     ],
     "saray": [
       { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/osmanli/saray_1.png", "sprite": "res://assets/buildings/osmanli_hd/saray_1.png", "anchor": [373.5, 347, 747.0]} },
@@ -272,9 +272,9 @@
       { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/osmanli/saray_3.png", "sprite": "res://assets/buildings/osmanli_hd/saray_3.png", "anchor": [375.0, 650, 748.0]} }
     ],
     "roma:saray": [
-      { "min_level": 0, "scene": "res://scenes/models/palatium_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/saray_1.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/palatium_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/saray_2.png" } },
-      { "min_level": 8, "scene": "res://scenes/models/palatium_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/saray_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/saray_1.png", "sprite": "res://assets/buildings/roma_hd/saray_1.png", "anchor": [386.0, 350, 772.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/saray_2.png", "sprite": "res://assets/buildings/roma_hd/saray_2.png", "anchor": [453.5, 458, 907.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/saray_3.png", "sprite": "res://assets/buildings/roma_hd/saray_3.png", "anchor": [490.5, 570, 975.0] } }
     ],
     "village_town": [{ "min_level": 0, "scene": "res://scenes/views/town_streets.tscn", "params": {
       "_aciklama": "Köyün şehir görünümü (yalnızca görsel; Görkem, 2026-12-11; örnek art/gemini/sehir_osm.jpg): sur elipsinin içinde (wall_inset m içeride) sıkıştırılmış toprak zemin (earth: iki renk, scale m leke boyu, grass_amount payında grass renginde çimen lekeleri), village_layout yolları Arnavut kaldırımı (cobble: üç taş rengi, mortar harç, cell m taş boyu; smooth_iterations kez köşe kesilerek kıvrılır), curb_width m kenar taşı (curb_color), plaza: center [x, z] çevresinde radius m taş meydan. trees: sur içinde ağaçlar (Scenery ayarları; cypress_share servi payı; arsalardan plot_margin m, öndeki (+x, +z) tarafta plot_front_margin m daha uzak — 2B çizimin önünü örtmesin; surdan wall_margin m). enabled false ise eski düz toprak yollar. houses: mahalle evleri (Gemini çizimleri, 2B levha): size m arsa köşegeni yerine kenar, spacing m aralıklı tohumlu ızgarada (seed, jitter) arsalardan plot_margin (ön tarafta plot_front_margin daha), sokaklardan street_margin, surdan wall_margin (önündeki sura wall_front_margin) uzak boş yerler, merkezden dışa sıralı; görünen sayı = sınırla(base + köyün nüfusu / population_per_house, 0, max). images: [{sprite, anchor}] (anchor SpriteBuildingModel gibi). Ağaçlar ev yerlerinden kaçar. Medeniyette houses yoksa ev yok.",
@@ -378,24 +378,24 @@
       "hero_mount_colors": ["#8A8580", "#9C8466", "#8A5A38", "#EDE7DA"]
     } }],
     "roma:konak": [
-      { "min_level": 0, "scene": "res://scenes/models/forum_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/roma/konak_1.png"} },
-      { "min_level": 4, "scene": "res://scenes/models/forum_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/roma/konak_2.png"} },
-      { "min_level": 8, "scene": "res://scenes/models/forum_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/roma/konak_3.png"} }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/konak_1.png", "sprite": "res://assets/buildings/roma_hd/konak_1.png", "anchor": [184.0, 133, 368.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/konak_2.png", "sprite": "res://assets/buildings/roma_hd/konak_2.png", "anchor": [184.0, 162, 368.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/konak_3.png", "sprite": "res://assets/buildings/roma_hd/konak_3.png", "anchor": [185.5, 199, 369.0] } }
     ],
     "roma:depo": [
-      { "min_level": 0, "scene": "res://scenes/models/horreum_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/roma/depo_1.png"} },
-      { "min_level": 4, "scene": "res://scenes/models/horreum_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/roma/depo_2.png"} },
-      { "min_level": 8, "scene": "res://scenes/models/horreum_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/roma/depo_3.png"} }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/depo_1.png", "sprite": "res://assets/buildings/roma_hd/depo_1.png", "anchor": [184.0, 126, 368.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/depo_2.png", "sprite": "res://assets/buildings/roma_hd/depo_2.png", "anchor": [185.5, 157, 369.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/depo_3.png", "sprite": "res://assets/buildings/roma_hd/depo_3.png", "anchor": [185.5, 206, 371.0] } }
     ],
     "roma:ambar": [
-      { "min_level": 0, "scene": "res://scenes/models/granarium_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/roma/ambar_1.png"} },
-      { "min_level": 4, "scene": "res://scenes/models/granarium_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/roma/ambar_2.png"} },
-      { "min_level": 8, "scene": "res://scenes/models/granarium_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/roma/ambar_3.png"} }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/ambar_1.png", "sprite": "res://assets/buildings/roma_hd/ambar_1.png", "anchor": [184.5, 121, 367.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/ambar_2.png", "sprite": "res://assets/buildings/roma_hd/ambar_2.png", "anchor": [186.5, 157, 367.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/ambar_3.png", "sprite": "res://assets/buildings/roma_hd/ambar_3.png", "anchor": [185.0, 189, 368.0] } }
     ],
     "roma:kisla": [
-      { "min_level": 0, "scene": "res://scenes/models/castra_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/roma/kisla_1.png"} },
-      { "min_level": 4, "scene": "res://scenes/models/castra_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/roma/kisla_2.png"} },
-      { "min_level": 8, "scene": "res://scenes/models/castra_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/roma/kisla_3.png"} }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/kisla_1.png", "sprite": "res://assets/buildings/roma_hd/kisla_1.png", "anchor": [184.5, 107, 369.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/kisla_2.png", "sprite": "res://assets/buildings/roma_hd/kisla_2.png", "anchor": [185.5, 131, 369.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/kisla_3.png", "sprite": "res://assets/buildings/roma_hd/kisla_3.png", "anchor": [185.5, 166, 369.0] } }
     ],
     "viking:ahir": [
       { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/viking/ahir_1.png", "sprite": "res://assets/buildings/viking_hd/ahir_1.png", "anchor": [187.0, 172, 374.0] } },
@@ -565,54 +565,54 @@
       { "min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 3, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "roma", "colors": {"stone": "#D8C9A3", "stone_dark": "#A8987A", "roof": "#B5532E", "flag": "#9B1B1B"}, "image": "res://assets/buildings/roma/sur_3.png"} }
     ],
     "roma:pazar": [
-      { "min_level": 0, "scene": "res://scenes/models/macellum_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/pazar_1.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/macellum_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/pazar_2.png" } },
-      { "min_level": 8, "scene": "res://scenes/models/macellum_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/pazar_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/pazar_1.png", "sprite": "res://assets/buildings/roma_hd/pazar_1.png", "anchor": [347.5, 222, 695.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/pazar_2.png", "sprite": "res://assets/buildings/roma_hd/pazar_2.png", "anchor": [360.5, 311, 719.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/pazar_3.png", "sprite": "res://assets/buildings/roma_hd/pazar_3.png", "anchor": [409.5, 349, 819.0] } }
     ],
     "roma:siginak": [
-      { "min_level": 0, "scene": "res://scenes/models/cryptoporticus_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/siginak_1.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/cryptoporticus_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/siginak_2.png" } },
-      { "min_level": 8, "scene": "res://scenes/models/cryptoporticus_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/siginak_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/siginak_1.png", "sprite": "res://assets/buildings/roma_hd/siginak_1.png", "anchor": [365.5, 203, 729.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/siginak_2.png", "sprite": "res://assets/buildings/roma_hd/siginak_2.png", "anchor": [367.0, 270, 728.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/siginak_3.png", "sprite": "res://assets/buildings/roma_hd/siginak_3.png", "anchor": [365.5, 376, 731.0] } }
     ],
     "roma:degirmen": [
-      { "min_level": 0, "scene": "res://scenes/models/pistrinum_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/degirmen_1.png" } },
-      { "min_level": 2, "scene": "res://scenes/models/pistrinum_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/degirmen_2.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/pistrinum_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/degirmen_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/degirmen_1.png", "sprite": "res://assets/buildings/roma_hd/degirmen_1.png", "anchor": [369.0, 294, 738.0] } },
+      { "min_level": 2, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/degirmen_2.png", "sprite": "res://assets/buildings/roma_hd/degirmen_2.png", "anchor": [369.0, 378, 738.0], "smoke": [[106,206]] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/degirmen_3.png", "sprite": "res://assets/buildings/roma_hd/degirmen_3.png", "anchor": [370.0, 448, 740.0], "smoke": [[562,75]] } }
     ],
     "roma:hizarhane": [
-      { "min_level": 0, "scene": "res://scenes/models/serraria_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/hizarhane_1.png" } },
-      { "min_level": 2, "scene": "res://scenes/models/serraria_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/hizarhane_2.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/serraria_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/hizarhane_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/hizarhane_1.png", "sprite": "res://assets/buildings/roma_hd/hizarhane_1.png", "anchor": [331.0, 310, 660.0] } },
+      { "min_level": 2, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/hizarhane_2.png", "sprite": "res://assets/buildings/roma_hd/hizarhane_2.png", "anchor": [331.5, 328, 661.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/hizarhane_3.png", "sprite": "res://assets/buildings/roma_hd/hizarhane_3.png", "anchor": [476.0, 418, 950.0] } }
     ],
     "roma:kiremithane": [
-      { "min_level": 0, "scene": "res://scenes/models/figlina_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/kiremithane_1.png" } },
-      { "min_level": 2, "scene": "res://scenes/models/figlina_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/kiremithane_2.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/figlina_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/kiremithane_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/kiremithane_1.png", "sprite": "res://assets/buildings/roma_hd/kiremithane_1.png", "anchor": [305.5, 193, 611.0], "smoke": [[205,45]] } },
+      { "min_level": 2, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/kiremithane_2.png", "sprite": "res://assets/buildings/roma_hd/kiremithane_2.png", "anchor": [332.5, 281, 665.0], "smoke": [[188,42]] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/kiremithane_3.png", "sprite": "res://assets/buildings/roma_hd/kiremithane_3.png", "anchor": [454.0, 405, 908.0], "smoke": [[320,14],[462,82]] } }
     ],
     "roma:dokumhane": [
-      { "min_level": 0, "scene": "res://scenes/models/fabrica_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/dokumhane_1.png" } },
-      { "min_level": 2, "scene": "res://scenes/models/fabrica_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/dokumhane_2.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/fabrica_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/dokumhane_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/dokumhane_1.png", "sprite": "res://assets/buildings/roma_hd/dokumhane_1.png", "anchor": [334.0, 272, 668.0] } },
+      { "min_level": 2, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/dokumhane_2.png", "sprite": "res://assets/buildings/roma_hd/dokumhane_2.png", "anchor": [334.0, 326, 668.0], "smoke": [[190,14]] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/dokumhane_3.png", "sprite": "res://assets/buildings/roma_hd/dokumhane_3.png", "anchor": [426.0, 496, 852.0], "smoke": [[430,18]] } }
     ],
     "roma:hamam": [
-      { "min_level": 0, "scene": "res://scenes/models/thermae_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/hamam_1.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/thermae_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/hamam_2.png" } },
-      { "min_level": 8, "scene": "res://scenes/models/thermae_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/hamam_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/hamam_1.png", "sprite": "res://assets/buildings/roma_hd/hamam_1.png", "anchor": [335.5, 250, 671.0], "smoke": [[215,98]] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/hamam_2.png", "sprite": "res://assets/buildings/roma_hd/hamam_2.png", "anchor": [343.5, 333, 685.0], "smoke": [[153,198]] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/hamam_3.png", "sprite": "res://assets/buildings/roma_hd/hamam_3.png", "anchor": [433.0, 391, 866.0], "smoke": [[422,14],[520,174],[662,368]] } }
     ],
     "roma:ahir": [
-      { "min_level": 0, "scene": "res://scenes/models/stabulum_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/ahir_1.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/stabulum_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/ahir_2.png" } },
-      { "min_level": 8, "scene": "res://scenes/models/stabulum_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/ahir_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/ahir_1.png", "sprite": "res://assets/buildings/roma_hd/ahir_1.png", "anchor": [332.0, 269, 664.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/ahir_2.png", "sprite": "res://assets/buildings/roma_hd/ahir_2.png", "anchor": [355.5, 311, 711.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/ahir_3.png", "sprite": "res://assets/buildings/roma_hd/ahir_3.png", "anchor": [412.0, 413, 822.0] } }
     ],
     "roma:silahhane": [
-      { "min_level": 0, "scene": "res://scenes/models/armamentarium_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/silahhane_1.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/armamentarium_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/silahhane_2.png" } },
-      { "min_level": 8, "scene": "res://scenes/models/armamentarium_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/silahhane_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/silahhane_1.png", "sprite": "res://assets/buildings/roma_hd/silahhane_1.png", "anchor": [364.0, 332, 728.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/silahhane_2.png", "sprite": "res://assets/buildings/roma_hd/silahhane_2.png", "anchor": [364.5, 340, 729.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/silahhane_3.png", "sprite": "res://assets/buildings/roma_hd/silahhane_3.png", "anchor": [365.0, 471, 728.0] } }
     ],
     "roma:medrese": [
-      { "min_level": 0, "scene": "res://scenes/models/bibliotheca_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/medrese_1.png" } },
-      { "min_level": 4, "scene": "res://scenes/models/bibliotheca_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/medrese_2.png" } },
-      { "min_level": 8, "scene": "res://scenes/models/bibliotheca_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/medrese_3.png" } }
+      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/roma/medrese_1.png", "sprite": "res://assets/buildings/roma_hd/medrese_1.png", "anchor": [366.5, 305, 733.0] } },
+      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/roma/medrese_2.png", "sprite": "res://assets/buildings/roma_hd/medrese_2.png", "anchor": [366.5, 455, 733.0] } },
+      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/roma/medrese_3.png", "sprite": "res://assets/buildings/roma_hd/medrese_3.png", "anchor": [370.5, 559, 735.0] } }
     ]
   }
 }

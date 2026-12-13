@@ -64,13 +64,15 @@ func test_balance_match_prototype() -> void:
 func test_visual_lookup() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
 	check_eq(db.visuals.scene_for("sur", 3), "res://scenes/models/wall_model.tscn", "Sur halka olduğu için 3B")
-	check_eq(db.visuals.scene_for("roma:kisla", 3), "res://scenes/models/castra_model.tscn")
+	check_eq(db.visuals.scene_for("roma:kisla", 3), "res://scenes/models/sprite_building_model.tscn",
+			"Roma binaları da 2B (2026-12-13)")
+	check_eq(db.visuals.scene_for("roma:sur", 3), "res://scenes/models/wall_model.tscn", "Roma suru 3B kalır")
 	check_eq(db.visuals.params_for("degirmen", 2).get("stage"), 2, "en fazla seviye 5 olan binalarda eşikler 0/2/4")
 	for building_id in db.building_ids:
 		check(db.visuals.scene_for(building_id, 1).begins_with("res://scenes/models/"), "%s modelli" % building_id)
 	check_eq(db.visuals.scene_for("konak", 3), "res://scenes/models/sprite_building_model.tscn", "2B deneme (§4.37)")
-	# 2B kurallarda büyük resim var ve arsa ölçüsü verilmiş.
-	for building_id in db.building_ids:
+	# 2B kurallarda büyük resim var ve arsa ölçüsü verilmiş (medeniyete özgü "roma:konak" gibi kurallar dahil).
+	for building_id: String in db.visuals.entity_rules:
 		for rule: Dictionary in db.visuals.entity_rules.get(building_id, []):
 			if str(rule["scene"]).ends_with("sprite_building_model.tscn"):
 				var params: Dictionary = rule["params"]
