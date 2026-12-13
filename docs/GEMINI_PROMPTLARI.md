@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-11 gece, geç: §14'ün 16 arazisi geldi (biçim sorunu, aşağıda), §15'ten 12 resim ve §16 oyunda; Japonya'dan 25 resim bekleniyor)
+## DURUM (son güncelleme 2026-12-13: §15.3 Japon binalarının eksik aşamaları bekleniyor, 31 resim; öncesi 2026-12-11 gece)
 
 **Gemini için (bu bölümü her yeni sohbette ilk mesajla birlikte gönder):**
 
@@ -28,6 +28,8 @@ Section 15, Feudal Japan: DONE are portre/figur for all 7 units (japon_mizrakci,
 japon_akinci, japon_gocer, japon_subasi, japon_yeniceri), portre_japon_hero, amblem_japon and the 4 ruler portraits.
 All Japanese images received (2026-12-12; buildings came as single images, not three stages). Never draw a rising-sun
 flag, no text or kanji.
+Section 15.3 is NEW and WAITING (⏳): the missing upgrade stages of the Japanese buildings, ONE stage per image, each
+drawn from the attached earlier Japanese building image with exactly the same plot size and camera.
 Section 16, the four governor portraits, is DONE.
 ```
 
@@ -58,7 +60,9 @@ Section 16, the four governor portraits, is DONE.
   oyunda (2026-12-11 gece); ⏳ Daikan ve Hatamoto, Bushō portresi, amblem, 4 hükümdar portresi; ✅ §15.1 Bushō'nun
   tabanı + 16 eşya (2026-12-12); ☑️ §15.2 binalar geldi ama tek aşama (her binanın üç aşamasında aynı çizim; Elçilik
   çizimi kullanılmadı, Konak'ın tek katlı çizimi `bina_japon_konak_tek_katli_yedek`; zemin lekeli kâğıt:
-  `bina_resimleri.py --paper --single`). İstenirse üç aşamalı halleri yeniden istenebilir.
+  `bina_resimleri.py --paper --single`). ⏳ **§15.3 eksik aşamalar** (2026-12-13): var olan çizim aşama 2 sayılır,
+  her bina için aşama 1 ve 3 isteniyor (Konak'ta yalnızca aşama 2); önce Saray, Medrese, Kışla, Ahır, Kiremithane ve
+  Konak (11 resim), sonra kalan 10 bina (20 resim).
 - **§14 Araziler:** ☑️ 10 / 16 alındı (Kil Ocağı 0–3, Demir Madeni 0–3, Tarla 2–3; altıgen); ⏳ Ormanlık 0–3 ve Tarla 0–1
   kare blok çizildi, altıgen olarak yeniden (§14.4). Not: Gemini şablonun boyutunu ve yerini korumadı (bloklar şablondan
   ~%10–30 büyük, kalınlıkları farklı); her resim tek tek ölçülüp ölçeklenecek.
@@ -897,6 +901,98 @@ Typical Japanese details to use where they fit: wide curved eaves with dark tile
 **Gelince ben:** `tools/bina_resimleri.py japon_<bina>` (arayüz resmi) ve `--hd japon_<bina>` (köyde 2B) ile keser,
 `visuals.json`'da `japon:<bina>` kurallarını `sprite_building_model` ile yazar, arsa ölçülerini (`anchor`) ve duman
 noktalarını ölçerim.
+
+
+### 15.3 Japon binalarının eksik aşamaları (2026-12-13; 30 resim + Konak 1 resim)
+
+**Durum:** §15.2'de Gemini her binayı **tek resim** çizdi (üç aşama yan yana değil). Oyunda her binanın üç aşamasında
+aynı çizim duruyor: Japon köyü seviye 1'den 10'a hiç büyümüyor. Diğer medeniyetlerde bina aşama 3'te belirgin büyüyor,
+bu yüzden bazı Japon binaları yüksek seviyede karşılıklarından çok küçük kalıyor (köyde ölçüldü, yükseklik / alan):
+
+| Bina | Japon (her seviyede) | Osmanlı aşama 3 | Viking aşama 3 |
+|---|---|---|---|
+| Gosho (Saray) | 3,9 m / 12 m² | 6,4 m / 17 m² | 4,9 m / 16 m² |
+| Terakoya (Medrese) | 4,1 m / 12 m² | 6,0 m / 16 m² | 6,2 m / 20 m² |
+| Dojo (Kışla) | 3,6 m / 11 m² | 4,7 m / 16 m² | 5,5 m / 18 m² |
+| Umaya (Ahır) | 3,7 m / 11 m² | 4,7 m / 15 m² | 5,9 m / 19 m² |
+| Kawara-gama (Kiremithane) | 3,6 m / 11 m² | 4,8 m / 15 m² | 4,0 m / 13 m² |
+
+Tenshu (Konak) aynı gün geçici olarak ölçekle büyütüldü (CLAUDE.md §4.43); yeni çizimler gelince ölçek yeniden ölçülür.
+
+**Karar:** var olan tek çizim her binanın **aşama 2**'si sayılır (Konak'ınki aşama 3: büyük kale); Gemini'den her bina
+için **aşama 1** (daha küçük, mütevazı) ve **aşama 3** (daha büyük, görkemli) istenir. Konak'ın aşama 1'i zaten var:
+`bina_japon_konak_tek_katli_yedek` (tek katlı konut); yalnızca aşama 2 istenir. **Öncelik:** önce tablodaki 5 bina
+ve Konak (1. grup, 11 resim); geri kalanı (2. grup, 20 resim) sonra.
+
+**Nasıl gönderilir:** Japon binalarını çizdiğin sohbette (yoksa yeni sohbette önce §4 stil mesajı, sonra §15.2.1 palet
+mesajı) önce aşağıdaki §15.3.1 mesajını bir kez gönder. Sonra **her resim ayrı mesaj**: o binanın var olan çizimini
+(`art/gemini/bina_japon_<bina>.png`) ekle ve tablodaki satırı gönder. Gemini üç aşamayı bir resimde çizmeye
+kalkarsa ya da arsayı büyütüp küçültürse aynı mesajı "One stage only, same plot size as the attached image." diye
+yinele. Dosyaları `art/gemini/` klasörüne **tablodaki adlarla** kaydet (ör. `bina_japon_kisla_1.png`,
+`bina_japon_kisla_3.png`); var olan `bina_japon_<bina>.png` dosyalarına dokunma.
+
+#### 15.3.1 Kurallar mesajı (bir kez gönder)
+
+```
+Next task: the Japanese buildings you drew earlier each came as ONE single image. Now I need their other upgrade stages, ONE STAGE PER IMAGE. In every message I attach one of your earlier Japanese building images and tell you which stage it is (usually STAGE 2, medium) and which stage to draw now.
+
+RULES for every image:
+- Exactly the same style, camera angle (orthographic isometric, looking down 30 degrees, one plot corner toward the viewer), lighting, background and ground texture as the attached image.
+- The plot — the patch of ground the building stands on — must have EXACTLY the same size, shape and position in the frame as in the attached image. Do not zoom in or out. Only the building on the plot changes.
+- STAGE 1 is smaller and humbler than stage 2: lower, simpler, fewer buildings, it uses clearly less of the plot (more bare ground around it).
+- STAGE 3 is larger and grander than stage 2: it fills the whole plot and rises clearly higher — about one and a half times the height of stage 2 — with more buildings, more roofs, a second storey where it fits, and richer details.
+- Keep the identity of the attached building (same materials, roof type and colours), so the three stages read as ONE building growing over time.
+- No people, no flags or banners, no new moving parts, no text or kanji, never a rising-sun flag. Animals (horses) may stay.
+- One image with one building at one stage — never several stages side by side.
+```
+
+#### 15.3.2 Resimler (her satır bir mesaj; ekteki resim: `bina_japon_<bina>.png`)
+
+**1. grup (öncelikli):**
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `bina_japon_saray_1` | `The attached image is STAGE 2 of Gosho, the lord's palace. Draw STAGE 1: a single large wooden residence on a low stone base with a hip-and-gable tile roof and a veranda, a simple low fence and a small gate, a lot of bare raked gravel around it. No second hall, no courtyard walls.` |
+| ⏳ `bina_japon_saray_3` | `The attached image is STAGE 2 of Gosho, the lord's palace. Draw STAGE 3: a magnificent palace filling the whole plot — a tall two-storey main hall with layered curved roofs and gilded ornaments in the middle, several connected halls with covered corridors around it, a grand ornate roofed gate with copper-green and gold details, white plaster walls with tiled tops around everything, a garden with a pond, a stone bridge, pines and cherry trees.` |
+| ⏳ `bina_japon_medrese_1` | `The attached image is STAGE 2 of Terakoya, the temple school where research is done. Draw STAGE 1: a small single wooden schoolroom with a tile roof and a narrow veranda, low writing desks seen through open paper screens, a few stepping stones; no courtyard wall.` |
+| ⏳ `bina_japon_medrese_3` | `The attached image is STAGE 2 of Terakoya, the temple school. Draw STAGE 3: a large temple academy filling the whole plot — a two-storey main hall with layered curved roofs, a covered corridor to a second hall, a tall bell tower with a bronze bell, a white plaster library storehouse, a raked gravel garden with rocks and a pine tree, a roofed gate.` |
+| ⏳ `bina_japon_kisla_1` | `The attached image is STAGE 2 of Dojo, the training hall where infantry trains. Draw STAGE 1: a small wooden practice hall with a tile roof and an open front, a rack of wooden practice swords and spears beside it, one straw training post; no walled yard.` |
+| ⏳ `bina_japon_kisla_3` | `The attached image is STAGE 2 of Dojo, the training hall. Draw STAGE 3: a large training compound filling the whole plot — a big two-storey dojo with layered curved roofs on a stone base, a walled yard with a roofed gate, an archery range with targets, racks of spears, straw training posts and a small wooden watchtower in one corner.` |
+| ⏳ `bina_japon_ahir_1` | `The attached image is STAGE 2 of Umaya, the stable where cavalry trains. Draw STAGE 1: a small open wooden stable with a thatched roof, one stocky bay Japanese horse tied at the front, a hay pile and a short simple fence.` |
+| ⏳ `bina_japon_ahir_3` | `The attached image is STAGE 2 of Umaya, the stable. Draw STAGE 3: a long two-storey stable on a stone base filling the back of the plot, a tile roof with a hayloft above the stalls, a large fenced riding ground with three horses, an archery target post for mounted archery, hay stacks and a wooden water trough.` |
+| ⏳ `bina_japon_kiremithane_1` | `The attached image is STAGE 2 of Kawara-gama, the roof tile and pottery works. Draw STAGE 1: a small clay pit, a wooden rack of drying clay tiles and pots under a small thatched lean-to, a heap of clay; no kiln building yet.` |
+| ⏳ `bina_japon_kiremithane_3` | `The attached image is STAGE 2 of Kawara-gama, the roof tile and pottery works. Draw STAGE 3: a long climbing kiln (noborigama) with several chambers stepping up a slope across the plot, two tall brick chimneys, a two-storey workshop with a tile roof, a drying shed, tall stacks of dark roof tiles and pots.` |
+| ⏳ `bina_japon_konak_2` | `The attached image is STAGE 3 of Tenshu, the lord's castle keep. Draw STAGE 2: a two-storey white-plastered keep on a sloped ishigaki stone base, wide curved eaves on each storey, small lattice windows, a short white plaster wall with a roofed gate in front, a stone lantern and a pine tree. Clearly smaller and lower than the attached castle: no moat, no bridges, no side towers.` |
+
+**2. grup (sonra):**
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `bina_japon_depo_1` | `The attached image is STAGE 2 of Kura, the storehouse for timber, clay and iron. Draw STAGE 1: an open timber shed with a tile roof, stacked logs, clay blocks and iron bars under it.` |
+| ⏳ `bina_japon_depo_3` | `The attached image is STAGE 2 of Kura, the storehouse. Draw STAGE 3: two large white plaster storehouses with black lower walls in a diamond tile pattern (namako), one of them two-storey, joined by a covered passage, a wooden loading frame, stacked logs, clay blocks and iron bars.` |
+| ⏳ `bina_japon_ambar_1` | `The attached image is STAGE 2 of Kome-gura, the rice granary. Draw STAGE 1: a small wooden storehouse on low stilts with a thatched roof and a short ladder, a few straw rice bales.` |
+| ⏳ `bina_japon_ambar_3` | `The attached image is STAGE 2 of Kome-gura, the rice granary. Draw STAGE 3: the raised granary next to a long white-plastered granary on a stone base with two tile roofs, many straw rice bales stacked outside, a wooden cart of rice bales.` |
+| ⏳ `bina_japon_pazar_1` | `The attached image is STAGE 2 of Ichiba, the market. Draw STAGE 1: a few open wooden stalls under cloth awnings with rice sacks, fish, pottery and rolls of cloth.` |
+| ⏳ `bina_japon_pazar_3` | `The attached image is STAGE 2 of Ichiba, the market. Draw STAGE 3: a busy market street — two-storey machiya shophouses on both sides of a stone-paved lane, a large merchant house with a white plaster storehouse behind it, stacked barrels and bales, a stone lantern.` |
+| ⏳ `bina_japon_siginak_1` | `The attached image is STAGE 2 of Kakushi-gura, the hidden cellar. Draw STAGE 1: a small grassy mound with a wooden hatch and a bamboo fence.` |
+| ⏳ `bina_japon_siginak_3` | `The attached image is STAGE 2 of Kakushi-gura, the hidden cellar. Draw STAGE 3: a big hillside cellar faced with fitted castle stone, a heavy dark wooden door with iron bands, steps going down, a small shrine and a stone lantern on top.` |
+| ⏳ `bina_japon_degirmen_1` | `The attached image is STAGE 2 of Suisha, the rice mill. Draw STAGE 1: a wooden rice-pounding mortar with a foot-operated pestle under a thatched lean-to, rice sacks. No water wheel.` |
+| ⏳ `bina_japon_degirmen_3` | `The attached image is STAGE 2 of Suisha, the rice mill. Draw STAGE 3: a large two-storey mill house on a stone base beside a millpond with a wooden flume, a white plaster rice storehouse beside it, a cart of rice bales. Keep the water wheel exactly as in the attached image (same size and place relative to the mill), do not add another.` |
+| ⏳ `bina_japon_hizarhane_1` | `The attached image is STAGE 2 of Kobiki-ba, the timber yard. Draw STAGE 1: a log on wooden trestles under a thatched lean-to with a long two-man saw resting on it, piles of logs.` |
+| ⏳ `bina_japon_hizarhane_3` | `The attached image is STAGE 2 of Kobiki-ba, the timber yard. Draw STAGE 3: a large timber yard — a long two-storey open shed with a tile roof, tall stacks of planks and beams, a log pond with floating logs, a wooden crane frame.` |
+| ⏳ `bina_japon_dokumhane_1` | `The attached image is STAGE 2 of Tatara, the iron smelting works. Draw STAGE 1: an open forge with a stone hearth, an anvil and a box bellows under a small tile-roofed lean-to.` |
+| ⏳ `bina_japon_dokumhane_3` | `The attached image is STAGE 2 of Tatara, the iron smelting works. Draw STAGE 3: a large tatara smelting hall with a tall roof and smoke vent, a long clay furnace glowing inside, piles of charcoal and iron sand, iron blooms stacked outside.` |
+| ⏳ `bina_japon_hamam_1` | `The attached image is STAGE 2 of Sento, the bath house. Draw STAGE 1: a small wooden bath hut with a tile roof, a wooden tub and a woodpile.` |
+| ⏳ `bina_japon_hamam_3` | `The attached image is STAGE 2 of Sento, the bath house. Draw STAGE 3: a grand two-storey bath house with layered curved roofs, a walled garden with a steaming stone hot spring pool (onsen), rocks, a pine tree and a stone lantern.` |
+| ⏳ `bina_japon_silahhane_1` | `The attached image is STAGE 2 of Bugu-gura, the armory. Draw STAGE 1: a small workshop with an anvil and racks of spears and bows under a tile-roofed lean-to.` |
+| ⏳ `bina_japon_silahhane_3` | `The attached image is STAGE 2 of Bugu-gura, the armory. Draw STAGE 3: a fortified armory on a tall stone base with a two-storey corner tower, several suits of lacquered armor on stands, racks of swords, spears and bows.` |
+| ⏳ `bina_japon_cami_1` | `The attached image is STAGE 2 of Jinja, the Shinto shrine. Draw STAGE 1: a small wooden shrine on a stone base with a red torii gate in front and a stone lantern; no tower.` |
+| ⏳ `bina_japon_cami_3` | `The attached image is STAGE 2 of Jinja, the Shinto shrine. Draw STAGE 3: a grand shrine complex — a large worship hall with a curved copper-green roof and gilded fittings, a row of vermilion torii gates leading to it, a red two-storey gate, stone lanterns and a sacred tree tied with a rope.` |
+
+**Gelince ben:** her aşamayı `tools/bina_resimleri.py --paper` ile keser (`--single` olmadan: aşama 1 → `_1`, var olan
+çizim → `_2`, yeni aşama 3 → `_3`; Konak'ta yedek → `_1`, yeni → `_2`, kale → `_3`), `visuals.json`'daki
+`japon:<bina>` kurallarının `anchor`'larını aşama aşama ölçer, Konak'ın geçici ölçeğini kaldırırım. Bir binanın üç
+aşaması gelmeden o bina değişmez.
 
 
 ## 16. Vali portreleri ("Sen yokken neler oldu?" penceresi, 2026-12-11; 4 resim)
