@@ -86,8 +86,9 @@
   (`GameSetupForm.show_civ = false`; koyu karta göre tema, iri yazı, tahta seçenekler), gerekirse "şu anki oyunun
   Kayıtlı Oyunlar'a kaldırılır" notu ve BAŞLA (`start_requested(options)` → `TitleScreen._start_with_options`).
   Sancaklar bu adımda gizli; Geri özete döner. Kart kurulumu (`_setup_box`) tek oyunculuda artık kullanılmaz.
-  Seçim ekranının çizimi ekranı **kaplar** (yanlarda boşluk kalmaz; taşan kenar kırpılır, kart/sancak/Geri ekranda
-  sınırlanır). Kart ölçüsü ertelenir (`_set_card_width` → `_fit_card.call_deferred`): aynı menü düğmesine ikinci kez
+  Seçim ekranının çizimi ekranı **kaplar** (yanlarda boşluk kalmaz; kart/sancak/Geri ekranda sınırlanır). Çizime
+  gömülü başlıklar kaymasın diye dikeyde taşan kısım yalnızca alttan, yatayda iki yana bölünür ama soldan en fazla
+  sol başlık (`TITLE_LEFT`) kesilmeyecek kadar kırpılır. Kart ölçüsü ertelenir (`_set_card_width` → `_fit_card.call_deferred`): aynı menü düğmesine ikinci kez
   basınca kart boşken ölçülüp yalnızca Geri kadar kalıyordu.
 - **Temsili köyler (Görkem'in Gemini çizimleri, 2026-12-13):** `tools/temsili_koy.py` `art/gemini/*_temsili_köy.jpeg` ve
   `sehir_osm.jpg`'nin gri zeminini saydam yapıp kırpar → `assets/ui/sehir_<civ>.png` (`civilizations.json › preview`,

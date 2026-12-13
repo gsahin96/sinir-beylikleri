@@ -31,6 +31,8 @@ const SHOWCASE_TIER := 3
 const BANNER_SIZE := Vector2(142, 142)
 const PREVIEW_HEIGHT := 330.0   # temsili köy net görünsün (Görkem, 2026-12-13)
 const SETUP_PREVIEW_HEIGHT := 200.0
+## Çizimdeki sol üst başlığın ("MEDENİYETİNİ SEÇ") sol kenarı, çizim genişliğinin oranı olarak (kırpma bunu kesmez).
+const TITLE_LEFT := 0.026
 const GOLD := Color("#D9A93A")
 const TEXT := Color("#F4ECDD")
 const MUTED := Color("#CDBFA8")
@@ -495,6 +497,15 @@ func _layout() -> void:
 	# kalacak biçimde sınırlanır.
 	var fit := maxf(view.x / DESIGN_SIZE.x, view.y / DESIGN_SIZE.y)
 	var picture := Rect2((view - DESIGN_SIZE * fit) / 2.0, DESIGN_SIZE * fit)
+	# Çizimdeki başlıklar ("SINIR BEYLİKLERİ" üstte ortada, "MEDENİYETİNİ SEÇ" sol üstte) kesilip kaymasın: dikeyde
+	# taşan kısım yalnızca alttan (alt şerit zaten bulanık), yatayda çoğu sağdan (kart orada, ekranda sınırlanır).
+	if picture.size.y > view.y:
+		picture.position.y = 0.0
+	if picture.size.x > view.x:
+		# Ortadaki başlık kaymasın diye taşma iki yana bölünür, ama soldan en fazla sol başlık kesilmeyecek kadar.
+		var overflow := picture.size.x - view.x
+		var left := minf(overflow / 2.0, maxf(0.0, picture.size.x * TITLE_LEFT - SCREEN_MARGIN))
+		picture.position.x = -left
 	if _has_picture:
 		_backdrop.position = picture.position
 		_backdrop.size = picture.size
