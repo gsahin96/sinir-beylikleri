@@ -297,6 +297,14 @@ func _lantern(at: Vector3) -> void:
 	_add_box(at + Vector3(0, -0.03, 0.14), Vector3(0.2, 0.05, 0.2), 0.0, "door", false)
 
 
+## Kapının tam üstünde, uzaktan seçilen büyük medeniyet bayrağı (Görkem'in isteği, 2026-12-13: kapı burçlarındaki
+## küçük bayraklar görünmüyordu). `top`: kapının en üst noktası (düğüme göre y).
+func _gate_standard(center: Vector3, top: float, stage: int) -> void:
+	var pole_h := 2.0 + 0.4 * stage
+	_pole_flag(center + Vector3(-0.05, top, 0.0), pole_h, Vector2(1.6, 1.05))
+	_height = maxf(_height, top + pole_h + 0.2)
+
+
 ## Direkte medeniyet bayrağı; `pole_base` direğin dibi, bayrak +x'e açılır.
 func _pole_flag(pole_base: Vector3, pole_h: float, cloth: Vector2 = Vector2(0.9, 0.6)) -> void:
 	_add_box(pole_base, Vector3(0.07, pole_h, 0.07), 0.0, "door", false)
@@ -369,6 +377,7 @@ func _gate(stage: int, center: Vector3, h: float, t: float, tower_w: float, towe
 					_add_box(center + Vector3(sx * GATE_HALF * 0.5, h * 0.9 * band, 0.11),
 							Vector3(GATE_HALF - 0.15, 0.06, 0.03), 0.0, "stone_dark", false)
 			_pole_flag(center + Vector3(GATE_HALF, 0, 0.25), h + 1.4)
+			_gate_standard(center, h + 0.31, stage)
 		2, 3:
 			var tw := tower_w * (1.1 if stage == 3 else 1.0)
 			for sx: float in [-1.0, 1.0]:
@@ -417,6 +426,7 @@ func _gate(stage: int, center: Vector3, h: float, t: float, tower_w: float, towe
 				var top := tower_h + 0.3 + (1.1 if stage == 3 else 0.0)
 				_pole_flag(center + Vector3(sx * (GATE_HALF + tw / 2.0) + (0.0 if stage == 3 else -0.2 * sx), top,
 						0.0 if stage == 3 else 0.15), 1.2 if stage == 3 else 1.0)
+			_gate_standard(center, h + 0.2, stage)
 	_height = maxf(_height, tower_h + (2.7 if stage == 3 else 1.4))
 
 
@@ -503,6 +513,7 @@ func _viking_gate(stage: int, center: Vector3) -> void:
 	for sx: float in [-1.0, 1.0]:
 		var roof := 0.9 if stage == 2 else 1.2
 		_pole_flag(center + Vector3(sx * (GATE_HALF + w / 2.0), bank + float(shape[3]) + roof - 0.2, 0), 1.1)
+	_gate_standard(center, deck + 1.2, stage)
 	_height = maxf(_height, bank + float(shape[3]) + 2.6)
 
 
@@ -623,6 +634,7 @@ func _japan_gate(stage: int, center: Vector3) -> void:
 		_add_box(bp + Vector3(0, banner.y + 0.02, 0), Vector3(banner.x + 0.08, 0.06, 0.08), 0.0, "timber", false)
 		_add_cloth(bp + Vector3(0, banner.y / 2.0, 0), banner, true)
 	_japan_roof(center + Vector3(0, top, 0), (house_w * (0.75 if stage == 3 else 1.0)) + 0.8, 2.2, 0.6)
+	_gate_standard(center, top + 0.55, stage)
 	_height = maxf(_height, top + 0.9)
 
 

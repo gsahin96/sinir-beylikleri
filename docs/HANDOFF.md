@@ -10,6 +10,13 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (8): bayraklar, boş harita karesi, insan ölçeği
+
+- Sur kapılarının üstünde büyük medeniyet bayrağı; haritada oyuncu köylerinde medeniyet bayrağı ve yürüyen ordunun
+  bayrağı dalgalanır; seçilen boş harita karesi artık değişmez (`docs/mimari/harita_kurulum.md` sonu).
+- İnsan ölçeğiyle bütün binalar ölçüldü, Japon binaları ×1,4 / ×1,15 büyütüldü (`docs/mimari/viking_japon.md`
+  sonu). Oyunda gözle denenmedi (ekran görüntüleriyle bakıldı).
+
 ### ▶ 2026-12-13 gece (7): Japon binaları tamam, art/gemini klasörlü
 
 - §15.3 2. grup (20 resim) oyunda: bütün Japon binaları üç aşamalı (`docs/mimari/viking_japon.md` sonu). İsteğe bağlı

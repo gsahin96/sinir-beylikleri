@@ -4,6 +4,7 @@ extends SceneTree
 ## (en az 1) seviye olarak verilir. Pencere açar (görüntü için headless olmaz):
 ##   godot --path . -s res://tools/model_onizle.gd -- roma:konak cikti.png [anahtar=değer ...]
 ## anahtar=değer params'ı geçersiz kılar (sayı ise sayı), ör. radius_x=3 radius_z=3 segments=12 towers=4 size=12.
+## insan=1: her modelin önüne ölçü için 1,75 m'lik insan konur (bina boyları, Görkem 2026-12-13).
 ## info.anahtar=değer apply_visual'ın info'suna eklenir; değer "a|b|c" ise her biri için ayrı model çizilir
 ## (ör. harita karesi: -- map_tile cikti.png info.site_kind=rival info.site_civ=roma info.site_level=2|5|9).
 
@@ -24,12 +25,16 @@ func _initialize() -> void:
 	var variants: Array = []
 	var variant_key := ""
 	var camera_size := 9.0
+	var human := false
 	for a in args.slice(2):
 		var kv := a.split("=")
 		if kv.size() != 2:
 			continue
 		if kv[0] == "size":
 			camera_size = float(kv[1])
+			continue
+		if kv[0] == "insan":
+			human = kv[1] == "1"
 			continue
 		if kv[0].begins_with("info."):
 			var k := kv[0].substr(5)
@@ -89,6 +94,8 @@ func _initialize() -> void:
 		if rules[i].has("variant"):
 			info[variant_key] = rules[i]["variant"]
 		models[i].call("apply_visual", info)
+		if human:
+			_add_human(world, models[i].position + Vector3(2.35, 0, 2.35))
 		var label := models[i].get_node_or_null("Label") as Label3D
 		if label != null:
 			label.visible = false
@@ -105,3 +112,24 @@ func _initialize() -> void:
 	root.get_texture().get_image().save_png(args[1])
 	print("kaydedildi: ", args[1])
 	quit()
+
+
+## Ölçü insanı: 1,75 m (gövde 1,45 m + baş), koyu kırmızı; arsanın ön köşesinin hemen dışında.
+func _add_human(world: Node3D, at: Vector3) -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#8E2424")
+	var body := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.42, 1.45, 0.26)
+	body.mesh = box
+	body.material_override = material
+	body.position = at + Vector3(0, 0.725, 0)
+	world.add_child(body)
+	var head := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.15
+	sphere.height = 0.3
+	head.mesh = sphere
+	head.material_override = material
+	head.position = at + Vector3(0, 1.6, 0)
+	world.add_child(head)

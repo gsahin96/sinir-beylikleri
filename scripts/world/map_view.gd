@@ -145,6 +145,8 @@ func _entity_info(id: String) -> Dictionary:
 	var y := int(xy[1])
 	var info := {"x": x, "y": y, "terrain": World.tile_terrain(db, s, x, y), "tile_size": _tile_size,
 			"site_kind": "", "label": ""}
+	if _is_empty_tile(id):
+		info["id"] = "plain:%d" % _plain_variant(id)   # düz örnekle aynı süs (bkz. _variant_mesh)
 	if Rivers.is_river(s, x, y):
 		info.merge(_river_info(db, s, id, x, y), true)
 	var own := s.village_at(x, y)
@@ -285,11 +287,7 @@ func _detail_candidates() -> Array[String]:
 func _is_plain(id: String) -> bool:
 	if id == selected_id:
 		return false
-	var s := GameState.data
-	var xy := id.split(",")
-	var x := int(xy[0])
-	var y := int(xy[1])
-	return s.site_at(x, y) == null and s.any_village_at(x, y) == null and Adventures.at(s, x, y) == null and not Rivers.is_river(s, x, y)
+	return _is_empty_tile(id)
 
 
 ## Karenin düz örneği ya da ayrıntılı düğümü; düz kare olunca düğüm kaldırılır.
@@ -322,6 +320,8 @@ func _build_detail(id: String) -> void:
 		slot.position = _entity_position(id)
 		_entities_root.add_child(slot)
 		_slots[id] = slot
+	# Seçilen boş kare: düz örneğiyle aynı yön (süsün çeşidi _entity_info'da).
+	_slots[id].basis = _plain_basis(id) if _is_empty_tile(id) else Basis.IDENTITY
 	super._refresh(id)
 
 
@@ -355,6 +355,26 @@ func _set_plain_visible(id: String, shown: bool) -> void:
 		mm.set_instance_transform(entry[1], Transform3D(Basis.from_scale(Vector3.ZERO), xf.origin))
 
 
+## Düz karenin çeşidi ve yönü (kimliğinden). Seçilen boş kare de aynı çeşit ve yönle ayrıntılı çizilir (Görkem,
+## 2026-12-13: boş kareye tıklayınca süsü kimlikten yeniden üretiliyor, kare başka bir kareye dönüşüyordu).
+static func _plain_variant(id: String) -> int:
+	return id.hash() % PLAIN_VARIANTS
+
+
+static func _plain_basis(id: String) -> Basis:
+	return Basis(Vector3.UP, ((id.hash() >> 8) % 4) * PI / 2.0)
+
+
+## Kare boş mu (yer, köy, macera, nehir yok): seçilmese düz örnek olarak çizilirdi.
+func _is_empty_tile(id: String) -> bool:
+	var s := GameState.data
+	var xy := id.split(",")
+	var x := int(xy[0])
+	var y := int(xy[1])
+	return s.site_at(x, y) == null and s.any_village_at(x, y) == null and Adventures.at(s, x, y) == null \
+			and not Rivers.is_river(s, x, y)
+
+
 func _rebuild_plain() -> void:
 	for child in _plain_root.get_children():
 		child.queue_free()
@@ -367,9 +387,8 @@ func _rebuild_plain() -> void:
 	var groups: Dictionary[String, Array] = {}
 	for id in _entity_ids():
 		var xy := id.split(",")
-		var h := id.hash()
-		var key := "%s|%d" % [World.terrain(db, s.map_seed, int(xy[0]), int(xy[1])), h % PLAIN_VARIANTS]
-		var xf := Transform3D(Basis(Vector3.UP, ((h >> 8) % 4) * PI / 2.0), _entity_position(id))
+		var key := "%s|%d" % [World.terrain(db, s.map_seed, int(xy[0]), int(xy[1])), _plain_variant(id)]
+		var xf := Transform3D(_plain_basis(id), _entity_position(id))
 		if not groups.has(key):
 			groups[key] = []
 		groups[key].append([id, xf])
@@ -823,16 +842,16 @@ func _make_marker(type: String, color: Color = Color(0, 0, 0, 0), soldiers: int 
 	var flag_center := Vector3(FLAG_SIZE.x / 2.0 + 0.04, MARKER_HEIGHT - FLAG_SIZE.y / 2.0 - 0.05, 0)
 	var texture := flag_texture(civ)
 	if texture != null:
-		var quad := QuadMesh.new()
-		quad.size = FLAG_SIZE
-		var cloth := StandardMaterial3D.new()
-		cloth.albedo_texture = texture
-		cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
-		cloth.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		# Rüzgârda dalgalanan medeniyet bayrağı (Görkem, 2026-12-13: düz dörtgendi, kıpırdamıyordu).
+		var cloth := PlaneMesh.new()
+		cloth.size = FLAG_SIZE
+		cloth.orientation = PlaneMesh.FACE_Z
+		cloth.subdivide_width = 7
+		cloth.subdivide_depth = 2
 		var flag_instance := MeshInstance3D.new()
-		flag_instance.mesh = quad
+		flag_instance.mesh = cloth
 		flag_instance.position = flag_center
-		flag_instance.material_override = cloth
+		flag_instance.material_override = Ambience.flag_material(material.albedo_color, false, texture)
 		root.add_child(flag_instance)
 	else:
 		var flag := BoxMesh.new()

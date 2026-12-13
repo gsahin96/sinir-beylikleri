@@ -86,3 +86,12 @@
   genişlik, kıyı, renk ve akış haritanın nehir karesiyle aynı, `step` m adımda `meander` oranında kıvrılır; desen
   `along_start`/`along_end` ile kenardaki kareden sürer). `Scenery` artık `params.rivers` listesiyle birden çok nehir
   çizer. Nehirler değişince (başka dünya) çevre katmanı yeniden kurulur (`_built_river_sig`).
+- **Bayraklar dalgalanır, seçilen boş kare değişmez (Görkem'in isteği, 2026-12-13 gece):**
+  - Sur kapılarının tam üstünde büyük medeniyet bayrağı (`WallModel._gate_standard`: 1,6 × 1,05 m bez, direk
+    2–3,2 m; dört kapı stilinde; burçlardaki küçük bayraklar duruyor).
+  - Haritada oyuncu köylerinin (kendi köyün dahil) yüksek direğinde medeniyetin bayrağı dalgalanır
+    (`MapTileModel._player_marker`: bez `NO_MERGE_META`, birleştirilen meshe girmez; takım rengi halkada ve direğin
+    tepesinde kalır). Yürüyen ordunun bayrağı düz dörtgen yerine dalgalanan bez (`MapView`, `Ambience.flag_material`).
+  - Boş kare seçilince başka bir kareye dönüşüyordu: düz kareler kimliğin özetinden çeşit (6) ve yön (4) seçen
+    MultiMesh, seçilen kare ise süsünü kimliğin kendisinden üretiyordu. Artık seçilen boş kare aynı çeşit (`"id":
+    "plain:N"`) ve yönle (`_plain_basis`) çizilir (`MapView._is_empty_tile`).

@@ -832,7 +832,28 @@ func _player_marker(y: float, town: bool) -> void:
 	var corner := _size / 2.0 - 0.35
 	var flag_size: Array = marker.get("flag_size", [1.05, 0.68])
 	var pole := float(marker.get("pole_height", 3.4))
-	_flag(Vector3(-corner, y, -corner), pole, Vector2(float(flag_size[0]), float(flag_size[1])), "team")
+	var size := Vector2(float(flag_size[0]), float(flag_size[1]))
+	var base := Vector3(-corner, y, -corner)
+	var texture := Ambience.flag_texture(GameData.db, str(_info.get("site_civ", ""))) if GameData.is_valid() else null
+	if texture == null:
+		_flag(base, pole, size, "team")
+		return
+	# Medeniyetin bayrağı rüzgârda dalgalanır (Görkem, 2026-12-13); bez birleştirilen meshe girmez. Takım rengi halkada
+	# ve direğin tepesinde kalır.
+	_part(_model, Vector3(0.07, pole, 0.07), base, _material("timber"))
+	_part(_model, Vector3(0.2, 0.14, 0.2), base + Vector3(0, pole, 0), _material("team"))
+	var cloth := PlaneMesh.new()
+	cloth.size = size
+	cloth.orientation = PlaneMesh.FACE_Z
+	cloth.subdivide_width = 7
+	cloth.subdivide_depth = 2
+	var flag := MeshInstance3D.new()
+	flag.mesh = cloth
+	flag.material_override = Ambience.flag_material(_color("team"), false, texture)
+	flag.position = base + Vector3(size.x / 2.0 + 0.03, pole - size.y / 2.0 - 0.05, 0)
+	flag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flag.set_meta(NO_MERGE_META, true)
+	_model.add_child(flag)
 
 
 func _home(y: float) -> void:

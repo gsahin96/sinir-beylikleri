@@ -158,3 +158,13 @@
   belgedeki kurala göre). Artık bütün Japon binaları üç aşamalı (Konak'ın aşama 1'i yedek çizim). Gemini aşama 3'leri
   çoğunlukla arsayı dolduran alçak yapı toplulukları olarak çizdi (ör. Jinja 4,6 → 2,2 m); köy seviye 2 / 5 / 10'da
   çizildi, büyüme okunuyor, ölçeklenmedi. Değirmen'in aşama 1'inde su çarkı yok, aşama 3'ünde çark durağan.
+- **İnsan ölçeğiyle yeniden ölçüldü, Japon binaları büyütüldü (Görkem: "Japon binaları küçük duruyor",
+  2026-12-13 gece):** `tools/model_onizle.gd -- <varlık> <png> insan=1` her aşamanın önüne 1,75 m'lik ölçü insanı koyar;
+  dört medeniyetin 16 binası × 3 aşaması çizildi. Bulgular: Osmanlı kapıları insan boyunda (doğru); Viking biraz
+  kısa, kabul edilebilir; Roma çizimlerindeki küçük insanlar ölçü insanının yarısı ama kapı ve sütunlar makul
+  (değiştirilmedi); **Japon** yeni aşamalarda (1 ve 3) bir kat ~1,4 m, kapılar insanın yarısı; eski aşama 2'ler biraz
+  daha iyi. Tam insan ölçeği 1,6–2 kat isterdi (arsa 4 m → 6–8 m, komşulara biner); orta yol: Japon binalarının
+  anchor genişliği aşama 1 ve 3'te ÷1,4, aşama 2'de ÷1,15, Konak'ta ayrıca ÷1,15 (822/880/609 → 715/765/530). Arsalar
+  arsadan taşar (en çok ~0,8 m), köy seviye 2 / 5 / 10'da çizildi: komşulara binmiyor, Konak en belirgin. Daha
+  fazlası için Gemini'den daha az ama daha büyük yapılı yeniden çizim ya da arsaları büyütmek gerekir (Görkem'e
+  soruldu).
