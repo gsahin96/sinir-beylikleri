@@ -318,6 +318,22 @@ func test_unknown_figure_unit_is_reported() -> void:
 	check_error_contains(db.errors, ["figures.ejderha"])
 
 
+## Canlı resim (visuals.json › hero_motion): her medeniyetin Bey çizimi ve seçim ekranı resmi için ayarı var; bilinmeyen
+## medeniyet yakalanır.
+func test_hero_motion_covers_every_civ() -> void:
+	var db := real_db()
+	for civ in db.civilizations.ids:
+		var figure := HeroMotion.params(db, "figure", civ)
+		check((figure["civ"] as Dictionary).has("weapon_pivot"), "%s Bey çiziminde silahın dönme noktası" % civ)
+		check((figure["civ"] as Dictionary).has("shield_pivot"), "%s Bey çiziminde kalkanın dönme noktası" % civ)
+		var picture := HeroMotion.params(db, "picture", civ)
+		check((picture["civ"] as Dictionary).has("hero"), "%s seçim ekranında kahraman bölgesi" % civ)
+		check(HeroMotion.picture_material(db, civ) != null, "%s seçim ekranı malzemesi" % civ)
+	var files := _raw()
+	files["visuals"]["hero_motion"]["picture"]["civs"]["atlantis"] = {}
+	check_error_contains(GameDb.from_dicts(files).errors, ["hero_motion.picture.civs.atlantis"])
+
+
 func test_audio_data_is_validated() -> void:
 	var db := real_db()
 	for id in AudioDef.SOUND_IDS:

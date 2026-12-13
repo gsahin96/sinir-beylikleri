@@ -155,6 +155,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.46 | Yapay zekâ oyuncular | `docs/mimari/takimlar_lobi.md` |
 | 4.47 | Haritada oyuncular ve sınırlar belirgin | `docs/mimari/takimlar_lobi.md` |
 | 4.48 | Oyun öncesi lobi | `docs/mimari/takimlar_lobi.md` |
+| 4.49 | Canlı kahraman çizimleri (nefes, silah/kalkan salınımı, bayrak, ışık, parçacık) | `docs/mimari/gorseller.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 

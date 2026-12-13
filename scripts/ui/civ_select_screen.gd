@@ -6,6 +6,8 @@ extends Control
 ## (amblem, ad, kahramanın adı, şehir önizlemesi — civilizations.json › preview, özel birim — rolü `yeniceri` olan
 ## birim, bonuslar, hükümdarlar, tanıtım, "Geri" / "ONAYLA") ve altta her medeniyet için sancak (amblem + ad; seçili
 ## olan parlar). Çizimi olmayan medeniyette eski görünüm: koyu zemin, renkli ışık ve kahramanın tam boy figürü.
+## "Canlı resim" (2026-12-13, HeroMotion; visuals.json › hero_motion.picture): resimde kahraman bölgesi hafifçe
+## nefes alır, bayrak/duman dalgalanır, ateşler titrer, kıvılcım ya da yaprak süzülür (Ortam efektleri kapalıysa durur).
 ## Durumu değiştirmez: `confirmed(civ)` ve `cancelled` sinyalleriyle bildirir.
 
 signal confirmed(civ: String)
@@ -41,6 +43,7 @@ var _layout_queued := false
 var _backdrop := TextureRect.new()
 var _fill := TextureRect.new()
 var _fill_cache: Dictionary[String, Texture2D] = {}
+var _particle_layer := Control.new()
 var _stage := Control.new()
 var _glow := TextureRect.new()
 var _figure := HeroFigure.new()
@@ -118,6 +121,8 @@ func _build() -> void:
 	_stage.add_child(figure_center)
 	_figure.setup(FIGURE_HEIGHT)
 	figure_center.add_child(_figure)
+	_particle_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_particle_layer)
 	_heading.text = "MEDENİYETİNİ SEÇ"
 	_heading.position = Vector2(48, 28)
 	_heading.add_theme_font_size_override("font_size", 30)
@@ -317,9 +322,12 @@ func select(civ: String) -> void:
 	if _has_picture:
 		_backdrop.texture = load(picture_path) as Texture2D
 		_fill.texture = _blurred(civ, _backdrop.texture)
+		var motion := HeroMotion.picture_material(_db, civ) if HeroMotion.enabled() else null
+		_backdrop.material = motion
 	else:
 		_backdrop.texture = _gradient([color.darkened(0.55), Color("#16141B")], false)
 		_glow.texture = _gradient([Color(color.lightened(0.35), 0.55), Color(color, 0.0)], true)
+		_backdrop.material = null
 		_figure.show_kit(_db, civ, SHOWCASE_TIER)
 	_fill.visible = _has_picture
 	_stage.visible = not _has_picture
@@ -412,6 +420,23 @@ func _layout() -> void:
 	card_pos.y = maxf(SCREEN_MARGIN, minf(card_pos.y, bottom_limit - card_size.y))
 	_card.position = card_pos.round()
 	_card.size = card_size
+	_place_particles(picture)
+
+
+## Süzülen parçacıklar resmin üstünde, kartın altında; medeniyet ya da ekran boyu değişince yeniden kurulur.
+func _place_particles(picture: Rect2) -> void:
+	var key := "%s|%s" % [_selected, picture]
+	if _particle_layer.has_meta("key") and str(_particle_layer.get_meta("key")) == key:
+		return
+	_particle_layer.set_meta("key", key)
+	for child in _particle_layer.get_children():
+		_particle_layer.remove_child(child)
+		child.queue_free()
+	if not _has_picture or not HeroMotion.enabled():
+		return
+	var parts := HeroMotion.particles(_db, _selected, picture)
+	if parts != null:
+		_particle_layer.add_child(parts)
 
 
 ## Kenar dolgusu: çizimin çok küçültülmüş kopyası (doğrusal süzgeçle büyütülünce bulanık görünür).

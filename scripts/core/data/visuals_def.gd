@@ -56,6 +56,9 @@ var portraits: Dictionary[String, String] = {}
 var icons: Dictionary[String, String] = {}
 ## Tam boy birlik çizimleri (Genel Bakış sayfası): birlik kimliği veya HERO_PORTRAIT → SVG yolu.
 var figures: Dictionary[String, String] = {}
+## Kahraman çizimlerinin "canlı resim" hareketi (HeroMotion; Bey sayfası ve medeniyet seçim ekranı): ham sözlük,
+## yorumu arayüzde. Bölümler `figure` ve `picture`, ikisinde de `civs.<medeniyet>`.
+var hero_motion: Dictionary = {}
 
 
 ## Görsel dosyası var mı: SVG ham dosya olarak okunur (export_presets.cfg › include_filter onu pakete koyar);
@@ -72,8 +75,19 @@ static func asset_exists(path: String) -> bool:
 ## `civ_ids`: medeniyete özgü kurallar "<medeniyet>:<varlık>" anahtarıyla yazılabilir (ör. "roma:konak").
 static func parse(d: Dictionary, check: DataCheck, entity_ids: Array[String],
 		portrait_ids: Array[String] = [], civ_ids: Array[String] = []) -> VisualsDef:
-	check.check_keys(d, "", ["default", "entities", "portraits", "icons", "figures"])
+	check.check_keys(d, "", ["default", "entities", "portraits", "icons", "figures", "hero_motion"])
 	var def := VisualsDef.new()
+	if d.has("hero_motion"):
+		var motion := check.get_dict(d, "hero_motion", "")
+		for part: String in ["figure", "picture"]:
+			if motion.has(part):
+				var part_path := DataCheck.join("hero_motion", part)
+				var civs := check.get_dict(check.get_dict(motion, part, "hero_motion"), "civs", part_path)
+				for civ in DataCheck.data_keys(civs):
+					if civ not in civ_ids:
+						check.error(DataCheck.join(DataCheck.join(part_path, "civs"), civ),
+								"'%s' tanımlı bir medeniyet değil" % civ)
+		def.hero_motion = motion
 	if d.has("icons"):
 		var icon_src := check.get_dict(d, "icons", "")
 		for id in DataCheck.data_keys(icon_src):
