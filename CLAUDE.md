@@ -19,6 +19,20 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 4. **Küçük adımlar:** Her adım çalışır halde bitsin. Adım sonunda neyin değiştiğini ve Onur'un Godot'da neyi test etmesi gerektiğini kısaca yaz.
 5. **Git:** Her anlamlı adımdan sonra açıklayıcı bir commit at (Onur aksini söylemedikçe). Commit mesajları Türkçe olabilir.
 6. **Emin olmadığın tasarım kararlarında** tahmin etme; seçenekleri sun ve Onur'a sor. Denge sayılarını kendi başına değiştirme, öner.
+7. **Sohbetler ve alt oturumlar (Görkem'in isteği, 2026-12-13; karar Claude'a bırakıldı):** her yeni konu yeni sohbette
+   başlar; bir sohbet tek işi bitirir. Bağımsız işler alt oturumlara (start_session) dağıtılabilir:
+   - **Görsel ve ses işleri** (Gemini resimlerini kesip `assets/`'e koymak, SVG simgeler, sesler, `scripts/world/models/`
+     modelleri, `visuals.json` / `audio.json`): **kendi worktree'sinde** (`use_worktree: true`), kendi dalında.
+   - **Yalnızca okuyan veya ölçen işler ve yalnızca belge işleri:** aynı klasörde olabilir (`use_worktree: false`), dokunduğu
+     dosyalar başka bir oturumunkilerle çakışmıyorsa.
+   - **Oyun kuralları** (`scripts/core/`, autoload'lar, `data/` denge sayıları, kayıt biçimi, sunucu): aynı anda tek oturum,
+     ana dalda; bunlarda paralel yazar yok.
+   - Bağlı adımlar ("önce çekirdek, sonra arayüz") ve birkaç dakikalık işler alt oturuma verilmez.
+   - Worktree'de: önce `--headless --path . --import`; `user://` klasörü tüm kopyalarda ortak, `save.json`'u yedekle/geri
+     koy kuralı geçerli; commit dalda, push yok. Dallar ana oturumda, Görkem'in onayıyla birleştirilir (çoğunlukla yalnızca
+     `visuals.json` / `audio.json`'da küçük çakışma çıkar).
+   - Alt oturumun özeti bitmiş sayılma ölçütünü yazar ("oyunda X görünsün, testler geçsin"); bitince ana oturum sonucu
+     (diff, commit) kontrol eder.
 
 ## 3. Teknik kararlar
 
