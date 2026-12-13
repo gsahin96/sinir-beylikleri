@@ -1,10 +1,10 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-11 gece (Japonya, tek havuz vali sırası, mahalleli köy, tur sonu) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
+Son güncelleme: 2026-12-13 (v0.8.1: sunucu donması düzeltildi) · Durum: **Faz 1–5 (prototipin birebir karşılığı) tamamlandı; yol haritası 6'dan
 temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + araziler) ve köy yaşamı tamamlandı.**
 **Görsel temizlik turu (§6.1) tamamlandı; rakip beylikler tamamlandı; köy yaşamı kapatıldı. Oyun planı: `docs/OYUN_PLANI.md` (2026-09-30).**
 
-### ▶ 2026-12-13 gece: v0.8.0 sunucusu donuyordu (düzeltildi, yeni sürüm bekliyor)
+### ▶ 2026-12-13 gece: v0.8.0 sunucusu donuyordu (v0.8.1 ile düzeltildi)
 
 - Görkem'in 3 kişilik çevrimiçi oyununda sunucu dondu, yeniden açılınca da aynı yerde takıldı ("Bağlanılıyor…").
   Neden: `Raids.departure_time` obayı varış anına göre seçiyordu, `_depart` çıkış anına göre; temizlenmiş ve varıştan
@@ -12,6 +12,8 @@ temalı binalar, vali, kahraman (+ maceralar), low-poly stil (tüm binalar + ara
   dolunca, kurulamazsa baskın ertelenir (test `test_raids.gd` sonu). İstemciye bağlanma zaman aşımı (25 sn) ve oyunda
   sunucu sessizliği uyarısı (30 sn). Görkem'in dünyasının kopyası (`world.json` 02:04) ile doğrulandı.
 - **v0.8.1 yayınlandı (2026-12-13).** Zip'ten çıkan exe sunucusu Görkem'in donan dünyasının kopyasını açıp yetiştirdi ve cevap verdi; net_smoke geçti.
+- Görkem için kalan: takılı eski sunucu penceresini kapatıp v0.8.1 ile "Oyun kur › Devam ettir"; arkadaşlar da
+  v0.8.1'i indirmeli (eski istemcinin yerel simülasyonu da aynı hatayla donabilir). Sıradaki işi Görkem söyleyecek.
 
 ### ▶ v0.8.0 yayınlandı (2026-12-12 akşam; kayıt v42)
 
