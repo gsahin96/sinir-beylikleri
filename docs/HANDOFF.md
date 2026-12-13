@@ -10,6 +10,18 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13: hükümdarlar orduyla yürüyecek (KARARLAR, henüz uygulanmadı)
+
+Görkem'in isteği ve seçimleri (CLAUDE.md §4.39'daki "pasif, savaşa girmez, ölmez" kuralının yerini alacak):
+- Hükümdar orduyla sefere çıkar (gönderme penceresinde kahraman gibi seçilir). **Savaş etkileri yalnızca yanındaki
+  orduda:** saldırı, ordu hızı, surlu hedefe saldırı, fetih sadakati, iyileşme. **Üretim, tahıl tüketimi, inşaat,
+  Göçer süresi ve köy savunması eskisi gibi her yerde** (hükümdar sağken).
+- **Ölüm:** kendi gücü yok; ordusu savaşı kaybedip tamamen yok olursa ölür, kazanırsa sağ döner. Ölen hükümdar
+  Saraydan **ilk yetiştirmeyle aynı bedel ve süreyle** yeniden yetiştirilir.
+- **Süre ve bedel:** 24 oyun saati / her kaynaktan 4.000 → **8 oyun saati / 10.000** (`rulers.json`).
+- Alt oturumlar: Japon Konak boyutu (`japon-konak`), medeniyet seçim ekranı Gemini tasarımlarına göre
+  (`civ-secim-ekrani`; `art/gemini/*_medeniyet_seçim_sayfası.jpeg`).
+
 ### ▶ 2026-12-13: arkadaş denemesinin geri bildirimleri
 
 - **Keşif:** savunan gözcüler artık hiç ölmez; saldıranın kaybı savaştaki gibi (D/A)^1,5, başarısızlıkta hepsi
