@@ -2,7 +2,7 @@
 
 Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasarımının ve çalışma kurallarının tek kaynağı budur. Önemli bir karar değiştiğinde bu dosya da güncellenir.
 
-**Bağlamı küçük tutmak için (2026-12-13):** bu dosya çekirdektir; uygulanmış sistemlerin ayrıntısı (§4.9–§4.49) `docs/mimari/` altındadır ve bu dosyanın parçası sayılır. Bir konuda çalışmadan önce §4.9'daki dizinden o konunun dosyasını oku.
+**Bağlamı küçük tutmak için (2026-12-13):** bu dosya çekirdektir; uygulanmış sistemlerin ayrıntısı (§4.9–§4.50) `docs/mimari/` altındadır ve bu dosyanın parçası sayılır. Bir konuda çalışmadan önce §4.9'daki dizinden o konunun dosyasını oku.
 
 ## 1. Proje özeti
 
@@ -104,8 +104,8 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
 - Testler: `tests/test_*.gd` dosyaları `TestCase`'ten türer, `test_` ile başlayan her metot bir testtir. Çalıştırma: `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1).
 
-### 4.9–4.49 Ayrıntılı bölümler: `docs/mimari/` (dizin)
-- **Kural:** §4.9–§4.48 (uygulanmış sistemlerin ayrıntısı) 2026-12-13'ten beri `docs/mimari/` altındaki dosyalarda; metin
+### 4.9–4.50 Ayrıntılı bölümler: `docs/mimari/` (dizin)
+- **Kural:** §4.9–§4.50 (uygulanmış sistemlerin ayrıntısı) 2026-12-13'ten beri `docs/mimari/` altındaki dosyalarda; metin
   aynen taşındı, bölüm numaraları ve karar tarihleri korundu. Bu dosyalar CLAUDE.md'nin parçasıdır, kararların tek
   kaynağı yine bu ikisidir. **Bir konuda çalışmadan önce aşağıdaki dizinden o konunun dosyasını oku** (kod, kayıt biçimi,
   veri alanları, tuzaklar orada). Bir başka bölüme "§4.x" diye gönderme görürsen dizinden dosyasını bul.
@@ -156,6 +156,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.47 | Haritada oyuncular ve sınırlar belirgin | `docs/mimari/takimlar_lobi.md` |
 | 4.48 | Oyun öncesi lobi | `docs/mimari/takimlar_lobi.md` |
 | 4.49 | Anasayfa, oyundan anasayfaya dönüş, oyunu durdurma | `docs/mimari/gorevler_rehber.md` |
+| 4.50 | Canlı kahraman çizimleri (nefes, silah/kalkan salınımı, bayrak, ışık, parçacık) | `docs/mimari/gorseller.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
