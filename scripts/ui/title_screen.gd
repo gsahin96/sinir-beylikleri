@@ -570,6 +570,15 @@ func _fill_saves() -> void:
 			_saves_list.add_child(_world_row(db, entry["game"]) if entry["online"] else _save_row(db, entry["game"]))
 
 
+## Kayıtlı oyun satırının zaman satırı (Görkem, 2026-12-13: bilgi satırının sonundayken kartın genişliğine sığmayıp
+## kesiliyordu; artık kendi satırında).
+static func _time_line(label: String, time: float) -> Label:
+	var line := Label.new()
+	line.theme_type_variation = &"MutedLabel"
+	line.text = "%s: %s" % [label, UiText.date_time(time)]
+	return line
+
+
 func _save_row(db: GameDb, game: Dictionary) -> Control:
 	var card := PanelContainer.new()
 	card.theme_type_variation = &"CardPanel"
@@ -588,11 +597,11 @@ func _save_row(db: GameDb, game: Dictionary) -> Control:
 	var info := Label.new()
 	info.theme_type_variation = &"MutedLabel"
 	var round_text := "tur bitti" if game["round_over"] else "turun %d. günü" % int(game["day"])
-	info.text = "%d köy  ·  %s  ·  ×%d  ·  %d×%d harita%s" % [int(game["villages"]), round_text, int(game["speed"]),
-			int(game["map_size"]), int(game["map_size"]),
-			"  ·  son oynanış %s" % UiText.date_time(float(game["played"]))]
+	info.text = "%d köy  ·  %s  ·  ×%d  ·  %d×%d harita" % [int(game["villages"]), round_text, int(game["speed"]),
+			int(game["map_size"]), int(game["map_size"])]
 	info.clip_text = true
 	texts.add_child(info)
+	texts.add_child(_time_line("Son oynanış", float(game["played"])))
 	var newer := int(game["version"]) > SaveCodec.CURRENT_VERSION
 	var open := Button.new()
 	open.text = "Aç"
@@ -650,11 +659,11 @@ func _world_row(db: GameDb, world: Dictionary) -> Control:
 	texts.add_child(title)
 	var info := Label.new()
 	info.theme_type_variation = &"MutedLabel"
-	info.text = "turun %d. günü  ·  ×%d  ·  %s  ·  %s  ·  son kayıt %s" % [int(world["day"]), int(world["speed"]),
-			UiText.map_size_name(int(world["map_size"])), db.teams.mode(str(world.get("team_mode", "")))["name"],
-			UiText.date_time(float(world["saved"]))]
+	info.text = "turun %d. günü  ·  ×%d  ·  %s  ·  %s" % [int(world["day"]), int(world["speed"]),
+			UiText.map_size_name(int(world["map_size"])), db.teams.mode(str(world.get("team_mode", "")))["name"]]
 	info.clip_text = true
 	texts.add_child(info)
+	texts.add_child(_time_line("Son kayıt", float(world["saved"])))
 	var id := str(world["id"])
 	var open := Button.new()
 	open.text = "Aç"
@@ -712,11 +721,11 @@ func _joined_row(db: GameDb, joined: Dictionary) -> Control:
 	texts.add_child(title)
 	var info := Label.new()
 	info.theme_type_variation = &"MutedLabel"
-	info.text = "sunucu %s  ·  adın %s  ·  ×%d  ·  %s  ·  son giriş %s" % [_url_host(str(joined["url"])),
-			str(joined["name"]), int(joined.get("speed", 0)), UiText.map_size_name(int(joined.get("map_size", 0))),
-			UiText.date_time(float(joined.get("time", 0.0)))]
+	info.text = "sunucu %s  ·  adın %s  ·  ×%d  ·  %s" % [_url_host(str(joined["url"])),
+			str(joined["name"]), int(joined.get("speed", 0)), UiText.map_size_name(int(joined.get("map_size", 0)))]
 	info.clip_text = true
 	texts.add_child(info)
+	texts.add_child(_time_line("Son giriş", float(joined.get("time", 0.0))))
 	var open := Button.new()
 	open.text = "Aç"
 	open.focus_mode = Control.FOCUS_NONE

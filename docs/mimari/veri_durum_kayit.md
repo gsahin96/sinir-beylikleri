@@ -11,6 +11,14 @@
 - Birlik, NPC, harita ve görev verileri kendi fazlarında `data/`'ya eklenecek.
 
 ### 4.10 Durum, simülasyon ve kayıt (uygulandı)
+- **Tek pencere yazar (Görkem, 2026-12-13 gece):** aynı oyun Kayıtlı Oyunlar'da üç kez görünüyordu; günlükler iki oyun
+  penceresinin üst üste açık olduğunu gösterdi: yeni pencere açılışta kaydı kaldırıyor, eskisi 3 sn'lik otomatik
+  kayıtla aynı oyunu `save.json`'a geri yazıyordu, her açılışta bir kopya daha. `SaveSystem` artık son yazdığı oyunun
+  harita tohumunu tutar (`_owned_seed`); kayıt başkasınca kaldırılmış ya da başka oyunla değiştirilmişse yazmaz, bir kez
+  uyarır ("Oyun başka bir pencerede açılmış…"). Kendi kaldırma/açma işlemleri (`archive_current`, `discard_current`,
+  `activate`) ve `root` değişimi sahipliği sıfırlar. Test `test_saved_games.gd › test_other_window_takes_over_the_save`;
+  iki gerçek pencereyle denendi (tek kopya). Ayrıca Kayıtlı Oyunlar'da son oynanış / son kayıt / son giriş kendi
+  satırında (bilgi satırının sonundayken kesiliyordu).
 - `scripts/core/`: `GameStateData` (tüm durum), `ConstructionJob`, `Economy` (kapasite, üretim, nüfus, tüketim), `Construction` (maliyet, süre, gereksinim, kuyruk), `Simulation` (`advance`), `SaveCodec` (kayıt biçimi + göç). Hepsi saf, `db: GameDb` ve `s: GameStateData` parametresi alır.
 - Komutlar sonuç kodu döndürür (`Construction.RESULT_OK` / `FAIL_*`); Türkçe metin `scripts/ui/ui_text.gd` (`UiText`) içinde üretilir.
 - `Simulation.advance` olay adımlıdır: araya giren inşaat bitişlerinde üretim/kapasite o anda değişir. Canlı oyun ve çevrimdışı ilerleme aynı fonksiyonu kullanır.

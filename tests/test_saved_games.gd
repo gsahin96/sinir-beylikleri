@@ -114,3 +114,28 @@ func test_player_started_game_is_not_fresh() -> void:
 	var old := SaveCodec.encode(new_state(1000.0))
 	old.erase("player_started")
 	check(not SaveCodec.decode(db, old, 1000.0, warnings).player_started, "eski kayıtta yok = kendiliğinden")
+
+
+## İki oyun penceresi aynı anda açıkken: yeni pencere kaydı kaldırınca (ya da başka oyunla değiştirince) eski pencere
+## otomatik kayıtla aynı oyunu yeniden yazmaz (Görkem, 2026-12-13: aynı oyun Kayıtlı Oyunlar'da üç kez görünüyordu).
+func test_other_window_takes_over_the_save() -> void:
+	_begin()
+	SaveSystem.set("_lost_warned", true)   # uyarı bildirimi bu testte yayınlanmasın
+	var a := new_state(1000.0)
+	a.map_seed = 111
+	check(SaveSystem.save_state(a), "ilk kayıt")
+	check(SaveSystem.save_state(a), "aynı oyun yeniden kaydedilir")
+	DirAccess.open(TEST_ROOT).remove(SaveSystem.SAVE_FILE)   # başka pencere kaldırdı
+	check(not SaveSystem.save_state(a), "kaldırılmış kayıt yeniden yazılmaz")
+	var b := new_state(1000.0)
+	b.map_seed = 222
+	var out := FileAccess.open(TEST_ROOT + SaveSystem.SAVE_FILE, FileAccess.WRITE)   # başka pencerenin yeni oyunu
+	out.store_string(JSON.stringify(SaveCodec.encode(b)))
+	out.close()
+	check(not SaveSystem.save_state(a), "başka oyunun kaydının üstüne yazılmaz")
+	SaveSystem.root = TEST_ROOT   # yeni pencere gibi: sahiplik sıfır
+	check(SaveSystem.save_state(b), "kaydın sahibi oyun yazabilir")
+	check(SaveSystem.archive_current(b) != "", "kendi kaydını kaldırabilir")
+	check(SaveSystem.save_state(a), "kaldırdıktan sonra yeni oyun yazılır")
+	SaveSystem.set("_lost_warned", false)
+	_end()

@@ -17,7 +17,19 @@ const OLD_PREFIX := "save.old-"
 const ARCHIVED_AT := "archived_at"
 
 ## Kayıtların klasörü (testler ayrı bir alt klasör verir; sonda "/").
-var root := "user://"
+var root := "user://":
+	set(value):
+		root = value
+		_owned_seed = NO_OWNER
+
+## Bu pencerenin save.json'a son yazdığı oyunun harita tohumu (NO_OWNER: henüz yazmadı ya da kaydı kendisi kaldırdı).
+## Aynı anda iki oyun penceresi açıkken (Görkem, 2026-12-13: aynı oyun Kayıtlı Oyunlar'da üç kez görünüyordu) yeni
+## pencere açılışta kaydı kaldırıyor, eski pencere otomatik kayıtla aynı oyunu save.json'a yeniden yazıyordu; her
+## açılışta bir kopya daha çıkıyordu. Kaydı başka biri kaldırmış ya da başka oyunla değiştirmişse bu pencere artık
+## yazmaz (bkz. save_state).
+const NO_OWNER := -1
+var _owned_seed := NO_OWNER
+var _lost_warned := false
 
 var _timer: Timer
 
@@ -60,6 +72,13 @@ func load_state(db: GameDb) -> GameStateData:
 func save_state(state: GameStateData) -> bool:
 	if state == null or GameState.online:   # çevrimiçi durum sunucunundur; yerel kayda yazılmaz
 		return false
+	if not _may_write(state):
+		if not _lost_warned:
+			_lost_warned = true
+			push_warning("[SaveSystem] Kayıt başka bir oyun penceresince değiştirildi; bu pencere artık kaydetmiyor.")
+			EventBus.notification_posted.emit("Oyun başka bir pencerede açılmış: bu pencere artık kaydetmiyor. "
+					+ "Kapatıp tek pencerede oyna.", "warning")
+		return false
 	state.clock_offset = GameClock.offset
 	var file := FileAccess.open(root + TEMP_FILE, FileAccess.WRITE)
 	if file == null:
@@ -74,7 +93,21 @@ func save_state(state: GameStateData) -> bool:
 	if err != OK:
 		push_error("[SaveSystem] Kayıt dosyası yerine konamadı: %s" % error_string(err))
 		return false
+	_owned_seed = state.map_seed
 	return true
+
+
+## save.json'a yazılabilir mi: bu pencere daha önce yazdıysa dosya hâlâ yerinde ve aynı oyunun olmalı; yazmadıysa
+## dosya ya yok ya da bu oyunun (açılışta yüklenen ya da kayıtlı oyunlardan açılan).
+func _may_write(state: GameStateData) -> bool:
+	var path := root + SAVE_FILE
+	if not FileAccess.file_exists(path):
+		return _owned_seed == NO_OWNER
+	var on_disk := _read(path)
+	if on_disk.is_empty():
+		return true   # yarım ya da bozuk dosya: üzerine yazmak onu düzeltir
+	var seed := int(on_disk["map_seed"]) if _is_number(on_disk.get("map_seed")) else state.map_seed
+	return seed == state.map_seed and (_owned_seed == NO_OWNER or _owned_seed == state.map_seed)
 
 
 ## Şu anki oyunu kayıtlı oyunlara kaldırır: `state` kaydedilir, dosyaya dondurma anı yazılır ve
@@ -98,6 +131,7 @@ func archive_current(state: GameStateData) -> String:
 	file.store_string(JSON.stringify(src, "\t", false, true))
 	file.close()
 	DirAccess.open(root).remove(SAVE_FILE)
+	_owned_seed = NO_OWNER
 	print("[SaveSystem] Oyun kayıtlı oyunlara kaldırıldı: %s%s" % [root, name])
 	return name
 
@@ -108,13 +142,17 @@ func discard_current() -> void:
 	for f in [SAVE_FILE, TEMP_FILE]:
 		if dir.file_exists(f):
 			dir.remove(f)
+	_owned_seed = NO_OWNER
 
 
 ## Kayıtlı bir oyunu şu anki oyun yapar (`file`: user:// içindeki dosya adı). Önce şu anki kaldırılmış olmalı.
 func activate(file: String) -> bool:
 	if not _is_saved_game(file) or FileAccess.file_exists(root + SAVE_FILE):
 		return false
-	return DirAccess.open(root).rename(file, SAVE_FILE) == OK
+	if DirAccess.open(root).rename(file, SAVE_FILE) != OK:
+		return false
+	_owned_seed = NO_OWNER
+	return true
 
 
 ## Kayıtlı bir oyunu çöp kutusuna taşır (şu anki oyun silinmez).

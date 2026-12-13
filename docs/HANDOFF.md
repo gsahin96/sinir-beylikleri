@@ -10,6 +10,13 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (6): kayıtlı oyun kopyaları, son oynanış zamanı
+
+- Aynı oyunun üç kopyası: iki pencere aynı anda açıkken eski pencere kaldırılan kaydı geri yazıyordu; artık yazmaz
+  (`docs/mimari/veri_durum_kayit.md` §4.10 başı). Görkem'in klasöründe Takayama'nın üç kopyası duruyor
+  (`save.old-2026-12-13T15-14-18/-14-40/-21-29`); fazlalarını Kayıtlı Oyunlar'dan "Sil"le kendisi siler.
+- Kayıtlı Oyunlar satırında zaman kendi satırında.
+
 ### ▶ 2026-12-13 gece (5): sayı kutusu okları, Japon Konak boyu
 
 - Sayı kutusunun oku ilk tıklamadan sonra çalışmıyordu: Kışla satırında adet artınca maliyet çipleri ikinci satıra
