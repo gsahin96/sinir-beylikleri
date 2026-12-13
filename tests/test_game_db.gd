@@ -333,12 +333,17 @@ func test_audio_data_is_validated() -> void:
 
 
 func test_civ_sounds_override_shared_ones() -> void:
+	var real := real_db()
+	for civ in real.civilizations.ids:
+		for sound_id: String in ["select_military", "unit_trained", "march", "select_civic", "select_worship"]:
+			check_eq(real.audio.sound_for(civ, sound_id), "%s:%s" % [civ, sound_id], "%s %s sesi" % [civ, sound_id])
 	var files := _raw()
 	files["audio"]["sounds"]["japon:march"] = {"files": ["res://assets/audio/sfx/horn.ogg"], "volume_db": 0}
+	files["audio"]["sounds"].erase("roma:march")
 	var db := GameDb.from_dicts(files)
 	check(db.errors.is_empty(), "medeniyet sesi geçerli: %s" % [db.errors])
 	check_eq(db.audio.sound_for("japon", "march"), "japon:march", "Japon'un kendi sefer sesi")
-	check_eq(db.audio.sound_for("roma", "march"), "march", "Roma'da ortak ses")
+	check_eq(db.audio.sound_for("roma", "march"), "march", "Roma'nın sesi yoksa ortak ses")
 	check_eq(db.audio.sound_for("", "march"), "march", "medeniyet yoksa ortak ses")
 	check("japon:march" in db.audio.civ_sound_keys(), "Ayarlar listesinde")
 	check_eq(db.audio.building_select.get("kisla", ""), "select_military", "Kışla askerî ses")
