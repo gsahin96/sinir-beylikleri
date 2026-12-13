@@ -10,6 +10,12 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13 gece (11): Japon B grubunun ilk üçü
+- Sığınak, Değirmen, Hızarhane üç aşama yeni (insan ölçeğinde) çizimle oyunda; geçici büyütmeleri kalktı
+  (`viking_japon.md` sonu). Görkem'in ilk gönderdiği 15 resim istemlere uymuyordu (çiftlik evi, balıkçı iskelesi…),
+  Görkem onları kaldırıp doğrularını attı. **Görkem'de:** B grubunun kalan 15 resmi (Kiremithane, Dökümhane, Hamam,
+  Ahır, Silahhane).
+
 ### ▶ 2026-12-13 akşam–gece: YENİ SOHBET BURADAN BAŞLASIN (oturum özeti)
 
 **Durum:** main push EDİLMEDİ (origin'den 41 commit önde), kayıt v43, `test_tools` false, 640 test geçiyor. Bu
@@ -33,8 +39,8 @@ sohbetin tek tek notları `docs/handoff_arsiv.md` en üstte; ayrıntılar `docs/
 - **Japon binaları:** hepsi üç aşamalı. İnsan ölçeğiyle ölçüldü (`tools/model_onizle.gd … insan=1`, 1,75 m): Osmanlı
   doğru, Viking kabul edilebilir, Roma'nın çizimindeki insanlar yarı boy (karar açık), Japonlar çok küçüktü.
   `GEMINI_PROMPTLARI` §15.4 ile insan ölçeğinde yeniden çizim: **A grubu oyunda** (Konak, Depo, Ambar, Kışla, Pazar,
-  Medrese, Jinja, Saray; ölçek Osmanlı'yla aynı, yalnızca Konak ×1,15). **B grubu bekleniyor** (Sığınak, Değirmen,
-  Hızarhane, Kiremithane, Dökümhane, Hamam, Ahır, Silahhane): şimdilik eski çizim + geçici büyütme (anchor ÷1,4 aşama
+  Medrese, Jinja, Saray; ölçek Osmanlı'yla aynı, yalnızca Konak ×1,15). **B grubunun kalanı bekleniyor** (Sığınak, Değirmen,
+  Hızarhane geldi, oyunda; Kiremithane, Dökümhane, Hamam, Ahır, Silahhane): şimdilik eski çizim + geçici büyütme (anchor ÷1,4 aşama
   1/3, ÷1,15 aşama 2); yeni çizimler gelince kesilir (`bina_resimleri.py --stage --shadow --cool`), büyütme kalkar
   (`viking_japon.md` sonu).
 - **art/gemini klasörlü** (medeniyet/tür; `art/gemini/OKU.txt`); araçlar resmi adıyla bulur (`tools/gemini_yol.py`).

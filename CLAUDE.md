@@ -322,8 +322,8 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
 - **main'de yayınlanmamış (2026-12-13 akşam–gece):** kayıt v43; hükümdar seferi, anasayfa/menüler, durdurma, tur bitince
   oyun biter, sunucu yetiştirmesi ve hız; davet kodu kaldırıldı + girişte ad/şifre denetimi (v0.8.1 sunucusuyla
   uyumsuz), tahta-parşömen arayüz, bey ekranında Omni videosu, dalgalanan bayraklar, kayıt düzeltmeleri, Japon binaları
-  üç aşamalı ve A grubu insan ölçeğinde (özet `docs/HANDOFF.md` en üst). **Sıradaki:** Japon B grubu çizimleri
-  (Görkem, Gemini §15.4), Görkem'in denemesi, sonra v0.8.2.
+  üç aşamalı ve A grubu insan ölçeğinde (özet `docs/HANDOFF.md` en üst). **Sıradaki:** Japon B grubunun kalan 15 çizimi (Sığınak, Değirmen, Hızarhane oyunda;
+  Görkem, Gemini §15.4), Görkem'in denemesi, sonra v0.8.2.
 - Mobil uyarlama şimdilik planda yok.
 - Açık notlar:
   - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.

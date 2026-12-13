@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-13 gece: §15.4 A grubu (24) oyunda ve ölçeği doğru; **sıradaki: §15.4 B grubu, 24 resim**)
+## DURUM (son güncelleme 2026-12-13 gece: §15.4 A grubu (24) ve B grubunun ilk 9'u (Sığınak, Değirmen, Hızarhane) oyunda; **sıradaki: B grubunun kalan 15'i**)
 
 **Dosyalar (2026-12-13'ten beri):** `art/gemini/` medeniyet ve türe göre klasörlü (`art/gemini/OKU.txt`). Yeni resmi
 köke de kaydedebilirsin; ben adlandırıp yerine taşırım. Bu belgedeki `art/gemini/<ad>` yolları dosya adını söyler.
@@ -36,7 +36,8 @@ earlier Japanese building image with exactly the same plot size and camera. Grou
 Kawara-gama, Tenshu) and group 2 (the other 10 buildings) are DONE, but they were drawn far too small (tiny doors,
 crowded compounds). Section 15.4 is NEW and WAITING (⏳): all 16 Japanese buildings again, three stages each, at the
 same human scale as the Ottoman buildings (doors 2 m, storeys 3 m, few big buildings per plot). Group A of 15.4
-(Tenshu, Kura, Kome-gura, Dojo, Ichiba, Terakoya, Jinja, Gosho) is DONE; group B (the other 8 buildings) is WAITING.
+(Tenshu, Kura, Kome-gura, Dojo, Ichiba, Terakoya, Jinja, Gosho) is DONE; in group B, Kakushi-gura, Suisha and Kobiki-ba are DONE; the other 5 buildings (Kawara-gama, Tatara, Sento, Umaya,
+Bugu-gura) are WAITING.
 Section 16, the four governor portraits, is DONE.
 ```
 
@@ -1096,19 +1097,19 @@ Konak ×1,15 — merkez bina öne çıksın, Osmanlı Konak'ı kadar)
 | ✅ `bina_japon_saray_2` | `BUILDING: Gosho, the lord's palace (only in the capital). Draw STAGE 2 (at the real human scale of the rules): one palace hall with a big hip-and-gable roof and a roofed gate in front.` |
 | ✅ `bina_japon_saray_3` | `BUILDING: Gosho, the lord's palace (only in the capital). Draw STAGE 3 (at the real human scale of the rules): one magnificent two-storey palace hall with layered curved roofs and gilded ornaments, one ornate roofed gate with copper-green and gold details.` |
 
-#### 15.4.3 B grubu (sıradaki; 24 resim — A grubundaki gibi: yeni sohbet, §4 + §15.2.1 + §15.4.1, ekte Osmanlı Konak'ı)
+#### 15.4.3 B grubu (Sığınak, Değirmen, Hızarhane ✅ 2026-12-13 gece; kalan 15 resim sıradaki; 24 resim — A grubundaki gibi: yeni sohbet, §4 + §15.2.1 + §15.4.1, ekte Osmanlı Konak'ı)
 
 | Dosya adı | Prompt |
 |---|---|
-| ⏳ `bina_japon_siginak_1` | `BUILDING: Kakushi-gura, the hidden cellar where goods are kept safe from raiders. Draw STAGE 1 (at the real human scale of the rules): a grassy mound with a wooden hatch and a short bamboo fence.` |
-| ⏳ `bina_japon_siginak_2` | `BUILDING: Kakushi-gura, the hidden cellar where goods are kept safe from raiders. Draw STAGE 2 (at the real human scale of the rules): a larger mound with a stone-framed doorway, steps going down and a small roof over the entrance.` |
-| ⏳ `bina_japon_siginak_3` | `BUILDING: Kakushi-gura, the hidden cellar where goods are kept safe from raiders. Draw STAGE 3 (at the real human scale of the rules): a big hillside cellar faced with fitted castle stone, a heavy dark wooden door with iron bands, a small shrine and a stone lantern on top.` |
-| ⏳ `bina_japon_degirmen_1` | `BUILDING: Suisha, the rice mill. Draw STAGE 1 (at the real human scale of the rules): a thatched lean-to over a wooden rice-pounding mortar with a foot-operated pestle, rice sacks.` |
-| ⏳ `bina_japon_degirmen_2` | `BUILDING: Suisha, the rice mill. Draw STAGE 2 (at the real human scale of the rules): one wooden mill house beside a small stream with a still wooden water wheel and a tile roof.` |
-| ⏳ `bina_japon_degirmen_3` | `BUILDING: Suisha, the rice mill. Draw STAGE 3 (at the real human scale of the rules): one big two-storey mill house on a stone base beside a millpond with a still water wheel, a white plaster rice storehouse attached to it.` |
-| ⏳ `bina_japon_hizarhane_1` | `BUILDING: Kobiki-ba, the timber yard. Draw STAGE 1 (at the real human scale of the rules): a thatched lean-to over a log on wooden trestles with a long two-man saw, a few logs.` |
-| ⏳ `bina_japon_hizarhane_2` | `BUILDING: Kobiki-ba, the timber yard. Draw STAGE 2 (at the real human scale of the rules): one open timber workshop with a tile roof, stacks of sawn cypress planks and beams.` |
-| ⏳ `bina_japon_hizarhane_3` | `BUILDING: Kobiki-ba, the timber yard. Draw STAGE 3 (at the real human scale of the rules): one big two-storey timber hall with a tile roof, tall stacks of planks and beams and a wooden crane frame.` |
+| ✅ `bina_japon_siginak_1` | `BUILDING: Kakushi-gura, the hidden cellar where goods are kept safe from raiders. Draw STAGE 1 (at the real human scale of the rules): a grassy mound with a wooden hatch and a short bamboo fence.` |
+| ✅ `bina_japon_siginak_2` | `BUILDING: Kakushi-gura, the hidden cellar where goods are kept safe from raiders. Draw STAGE 2 (at the real human scale of the rules): a larger mound with a stone-framed doorway, steps going down and a small roof over the entrance.` |
+| ✅ `bina_japon_siginak_3` | `BUILDING: Kakushi-gura, the hidden cellar where goods are kept safe from raiders. Draw STAGE 3 (at the real human scale of the rules): a big hillside cellar faced with fitted castle stone, a heavy dark wooden door with iron bands, a small shrine and a stone lantern on top.` |
+| ✅ `bina_japon_degirmen_1` | `BUILDING: Suisha, the rice mill. Draw STAGE 1 (at the real human scale of the rules): a thatched lean-to over a wooden rice-pounding mortar with a foot-operated pestle, rice sacks.` |
+| ✅ `bina_japon_degirmen_2` | `BUILDING: Suisha, the rice mill. Draw STAGE 2 (at the real human scale of the rules): one wooden mill house beside a small stream with a still wooden water wheel and a tile roof.` |
+| ✅ `bina_japon_degirmen_3` | `BUILDING: Suisha, the rice mill. Draw STAGE 3 (at the real human scale of the rules): one big two-storey mill house on a stone base beside a millpond with a still water wheel, a white plaster rice storehouse attached to it.` |
+| ✅ `bina_japon_hizarhane_1` | `BUILDING: Kobiki-ba, the timber yard. Draw STAGE 1 (at the real human scale of the rules): a thatched lean-to over a log on wooden trestles with a long two-man saw, a few logs.` |
+| ✅ `bina_japon_hizarhane_2` | `BUILDING: Kobiki-ba, the timber yard. Draw STAGE 2 (at the real human scale of the rules): one open timber workshop with a tile roof, stacks of sawn cypress planks and beams.` |
+| ✅ `bina_japon_hizarhane_3` | `BUILDING: Kobiki-ba, the timber yard. Draw STAGE 3 (at the real human scale of the rules): one big two-storey timber hall with a tile roof, tall stacks of planks and beams and a wooden crane frame.` |
 | ⏳ `bina_japon_kiremithane_1` | `BUILDING: Kawara-gama, the roof tile and pottery works. Draw STAGE 1 (at the real human scale of the rules): a small clay pit with a wooden rack of drying tiles and pots under a thatched lean-to.` |
 | ⏳ `bina_japon_kiremithane_2` | `BUILDING: Kawara-gama, the roof tile and pottery works. Draw STAGE 2 (at the real human scale of the rules): one domed clay kiln with a glowing fire opening beside a drying shed with a tile roof.` |
 | ⏳ `bina_japon_kiremithane_3` | `BUILDING: Kawara-gama, the roof tile and pottery works. Draw STAGE 3 (at the real human scale of the rules): one long climbing kiln (noborigama) with a tall brick chimney beside a two-storey workshop with a tile roof, stacks of dark roof tiles.` |

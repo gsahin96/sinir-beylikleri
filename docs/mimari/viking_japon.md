@@ -174,3 +174,8 @@
   kaldırıldı). Ölçü insanıyla Osmanlı'yla aynı ölçekte; anchor'lar ölçeksiz, yalnızca Konak ×1,15 (aşama 3 ~5,7 m,
   Osmanlı Konak'ı kadar). B grubu (Sığınak, Değirmen, Hızarhane, Kiremithane, Dökümhane, Hamam, Ahır, Silahhane) eski
   çizim ve geçici ×1,4 / ×1,15 büyütmeyle; yeni çizimleri gelince büyütme kalkar.
+- **§15.4 B grubunun ilk üçü (2026-12-13 gece):** Sığınak, Değirmen ve Hızarhane üç aşama yeni çizimle
+  (`bina_resimleri.py [--hd] --stage --shadow --cool japon_<bina>_<n>`; eskiler `_eski/`). Anchor'lar ölçeksiz (A grubu
+  kuralı: x = alt satırın ortası, y = en sol sütunun en üst opak pikseli, w = 2 × (x − sol); A grubunun değerlerini
+  aynen verdi); ölçü insanıyla Depo'yla aynı ölçekte. Değirmen'in su çarkı çizimde durağan (dönen parça yok).
+  Kiremithane, Dökümhane, Hamam, Ahır ve Silahhane hâlâ eski çizim + geçici büyütme.
