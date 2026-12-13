@@ -115,7 +115,11 @@ func _build() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.text = "Oyun otomatik kaydedilir. Kapalıyken de üretim, inşaat, eğitim ve seferler geçen süreye göre hesaplanır."
 	column.add_child(note)
-	column.add_child(HSeparator.new())
+	var note_line := HSeparator.new()
+	column.add_child(note_line)
+	if embedded:   # anasayfada yalnızca ses ve görüntü; oyuna özgü ayarlar oyunun içindeki Ayarlar'da
+		for control: Control in [name_row, speed_row, raid_row, rival_row, note, note_line]:
+			control.hide()
 
 	var display_row := _row("Görüntü")
 	var effects := CheckBox.new()
@@ -169,6 +173,7 @@ func _build() -> void:
 	_new_game.tooltip_text = "Oyun modunu, hızı ve harita boyutunu seçip yeni oyun kurar (eski kayıt yedeklenir)."
 	_new_game.pressed.connect(func() -> void: EventBus.new_game_setup_requested.emit())
 	column.add_child(_new_game)
+	_new_game.visible = not embedded
 
 
 func _row(label_text: String) -> HBoxContainer:
@@ -208,7 +213,7 @@ func _refresh() -> void:
 	_raids.tooltip_text = "Tur bitti: eşkıya baskınları sona erdi." if s.round_over else ""
 	if s.round_over:
 		_rival_attacks.tooltip_text = "Tur bitti: rakip saldırıları sona erdi."
-	_test_row.visible = db.balance.test_tools and not GameState.online
+	_test_row.visible = db.balance.test_tools and not GameState.online and not embedded
 
 
 func _save_name() -> void:

@@ -47,7 +47,13 @@ func _ready() -> void:
 
 	var db := GameData.db
 	var loaded := SaveSystem.load_state(db)   # kaydın saat kaymasını da kurar (dondurulmuş kayıtlı oyun)
-	GameState.boot(loaded, GameClock.now())
+	# Açılışta bütün oyunlar kapalı (Görkem'in isteği, 2026-12-13): oynanmış son oyun olduğu gibi kayıtlı oyunlara
+	# kaldırılır (dondurulur; kapalıyken geçen süre açılınca işlenir), arkada oynanmamış boş bir oyun durur.
+	if loaded != null and not GameState.is_fresh_state(loaded):
+		SaveSystem.archive_current(null)
+		loaded = null
+		GameClock.offset = 0.0
+	GameState.boot(loaded, GameClock.now(), {"quiet": true})
 	GameClock.start(db.balance.tick_interval_sec)
 	SaveSystem.start_autosave(db.balance.autosave_interval_sec)
 	EventBus.view_requested.connect(show_view)

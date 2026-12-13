@@ -11,6 +11,8 @@ extends Control
 signal confirmed(civ: String)
 signal cancelled
 
+## Geri düğmesinin çizimdeki yeri (sol üst köşe, çizimin oranı olarak): başlığın ("MEDENİYETİNİ SEÇ") altı.
+const BACK_POSITION := Vector2(0.056, 0.145)
 const EMBLEM_PREFIX := "civ_"
 const SPECIAL_ROLE := "yeniceri"
 const BACKGROUND_PATH := "res://assets/ui/secim_%s.jpg"
@@ -39,6 +41,8 @@ var _selected := ""
 var _has_picture := false
 var _layout_queued := false
 var _backdrop := TextureRect.new()
+## Sol üstteki "Geri" (Görkem'in isteği, 2026-12-13; önceden kartta ONAYLA'nın yanındaydı).
+var _back := Button.new()
 var _fill := TextureRect.new()
 var _fill_cache: Dictionary[String, Texture2D] = {}
 var _stage := Control.new()
@@ -133,6 +137,22 @@ func _build() -> void:
 	_banner_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_banner_row)
 	_banner_row.minimum_size_changed.connect(_queue_layout)
+	_back.text = "Geri"
+	_back.icon = Icons.texture(GameData.db, "back", 22) if GameData.is_valid() else null
+	_back.expand_icon = false
+	_back.add_theme_constant_override("icon_max_width", 22)
+	_back.add_theme_constant_override("h_separation", 10)
+	_back.focus_mode = Control.FOCUS_NONE
+	_back.custom_minimum_size = Vector2(150, 46)
+	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		_back.add_theme_stylebox_override(state, TitleScreen._plank_style(state))
+	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		_back.add_theme_color_override(key, TitleScreen.CREAM)
+	_back.add_theme_font_size_override("font_size", 20)
+	_back.pressed.connect(func() -> void:
+		hide()
+		cancelled.emit())
+	add_child(_back)
 
 
 ## Sağdaki medeniyet kartı: koyu, altın kenarlı; başlığı medeniyetin renginde.
@@ -226,19 +246,6 @@ func _build_card() -> void:
 	buttons.add_theme_constant_override("separation", 10)
 	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_column.add_child(buttons)
-	var back := Button.new()
-	back.text = "GERİ"
-	back.theme_type_variation = &"GhostButton"
-	back.focus_mode = Control.FOCUS_NONE
-	back.custom_minimum_size = Vector2(150, 52)
-	back.add_theme_font_size_override("font_size", 19)
-	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-		back.add_theme_color_override("font_%s_color" % state if state != "normal" else "font_color", TEXT)
-		back.add_theme_stylebox_override(state, _back_style(state != "normal"))
-	back.pressed.connect(func() -> void:
-		hide()
-		cancelled.emit())
-	buttons.add_child(back)
 	var confirm := Button.new()
 	confirm.text = "ONAYLA"
 	confirm.focus_mode = Control.FOCUS_NONE
@@ -397,6 +404,11 @@ func _layout() -> void:
 	banner_pos.y = minf(banner_pos.y, view.y - banner_size.y - SCREEN_MARGIN)
 	_banner_row.position = banner_pos
 	_banner_row.size = banner_size
+	# Geri: sol üstte, çizimdeki başlığın altında (anasayfa kartlarındaki gibi oklu tahta düğme).
+	var back_size := _back.get_combined_minimum_size()
+	_back.position = (picture.position + picture.size * BACK_POSITION).round()
+	_back.position.x = maxf(_back.position.x, SCREEN_MARGIN)
+	_back.size = back_size
 
 	var card_width := CARD_RECT.size.x * DESIGN_SIZE.x
 	_card.custom_minimum_size = Vector2(card_width, CARD_RECT.size.y * DESIGN_SIZE.y)
@@ -484,17 +496,6 @@ static func _header_style(color: Color) -> StyleBoxFlat:
 	style.content_margin_right = 14
 	style.content_margin_top = 8
 	style.content_margin_bottom = 8
-	return style
-
-
-## "Geri": saydam, altın kenarlı; üstüne gelince hafif aydınlanır.
-static func _back_style(lit: bool) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(1, 1, 1, 0.12) if lit else Color(1, 1, 1, 0.04)
-	style.set_corner_radius_all(6)
-	style.set_border_width_all(2)
-	style.border_color = Color(GOLD, 0.9 if lit else 0.6)
-	style.set_content_margin_all(8)
 	return style
 
 

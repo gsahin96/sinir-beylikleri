@@ -82,7 +82,8 @@ func boot(loaded: GameStateData, now: float, options: Dictionary = {}) -> void:
 		_apply_display_civ()
 		print("[GameState] Yeni oyun: %s (hız ×%d)" % [data.village_name, data.speed])
 		EventBus.state_loaded.emit()
-		EventBus.notification_posted.emit("Yeni oyun başladı: %s" % data.village_name, "info")
+		if not options.get("quiet", false):
+			EventBus.notification_posted.emit("Yeni oyun başladı: %s" % data.village_name, "info")
 		return
 
 	data = loaded
@@ -1064,7 +1065,29 @@ func request_new_game(options: Dictionary = {}) -> void:
 
 ## Henüz oynanmamış (ilk açılışta kendiliğinden kurulmuş) tek oyunculu oyun.
 func is_fresh() -> bool:
-	return is_running() and not online and Titles.total_population(db, data) <= 1 			and data.round_elapsed_days < 0.01 and data.villages.size() == 1
+	return is_running() and not online and is_fresh_state(data)
+
+
+## Hiç oynanmamış: tek köy, yalnızca başlangıç Konak'ı, süren inşaat, eğitim ve sefer yok. Geçen süreye bakılmaz
+## (açılışta arkada bekleyen boş oyun zamanla "oynanmış" sayılıp kayıtlı oyunlara kaldırılmasın).
+func is_fresh_state(s: GameStateData) -> bool:
+	return Titles.total_population(db, s) <= 1 and s.villages.size() == 1 and s.queue.is_empty() \
+			and s.training_queue.is_empty() and s.moves.is_empty() and Combat.total(s.troops) == 0
+
+
+## Şu anki oyunu siler (kayıtlı oyunlar listesindeki "Sil"): çöp kutusuna taşınır, yerine oynanmamış boş oyun.
+func request_delete_current() -> bool:
+	if online or not is_running():
+		return false
+	var name := SaveSystem.archive_current(data)
+	if name.is_empty() or not SaveSystem.delete_saved_game(name):
+		EventBus.notification_posted.emit("Oyun silinemedi", "error")
+		return false
+	GameClock.offset = 0.0
+	new_game(GameClock.now(), {"quiet": true})
+	SaveSystem.save_state(data)
+	EventBus.notification_posted.emit("Oyun çöp kutusuna taşındı", "info")
+	return true
 
 
 ## Şu anki oyunu kayıtlı oyunlara kaldırır (dondurulur); hiç oynanmadıysa saklamadan siler.

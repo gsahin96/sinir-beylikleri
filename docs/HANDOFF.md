@@ -20,6 +20,8 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 - Anasayfa ikinci tur: Görkem'in boş salon resmi (`anasayfa_arka_plan.jpeg`), menü sol üstte (ortadaki kart beğenilmedi).
 - Anasayfa üçüncü tur: Görkem'in örnek stili (tahta düğmeler, parşömen kart), Ayarlar ve Nasıl Oynanır kartın içinde,
   "Devam et" kalktı (şu anki oyun Kayıtlı Oyunlar'da en üstte). Ekran görüntüsüyle kontrol edildi.
+- Dördüncü tur: açılışta bütün oyunlar kapalı (son oyun kayıtlı oyunlara kalkar), hepsinde Aç / Sil; anasayfa
+  Ayarları yalnızca görüntü + ses; seçim ekranında Geri sol üstte; kurulum kartı genişledi.
 - Effort uyarısı CLAUDE.md'den kaldırıldı (Görkem hep High kullanır).
 
 ### ▶ 2026-12-13: hükümdarlar orduyla yürüyor (uygulandı, kayıt v43; ayrıntı `docs/mimari/binalar_arastirma.md` §4.39 sonu)

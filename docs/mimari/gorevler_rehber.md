@@ -42,9 +42,17 @@
   harita masası resmi (`art/gemini/anasayfa_arka_plan.jpeg` → `assets/ui/anasayfa.jpg`, `tools/anasayfa_resmi.py`
   boyutlandırır). **Menü sol üstte** (Görkem'in isteği; ilk denemede ortada kart vardı, beğenilmedi): oyunun adı, son
   oyunun özeti ve düğmeler: Yeni Oyun, Kayıtlı Oyunlar, Çevrimiçi Oyna, Ayarlar, Nasıl Oynanır, (çevrimiçide "Oyuna
-  dön" ve "Tek oyunculuya dön"), **Çıkış** (kaydedip kapatır). **"Devam et" yok** (Görkem, 2026-12-13): şu anki oyuna
-  Kayıtlı Oyunlar'dan dönülür; liste en son oynanış tarih ve saatine göre (şu anki oyun en üstte, "Devam et"
-  düğmesiyle; hiç oynanmamış ilk oyun gösterilmez). **Stil Görkem'in örneğinden**
+  dön" ve "Tek oyunculuya dön"), **Çıkış** (kaydedip kapatır). **"Devam et" yok; açılışta bütün oyunlar kapalı** (Görkem,
+  2026-12-13): `Main._ready` oynanmış son oyunu yüklemeden olduğu gibi kayıtlı oyunlara kaldırır
+  (`SaveSystem.archive_current(null)`; dondurulur, kapalıyken geçen süre açılınca işlenir) ve arkada oynanmamış boş bir
+  oyun kurar (`boot(..., {"quiet": true})`, listede görünmez). "Oynanmamış" = `GameState.is_fresh_state`: tek köy,
+  nüfus ≤ 1, süren inşaat, eğitim, sefer ve asker yok (geçen süreye bakılmaz; yoksa bekleyen boş oyun zamanla listeye
+  düşerdi). Kayıtlı Oyunlar en son oynanış tarih ve saatine göre; her satırda **Aç** ve **Sil** (oyundan anasayfaya
+  dönüldüyse açık olan oyunda Aç yalnızca anasayfayı kapatır, Sil `GameState.request_delete_current`: çöp kutusuna,
+  yerine boş oyun). Anasayfadaki **Ayarlar yalnızca görüntü ve ses**; oyuna özgü ayarlar (köy adı, hız, baskınlar,
+  rakip saldırıları, yeni oyun, test araçları) oyunun içindeki Ayarlar'da (`SettingsPage.embedded` gizler). Medeniyet
+  seçim ekranında da Geri sol üstte, oklu tahta düğme (`CivSelectScreen._back`, çizimin başlığının altında,
+  `BACK_POSITION`); ONAYLA'nın yanındaki GERİ kalktı. Kart genişliği 780 (kurulumun hız seçenekleri tek sırada). **Stil Görkem'in örneğinden**
   (`art/gemini/kayıtlı_oyunlar_menüsü_örnek_görsel.jpeg`; `tools/anasayfa_resmi.py` keser): menü düğmeleri tahta
   (`assets/ui/tahta_dugme.png`, üstüne gelince `tahta_dugme_acik.png`; `StyleBoxTexture`, başlıklar gerilmez), paneller
   tahta çerçeveli, köşeleri demirli parşömen kart (`assets/ui/parsomen_kart.png`, dokuz parça; örnekteki yazılar medyan

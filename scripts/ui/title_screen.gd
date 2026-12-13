@@ -29,6 +29,7 @@ const MENU_BUTTON_HEIGHT := 57
 const CARD_TEXTURE := "res://assets/ui/parsomen_kart.png"
 const CARD_TEXTURE_MARGIN := [108, 111, 108, 103]   # sol, üst, sağ, alt (aracın yazdığı)
 const CARD_CONTENT_MARGIN := [66, 60, 66, 56]
+const CARD_WIDTH := 780   # kurulumun hız seçenekleri tek sırada sığsın
 const PLANK := "res://assets/ui/tahta_dugme.png"
 const PLANK_HOVER := "res://assets/ui/tahta_dugme_acik.png"
 const PLANK_CAPS := [21, 31]   # sol / sağ başlık (gerilmez)
@@ -177,8 +178,12 @@ static func _card_theme() -> Theme:
 				"font_hover_pressed_color"]:
 			theme.set_color(key, type, CREAM)
 		theme.set_color("font_disabled_color", type, Color(CREAM, 0.6))
-	theme.set_stylebox("pressed", "TabButton", _plank_style("hover"))   # seçili seçenek açık tahta
-	theme.set_stylebox("hover_pressed", "TabButton", _plank_style("hover"))
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		# Seçenek düğmeleri (hız, harita): dar; seçili olan açık tahta.
+		var box: StyleBoxTexture = _plank_style("hover" if state in ["pressed", "hover_pressed"] else state)
+		box.content_margin_left = 14
+		box.content_margin_right = 14
+		theme.set_stylebox(state, "TabButton", box)
 	for type: String in ["Label", "TitleLabel", "ValueLabel", "EyebrowLabel"]:
 		theme.set_color("font_color", type, INK)
 	theme.set_color("font_color", "MutedLabel", INK_MUTED)
@@ -281,7 +286,7 @@ func _build() -> void:
 	_main_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu.add_child(_main_box)
 	# Yanında: yeni oyun, kayıtlı oyunlar, çevrimiçi (yalnızca biri açıkken görünür).
-	_card.custom_minimum_size = Vector2(680, 0)
+	_card.custom_minimum_size = Vector2(CARD_WIDTH, 0)
 	_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_card.visible = false
 	_card.add_theme_stylebox_override("panel", _card_style())
@@ -383,7 +388,8 @@ func _fit_card() -> void:
 		return
 	var content := (_card_column.get_parent() as Control).get_combined_minimum_size()
 	var limit := get_viewport_rect().size.y - CARD_MARGIN
-	_card_scroll.custom_minimum_size = Vector2(maxf(content.x, 620.0), minf(content.y, limit))
+	_card_scroll.custom_minimum_size = Vector2(maxf(content.x, CARD_WIDTH - CARD_CONTENT_MARGIN[0]
+			- CARD_CONTENT_MARGIN[2]), minf(content.y, limit))
 
 
 ## Yeni oyun kurulum paneli (gizli başlar).
@@ -509,7 +515,7 @@ func _save_row(db: GameDb, game: Dictionary) -> Control:
 	row.add_child(texts)
 	var title := Label.new()
 	var civ := str(game["civ"]) if db.civilizations.names.has(str(game["civ"])) else db.civilizations.default_id
-	title.text = "%s  ·  %s%s" % [game["name"], db.civilizations.names[civ], "  (şu anki oyun)" if game["current"] else ""]
+	title.text = "%s  ·  %s" % [game["name"], db.civilizations.names[civ]]
 	title.clip_text = true
 	texts.add_child(title)
 	var info := Label.new()
@@ -517,24 +523,9 @@ func _save_row(db: GameDb, game: Dictionary) -> Control:
 	var round_text := "tur bitti" if game["round_over"] else "turun %d. günü" % int(game["day"])
 	info.text = "%d köy  ·  %s  ·  ×%d  ·  %d×%d harita%s" % [int(game["villages"]), round_text, int(game["speed"]),
 			int(game["map_size"]), int(game["map_size"]),
-			"  ·  şu an açık" if game["current"] else "  ·  son oynanış %s" % UiText.date_time(float(game["played"]))]
+			"  ·  son oynanış %s" % UiText.date_time(float(game["played"]))]
 	info.clip_text = true
 	texts.add_child(info)
-	if game["current"]:
-		var resume := Button.new()
-		resume.text = "Başla" if _is_fresh() else "Devam et"
-		resume.focus_mode = Control.FOCUS_NONE
-		resume.custom_minimum_size = Vector2(120, 44)
-		resume.tooltip_text = "Bu oyuna dön"
-		resume.pressed.connect(func() -> void:
-			_saves_box.hide()
-			_set_card(false)
-			if _is_fresh():
-				_show_setup()
-			else:
-				_close())
-		row.add_child(resume)
-		return card
 	var newer := int(game["version"]) > SaveCodec.CURRENT_VERSION
 	var open := Button.new()
 	open.text = "Aç"
@@ -544,7 +535,11 @@ func _save_row(db: GameDb, game: Dictionary) -> Control:
 	open.tooltip_text = "Oyunun daha yeni bir sürümüyle kaydedilmiş" if newer else "Bu oyuna geç; şu anki oyun buraya kaldırılır"
 	var file := str(game["file"])
 	open.pressed.connect(func() -> void:
-		if GameState.request_open_saved_game(file):
+		if game["current"]:   # anasayfaya oyundan dönüldüyse açık olan oyun: yalnızca kapanır
+			_saves_box.hide()
+			_set_card(false)
+			_close()
+		elif GameState.request_open_saved_game(file):
 			_saves_box.hide()
 			_set_card(false)
 			_refresh()
@@ -560,8 +555,9 @@ func _save_row(db: GameDb, game: Dictionary) -> Control:
 		if remove.text == "Sil":
 			remove.text = "Emin misin?"
 			return
-		if GameState.request_delete_saved_game(file):
-			_fill_saves())
+		if (GameState.request_delete_current() if game["current"] else GameState.request_delete_saved_game(file)):
+			_fill_saves()
+			_refresh())
 	row.add_child(remove)
 	return card
 
@@ -730,7 +726,7 @@ func _refresh() -> void:
 	_saves_button.visible = not GameState.online
 	_online_button.text = "Yeniden Bağlan" if GameState.online else "Çevrimiçi Oyna"
 	if fresh:
-		_summary.text = "Yeni bir beylik seni bekliyor: Yeni Oyun ile başla."
+		_summary.text = "Kayıtlı Oyunlar'dan bir oyunu aç ya da Yeni Oyun ile başla."
 	else:
 		var round_text := "tur bitti" if s.round_over else "turun %d. günü" % (floori(s.round_elapsed_days) + 1)
 		_summary.text = "Son oyun: %s · %s · %d köy · %s · ZP %s" % [s.capital().name, Titles.current(db, s)["name"],
