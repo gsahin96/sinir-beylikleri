@@ -106,28 +106,3 @@
   ortasında (`LABEL_HEIGHT`; çizimin tepesinde arkadaki araziye aitmiş gibi duruyordu). Eski low-poly arazi modelleri
   duruyor (geri dönmek için visuals.json'da `<tür>_field_model.tscn`). Kesimler `assets/fields/<tür>_<aşama>.png`
   (mipmap'li). Oyunun ışığıyla ayrı pencerede çizilip kontrol edildi; oyunun içinde denenmedi.
-
-### 4.50 Canlı kahraman çizimleri (Görkem'in isteği, 2026-12-13; uygulandı)
-- Bey çizimleri 3B model ya da video olmadan, "canlı resim" olarak hafifçe hareket eder. Sayılar `visuals.json ›
-  hero_motion`'da (§4.2): `figure` (Bey sayfası, Genel Bakış ve resmi olmayan medeniyette seçim ekranı:
-  `HeroFigure`) ve `picture` (medeniyet seçim ekranının arka plan resmi, `assets/ui/secim_<medeniyet>.jpg`), ikisinde de
-  `civs.<medeniyet>`; `VisualsDef.hero_motion` ham sözlük, yalnızca medeniyet kimlikleri denetlenir. Kod
-  `scripts/ui/hero_motion.gd` (`HeroMotion`), gölgelendirici `assets/shaders/hero_motion.gdshader` (doku yerinde kalır,
-  örnekleme noktası kayar; bölgeler kenarda yumuşakça söner).
-- **Bey çizimi:** katmanlar bir taşıyıcıda (`HeroFigure._rig`); taşıyıcı nefeste ayaklardan küçülür (`breath_amount`
-  0,005, 4,4 sn; büyümez ki tepedeki tüy kırpılmasın), silah ve kalkan katmanları **onları tutan elin** çevresinde
-  salınır (`weapon_pivot` / `shield_pivot`, 600 × 900 tuvalde; el gövde ya da zırh katmanında, silah katmanında elin
-  yeri boş — dönme noktası tam elde olmazsa kabza elden kayar). Dönme noktaları nadirlikten bağımsız (el yerinde
-  durur); ölçüldü, 0. ve 3. nadirlikte kabza elde kalıyor. Rüzgâr dalgası: Osmanlı miğferinin tüyü, Roma miğferinin
-  sorgucu, Viking pelerininin sarkan ucu (`waves`, katman başına malzeme). Japon'da dalga yok.
-- **Seçim ekranı resmi:** kahraman resme gömülü; `hero` bölgesi nefeste ayak çizgisinden (`feet`) yukarı uzar (en üstte
-  yüksekliğin %0,35'i ≈ 4 px), yanlara doğru bölge genişliğinin %30'unda söner (arkadaki zemin fark edilmez).
-  Bayrak/sancak/duman bölgeleri (`waves`, bağlı kenar `anchor`), ateş ve fenerler titrer (`lights`), resmin solunda
-  kıvılcım/toz (Osmanlı, Roma, Viking; yükselir) ya da akçaağaç yaprağı rengi parçacıklar (Japon; düşer) süzülür
-  (`CPUParticles2D`, 28 tane; kartın altında). Koordinatlar resmin kesirleri; resim değişirse ölçüler de değişmeli.
-- **Ayar:** Görkem'in kararı: ayrı ayar yok, **Ayarlar › Görüntü › Ortam efektleri**'ne bağlı (`Ambience.is_enabled`;
-  kutunun yazısına "canlı kahraman çizimleri" eklendi). Kapalıyken her şey durur; Bey sayfası ayar değişince hemen,
-  seçim ekranı bir sonraki açılışta uyar. Görkem'in kendi `settings.cfg`'sinde efektler kapalıydı (2026-12-13):
-  hareketi görmek için açmalı.
-- Video döngüsü (Gemini/Veo) sonra istenirse; şimdilik yok. Test: `test_game_db.gd ›
-  test_hero_motion_covers_every_civ`.
