@@ -47,6 +47,9 @@ var _regions_stale := false
 var _built_radius := -1
 ## Çevre katmanının nehir uzantılarının imzası (başka dünya yüklenince değişir, zemin yeniden kurulur).
 var _built_river_sig := ""
+## Nehir karelerinin görsel bilgisi (_river_info) ve geçerli olduğu dünya.
+var _river_cache: Dictionary[String, Dictionary] = {}
+var _river_cache_key := ""
 
 ## Düz kareler (yer, köy, macera taşımayan ve seçili olmayan) tek tek düğüm değildir: arazi × çeşit başına bir
 ## MultiMesh (PLAIN_VARIANTS çeşit, karenin kimliğinden; 4 yöne döndürülür). Çeşidin meshi bir kez kurulur
@@ -73,6 +76,9 @@ func _ready() -> void:
 	_plain_root.name = "PlainTiles"
 	add_child(_plain_root)
 	super()
+	# Haritada kendi köylerinin inşaatı görünmez: EntityView'ın construction_changed → _refresh_all bağlantısı
+	# kaldırılır (çevrimiçide neredeyse her sunucu görüntüsünde 51×51'de ~20 ms'lik yenileme yapıyordu).
+	EventBus.construction_changed.disconnect(_refresh_all)
 	_markers_root.name = "Markers"
 	add_child(_markers_root)
 	EventBus.sites_changed.connect(_refresh_all)
@@ -140,18 +146,7 @@ func _entity_info(id: String) -> Dictionary:
 	var info := {"x": x, "y": y, "terrain": World.tile_terrain(db, s, x, y), "tile_size": _tile_size,
 			"site_kind": "", "label": ""}
 	if Rivers.is_river(s, x, y):
-		var dirs := PackedStringArray()
-		for d in Rivers.connections(db, s, x, y):
-			dirs.append("%d,%d" % [d.x, d.y])
-		dirs.sort()
-		info["river"] = Array(dirs)
-		var flow := Rivers.flow(db, s, x, y)
-		info["river_up"] = "%d,%d" % [flow["up"].x, flow["up"].y]
-		info["river_down"] = "%d,%d" % [flow["down"].x, flow["down"].y]
-		info["river_order"] = int(flow["order"])
-		info["bridge"] = Rivers.is_bridge(s, x, y)
-		if info["bridge"]:
-			info["label"] = "Köprü"
+		info.merge(_river_info(db, s, id, x, y), true)
 	var own := s.village_at(x, y)
 	if own != null:
 		info["site_kind"] = "home"
@@ -186,6 +181,32 @@ func _entity_info(id: String) -> Dictionary:
 		info["annexed"] = site.vassal   # tabi beylik: kulelerde oyuncunun bayrağı
 	info["label"] = "%s\n%sSv %d" % ["Oba" if site.is_camp() else UiText.site_name(db, site),
 			"Tabi · " if site.is_rival() and site.vassal else "", site.level]
+	return info
+
+
+## Nehir karesinin görsel bilgisi (yönler, akış, köprü). Nehirler dünya kurulunca değişmediği için kare başına bir kez
+## hesaplanır: her _refresh_all'da 51×51'de 124 nehir karesinin akışı yeniden hesaplanıyordu (~7 ms).
+func _river_info(db: GameDb, s: GameStateData, id: String, x: int, y: int) -> Dictionary:
+	var key := "%d|%d|%d|%d" % [s.map_seed, s.map_size, s.river_tiles.size(), s.bridge_tiles.size()]
+	if key != _river_cache_key:
+		_river_cache.clear()
+		_river_cache_key = key
+	if _river_cache.has(id):
+		return _river_cache[id]
+	var info := {}
+	var dirs := PackedStringArray()
+	for d in Rivers.connections(db, s, x, y):
+		dirs.append("%d,%d" % [d.x, d.y])
+	dirs.sort()
+	info["river"] = Array(dirs)
+	var flow := Rivers.flow(db, s, x, y)
+	info["river_up"] = "%d,%d" % [flow["up"].x, flow["up"].y]
+	info["river_down"] = "%d,%d" % [flow["down"].x, flow["down"].y]
+	info["river_order"] = int(flow["order"])
+	info["bridge"] = Rivers.is_bridge(s, x, y)
+	if info["bridge"]:
+		info["label"] = "Köprü"
+	_river_cache[id] = info
 	return info
 
 

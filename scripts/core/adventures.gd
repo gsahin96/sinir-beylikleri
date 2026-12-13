@@ -57,11 +57,19 @@ static func by_id(s: GameStateData, id: int) -> Adventure:
 static func free_tiles(db: GameDb, s: GameStateData) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	var r := World.radius(db, s)
+	# Dolu kareler bir kez toplanır (her karede tüm oyuncuların macera ve köy listesini taramak 51×51'de
+	# macera başına ~50 ms sürüyordu; sonuç ve sırası aynı).
+	var taken: Dictionary[Vector2i, bool] = {}
+	for p in s.players:
+		for a in p.adventures:
+			taken[Vector2i(a.x, a.y)] = true
+		for v in p.villages:
+			taken[Vector2i(v.x, v.y)] = true
 	for y in range(-r, r + 1):
 		for x in range(-r, r + 1):
 			if x == 0 and y == 0:
 				continue
-			if s.site_at(x, y) != null or any_at(s, x, y) or s.any_village_at(x, y) != null:
+			if taken.has(Vector2i(x, y)) or s.site_at(x, y) != null:
 				continue
 			if World.tile_terrain(db, s, x, y) not in db.hero.adventures.terrains:
 				continue

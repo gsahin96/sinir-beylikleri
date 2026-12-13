@@ -367,10 +367,14 @@ func _advance(now: float) -> void:
 
 
 func _flush_views(now: float, out: Array[Dictionary]) -> void:
+	var encoded := {}   # dünya bir kez kodlanır, her oyuncunun görüntüsü ondan (51×51'de kodlama ~3 ms)
 	for conn: int in sessions:
 		var player_id: int = sessions[conn]
 		if _dirty.has(player_id):
-			out.append(_msg(conn, {"t": "view", "state": ViewBuilder.build(world, player_id), "server_time": now}))
+			if encoded.is_empty():
+				encoded = SaveCodec.encode(world)
+			out.append(_msg(conn, {"t": "view", "state": ViewBuilder.build(world, player_id, encoded),
+					"server_time": now}))
 	_dirty.clear()
 
 

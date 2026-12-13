@@ -204,7 +204,16 @@ static func _nearest_slot(slots: Array[Vector2i], x: int, y: int) -> int:
 static func tile_terrain(db: GameDb, s: GameStateData, x: int, y: int) -> String:
 	if Rivers.is_river(s, x, y):
 		return db.world.river_terrain
-	return terrain(db, s.map_seed, x, y)
+	if s.terrain_cache_seed != s.map_seed or s.terrain_cache.is_empty():
+		s.terrain_cache.clear()
+		s.terrain_cache_seed = s.map_seed
+	var key := Vector2i(x, y)
+	var cached: Variant = s.terrain_cache.get(key)
+	if cached != null:
+		return cached
+	var result := terrain(db, s.map_seed, x, y)
+	s.terrain_cache[key] = result
+	return result
 
 
 ## Karenin arazi türü (tohumdan hesaplanır, kayıtta tutulmaz).

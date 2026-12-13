@@ -338,6 +338,10 @@ var rivers: Array[Dictionary] = []
 var river_tiles: Dictionary = {}
 var bridge_tiles: Dictionary = {}
 var route_cache: Dictionary = {}
+## Karelerin arazi türü önbelleği (World.tile_terrain; kayda yazılmaz). Arazi tohumdan hesaplanır ve değer gürültüsü
+## pahalıdır (51×51 haritayı taramak ~40 ms sürüyordu); tohum değişirse önbellek silinir.
+var terrain_cache: Dictionary = {}   # Vector2i → String
+var terrain_cache_seed: int = 0
 var round_elapsed_days: float = 0.0
 var round_over: bool = false
 var round_result: Array[Dictionary] = []

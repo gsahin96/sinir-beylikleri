@@ -715,9 +715,10 @@ func _refresh_production() -> void:
 	var army := Economy.army_upkeep(db, s)
 	_upkeep_label.text = "Tüketim (nüfus %d%s)" % [Economy.population(db, s),
 			", ordu %s" % UiText.decimal(army) if army > 0.0 else ""]
-	_upkeep_value.text = UiText.rate(-Economy.upkeep_per_hour(db, s))
+	var upkeep := Economy.upkeep_per_hour(db, s)
+	_upkeep_value.text = UiText.rate(-upkeep)
 	var upkeep_name := db.resources[db.balance.upkeep_resource].name
-	var net: float = Economy.net_per_hour(db, s)[db.balance.upkeep_resource]
+	var net: float = production[db.balance.upkeep_resource] - upkeep   # = Economy.net_per_hour (yeniden hesaplanmaz)
 	_net_label.text = "Net %s" % upkeep_name.to_lower()
 	_net_value.text = UiText.rate(net)
 	_net_value.theme_type_variation = &"DangerLabel" if net < 0.0 else &"SuccessLabel"

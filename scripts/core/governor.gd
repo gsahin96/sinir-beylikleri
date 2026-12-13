@@ -64,6 +64,13 @@ static func dismiss(s: GameStateData) -> bool:
 ## Yuvanın sıradaki işi: oyuncunun sırasının başı, sıra boşsa otomatik geliştirmenin seçtiği iş (sıraya
 ## yazılmaz). Yoksa null.
 static func head(db: GameDb, s: GameStateData, slot: String, memo: Variant = null) -> PlanItem:
+	Economy.begin_memo()
+	var best := _head(db, s, slot, memo)
+	Economy.end_memo()
+	return best
+
+
+static func _head(db: GameDb, s: GameStateData, slot: String, memo: Variant) -> PlanItem:
 	var options := candidates(db, s, slot, memo)
 	var best: PlanItem = null
 	var best_cost := INF
@@ -340,6 +347,13 @@ static func seconds_until_affordable(db: GameDb, s: GameStateData, cost: Diction
 static func next_action_time(db: GameDb, s: GameStateData) -> float:
 	if not s.governor:
 		return INF
+	Economy.begin_memo()   # saf hesap: net üretim ve kapasite bir kez
+	var best := _next_action_time(db, s)
+	Economy.end_memo()
+	return best
+
+
+static func _next_action_time(db: GameDb, s: GameStateData) -> float:
 	var best := INF
 	var memo := {}
 	for slot in PLAN_SLOTS:
@@ -369,6 +383,7 @@ static func act(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 		var best_cost := INF
 		var drops: Array[PlanItem] = []
 		var memo := {}   # her adımda yeniden: önceki adımda iş başlamış olabilir
+		Economy.begin_memo()   # adımın seçimi saf; iş başlamadan önce kapanır
 		for slot in PLAN_SLOTS:
 			for item in candidates(db, s, slot, memo):
 				match head_status(db, s, item):
@@ -380,6 +395,7 @@ static func act(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 					Construction.FAIL_MAX_LEVEL, Construction.FAIL_INVALID:
 						if s.plan.has(item):
 							drops.append(item)
+		Economy.end_memo()
 		for item in drops:
 			s.plan.erase(item)
 			results.append({"kind": "dropped", "item": item})

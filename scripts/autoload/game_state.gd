@@ -219,6 +219,12 @@ func _apply_view(view: Dictionary) -> void:
 		return
 	fresh.remote = true   # yerel tahmin: oyuncular arası savaşı sunucu çözer
 	var old := data
+	if old != null and old.map_seed == fresh.map_seed and old.rivers == fresh.rivers:
+		# Aynı dünya: nehirli yol ve arazi önbellekleri yeni durumda da geçerli (her görüntüde sıfırdan
+		# hesaplanıyordu; valinin yağma hedefleri ve harita sancakları yolları yeniden buluyordu).
+		fresh.route_cache = old.route_cache
+		fresh.terrain_cache = old.terrain_cache
+		fresh.terrain_cache_seed = old.terrain_cache_seed
 	var old_view := _last_view
 	data = fresh
 	data.use_village(data.village_or_capital(data.active_village))
@@ -229,7 +235,9 @@ func _apply_view(view: Dictionary) -> void:
 		EventBus.state_loaded.emit()
 		return
 	_emit_view_changes(old, old_view, view)
+	Economy.begin_memo()
 	EventBus.resources_changed.emit()
+	Economy.end_memo()
 
 
 func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictionary) -> void:
@@ -454,8 +462,12 @@ func advance(now: float) -> void:
 	var events := Simulation.advance(db, data, now)
 	for event in events:
 		_handle_event(event)
+	# Arayüz yalnızca okur: net üretim ve kapasite köy başına bir kez hesaplanır (üst çubuk, sağ panel, sayfalar
+	# her adımda ayrı ayrı hesaplıyordu).
+	Economy.begin_memo()
 	EventBus.simulation_advanced.emit(now)
 	EventBus.resources_changed.emit()
+	Economy.end_memo()
 
 
 # --- Komutlar ---

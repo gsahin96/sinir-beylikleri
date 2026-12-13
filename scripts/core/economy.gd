@@ -3,8 +3,41 @@ extends RefCounted
 ## Kaynak, kapasite, üretim, nüfus ve tüketim kuralları. Saf fonksiyonlar.
 
 
+## Saf hesap kapsamı (performans): `begin_memo` ile `end_memo` arasında durum DEĞİŞMEZ; bu sürede net üretim ve
+## kapasite köy başına bir kez hesaplanır. Vali ve emirlerin "sıradaki an" taraması (Simulation, her olayda tüm
+## köyler) net üretimi köy başına 3–6 kez hesaplıyordu (her biri ~0,2 ms); ×200 hızda sunucu tick'inin ve istemci
+## simülasyon adımının çoğu buydu. Kapsamlar iç içe olabilir; en dıştaki bitince önbellek silinir.
+static var _memo_depth := 0
+static var _net_memo: Dictionary = {}        # VillageState → [PlayerState, Dictionary]
+static var _capacity_memo: Dictionary = {}   # VillageState → [PlayerState, {kaynak: int}]
+
+
+static func begin_memo() -> void:
+	_memo_depth += 1
+
+
+static func end_memo() -> void:
+	_memo_depth = maxi(0, _memo_depth - 1)
+	if _memo_depth == 0:
+		_net_memo.clear()
+		_capacity_memo.clear()
+
+
 ## Bir kaynağın depolama kapasitesi (o kaynağı depolayan binanın seviyesine göre).
 static func capacity(db: GameDb, s: GameStateData, res_id: String) -> int:
+	if _memo_depth > 0 and s.village != null:
+		var entry: Array = _capacity_memo.get(s.village, [])
+		if entry.is_empty() or entry[0] != s.player:
+			entry = [s.player, {}]
+			_capacity_memo[s.village] = entry
+		var values: Dictionary = entry[1]
+		if not values.has(res_id):
+			values[res_id] = _capacity(db, s, res_id)
+		return values[res_id]
+	return _capacity(db, s, res_id)
+
+
+static func _capacity(db: GameDb, s: GameStateData, res_id: String) -> int:
 	for b in db.buildings_with_effect("storage"):
 		var storage: Dictionary = b.effects["storage"]
 		var stored: Array[String] = storage["resources"]
@@ -180,6 +213,16 @@ static func upkeep_per_hour(db: GameDb, s: GameStateData) -> float:
 
 ## Saatlik net değişim: üretim − tüketim (tüketim yalnızca upkeep_resource'tan düşer).
 static func net_per_hour(db: GameDb, s: GameStateData) -> Dictionary[String, float]:
+	if _memo_depth > 0 and s.village != null:
+		var entry: Array = _net_memo.get(s.village, [])
+		if entry.is_empty() or entry[0] != s.player:
+			entry = [s.player, _net_per_hour(db, s)]
+			_net_memo[s.village] = entry
+		return (entry[1] as Dictionary[String, float]).duplicate()
+	return _net_per_hour(db, s)
+
+
+static func _net_per_hour(db: GameDb, s: GameStateData) -> Dictionary[String, float]:
 	var result := production_per_hour(db, s)
 	result[db.balance.upkeep_resource] -= upkeep_per_hour(db, s)
 	return result

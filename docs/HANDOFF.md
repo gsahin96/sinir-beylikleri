@@ -10,6 +10,22 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-13: performans ölçümü (×200, 51×51, 3'e 3 + 3 YZ)
+
+- Görkem "nehir gibi özellikler oyunu yoruyorsa kaldıralım mı" diye sordu; önce ölçüldü. **Nehir yük değil:**
+  `Rivers.travel_distance` önbellekli 1 µs (soğuk 131 µs), harita yenilemesine ~10 ms ekliyordu (artık kare başına
+  önbellek), ilk harita açılışında ~380 ms'lik ayrıntılı kare kurulumu karelere yayılır.
+- Asıl maliyetler ve düzeltmeler: (1) valinin "sıradaki an" taraması her olayda tüm köylerde, net üretimi köy başına
+  3–6 kez hesaplıyordu → `Economy.begin_memo/end_memo` (saf hesap kapsamında net üretim ve kapasite bir kez) +
+  `Simulation.advance`'ta vali sonucu yalnızca olayın oyuncusunun köylerinde yeniden hesaplanır (tek oyunculuda
+  davranış aynı); (2) `Adventures.free_tiles` 51×51'de macera başına ~50 ms (6 oyuncu aynı tick'te → 300 ms) → dolu
+  kareler bir kez toplanır, arazi `GameStateData.terrain_cache`'te; (3) haritada `construction_changed` → 20 ms'lik
+  `_refresh_all` kaldırıldı; (4) sunucu dünyayı görüntü başına değil flush başına bir kez kodlar; (5) istemci aynı
+  dünyada yol/arazi önbelleğini görüntüden görüntüye taşır.
+- Sonuç: sunucu tick ort. 24 → 13–15 ms, en uzun 300–600 → 70–100 ms; istemci simülasyon adımı 17–19 → 10–11 ms.
+  Kalan en büyük kalem: istemcide sunucu görüntüsünün işlenmesi (~23 ms, ~0,5/sn: decode 14 + JSON 5) — kısmi
+  (değişen bölümler) görüntü önerildi, uygulanmadı. Ölçüm betikleri kalıcı değil (oturumun scratchpad'inde).
+
 ### ▶ 2026-12-13 gece: v0.8.0 sunucusu donuyordu (v0.8.1 ile düzeltildi)
 
 - Görkem'in 3 kişilik çevrimiçi oyununda sunucu dondu, yeniden açılınca da aynı yerde takıldı ("Bağlanılıyor…").

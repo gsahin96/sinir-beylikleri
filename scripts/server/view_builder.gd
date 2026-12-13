@@ -6,8 +6,10 @@ extends RefCounted
 ## Görüntüyü alan oyuncu listenin ilk sırasındadır (istemcide okununca bağlam oyuncusu odur).
 
 ## `player_id` oyuncusunun görüntüsü (kayıt sözlüğü; istemcide SaveCodec.decode ile okunur).
-static func build(s: GameStateData, player_id: int) -> Dictionary:
-	var d := SaveCodec.encode(s)
+## `encoded`: dünyanın SaveCodec.encode'u (aynı anda birden çok oyuncuya görüntü gidiyorsa bir kez kodlanıp verilir;
+## değiştirilmez). Boşsa burada kodlanır.
+static func build(s: GameStateData, player_id: int, encoded: Dictionary = {}) -> Dictionary:
+	var d := (encoded if not encoded.is_empty() else SaveCodec.encode(s)).duplicate(false)
 	var own: Dictionary = {}
 	var others: Array = []
 	for entry: Variant in d["players"]:

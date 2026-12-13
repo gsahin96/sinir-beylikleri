@@ -69,6 +69,11 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		return events
 	var context_player := s.player
 	var contexts := _village_contexts(s)
+	# Valinin "sıradaki an"ı bu çağrı boyunca köy başına saklanır; bir olaydan sonra yalnızca o olayın oyuncusunun
+	# köylerinde (başka oyuncuyu da etkileyebilen olaylarda hepsinde) yeniden hesaplanır. Tek oyunculuda her olay
+	# oyuncunun olduğu için davranış aynıdır; çok oyunculuda bir olay patlamasında (ör. ×200, 6 oyuncu) her olayda tüm
+	# köylerin valisi baştan hesaplanıyordu (sunucu tick'inde 200–600 ms takılmalar).
+	var governor_cache: Dictionary = {}   # VillageState → float
 	while true:
 		# Köy olayları: her türün tüm oyuncuların tüm köylerindeki en erkeni (eşitlikte oyuncu ve köy sırası).
 		var job: ConstructionJob = null
@@ -88,6 +93,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			s.player = p
 			for v in p.villages:
 				s.village = v
+				Economy.begin_memo()   # aşağıdaki "sıradaki an" hesapları saf: net üretim köy başına bir kez
 				var due := Construction.next_due_job(s, now)
 				if due != null and due.end_time < job_time:
 					job = due
@@ -97,7 +103,12 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 				if delivery <= now and delivery < delivery_time:
 					delivery_time = delivery
 					delivery_at = [p, v]
-				var action := Governor.next_action_time(db, s)
+				var action: float
+				if governor_cache.has(v):
+					action = governor_cache[v]
+				else:
+					action = Governor.next_action_time(db, s)
+					governor_cache[v] = action
 				if action <= now and action < governor_time:
 					governor_time = action
 					governor_at = [p, v]
@@ -110,6 +121,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 					auto_raid_time = auto_raid
 					auto_raid_at = [p, v]
 				var blessing := Blessings.next_time(v)
+				Economy.end_memo()
 				if blessing <= now and blessing < blessing_time:
 					blessing_time = blessing
 					blessing_at = [p, v]
@@ -192,7 +204,44 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
+		var events_before := events.size()
 		_accumulate(db, s, event_time, events)
+		if events.size() > events_before:
+			governor_cache.clear()   # açlıktan terk eden birlik (destekler başka oyuncunun köyünde olabilir)
+		# Olayın yalnızca kendi oyuncusunu etkileyen türleri: o oyuncunun köylerinde vali yeniden hesaplanır.
+		var touched: PlayerState = null
+		if job_time == first:
+			touched = job_at[0]
+		elif research_time == first:
+			touched = research_player
+		elif ruler_time == first:
+			touched = ruler_player
+		elif blessing_time == first:
+			touched = blessing_at[0]
+		elif tree_time == first:
+			touched = tree_player
+		elif adventure_time == first:
+			touched = adventure_player
+		elif revive_time == first:
+			touched = revive_player
+		elif governor_time == first:
+			touched = governor_at[0]
+		elif order_time == first:
+			touched = order_at[0]
+		elif auto_raid_time == first:
+			touched = auto_raid_at[0]
+		elif bot_time == first:
+			touched = bot_player
+		elif caravan_time == first:
+			touched = caravan_player
+		elif delivery_time == first:
+			touched = delivery_at[0]
+		if touched == null or round_time == first or raid_time == first or rival_time == first \
+				or vassal_time == first or rival_attack_time == first or arrival_time == first:
+			governor_cache.clear()   # baskın, sefer varışı, rakipler, tur: başka oyuncuları da etkileyebilir
+		else:
+			for tv in touched.villages:
+				governor_cache.erase(tv)
 		if round_time == first:
 			events.append({"type": EVENT_ROUND_END, "time": event_time, "standings": Victory.finish(db, s)})
 			Victory.end_hostilities(db, s, event_time)
