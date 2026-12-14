@@ -266,6 +266,8 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			attacker.set_troops(db, _columns(db, raid_sent, npc_attacker, false), raid_sent, raid_lost)
 			_add_loot(db, attacker, "Çalınan", report.get("loot", {}), _capacity(db, raid_sent, raid_lost, report))
 			_detail.add_child(attacker)
+			if not report.get("camp_defense", false):
+				_add_joint_sides(db, report, -1)
 			# Destek kopyasında savunan köy müttefikin (başlık onun adıyla).
 			var host_title := "%s  ·  köyü: %s" % [report.get("host_name", ""), report.get("village_name", "")] \
 					if report.get("support_copy", false) or report.get("ally_copy", false) else ""
@@ -314,6 +316,8 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 							&"WarningLabel")
 			_add_points(own, report)
 			_detail.add_child(own)
+			if str(report.get("site_kind", "")) != JointAttacks.SITE_KIND_CAMP:
+				_add_joint_sides(db, report, GameState.data.player.id)
 			_detail.add_child(_site_side(db, report, report.get("defenders", {}), report.get("defender_losses", {})))
 			_add_power(report)
 
@@ -354,6 +358,28 @@ func _town_side(db: GameDb, report: Dictionary, entry: Dictionary) -> ReportSide
 	var troops: Dictionary = entry.get("troops", {})
 	side.set_troops(db, _columns(db, troops, false, false), troops, entry.get("losses", {}), entry.get("healed", {}))
 	return side
+
+
+## Ortak saldırının grupları ("joint"): her oyuncu ayrı "Ortak" tarafı (birlikler, kayıplar, ganimet payı);
+## `skip_owner` oyuncunun grubu atlanır (kendi tarafı zaten gösterildi; -1 = hiçbiri).
+func _add_joint_sides(db: GameDb, report: Dictionary, skip_owner: int) -> void:
+	var joint: Dictionary = report.get("joint", {})
+	for entry: Variant in joint.get("groups", []):
+		if not entry is Dictionary or int((entry as Dictionary).get("owner", 0)) == skip_owner:
+			continue
+		var side := ReportSide.new()
+		side.set_header(ReportSide.ROLE_ATTACKER, "Ortak", str(entry.get("owner_name", "")))
+		var troops: Dictionary = entry.get("troops", {})
+		side.set_troops(db, _columns(db, troops, false, false), troops, entry.get("losses", {}))
+		var loot: Dictionary = entry.get("loot", {})
+		var loot_total := 0
+		for res_id: Variant in loot:
+			loot_total += int(loot[res_id])
+		if loot_total > 0:
+			side.add_info_text("Ganimet payı", UiText.number(loot_total), &"SuccessLabel")
+		if entry.get("hero", false):
+			side.add_info_text("Kahraman", "Orduya katıldı", &"MutedLabel")
+		_detail.add_child(side)
 
 
 ## Savunmaya katılan bir müttefik desteği: "Destek" etiketi, sahibi ve çıktığı köy, birlikleri ve kayıpları.

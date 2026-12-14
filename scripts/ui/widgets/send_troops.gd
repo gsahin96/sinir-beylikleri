@@ -7,6 +7,8 @@ extends VBoxContainer
 ## Başkentteyken başkentteki her hükümdar için "… katılsın (hükümdar)" (yalnızca askerli yağmaya; bkz. Rulers).
 ## Takviye kipinde (hedef başka bir kendi köy) tek düğme "Takviye gönder"; Göçer yalnızca takviyeyle gönderilir.
 ## Destek kipinde (hedef müttefikin köyü) tek düğme "Destek gönder"; kahraman, Göçer ve Subaşı gönderilemez.
+## Katılma kipinde (hedef takımın ortak saldırı kampı) tek düğme "Kampa gönder"; kahraman ve başkentteki
+## hükümdarlar katılabilir, Göçer katılamaz (bkz. JointAttacks).
 
 var _x: int = 0
 var _y: int = 0
@@ -27,6 +29,7 @@ var _ruler_key := ""
 var _row_key := ""
 var _reinforce := false
 var _support := false
+var _join := false
 
 
 func _init() -> void:
@@ -70,6 +73,7 @@ func _init() -> void:
 func set_reinforce(on: bool) -> void:
 	_reinforce = on
 	_support = false
+	_join = false
 	_attack.text = "Takviye gönder" if on else "Yağmaya gönder"
 	_row_key = "?"   # satırlar yeniden kurulsun (birlik yokken de; boş anahtar "" ile karışmasın)
 
@@ -78,7 +82,17 @@ func set_reinforce(on: bool) -> void:
 func set_support(on: bool) -> void:
 	_support = on
 	_reinforce = false
+	_join = false
 	_attack.text = "Destek gönder" if on else "Yağmaya gönder"
+	_row_key = "?"
+
+
+## Katılma kipi (hedef takımın ortak saldırı kampı).
+func set_join(on: bool) -> void:
+	_join = on
+	_support = false
+	_reinforce = false
+	_attack.text = "Kampa gönder (ortak saldırıya katıl)" if on else "Yağmaya gönder"
 	_row_key = "?"
 
 
@@ -96,8 +110,8 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	for unit_id in db.unit_ids:
 		if s.troops.get(unit_id, 0) <= 0:
 			continue
-		if (_support and Support.is_supportable(db, unit_id)) or (not _support
-				and (_reinforce or not db.units[unit_id].settler)):
+		if (_support and Support.is_supportable(db, unit_id)) or (_join and JointAttacks.is_joinable(db, unit_id)) \
+				or (not _support and not _join and (_reinforce or not db.units[unit_id].settler)):
 			available.append(unit_id)
 	var key := ",".join(PackedStringArray(available))
 	if key != _row_key:
@@ -127,7 +141,7 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	var has_scouts := false
 	for unit_id in available:
 		has_scouts = has_scouts or db.units[unit_id].scout
-	_scout.visible = has_scouts and not _reinforce and not _support
+	_scout.visible = has_scouts and not _reinforce and not _support and not _join
 	_update_info()
 
 
@@ -257,7 +271,10 @@ func _send(type: String) -> void:
 		type = Expedition.TYPE_SUPPORT
 	var troops := _selected(type == Expedition.TYPE_SCOUT)
 	var with_hero := type != Expedition.TYPE_SCOUT and _hero.visible and _hero.button_pressed
-	var rulers: Array[String] = _selected_rulers() if type == Expedition.TYPE_ATTACK else ([] as Array[String])
+	if _join and type == Expedition.TYPE_ATTACK:
+		type = Expedition.TYPE_JOIN
+	var rulers: Array[String] = _selected_rulers() if type in [Expedition.TYPE_ATTACK, Expedition.TYPE_JOIN] \
+			else ([] as Array[String])
 	if GameState.request_send(type, _x, _y, troops, with_hero, rulers):
 		for spin: SpinBox in _spins.values():
 			spin.set_value_no_signal(0)

@@ -995,6 +995,11 @@ static func report_title(db: GameDb, report: Dictionary) -> String:
 			place = "takım arkadaşın %s, %s köyü" % [report.get("host_name", ""), report.get("village_name", "")]
 		if str(report.get("site_kind", "")) == MapSite.KIND_CAMP:
 			return "Eşkıya baskını %s: %s" % [coord(int(report.get("x", 0)), int(report.get("y", 0))), place]
+		if report.get("camp_defense", false):
+			return "%s saldırısı: ortak saldırı kampı %s" % [report.get("site_name", ""),
+					coord(int(report.get("x", 0)), int(report.get("y", 0)))]
+		if report.has("joint"):
+			return "Ortak saldırı (%s): %s" % [report.get("site_name", ""), place]
 		if report.get("scout", false):
 			return "%s keşfi: %s" % [report.get("site_name", ""), place]
 		if not str(report.get("site_name", "")).is_empty():
@@ -1007,6 +1012,8 @@ static func report_title(db: GameDb, report: Dictionary) -> String:
 	if report.get("intercept", false):
 		return "Yolda çarpışma: %s %s" % [report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
 	var prefix := "Keşif" if report.get("kind") == Expeditions.REPORT_SCOUT else "Yağma"
+	if report.has("joint") and str(report.get("site_kind", "")) != JointAttacks.SITE_KIND_CAMP:
+		prefix = "Ortak saldırı"
 	if report.get("kind") == Expeditions.REPORT_SCOUT and not report.get("win", true):
 		prefix = "Keşif başarısız"
 	return "%s: %s %s" % [prefix, report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
@@ -1167,6 +1174,8 @@ static func move_type_name(type: String) -> String:
 			return "Destek"
 		Expedition.TYPE_CARAVAN:
 			return "Kervan"
+		Expedition.TYPE_JOIN:
+			return "Ortak saldırı"
 		_:
 			return "Sefer"
 

@@ -36,6 +36,8 @@ var _raid_marker: Node3D = null
 var _rival_markers: Dictionary[int, Node3D] = {}
 ## Köylerine yürüyen başka oyuncu saldırıları (çok oyunculu): sefer kimliği → sancak (saldıranın renginde).
 var _incoming_markers: Dictionary[int, Node3D] = {}
+## Ortak saldırılar (kimlik → sancak; kampta çadırlarla durur, takımınki yürürken kamptan hedefe ilerler).
+var _joint_markers: Dictionary[int, Node3D] = {}
 var _tile_size := 4.0
 ## Bölge sınırları (tek mesh; merkezi tutanın renginde).
 var _regions_mesh := MeshInstance3D.new()
@@ -85,6 +87,7 @@ func _ready() -> void:
 	EventBus.adventures_changed.connect(_refresh_all)
 	EventBus.moves_changed.connect(_rebuild_markers)
 	EventBus.raid_changed.connect(_rebuild_markers)
+	EventBus.joint_attacks_changed.connect(_rebuild_markers)
 	EventBus.state_loaded.connect(_rebuild_markers)
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh_villages())
 	EventBus.village_renamed.connect(_refresh_villages)
@@ -757,6 +760,32 @@ func _rebuild_markers() -> void:
 		if not incoming_live.has(id):
 			_incoming_markers[id].queue_free()
 			_incoming_markers.erase(id)
+	# Ortak saldırılar: görüntüdeki her kamp (rakibinki de) ve takımın yürüyen ordusu (rakibe yürüyen ordu
+	# yaklaşan ordular listesinden çizilir).
+	var joint_live := {}
+	for joint in GameState.data.joint_attacks:
+		if joint.is_marching() and joint.hidden:
+			continue
+		joint_live[joint.id] = true
+		var existing: Node3D = _joint_markers.get(joint.id)
+		if existing != null and existing.get_meta("marching", false) != joint.is_marching():
+			existing.queue_free()   # kamp yürüyüşe geçti: çadırsız sancak
+			_joint_markers.erase(joint.id)
+		if not _joint_markers.has(joint.id):
+			var opener := GameState.data.player_by_id(joint.owner)
+			var soldiers := 6 if joint.hidden else clampi(_army_size(joint.troops(), false), ARMY_MIN, ARMY_MAX)
+			var marker := _make_marker("raid", PlayerColors.of(GameState.db, GameState.data, joint.owner), soldiers,
+					opener.civilization if opener != null else "")
+			marker.scale = Vector3.ONE * 1.3
+			marker.set_meta("marching", joint.is_marching())
+			if joint.is_gathering():
+				_add_tents(marker, PlayerColors.of(GameState.db, GameState.data, joint.owner))
+			_markers_root.add_child(marker)
+			_joint_markers[joint.id] = marker
+	for id: int in _joint_markers.keys():
+		if not joint_live.has(id):
+			_joint_markers[id].queue_free()
+			_joint_markers.erase(id)
 	_update_markers(GameClock.now())
 
 
@@ -764,7 +793,8 @@ func _process(_delta: float) -> void:
 	if not _pending_details.is_empty():
 		_build_pending_details()
 	var now := GameClock.now()
-	if not _markers.is_empty() or not _rival_markers.is_empty() or not _incoming_markers.is_empty():
+	if not _markers.is_empty() or not _rival_markers.is_empty() or not _incoming_markers.is_empty() \
+			or not _joint_markers.is_empty():
 		_update_markers(now)
 	_update_raid_marker(now)
 
@@ -820,6 +850,19 @@ func _update_markers(now: float) -> void:
 		var to := Vector3(int(attack["x"]) * _tile_size, 0.0, int(attack["y"]) * _tile_size)
 		var span := maxf(0.001, float(attack["end_time"]) - float(attack["start_time"]))
 		_place_marker(incoming_marker, from, to, clampf((now - float(attack["start_time"])) / span, 0.0, 1.0))
+	# Ortak saldırılar: kampta duran sancak; yürüyen ordu kamptan hedefe.
+	for joint in GameState.data.joint_attacks:
+		var joint_marker: Node3D = _joint_markers.get(joint.id)
+		if joint_marker == null:
+			continue
+		var camp := Vector3(joint.x * _tile_size, 0.0, joint.y * _tile_size)
+		var target_village := GameState.data.any_village_by_id(joint.target_village)
+		if joint.is_marching() and target_village != null:
+			var span := maxf(0.001, joint.march_end - joint.march_start)
+			_place_marker(joint_marker, camp, _village_position(target_village),
+					clampf((now - joint.march_start) / span, 0.0, 1.0))
+		else:
+			_place_marker(joint_marker, camp, camp, 0.0)
 
 
 ## Sefer sancağı ve altında yürüyen bölük; renk `move_colors[type]`'tan, `color` verilirse (a > 0) o renk.
@@ -867,6 +910,26 @@ func _make_marker(type: String, color: Color = Color(0, 0, 0, 0), soldiers: int 
 		army_color = GameData.db.civilizations.colors[civ]
 	_add_army(root, army_color, soldiers)
 	return root
+
+
+## Ortak saldırı kampının çadırları: sancağın çevresinde üç küçük dört yüzlü çadır (açanın renginde, açık tonda).
+func _add_tents(root: Node3D, color: Color) -> void:
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = color.lerp(Color("#F2E6CF"), 0.55)
+	cloth.roughness = 1.0
+	for spot: Vector3 in [Vector3(-0.75, 0, 0.35), Vector3(0.7, 0, 0.45), Vector3(0.05, 0, -0.75)]:
+		var tent := CylinderMesh.new()
+		tent.top_radius = 0.0
+		tent.bottom_radius = 0.42
+		tent.height = 0.55
+		tent.radial_segments = 4
+		tent.rings = 1
+		var instance := MeshInstance3D.new()
+		instance.mesh = tent
+		instance.material_override = cloth
+		instance.position = spot + Vector3(0, 0.275, 0)
+		instance.rotation.y = PI / 4.0
+		root.add_child(instance)
 
 
 ## Medeniyetin bayrak dokusu (Ambience.flag_texture; bayrağı yoksa null).

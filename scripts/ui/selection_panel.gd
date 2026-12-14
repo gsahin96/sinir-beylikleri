@@ -53,6 +53,8 @@ var _intel_text := Label.new()
 var _intel_chips := CostChips.new()
 var _tile_moves := Label.new()
 var _send := SendTroops.new()
+## Ortak saldırı bölümü (rakip köy, kamp karesi, kamp seçme kipi).
+var _joint := JointBox.new()
 var _trade := TradeBox.new()
 var _caravan_send := CaravanSendBox.new()
 var _ruler_box := RulerBox.new()
@@ -88,6 +90,7 @@ func _ready() -> void:
 	EventBus.hero_changed.connect(_refresh)
 	EventBus.sites_changed.connect(_refresh)
 	EventBus.moves_changed.connect(_refresh)
+	EventBus.joint_attacks_changed.connect(_refresh)
 
 
 func _build() -> void:
@@ -200,6 +203,7 @@ func _build() -> void:
 	_tile_box.add_child(_intel_text)
 	_tile_box.add_child(_intel_chips)
 	_tile_box.add_child(_tile_moves)
+	_tile_box.add_child(_joint)
 	_tile_box.add_child(HSeparator.new())
 	_tile_box.add_child(_send)
 	column.add_child(_tile_box)
@@ -491,6 +495,7 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 	_intel_text.visible = false
 	_intel_chips.visible = false
 	_send.visible = false
+	_joint.hide_box()
 
 	var own := s.village_at(xy.x, xy.y)
 	if home:
@@ -517,6 +522,12 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 		_fill_other_village(db, s, s.any_village_at(xy.x, xy.y))
 	elif Adventures.at(s, xy.x, xy.y) != null:
 		_fill_adventure(db, s, Adventures.at(s, xy.x, xy.y))
+	elif site == null and JointAttacks.camp_at(s, xy.x, xy.y) != null:
+		_fill_camp(db, s, JointAttacks.camp_at(s, xy.x, xy.y))
+	elif site == null and JointBox.picking and JointAttacks.is_camp_free(db, s, xy.x, xy.y):
+		_title.text = "Kamp yeri"
+		_description.text = "Ortak saldırının ordularının toplanacağı kare."
+		_joint.show_pick(db, s, xy)
 	elif site == null:
 		_title.text = db.world.terrain_names.get(terrain, "Arazi")
 		if Rivers.is_river(s, xy.x, xy.y):
@@ -612,9 +623,26 @@ func _fill_other_village(db: GameDb, s: GameStateData, v: VillageState) -> void:
 				_add_detail("Sadakat", "%d son saldırında (sonra saatte toparlanır)" % int(report["conquest"]["after"]))
 				break
 	_fill_player_intel(db, s, v)
+	_joint.show_for_target(db, s, v)
 	_send.visible = true
 	_send.set_support(false)
 	_send.set_target(v.x, v.y)
+	_send.refresh(db, s)
+
+
+## Ortak saldırının kampı (boş arazide): takımınki katılma kipinde, rakibinki saldırı kipinde "Birlik gönder".
+func _fill_camp(db: GameDb, s: GameStateData, joint: JointAttack) -> void:
+	var member := not joint.hidden and JointAttacks.is_member(s, joint, s.player.id)
+	_title.text = "Ortak saldırı kampı" if member else "Rakip kampı"
+	_description.text = ("Takımının orduları burada toplanıyor; açan \"Saldır\" deyince hepsi tek ordu olarak "
+			+ "hedefe yürür.") if member else "Rakip takımın orduları burada toplanıyor."
+	_joint.show_for_camp(db, s, joint)
+	_send.visible = true
+	if member:
+		_send.set_join(true)
+	else:
+		_send.set_support(false)
+	_send.set_target(joint.x, joint.y)
 	_send.refresh(db, s)
 
 

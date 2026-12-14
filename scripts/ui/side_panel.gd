@@ -180,6 +180,7 @@ func _ready() -> void:
 		EventBus.alliances_changed: [&"_refresh_army"],
 		EventBus.moves_changed: [&"_refresh_moves", &"_refresh_ruler"],   # hükümdar sefere çıkınca / dönünce
 		EventBus.raid_changed: [&"_refresh_moves"],   # rakip orduları yola çıkınca / varınca
+		EventBus.joint_attacks_changed: [&"_refresh_moves", &"_refresh_army"],   # ortak saldırılar
 		EventBus.sites_changed: [&"_refresh_production"],
 	}
 	for sig: Signal in sections:
@@ -548,6 +549,33 @@ func _refresh_moves() -> void:
 			eta.theme_type_variation = &"DangerLabel"
 			_moves_box.add_child(_row_with(danger, eta))
 			_move_rows.append({"move": army, "countdown": eta})
+	# Takımın ortak saldırıları (kamp ve yürüyen ordu).
+	var joints := s.joint_attacks.filter(func(j: JointAttack) -> bool:
+			return not j.hidden and JointAttacks.is_member(s, j, s.player.id))
+	if not joints.is_empty():
+		_moves_box.visible = true
+		_moves_box.add_child(_eyebrow("ORTAK SALDIRILAR"))
+		for joint: JointAttack in joints:
+			var target := s.any_village_by_id(joint.target_village)
+			var what := Label.new()
+			what.theme_type_variation = &"AccentLabel"
+			what.text = "%s → %s" % ["Kamp %s" % UiText.coord(joint.x, joint.y) if joint.is_gathering() else "Ordu yürüyor",
+					target.name if target != null else "?"]
+			what.clip_text = true
+			what.tooltip_text = ("Toplanıyor: %d grup, %s. Süre dolunca kamp dağılır." % [joint.groups.size(),
+					UiText.troops_text(db, joint.troops())]) if joint.is_gathering() else "Varışa kalan süre"
+			what.mouse_filter = Control.MOUSE_FILTER_PASS
+			var left := Label.new()
+			left.theme_type_variation = &"AccentLabel"
+			var proxy := Expedition.new()   # geri sayım satırı için yalnızca bitiş anı
+			proxy.end_time = joint.expires_time if joint.is_gathering() else joint.march_end
+			var line := _row_with(what, left)
+			if joint.is_gathering():
+				line.add_child(_support_button("Göster", "Haritada kampı seç", func() -> void:
+					EventBus.view_requested.emit("map")
+					EventBus.selection_requested.emit("tile", "%d,%d" % [joint.x, joint.y])))
+			_moves_box.add_child(line)
+			_move_rows.append({"move": proxy, "countdown": left})
 	if s.moves.is_empty():
 		_on_tick(GameClock.now())
 		return
@@ -560,6 +588,8 @@ func _refresh_moves() -> void:
 		var place := UiText.site_name(db, site) if move.type != Expedition.TYPE_ADVENTURE else "Macera"
 		if site == null and s.any_village_at(move.x, move.y) != null:
 			place = s.any_village_at(move.x, move.y).name   # takviye, destek, oyuncu köyü
+		elif site == null and (move.type == Expedition.TYPE_JOIN or JointAttacks.camp_at(s, move.x, move.y) != null):
+			place = "kamp"   # ortak saldırının kampı
 		title.text = "%s %s %s %s" % [UiText.move_type_name(move.type), "←" if move.is_return() else "→",
 				place, UiText.coord(move.x, move.y)]
 		title.clip_text = true
@@ -664,6 +694,22 @@ func _refresh_army() -> void:
 			where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_army_box.add_child(_row_with(where, _support_button("Geri çağır", "Birlikleri bu köye geri çağır",
 					GameState.request_recall_support.bind(host.id, s.village.id))))
+	# Bu köyden ortak saldırıya katılan birlikler (kampta ya da yürüyen orduda; tahılını bu köy öder).
+	var joined := JointAttacks.groups_of(s, s.player.id, s.village.id)
+	if not joined.is_empty():
+		_army_box.add_child(_eyebrow("ORTAK SALDIRIDAKİ BİRLİKLERİM"))
+		for pair in joined:
+			var joint: JointAttack = pair[0]
+			var group: JointGroup = pair[1]
+			var where := _muted("%s: %s%s" % ["Kamp %s" % UiText.coord(joint.x, joint.y) if joint.is_gathering()
+					else "Yürüyen ordu", UiText.troops_text(db, group.troops), " + kahraman" if group.hero else ""])
+			where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if joint.is_gathering():
+				_army_box.add_child(_row_with(where, _support_button("Geri çağır", "Birliklerini kamptan bu köye geri çağır",
+						GameState.request_recall_joint_group.bind(joint.id))))
+			else:
+				_army_box.add_child(where)
 	var upkeep_value := Economy.army_upkeep(db, s)
 	if upkeep_value <= 0.0:
 		return
