@@ -1012,9 +1012,43 @@ static func report_title(db: GameDb, report: Dictionary) -> String:
 	return "%s: %s %s" % [prefix, report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
 
 
+## Ortak saldırı komutlarının hata metni (JointAttacks.FAIL_*).
+static func joint_failure(code: String) -> String:
+	match code:
+		JointAttacks.FAIL_NO_TEAM:
+			return "Ortak saldırı yalnızca takım arkadaşlarıyla yapılır"
+		JointAttacks.FAIL_TARGET:
+			return "Ortak saldırının hedefi rakip bir oyuncunun köyü olmalı"
+		JointAttacks.FAIL_CAMP:
+			return "Kamp bu kareye kurulamaz (dolu, göl ya da hedefe çok yakın)"
+		JointAttacks.FAIL_ALREADY_OPEN:
+			return "Zaten açık bir ortak saldırın var"
+		JointAttacks.FAIL_NOT_FOUND:
+			return "Bu ortak saldırı artık yok"
+		JointAttacks.FAIL_NOT_OWNER:
+			return "Bunu yalnızca ortak saldırıyı açan yapabilir"
+		JointAttacks.FAIL_NOT_GATHERING:
+			return "Ordu çoktan yola çıktı"
+		JointAttacks.FAIL_EMPTY:
+			return "Kampta henüz asker yok"
+		JointAttacks.FAIL_UNIT:
+			return "Göçer ortak saldırıya katılamaz"
+		JointAttacks.FAIL_NO_GROUP:
+			return "Kampta birliğin yok"
+		Pvp.FAIL_PROTECTED:
+			return "Bu oyuncu başlangıç korumasında"
+		Pvp.FAIL_CAPITAL:
+			return "Hedef başkent: Subaşı başkenti fethedemez"
+		Pause.FAIL_PAUSED:
+			return "Oyun durduruldu"
+	return "Olmadı (%s)" % code
+
+
 ## Expeditions.FAIL_* kodunun açıklaması.
 static func send_failure(code: String) -> String:
 	match code:
+		JointAttacks.FAIL_NOT_FOUND, JointAttacks.FAIL_NO_TEAM, JointAttacks.FAIL_UNIT:
+			return joint_failure(code)
 		Expeditions.FAIL_INVALID_TARGET:
 			return "Bu kareye sefer gönderilemez"
 		Expeditions.FAIL_VASSAL:

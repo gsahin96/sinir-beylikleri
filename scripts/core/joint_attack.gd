@@ -24,6 +24,8 @@ var march_start: float = 0.0
 var march_end: float = 0.0
 ## Kampa varmış (yürürken: yürüyen) gruplar.
 var groups: Array[JointGroup] = []
+## İstemcide rakibin kampı: hedef, birlikler ve süre gizli (ViewBuilder); kayıtta yok.
+var hidden: bool = false
 
 
 func is_gathering() -> bool:
@@ -64,7 +66,7 @@ func to_dict() -> Dictionary:
 		group_list.append(group.to_dict())
 	return {"id": id, "owner": owner, "target": target_village, "x": x, "y": y, "state": state,
 			"opened": opened_time, "expires": expires_time, "march_start": march_start, "march_end": march_end,
-			"groups": group_list}
+			"groups": group_list, "hidden": hidden}
 
 
 ## Kayıttan okur. Biçim bozuksa null.
@@ -83,6 +85,7 @@ static func from_dict(d: Dictionary) -> JointAttack:
 	joint.expires_time = float(d.get("expires", 0.0)) if typeof(d.get("expires")) in [TYPE_INT, TYPE_FLOAT] else 0.0
 	joint.march_start = float(d.get("march_start", 0.0)) if typeof(d.get("march_start")) in [TYPE_INT, TYPE_FLOAT] else 0.0
 	joint.march_end = float(d.get("march_end", 0.0)) if typeof(d.get("march_end")) in [TYPE_INT, TYPE_FLOAT] else 0.0
+	joint.hidden = d.get("hidden") is bool and d["hidden"]
 	for entry: Variant in (d.get("groups") if d.get("groups") is Array else []):
 		if entry is Dictionary:
 			var group := JointGroup.from_dict(entry)

@@ -347,3 +347,41 @@ func test_conquest_goes_to_player_with_conqueror() -> void:
 	check_eq(s.players[0].reports[0]["conquest"]["result"], "conquered")
 	check(not s.players[1].moves.any(func(m: Expedition) -> bool: return m.troops.get("subasi", 0) > 0),
 			"Subaşı köyde kalır")
+
+
+func test_commands_and_views() -> void:
+	var db := real_db()
+	var s := _world()
+	var target := _target(s)
+	var camp := JointAttacks.suggest_camp(db, s, target.x, target.y)
+	var opened := Commands.execute(db, s, 1, "open_joint_attack", {"target_x": target.x, "target_y": target.y,
+			"camp_x": camp.x, "camp_y": camp.y}, s.last)
+	check(opened["ok"], str(opened))
+	var joint_id := int(opened["joint_id"])
+	s.use_player(s.players[1])
+	s.troops["kilic"] = 6
+	s.use_player(s.players[0])
+	var joined := Commands.execute(db, s, 2, "send", {"type": Expedition.TYPE_JOIN, "x": camp.x, "y": camp.y,
+			"troops": {"kilic": 6}, "with_hero": false}, s.last)
+	check(joined["ok"], str(joined))
+	check_eq(joined["move_type"], Expedition.TYPE_JOIN)
+	_advance_to(s, s.players[1].moves[0].end_time + 1.0)
+	# Takım arkadaşı tam görür; rakip yalnızca kampı (hedef ve birlikler gizli).
+	var team_view := ViewBuilder.build(s, 2)
+	check_eq((team_view["joint_attacks"] as Array).size(), 1)
+	check_eq(int(team_view["joint_attacks"][0]["target"]), target.id)
+	var enemy_view := ViewBuilder.build(s, 3)
+	var hidden: Dictionary = enemy_view["joint_attacks"][0]
+	check_eq(int(hidden["target"]), 0)
+	check(bool(hidden["hidden"]))
+	check((hidden["groups"][0]["troops"] as Dictionary).is_empty())
+	var client := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(enemy_view)), s.last, PackedStringArray())
+	check_eq(client.joint_attacks.size(), 1, "rakip kampı istemcide görünür")
+	check(client.joint_attacks[0].hidden)
+	# Komutlar: yalnızca açan yürütür; açan yürütünce ordu yola çıkar.
+	check_eq(Commands.execute(db, s, 2, "launch_joint_attack", {"joint_id": joint_id}, s.last)["code"],
+			JointAttacks.FAIL_NOT_OWNER)
+	check(Commands.execute(db, s, 1, "launch_joint_attack", {"joint_id": joint_id}, s.last)["ok"])
+	check(JointAttacks.by_id(s, joint_id).is_marching())
+	check_eq(ViewBuilder.build(s, 3)["joint_attacks"].size(), 0, "rakip yürüyen orduyu kamp olarak görmez")
+	check_eq((ViewBuilder.build(s, 3)["incoming"] as Array).size(), 1, "ama yaklaşan ordu olarak görür")

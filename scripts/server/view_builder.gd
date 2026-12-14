@@ -21,6 +21,22 @@ static func build(s: GameStateData, player_id: int, encoded: Dictionary = {}) ->
 	# Başka oyuncuların köylerinde yalnızca bu oyuncunun destekleri görünür (tüketimi ve geri çağırma için).
 	for i in others.size():
 		others[i] = _with_own_support(d["players"], others[i], player_id)
+	# Ortak saldırılar: takımınkiler tam; rakiplerin kampı görünür (yer, açan, durum) ama birlikleri ve hedefi
+	# gizli (hedef 0).
+	var joint_list: Array = []
+	for entry: Variant in d.get("joint_attacks", []):
+		var jd: Dictionary = entry
+		var owner_id := int(jd["owner"])
+		if owner_id == player_id or Alliances.are_allied(s, owner_id, player_id):
+			joint_list.append(jd)
+		elif str(jd["state"]) == JointAttack.STATE_GATHERING:
+			var groups: Array = []
+			for g: Variant in jd.get("groups", []):
+				groups.append({"owner": (g as Dictionary)["owner"], "from": 0, "troops": {}, "hero": false})
+			joint_list.append({"id": jd["id"], "owner": owner_id, "target": 0, "x": jd["x"], "y": jd["y"],
+					"state": jd["state"], "opened": jd.get("opened", 0.0), "expires": 0.0, "groups": groups,
+					"hidden": true})
+	d["joint_attacks"] = joint_list
 	var players: Array = []
 	if not own.is_empty():
 		players.append(own)

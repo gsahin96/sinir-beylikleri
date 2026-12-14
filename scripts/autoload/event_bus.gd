@@ -50,6 +50,8 @@ signal governor_changed
 
 ## Yoldaki seferler değişti (gönderildi, vardı, döndü).
 signal moves_changed
+## Ortak saldırılar değişti (açıldı, gruba katıldı, yürüdü, dağıldı; bkz. JointAttacks).
+signal joint_attacks_changed
 
 ## Harita yerleri değişti (keşif bilgisi, savaş, ilhak).
 signal sites_changed

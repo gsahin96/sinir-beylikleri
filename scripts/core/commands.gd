@@ -65,6 +65,11 @@ const SPECS := {
 	# Takım arkadaşlarına destek (yalnızca çok oyunculu; bkz. Support):
 	"recall_support": {"host_village": TYPE_INT},
 	"send_back_support": {"from_village": TYPE_INT},
+	# Ortak saldırı (yalnızca çok oyunculu takımlar; bkz. JointAttacks; katılma "send" ile, tür "join"):
+	"open_joint_attack": {"target_x": TYPE_INT, "target_y": TYPE_INT, "camp_x": TYPE_INT, "camp_y": TYPE_INT},
+	"launch_joint_attack": {"joint_id": TYPE_INT},
+	"cancel_joint_attack": {"joint_id": TYPE_INT},
+	"recall_joint_group": {"joint_id": TYPE_INT},
 	# Yönetici komutları:
 	"set_speed": {"speed": TYPE_INT},
 	"set_rival_attacks_enabled": {"enabled": TYPE_BOOL},
@@ -72,7 +77,8 @@ const SPECS := {
 }
 const ADMIN: Array[String] = ["set_speed", "set_rival_attacks_enabled", "fill_resources"]
 ## Başka oyuncuları da ilgilendiren komutlar (sunucu herkese görüntü yollar).
-const AFFECTS_OTHERS: Array[String] = ["send", "recall_support", "send_back_support"]
+const AFFECTS_OTHERS: Array[String] = ["send", "recall_support", "send_back_support", "open_joint_attack",
+		"launch_joint_attack", "cancel_joint_attack", "recall_joint_group"]
 
 
 ## Komutu `player_id` oyuncusunun bağlamında çalıştırır. `allow_admin`: yönetici komutlarına izin.
@@ -318,6 +324,17 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return _code(Support.recall(db, s, a["host_village"], now))
 		"send_back_support":
 			return _code(Support.send_back(db, s, a["from_village"], now))
+		"open_joint_attack":
+			var opened := _code(JointAttacks.open(db, s, a["target_x"], a["target_y"], a["camp_x"], a["camp_y"], now))
+			if opened["ok"]:
+				opened["joint_id"] = JointAttacks.opened_by(s, s.player.id).id
+			return opened
+		"launch_joint_attack":
+			return _code(JointAttacks.launch(db, s, a["joint_id"], now))
+		"cancel_joint_attack":
+			return _code(JointAttacks.cancel(db, s, a["joint_id"], now))
+		"recall_joint_group":
+			return _code(JointAttacks.recall(db, s, a["joint_id"], now))
 		"set_speed":
 			if a["speed"] not in db.balance.speed_options or a["speed"] == s.speed:
 				return _fail(FAIL_NO_CHANGE)

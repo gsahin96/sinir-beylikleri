@@ -775,16 +775,17 @@ static func _decode_joint_attacks(db: GameDb, s: GameStateData, d: Dictionary, w
 	s.joint_attacks.clear()
 	for entry: Variant in (d.get("joint_attacks") if d.get("joint_attacks") is Array else []):
 		var joint: JointAttack = JointAttack.from_dict(entry) if entry is Dictionary else null
-		if joint == null or s.player_by_id(joint.owner) == null or s.any_village_by_id(joint.target_village) == null:
+		if joint == null or s.player_by_id(joint.owner) == null \
+				or (not joint.hidden and s.any_village_by_id(joint.target_village) == null):
 			warnings.append("Kayıttaki bir ortak saldırı geçersizdi, kaldırıldı.")
 			continue
 		for group in joint.groups.duplicate():
 			var owner := s.player_by_id(group.owner)
 			group.troops = _known_units(db, group.troops)
-			if owner == null or (Combat.total(group.troops) <= 0 and not group.hero):
+			if owner == null or (Combat.total(group.troops) <= 0 and not group.hero and not joint.hidden):
 				joint.groups.erase(group)
 				continue
-			if not owner.villages.any(func(v: VillageState) -> bool: return v.id == group.from_village):
+			if not joint.hidden and not owner.villages.any(func(v: VillageState) -> bool: return v.id == group.from_village):
 				for v in owner.villages:
 					if v.capital:
 						group.from_village = v.id

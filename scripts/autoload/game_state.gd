@@ -298,6 +298,10 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 		EventBus.sites_changed.emit()
 	if _changed(old_view.get("rival_attacks"), view.get("rival_attacks")):
 		EventBus.raid_changed.emit()
+	if _changed(old_view.get("joint_attacks", []), view.get("joint_attacks", [])):
+		_notify_joint_changes(old_view.get("joint_attacks", []), view.get("joint_attacks", []))
+		EventBus.joint_attacks_changed.emit()
+		EventBus.sites_changed.emit()   # haritada kamplar
 	if _changed(old_view.get("incoming", []), view.get("incoming", [])):
 		_notify_new_incoming(old_view.get("incoming", []), view.get("incoming", []))
 		EventBus.raid_changed.emit()
@@ -312,6 +316,28 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 	var was_over: bool = old_view.get("round", {}).get("over", false)
 	if data.round_over and not was_over:
 		EventBus.round_ended.emit()
+
+
+## Görüntüde ortak saldırılar: takım arkadaşı yeni bir ortak saldırı açtı ya da yürüttü.
+func _notify_joint_changes(old_list: Array, new_list: Array) -> void:
+	var old_states := {}
+	for entry: Variant in old_list:
+		old_states[int((entry as Dictionary)["id"])] = str((entry as Dictionary)["state"])
+	for entry: Variant in new_list:
+		var jd: Dictionary = entry
+		var owner_id := int(jd["owner"])
+		if owner_id == data.player.id or bool(jd.get("hidden", false)):
+			continue
+		var owner := data.player_by_id(owner_id)
+		var owner_name := PlayerColors.display_name(owner) if owner != null else "Takım arkadaşın"
+		var target := data.any_village_by_id(int(jd["target"]))
+		var target_name := target.name if target != null else "?"
+		var id := int(jd["id"])
+		if not old_states.has(id):
+			EventBus.notification_posted.emit("%s ortak saldırı açtı: %s. Kamp %s" % [owner_name, target_name,
+					UiText.coord(int(jd["x"]), int(jd["y"]))], "info")
+		elif old_states[id] != str(jd["state"]) and str(jd["state"]) == JointAttack.STATE_MARCHING:
+			EventBus.notification_posted.emit("Ortak ordu %s köyüne yürüyor!" % target_name, "info")
 
 
 ## Görüntüde takım değişikliği: takımına yeni bir oyuncu katıldı.
@@ -930,6 +956,57 @@ func request_recall_support(host_village_id: int, from_village_id: int) -> bool:
 	EventBus.moves_changed.emit()
 	EventBus.troops_changed.emit()
 	EventBus.notification_posted.emit("Destek birlikleri geri çağrıldı", "info")
+	return true
+
+
+# --- Ortak saldırı (JointAttacks) ---
+
+## Hedef köye ortak saldırı açar; kamp (camp_x, camp_y) karesinde kurulur.
+func request_open_joint_attack(target_x: int, target_y: int, camp_x: int, camp_y: int) -> bool:
+	var result := _command("open_joint_attack", {"target_x": target_x, "target_y": target_y, "camp_x": camp_x,
+			"camp_y": camp_y})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.joint_failure(result["code"]), "error")
+		return false
+	EventBus.joint_attacks_changed.emit()
+	EventBus.notification_posted.emit("Ortak saldırı açıldı: takım arkadaşların kampa birlik yollayabilir", "info")
+	return true
+
+
+## Kamptaki ordu hedefe yürür (yalnızca açan).
+func request_launch_joint_attack(joint_id: int) -> bool:
+	var result := _command("launch_joint_attack", {"joint_id": joint_id})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.joint_failure(result["code"]), "error")
+		return false
+	EventBus.joint_attacks_changed.emit()
+	EventBus.moves_changed.emit()
+	EventBus.notification_posted.emit("Ortak ordu hedefe yürüyor!", "info")
+	EventBus.sound_requested.emit("war_drums")
+	return true
+
+
+## Ortak saldırıyı iptal eder (yalnızca açan; herkes evine döner).
+func request_cancel_joint_attack(joint_id: int) -> bool:
+	var result := _command("cancel_joint_attack", {"joint_id": joint_id})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.joint_failure(result["code"]), "error")
+		return false
+	EventBus.joint_attacks_changed.emit()
+	EventBus.moves_changed.emit()
+	EventBus.notification_posted.emit("Ortak saldırı iptal edildi; birlikler evine dönüyor", "info")
+	return true
+
+
+## Kendi birliklerini kamptan geri çağırır.
+func request_recall_joint_group(joint_id: int) -> bool:
+	var result := _command("recall_joint_group", {"joint_id": joint_id})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.joint_failure(result["code"]), "error")
+		return false
+	EventBus.joint_attacks_changed.emit()
+	EventBus.moves_changed.emit()
+	EventBus.notification_posted.emit("Birliklerin kamptan evine dönüyor", "info")
 	return true
 
 
