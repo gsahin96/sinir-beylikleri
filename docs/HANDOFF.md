@@ -10,6 +10,12 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-14: ortak saldırı tasarımı
+- Görkem arkadaşlarla orduları birleştirip ortak saldırı istiyor. Kararlar `docs/TASARIM_ORTAK_SALDIRI.md` §1: haritada
+  boş bir karede kamp (açan seçer, oyun önerir), rakip kampı görür ve saldırabilir, açan elle "Saldır" der, yalnızca
+  oyuncu köyleri, ganimet taşıma payına göre, kahraman/hükümdar kendi grubuna. §2'deki ayrıntılar öneri, onay bekliyor;
+  §3 uygulama planı (kayıt v44). Henüz kod yok.
+
 ### ▶ 2026-12-13 gece (16): v0.8.2 yayınlandı
 - GitHub Release v0.8.2 (`SinirBeylikleri_v0.8.2.zip`, 266 MB). Exe denemesinde bulunan hata düzeltildi: bugün
   eklenen `assets/icons/back.svg` doku olarak içe aktarılmıştı, pakete SVG girmediği için dışa aktarılan oyun ve
