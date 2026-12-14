@@ -49,6 +49,8 @@ func _ready() -> void:
 	add_child(_static_root)
 	add_child(_entities_root)
 	camera.clicked.connect(_on_camera_clicked)
+	if GameData.is_valid():
+		camera.add_child.call_deferred(SkyFx.new())   # gün ışığı, bulut gölgeleri, kuşlar (Ambience yapılandırıldıktan sonra)
 	EventBus.state_loaded.connect(_on_state_loaded)
 	EventBus.construction_changed.connect(_refresh_all)
 	EventBus.selection_requested.connect(_on_selection_requested)

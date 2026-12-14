@@ -129,7 +129,17 @@ func _build() -> void:
 	effects.tooltip_text = "Yalnızca görünüş; zayıf bilgisayarda kapatılabilir."
 	effects.button_pressed = Ambience.is_enabled()
 	effects.toggled.connect(func(on: bool) -> void: Ambience.set_enabled(on))
-	display_row.add_child(effects)
+	var checks := VBoxContainer.new()
+	display_row.add_child(checks)
+	checks.add_child(effects)
+	var sky := CheckBox.new()
+	sky.text = "Gün ve gece, bulut gölgeleri, kuşlar"
+	sky.theme_type_variation = &"GhostButton"
+	sky.focus_mode = Control.FOCUS_NONE
+	sky.tooltip_text = "Oyun saatine göre sabah, öğle, akşam ve gece tonu; kayan bulut gölgeleri; geçen kuş sürüleri. Yalnızca görünüş."
+	sky.button_pressed = SkyFx.is_enabled()
+	sky.toggled.connect(func(on: bool) -> void: SkyFx.set_enabled(on))
+	checks.add_child(sky)
 	column.add_child(display_row)
 	column.add_child(HSeparator.new())
 

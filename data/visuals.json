@@ -320,6 +320,11 @@
       "flag": { "amplitude": 0.07, "speed": 4.0 },
       "water": { "scale": 1.1, "speed": 0.3, "sparkle": 0.55, "ripple": 0.35 },
       "smoke": { "amount": 9, "lifetime": 4.0, "speed": 0.45, "drift": 0.3, "rise": 0.12, "size": 0.16, "grow": 3.2, "color": "#D6D2C8", "alpha": 0.55 },
+      "sky": { "_aciklama": "Gök (SkyFx; Görkem 2026-12-14): start_hour turun başladığı oyun saati. day: [saat, renk] görüntünün çarpıldığı ton (gece mavi, sabah ve akşam sıcak; aradaki saatler karışır). clouds: kayan bulut gölgeleri (strength koyuluk 0–1, scale 1/m gürültü ölçeği, cover bu değerin üstü gölge, softness kenar yumuşaklığı, speed m/sn rüzgâr yönünde; gerçek zamanla). birds: kuş sürüsü (hours [ilk, son] gündüz saatleri, interval [en az, en çok] gerçek sn arayla, count [en az, en çok] kuş, height m, speed m/sn, size m, flap kanat çırpma hızı; ölçüler kamera yakınlığıyla büyür).",
+        "start_hour": 8.0,
+        "day": [[0, "#8A95C2"], [4.5, "#8A95C2"], [6.0, "#E2C6CF"], [7.5, "#FFEFD9"], [10.0, "#FFFFFF"], [16.0, "#FFFFFF"], [18.0, "#FFE6C4"], [19.5, "#F2BDA3"], [21.0, "#8A95C2"], [24, "#8A95C2"]],
+        "clouds": { "strength": 0.24, "scale": 0.016, "cover": 0.5, "softness": 0.22, "speed": 1.1 },
+        "birds": { "hours": [6.5, 19.5], "interval": [30.0, 70.0], "count": [4, 8], "height": 6.0, "speed": 4.5, "size": 0.6, "flap": 9.0, "color": "#2E2A26" } },
       "leaves": { "enabled": false, "amount": 260, "lifetime": 11.0, "height_min": 1.0, "height_max": 7.0, "speed": 0.8, "fall": 0.08, "size": [0.34, 0.19], "colors": ["#C9A227", "#D9822B", "#B5532E", "#86AE5C", "#5E8F4A"] }
     } }],
     "village_life": [{ "min_level": 0, "scene": "res://scenes/views/village_life.tscn", "params": {

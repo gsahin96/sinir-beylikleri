@@ -35,7 +35,7 @@ const END_SCALE := 0.55
 const FLOAT_RISE := 70.0
 const FLOAT_TIME := 1.3
 ## Tehlike halesi: en koyu kenar saydamlığı, atış süresi (sn), renk.
-const DANGER_ALPHA := Vector2(0.35, 0.7)
+const DANGER_ALPHA := Vector2(0.3, 0.55)
 const DANGER_PERIOD := 1.6
 const DANGER_COLOR := Color(0.75, 0.05, 0.02)
 ## Savaş: sarsıntı süresi (sn) ve genliği (kameranın görüş genişliğine oranı), parlama süresi ve renkleri.
@@ -51,7 +51,7 @@ uniform vec4 tint : source_color;
 uniform float strength = 0.0;
 void fragment() {
 	vec2 d = abs(UV - vec2(0.5)) * 2.0;
-	float edge = smoothstep(0.45, 1.0, max(d.x, d.y) * 0.65 + length(d) * 0.35);
+	float edge = smoothstep(0.5, 1.0, max(d.x, d.y) * 0.65 + length(d) * 0.35);
 	COLOR = vec4(tint.rgb, tint.a * edge * strength);
 }
 """

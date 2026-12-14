@@ -97,5 +97,22 @@
   3B görünümün kenarlarında kızıl hale yavaşça atar (arayüzün altındaki katman 0, gölgelendirici). Savunma savaşı
   sonuçlanınca (`EventBus.defense_fought(won)`: eşkıya baskını, rakip saldırısı, oyuncu saldırısı ve fetih; keşif hariç)
   kamera sarsılır, ekran yenilgide kızıl, zaferde altın bir an parlar.
-- **Yapılmadı (önerildi):** eğitim bitince köy kapısından çıkan asker grubu; gün ışığı döngüsü ve bulut gölgeleri;
-  haritada figürlü ordular ve kervanlar.
+- **Yapılmadı (önerildi):** eğitim bitince köy kapısından çıkan asker grubu; haritada figürlü ordular ve kervanlar.
+- Kızıl hale saydamlığı 0,3–0,55 (ilk denemede 0,22–0,45 soluk, 0,35–0,7 ışık turunda baskınla birlikte fazla geldi).
+
+### 4.53 Gün ışığı, bulut gölgeleri, kuşlar (Görkem'in seçimi, 2026-12-14: "Işık ve bulutlar")
+- **`scripts/world/sky_fx.gd` (`SkyFx`):** her 3B görünümün kamerasına takılır (`EntityView._ready`, Köy, Araziler,
+  Harita). Tam ekran dörtgen (`blend_mul`, en son çizilir: etiketler ve duman da kararır) iki iş yapar:
+  - **Gün döngüsü:** oyun saati = `s.round_elapsed_days` × 24 + `sky.start_hour` (8; tur sabah başlar). Saat oyun
+    günüyle ilerler (×25'te bir gün ≈ 58 gerçek dakika, ×200'de ≈ 7). `sky.day` [saat, renk] listesindeki tonlarla
+    görüntü çarpılır: gece mavi `#8A95C2`, 06:00 soluk pembe, 07:30 sıcak sabah, 10–16 beyaz, 18:00 altın, 19:30 akşam
+    turuncusu. 2B Gemini çizimleri gölgelendirilmediği (`shaded = false`) için ışık değil görüntü tonlanır; güneşin yönü
+    değişmez (çizimler sabit ışıkla çizildi). Gece pencere ışıkları yok (her çizim için ayrı konum ister).
+  - **Bulut gölgeleri:** derinlikten dünyadaki nokta bulunur, iki katman dikişsiz gürültü (`FastNoiseLite`, 256 px)
+    rüzgâr yönünde gerçek zamanla kayar (`sky.clouds`: koyuluk 0,24, ölçek 0,016/m, eşik 0,5, yumuşaklık 0,22, hız
+    1,1 m/sn); kamera kayınca gölgeler dünyada kalır. Gökyüzü (derinliği olmayan yer) gölgelenmez.
+- **Kuşlar:** gündüz (06:30–19:30) 30–70 gerçek saniyede bir 4–8 kuşluk gevşek V sürüsü görünümün bir kenarından girip
+  öbüründen çıkar (6 m yükseklik, kanatlar genişleyip daralarak çırpar); boyut ve hız kamera yakınlığıyla ölçeklenir.
+  Kuş = iki üçgen kanat, ışıksız koyu renk (`sky.birds`).
+- **Ayar:** Ayarlar › Görüntü › "Gün ve gece, bulut gölgeleri, kuşlar" (`SkyFx.set_enabled`; user://settings.cfg
+  [display] sky, açık varsayılan). Üst çubukta hız seçiminin solunda oyun saati ("14:20"; kapalıyken gizli).

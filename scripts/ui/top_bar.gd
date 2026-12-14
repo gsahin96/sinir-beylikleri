@@ -15,6 +15,8 @@ var _vp := Button.new()
 var _pause := Button.new()
 var _home := Button.new()
 var _pause_banner := PauseBanner.new()
+## Oyun saati (SkyFx.hour_of_day; gök efektleri kapalıyken gizli).
+var _clock := Label.new()
 
 @onready var _village_name: Label = %VillageName
 @onready var _resources_row: HBoxContainer = %Resources
@@ -57,6 +59,10 @@ func _ready() -> void:
 	_settings.icon = Icons.texture(GameData.db, "settings", ICON_SIZE)
 	_vp.tooltip_text = "Unvanın ve Zafer Puanı (sıralama sayfasını açar): ZP bölge merkezlerinde birikir; tur bitince en çok ZP'si olan kazanır"
 	_vp.pressed.connect(func() -> void: EventBus.view_requested.emit("standings"))
+	_clock.mouse_filter = Control.MOUSE_FILTER_STOP
+	_clock.tooltip_text = "Oyun saati: sabah, öğle, akşam ve gece yalnızca görünüştür, kuralları değiştirmez"
+	_speed.add_sibling(_clock)
+	_speed.get_parent().move_child(_clock, _speed.get_index())
 	_population.get_parent().add_child(_vp)
 	_population.get_parent().move_child(_vp, _population.get_index())
 	# Nüfus simgesi yazının hemen solunda (ZP düğmesi yerleştikten sonra).
@@ -140,6 +146,9 @@ func _refresh_vp() -> void:
 		return
 	var db := GameState.db
 	var s := GameState.data
+	_clock.visible = SkyFx.is_enabled()
+	var minutes := floori(SkyFx.hour_of_day(s) * 60.0)
+	_clock.text = "%02d:%02d" % [minutes / 60, minutes % 60]
 	var vp := floori(Victory.player_vp(s))
 	var title := str(Titles.current(db, s)["name"])
 	if s.round_over:
