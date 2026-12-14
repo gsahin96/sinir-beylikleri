@@ -1121,6 +1121,35 @@ static func power_line_label(db: GameDb, line: Dictionary, attacking: bool) -> S
 	return "Diğer"
 
 
+## Savaş gücünün dökümü (ipucu; BattlePower tarafı): başlık, kalemler (ad, oran, katkı), toplam, kısa açıklama.
+static func power_tooltip(db: GameDb, side: Dictionary, attacking: bool) -> String:
+	var muted := "#8A8F98"
+	var green := "#2E8B57"
+	var red := "#C0392B"
+	var rows := PackedStringArray()
+	var first := true
+	for line: Dictionary in side.get("lines", []):
+		var name := power_line_label(db, line, attacking)
+		var share := ""
+		if line.has("value") and float(line["value"]) != 0.0:
+			share = " [color=%s](%s%%%s)[/color]" % [muted, "+" if float(line["value"]) > 0.0 else "−",
+					decimal(absf(float(line["value"])) * 100.0)]
+		var amount := roundi(float(line["gain"]))
+		var value := number(amount)
+		if not first:
+			value = "[color=%s]%s%s[/color]" % [green if amount >= 0 else red, "+" if amount >= 0 else "−", number(absi(amount))]
+		first = false
+		rows.append("[cell]%s%s[/cell][cell padding=18,0,0,0][right]%s[/right][/cell]" % [name, share, value])
+	var lines := PackedStringArray()
+	lines.append("[b]%s gücü[/b]" % ("Saldırı" if attacking else "Savunma"))
+	lines.append("[table=2]%s[cell][b]Toplam[/b][/cell][cell padding=18,0,0,0][right][b]%s[/b][/right][/cell][/table]" \
+			% ["".join(rows), number(roundi(float(side.get("total", 0.0))))])
+	lines.append(("[color=%s]Saldırı gücü savunmadan büyükse saldıran kazanır. Oranlı bonuslar kendi tarafının ara "
+			+ "toplamına uygulanır%s.[/color]") % [muted, "" if attacking
+			else "; askerlerin savunması saldıranın atlı payına göre piyade ve atlı savunmasının karışımıdır"])
+	return "\n".join(lines)
+
+
 ## Ortak saldırı komutlarının hata metni (JointAttacks.FAIL_*).
 static func joint_failure(code: String) -> String:
 	match code:

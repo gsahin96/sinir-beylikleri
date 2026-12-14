@@ -44,9 +44,10 @@
   kahramanın savunması → oranlı bonuslar (Sur, Roma güçlü sur, Medrese › Nöbet, İbadethane, hükümdar, kahramanın
   savunma puanı; ara toplama uygulanır). Kaynaklar: `Raids.defend` (köy; saldıran tarafı `attacker["power"]` ile
   verilir, yoksa yalın), `Pvp.arrive`, `Expeditions` (oba, vaha, beylik), `Raids._intercept`, `JointAttacks` (grupların
-  satırları `merge`; kampa saldırı). Keşiflerde yok. Rapor ekranı (`reports_page._add_power`): SALDIRI GÜCÜ / SAVUNMA
-  GÜCÜ yan yana, her satır adı (`UiText.power_line_label`, medeniyete göre bina adı), oranı ve katkısıyla; eski
-  raporlarda tek satır. Kayıt sürümü değişmedi (rapor alanı). Testler `tests/test_battle_power.gd`.
+  satırları `merge`; kampa saldırı). Keşiflerde yok. Rapor ekranı (`reports_page._add_power`): en altta "Saldırı gücü X · Savunma
+  gücü Y (ayrıntı için üstüne gel)"; her birinin üstüne gelince döküm ipucu olarak açılır (`PowerLabel`,
+  `UiText.power_tooltip`: kalem adı `UiText.power_line_label`, medeniyete göre bina adı, oranı, katkısı, toplam; Görkem,
+  2026-12-14: "saatlik üretimin üstüne gelince görünmesi gibi"; önce iki sütun açıktı). Eski raporlarda düz satır. Kayıt sürümü değişmedi (rapor alanı). Testler `tests/test_battle_power.gd`.
 - **Rapordan haritaya (Görkem'in isteği, 2026-12-11):** raporda saldıran obanın / hedefin başlığı bağlantıdır
   ("… › haritada göster", `ReportSide.set_header(..., tile_id)`): haritayı açar, kareyi seçer; harita görünümü
   arayüzden istenen seçimde kamerayı o kareye götürür (`MapView._on_selection_requested`, rehberin "Göster"i de).
