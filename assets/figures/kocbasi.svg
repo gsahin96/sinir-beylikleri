@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+<ellipse cx="100" cy="290" rx="90" ry="8" fill="#000000" fill-opacity="0.18"/>
+<g transform="translate(4 108) scale(3)"><g stroke="#2A1B12" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Koçbaşı: çatılı kütük, demir koç başı, tekerlekler -->
+<path d="M8 30 L30 13 L52 30 Z" fill="#9C6B3E"/>
+<path d="M14 20 L30 13 L46 20" fill="none" stroke-width="2"/>
+<rect x="13" y="29" width="5" height="16" fill="#7A4E2A"/>
+<rect x="42" y="29" width="5" height="16" fill="#7A4E2A"/>
+<path d="M17 30 L17 35 M43 30 L43 35" fill="none" stroke-width="2.5"/>
+<rect x="4" y="33" width="46" height="9" rx="4" fill="#B07A45"/>
+<path d="M12 35 L12 40 M24 35 L24 40 M36 35 L36 40" fill="none" stroke-width="2"/>
+<path d="M49 31 Q60 31 60 37.5 Q60 44 49 44 Z" fill="#687690"/>
+<path d="M53 33 Q57 36 55 41" fill="none" stroke-width="2"/>
+<circle cx="16" cy="50" r="7.5" fill="#7A4E2A"/>
+<circle cx="44" cy="50" r="7.5" fill="#7A4E2A"/>
+<circle cx="16" cy="50" r="2" fill="#D9A441" stroke-width="1.5"/>
+<circle cx="44" cy="50" r="2" fill="#D9A441" stroke-width="1.5"/>
+</g></g>
+</svg>

@@ -7,7 +7,7 @@
       "rival_kind": "beylik",
       "color": "#9E2B25", "preview": "res://assets/ui/sehir_osmanli.png", "flag": "res://assets/flags/osmanli.svg",
       "description": "Akın ve yayılma: hızlı atlılar, bol ganimet, çabuk köy kurma.",
-      "building_names": { "saray": "Topkapı Sarayı", "cami": "Cami" },
+      "building_names": { "saray": "Topkapı Sarayı", "cami": "Cami", "atolye": "Tophane" },
       "bonuses": [
         {
           "type": "raid_carry",
@@ -51,9 +51,9 @@
         "hamam": "Thermae",
         "ahir": "Stabulum",
         "silahhane": "Armamentarium",
-        "medrese": "Bibliotheca", "cami": "Templum", "saray": "Palatium"
+        "medrese": "Bibliotheca", "cami": "Templum", "saray": "Palatium", "atolye": "Ballistarium"
       },
-      "text_replacements": [["Yeniçeriler", "Praetorianuslar"], ["Yeniçeri", "Praetorianus"], ["iki minareli büyük cami", "dört yanı sütunlu büyük tapınak"], ["tek kubbeli taş cami", "sütunlu tapınak"], ["minareli bir camiye", "büyük bir tapınağa"], ["bir mescit", "bir tapınakçık"], ["Subaşı'yı", "Legatus'u"], ["Subaşı'lı", "Legatus'lu"], ["Subaşıların", "Legatusların"], ["Kılıç ustaları", "Legionariuslar"], ["Kılıç Ustası", "Legionarius"], ["Akıncılar", "Equesler"], ["Akıncı", "Eques"], ["Gözcüler", "Exploratorlar"], ["Gözcü", "Explorator"], ["Göçerlerin", "Colonusların"], ["Göçerle", "Colonus'la"], ["Göçer", "Colonus"], ["Mızrakçılar", "Triariuslar"], ["Mızrakçı", "Triarius"], ["Subaşılarla", "Legatuslarla"], ["Subaşı", "Legatus"], ["Sipahi", "Decurio"], ["Zaim", "Centurio"], ["Alaybeyi", "Primus Pilus"], ["Sancakbeyi", "Praefectus"], ["Beylerbeyi", "Proconsul"]],
+      "text_replacements": [["Yeniçeriler", "Praetorianuslar"], ["Yeniçeri", "Praetorianus"], ["Koçbaşılar", "Ariesler"], ["Koçbaşı", "Aries"], ["Mancınıklar", "Onagerler"], ["Mancınık", "Onager"], ["iki minareli büyük cami", "dört yanı sütunlu büyük tapınak"], ["tek kubbeli taş cami", "sütunlu tapınak"], ["minareli bir camiye", "büyük bir tapınağa"], ["bir mescit", "bir tapınakçık"], ["Subaşı'yı", "Legatus'u"], ["Subaşı'lı", "Legatus'lu"], ["Subaşıların", "Legatusların"], ["Kılıç ustaları", "Legionariuslar"], ["Kılıç Ustası", "Legionarius"], ["Akıncılar", "Equesler"], ["Akıncı", "Eques"], ["Gözcüler", "Exploratorlar"], ["Gözcü", "Explorator"], ["Göçerlerin", "Colonusların"], ["Göçerle", "Colonus'la"], ["Göçer", "Colonus"], ["Mızrakçılar", "Triariuslar"], ["Mızrakçı", "Triarius"], ["Subaşılarla", "Legatuslarla"], ["Subaşı", "Legatus"], ["Sipahi", "Decurio"], ["Zaim", "Centurio"], ["Alaybeyi", "Primus Pilus"], ["Sancakbeyi", "Praefectus"], ["Beylerbeyi", "Proconsul"]],
       "title_names": {
         "sipahi": "Decurio",
         "zaim": "Centurio",
@@ -124,9 +124,10 @@
         "silahhane": "Vapnhus",
         "medrese": "Runahus",
         "cami": "Hof",
-        "saray": "Konungshöll"
+        "saray": "Konungshöll",
+        "atolye": "Vígsmiðja"
       },
-      "text_replacements": [["Yeniçeriler", "Varang Muhafızları"], ["Yeniçeri", "Varang Muhafızı"], ["iki minareli büyük cami", "ejder başlı büyük tapınak"], ["tek kubbeli taş cami", "katlı ahşap tapınak"], ["minareli bir camiye", "ejder başlı büyük bir tapınağa"], ["bir mescit", "bir sunak taşı"], ["Subaşı'yı", "Goði'yi"], ["Subaşı'lı", "Goði'li"], ["Subaşıların", "Goðilerin"], ["Kılıç ustaları", "Berserkerler"], ["Kılıç Ustası", "Berserker"], ["Akıncılar", "Hirdmanlar"], ["Akıncı", "Hirdman"], ["Gözcüler", "Njósnariler"], ["Gözcü", "Njósnari"], ["Göçerlerin", "Bóndilerin"], ["Göçerle", "Bóndi'yle"], ["Göçer", "Bóndi"], ["Mızrakçılar", "Karllar"], ["Mızrakçı", "Karl"], ["Subaşılarla", "Goðilerle"], ["Subaşı", "Goði"], ["Sipahi", "Dreng"], ["Zaim", "Hersir"], ["Alaybeyi", "Lendmann"], ["Sancakbeyi", "Jarl"], ["Beylerbeyi", "Konung"]],
+      "text_replacements": [["Yeniçeriler", "Varang Muhafızları"], ["Yeniçeri", "Varang Muhafızı"], ["Koçbaşılar", "Hrútrlar"], ["Koçbaşı", "Hrútr"], ["Mancınıklar", "Valslöngvalar"], ["Mancınık", "Valslöngva"], ["iki minareli büyük cami", "ejder başlı büyük tapınak"], ["tek kubbeli taş cami", "katlı ahşap tapınak"], ["minareli bir camiye", "ejder başlı büyük bir tapınağa"], ["bir mescit", "bir sunak taşı"], ["Subaşı'yı", "Goði'yi"], ["Subaşı'lı", "Goði'li"], ["Subaşıların", "Goðilerin"], ["Kılıç ustaları", "Berserkerler"], ["Kılıç Ustası", "Berserker"], ["Akıncılar", "Hirdmanlar"], ["Akıncı", "Hirdman"], ["Gözcüler", "Njósnariler"], ["Gözcü", "Njósnari"], ["Göçerlerin", "Bóndilerin"], ["Göçerle", "Bóndi'yle"], ["Göçer", "Bóndi"], ["Mızrakçılar", "Karllar"], ["Mızrakçı", "Karl"], ["Subaşılarla", "Goðilerle"], ["Subaşı", "Goði"], ["Sipahi", "Dreng"], ["Zaim", "Hersir"], ["Alaybeyi", "Lendmann"], ["Sancakbeyi", "Jarl"], ["Beylerbeyi", "Konung"]],
       "title_names": {
         "sipahi": "Dreng",
         "zaim": "Hersir",
@@ -198,9 +199,10 @@
         "silahhane": "Bugu-gura",
         "medrese": "Terakoya",
         "cami": "Jinja",
-        "saray": "Gosho"
+        "saray": "Gosho",
+        "atolye": "Kōjō-sho"
       },
-      "text_replacements": [["Yeniçeriler", "Hatamotolar"], ["Yeniçeri", "Hatamoto"], ["iki minareli büyük cami", "çok katlı büyük tapınak"], ["tek kubbeli taş cami", "kiremit çatılı tapınak"], ["minareli bir camiye", "pagodalı büyük bir tapınağa"], ["bir mescit", "bir torii kapısı"], ["Subaşı'yı", "Daikan'ı"], ["Subaşı'lı", "Daikan'lı"], ["Subaşıların", "Daikanların"], ["Kılıç ustaları", "Samuraylar"], ["Kılıç Ustası", "Samuray"], ["Akıncılar", "Kiba Mushalar"], ["Akıncı", "Kiba Musha"], ["Gözcüler", "Shinobiler"], ["Gözcü", "Shinobi"], ["Göçerlerin", "Kaitakushaların"], ["Göçerle", "Kaitakusha'yla"], ["Göçer", "Kaitakusha"], ["Mızrakçılar", "Ashigarular"], ["Mızrakçı", "Ashigaru"], ["Subaşılarla", "Daikanlarla"], ["Subaşı", "Daikan"], ["Sipahi", "Gokenin"], ["Zaim", "Jitō"], ["Alaybeyi", "Shugo"], ["Sancakbeyi", "Daimyō"], ["Beylerbeyi", "Shōgun"]],
+      "text_replacements": [["Yeniçeriler", "Hatamotolar"], ["Yeniçeri", "Hatamoto"], ["Koçbaşılar", "Hajōtsuiler"], ["Koçbaşı", "Hajōtsui"], ["Mancınıklar", "Tōsekikiler"], ["Mancınık", "Tōsekiki"], ["iki minareli büyük cami", "çok katlı büyük tapınak"], ["tek kubbeli taş cami", "kiremit çatılı tapınak"], ["minareli bir camiye", "pagodalı büyük bir tapınağa"], ["bir mescit", "bir torii kapısı"], ["Subaşı'yı", "Daikan'ı"], ["Subaşı'lı", "Daikan'lı"], ["Subaşıların", "Daikanların"], ["Kılıç ustaları", "Samuraylar"], ["Kılıç Ustası", "Samuray"], ["Akıncılar", "Kiba Mushalar"], ["Akıncı", "Kiba Musha"], ["Gözcüler", "Shinobiler"], ["Gözcü", "Shinobi"], ["Göçerlerin", "Kaitakushaların"], ["Göçerle", "Kaitakusha'yla"], ["Göçer", "Kaitakusha"], ["Mızrakçılar", "Ashigarular"], ["Mızrakçı", "Ashigaru"], ["Subaşılarla", "Daikanlarla"], ["Subaşı", "Daikan"], ["Sipahi", "Gokenin"], ["Zaim", "Jitō"], ["Alaybeyi", "Shugo"], ["Sancakbeyi", "Daimyō"], ["Beylerbeyi", "Shōgun"]],
       "title_names": {
         "sipahi": "Gokenin",
         "zaim": "Jitō",

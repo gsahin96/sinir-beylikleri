@@ -372,6 +372,11 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	for unit_id: String in s.troops:
 		if s.troops[unit_id] > 0:
 			home[unit_id] = s.troops[unit_id]
+	# Kuşatma (Siege): koçbaşılar savaş başlamadan Suru yıkar; savaş düşmüş Surla yapılır.
+	var siege := {}
+	var wall_hit := Siege.wall_strike(db, s, Siege.count(db, attacking, UnitDef.SIEGE_WALL))
+	if not wall_hit.is_empty():
+		siege["wall"] = wall_hit
 	var defense := village_defense(db, s)
 	var hero_home := Hero.defends_raid(s)
 	var bonus: float = defense["bonus"] + (Hero.defense_bonus(db, s) if hero_home else 0.0)
@@ -466,6 +471,12 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 
 	var stolen: Dictionary[String, int] = {}
 	var survivors := Combat.minus(attacking, fight["attacker_losses"])
+	# Kuşatma: kazanılan saldırıdan sonra sağ kalan mancınıklar bir binayı vurur (hedef attacker["siege_target"]).
+	if fight["attacker_won"]:
+		var building_hit := Siege.building_strike(db, s, Siege.count(db, survivors, UnitDef.SIEGE_BUILDING),
+				str(attacker.get("siege_target", "")))
+		if not building_hit.is_empty():
+			siege["building"] = building_hit
 	if fight["attacker_won"]:
 		var hidden := hidden_per_resource(db, s)
 		var available: Dictionary[String, float] = {}
@@ -491,6 +502,8 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	report["defense"] = roundi(fight["defense"])
 	report["power"] = power
 	report["points"] = {"defense": roundi(own_gain)}
+	if not siege.is_empty():
+		report["siege"] = siege
 	if not support_entries.is_empty():
 		report["support"] = support_entries
 	if not town_entries.is_empty():

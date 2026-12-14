@@ -191,7 +191,8 @@ static func _attack_pool(db: GameDb, s: GameStateData) -> Dictionary[String, int
 	var result: Dictionary[String, int] = {}
 	for unit_id: String in s.troops:
 		var unit: UnitDef = db.units.get(unit_id)
-		if unit == null or not unit.trainable or unit.scout or unit.settler or unit.conqueror or unit.attack <= 0:
+		if unit == null or not unit.trainable or unit.scout or unit.settler or unit.conqueror or unit.attack <= 0 \
+				or not unit.siege.is_empty():
 			continue
 		var n := floori(s.troops[unit_id] * (1.0 - db.bots.attack_keep_share))
 		if n > 0:

@@ -23,8 +23,8 @@ static func available(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
 	for unit_id: String in s.troops:
 		var unit: UnitDef = db.units.get(unit_id)
-		if unit == null or not unit.trainable or unit.scout or unit.settler or unit.conqueror:
-			continue
+		if unit == null or not unit.trainable or unit.scout or unit.settler or unit.conqueror or not unit.siege.is_empty():
+			continue   # kuşatma birimleri obada işe yaramaz, yavaştır
 		if unit.attack <= maxi(unit.defense_infantry, unit.defense_cavalry):
 			continue   # savunma birliği köyde kalır
 		var n := floori(s.troops[unit_id] * (1.0 - keep))

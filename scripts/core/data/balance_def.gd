@@ -25,6 +25,12 @@ var village_name_max_length: int = 24
 var auto_train_thresholds: Array[float] = [0.0]
 ## Ayarlar sayfasında test araçları (hammaddeleri doldur) görünsün mü.
 var test_tools: bool = false
+## Kuşatma (bkz. Siege): L → L−1 için siege_units_base + siege_units_per_level × L birim; mancınıkla inilemeyecek
+## seviyeler (bina → seviye); rakibin yıkık suru her siege_rival_repair_hours oyun saatinde bir seviye onarılır.
+var siege_units_base: int = 2
+var siege_units_per_level: int = 1
+var siege_keep_levels: Dictionary[String, int] = {}
+var siege_rival_repair_hours: float = 6.0
 var tick_interval_sec: float = 0.25
 var autosave_interval_sec: float = 3.0
 
@@ -33,7 +39,7 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 		building_ids: Array[String]) -> BalanceDef:
 	check.check_keys(d, "", ["start", "game_speed", "cost_rounding", "population_per_level",
 			"upkeep_resource", "combat_loss_exponent", "starvation_deficit_per_desertion", "village_name_max_length", "test_tools", "auto_train_thresholds",
-			"simulation"])
+			"simulation", "siege"])
 	var def := BalanceDef.new()
 
 	var start := check.get_dict(d, "start", "")
@@ -75,6 +81,14 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 		if def.auto_train_thresholds.is_empty():
 			def.auto_train_thresholds.append(0.0)
 	def.test_tools = check.get_bool(d, "test_tools", "")
+	if d.has("siege"):
+		var siege := check.get_dict(d, "siege", "")
+		check.check_keys(siege, "siege", ["units_base", "units_per_level", "keep_levels", "rival_repair_hours"])
+		def.siege_units_base = check.get_int(siege, "units_base", "siege", 1)
+		def.siege_units_per_level = check.get_int(siege, "units_per_level", "siege", 0)
+		def.siege_keep_levels = check.get_id_int_map(siege, "keep_levels", "siege", building_ids, 0) \
+				if siege.has("keep_levels") else ({} as Dictionary[String, int])
+		def.siege_rival_repair_hours = check.get_number(siege, "rival_repair_hours", "siege", 0.01)
 
 	var sim := check.get_dict(d, "simulation", "")
 	check.check_keys(sim, "simulation", ["tick_interval_sec", "autosave_interval_sec"])

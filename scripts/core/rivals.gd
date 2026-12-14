@@ -155,8 +155,10 @@ static func civ_at(db: GameDb, index: int) -> String:
 
 
 ## Rakibin sur savunması: x = sabit savunma, y = savunma çarpanı.
-static func defense(db: GameDb, site: MapSite) -> Vector2:
-	return Vector2(db.rivals.defense_flat_per_level * site.level, 1.0 + db.rivals.defense_bonus_per_level * site.level)
+## `wall_level`: koçbaşıyla yıkılmışsa surun o anki seviyesi (Siege.rival_wall_level; −1 = rakibin seviyesi).
+static func defense(db: GameDb, site: MapSite, wall_level: int = -1) -> Vector2:
+	var level := site.level if wall_level < 0 else wall_level
+	return Vector2(db.rivals.defense_flat_per_level * level, 1.0 + db.rivals.defense_bonus_per_level * level)
 
 
 ## Rakibi `t` anına getirir: seviye atlamaları kendi anlarında olur; aralarda ganimet büyür ve kayıplar

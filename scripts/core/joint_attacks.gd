@@ -531,6 +531,8 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 		report["power"] = (defense_report["power"] as Dictionary).duplicate(true)
 		report["points"] = {"attack": roundi(points)}
 		report["joint"] = defense_report["joint"]
+		if defense_report.has("siege"):
+			report["siege"] = (defense_report["siege"] as Dictionary).duplicate(true)
 		if not conquest.is_empty():
 			report["conquest"] = (defense_report["conquest"] as Dictionary).duplicate()
 		Expeditions.add_report(db, s, report)

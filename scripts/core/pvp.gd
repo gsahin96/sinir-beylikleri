@@ -95,7 +95,8 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	var attacker := {"factors": Research.factors(db, s, move.troops, true),
 			"multiplier": 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0)
 					+ Rulers.bonus(db, s, RulersDef.WALLED_ATTACK),   # Fatih / Traianus: oyuncu köyü surlu sayılır
-			"hero_attack": Hero.attack(db, s) if move.hero else 0.0, "carry": Combat.carry_factor(db, s)}
+			"hero_attack": Hero.attack(db, s) if move.hero else 0.0, "carry": Combat.carry_factor(db, s),
+			"siege_target": move.siege_target}
 	# Saldıranın gücünün dökümü saldıranın bağlamında (ordu ve hükümdarlar açık; BattlePower).
 	attacker["power"] = BattlePower.attack_side(db, s, move.troops, move.hero, true)
 	var previous_player := s.use_player(defender)
@@ -144,6 +145,8 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	report["defense"] = roundi(fight["defense"])
 	report["power"] = (defense_report["power"] as Dictionary).duplicate(true)
 	report["points"] = {"attack": gained}
+	if defense_report.has("siege"):
+		report["siege"] = (defense_report["siege"] as Dictionary).duplicate(true)
 	var conquest := {}
 	if fight["attacker_won"] and Rivals.conqueror_count(db, move.troops) > 0:
 		conquest = _reduce_loyalty(db, s, target, defender, survivors, t)

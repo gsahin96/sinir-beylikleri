@@ -102,6 +102,11 @@ static func execute(db: GameDb, s: GameStateData, player_id: int, command: Strin
 				return _fail(FAIL_BAD_ARGS)
 			rulers.append(ruler_id)
 		args["rulers"] = rulers
+		# İsteğe bağlı: mancınıkların hedef binası (bkz. Siege; eski istemciler göndermez = rastgele).
+		var raw_target: Variant = raw_args.get("siege_target", "")
+		if not raw_target is String:
+			return _fail(FAIL_BAD_ARGS)
+		args["siege_target"] = raw_target
 	var player := s.player_by_id(player_id)
 	if player == null:
 		return _fail(FAIL_UNKNOWN_PLAYER)
@@ -205,7 +210,7 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 					return _fail(FAIL_BAD_ARGS)
 				troops[str(unit_id)] = n
 			var sent := _code(Expeditions.send(db, s, a["type"], a["x"], a["y"], troops, now, a["with_hero"],
-					a["rulers"]))
+					a["rulers"], a["siege_target"]))
 			if sent["ok"]:
 				sent["move_type"] = s.moves.back().type
 			return sent

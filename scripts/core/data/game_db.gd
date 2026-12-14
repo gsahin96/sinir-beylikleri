@@ -458,8 +458,9 @@ func _check_unit_civs(check: DataCheck) -> void:
 				continue
 			var u: UnitDef = units[matches[0]]
 			var r: UnitDef = units[role]
-			if u.scout != r.scout or u.settler != r.settler or u.conqueror != r.conqueror or u.cavalry != r.cavalry:
-				check.error("player_units.%s" % u.id, "'%s' rolündeki birimle aynı türde olmalı (keşif, göçer, fetih, atlı)" % role)
+			if u.scout != r.scout or u.settler != r.settler or u.conqueror != r.conqueror or u.cavalry != r.cavalry \
+					or u.siege != r.siege:
+				check.error("player_units.%s" % u.id, "'%s' rolündeki birimle aynı türde olmalı (keşif, göçer, fetih, atlı, kuşatma)" % role)
 		for id: String in list:
 			if units[id].role not in roles:
 				check.error("player_units.%s.role" % id, "'%s' varsayılan medeniyette bir birim değil" % units[id].role)

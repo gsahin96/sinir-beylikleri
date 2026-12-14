@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs><clipPath id="c"><rect x="6" y="6" width="244" height="244" rx="28"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect x="0" y="0" width="256" height="256" fill="#E7C58C"/>
+<path d="M0 150 Q60 118 128 136 Q196 154 256 126 L256 256 L0 256 Z" fill="#A9A061" stroke="#2A1B12" stroke-width="4"/>
+<path d="M0 196 Q90 176 256 200 L256 256 L0 256 Z" fill="#6B8A45"/>
+<path d="M150 96 L150 70 L164 70 L164 80 L174 80 L174 70 L188 70 L188 96 Z" fill="#B9A88A" stroke="#2A1B12" stroke-width="3"/>
+<g transform="translate(26 54) scale(3.2)"><g stroke="#2A1B12" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+<!-- Mancınık: A çatkı, uzun kol, karşı ağırlık, sapan ve taş -->
+<rect x="5" y="50" width="54" height="7" rx="2" fill="#7A4E2A"/>
+<path d="M15 50 L27 22 L33 22 L45 50 L38 50 L30 30 L22 50 Z" fill="#9C6B3E"/>
+<path d="M9 9 L44 35" fill="none" stroke="#2A1B12" stroke-width="8"/>
+<path d="M9 9 L44 35" fill="none" stroke="#B07A45" stroke-width="3.5"/>
+<circle cx="30" cy="24" r="3.5" fill="#687690"/>
+<rect x="38" y="33" width="14" height="12" rx="1.5" fill="#687690"/>
+<path d="M41 36 L49 36 M41 41 L49 41" fill="none" stroke-width="2"/>
+<path d="M9 9 Q3 16 6 23" fill="none" stroke-width="2.5"/>
+<circle cx="7" cy="26" r="4.5" fill="#A8A29A"/>
+<circle cx="14" cy="57" r="5" fill="#5E3B20"/>
+<circle cx="50" cy="57" r="5" fill="#5E3B20"/>
+</g></g>
+</g>
+<rect x="6" y="6" width="244" height="244" rx="28" fill="none" stroke="#2A1B12" stroke-width="8"/>
+</svg>

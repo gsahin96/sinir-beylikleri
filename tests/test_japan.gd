@@ -12,7 +12,7 @@ func _state(db: GameDb, civ: String = "japon") -> GameStateData:
 
 func test_data_units_for_every_role() -> void:
 	var db := real_db()
-	check_eq(db.units_of("japon"), ["ashigaru", "shinobi", "samuray", "kiba_musha", "kaitakusha", "daikan", "hatamoto"] as Array[String])
+	check_eq(db.units_of("japon"), ["ashigaru", "shinobi", "samuray", "kiba_musha", "kaitakusha", "daikan", "hatamoto", "hajotsui", "tosekiki"] as Array[String])
 	var expected := {"mizrakci": "ashigaru", "gozcu": "shinobi", "kilic": "samuray", "akinci": "kiba_musha",
 			"gocer": "kaitakusha", "subasi": "daikan", "yeniceri": "hatamoto"}
 	for role: String in expected:

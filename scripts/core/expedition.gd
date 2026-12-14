@@ -40,6 +40,8 @@ var rulers: Array[String] = []
 var target_id: int = 0
 ## Seferin çıktığı (dönüşte döneceği) köyün kimliği; 0 = başkent (eski kayıtlar).
 var from_village: int = 0
+## Mancınıkların hedef binası (yağma seferinde; "" = rastgele; bkz. Siege). Kayıtta isteğe bağlı "siege_target".
+var siege_target: String = ""
 ## Valinin gönderdiği yağma (bkz. AutoRaid; dönüşü de taşır).
 var auto: bool = false
 var start_time: float = 0.0
@@ -65,6 +67,8 @@ func to_dict() -> Dictionary:
 	}
 	if not rulers.is_empty():
 		d["rulers"] = rulers.duplicate()
+	if not siege_target.is_empty():
+		d["siege_target"] = siege_target
 	return d
 
 
@@ -90,6 +94,7 @@ static func from_dict(d: Dictionary) -> Expedition:
 	move.target_id = int(d.get("target_id", 0)) if typeof(d.get("target_id")) in [TYPE_INT, TYPE_FLOAT] else 0
 	move.from_village = int(d.get("from", 0)) if typeof(d.get("from")) in [TYPE_INT, TYPE_FLOAT] else 0
 	move.auto = d.get("auto") is bool and d["auto"]
+	move.siege_target = d["siege_target"] if d.get("siege_target") is String else ""
 	move.start_time = float(d["start_time"])
 	move.end_time = float(d["end_time"])
 	return move

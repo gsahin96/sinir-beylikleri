@@ -3,7 +3,8 @@ extends RefCounted
 ## Birlik donanımı araştırması (Silahhane). Saf fonksiyonlar.
 ## Kurallar unit_upgrades etkili binadan gelir (data/buildings.json):
 ##   Güç çarpanı = 1 + per_level × donanım seviyesi (saldırı ve iki savunma; her savaşta).
-##   Maliyet = birlik maliyeti × cost_multiplier × cost_growth^seviye (balance.cost_rounding'e yuvarlanır).
+##   Maliyet = birlik maliyeti × cost_multiplier × cost_growth^seviye (balance.cost_rounding'e yuvarlanır); kuşatma
+##   birimlerinde (UnitDef.siege) cost_multiplier yerine siege_cost_multiplier.
 ##   Süre = birlik eğitim süresi × time_multiplier × time_growth^seviye / hız.
 ##   Donanım seviyesi en fazla min(max_level, bina seviyesi). Birlik kilitliyse araştırılamaz.
 ##   Aynı anda tek araştırma; inşaat ve eğitimle paralel. İptalde maliyetin tamamı iade edilir.
@@ -78,7 +79,8 @@ static func factors(db: GameDb, s: GameStateData, troops: Dictionary[String, int
 ## Bir sonraki seviyenin maliyeti.
 static func cost(db: GameDb, s: GameStateData, unit_id: String) -> Dictionary[String, int]:
 	var r := rules(db)
-	var multiplier: float = r["cost_multiplier"] * pow(r["cost_growth"], level(s, unit_id))
+	var base: float = r["siege_cost_multiplier"] if not db.units[unit_id].siege.is_empty() else r["cost_multiplier"]
+	var multiplier: float = base * pow(r["cost_growth"], level(s, unit_id))
 	var unit_cost := db.units[unit_id].cost
 	var result: Dictionary[String, int] = {}
 	for res_id in db.resource_ids:

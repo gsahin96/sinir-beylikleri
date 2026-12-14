@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Mancınık: A çatkı, uzun kol, karşı ağırlık, sapan ve taş -->
+<rect x="5" y="50" width="54" height="7" rx="2" fill="#7A4E2A"/>
+<path d="M15 50 L27 22 L33 22 L45 50 L38 50 L30 30 L22 50 Z" fill="#9C6B3E"/>
+<path d="M9 9 L44 35" fill="none" stroke="#2A1B12" stroke-width="8"/>
+<path d="M9 9 L44 35" fill="none" stroke="#B07A45" stroke-width="3.5"/>
+<circle cx="30" cy="24" r="3.5" fill="#687690"/>
+<rect x="38" y="33" width="14" height="12" rx="1.5" fill="#687690"/>
+<path d="M41 36 L49 36 M41 41 L49 41" fill="none" stroke-width="2"/>
+<path d="M9 9 Q3 16 6 23" fill="none" stroke-width="2.5"/>
+<circle cx="7" cy="26" r="4.5" fill="#A8A29A"/>
+<circle cx="14" cy="57" r="5" fill="#5E3B20"/>
+<circle cx="50" cy="57" r="5" fill="#5E3B20"/>
+</g>
+</svg>

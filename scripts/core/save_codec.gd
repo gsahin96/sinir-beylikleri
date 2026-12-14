@@ -54,7 +54,9 @@ extends RefCounted
 ##       (dünyada "paused_at": durduğu oyun anı, 0 = akıyor) ve çevrimiçi kurucu ("host_player"); eskilerde yok.
 ##       Sonradan, sürüm değişmeden: "player_started" (oyuncunun kendi kurduğu oyun; eskilerde yok = false)
 ##   44: Ortak saldırılar (dünyada "joint_attacks": kamp, hedef, gruplar; sefer türü "join"; eskilerde yok)
-const CURRENT_VERSION := 44
+##   45: Kuşatma (seferde isteğe bağlı "siege_target": mancınık hedefi; rakipte "wall_damage": {levels, time}; eskilerde
+##       yok: hedef rastgele, sur sağlam)
+const CURRENT_VERSION := 45
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -907,6 +909,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		44:
+			pass  # v44 → v45: kuşatma (mancınık hedefi, rakibin yıkık suru); eski kayıtlarda yok.
 		43:
 			pass  # v43 → v44: ortak saldırılar ("joint_attacks"); eski kayıtlarda yok.
 		42:

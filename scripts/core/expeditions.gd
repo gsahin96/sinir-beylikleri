@@ -202,7 +202,8 @@ static func _check_adventure(s: GameStateData, x: int, y: int, troops: Dictionar
 
 ## Seferi yola çıkarır: birlikler (ve kahraman) köyden düşer. Sonuç kodu döner.
 static func send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
-		troops: Dictionary[String, int], now: float, with_hero: bool = false, rulers: Array[String] = []) -> String:
+		troops: Dictionary[String, int], now: float, with_hero: bool = false, rulers: Array[String] = [],
+		siege_target: String = "") -> String:
 	var clean: Dictionary[String, int] = {}
 	for unit_id: String in troops:
 		if troops[unit_id] > 0:
@@ -220,6 +221,10 @@ static func send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
 	move.troops = clean
 	move.hero = with_hero
 	move.rulers = rulers.duplicate()
+	# Mancınık hedefi yalnızca mancınıklı yağmada (bkz. Siege; geçersiz kimlik rastgele sayılır).
+	if move.type == Expedition.TYPE_ATTACK and Siege.count(db, clean, UnitDef.SIEGE_BUILDING) > 0 \
+			and Siege.targetable(db, siege_target):
+		move.siege_target = siege_target
 	move.from_village = s.village.id
 	if type == Expedition.TYPE_ADVENTURE:
 		move.target_id = Adventures.at(s, x, y).id
@@ -370,14 +375,18 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		return results
 
 	var defenders := site.troops.duplicate()
-	# Rakip beyliğin suru var (Rivals.defense); obalar ve vahalar surusuz.
-	var wall := Rivals.defense(db, site) if site.is_rival() else Vector2(0.0, 1.0)
+	# Rakip beyliğin suru var (Rivals.defense); obalar ve vahalar surusuz. Koçbaşılar savaştan önce rakibin surunu
+	# yıkar (Siege; geçici, zamanla onarılır).
+	var siege_wall := Siege.rival_wall_strike(db, s, site, Siege.count(db, move.troops, UnitDef.SIEGE_WALL), t) \
+			if site.is_rival() else {}
+	var wall_level := Siege.rival_wall_level(db, s, site, t) if site.is_rival() else 0
+	var wall := Rivals.defense(db, site, wall_level) if site.is_rival() else Vector2(0.0, 1.0)
 	# Hükümdar (Fatih / Traianus): surlu hedefe (rakip) saldırı +.
 	var walled := Rulers.bonus(db, s, RulersDef.WALLED_ATTACK) if site.is_rival() else 0.0
 	var fight := Combat.fight(db, move.troops, site.troops, wall.y, wall.x, Research.factors(db, s, move.troops, true), {},
 			1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0) + walled, Hero.attack(db, s) if move.hero else 0.0)
-	var wall_flat: Array = [{"key": BattlePower.RIVAL_WALL, "level": site.level, "gain": wall.x}] if site.is_rival() else []
-	var wall_bonus: Array = [{"key": BattlePower.RIVAL_WALL, "level": site.level, "value": wall.y - 1.0}] \
+	var wall_flat: Array = [{"key": BattlePower.RIVAL_WALL, "level": wall_level, "gain": wall.x}] if site.is_rival() else []
+	var wall_bonus: Array = [{"key": BattlePower.RIVAL_WALL, "level": wall_level, "value": wall.y - 1.0}] \
 			if site.is_rival() else []
 	var power := {"attack": BattlePower.reconcile(BattlePower.attack_side(db, s, move.troops, move.hero, site.is_rival()),
 			float(fight["attack"])), "defense": BattlePower.reconcile(BattlePower.defense_side(wall_flat,
@@ -437,6 +446,8 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	report["defense"] = roundi(fight["defense"])
 	report["power"] = power
 	report["points"] = {"attack": gained}
+	if not siege_wall.is_empty():
+		report["siege"] = {"wall": siege_wall}
 	if not vassal_result.is_empty():
 		report["vassal"] = vassal_result
 	if not conquest.is_empty():

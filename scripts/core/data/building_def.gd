@@ -15,7 +15,8 @@ extends RefCounted
 ##   production_bonus: {resource: kaynak, per_level: float}   O kaynağın alan üretimine + per_level·seviye
 ##   heal_per_level: float                        Kazanılan savaşta düşenlerin bu oran × seviye kadarı iyileşir
 ##   cavalry_upkeep_reduction: float              Atlıların tahıl tüketimi × (1 − değer × seviye)
-##   unit_upgrades: {per_level, max_level, cost_multiplier, cost_growth, time_multiplier, time_growth}
+##   unit_upgrades: {per_level, max_level, cost_multiplier, siege_cost_multiplier?, cost_growth, time_multiplier,
+##     time_growth}
 ##                                                Birlik donanımı araştırması (bkz. Research)
 ##   governor_plan: {base: int, levels_per_slot: int, auto?: {...}}   Vali buradan atanır; yuva başına sıra uzunluğu
 ##                                                = base + taban(seviye / levels_per_slot) (bkz. Governor)
@@ -166,12 +167,15 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 	if d.has("unit_upgrades"):
 		var p := DataCheck.join(path, "unit_upgrades")
 		var src := check.get_dict(d, "unit_upgrades", path)
-		check.check_keys(src, p, ["per_level", "max_level", "cost_multiplier", "cost_growth",
+		check.check_keys(src, p, ["per_level", "max_level", "cost_multiplier", "siege_cost_multiplier", "cost_growth",
 				"time_multiplier", "time_growth"])
 		result["unit_upgrades"] = {
 			"per_level": check.get_number(src, "per_level", p, 0.0),
 			"max_level": check.get_int(src, "max_level", p, 1),
 			"cost_multiplier": check.get_number(src, "cost_multiplier", p, 0.0),
+			# Kuşatma birimleri (Görkem, 2026-12-14): pahalı oldukları için ayrı çarpan; yoksa cost_multiplier.
+			"siege_cost_multiplier": check.get_number(src, "siege_cost_multiplier", p, 0.0) if src.has("siege_cost_multiplier")
+					else check.get_number(src, "cost_multiplier", p, 0.0),
 			"cost_growth": check.get_number(src, "cost_growth", p, 0.001),
 			"time_multiplier": check.get_number(src, "time_multiplier", p, 0.001),
 			"time_growth": check.get_number(src, "time_growth", p, 0.001),

@@ -12,9 +12,9 @@ func _state(db: GameDb, civ: String = "viking") -> GameStateData:
 
 func test_data_units_for_every_role() -> void:
 	var db := real_db()
-	check_eq(db.units_of("viking"), ["karl", "njosnari", "berserker", "hirdman", "bondi", "godi", "varang"] as Array[String])
+	check_eq(db.units_of("viking"), ["karl", "njosnari", "berserker", "hirdman", "bondi", "godi", "varang", "hrutr", "valslongva"] as Array[String])
 	var expected := {"mizrakci": "karl", "gozcu": "njosnari", "kilic": "berserker", "akinci": "hirdman",
-			"gocer": "bondi", "subasi": "godi", "yeniceri": "varang"}
+			"gocer": "bondi", "subasi": "godi", "yeniceri": "varang", "kocbasi": "hrutr", "mancinik": "valslongva"}
 	for role: String in expected:
 		check_eq(db.unit_for_role("viking", role), expected[role], role)
 		check_eq(db.units[expected[role]].civ, "viking")

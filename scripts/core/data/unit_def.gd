@@ -33,6 +33,11 @@ var scout_power: float = 0.0
 var settler: bool = false
 ## Fetih birimi mi (Subaşı): rakip beyliğin sadakatini düşürür (bkz. Rivals, rivals.json › conquest).
 var conqueror: bool = false
+## Kuşatma birimi (Görkem'in isteği, 2026-12-14; bkz. Siege): SIEGE_WALL koçbaşı (savaştan önce Suru yıkar),
+## SIEGE_BUILDING mancınık (kazanılan saldırıdan sonra bir binayı vurur); "" değil.
+var siege: String = ""
+const SIEGE_WALL := "wall"
+const SIEGE_BUILDING := "building"
 ## NPC hayvanı (kurt, domuz, ayı): Genel Bakış'ta "Doğa" grubunda; diğer NPC'ler "Eşkıyalar".
 var animal: bool = false
 
@@ -41,7 +46,7 @@ static func parse_player(p_id: String, d: Dictionary, path: String, check: DataC
 		resource_ids: Array[String], building_ids: Array[String]) -> UnitDef:
 	check.check_keys(d, path, ["name", "description", "attack", "defense_infantry", "defense_cavalry",
 			"speed", "carry", "upkeep", "cost", "train_time_sec", "requires", "cavalry", "scout", "settler", "conqueror", "requires_title",
-			"civ", "role", "scout_power"])
+			"civ", "role", "scout_power", "siege"])
 	var def := _parse_common(p_id, d, path, check)
 	def.trainable = true
 	def.civ = check.get_string(d, "civ", path) if d.has("civ") else ""
@@ -62,6 +67,12 @@ static func parse_player(p_id: String, d: Dictionary, path: String, check: DataC
 	def.conqueror = check.get_bool(d, "conqueror", path) if d.has("conqueror") else false
 	if def.settler and def.conqueror:
 		check.error(path, "bir birim hem settler hem conqueror olamaz")
+	def.siege = check.get_string(d, "siege", path) if d.has("siege") else ""
+	if not def.siege.is_empty() and def.siege not in [SIEGE_WALL, SIEGE_BUILDING]:
+		check.error(DataCheck.join(path, "siege"), "'%s' geçersiz. Geçerli değerler: %s, %s" % [def.siege, SIEGE_WALL,
+				SIEGE_BUILDING])
+	if not def.siege.is_empty() and (def.scout or def.settler or def.conqueror or def.cavalry):
+		check.error(path, "kuşatma birimi keşif, göçer, fetih ya da atlı olamaz")
 	return def
 
 
