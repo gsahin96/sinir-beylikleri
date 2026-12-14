@@ -59,6 +59,7 @@ static func fight(db: GameDb, attackers: Dictionary[String, int], defenders: Dic
 		"defender_losses": defender_losses,
 		"attacker_ratio": ratio if won else 1.0,
 		"defender_ratio": 1.0 if won else ratio,
+		"cavalry_share": cavalry_share,   # savunmanın atlı/piyade karışımı (BattlePower dökümü için)
 	}
 
 

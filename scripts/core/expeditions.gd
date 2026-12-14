@@ -376,6 +376,13 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	var walled := Rulers.bonus(db, s, RulersDef.WALLED_ATTACK) if site.is_rival() else 0.0
 	var fight := Combat.fight(db, move.troops, site.troops, wall.y, wall.x, Research.factors(db, s, move.troops, true), {},
 			1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0) + walled, Hero.attack(db, s) if move.hero else 0.0)
+	var wall_flat: Array = [{"key": BattlePower.RIVAL_WALL, "level": site.level, "gain": wall.x}] if site.is_rival() else []
+	var wall_bonus: Array = [{"key": BattlePower.RIVAL_WALL, "level": site.level, "value": wall.y - 1.0}] \
+			if site.is_rival() else []
+	var power := {"attack": BattlePower.reconcile(BattlePower.attack_side(db, s, move.troops, move.hero, site.is_rival()),
+			float(fight["attack"])), "defense": BattlePower.reconcile(BattlePower.defense_side(wall_flat,
+			BattlePower.defense_unit_lines(db, s, [[null, defenders]], float(fight["cavalry_share"])), 0.0, wall_bonus),
+			float(fight["defense"]))}
 	site.troops = Combat.minus(site.troops, fight["defender_losses"])
 	var survivors := Combat.minus(move.troops, fight["attacker_losses"])
 	# Sıralama: oyuncu öldürdüklerinden saldırı puanı; beylik öldürdüklerinden savunma puanı.
@@ -428,6 +435,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		report["carry_factor"] = Combat.carry_factor(db, s)
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
+	report["power"] = power
 	report["points"] = {"attack": gained}
 	if not vassal_result.is_empty():
 		report["vassal"] = vassal_result

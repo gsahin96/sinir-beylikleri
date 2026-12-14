@@ -477,12 +477,69 @@ func _add_points(side: ReportSide, report: Dictionary) -> void:
 		side.add_info_text("Puan", "  ·  ".join(parts), &"SuccessLabel")
 
 
+## Savaşın gücü. Dökümü varsa ("power"; BattlePower) saldırı ve savunma yan yana: her kalem adıyla, oranıyla ve
+## güce katkısıyla (Görkem, 2026-12-14: Sur, kahraman ve hükümdar etkisi anlaşılsın); eski raporlarda tek satır.
 func _add_power(report: Dictionary) -> void:
-	var power := Label.new()
-	power.theme_type_variation = &"MutedLabel"
-	power.text = "Saldırı gücü %s  ·  Savunma gücü %s" % [UiText.number(float(report.get("attack", 0))),
-			UiText.number(float(report.get("defense", 0)))]
-	_detail.add_child(power)
+	if not report.get("power") is Dictionary:
+		var power := Label.new()
+		power.theme_type_variation = &"MutedLabel"
+		power.text = "Saldırı gücü %s  ·  Savunma gücü %s" % [UiText.number(float(report.get("attack", 0))),
+				UiText.number(float(report.get("defense", 0)))]
+		_detail.add_child(power)
+		return
+	var db := GameState.db
+	var detail: Dictionary = report["power"]
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 28)
+	columns.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side_key: String in ["attack", "defense"]:
+		var side: Dictionary = detail.get(side_key, {})
+		if side.is_empty():
+			continue
+		var attacking := side_key == "attack"
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 4)
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var title := Label.new()
+		title.theme_type_variation = &"EyebrowLabel"
+		title.text = "%s GÜCÜ  %s" % ["SALDIRI" if attacking else "SAVUNMA", UiText.number(roundi(float(side["total"])))]
+		box.add_child(title)
+		var grid := GridContainer.new()
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 12)
+		grid.add_theme_constant_override("v_separation", 2)
+		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var first := true
+		for line: Dictionary in side.get("lines", []):
+			var name := Label.new()
+			name.text = UiText.power_line_label(db, line, attacking)
+			name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			name.theme_type_variation = &"MutedLabel"
+			var rate := Label.new()
+			rate.theme_type_variation = &"MutedLabel"
+			rate.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			if line.has("value") and float(line["value"]) != 0.0:
+				rate.text = "%s%%%s" % ["+" if float(line["value"]) > 0.0 else "−",
+						UiText.decimal(absf(float(line["value"])) * 100.0)]
+			var gain := Label.new()
+			gain.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			var amount := roundi(float(line["gain"]))
+			gain.text = UiText.number(amount) if first else ("+" if amount >= 0 else "−") + UiText.number(absi(amount))
+			first = false
+			grid.add_child(name)
+			grid.add_child(rate)
+			grid.add_child(gain)
+		box.add_child(grid)
+		columns.add_child(box)
+	_detail.add_child(HSeparator.new())
+	_detail.add_child(columns)
+	var note := Label.new()
+	note.theme_type_variation = &"MutedLabel"
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.text = ("Saldırı gücü savunmadan büyükse saldıran kazanır. Askerlerin savunması saldıranın atlı payına göre "
+			+ "piyade ve atlı savunmasının karışımıdır; oranlı bonuslar kendi tarafının ara toplamına uygulanır.")
+	_detail.add_child(note)
 
 
 func _add_note(text: String, variation: StringName) -> void:

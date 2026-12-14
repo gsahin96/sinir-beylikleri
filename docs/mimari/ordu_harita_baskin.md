@@ -33,6 +33,20 @@
 - Arayüz: harita karesi seçilince seçim paneli (yer, son keşif bilgisi, ilhak, `SendTroops`), sağ panelde Yoldaki seferler, Raporlar sayfası (`reports_page.gd`: liste + ayrıntı; açılınca okundu sayılır, sekmede okunmamış rozeti; üstte kategoriler Tümü / Keşif / Kahraman (maceralar ve kahramanın katıldığı savaşlar) / Saldırı / Savunma (baskın, saldırı, isyan), her birinde sayı ve yeni sayısı — `ReportsPage.categories_of`, Görkem'in isteği 2026-12-07). Rapor türü `defense` (baskın) Faz 5 için hazır.
 - Arayüz durumu değiştirmez: panel yer bilgisini yalnızca okur (`World.update_site` yalnızca çekirdek/komutlarda).
 - **Rapor düzeni (Görkem'in isteği, 2026-12-06; Travian raporlarına benzer tablo, görseller özgün):** ayrıntı üstte Konu / Gönderildi (tarih + saat, `UiText.date_time`) / Sonuç tablosu, sonra her taraf için `ReportSide` (`scripts/ui/widgets/report_side.gd`): kırmızı "Saldıran" / yeşil "Savunan" etiketi + "Ad · köyü: X" (veya yerin adı ve koordinatı), birliklerin küçük silah/işaret simgeleri sütun başlığı (`assets/icons/unit_<kimlik>.svg`, kahraman `unit_hero`; visuals.json › icons; NPC'ler dahil; simgesi olmayan birlikte adı; kahraman katıldıysa sonda kahraman sütunu), satırlar Askerler / Kayıplar / İyileşen, sıfırlar soluk; altında iki sütunlu satırlar: Kahraman, Ganimet/Çalınan/Kaynaklar/Ödül (çipler + "toplam / sağ kalanların taşıma kapasitesi"), Fetih, Tabiiyet, Sadakat, Puan; en altta güç satırı. Oyuncu birlikleriyle savaşan tarafta tüm oyuncu birlikleri (sıfırlar dahil), oba/vaha/eşkıya tarafında yalnızca bulunan NPC birlikleri; maceralarda yalnızca kahraman. Tema varyasyonları `ReportTable, ReportCell, ReportHeadCell, AttackerBadge, DefenderBadge, BadgeLabel, ZeroLabel`. Raporlara eklenen alanlar (kayıt sürümü değişmedi, eskilerde yok): `own_village_name` (keşif/yağma/macera, çıkış köyü; `Expeditions.add_report`), `attacker_village_name` (oyuncu saldırısında savunanın raporu).
+- **Savaş gücünün dökümü (Görkem'in isteği, 2026-12-14: "saldırı ve savunma gücü nereden geliyor, Sur, kahraman ve
+  hükümdar etkisi anlaşılsın"):** `core/BattlePower`; savaş raporlarında `power` = `{"attack": taraf, "defense": taraf}`,
+  taraf `{"total", "lines": [{key, gain, value?, id?, level?, ids?, share?, civ?, walled?}]}`, satırların `gain` toplamı
+  savaşın gücü (`reconcile`: açıklanamayan fark varsa `other` satırı; testlerde hiç çıkmaz). Saldırı: askerlerin çıplak
+  gücü → birlik çarpanları (donanım `Research.stat_factor`, Medrese `ResearchTree.unit_factors`, İbadethane
+  `CivEffects.ATTACK`, ordudaki hükümdar `RulersDef.ATTACK`, medeniyet) → ordu çarpanları (kahramanın saldırı puanı,
+  surlu hedefe hükümdar) → kahramanın kendi saldırısı. Savunma: sabit (köyün kendisi, Sur/Murus…, rakibin suru) →
+  askerler (`Combat.fight` artık `cavalry_share` döndürür; sahipsiz obada/vahada çarpan yok) → donanım, Medrese →
+  kahramanın savunması → oranlı bonuslar (Sur, Roma güçlü sur, Medrese › Nöbet, İbadethane, hükümdar, kahramanın
+  savunma puanı; ara toplama uygulanır). Kaynaklar: `Raids.defend` (köy; saldıran tarafı `attacker["power"]` ile
+  verilir, yoksa yalın), `Pvp.arrive`, `Expeditions` (oba, vaha, beylik), `Raids._intercept`, `JointAttacks` (grupların
+  satırları `merge`; kampa saldırı). Keşiflerde yok. Rapor ekranı (`reports_page._add_power`): SALDIRI GÜCÜ / SAVUNMA
+  GÜCÜ yan yana, her satır adı (`UiText.power_line_label`, medeniyete göre bina adı), oranı ve katkısıyla; eski
+  raporlarda tek satır. Kayıt sürümü değişmedi (rapor alanı). Testler `tests/test_battle_power.gd`.
 - **Rapordan haritaya (Görkem'in isteği, 2026-12-11):** raporda saldıran obanın / hedefin başlığı bağlantıdır
   ("… › haritada göster", `ReportSide.set_header(..., tile_id)`): haritayı açar, kareyi seçer; harita görünümü
   arayüzden istenen seçimde kamerayı o kareye götürür (`MapView._on_selection_requested`, rehberin "Göster"i de).

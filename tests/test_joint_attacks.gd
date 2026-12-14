@@ -160,6 +160,11 @@ func test_joined_groups_attack_as_one_army() -> void:
 	var r2: Dictionary = s.players[1].reports[0]
 	check(r1["win"] and r2["win"])
 	check_eq(int(r1["attack"]), 45 * 30 + 10 * 10)
+	# Güç dökümü: grupların satırları birleşir, toplam savaşın gücü.
+	var power: Dictionary = r1["power"]
+	check_approx(float(power["attack"]["total"]), 45 * 30 + 10 * 10, 0.01)
+	check(not (power["attack"]["lines"] as Array).any(func(l: Dictionary) -> bool: return l["key"] == BattlePower.OTHER))
+	check_eq(r2["power"], power)
 	check_eq(r1["sent"], _troops({"kilic": 20}))
 	check_eq((r1["joint"]["groups"] as Array).size(), 2)
 	# Ganimet taşıma payına göre (kılıç 50, mızrakçı 40): 1000 / (1000 + 900).

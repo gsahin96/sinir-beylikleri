@@ -368,6 +368,7 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 	var carried := 0.0
 	var total_power := 0.0
 	var context_player := s.player
+	var power_sides: Array[Dictionary] = []
 	for group in joint.groups:
 		var owner := s.player_by_id(group.owner)
 		if owner == null or Combat.total(group.troops) <= 0 and not group.hero:
@@ -375,6 +376,7 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 		s.use_player(owner)
 		var previous_village := s.use_village(s.village_or_capital(group.from_village))
 		var army := Rulers.begin_army(s, group.rulers)
+		power_sides.append(BattlePower.attack_side(db, s, group.troops, group.hero, true))
 		var unit_factors := Research.factors(db, s, group.troops, true)
 		var multiplier := 1.0 + (Hero.attack_bonus(db, s) if group.hero else 0.0) \
 				+ Rulers.bonus(db, s, RulersDef.WALLED_ATTACK)
@@ -410,7 +412,8 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 	# Savaş: savunanın bağlamında (köydekiler, kasaba, destekler, Sur, kahraman, Hamam, Sığınak).
 	var previous_player := s.use_player(defender)
 	var previous_target := s.use_village(target)
-	var outcome := Raids.defend(db, s, t, attacking, null, {"factors": factors, "multiplier": 1.0,
+	var outcome := Raids.defend(db, s, t, attacking, null, {"power": BattlePower.merge(power_sides),
+			"factors": factors, "multiplier": 1.0,
 			"hero_attack": hero_attack, "carry": carried / base_capacity if base_capacity > 0 else 1.0})
 	var defense_report: Dictionary = outcome["report"]
 	defense_report["x"] = target.x
@@ -525,6 +528,7 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 			report["carry_factor"] = float(part["carry"])
 		report["attack"] = roundi(fight["attack"])
 		report["defense"] = roundi(fight["defense"])
+		report["power"] = (defense_report["power"] as Dictionary).duplicate(true)
 		report["points"] = {"attack": roundi(points)}
 		report["joint"] = defense_report["joint"]
 		if not conquest.is_empty():
@@ -622,6 +626,13 @@ static func attack_camp(db: GameDb, s: GameStateData, move: Expedition, joint: J
 	var fight := Combat.fight(db, move.troops, defenders, 1.0, 0.0, Research.factors(db, s, move.troops, true),
 			defender_factors, 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0),
 			Hero.attack(db, s) if move.hero else 0.0)
+	var power_parts: Array = []
+	for group in joint.groups:
+		power_parts.append([s.player_by_id(group.owner), group.troops])
+	var power := {"attack": BattlePower.reconcile(BattlePower.attack_side(db, s, move.troops, move.hero, false),
+			float(fight["attack"])), "defense": BattlePower.reconcile(BattlePower.defense_side([],
+			BattlePower.defense_unit_lines(db, s, power_parts, float(fight["cavalry_share"])), 0.0, []),
+			float(fight["defense"]))}
 	var survivors := Combat.minus(move.troops, fight["attacker_losses"])
 	var gained := Victory.battle_points(db, fight["defender_losses"])
 	s.attack_points += gained
@@ -652,6 +663,7 @@ static func attack_camp(db: GameDb, s: GameStateData, move: Expedition, joint: J
 	report["defender_losses"] = fight["defender_losses"]
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
+	report["power"] = power
 	report["points"] = {"attack": gained}
 	report["joint"] = {"id": joint.id, "owner_name": Pvp.display_name(opener) if opener != null else "",
 			"camp": [joint.x, joint.y], "groups": table}

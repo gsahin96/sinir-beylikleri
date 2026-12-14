@@ -1019,6 +1019,46 @@ static func report_title(db: GameDb, report: Dictionary) -> String:
 	return "%s: %s %s" % [prefix, report_site_name(db, report), coord(int(report.get("x", 0)), int(report.get("y", 0)))]
 
 
+## Savaş gücü dökümünün bir satırının adı (BattlePower; raporda "power"). `attacking`: saldıran tarafın satırı mı.
+static func power_line_label(db: GameDb, line: Dictionary, attacking: bool) -> String:
+	var civ := str(line.get("civ", ""))
+	match str(line.get("key", "")):
+		BattlePower.UNITS:
+			var share := float(line.get("share", 0.0))
+			if not attacking and share > 0.005:
+				return "Askerler (saldıranın atlı payı %%%d)" % roundi(share * 100.0)
+			return "Askerler"
+		BattlePower.EQUIPMENT:
+			return "Donanım (%s)" % (db.buildings["silahhane"].name if db.buildings.has("silahhane") else "Silahhane")
+		BattlePower.TREE:
+			return "Medrese: köy savunması" if line.has("value") and not attacking else "Medrese araştırmaları"
+		BattlePower.BLESSING:
+			return "%s güçlendirmesi" % (db.building_name_for(civ, "cami") if db.buildings.has("cami") else "İbadethane")
+		BattlePower.RULER:
+			var names: PackedStringArray = []
+			for ruler_id: Variant in line.get("ids", []):
+				names.append(Rulers.name_of(db, str(ruler_id)))
+			var who := ", ".join(names) if not names.is_empty() else "hükümdar"
+			return "Hükümdar: %s%s" % [who, " (surlu hedefe)" if line.get("walled", false) else ""]
+		BattlePower.CIV:
+			return "Medeniyet: %s" % db.civilizations.names.get(civ, civ)
+		BattlePower.HERO_BONUS:
+			return "Kahraman: %s puanı" % ("saldırı" if attacking else "savunma")
+		BattlePower.HERO:
+			return "Kahramanın %s" % ("saldırısı" if attacking else "savunması")
+		BattlePower.BASE:
+			return "Köyün kendi savunması"
+		BattlePower.BUILDING:
+			var building_id := str(line.get("id", ""))
+			var building_name := db.building_name_for(civ, building_id) if db.buildings.has(building_id) else building_id
+			return "%s seviye %d" % [building_name, int(line.get("level", 0))]
+		BattlePower.CIV_WALL:
+			return "Medeniyet: güçlü sur (%s)" % db.civilizations.names.get(civ, civ)
+		BattlePower.RIVAL_WALL:
+			return "Rakibin suru (seviye %d)" % int(line.get("level", 0))
+	return "Diğer"
+
+
 ## Ortak saldırı komutlarının hata metni (JointAttacks.FAIL_*).
 static func joint_failure(code: String) -> String:
 	match code:

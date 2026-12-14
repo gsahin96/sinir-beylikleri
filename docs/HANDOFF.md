@@ -10,6 +10,13 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-14: savaş gücünün dökümü; asker gönderme kutusu
+- Raporların altında SALDIRI GÜCÜ / SAVUNMA GÜCÜ dökümü (`BattlePower`, raporda `power`; `ordu_harita_baskin.md`
+  §4.14 sonu).
+- Asker gönderirken ok tuşları ve "Tümü" çalışmıyordu: canlı bilgi `NumberInput.read` (apply) ile eski yazıyı geri
+  yazıyordu ve uzayan bilgi satırı kutuları kaydırıyordu; düzeldi (kervan kutusu da). Gerçek fare olaylarıyla denendi.
+  Kural: value_changed'e bağlı güncellemede `NumberInput.value`, yalnızca düğmeye basınca `read`.
+
 ### ▶ 2026-12-14: ortak saldırı uygulandı (kayıt v44)
 - Görkem "başla" dedi; tasarım §2 önerileriyle uygulandı: çekirdek, komutlar, sunucu görüntüsü, arayüz, raporlar
   (`docs/mimari/takimlar_lobi.md` §4.50). 655 test; `tools/net_joint_smoke.gd` gerçek sunucuda geçti; ekran

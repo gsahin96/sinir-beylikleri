@@ -202,6 +202,10 @@ static func _intercept(db: GameDb, s: GameStateData, move: Expedition, t: float,
 	var raiders := march.troops.duplicate()
 	var fight := Combat.fight(db, move.troops, raiders, 1.0, 0.0, Research.factors(db, s, move.troops, true), {},
 			1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0), Hero.attack(db, s) if move.hero else 0.0)
+	var power := {"attack": BattlePower.reconcile(BattlePower.attack_side(db, s, move.troops, move.hero, false),
+			float(fight["attack"])), "defense": BattlePower.reconcile(BattlePower.defense_side([],
+			BattlePower.defense_unit_lines(db, s, [[null, raiders]], float(fight["cavalry_share"])), 0.0, []),
+			float(fight["defense"]))}
 	var survivors := Combat.minus(move.troops, fight["attacker_losses"])
 	march.troops = Combat.minus(march.troops, fight["defender_losses"])
 	var gained := Victory.battle_points(db, fight["defender_losses"])
@@ -227,6 +231,7 @@ static func _intercept(db: GameDb, s: GameStateData, move: Expedition, t: float,
 	report["defender_losses"] = fight["defender_losses"]
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
+	report["power"] = power
 	report["points"] = {"attack": gained}
 	Expeditions.add_report(db, s, report)
 	# Sefer kalanlarla obaya devam eder (iyileşenler katılır); kimse kalmadıysa yoldan kalkar.
@@ -391,6 +396,20 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	var fight := Combat.fight(db, attacking, all_defenders, bonus, defense["flat"], attacker_factors,
 			Support.defender_factors(db, s, own_side, groups), float(attacker.get("multiplier", 1.0)),
 			float(attacker.get("hero_attack", 0.0)), Hero.defense(db, s) if hero_home else 0.0)
+	# Gücün dökümü (raporda "power"; BattlePower): savunan köyün kalemleri; saldıran tarafı çağıran verebilir
+	# (attacker["power"]), yoksa yalnızca askerler.
+	var village_lines := BattlePower.village_lines(db, s)
+	var bonus_lines: Array = (village_lines["bonus"] as Array).duplicate()
+	if hero_home:
+		bonus_lines.append({"key": BattlePower.HERO_BONUS, "value": Hero.defense_bonus(db, s)})
+	var power_parts: Array = [[s.player, own_side]]
+	for group in groups:
+		power_parts.append([s.player_by_id(group.owner), group.troops])
+	var power := {"defense": BattlePower.reconcile(BattlePower.defense_side(village_lines["flat"],
+			BattlePower.defense_unit_lines(db, s, power_parts, float(fight["cavalry_share"])),
+			Hero.defense(db, s) if hero_home else 0.0, bonus_lines), float(fight["defense"])),
+			"attack": BattlePower.reconcile((attacker["power"] as Dictionary).duplicate(true) if attacker.get("power") is Dictionary
+				else BattlePower.attack_side_plain(db, attacking), float(fight["attack"]))}
 	var defender_losses := Support.part_losses(home, fight)
 	var heal_ratio := Combat.heal_ratio(db, s)
 	var healed: Dictionary[String, int] = {}
@@ -470,6 +489,7 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 		report["carry_factor"] = float(attacker["carry"])
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
+	report["power"] = power
 	report["points"] = {"defense": roundi(own_gain)}
 	if not support_entries.is_empty():
 		report["support"] = support_entries
