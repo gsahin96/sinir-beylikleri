@@ -143,7 +143,7 @@ static func is_away(s: GameStateData) -> bool:
 	for move in s.moves:
 		if move.hero:
 			return true
-	return false
+	return JointAttacks.hero_away(s)   # ortak saldırının kampında veya yürüyen ordusunda
 
 
 ## Bağlam köyünde mi (yaşıyor, seferde değil, köyü bu köy): buradan sefere gönderilebilir, baskında savunur.

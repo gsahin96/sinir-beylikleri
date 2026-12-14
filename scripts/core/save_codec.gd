@@ -53,7 +53,8 @@ extends RefCounted
 ##   43: Hükümdarlar orduyla yürür (seferde isteğe bağlı "rulers"; eski seferlerde hükümdar yok); oyunu durdurma
 ##       (dünyada "paused_at": durduğu oyun anı, 0 = akıyor) ve çevrimiçi kurucu ("host_player"); eskilerde yok.
 ##       Sonradan, sürüm değişmeden: "player_started" (oyuncunun kendi kurduğu oyun; eskilerde yok = false)
-const CURRENT_VERSION := 43
+##   44: Ortak saldırılar (dünyada "joint_attacks": kamp, hedef, gruplar; sefer türü "join"; eskilerde yok)
+const CURRENT_VERSION := 44
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -143,6 +144,7 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	_decode_rival_attacks(db, s, d, now, warnings)
 	_decode_alliances(db, s, d, warnings)
 	_fix_support(db, s, warnings)
+	_decode_joint_attacks(db, s, d, warnings)
 	_fix_next_id(s, d)
 	Alliances.create_teams(db, s)
 	# v9 öncesi kayıtlarda rakip yok: tohumdan eklenir (obalara, vahalara, maceralara dokunmadan).
@@ -687,7 +689,7 @@ static func _decode_player_world(db: GameDb, s: GameStateData, d: Dictionary, no
 		var move: Expedition = Expedition.from_dict(entry) if entry is Dictionary else null
 		if move == null or move.type not in [Expedition.TYPE_ATTACK, Expedition.TYPE_SCOUT, Expedition.TYPE_RETURN,
 				Expedition.TYPE_ADVENTURE, Expedition.TYPE_REINFORCE, Expedition.TYPE_SETTLE, Expedition.TYPE_SUPPORT,
-				Expedition.TYPE_CARAVAN] or (move.type == Expedition.TYPE_ADVENTURE and not move.hero):
+				Expedition.TYPE_CARAVAN, Expedition.TYPE_JOIN] or (move.type == Expedition.TYPE_ADVENTURE and not move.hero):
 			warnings.append("Kayıttaki bir sefer geçersizdi, kaldırıldı.")
 			continue
 		move.troops = _known_units(db, move.troops)
@@ -764,6 +766,31 @@ static func _decode_rival_attacks(db: GameDb, s: GameStateData, d: Dictionary, n
 		var site: MapSite = s.sites[k]
 		if site.is_rival() and site.next_attack_at <= 0.0:
 			site.next_attack_at = now + Rivals.first_attack_seconds(db, s)
+
+
+## Ortak saldırılar (dünya): açanı ve hedef köyü var olmalı; grupların sahibi var olan oyuncu, birimleri bilinen,
+## çıkış köyü yoksa sahibinin başkenti. Kampa yürüyen katılma seferi olmayan ve grubu kalmayan toplanan kamp da
+## kalır (açan bekleyebilir); yürüyen ama grubu kalmayan ordu silinir.
+static func _decode_joint_attacks(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+	s.joint_attacks.clear()
+	for entry: Variant in (d.get("joint_attacks") if d.get("joint_attacks") is Array else []):
+		var joint: JointAttack = JointAttack.from_dict(entry) if entry is Dictionary else null
+		if joint == null or s.player_by_id(joint.owner) == null or s.any_village_by_id(joint.target_village) == null:
+			warnings.append("Kayıttaki bir ortak saldırı geçersizdi, kaldırıldı.")
+			continue
+		for group in joint.groups.duplicate():
+			var owner := s.player_by_id(group.owner)
+			group.troops = _known_units(db, group.troops)
+			if owner == null or (Combat.total(group.troops) <= 0 and not group.hero):
+				joint.groups.erase(group)
+				continue
+			if not owner.villages.any(func(v: VillageState) -> bool: return v.id == group.from_village):
+				for v in owner.villages:
+					if v.capital:
+						group.from_village = v.id
+		if joint.is_marching() and joint.groups.is_empty():
+			continue
+		s.joint_attacks.append(joint)
 
 
 ## Kimlik sayacı: kayıttaki ile tüm oyuncuların sefer, macera ve rapor kimliklerinin büyüğünden sonrası.
@@ -879,6 +906,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		43:
+			pass  # v43 → v44: ortak saldırılar ("joint_attacks"); eski kayıtlarda yok.
 		42:
 			pass  # v42 → v43: seferlerde hükümdar ("rulers"); eski seferlerde yok, hükümdarlar başkentte.
 		41:

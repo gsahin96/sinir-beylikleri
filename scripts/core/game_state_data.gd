@@ -337,6 +337,8 @@ var next_id: int = 1
 var rival_attacks_enabled: bool = true
 var rival_attacks: Array[Expedition] = []
 var rival_rng: int = 0
+## Ortak saldırılar (çok oyunculu takımlar; bkz. JointAttacks): toplanan kamplar ve yürüyen ordular.
+var joint_attacks: Array[JointAttack] = []
 ## Bölgeler ve tur (bkz. Victory): bölgeler, turun geçen oyun günü, bitti mi, bitişteki sıralama.
 var regions: Array[Region] = []
 ## Nehirler (kayıtta; Rivers): [{"tiles": Array[Vector2i], "bridges": Array[Vector2i]}]. Dizinler ve yol önbelleği
@@ -564,6 +566,9 @@ func to_dict() -> Dictionary:
 	var alliance_list := []
 	for alliance in alliances:
 		alliance_list.append(alliance.to_dict())
+	var joint_list := []
+	for joint in joint_attacks:
+		joint_list.append(joint.to_dict())
 	return {
 		"mode": mode,
 		"map_size": map_size,
@@ -584,4 +589,5 @@ func to_dict() -> Dictionary:
 		"round": {"elapsed_days": round_elapsed_days, "over": round_over, "result": round_result.duplicate(true),
 				"teams": round_teams.duplicate(true)},
 		"alliances": alliance_list,
+		"joint_attacks": joint_list,
 	}

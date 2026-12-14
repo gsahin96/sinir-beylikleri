@@ -67,7 +67,9 @@ static func loyalty_at(db: GameDb, s: GameStateData, v: VillageState, t: float) 
 
 ## Sefer yola çıkınca: başka oyuncuya yağma gönderen korumalı oyuncunun koruması biter. Bittiyse true.
 static func on_sent(s: GameStateData, move: Expedition) -> bool:
-	if move.type != Expedition.TYPE_ATTACK or target_village(s, move.x, move.y) == null:
+	var hostile := (move.type == Expedition.TYPE_ATTACK and target_village(s, move.x, move.y) != null) \
+			or move.type == Expedition.TYPE_JOIN   # ortak saldırıya katılmak da saldırıdır
+	if not hostile:
 		return false
 	if not is_protected(s.player, move.start_time):
 		return false
@@ -205,6 +207,8 @@ static func conquer(db: GameDb, s: GameStateData, target: VillageState, defender
 	Support.send_all_home(db, s, target, t)
 	for pair in Support.abroad(s, defender.id, target.id):
 		(pair[1] as SupportGroup).from_village = capital.id
+	for pair in JointAttacks.groups_of(s, defender.id, target.id):   # ortak saldırıdaki grupları da
+		(pair[1] as JointGroup).from_village = capital.id
 	if defender.hero_village == target.id:
 		defender.hero_village = capital.id
 	if defender.raid_target == target.id:
@@ -350,6 +354,7 @@ static func incoming(s: GameStateData) -> Array[Dictionary]:
 					"from_x": origin.x if origin != null else move.x, "from_y": origin.y if origin != null else move.y,
 					"x": move.x, "y": move.y, "village_name": target.name,
 					"start_time": move.start_time, "end_time": move.end_time})
+	result.append_array(JointAttacks.incoming(s))
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["end_time"]) < float(b["end_time"]))
 	return result
 

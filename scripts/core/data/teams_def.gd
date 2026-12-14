@@ -10,10 +10,14 @@ var default_id: String = FFA
 var team_names: Array[String] = []
 var team_tags: Array[String] = []
 var team_spacing: float = 4.0
+## Ortak saldırı (docs/TASARIM_ORTAK_SALDIRI.md): "Saldır" denmezse kamp bu kadar oyun saati sonra dağılır; kamp
+## hedefe en az bu kadar kare uzakta olmalı.
+var joint_camp_hours: float = 24.0
+var joint_min_distance: float = 2.0
 
 
 static func parse(d: Dictionary, check: DataCheck) -> TeamsDef:
-	check.check_keys(d, "", ["modes", "default", "team_names", "team_tags", "team_spacing"])
+	check.check_keys(d, "", ["modes", "default", "team_names", "team_tags", "team_spacing", "joint_attack"])
 	var def := TeamsDef.new()
 	var most_teams := 0
 	var ids := {}
@@ -46,6 +50,10 @@ static func parse(d: Dictionary, check: DataCheck) -> TeamsDef:
 		if list.size() < most_teams:
 			check.error(key, "en az %d ad gerekir" % most_teams)
 	def.team_spacing = check.get_number(d, "team_spacing", "", 1.0)
+	var joint := check.get_dict(d, "joint_attack", "")
+	check.check_keys(joint, "joint_attack", ["camp_hours", "min_distance"])
+	def.joint_camp_hours = check.get_number(joint, "camp_hours", "joint_attack", 0.1)
+	def.joint_min_distance = check.get_number(joint, "min_distance", "joint_attack", 0.0)
 	return def
 
 

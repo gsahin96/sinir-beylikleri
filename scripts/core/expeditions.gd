@@ -93,8 +93,8 @@ static func check_send(db: GameDb, s: GameStateData, type: String, x: int, y: in
 ## Hükümdarlar: başkentten çıkan, en az bir savaşçı askeri olan yağma seferi; her biri başkentte, tekrarsız.
 static func _check_rulers(db: GameDb, s: GameStateData, type: String, troops: Dictionary[String, int],
 		with_hero: bool, rulers: Array[String]) -> String:
-	if type != Expedition.TYPE_ATTACK or s.village != s.capital() or Combat.total(troops) <= 0 \
-			or resolve_type(db, type, troops, with_hero) != Expedition.TYPE_ATTACK or only_scouts(db, troops):
+	if type not in [Expedition.TYPE_ATTACK, Expedition.TYPE_JOIN] or s.village != s.capital() \
+			or Combat.total(troops) <= 0 or resolve_type(db, type, troops, with_hero) != type or only_scouts(db, troops):
 		return FAIL_RULER_ARMY
 	var seen: Array[String] = []
 	for ruler_id in rulers:
@@ -114,10 +114,18 @@ static func _check_send(db: GameDb, s: GameStateData, type: String, x: int, y: i
 		return _check_settle(db, s, x, y, troops, with_hero)
 	if type == Expedition.TYPE_SUPPORT:
 		return Support.check_send(db, s, x, y, troops, with_hero)
+	if type == Expedition.TYPE_JOIN:
+		return JointAttacks.check_join(db, s, x, y, troops, with_hero)
 	if type != Expedition.TYPE_ATTACK and type != Expedition.TYPE_SCOUT:
 		return FAIL_INVALID_TARGET
 	var site := s.site_at(x, y)
 	var player_target := Pvp.target_village(s, x, y) if site == null else null
+	var camp: JointAttack = JointAttacks.camp_at(s, x, y) if site == null and player_target == null else null
+	if camp != null:
+		# Rakip takımın ortak saldırı kampı (bkz. JointAttacks.attack_camp).
+		if JointAttacks.is_member(s, camp, s.player.id):
+			return Pvp.FAIL_ALLIED
+		return _check_troops(db, s, type, troops, with_hero)
 	if (site == null and player_target == null) or not World.in_bounds(db, s, x, y):
 		return FAIL_INVALID_TARGET
 	if player_target != null:
@@ -215,6 +223,8 @@ static func send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
 	move.from_village = s.village.id
 	if type == Expedition.TYPE_ADVENTURE:
 		move.target_id = Adventures.at(s, x, y).id
+	if type == Expedition.TYPE_JOIN:
+		move.target_id = JointAttacks.camp_at(s, x, y).id
 	move.start_time = now
 	move.end_time = now + travel_time(db, s, clean, x, y, with_hero, rulers)
 	s.moves.append(move)
@@ -280,6 +290,8 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		return Support.arrive(s, move)
 	if move.type == Expedition.TYPE_CARAVAN:
 		return Caravans.arrive(db, s, move)
+	if move.type == Expedition.TYPE_JOIN:
+		return JointAttacks.arrive_join(db, s, move)
 	if move.type == Expedition.TYPE_SETTLE:
 		if Villages.check_found(db, s, move.x, move.y) != Villages.RESULT_OK:
 			send_back(s, move, move.troops, {}, false)
@@ -314,6 +326,14 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 			results.append({"kind": "bounced", "move": move})
 			return results
 		return Pvp.arrive(db, s, move, player_target)
+	var camp: JointAttack = JointAttacks.camp_at(s, move.x, move.y)
+	if camp != null and (move.type == Expedition.TYPE_ATTACK or move.type == Expedition.TYPE_SCOUT) \
+			and s.site_at(move.x, move.y) == null:
+		if JointAttacks.is_member(s, camp, s.player.id):
+			send_back(s, move, move.troops, {}, move.hero)
+			results.append({"kind": "bounced", "move": move})
+			return results
+		return JointAttacks.attack_camp(db, s, move, camp)
 	var site := s.site_at(move.x, move.y)
 	if site == null or site.annexed or site.vassal:
 		send_back(s, move, move.troops, {}, move.hero)

@@ -19,6 +19,9 @@ const TYPE_SUPPORT := "support"
 const TYPE_CARAVAN := "caravan"
 ## Eşkıya baskın ordusu (oyuncunun `raid_march`'ında; `moves`'ta değil): x/y kaynak oba, target_id hedef köy.
 const TYPE_BANDIT_RAID := "bandit_raid"
+## Ortak saldırıya katılma: birlikler (ve isteğe bağlı kahraman, hükümdarlar) kampa yürür (x, y kamp; target_id
+## ortak saldırının kimliği; bkz. JointAttacks).
+const TYPE_JOIN := "join"
 
 var id: int = 0
 var type: String = ""
@@ -32,7 +35,8 @@ var loot: Dictionary[String, int] = {}
 var hero: bool = false
 ## Seferdeki hükümdarlar (data/rulers.json kimlikleri; bkz. Rulers): yalnızca başkentten çıkan yağma seferinde.
 var rulers: Array[String] = []
-## Macera seferinde hedef maceranın kimliği; rakip ordusunda hedef köyün kimliği (diğerlerinde 0).
+## Macera seferinde hedef maceranın kimliği; rakip ordusunda hedef köyün kimliği; katılmada ortak saldırının
+## kimliği (diğerlerinde 0).
 var target_id: int = 0
 ## Seferin çıktığı (dönüşte döneceği) köyün kimliği; 0 = başkent (eski kayıtlar).
 var from_village: int = 0

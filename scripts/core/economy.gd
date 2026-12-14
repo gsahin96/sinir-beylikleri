@@ -194,6 +194,9 @@ static func army_upkeep(db: GameDb, s: GameStateData) -> float:
 	# Müttefik köylerinde duran destekler: tahıllarını çıktıkları köy öder.
 	for pair in Support.abroad(s, s.player.id, s.village.id):
 		total += _troops_upkeep(db, s, (pair[1] as SupportGroup).troops)
+	# Ortak saldırının kampındaki ve yürüyen ordusundaki gruplar da.
+	for pair in JointAttacks.groups_of(s, s.player.id, s.village.id):
+		total += _troops_upkeep(db, s, (pair[1] as JointGroup).troops)
 	return total
 
 

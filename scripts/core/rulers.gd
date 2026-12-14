@@ -157,6 +157,7 @@ static func marching(s: GameStateData) -> Array[String]:
 	var result: Array[String] = []
 	for move in s.moves:
 		result.append_array(move.rulers)
+	result.append_array(JointAttacks.rulers_away(s))   # ortak saldırıdakiler
 	return result
 
 

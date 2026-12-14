@@ -41,6 +41,8 @@ const EVENT_AUTO_RAID := "auto_raid"
 const EVENT_TREE_FINISHED := "tree_finished"
 const EVENT_BLESSING_FINISHED := "blessing_finished"
 const EVENT_RULER := "ruler"
+## Ortak saldırı: kamp dağıldı, ordu vardı ve savaştı (bkz. JointAttacks.tick; olayda "result" ve ilgili "player").
+const EVENT_JOINT_ATTACK := "joint_attack"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -215,10 +217,14 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var round_time := Victory.end_time(db, s)
 		if round_time > now:
 			round_time = INF
+		var joint_time := JointAttacks.next_event_time(s)
+		if joint_time > now:
+			joint_time = INF
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
 				minf(minf(rival_time, rival_attack_time), minf(minf(vassal_time, round_time), minf(caravan_time,
 				minf(minf(order_time, minf(tree_time, ruler_time)), minf(minf(auto_raid_time, bot_time), blessing_time)))))))
+		first = minf(first, joint_time)
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -275,7 +281,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		if adventure_time == first:
 			pass   # maceranın belirmesi / kaybolması köylerin üretimini, valiyi, köy emrini etkilemez
 		elif touched == null or round_time == first or raid_time == first or rival_time == first \
-				or vassal_time == first or rival_attack_time == first or arrival_time == first:
+				or vassal_time == first or rival_attack_time == first or arrival_time == first or joint_time == first:
 			governor_cache.clear()   # baskın, sefer varışı, rakipler, tur: başka oyuncuları da etkileyebilir
 			order_cache.clear()
 			raid_order_cache.clear()
@@ -295,6 +301,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			events.append({"type": EVENT_ROUND_END, "time": event_time, "standings": Victory.finish(db, s)})
 			Victory.end_hostilities(db, s, event_time)
 			break   # oyun bitti: dünya bu anda durur
+		elif joint_time == first:
+			for result in JointAttacks.tick(db, s, event_time):
+				events.append({"type": EVENT_JOINT_ATTACK, "time": event_time, "result": result,
+						"player": int(result["player"])})
 		elif raid_time == first:
 			_use(s, raid_player, null)
 			var raid_result := Raids.tick(db, s, event_time, now)

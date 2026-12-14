@@ -9,5 +9,10 @@
   "default": "ffa",
   "team_names": ["Kızıl Takım", "Mavi Takım", "Yeşil Takım", "Sarı Takım"],
   "team_tags": ["KIZ", "MAV", "YEŞ", "SAR"],
-  "team_spacing": 4
+  "team_spacing": 4,
+  "joint_attack": {
+    "_aciklama": "Ortak saldırı (docs/TASARIM_ORTAK_SALDIRI.md): takım arkadaşları ordularını haritadaki boş bir karede (kamp) toplar, açan 'Saldır' deyince tek ordu olarak rakip bir oyuncu köyüne yürür. camp_hours: 'Saldır' denmezse kamp bu kadar oyun saati sonra dağılır (herkes evine döner). min_distance: kamp hedefe en az bu kadar kare uzakta olmalı.",
+    "camp_hours": 24,
+    "min_distance": 2
+  }
 }
