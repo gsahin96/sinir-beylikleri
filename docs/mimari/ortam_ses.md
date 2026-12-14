@@ -97,6 +97,9 @@
   3B görünümün kenarlarında kızıl hale yavaşça atar (arayüzün altındaki katman 0, gölgelendirici). Savunma savaşı
   sonuçlanınca (`EventBus.defense_fought(won)`: eşkıya baskını, rakip saldırısı, oyuncu saldırısı ve fetih; keşif hariç)
   kamera sarsılır, ekran yenilgide kızıl, zaferde altın bir an parlar.
+- **Nüfus** (Görkem'in eklediği, aynı gün): ekrandaki bir inşaat bitince `EntityView` `EventBus.population_gained(miktar,
+  dünyadaki nokta)` yayar; bina yere oturunca (0,55 sn) binanın üstünden nüfus başına 4 simge saçılıp üst çubuktaki
+  Nüfus simgesine uçar, "+1 nüfus" yükselir; sayı simgeler vardıkça artar (`TopBar.population_hold / arrive`).
 - **Yapılmadı (önerildi):** eğitim bitince köy kapısından çıkan asker grubu; haritada figürlü ordular ve kervanlar.
 - Kızıl hale saydamlığı 0,3–0,55 (ilk denemede 0,22–0,45 soluk, 0,35–0,7 ışık turunda baskınla birlikte fazla geldi).
 
@@ -116,3 +119,27 @@
   Kuş = iki üçgen kanat, ışıksız koyu renk (`sky.birds`).
 - **Ayar:** Ayarlar › Görüntü › "Gün ve gece, bulut gölgeleri, kuşlar" (`SkyFx.set_enabled`; user://settings.cfg
   [display] sky, açık varsayılan). Üst çubukta hız seçiminin solunda oyun saati ("14:20"; kapalıyken gizli).
+
+### 4.54 Hazır CC0 köylüler (Görkem'in isteği, 2026-12-14: "internetten hazır yürüyen köylüler bulup köye ekle")
+- **Karar:** §2.3'teki "hazır asset paketi yok" kararına istisna; köy yaşamı (§4.20) yeniden açık
+  (`visuals.json › village_life.params.enabled: true`, `kit: true`).
+- **Kaynak:** Quaternius'un ücretsiz [Standard] paketleri, CC0: Modular Character Outfits – Fantasy (Peasant ve Ranger
+  kıyafetleri), Universal Base Characters (gövde, saçlar), Universal Animation Library (45 animasyon). Ham zip'ler
+  `art/hazir/quaternius/` (git'te yok, `.gitignore`); `tools/koylu_hazirla.py` gerekenleri `assets/characters/quaternius/`
+  altına alır (dokular 1024/512 px'e küçültülür; kaynaklar `KAYNAK.md`). Ücretsiz pakette ayrı baş yok: tam gövdeden
+  bağ pozunda baş ve boyun (y ≥ 1,5 m) ile kısa kollu kıyafette önkol ve eller (|x| ≥ 0,48 erkek, 0,70 kadın) üçgenleri
+  bırakılır (`*_Head*.gltf`).
+- **`scripts/world/character_kit.gd` (`CharacterKit`):** figür = kıyafet + baş (+ saç, sakal) glTF'leri, hepsi aynı
+  iskelette (`Armature/Skeleton3D`); her parçanın AnimationPlayer'ı ortak kütüphaneyi (UAL1_Standard.glb; Godot "_Loop"
+  ekini atar ve döngüye alır) aynı anda oynatır: yürürken `Walk` (oynatma hızı gerçek hıza uyar, ayak kaymaz), sohbette
+  `Idle_Talking`, durunca `Idle`, bankta `Sitting_Idle` / konuşan `Sitting_Talking`, nöbetçi `Walk_Formal` (Ranger
+  kıyafeti). Saç dokusu gri: saç ve kaş malzemeleri figür başına rastgele koyu renkle çarpılır. Eski low-poly figürün
+  parçalarına karşılık görünmez yer tutucular (`Proxy`) vardır ki VillageLife'ın yük, bohça ve kol kodu aynen çalışsın.
+- **Sokaklar:** VillageLife yolların Konak'tan (0, 0) başlamasını bekliyordu; şehir sokakları (§4.38) bir ağ.
+  `VillageLife._network_roads`: sokak uçları başka sokağın ortasına değiyorsa orada bölünür, düğümler birleşir, meydanın
+  kenarı Konak'a bağlanır; Konak'tan her bina sokağının ucuna ve kapıya en kısa yol (Dijkstra) eski "yol" olarak verilir.
+- **Ölçü (Görkem: "çok büyük, baya küçült"):** boy 0,95 m (`kit_height`; ilk deneme 1,6), yürüme 0,6 m/sn, nöbetçi
+  0,35, bank oturağı 0,24 m. Kadın oranı 0,45 (`kit_women`).
+- **Bilinen:** tüm medeniyetlerde aynı orta çağ köylü kıyafeti; 3B model ile 2B çizimler yan yana; ~40 figürde deneme
+  penceresinde kare hızı 91'den ~68'e indi (baş dosyaları tam gövdenin köşe verisini taşıyor; gerekirse küçültülür).
+  Dosyalar 24 MB (animasyon glb'si 7,4 MB).

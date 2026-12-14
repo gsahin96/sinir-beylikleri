@@ -132,6 +132,10 @@ signal pause_changed(paused: bool)
 ## `gained`: kaynak kimliği → etkin köye gerçekten eklenen miktar (depoya sığan).
 signal resources_gained(gained: Dictionary)
 
+## Ekrandaki bir inşaat bitti ve nüfus arttı: FxLayer nüfus simgelerini binanın üstünden (`world_position`, etkin
+## 3B görünümün kamerasıyla ekrana çevrilir) üst çubuktaki Nüfus yazısına uçurur.
+signal population_gained(amount: float, world_position: Vector3)
+
 ## Oyuncunun köyünde bir savunma savaşı sonuçlandı (eşkıya baskını, rakip ya da oyuncu saldırısı): ekran sarsılır,
 ## yenilgide kızıl, zaferde altın bir an parlar (FxLayer).
 signal defense_fought(won: bool)

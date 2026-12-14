@@ -77,11 +77,15 @@ func _build_roads() -> void:
 	var layout := GameData.db.village_layout
 	var start_offset := float(_p("road_start_offset", 2.4))
 	var end_offset := float(_p("road_end_offset", 2.1))
+	var lines: Array = []
 	for road in layout.roads:
-		if road.is_empty() or road[0].length() > 0.01:
-			continue
+		if not road.is_empty() and road[0].length() <= 0.01:
+			lines.append(road)
+	if lines.is_empty():
+		lines = _network_roads(layout.roads)   # şehir sokakları (2026-12-11): ağdan Konak'tan çıkan yollar
+	for road: Array in lines:
 		var points := PackedVector3Array()
-		for p in road:
+		for p: Vector2 in road:
 			points.append(Vector3(p.x, 0.0, p.y))
 		var end_id := ""
 		for plot_id: String in layout.plots:
@@ -93,6 +97,94 @@ func _build_roads() -> void:
 			_roads.append(points)
 			_road_ends_outside.append(not ends_at_plot)
 			_road_plot.append(end_id)
+
+
+## Şehir görünümünün sokakları (village_layout.roads: kapı yolu, meydanı çevreleyen halka, ara sokaklar, binalara kısa
+## sokaklar; Konak'tan başlamaz) birbirine bağlı bir ağdır. Köylüler eskisi gibi Konak'tan bir yola çıkıp sonuna gider:
+## ağın düğümleri birleştirilir (uçlar başka bir sokağın ortasına değiyorsa orada bölünür), meydanın kenarındaki uçlar
+## Konak'a (0, 0) bağlanır ve Konak'tan her bina sokağının ucuna ve köyün dışına giden en kısa yollar çıkarılır.
+static func _network_roads(roads: Array) -> Array:
+	const MERGE := 0.35
+	const SNAP := 0.8
+	const SQUARE := 4.6
+	var lines: Array = []
+	for road: Array in roads:
+		if road.size() >= 2:
+			lines.append(road.duplicate())
+	# Uçlar başka bir sokağın ortasına değiyorsa o sokağa bölme noktası eklenir.
+	for li in lines.size():
+		for end_i: int in [0, (lines[li] as Array).size() - 1]:
+			var e: Vector2 = lines[li][end_i]
+			for lj in lines.size():
+				if lj == li:
+					continue
+				var other: Array = lines[lj]
+				for k in other.size() - 1:
+					var a: Vector2 = other[k]
+					var b: Vector2 = other[k + 1]
+					var q := Geometry2D.get_closest_point_to_segment(e, a, b)
+					if q.distance_to(e) < SNAP and q.distance_to(a) > MERGE and q.distance_to(b) > MERGE:
+						other.insert(k + 1, q)
+						lines[li][end_i] = q
+						break
+	var nodes: Array[Vector2] = [Vector2.ZERO]   # 0: Konak
+	var edges: Dictionary = {0: {}}
+	var find := func(p: Vector2) -> int:
+		for i in nodes.size():
+			if nodes[i].distance_to(p) < MERGE:
+				return i
+		nodes.append(p)
+		edges[nodes.size() - 1] = {}
+		return nodes.size() - 1
+	var link := func(i: int, j: int) -> void:
+		if i != j:
+			var d := nodes[i].distance_to(nodes[j])
+			(edges[i] as Dictionary)[j] = d
+			(edges[j] as Dictionary)[i] = d
+	var degree_one: Array[int] = []
+	for line: Array in lines:
+		var prev := -1
+		for p: Vector2 in line:
+			var i: int = find.call(p)
+			if prev >= 0:
+				link.call(prev, i)
+			prev = i
+	for i in range(1, nodes.size()):
+		if nodes[i].length() < SQUARE:
+			link.call(0, i)   # meydanın kenarı Konak'a
+	for i in range(1, nodes.size()):
+		if (edges[i] as Dictionary).size() == 1:
+			degree_one.append(i)
+	# Konak'tan en kısa yollar (Dijkstra).
+	var dist: Dictionary = {0: 0.0}
+	var prev_of: Dictionary = {}
+	var open: Array[int] = [0]
+	while not open.is_empty():
+		var best := 0
+		for k in open.size():
+			if float(dist[open[k]]) < float(dist[open[best]]):
+				best = k
+		var u: int = open[best]
+		open.remove_at(best)
+		for v: int in edges[u]:
+			var nd: float = float(dist[u]) + float(edges[u][v])
+			if not dist.has(v) or nd < float(dist[v]):
+				dist[v] = nd
+				prev_of[v] = u
+				open.append(v)
+	var result: Array = []
+	for target in degree_one:
+		if not dist.has(target) or nodes[target].length() < SQUARE:
+			continue
+		var path: Array = []
+		var at := target
+		while true:
+			path.push_front(nodes[at])
+			if at == 0:
+				break
+			at = prev_of[at]
+		result.append(path)
+	return result
 
 
 static func _trim(points: PackedVector3Array, from_start: float, from_end: float) -> PackedVector3Array:
@@ -618,10 +710,16 @@ func _build_benches() -> void:
 			var count := int(e[3 + b])
 			for i in count:
 				var node := _random_figure()
-				var pos := bench_pos + side * ((i - (count - 1) / 2.0) * 0.42)
+				var kit := CharacterKit.is_kit(node)
+				var pos := bench_pos + side * ((i - (count - 1) / 2.0) * (float(_p("kit_bench_spacing", 0.6)) if kit else 0.42))
 				node.position = Vector3(pos.x, seat - (0.36 - 0.04) * scale, pos.z)
 				var yaw := atan2(facing.x, facing.z)
 				node.rotation.y = yaw
+				if kit:
+					# Oturma animasyonunda kalça modelin kökünden seat_height kadar yukarıda; kök yerde, bankın önünde.
+					node.position = Vector3(pos.x, 0.0, pos.z) + facing * float(_p("kit_seat_forward", 0.1))
+					CharacterKit.play(node, "sit")
+					CharacterKit.randomize_phase(node)
 				var parts: Dictionary = node.get_meta("parts")
 				for leg: String in ["leg_l", "leg_r"]:
 					(parts[leg] as Node3D).rotation.x = -1.45   # bacaklar öne, oturur
@@ -668,6 +766,9 @@ func _update_groups(delta: float) -> void:
 		var k := _ease(6.0, delta)
 		for st in sitters:
 			var node: Node3D = st["node"]
+			if CharacterKit.is_kit(node):
+				CharacterKit.play(node, "sit_talk" if st == speaker and not laughing else "sit")
+				continue
 			var parts: Dictionary = node.get_meta("parts")
 			st["gesture"] += delta
 			var g: float = st["gesture"]
@@ -1024,6 +1125,18 @@ static func _animate(node: Node3D, state: Dictionary, walk_delta: float, chattin
 	var parts: Dictionary = node.get_meta("parts")
 	var speed: float = state.get("cur_speed", state["speed"])
 	var walking := walk_delta > 0.0 and speed > 0.05
+	if CharacterKit.is_kit(node):
+		# Hazır model: yürüme / konuşma / bekleme animasyonu (yürüyüş hızı gerçek hıza uyar).
+		var first := str(node.get_meta("kit_anim")).is_empty()
+		if chatting:
+			CharacterKit.play(node, "talk")
+		elif walking:
+			CharacterKit.play(node, "guard_walk" if parts.get("soldier", false) else "walk", speed)
+		else:
+			CharacterKit.play(node, "idle")
+		if first:
+			CharacterKit.randomize_phase(node)
+		return
 	if walking:
 		state["phase"] += walk_delta * speed * 9.0
 		state["stride"] = minf(1.0, state.get("stride", 0.0) + delta * 4.0)
@@ -1066,6 +1179,10 @@ static func _animate(node: Node3D, state: Dictionary, walk_delta: float, chattin
 ## Low-poly insan: iki bacak (kalçadan döner), gövde; omuzdan dönen iki kol ve eller; baş ve başlık;
 ## askerde sağ elde mızrak. Parçalar meta "parts"ta (tüm meshler "meshes"te; solma için).
 func _figure(clothes: Color, headwear: Color, soldier: bool) -> Node3D:
+	if bool(_p("kit", false)) and CharacterKit.is_available():
+		# Hazır CC0 köylüler (Görkem, 2026-12-14): kadın / erkek köylü, nöbetçide korucu kıyafeti.
+		var kind := "guard" if soldier else ("peasant_f" if _rng.randf() < float(_p("kit_women", 0.45)) else "peasant_m")
+		return CharacterKit.make(kind, float(_p("kit_height", 1.6)), _rng)
 	var height := float(_p("figure_height", 0.85))
 	var root := Node3D.new()
 	root.scale = Vector3.ONE * (height / 0.85)

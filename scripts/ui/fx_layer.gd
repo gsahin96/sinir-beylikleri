@@ -34,6 +34,9 @@ const END_SCALE := 0.55
 ## Yükselen yazı: yükselme (piksel) ve süre (sn).
 const FLOAT_RISE := 70.0
 const FLOAT_TIME := 1.3
+## Nüfus: birim başına simge sayısı ve binanın yere oturmasını (EventFx.SETTLE_TIME) bekleme.
+const POPULATION_ICONS_PER_UNIT := 4.0
+const POPULATION_DELAY := 0.55
 ## Tehlike halesi: en koyu kenar saydamlığı, atış süresi (sn), renk.
 const DANGER_ALPHA := Vector2(0.3, 0.55)
 const DANGER_PERIOD := 1.6
@@ -90,6 +93,7 @@ func _ready() -> void:
 	EventBus.raid_changed.connect(func() -> void: _check_danger(GameClock.now()))
 	EventBus.state_loaded.connect(func() -> void: _check_danger(GameClock.now()))
 	EventBus.defense_fought.connect(_on_defense_fought)
+	EventBus.population_gained.connect(_on_population_gained)
 
 
 ## Köylerinden birine ordu yürüyor mu (BaskınŞeridi'yle aynı kaynaklar).
@@ -170,8 +174,30 @@ func _on_resources_gained(gained: Dictionary) -> void:
 		float_text(origin, "+" + UiText.number(total), Color(1.0, 0.92, 0.55))
 
 
-## Tek simgenin yolculuğu: saçıl, asılı kal, kutuya uç, var.
-func _launch(texture: Texture2D, fallback: Color, origin: Vector2, display: ResourceDisplay, part: float,
+## Nüfus arttı (ekranda biten inşaat): bina yere oturunca üstünden nüfus simgeleri saçılıp Nüfus yazısına uçar.
+func _on_population_gained(amount: float, world_position: Vector3) -> void:
+	var camera := get_viewport().get_camera_3d()
+	var top := get_tree().get_first_node_in_group(&"population_display")
+	if amount <= 0.0 or camera == null or top == null or not (top as Control).is_visible_in_tree() \
+			or camera.is_position_behind(world_position):
+		return
+	var pixel := camera.unproject_position(world_position)
+	var origin := get_viewport().get_final_transform().affine_inverse() * pixel
+	if not _root.get_global_rect().has_point(origin):
+		return
+	var count := clampi(roundi(amount * POPULATION_ICONS_PER_UNIT), MIN_ICONS - 1, MAX_ICONS - 4)
+	top.call("population_hold", count, amount)
+	var texture := Icons.texture(GameState.db, "population", ICON_SIZE * 2)
+	for i in count:
+		_launch(texture, Color(0.9, 0.85, 0.7), origin, top, amount / count, POPULATION_DELAY + i * STAGGER * 1.5)
+	var label_at := origin
+	get_tree().create_timer(POPULATION_DELAY).timeout.connect(func() -> void:
+		float_text(label_at, "+" + UiText.number(amount) + " nüfus", Color(0.95, 0.92, 0.8)))
+
+
+## Tek simgenin yolculuğu: saçıl, asılı kal, kutuya uç, var. `display` hedef: icon_center() ve arrive(part) verir
+## (ResourceDisplay ya da üst çubuğun nüfusu).
+func _launch(texture: Texture2D, fallback: Color, origin: Vector2, display: Control, part: float,
 		delay: float) -> void:
 	var icon: Control
 	if texture != null:
@@ -205,16 +231,16 @@ func _launch(texture: Texture2D, fallback: Color, origin: Vector2, display: Reso
 			_rng.randf_range(FLY_TIME.x, FLY_TIME.y)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func() -> void:
 		if is_instance_valid(display):
-			display.arrive(part)
+			display.call("arrive", part)
 		icon.queue_free())
 
 
 ## Uçuşun bir anı: tıklanan yerin çevresinden kutuya yana kavisli (ikinci derece Bézier) yol; hedef her karede
 ## yeniden okunur (pencere boyutu değişse de doğru yere iner).
-func _fly(icon: Control, start: Vector2, display: ResourceDisplay, arc: float, spin: float, t: float) -> void:
+func _fly(icon: Control, start: Vector2, display: Control, arc: float, spin: float, t: float) -> void:
 	if not is_instance_valid(display):
 		return
-	var target := display.icon_center()
+	var target: Vector2 = display.call("icon_center")
 	var middle := (start + target) / 2.0 + (target - start).orthogonal().normalized() * arc
 	var point := start.lerp(middle, t).lerp(middle.lerp(target, t), t)
 	icon.position = point - icon.pivot_offset

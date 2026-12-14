@@ -5,3 +5,6 @@
 # Dışa aktarma çıktıları
 /build/
 *.tmp
+
+# Hazır CC0 paketlerin ham zip ve açılmış dosyaları (büyük; oyuna yalnızca gerekenler assets/ altına alınır)
+art/hazir/

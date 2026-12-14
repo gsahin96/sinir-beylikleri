@@ -17,6 +17,14 @@ var _home := Button.new()
 var _pause_banner := PauseBanner.new()
 ## Oyun saati (SkyFx.hour_of_day; gök efektleri kapalıyken gizli).
 var _clock := Label.new()
+## Nüfus uçan simgeleri (FxLayer, Görkem 2026-12-14): simgeler yoldayken artış bekletilir, vardıkça sayılır.
+const POPULATION_GROUP := &"population_display"
+const PULSE_SCALE := 1.45
+const PULSE_TIME := 0.22
+var _population_icon: Control
+var _pop_pending := 0.0
+var _pop_held := 0
+var _pop_pulse: Tween
 
 @onready var _village_name: Label = %VillageName
 @onready var _resources_row: HBoxContainer = %Resources
@@ -67,6 +75,11 @@ func _ready() -> void:
 	_population.get_parent().move_child(_vp, _population.get_index())
 	# Nüfus simgesi yazının hemen solunda (ZP düğmesi yerleştikten sonra).
 	var population_icon := Icons.rect(GameData.db, "population", ICON_SIZE)
+	_population_icon = population_icon
+	add_to_group(POPULATION_GROUP)
+	EventBus.active_village_changed.connect(func() -> void:
+		_pop_pending = 0.0
+		_pop_held = 0)
 	_population.get_parent().add_child(population_icon)
 	_population.get_parent().move_child(population_icon, _population.get_index())
 	EventBus.simulation_advanced.connect(func(_now: float) -> void: _refresh_vp())
@@ -136,9 +149,35 @@ func _refresh() -> void:
 	for display in _displays:
 		display.update_values(s.resources[display.resource_id], Economy.capacity(db, s, display.resource_id),
 				net[display.resource_id])
-	_population.text = "Nüfus %d" % Economy.population(db, s)
+	_population.text = "Nüfus %d" % maxi(0, Economy.population(db, s) - roundi(_pop_pending))
 	_population.tooltip_text = "Saatlik tüketim: %s %s" % [
 			UiText.number(Economy.upkeep_per_hour(db, s)), db.resources[db.balance.upkeep_resource].name]
+
+
+## Uçan nüfus simgelerinin hedefi: nüfus simgesinin ortası.
+func icon_center() -> Vector2:
+	return _population_icon.get_global_rect().get_center()
+
+
+## `count` simge `amount` nüfusu taşıyor: varana dek sayı eksik gösterilir.
+func population_hold(count: int, amount: float) -> void:
+	_pop_held += count
+	_pop_pending += amount
+	_refresh()
+
+
+## Bir simge vardı: payı sayıya eklenir, simge zıplar.
+func arrive(part: float) -> void:
+	_pop_held = maxi(0, _pop_held - 1)
+	_pop_pending = 0.0 if _pop_held == 0 else maxf(0.0, _pop_pending - part)
+	_refresh()
+	if _pop_pulse != null:
+		_pop_pulse.kill()
+	_population_icon.pivot_offset = _population_icon.size / 2.0
+	_population_icon.scale = Vector2.ONE * PULSE_SCALE
+	_pop_pulse = create_tween()
+	_pop_pulse.tween_property(_population_icon, "scale", Vector2.ONE, PULSE_TIME) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _refresh_vp() -> void:
