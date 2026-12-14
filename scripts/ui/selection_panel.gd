@@ -726,6 +726,19 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 				site.level + 1])
 	_rival_site = site
 	_rival_attack_value = _add_detail("Saldırı", _rival_attack_text(db, s, site))
+	# Akıl (RivalMind): köylerimizi ne zaman keşfetti, bize kin tutuyor mu.
+	var now := GameClock.now()
+	var last_look := -1.0
+	for v in s.villages:
+		var intel: Dictionary = site.scouted.get(str(v.id), {})
+		if not intel.is_empty():
+			last_look = maxf(last_look, float(intel["time"]))
+	_add_detail("Keşif", "Köyünü %s keşfetti; savunmanı biliyor" % UiText.ago(last_look, now) if last_look > 0.0
+			else "Köyünü henüz keşfetmedi (gözcülerin onunkileri durdurabilir)")
+	var grudge := float(site.grudges.get(str(s.player.id), 0.0))
+	if grudge > now:
+		_add_detail("Kin", "Ona saldırdığın ya da onu keşfettiğin için %s boyunca önce seni hedefler"
+				% UiText.duration(grudge - now))
 	var slots := Rivals.vassal_slots(db, s)
 	_add_detail("Tabiiyet", "%d / %d hak kullanılıyor" % [Rivals.vassal_count(s), slots] if slots > 0
 			else "Hakkın yok (%s)" % UiText.vassal_slot_hint(db))

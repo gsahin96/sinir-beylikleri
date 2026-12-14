@@ -1429,7 +1429,15 @@ func _handle_event(event: Dictionary) -> void:
 			var attacker_name: String = attacker.name if attacker != null else "Rakip"
 			EventBus.raid_changed.emit()
 			EventBus.sites_changed.emit()
-			if result["kind"] == "launched":
+			if result["kind"] == RivalMind.KIND_SCOUTED:
+				EventBus.reports_changed.emit()
+				if result["success"]:
+					EventBus.notification_posted.emit("%s gözcüleri köyünü keşfetti: savunmanı biliyorlar" %
+							UiText.with_genitive(attacker_name), "warning")
+				else:
+					EventBus.notification_posted.emit("%s gözcüleri püskürtüldü" % UiText.with_genitive(attacker_name),
+							"success")
+			elif result["kind"] == "launched":
 				EventBus.notification_posted.emit("%s ordusu köyüne yürüyor! (%s)" % [UiText.with_genitive(attacker_name),
 						UiText.duration(result["army"].end_time - GameClock.now())], "error")
 				EventBus.sound_requested.emit("war_drums")

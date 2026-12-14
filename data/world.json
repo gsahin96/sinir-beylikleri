@@ -50,7 +50,8 @@
     ],
     "loot_start_per_level": 260,
     "loot_growth_per_level_hour": 18,
-    "loot_cap_per_level": 700
+    "loot_cap_per_level": 700,
+    "growth": { "_aciklama": "Obalar zamanla güçlenir (Görkem, 2026-12-14): her days_per_level oyun gününde bir seviye atlar, en fazla max_level; yeni seviyenin askerleri hemen katılır (rastgele payı olmadan), ganimet sınırı seviyeyle büyür.", "days_per_level": 3, "max_level": 7 }
   },
   "oases": {
     "level": { "distance_divisor": 3, "random": 0.7, "min": 1, "max": 3 },

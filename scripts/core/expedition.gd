@@ -22,6 +22,8 @@ const TYPE_BANDIT_RAID := "bandit_raid"
 ## Ortak saldırıya katılma: birlikler (ve isteğe bağlı kahraman, hükümdarlar) kampa yürür (x, y kamp; target_id
 ## ortak saldırının kimliği; bkz. JointAttacks).
 const TYPE_JOIN := "join"
+## Rakip beyliğin gözcüleri (s.rival_scouts'ta; x, y = rakip, target_id = keşfedilen köy; bkz. Rivals).
+const TYPE_RIVAL_SCOUT := "rival_scout"
 
 var id: int = 0
 var type: String = ""

@@ -10,6 +10,12 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-14 akşam: beylikler ve obalar daha zeki ve güçlü (kayıt v46)
+- Görkem'in seçimleri: keşif sonra yeterli ordu, intikam, koçbaşı; keşif raporlu; "Belirgin" hız/güç; obalar büyür.
+  `core/RivalMind`, `rivals.json`, `world.json › camps.growth` (`docs/mimari/rakipler.md` sonu). 684 test; tempo:
+  beylikler 15. günde sv ~10. Oyunda elle denenmedi; beylik paneli ve keşif raporu ekran görüntüsüyle bakıldı.
+  Denge gözlemi gerekebilir (erken saldırılar seviye 2'den, gün 2'den sonra).
+
 ### ▶ 2026-12-14: Kuşatma Atölyesi, koçbaşı ve mancınık (kayıt v45)
 - Görkem'in isteği: yeni bina + koçbaşı + mancınık. Görkem önerilerin hepsini seçti (`binalar_arastirma.md` §4.51):
   koçbaşı savaştan önce Suru yıkar (2 + L birim/seviye; rakibin suru 6 oyun saatinde bir seviye onarılır), mancınık

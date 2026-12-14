@@ -116,6 +116,17 @@ static func make_team(s: GameStateData, members: Array[int], team_name: String =
 	return team
 
 
+## Rakip bu köyü `t` anında keşfetmiş olsun (RivalMind: bilgi taze olunca keşif atlanır, doğrudan karar verir).
+static func rival_knows(s: GameStateData, site: MapSite, v: VillageState, t: float) -> void:
+	var previous_player := s.use_player(s.owner_of(v))
+	var previous_village := s.use_village(v)
+	var intel := RivalMind.read_village(real_db(), s, v)
+	s.use_village(previous_village)
+	s.use_player(previous_player)
+	intel["time"] = t
+	site.scouted[str(v.id)] = intel
+
+
 static func with_hero(s: GameStateData) -> GameStateData:
 	Hero.complete_revive(real_db(), s)
 	return s

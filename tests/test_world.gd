@@ -170,7 +170,9 @@ func test_camp_loot_grows_to_cap() -> void:
 	World.update_site(db, s, site, 1000.0 + 3600.0)
 	check_approx(site.stash["wood"], 2 * 18.0, 0.0001, "saatte seviye × 18 × hız")
 	World.update_site(db, s, site, 1000.0 + 3600.0 * 1000)
-	check_eq(site.stash["crop"], 1400.0, "üst sınır 700 × seviye")
+	# Oba bu arada büyüdü (her 3 oyun gününde bir seviye, en çok 7; Görkem 2026-12-14): sınır yeni seviyeyle.
+	check_eq(site.level, db.world.camps.growth_max_level)
+	check_eq(site.stash["crop"], 700.0 * site.level, "üst sınır 700 × seviye")
 
 
 func test_oasis_grows_only_its_resource() -> void:

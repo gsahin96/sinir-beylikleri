@@ -56,7 +56,9 @@ extends RefCounted
 ##   44: Ortak saldırılar (dünyada "joint_attacks": kamp, hedef, gruplar; sefer türü "join"; eskilerde yok)
 ##   45: Kuşatma (seferde isteğe bağlı "siege_target": mancınık hedefi; rakipte "wall_damage": {levels, time}; eskilerde
 ##       yok: hedef rastgele, sur sağlam)
-const CURRENT_VERSION := 45
+##   46: Rakip aklı (yerde "scouted", "grudges"; rival_attacks.scouts; sefer türü "rival_scout"); obalar
+##       büyür ("next_level_at" obada da); eskilerde yok
+const CURRENT_VERSION := 46
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -144,6 +146,7 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 
 	_decode_sites(db, s, d, now, warnings)
 	_decode_rival_attacks(db, s, d, now, warnings)
+	_decode_rival_scouts(db, s, d, warnings)
 	_decode_alliances(db, s, d, warnings)
 	_fix_support(db, s, warnings)
 	_decode_joint_attacks(db, s, d, warnings)
@@ -796,6 +799,21 @@ static func _decode_joint_attacks(db: GameDb, s: GameStateData, d: Dictionary, w
 		s.joint_attacks.append(joint)
 
 
+## Rakip gözcüleri (dünya; rival_attacks.scouts): rakibi ve hedef köyü var olmalı.
+static func _decode_rival_scouts(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
+	s.rival_scouts.clear()
+	var src: Dictionary = d.get("rival_attacks") if d.get("rival_attacks") is Dictionary else {}
+	for entry: Variant in (src.get("scouts") if src.get("scouts") is Array else []):
+		var scout: Expedition = Expedition.from_dict(entry) if entry is Dictionary else null
+		if scout == null or scout.type != Expedition.TYPE_RIVAL_SCOUT or Rivals.site_of(s, scout) == null \
+				or s.any_village_by_id(scout.target_id) == null:
+			warnings.append("Kayıttaki bir rakip gözcüsü geçersizdi, kaldırıldı.")
+			continue
+		scout.troops = _known_units(db, scout.troops)
+		if Combat.total(scout.troops) > 0:
+			s.rival_scouts.append(scout)
+
+
 ## Kimlik sayacı: kayıttaki ile tüm oyuncuların sefer, macera ve rapor kimliklerinin büyüğünden sonrası.
 ## Takımlar (yalnızca çok oyunculu dünyada): üyeler var olan oyuncular ve her oyuncu en fazla bir takımda; adsız
 ## veya kimliği yinelenen takım atılır; takımlı modda takımlar (boş olsalar da) kalır, eksikleri açılır ve üye sayısı
@@ -909,6 +927,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		45:
+			pass  # v45 → v46: rakip aklı ve oba büyümesi; eski kayıtlarda yok (oba zamanlayıcısı okumada kurulur).
 		44:
 			pass  # v44 → v45: kuşatma (mancınık hedefi, rakibin yıkık suru); eski kayıtlarda yok.
 		43:

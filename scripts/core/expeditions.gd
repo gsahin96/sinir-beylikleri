@@ -345,6 +345,8 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		results.append({"kind": "bounced", "move": move})
 		return results
 	World.update_site(db, s, site, t)
+	if site.is_rival():
+		RivalMind.note_grudge(db, s, site, t)   # keşfeden ya da saldıran oyuncuya kin tutar
 
 	if move.type == Expedition.TYPE_SCOUT:
 		var duel := Scouting.duel(db, move.troops, site.troops)

@@ -250,6 +250,9 @@ static func marching_troops(s: GameStateData, site: MapSite) -> Dictionary[Strin
 	for army in s.rival_attacks:
 		if army.x == site.x and army.y == site.y:
 			result = Combat.plus(result, army.troops)
+	for scout in s.rival_scouts:   # keşifteki gözcüler (RivalMind)
+		if scout.x == site.x and scout.y == site.y:
+			result = Combat.plus(result, scout.troops)
 	return result
 
 
@@ -328,6 +331,8 @@ static func next_attack_event_time(s: GameStateData) -> float:
 	var best := INF
 	for army in s.rival_attacks:
 		best = minf(best, army.end_time)
+	for scout in s.rival_scouts:
+		best = minf(best, scout.end_time)
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
 		if site.is_rival() and not site.vassal and site.next_attack_at > 0.0:
@@ -340,6 +345,11 @@ static func next_attack_event_time(s: GameStateData) -> float:
 ##         {"kind": "launched", "site": MapSite, "army": Expedition}]
 static func attack_tick(db: GameDb, s: GameStateData, t: float, now: float) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
+	for scout in s.rival_scouts.duplicate():
+		if scout.end_time <= t:
+			var scouted := RivalMind.scout_arrive(db, s, scout, t)
+			if not scouted.is_empty():
+				results.append(scouted)
 	for army in s.rival_attacks.duplicate():
 		if army.end_time <= t:
 			results.append(_arrive(db, s, army, t, now))
@@ -356,7 +366,6 @@ static func attack_tick(db: GameDb, s: GameStateData, t: float, now: float) -> A
 ## (bir sonraki deneme aralık sonra; yoldaki ordu yüzünden geçtiyse o ordunun varışından sonra).
 static func _try_launch(db: GameDb, s: GameStateData, site: MapSite, t: float) -> Expedition:
 	update(db, s, site, t)
-	var army := army_for(db, site)
 	if s.rival_attacks.size() >= db.rivals.attack_max_armies_marching:
 		var first_arrival := INF
 		for other in s.rival_attacks:
@@ -364,12 +373,23 @@ static func _try_launch(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 		site.next_attack_at = maxf(first_arrival, t) + db.rivals.attack_min_gap_minutes * 60.0
 		return null
 	site.next_attack_at = t + attack_interval_seconds(db, s)
-	if not s.rival_attacks_enabled or site.level < db.rivals.attack_min_level or Combat.total(army) <= 0:
+	if not s.rival_attacks_enabled or site.level < db.rivals.attack_min_level:
 		return null
-	site.troops = Combat.minus(site.troops, army)
-	var target := target_village(s, site, t)
+	# Akıl (RivalMind; Görkem, 2026-12-14): hedef (intikam ya da en yakın), bilgisi yoksa önce keşif, sonra savunmayı
+	# yenecek en küçük ordu; yetmiyorsa saldırmaz.
+	var target := RivalMind.target_for(db, s, site, t)
 	if target == null:
 		return null   # herkes korumada
+	var intel := RivalMind.fresh_intel(db, s, site, target, t)
+	if intel.is_empty():
+		var scout := RivalMind.send_scouts(db, s, site, target, t)
+		if scout != null:
+			site.next_attack_at = scout.end_time + db.rivals.attack_min_gap_minutes * 60.0   # keşiften sonra karar
+		return null
+	var army := RivalMind.plan_army(db, site, intel)
+	if army.is_empty():
+		return null   # savunma güçlü: büyüyene kadar bekler
+	site.troops = Combat.minus(site.troops, army)
 	var move := Expedition.new()
 	move.id = s.take_id()
 	move.type = Expedition.TYPE_RIVAL_ATTACK
@@ -427,6 +447,11 @@ static func set_attacks_enabled(db: GameDb, s: GameStateData, enabled: bool, now
 				update(db, s, site, now)
 				site.troops = Combat.plus(site.troops, army.troops)
 		s.rival_attacks.clear()
+		for scout in s.rival_scouts:
+			var scout_site := site_of(s, scout)
+			if scout_site != null:
+				scout_site.troops = Combat.plus(scout_site.troops, scout.troops)
+		s.rival_scouts.clear()
 	s.rival_attacks_enabled = enabled
 
 
@@ -466,6 +491,10 @@ static func subjugate(db: GameDb, s: GameStateData, site: MapSite, t: float) -> 
 		if site_of(s, army) == site:
 			site.troops = Combat.plus(site.troops, army.troops)
 			s.rival_attacks.erase(army)
+	for scout in s.rival_scouts.duplicate():
+		if site_of(s, scout) == site:
+			site.troops = Combat.plus(site.troops, scout.troops)
+			s.rival_scouts.erase(scout)
 	site.vassal = true
 	site.owner_village = s.village.id
 	site.rebellion_check_at = t + rebellion_check_seconds(db, s)

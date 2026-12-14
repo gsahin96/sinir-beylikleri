@@ -1,6 +1,7 @@
 extends TestCase
-## Rakip saldırıları (Adım 2): deneme zamanlaması, ordu, yürüyüş, köy savunması (Raids.defend), ganimet ve
-## dönüş, toparlanmada yoldaki birlikler, aynı anda tek ordu, min_gap / çevrimdışı kuralı, aç/kapa, kayıt v10.
+## Rakip saldırıları: deneme zamanlaması, yürüyüş, köy savunması (Raids.defend), ganimet ve dönüş, toparlanmada yoldaki
+## birlikler, aynı anda tek ordu, min_gap / çevrimdışı kuralı, aç/kapa, kayıt. Akıl (RivalMind; Görkem, 2026-12-14):
+## önce keşif, savunmayı yenecek en küçük ordu, güçlü köyde bekleme, intikam, koçbaşı; obaların büyümesi.
 
 
 func _troops(d: Dictionary) -> Dictionary[String, int]:
@@ -10,8 +11,9 @@ func _troops(d: Dictionary) -> Dictionary[String, int]:
 	return result
 
 
-## Verilen yerde, seviyede, tam güçte rakip; saldırı denemesi `attack_at`'ta (0 = kurulmadı).
-func _rival(s: GameStateData, x: int, y: int, level: int, attack_at: float) -> MapSite:
+## Verilen yerde, seviyede, tam güçte rakip; saldırı denemesi `attack_at`'ta (0 = kurulmadı). `known`: oyuncunun köyünü
+## şimdi keşfetmiş (keşif atlanır).
+func _rival(s: GameStateData, x: int, y: int, level: int, attack_at: float, known: bool = true) -> MapSite:
 	var db := real_db()
 	var site := MapSite.new()
 	site.kind = MapSite.KIND_RIVAL
@@ -28,6 +30,8 @@ func _rival(s: GameStateData, x: int, y: int, level: int, attack_at: float) -> M
 	site.next_level_at = 0.0   # bu testlerde seviye atlamasın
 	site.next_attack_at = attack_at
 	s.sites[site.key()] = site
+	if known:
+		rival_knows(s, site, s.village, s.last)
 	return site
 
 
@@ -46,7 +50,7 @@ func _events(events: Array[Dictionary], kind: String) -> Array[Dictionary]:
 	return result
 
 
-func test_launch_sends_half_army_and_marches() -> void:
+func test_launch_sends_smallest_winning_army() -> void:
 	var db := real_db()
 	var s := _state()
 	var site := _rival(s, 5, 0, 3, 1100.0)
@@ -54,12 +58,13 @@ func test_launch_sends_half_army_and_marches() -> void:
 	var launched := _events(events, "launched")
 	check_eq(launched.size(), 1, "deneme anında yola çıkar")
 	var army: Expedition = launched[0]["army"]
-	check_eq(army.troops, _troops({"mizrakci": 14, "kilic": 6}), "her türün yarısı (S3: 28 + 12)")
-	check_eq(site.troops, _troops({"mizrakci": 14, "kilic": 6, "gozcu": 8}), "gidenler beylikten düşer; gözcüler kalır")
+	# Birliksiz köy (sabit savunma 10): ordunun %80'inin onda biri yeter (S3: 42 mızrakçı, 18 kılıç → 4 + 2).
+	check_eq(army.troops, _troops({"mizrakci": 4, "kilic": 2}), "savunmayı yenecek en küçük ordu")
+	check_eq(site.troops, Combat.minus(site.base_troops, army.troops), "gidenler beylikten düşer; gözcüler kalır")
 	# uzaklık 5, en yavaş Kılıç (6 kare/sa), hız ×1: 3000 sn
 	check_approx(army.end_time - army.start_time, 3000.0, 0.01, "yürüyüş süresi oyuncu seferleriyle aynı formül")
 	var interval := site.next_attack_at - 1100.0
-	check(interval >= 36.0 * 3600.0 - 0.01 and interval <= 60.0 * 3600.0 + 0.01, "sonraki deneme 36–60 sa sonra")
+	check(interval >= 24.0 * 3600.0 - 0.01 and interval <= 36.0 * 3600.0 + 0.01, "sonraki deneme 24–36 sa sonra")
 
 
 func test_min_warning_for_close_rivals() -> void:
@@ -76,15 +81,16 @@ func test_min_warning_for_close_rivals() -> void:
 func test_no_launch_below_min_level_or_when_disabled() -> void:
 	var db := real_db()
 	var s := _state()
-	var weak := _rival(s, 5, 0, 2, 1100.0)
+	var weak := _rival(s, 5, 0, 1, 1100.0)
 	Simulation.advance(db, s, 1100.0)
-	check(s.rival_attacks.is_empty(), "seviye 2 saldırmaz")
+	check(s.rival_attacks.is_empty(), "seviye 1 saldırmaz")
 	check(weak.next_attack_at > 1100.0, "deneme ertelenir")
 	var s2 := _state()
 	s2.rival_attacks_enabled = false
 	_rival(s2, 5, 0, 5, 1100.0)
 	Simulation.advance(db, s2, 1100.0)
 	check(s2.rival_attacks.is_empty(), "kapalıyken saldırmaz")
+	check(s2.rival_scouts.is_empty(), "kapalıyken keşfe de çıkmaz")
 
 
 func test_rival_wins_steals_and_returns() -> void:
@@ -95,6 +101,7 @@ func test_rival_wins_steals_and_returns() -> void:
 		s.resources[res_id] = 700.0
 	Simulation.advance(db, s, 1100.0)
 	var army: Expedition = s.rival_attacks[0]
+	var home := site.troops.duplicate()
 	var events := Simulation.advance(db, s, army.end_time)
 	var arrived := _events(events, "arrived")
 	check_eq(arrived.size(), 1)
@@ -112,24 +119,24 @@ func test_rival_wins_steals_and_returns() -> void:
 		stash_total += site.stash[res_id]
 	check(stash_total >= float(stolen) - 0.01, "çalınan beyliğin ganimetine eklenir (üstüne kendi büyümesi)")
 	var survivors := Combat.minus(army.troops, report["lost"])
-	check_eq(site.troops, Combat.plus(_troops({"mizrakci": 14, "kilic": 6, "gozcu": 8}), survivors), "sağ kalanlar döner")
+	check_eq(site.troops, Combat.plus(home, survivors), "sağ kalanlar döner")
 	check(s.rival_attacks.is_empty())
 
 
-func test_village_repels_and_rival_stays_weak() -> void:
+func test_village_repels_stale_intel_and_rival_stays_weak() -> void:
 	var db := real_db()
 	var s := _state()
 	var site := _rival(s, 5, 0, 3, 1100.0)
-	s.troops["mizrakci"] = 100
+	s.troops["mizrakci"] = 100   # keşiften sonra güçlendi: beylik eski bilgiyle küçük ordu yollar
 	Simulation.advance(db, s, 1100.0)
-	var end_time: float = s.rival_attacks[0].end_time
-	var events := Simulation.advance(db, s, end_time)
+	var army: Expedition = s.rival_attacks[0]
+	var events := Simulation.advance(db, s, army.end_time)
 	var report: Dictionary = _events(events, "arrived")[0]["report"]
 	check(report["win"], "köy püskürtür")
-	check_eq(Combat.total(report["lost"]), 20, "saldıranların tamamı düşer")
-	check_eq(site.troops, _troops({"mizrakci": 14, "kilic": 6, "gozcu": 8}), "beylik zayıf kalır")
-	# Sonra kayıplar toparlanır (8 oyun saati).
-	World.update_site(db, s, site, end_time + 8.0 * 3600.0)
+	check_eq(Combat.total(report["lost"]), Combat.total(army.troops), "saldıranların tamamı düşer")
+	check_eq(site.troops, Combat.minus(site.base_troops, army.troops), "beylik zayıf kalır")
+	# Sonra kayıplar toparlanır (6 oyun saati).
+	World.update_site(db, s, site, army.end_time + 6.0 * 3600.0)
 	check_eq(site.troops, site.base_troops, "toparlanır")
 
 
@@ -138,8 +145,9 @@ func test_marching_troops_are_not_regenerated_at_home() -> void:
 	var s := _state()
 	var site := _rival(s, 5, 0, 3, 1100.0)
 	Simulation.advance(db, s, 1100.0)
+	var army: Expedition = s.rival_attacks[0]
 	World.update_site(db, s, site, 2000.0)
-	check_eq(site.troops, _troops({"mizrakci": 14, "kilic": 6, "gozcu": 8}), "yoldakiler eksik sayılmaz")
+	check_eq(site.troops, Combat.minus(site.base_troops, army.troops), "yoldakiler eksik sayılmaz")
 
 
 func test_only_one_army_marches() -> void:
@@ -172,10 +180,10 @@ func test_gap_after_arrival_pushes_all_rivals() -> void:
 func test_offline_resolves_at_most_one_attack() -> void:
 	var db := real_db()
 	var s := _state()
-	s.troops["mizrakci"] = 500   # hepsini püskürtsün, birlikler hep tam dönsün
 	_rival(s, 5, 0, 5, 1100.0)
 	_rival(s, -5, 0, 5, 1200.0)
 	_rival(s, 0, 5, 5, 1300.0)
+	s.troops["mizrakci"] = 500   # keşiften sonra: hepsini püskürtsün
 	var events := Simulation.advance(db, s, 1000.0 + 500.0 * 3600.0)
 	check_eq(_events(events, "arrived").size(), 1, "çevrimdışı en fazla bir saldırı sonuçlanır")
 	for k: String in s.sites:
@@ -193,12 +201,13 @@ func test_disabling_recalls_armies() -> void:
 	check(not s.rival_attacks_enabled)
 
 
-func test_save_roundtrip_keeps_marching_army() -> void:
+func test_save_roundtrip_keeps_marching_army_and_intel() -> void:
 	var db := real_db()
 	var s := _state()
 	var site := _rival(s, 5, 0, 3, 1100.0)
 	Simulation.advance(db, s, 1100.0)
 	var army: Expedition = s.rival_attacks[0]
+	site.grudges["1"] = 9999.0
 	var warnings := PackedStringArray()
 	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), 1100.0, warnings)
 	check(warnings.is_empty(), str(warnings))
@@ -208,6 +217,8 @@ func test_save_roundtrip_keeps_marching_army() -> void:
 	check_approx(loaded.site_at(5, 0).next_attack_at, site.next_attack_at, 0.01)
 	check_eq(loaded.rival_rng, s.rival_rng)
 	check(loaded.rival_attacks_enabled)
+	check_eq(loaded.site_at(5, 0).scouted.keys(), site.scouted.keys(), "keşif bilgisi kayıtta")
+	check_approx(float(loaded.site_at(5, 0).grudges["1"]), 9999.0, 0.01, "kin kayıtta")
 
 
 func test_v9_save_gets_attack_schedule() -> void:
@@ -247,3 +258,132 @@ func test_genitive_suffix() -> void:
 	check_eq(UiText.with_genitive("Karaca Beyliği"), "Karaca Beyliği'nin")
 	check_eq(UiText.with_genitive("Aksu"), "Aksu'nun")
 	check_eq(UiText.with_genitive("Demirtaş"), "Demirtaş'ın")
+
+
+# --- Akıl (RivalMind) ---
+
+func test_scouts_first_then_attack() -> void:
+	var db := real_db()
+	var s := _state()
+	var site := _rival(s, 5, 0, 3, 1100.0, false)
+	Simulation.advance(db, s, 1100.0)
+	check(s.rival_attacks.is_empty(), "bilgi yokken saldırmaz")
+	check_eq(s.rival_scouts.size(), 1, "önce gözcü yollar")
+	var scout: Expedition = s.rival_scouts[0]
+	check_eq(scout.troops, _troops({"gozcu": 4}), "gözcülerinin yarısı (8'in 4'ü)")
+	check_eq(scout.target_id, s.village.id)
+	var events := Simulation.advance(db, s, scout.end_time + 1.0)
+	var scouted := _events(events, RivalMind.KIND_SCOUTED)
+	check_eq(scouted.size(), 1)
+	check(scouted[0]["success"], "gözcüsüz köy keşfedilir")
+	check(site.scouted.has(str(s.village.id)), "bilgi beyliğe yazılır")
+	var report: Dictionary = s.reports[0]
+	check_eq(report["kind"], Expeditions.REPORT_DEFENSE)
+	check(report["scout"], "oyuncuya keşif raporu")
+	check_eq(report["site_name"], site.name)
+	check_eq(site.troops.get("gozcu", 0), 8, "gözcüler döner")
+	# Keşiften sonra karar: saldırı.
+	Simulation.advance(db, s, site.next_attack_at + 1.0)
+	check_eq(s.rival_attacks.size(), 1, "keşiften sonra saldırır")
+
+
+func test_village_scouts_repel_rival_scouts() -> void:
+	var db := real_db()
+	var s := _state()
+	var site := _rival(s, 5, 0, 3, 1100.0, false)
+	s.troops["gozcu"] = 20
+	Simulation.advance(db, s, 1100.0)
+	var scout: Expedition = s.rival_scouts[0]
+	var events := Simulation.advance(db, s, scout.end_time + 1.0)
+	var scouted := _events(events, RivalMind.KIND_SCOUTED)
+	check(not scouted[0]["success"], "köyün gözcüleri püskürtür")
+	check(not site.scouted.has(str(s.village.id)), "bilgi yok")
+	check(s.reports[0]["win"], "oyuncunun raporunda kazanç")
+	check(site.troops.get("gozcu", 0) < 8, "beyliğin gözcüleri düşer")
+	check_eq(s.troops["gozcu"], 20, "savunan gözcüler ölmez")
+	check(site.next_attack_at >= scout.end_time + Rivals.attack_interval_seconds(db, s) * 0.5, "bir aralık bekler")
+
+
+func test_waits_when_village_too_strong() -> void:
+	var db := real_db()
+	var s := _state()
+	s.troops["mizrakci"] = 500
+	var site := _rival(s, 5, 0, 5, 1100.0)
+	Simulation.advance(db, s, 1100.0)
+	check(s.rival_attacks.is_empty(), "yenemeyeceği köye saldırmaz")
+	check_eq(site.troops, site.base_troops, "ordusunu harcamaz")
+	check(site.next_attack_at > 1100.0, "sonra yeniden dener")
+
+
+func test_grudge_targets_the_player_who_struck() -> void:
+	var db := real_db()
+	var s := _state()
+	var tile := Vector2i(0, 9)
+	var second := GameStateData.add_player(db, s, tile.x, tile.y, 1000.0)
+	second.raid_enabled = false
+	var site := _rival(s, 0, 4, 3, 0.0)   # oyuncu 1 (0,0) 4, oyuncu 2 (0,9) 5 kare uzakta
+	check(RivalMind.target_for(db, s, site, 1100.0) == s.players[0].villages[0], "kinsiz: en yakın köy")
+	s.use_player(second)
+	RivalMind.note_grudge(db, s, site, 1000.0)
+	s.use_player(s.players[0])
+	check(RivalMind.target_for(db, s, site, 1100.0) == second.villages[0], "kin: ona saldıranın köyü")
+	var expired := 1000.0 + db.rivals.attack_grudge_hours * 3600.0 / s.speed + 1.0
+	check(RivalMind.target_for(db, s, site, expired) == s.players[0].villages[0], "kin süresi geçince en yakın köy")
+
+
+func test_player_strike_makes_rival_hold_grudge() -> void:
+	var db := real_db()
+	var s := _state()
+	var site := _rival(s, 3, 0, 3, 0.0)
+	s.troops["gozcu"] = 3
+	check_eq(Expeditions.send(db, s, Expedition.TYPE_SCOUT, 3, 0, _troops({"gozcu": 3}), 1000.0), Expeditions.RESULT_OK)
+	Simulation.advance(db, s, s.moves[0].end_time + 0.5)
+	check(site.grudges.has(str(s.player.id)), "keşfedilen beylik kin tutar")
+
+
+func test_rams_join_against_walls() -> void:
+	var db := real_db()
+	var site := MapSite.new()
+	site.kind = MapSite.KIND_RIVAL
+	site.level = 6
+	site.base_troops = Rivals.base_troops(db, 6)
+	site.troops = site.base_troops.duplicate()
+	check_eq(site.troops.get("kocbasi", 0), 12, "seviye 6'da 12 koçbaşı")
+	# Duvarsız bu savunmayı yenemez, koçbaşıyla bir Sur seviyesi düşünce yener.
+	var intel := {"inf": 2000.0, "cav": 2000.0, "flat": 70.0, "bonus": 1.25, "wall": 5, "wall_flat": 12.0,
+			"wall_bonus": 0.05}
+	var army := RivalMind.plan_army(db, site, intel)
+	check(not army.is_empty(), "koçbaşıyla yeter")
+	check_eq(army.get("kocbasi", 0), 12, "koçbaşılar katılır")
+	var no_wall := intel.duplicate()
+	no_wall["wall"] = 0
+	no_wall["flat"] = 10.0
+	no_wall["bonus"] = 1.0
+	no_wall["inf"] = 4000.0
+	no_wall["cav"] = 4000.0
+	check(RivalMind.plan_army(db, site, no_wall).is_empty(), "surla yıkılacak bir şey yoksa ve yetmiyorsa beklenir")
+
+
+func test_camp_grows_every_few_days() -> void:
+	var db := real_db()
+	var s := new_state(1000.0)
+	var camp: MapSite = null
+	for k: String in s.sites:
+		if s.sites[k].is_camp():
+			camp = s.sites[k]
+			break
+	camp.level = 2
+	camp.base_troops = World.troops_for(db.world.camps.troops, 2, null)
+	camp.troops = camp.base_troops.duplicate()
+	camp.next_level_at = 0.0
+	World.update_site(db, s, camp, 1000.0)
+	check(camp.next_level_at > 1000.0, "büyüme zamanlayıcısı kurulur")
+	var step := db.world.camps.growth_days_per_level * 86400.0 / s.speed
+	World.update_site(db, s, camp, 1000.0 + step + 1.0)
+	check_eq(camp.level, 3, "3 oyun gününde bir seviye")
+	check_eq(camp.troops.get("eskiya", 0), World.troops_for(db.world.camps.troops, 2, null)["eskiya"] + 5,
+			"yeni seviyenin askerleri katılır")
+	check(camp.troops.get("okcu", 0) > 0, "seviye 3'te okçular gelir")
+	World.update_site(db, s, camp, 1000.0 + step * 20.0)
+	check_eq(camp.level, db.world.camps.growth_max_level, "en çok 7")
+	check_eq(camp.next_level_at, 0.0)

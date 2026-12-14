@@ -337,6 +337,8 @@ var next_id: int = 1
 var rival_attacks_enabled: bool = true
 var rival_attacks: Array[Expedition] = []
 var rival_rng: int = 0
+## Oyuncu köylerini keşfe giden rakip gözcüleri (Expedition.TYPE_RIVAL_SCOUT; oyuncuya görünmez).
+var rival_scouts: Array[Expedition] = []
 ## Ortak saldırılar (çok oyunculu takımlar; bkz. JointAttacks): toplanan kamplar ve yürüyen ordular.
 var joint_attacks: Array[JointAttack] = []
 ## Bölgeler ve tur (bkz. Victory): bölgeler, turun geçen oyun günü, bitti mi, bitişteki sıralama.
@@ -560,6 +562,9 @@ func to_dict() -> Dictionary:
 	var armies := []
 	for army in rival_attacks:
 		armies.append(army.to_dict())
+	var scouts := []
+	for scout in rival_scouts:
+		scouts.append(scout.to_dict())
 	var region_list := []
 	for region in regions:
 		region_list.append(region.to_dict())
@@ -583,7 +588,7 @@ func to_dict() -> Dictionary:
 		"players": player_list,
 		"sites": sites_dict,
 		"next_id": next_id,
-		"rival_attacks": {"enabled": rival_attacks_enabled, "armies": armies, "rng": rival_rng},
+		"rival_attacks": {"enabled": rival_attacks_enabled, "armies": armies, "scouts": scouts, "rng": rival_rng},
 		"regions": region_list,
 		"rivers": Rivers.to_list(self),
 		"round": {"elapsed_days": round_elapsed_days, "over": round_over, "result": round_result.duplicate(true),

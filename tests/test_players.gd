@@ -138,6 +138,7 @@ func test_rival_attacks_nearest_village_of_any_player() -> void:
 			break
 	site.next_attack_at = 1100.0
 	s.sites[site.key()] = site
+	rival_knows(s, site, p2_village, 1000.0)
 	Simulation.advance(db, s, 1100.0)
 	check_eq(s.rival_attacks.size(), 1)
 	var army := s.rival_attacks[0]

@@ -95,9 +95,11 @@ func test_generation_is_deterministic() -> void:
 func test_base_troops_by_level() -> void:
 	var db := real_db()
 	# Gözcüler 2 + 2 × seviye (Görkem'in isteği, 2026-12-11: keşfe karşı korurlar).
-	check_eq(Rivals.base_troops(db, 1), _troops({"mizrakci": 16, "gozcu": 4}))
-	check_eq(Rivals.base_troops(db, 5), _troops({"mizrakci": 40, "kilic": 20, "akinci": 10, "gozcu": 12}))
-	check_eq(Rivals.base_troops(db, 10), _troops({"mizrakci": 70, "kilic": 40, "akinci": 20, "gozcu": 22}))
+	# Görkem'in "Belirgin" seçimi (2026-12-14): ×1,5 ve seviye 6'dan koçbaşı.
+	check_eq(Rivals.base_troops(db, 1), _troops({"mizrakci": 24, "gozcu": 4}))
+	check_eq(Rivals.base_troops(db, 5), _troops({"mizrakci": 60, "kilic": 30, "akinci": 15, "gozcu": 12}))
+	check_eq(Rivals.base_troops(db, 10), _troops({"mizrakci": 105, "kilic": 60, "akinci": 30, "gozcu": 22,
+			"kocbasi": 20}))
 
 
 # --- Büyüme ---
@@ -115,7 +117,7 @@ func test_level_up_event_adds_recruits() -> void:
 	var rival_events := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RIVAL)
 	check_eq(rival_events.size(), 1, "tek seviye atlama olayı")
 	check_eq(site.level, 2)
-	check_eq(site.troops, _troops({"mizrakci": 22, "kilic": 8, "gozcu": 6}), "yeni seviyenin birlikleri katılır")
+	check_eq(site.troops, _troops({"mizrakci": 33, "kilic": 12, "gozcu": 6}), "yeni seviyenin birlikleri katılır")
 	check_approx(site.next_level_at, due + Rivals.level_up_seconds(db, 2, 1), 0.01, "sonraki seviye zamanı")
 
 
@@ -141,12 +143,12 @@ func test_regen_is_linear_and_step_independent() -> void:
 	var s: GameStateData = pair[0]
 	var site: MapSite = pair[1]
 	site.troops = {}
-	World.update_site(db, s, site, 1000.0 + 4.0 * 3600.0)   # regen_hours 8'in yarısı
-	check_eq(site.troops.get("mizrakci", 0), 8, "yarı sürede yarısı")
+	World.update_site(db, s, site, 1000.0 + 3.0 * 3600.0)   # regen_hours 6'nın yarısı
+	check_eq(site.troops.get("mizrakci", 0), 12, "yarı sürede yarısı")
 	# Küçük adımlarla geri kalan yarı: toplam yine tam güç.
-	for i in 40:
-		World.update_site(db, s, site, 1000.0 + 4.0 * 3600.0 + (i + 1) * 360.0)
-	check_eq(site.troops.get("mizrakci", 0), 16, "8 saatte tamamı")
+	for i in 30:
+		World.update_site(db, s, site, 1000.0 + 3.0 * 3600.0 + (i + 1) * 360.0)
+	check_eq(site.troops.get("mizrakci", 0), 24, "6 saatte tamamı")
 	check(site.regen.is_empty(), "tam güçte kesir kalmaz")
 
 
@@ -282,8 +284,9 @@ func test_rival_without_name_is_dropped() -> void:
 
 func test_roman_city_defends_with_roman_units() -> void:
 	var db := real_db()
-	check_eq(Rivals.base_troops(db, 5, "roma"), _troops({"triarius": 40, "legionarius": 20, "eques": 10, "explorator": 12}))
-	check_eq(Rivals.base_troops(db, 5), _troops({"mizrakci": 40, "kilic": 20, "akinci": 10, "gozcu": 12}), "beylik Osmanlı birimleriyle")
+	check_eq(Rivals.base_troops(db, 5, "roma"), _troops({"triarius": 60, "legionarius": 30, "eques": 15, "explorator": 12}))
+	check_eq(Rivals.base_troops(db, 5), _troops({"mizrakci": 60, "kilic": 30, "akinci": 15, "gozcu": 12}), "beylik Osmanlı birimleriyle")
+	check_eq(Rivals.base_troops(db, 6, "roma").get("aries", 0), 12, "seviye 6'dan kendi koçbaşısı")
 	var s := GameStateData.create_new(db, 1000.0, 42)
 	for site in _rivals(s):
 		if site.civ == "roma":

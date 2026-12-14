@@ -14,12 +14,16 @@ var loot_growth_per_level_hour: float = 0.0
 var loot_cap_per_level: float = 0.0
 ## Yalnızca vahalar: ilhak edilince kendi kaynağına üretim katkısı.
 var production_bonus: float = 0.0
+## Zamanla güçlenme (yalnızca obalar; world.json › camps.growth): her `growth_days_per_level` oyun gününde bir
+## seviye, en fazla `growth_max_level` (0 = büyümez).
+var growth_days_per_level: float = 0.0
+var growth_max_level: int = 0
 
 
 static func parse(d: Dictionary, path: String, check: DataCheck, npc_unit_ids: Array[String],
 		with_bonus: bool) -> SiteRulesDef:
 	var keys: Array[String] = ["level", "troops", "loot_start_per_level", "loot_growth_per_level_hour",
-			"loot_cap_per_level"]
+			"loot_cap_per_level", "growth"]
 	if with_bonus:
 		keys.append("production_bonus")
 	check.check_keys(d, path, keys)
@@ -34,6 +38,12 @@ static func parse(d: Dictionary, path: String, check: DataCheck, npc_unit_ids: A
 	def.level_max = check.get_int(level, "max", level_path, 1)
 	if def.level_max < def.level_min:
 		check.error(level_path, "max (%d), min'den (%d) küçük olamaz" % [def.level_max, def.level_min])
+	if d.has("growth"):
+		var growth_path := DataCheck.join(path, "growth")
+		var growth := check.get_dict(d, "growth", path)
+		check.check_keys(growth, growth_path, ["days_per_level", "max_level"])
+		def.growth_days_per_level = check.get_number(growth, "days_per_level", growth_path, 0.01)
+		def.growth_max_level = check.get_int(growth, "max_level", growth_path, def.level_max)
 
 	var troops := check.get_array(d, "troops", path, -1, 1)
 	for i in troops.size():
@@ -49,7 +59,8 @@ static func parse(d: Dictionary, path: String, check: DataCheck, npc_unit_ids: A
 			"per_level": check.get_int(src, "per_level", tp, 0) if src.has("per_level") else 0,
 			"random": check.get_int(src, "random", tp, 0) if src.has("random") else 0,
 			"min_level": check.get_int(src, "min_level", tp, 0) if src.has("min_level") else def.level_min,
-			"max_level": check.get_int(src, "max_level", tp, 0) if src.has("max_level") else def.level_max,
+			"max_level": check.get_int(src, "max_level", tp, 0) if src.has("max_level")
+					else maxi(def.level_max, def.growth_max_level),
 		})
 
 	def.loot_start_per_level = check.get_number(d, "loot_start_per_level", path, 0.0)

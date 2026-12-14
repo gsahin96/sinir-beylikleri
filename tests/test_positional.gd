@@ -154,6 +154,7 @@ func test_rival_marches_to_nearest_village() -> void:
 	rival.next_attack_at = 1100.0
 	s.sites[rival.key()] = rival
 	s.rival_attacks_enabled = true
+	rival_knows(s, rival, second, 1000.0)
 	Simulation.advance(db, s, 1100.0)
 	var army: Expedition = s.rival_attacks[0]
 	check_eq(army.target_id, second.id, "en yakın köy")

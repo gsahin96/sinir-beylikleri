@@ -326,6 +326,8 @@ static func update_site(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 	if site.annexed:
 		return
 	var rules := rules_for(db, site)
+	if site.is_camp():
+		_grow_camp(db, s, site, rules, t)
 	var cap := rules.loot_cap_per_level * site.level
 	var growth := site.level * rules.loot_growth_per_level_hour * s.speed * hours
 	for res_id in db.resource_ids:
@@ -334,6 +336,29 @@ static func update_site(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 	if site.troop_count() == 0 and site.respawn_at > 0.0 and t >= site.respawn_at:
 		site.troops = site.base_troops.duplicate()
 		site.respawn_at = 0.0
+
+
+## Oba zamanla güçlenir (world.json › camps.growth; Görkem, 2026-12-14): zamanlayıcı yoksa kurulur; vadesi gelen her
+## seviyede yeni seviyenin askerleri (rastgele payı olmadan) tam güce ve o an obadakilere eklenir.
+static func _grow_camp(db: GameDb, s: GameStateData, site: MapSite, rules: SiteRulesDef, t: float) -> void:
+	if rules.growth_days_per_level <= 0.0 or site.level >= rules.growth_max_level:
+		site.next_level_at = 0.0
+		return
+	var step := rules.growth_days_per_level * 86400.0 / maxf(s.speed, 0.001)
+	if site.next_level_at <= 0.0:
+		site.next_level_at = t + step
+		return
+	while site.next_level_at > 0.0 and site.next_level_at <= t and site.level < rules.growth_max_level:
+		var before := troops_for(rules.troops, site.level, null)
+		site.level += 1
+		var after := troops_for(rules.troops, site.level, null)
+		for unit_id: String in after:
+			var added: int = after[unit_id] - before.get(unit_id, 0)
+			if added > 0:
+				site.base_troops[unit_id] = site.base_troops.get(unit_id, 0) + added
+				if site.respawn_at <= 0.0:   # temizlenmiş oba yeniden dolarken tam güçle döner
+					site.troops[unit_id] = site.troops.get(unit_id, 0) + added
+		site.next_level_at = site.next_level_at + step if site.level < rules.growth_max_level else 0.0
 
 
 ## Savunanları sıfırlanan yerin yeniden dolma zamanını kurar (zaten kurulduysa dokunmaz).

@@ -50,6 +50,11 @@ var defense_points: float = 0.0
 ## Rakibin koçbaşıyla yıkılan sur seviyeleri ve yıkım anı (onarım bu andan sayılır; bkz. Siege.rival_damage_at).
 var wall_damage: int = 0
 var wall_damage_time: float = 0.0
+## Rakibin akıl (Görkem, 2026-12-14; bkz. Rivals): keşfettiği oyuncu köyleri (köy kimliği metni → {time, inf, cav,
+## flat, bonus, wall}: savunanların piyade/atlı savunma toplamı (donanımlı), köyün sabit savunması, çarpanı ve Sur
+## seviyesi) ve kin tuttuğu oyuncular (oyuncu kimliği metni → bu ana kadar; onu keşfeden ya da ona saldıran).
+var scouted: Dictionary = {}
+var grudges: Dictionary = {}
 
 
 func key() -> String:
@@ -89,6 +94,7 @@ func to_dict() -> Dictionary:
 		"rebellion_warned": rebellion_warned, "owner": owner_village, "loyalty": loyalty,
 		"attack_points": attack_points, "defense_points": defense_points,
 		"wall_damage": {"levels": wall_damage, "time": wall_damage_time},
+		"scouted": scouted.duplicate(true), "grudges": grudges.duplicate(),
 	}
 
 
@@ -130,6 +136,14 @@ static func from_dict(d: Dictionary) -> MapSite:
 	if typeof(wall_src.get("levels")) in [TYPE_INT, TYPE_FLOAT] and typeof(wall_src.get("time")) in [TYPE_INT, TYPE_FLOAT]:
 		site.wall_damage = clampi(int(wall_src["levels"]), 0, maxi(0, site.level))
 		site.wall_damage_time = float(wall_src["time"])
+	if d.get("scouted") is Dictionary:
+		for key: Variant in d["scouted"]:
+			if d["scouted"][key] is Dictionary and typeof(d["scouted"][key].get("time")) in [TYPE_INT, TYPE_FLOAT]:
+				site.scouted[str(key)] = (d["scouted"][key] as Dictionary).duplicate(true)
+	if d.get("grudges") is Dictionary:
+		for key: Variant in d["grudges"]:
+			if typeof(d["grudges"][key]) in [TYPE_INT, TYPE_FLOAT]:
+				site.grudges[str(key)] = float(d["grudges"][key])
 	var regen_src: Dictionary = d.get("regen", {}) if d.get("regen") is Dictionary else {}
 	for unit_id: Variant in regen_src:
 		site.regen[str(unit_id)] = clampf(float(regen_src[unit_id]), 0.0, 0.999)

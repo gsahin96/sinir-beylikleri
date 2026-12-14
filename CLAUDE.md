@@ -242,7 +242,7 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
 
 ### 5.7 Dünya haritası
 - 15 × 15, seed'e dayalı değer gürültüsüyle arazi: Çayır, Orman, Tepelik, Göl. Köy (0,0) her zaman çayır.
-- **10 Eşkıya Obası:** Köye uzaklık ≥ 2, göl üzerinde değil. Seviye = sınırla(yuvarla(uzaklık/2.4 + rastgele·0.8), 1, 4). Birlikler: eşkıya 4 + 5·seviye + (0–3); seviye ≥ 3 ise okçu 3·seviye + (0–2). Başlangıç ganimeti her kaynaktan 260·seviye. Ganimet saatte seviye × 18 × hız artar, üst sınır 700·seviye.
+- **10 Eşkıya Obası:** Köye uzaklık ≥ 2, göl üzerinde değil. Seviye = sınırla(yuvarla(uzaklık/2.4 + rastgele·0.8), 1, 4). Birlikler: eşkıya 4 + 5·seviye + (0–3); seviye ≥ 3 ise okçu 3·seviye + (0–2). Başlangıç ganimeti her kaynaktan 260·seviye. Ganimet saatte seviye × 18 × hız artar, üst sınır 700·seviye. **Obalar zamanla güçlenir** (Görkem, 2026-12-14): her 3 oyun gününde bir seviye, en çok 7 (`docs/mimari/rakipler.md` sonu).
 - **6 Vaha:** Rastgele bir kaynak türü, seviye 1–3. Savunanlar: Sv1 kurt 5–8; Sv2 kurt 6 + domuz 4–6; Sv3 domuz 6 + ayı 3–4. Kendi kaynağından ganimet 400·seviye; saatte seviye × 30 × hız artar, üst sınır 900·seviye.
 - Savunanları sıfırlanan oba/vaha, 6 saat ÷ hız sonra tam güçle yeniden dolar.
 - **Yolculuk süresi** = uzaklık (Öklid) ÷ en yavaş birliğin hızı × 3600 ÷ hız (saniye). Dönüş aynı süre.
@@ -328,7 +328,8 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
   aşamalı (A grubu + Sığınak/Değirmen/Hızarhane insan ölçeğinde). `balance.test_tools` false (YZ oyuncu ve "Tüm
   hammaddeleri doldur" yalnızca test araçlarıyla; denemek için geçici true).
 - **main'de yayınlanmamış (2026-12-14):** ortak saldırı (§4.50, kayıt v44; v0.8.2 ile uyumsuz); savaş gücünün dökümü;
-  Kuşatma Atölyesi, koçbaşı ve mancınık (§4.51, kayıt v45; Gemini çizimleri bekleniyor, §20).
+  Kuşatma Atölyesi, koçbaşı ve mancınık (§4.51, kayıt v45; Gemini çizimleri bekleniyor, §20); beyliklerin aklı
+  (gözcüler, yeterli ordu, intikam, koçbaşı), daha hızlı ve güçlü beylikler, büyüyen obalar (§4.21 sonu, kayıt v46).
 - **Sıradaki:** arkadaşlarla v0.8.2 denemesi; ortak saldırıyla v0.8.3; Japon B grubunun kalan 15 çizimi (Gemini §15.4); dekor (§18) ve zemin
   dokuları (§19) Gemini'den; görev metinlerinde Osmanlı bina adları (Görkem'e soruldu).
 - Mobil uyarlama şimdilik planda yok.

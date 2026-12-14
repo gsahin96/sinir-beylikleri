@@ -33,7 +33,14 @@ var attack_min_level: int = 1
 var attack_first_after_hours: float = 0.0
 var attack_interval_hours: float = 0.0
 var attack_interval_random_hours: float = 0.0
+## En çok bu oranda ordu (rivals.json › attacks.army_share; Görkem 2026-12-14'ten beri üst sınır).
 var attack_army_share: float = 0.0
+## Akıl (Görkem, 2026-12-14): savunmayı bu katı güçle yenecek ordu; bilginin en çok yaşı (oyun saati); keşfe giden
+## gözcü oranı; intikam süresi (oyun saati).
+var attack_power_ratio: float = 1.3
+var attack_intel_max_age_hours: float = 12.0
+var attack_scout_share: float = 0.5
+var attack_grudge_hours: float = 48.0
 var attack_min_warning_seconds: float = 0.0
 var attack_max_armies_marching: int = 1
 var attack_min_gap_minutes: float = 0.0
@@ -123,7 +130,8 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 
 	var attacks := check.get_dict(d, "attacks", "")
 	check.check_keys(attacks, "attacks", ["enabled_by_default", "min_level", "first_after_hours", "interval_hours",
-			"interval_random_hours", "army_share", "min_warning_seconds", "max_armies_marching", "min_gap_minutes"])
+			"interval_random_hours", "army_share", "min_warning_seconds", "max_armies_marching", "min_gap_minutes",
+			"power_ratio", "intel_max_age_hours", "scout_share", "grudge_hours"])
 	def.attacks_enabled_by_default = check.get_bool(attacks, "enabled_by_default", "attacks")
 	def.attack_min_level = check.get_int(attacks, "min_level", "attacks", 1)
 	def.attack_first_after_hours = check.get_number(attacks, "first_after_hours", "attacks", 0.0)
@@ -133,6 +141,10 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 	def.attack_min_warning_seconds = check.get_number(attacks, "min_warning_seconds", "attacks", 0.0)
 	def.attack_max_armies_marching = check.get_int(attacks, "max_armies_marching", "attacks", 1)
 	def.attack_min_gap_minutes = check.get_number(attacks, "min_gap_minutes", "attacks", 0.0)
+	def.attack_power_ratio = check.get_number(attacks, "power_ratio", "attacks", 0.1)
+	def.attack_intel_max_age_hours = check.get_number(attacks, "intel_max_age_hours", "attacks", 0.0)
+	def.attack_scout_share = check.get_number(attacks, "scout_share", "attacks", 0.0, 1.0)
+	def.attack_grudge_hours = check.get_number(attacks, "grudge_hours", "attacks", 0.0)
 	if def.attack_interval_hours + def.attack_interval_random_hours <= 0.0:
 		check.error("attacks.interval_hours", "saldırı aralığı 0'dan büyük olmalı")
 
