@@ -1,7 +1,7 @@
 # Tasarım: Ortak saldırı (takım arkadaşlarıyla orduları birleştirmek)
 
-Durum: ana kararlar alındı (Görkem, 2026-12-14). §2'deki ayrıntılar Claude'un önerisi, uygulamadan önce onaylanacak.
-Henüz uygulanmadı.
+Durum: **uygulandı (2026-12-14).** Ana kararlar Görkem'in; §2'deki ayrıntılar Claude'un önerisiydi, Görkem
+"başla" dedi, öyle uygulandı. Ayrıntı ve kod: `docs/mimari/takimlar_lobi.md` §4.50.
 Amaç: çevrimiçide takım arkadaşları ordularını haritadaki bir kampta toplayıp tek ordu olarak bir oyuncunun köyüne
 saldırsın.
 

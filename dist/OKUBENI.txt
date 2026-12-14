@@ -134,6 +134,15 @@ C) ÇOK OYUNCULUDA NELER FARKLI
   - Tur sonunda takımın Zafer Puanı toplanır, kazanan takımın herkesi
     kazanır (İstatistikler > Takımlar). Takım arkadaşına yapılan
     saldırının raporu sana da gelir.
+  - ORTAK SALDIRI: takım arkadaşlarınızla ordularınızı birleştirin. Rakip
+    bir oyuncunun köyünü seç › "Ortak saldırı aç": oyun bir kamp yeri
+    önerir ("Kampı haritadan seç" ile başka boş bir kare de seçebilirsin).
+    Takım arkadaşların kamp karesini seçip "Kampa gönder" ile birlik
+    yollar (kahraman ve hükümdar da katılabilir). Herkes gelince açan
+    "Saldır!" der: kamptakiler tek ordu olarak yürür, tek savaş olur,
+    ganimet sağ kalanların taşıma payına göre bölünür, herkese rapor gelir.
+    "Saldır" denmezse kamp 24 oyun saati sonra dağılır. DİKKAT: rakipler
+    kampı haritada görür (hedefini göremez) ve kampa saldırabilir.
   - KASABA: bitişik karelere (çaprazlar dahil) kurduğun köyler tek surla
     çevrilir; en yüksek Sur hepsini korur, bir köye saldırılınca kasabanın
     tüm askerleri birlikte savunur (tek oyunculuda da geçerli).

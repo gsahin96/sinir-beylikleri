@@ -10,6 +10,14 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-14: ortak saldırı uygulandı (kayıt v44)
+- Görkem "başla" dedi; tasarım §2 önerileriyle uygulandı: çekirdek, komutlar, sunucu görüntüsü, arayüz, raporlar
+  (`docs/mimari/takimlar_lobi.md` §4.50). 655 test; `tools/net_joint_smoke.gd` gerçek sunucuda geçti; ekran
+  görüntüleri ayrı APPDATA'yla. **v0.8.2 ile uyumsuz** (kayıt ve veri): sonraki sürümde herkes geçmeli.
+- Dikkat: `--headless --path . --quit` ana sahneyi açar ve şu anki oyunu Kayıtlı Oyunlar'a kaldırır (2026-12-14'te
+  bir derleme denetimi Görkem'in Kızılöz oyununu `save.old-2026-12-14T19-14-50.json`'a kaldırdı; kayıp yok). Derleme
+  denetimi için yalnızca `--import` ve testler.
+
 ### ▶ 2026-12-14: ortak saldırı tasarımı
 - Görkem arkadaşlarla orduları birleştirip ortak saldırı istiyor. Kararlar `docs/TASARIM_ORTAK_SALDIRI.md` §1: haritada
   boş bir karede kamp (açan seçer, oyun önerir), rakip kampı görür ve saldırabilir, açan elle "Saldır" der, yalnızca

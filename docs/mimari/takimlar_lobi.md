@@ -128,3 +128,50 @@
   --invite 2`). Lobi sunucu yeniden başlarsa kaybolur (hesaplar kalır, yeniden girenler lobiye döner).
 - **Davet kodu kalktı (2026-12-13 gece; `cok_oyunculu.md` sonu):** lobiye bilinmeyen adla gelen hesap açar, `view`
   artık `codes` göndermez; kurucu yalnızca bu bilgisayarın adreslerini görür.
+
+### 4.50 Ortak saldırı (Görkem'in isteği ve kararları, 2026-12-14; uygulandı; tasarım `docs/TASARIM_ORTAK_SALDIRI.md`)
+- **Kararlar:** takım arkadaşları ordularını haritada boş bir karedeki kampta toplar (açan seçer, oyun önerir), açan
+  elle "Saldır" der, hepsi tek ordu olarak yürür ve tek savaş yapar; yalnızca rakip oyuncu köyleri; ganimet taşıma
+  payına göre; kahraman ve hükümdar katılır, bonusları kendi grubuna. Rakipler kampı görür (hedefi değil) ve
+  saldırabilir. Tasarım §2'deki önerilen ayrıntılar (24 oyun saatlik kamp, geç kalan evine döner, fetih Subaşı'sı sağ
+  kalanlardan en çok güç katana, tek açık ortak saldırı, kampa saldırıda Sur/Hamam yok) Görkem'in "başla"sıyla uygulandı.
+- **Çekirdek** `core/JointAttacks` (+ `JointAttack`, `JointGroup`): dünyada `s.joint_attacks` (toplanan kamp ya da
+  yürüyen ordu; açan, hedef köy, kamp, `expires_time`, `march_start/end`, gruplar `{owner, from_village, troops, hero,
+  rulers}`). Açma `check_open`/`open` (takım: `has_team` = çevrimiçi ve en az iki kişilik takım; hedef `Pvp.target_village`,
+  takım dışı, korumasız; kamp `is_camp_free` = `Villages.is_free_tile` + başka kamp yok, hedefe en az
+  `teams.json › joint_attack.min_distance`; açanın tek ortak saldırısı), `suggest_camp` (takımın her oyuncusunun hedefe
+  en yakın köyünden kampa + kamptan hedefe yolun en uzunu en kısa). Katılma `Expedition.TYPE_JOIN` (`target_id` ortak
+  saldırı; `check_join`: Göçer olmaz, hedef başkentse Subaşı olmaz; hükümdarlar `_check_rulers`'ta başkentten),
+  varış `arrive_join` (grup birleşir; kamp yoksa/yürüyorsa geri döner). `launch` (yalnızca açan; kampa yürüyen
+  katılma seferleri `Expeditions.turn_back`; yürüyüş en yavaş grubun `_travel`'ı, sahibinin bağlamında), `cancel`,
+  `recall`, `tick` (dağılma: `joint_expired`; varış `_resolve`). **Savaş** savunanın bağlamında `Raids.defend`: birim
+  çarpanı = Σ adet × (donanım × (1 + kahraman bonusu + Fatih/Traianus)) / Σ adet, kahramanların saldırısı toplanır,
+  taşıma çarpanı kapasite ağırlıklı; kayıp her gruba aynı oran, iyileşme sahibinin Hamam'ı, ganimet `_split_loot`
+  (sağ kalanların taşıma kapasitesi payı; artan en çok taşıyana), puan ve kahraman deneyimi saldırı gücü payıyla;
+  fetih `Pvp._reduce_loyalty` Subaşı'sı sağ kalan en güçlü grubun sahibinin bağlamında. Raporlar: her katılımcıya
+  `REPORT_ATTACK` (kendi grubu + `"joint": {id, owner_name, camp, groups: [{owner, owner_name, troops, losses, loot,
+  hero}]}`), savunana `"joint"`lu savunma raporu (destek/takım kopyalarıyla). **Kampa saldırı** `attack_camp`
+  (yağma: kamptakiler birlikte savunur, ganimet yok, kahramanlar savaşmaz, askersiz grup düşer — hükümdarı da —,
+  askersiz kamp dağılır; kamptakilere `camp_defense` savunma raporu; keşif: kamptaki keşifçiler karşılar).
+- **Bağlantılar:** `Hero.is_away` ve `Rulers.marching` gruplara bakar; `Economy.army_upkeep` kamptakilerin ve yürüyen
+  grupların tahılını çıktığı köye yazar; `Pvp.incoming` yürüyen ortak orduyu ekler (`joint: true`); `Pvp.on_sent`:
+  katılma seferi korumayı bitirir; `Pvp.conquer` gruplarını başkente bağlar; `Simulation.EVENT_JOINT_ATTACK` (dünya
+  olayı; sonuçta "player"). Kayıt **v44** (`joint_attacks`; sefer türü `join` okumada tanınır). İstemcide (`s.remote`)
+  hiçbir şey çözülmez.
+- **Komutlar** `open_joint_attack {target_x, target_y, camp_x, camp_y}`, `launch_joint_attack`, `cancel_joint_attack`,
+  `recall_joint_group` (`{joint_id}`); katılma `send` türü `join`; hepsi `AFFECTS_OTHERS`. **Görüntü** (`ViewBuilder`):
+  takımın ortak saldırıları tam; rakibin toplanan kampı `hidden: true`, hedef 0, birlikler boş (okumada korunur);
+  rakibin yürüyen ordusu yalnızca yaklaşan ordu.
+- **Arayüz:** `JointBox` (seçim paneli): rakip köyde "Ortak saldırı aç · kamp (x|y)" ve "Kampı haritadan seç" (statik
+  `picking` kipi; boş karede "Kampı burada kur" / "Vazgeç"); kamp karesinde açan, hedef, durum, kamptakiler, kamptan
+  hedefe yürüyüş, yoldaki katılımlarım, "Saldır!" (AccentButton), "İptal et", "Birliklerimi geri çağır"; rakip kampı.
+  `SendTroops.set_join` ("Kampa gönder"). Harita (`map_view`): kampta sancak + üç çadır (`_add_tents`), takımın
+  yürüyen ordusu kamptan hedefe. Sağ panel: ORTAK SALDIRILAR (kamp/ordu, geri sayım, Göster), ORTAK SALDIRIDAKİ
+  BİRLİKLERİM (Geri çağır). Raporlar: "Ortak saldırı: …" başlığı, diğer grupların "Ortak" tarafları ve ganimet payı;
+  kampa saldırı raporları. Bildirim: takım arkadaşı ortak saldırı açtı / yürüttü (`_notify_joint_changes`).
+- **Testler** `tests/test_joint_attacks.gd` (açma/katılma denetimleri, birleşik savaş ve bölüşüm, geç kalan, dağılma,
+  iptal/geri çağırma, tüketim ve kahraman, kampa saldırı ve keşif, fetih, kayıt, komutlar ve görüntü). Ağ denemesi
+  `tools/net_joint_smoke.gd` (`prepare <klasör>` → sunucu `--data <klasör>` → `run ws://…`), gerçek sunucuda geçti.
+  Ekran görüntüleriyle (ayrı APPDATA) rakip köy, kamp, yürüyüş ve raporlar denetlendi.
+- **Açık:** yapay zekâ oyuncular ortak saldırı açmaz ve katılmaz (sonraki adım); kampa yürüyen rakip saldırısı için
+  kamptakilere uyarı yok.

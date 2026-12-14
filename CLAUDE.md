@@ -95,7 +95,7 @@ scenes/
   models/             low-poly bina ve arazi modelleri (<id>_model, <tür>_field_model, wall_model)
   placeholders/       yer tutucular (building_block/field_hex/wall_ring/map_tile; yalnızca geri dönüş)
 tests/                basit mantık testleri (headless çalıştırılabilir)
-tools/                geliştirme araçları (oyuna dahil değil): gemini_yol.py (art/gemini'deki klasörlü ham resimleri adıyla bulur; resim araçlarının ortak yardımcısı), anasayfa_resmi.py (anasayfanın taş salon arka planı, §4.49), arazi_sablonu.gd (Gemini arazi resimleri için altıgen şablon, GEMINI_PROMPTLARI §14), arazi_resimleri.py (Gemini arazi çizimlerini keser ve ölçer, §4.44), bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), su_maskesi.py (çizimlerdeki suyun maskesi, §4.36), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd ve net_team_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), secim_resimleri.py (Gemini medeniyet seçim ekranı resimlerini arka plana çevirir, §4.41), oyun_ici_arayuz.py (oyun içi tahta/parşömen arayüz dokuları, §4.12), kahraman_video.py ve video_cevir.py (Gemini Omni videolarını Godot'nun .ogv'sine çevirir; ffmpeg ister, §4.18 sonu), paketle.py (dağıtım zip'i)
+tools/                geliştirme araçları (oyuna dahil değil): gemini_yol.py (art/gemini'deki klasörlü ham resimleri adıyla bulur; resim araçlarının ortak yardımcısı), anasayfa_resmi.py (anasayfanın taş salon arka planı, §4.49), arazi_sablonu.gd (Gemini arazi resimleri için altıgen şablon, GEMINI_PROMPTLARI §14), arazi_resimleri.py (Gemini arazi çizimlerini keser ve ölçer, §4.44), bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), su_maskesi.py (çizimlerdeki suyun maskesi, §4.36), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd, net_team_smoke.gd ve net_joint_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), secim_resimleri.py (Gemini medeniyet seçim ekranı resimlerini arka plana çevirir, §4.41), oyun_ici_arayuz.py (oyun içi tahta/parşömen arayüz dokuları, §4.12), kahraman_video.py ve video_cevir.py (Gemini Omni videolarını Godot'nun .ogv'sine çevirir; ffmpeg ister, §4.18 sonu), paketle.py (dağıtım zip'i)
 ```
 Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`, `Sound` (ses, §4.29).
 
@@ -104,7 +104,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
 - Testler: `tests/test_*.gd` dosyaları `TestCase`'ten türer, `test_` ile başlayan her metot bir testtir. Çalıştırma: `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1).
 
-### 4.9–4.49 Ayrıntılı bölümler: `docs/mimari/` (dizin)
+### 4.9–4.50 Ayrıntılı bölümler: `docs/mimari/` (dizin)
 - **Kural:** §4.9–§4.48 (uygulanmış sistemlerin ayrıntısı) 2026-12-13'ten beri `docs/mimari/` altındaki dosyalarda; metin
   aynen taşındı, bölüm numaraları ve karar tarihleri korundu. Bu dosyalar CLAUDE.md'nin parçasıdır, kararların tek
   kaynağı yine bu ikisidir. **Bir konuda çalışmadan önce aşağıdaki dizinden o konunun dosyasını oku** (kod, kayıt biçimi,
@@ -156,6 +156,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.47 | Haritada oyuncular ve sınırlar belirgin | `docs/mimari/takimlar_lobi.md` |
 | 4.48 | Oyun öncesi lobi | `docs/mimari/takimlar_lobi.md` |
 | 4.49 | Anasayfa, oyundan anasayfaya dönüş, oyunu durdurma | `docs/mimari/gorevler_rehber.md` |
+| 4.50 | Ortak saldırı (takımın kampta toplanan ordusu) | `docs/mimari/takimlar_lobi.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
@@ -322,7 +323,8 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
   ad/şifre denetimi, tahta-parşömen köşeli arayüz, bey ekranında Omni videosu, dalgalanan bayraklar, Japon binaları üç
   aşamalı (A grubu + Sığınak/Değirmen/Hızarhane insan ölçeğinde). `balance.test_tools` false (YZ oyuncu ve "Tüm
   hammaddeleri doldur" yalnızca test araçlarıyla; denemek için geçici true).
-- **Sıradaki:** arkadaşlarla v0.8.2 denemesi; Japon B grubunun kalan 15 çizimi (Gemini §15.4); dekor (§18) ve zemin
+- **main'de yayınlanmamış (2026-12-14):** ortak saldırı (§4.50, kayıt v44; v0.8.2 ile uyumsuz).
+- **Sıradaki:** arkadaşlarla v0.8.2 denemesi; ortak saldırıyla v0.8.3; Japon B grubunun kalan 15 çizimi (Gemini §15.4); dekor (§18) ve zemin
   dokuları (§19) Gemini'den; görev metinlerinde Osmanlı bina adları (Görkem'e soruldu).
 - Mobil uyarlama şimdilik planda yok.
 - Açık notlar:
