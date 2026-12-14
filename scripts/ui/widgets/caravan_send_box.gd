@@ -94,10 +94,11 @@ func release_input_focus() -> void:
 		spin.get_line_edit().release_focus()
 
 
-func _wanted() -> Dictionary:
+## İstenen miktarlar. `apply`: yazılmış metni önce değere geçir (yalnızca gönderirken; bkz. NumberInput.read).
+func _wanted(apply: bool = false) -> Dictionary:
 	var result := {}
 	for res_id: String in _amounts:
-		var n := NumberInput.read(_amounts[res_id])
+		var n := NumberInput.read(_amounts[res_id]) if apply else NumberInput.value(_amounts[res_id])
 		if n > 0:
 			result[res_id] = n
 	return result
@@ -128,7 +129,7 @@ func _send() -> void:
 	release_input_focus()
 	if _target_ids.is_empty() or _target.selected < 0:
 		return
-	if GameState.request_send_caravan(_target_ids[_target.selected], _wanted()):
+	if GameState.request_send_caravan(_target_ids[_target.selected], _wanted(true)):
 		for spin: SpinBox in _amounts.values():
 			spin.set_value_no_signal(0)
 		_update()

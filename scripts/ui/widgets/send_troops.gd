@@ -53,6 +53,10 @@ func _init() -> void:
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_empty)
 	_info.theme_type_variation = &"MutedLabel"
+	# Kaydırılır: sayı değişince uzayan "Yol süresi · En yavaş · Taşıma" satırı bölümü genişletip adet kutularını
+	# sağa itiyordu; ilk ok tıklamasından sonra ok kayıyor, sonraki tıklamalar kutunun yazısına düşüyordu
+	# (Görkem, 2026-12-14).
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_info)
 	_buttons.add_theme_constant_override("separation", 8)
 	_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -221,10 +225,11 @@ func _rebuild_rows(db: GameDb, available: Array[String]) -> void:
 		_counts[unit_id] = count
 
 
-func _selected(scouts_only: bool) -> Dictionary[String, int]:
+## Seçilen birlikler. `apply`: kutulara yazılmış metni önce değere geçir (yalnızca gönderirken; bkz. NumberInput.read).
+func _selected(scouts_only: bool, apply: bool = false) -> Dictionary[String, int]:
 	var troops: Dictionary[String, int] = {}
 	for unit_id: String in _spins:
-		var n := NumberInput.read(_spins[unit_id])
+		var n := NumberInput.read(_spins[unit_id]) if apply else NumberInput.value(_spins[unit_id])
 		if n > 0 and (not scouts_only or GameState.db.units[unit_id].scout):
 			troops[unit_id] = n
 	return troops
@@ -269,7 +274,7 @@ func _send(type: String) -> void:
 		type = Expedition.TYPE_REINFORCE
 	elif _support and type == Expedition.TYPE_ATTACK:
 		type = Expedition.TYPE_SUPPORT
-	var troops := _selected(type == Expedition.TYPE_SCOUT)
+	var troops := _selected(type == Expedition.TYPE_SCOUT, true)
 	var with_hero := type != Expedition.TYPE_SCOUT and _hero.visible and _hero.button_pressed
 	if _join and type == Expedition.TYPE_ATTACK:
 		type = Expedition.TYPE_JOIN

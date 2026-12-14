@@ -19,7 +19,15 @@ static func setup(spin: SpinBox, arrow_step: float = 0.0) -> void:
 	spin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 
-## Yazılmış ama henüz işlenmemiş metni değere geçirir ve değeri döndürür (komut göndermeden hemen önce).
+## Yazılmış ama henüz işlenmemiş metni değere geçirir ve değeri döndürür (yalnızca komut göndermeden hemen önce,
+## düğmeye basınca). Kutunun value_changed'ine bağlı canlı güncellemede ÇAĞIRMA: değer oklarla ya da "Tümü" ile
+## değişirken kutunun yazısı henüz eskisidir, apply() eski yazıyı geri yazar ve yeni değer anında kaybolur
+## (Görkem, 2026-12-14: "asker yollarken ok tuşları ve Tümü çalışmıyor"). Canlı güncellemede value() kullan.
 static func read(spin: SpinBox) -> int:
 	spin.apply()
+	return int(spin.value)
+
+
+## Kutunun şu anki değeri (yazıyı uygulamadan; update_on_text_changed açık olduğu için yazılan rakam zaten değerde).
+static func value(spin: SpinBox) -> int:
 	return int(spin.value)
