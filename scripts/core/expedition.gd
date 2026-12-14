@@ -11,7 +11,7 @@ const TYPE_ADVENTURE := "adventure"
 const TYPE_RIVAL_ATTACK := "rival_attack"
 ## Takviye: birlikler (ve isteğe bağlı kahraman) başka bir kendi köyüne kalıcı taşınır (x, y = hedef köy).
 const TYPE_REINFORCE := "reinforce"
-## Göç: tek bir Göçer boş bir kareye gidip yeni köy kurar (bkz. Villages).
+## Göç: tek bir Göçmen boş bir kareye gidip yeni köy kurar (bkz. Villages).
 const TYPE_SETTLE := "settle"
 ## Destek: birlikler müttefik bir oyuncunun köyünde kalıp onu savunur (x, y = ev sahibi köy; bkz. Support).
 const TYPE_SUPPORT := "support"

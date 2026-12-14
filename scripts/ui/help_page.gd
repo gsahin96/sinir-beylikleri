@@ -1,7 +1,7 @@
 extends PanelContainer
 ## "Nasıl oynanır" sayfası (anasayfadan, Ayarlar'dan; ilk yeni oyunda bir kez kendiliğinden): önce tıklayarak geçilen
 ## kısa özet (HowToPlay: Giriş → Gelişme → Sonuç, görselli; Görkem'in isteği, 2026-12-13), "Ayrıntılı kılavuz" ile
-## bölüm bölüm uzun metin ve kısayollar. Sayılar (rakip sayısı, tur süresi, unvanlar, Göçer/Subaşı şartları) veriden.
+## bölüm bölüm uzun metin ve kısayollar. Sayılar (rakip sayısı, tur süresi, unvanlar, Göçmen/Reis şartları) veriden.
 
 const PAGE_ID := "help"
 ## Anasayfada gömülü kullanım (TitleScreen): `embedded` eklenmeden önce true yapılır; görünürlüğü sekmeler değil
@@ -155,10 +155,10 @@ func _fill() -> void:
 	_section("RAKİP BEYLİKLER", "Haritada %d rakip var: %s; her biri kendi medeniyetinin birlikleriyle savunur. "
 			% [World.size_rules(db, GameState.data).rivals, Civilizations.rival_kinds_text(db, "ve")] + "Zamanla güçlenir ve köyüne saldırırlar. Savunmasını kırdığın "
 			+ "rakip, boş tabiiyet hakkın varsa (%s) tabi olur ve haraç öder. Ordunda" % UiText.vassal_slot_hint(db)
-			+ " Subaşı varsa tabi etmek yerine sadakatini düşürür; "
+			+ " Reis varsa tabi etmek yerine sadakatini düşürür; "
 			+ "sadakati sıfırlanan rakip köyün olur.")
 	_section("KÖYLER VE UNVANLAR", "Köylerinin toplam nüfusu arttıkça unvan alırsın: %s. Her unvan daha fazla köy hakkı "
-			% " → ".join(titles) + "verir; köy hakkı yalnızca Göçerle kurulan köyleri sınırlar. Göçer (%s) haritada boş bir kareye yeni köy kurar; Subaşı (%s) rakipleri fetheder (fetih köy hakkı istemez, fethedilen köy hakkı kullanmaz). "
+			% " → ".join(titles) + "verir; köy hakkı yalnızca Göçmenle kurulan köyleri sınırlar. Göçmen (%s) haritada boş bir kareye yeni köy kurar; Reis (%s) rakipleri fetheder (fetih köy hakkı istemez, fethedilen köy hakkı kullanmaz). "
 			% [settler, conqueror] + "Köyler arasında üst çubuktaki seçiciyle veya PageUp / PageDown ile geçilir.")
 	_section("ZAFER PUANI VE TUR", "Her rakip bir bölgenin merkezidir ve her gün Zafer Puanı (ZP) biriktirir. Bir "
 			+ "merkezi fethedersen birikmiş ZP'si de senin olur ve oradan sonra sen biriktirirsin. Tur %d oyun günü sürer; "
@@ -168,7 +168,7 @@ func _fill() -> void:
 			% UiText.map_sizes_text(db, GameStateData.MODE_MULTIPLAYER) + "haritanın ortasına yakın bölgeler daha çok "
 			+ "ZP verir. Diğer oyuncuların köyleri kendi renkleriyle görünür. İlk %s oyun günü başlangıç korumasındasın: sana "
 			% UiText.number(db.world.mp_protection_days) + "yalnızca keşif gönderilebilir; sen başka bir oyuncuya yağma "
-			+ "gönderirsen koruman biter. Oyuncu köylerine keşif ve yağma gönderilebilir; Subaşı başkent dışındaki köylerin "
+			+ "gönderirsen koruman biter. Oyuncu köylerine keşif ve yağma gönderilebilir; Reis başkent dışındaki köylerin "
 			+ "sadakatini düşürür, sıfırlanan köy fetheden oyuncuya geçer. Başkent fethedilemez.")
 	var team_modes := PackedStringArray()
 	for m in db.teams.modes:

@@ -139,7 +139,7 @@ func _slides() -> Array[Dictionary]:
 			"images": [CITY]},
 		{"section": "GİRİŞ", "title": "Zafer Puanı nereden gelir?",
 			"text": ("Haritadaki her rakip beylik bir bölgenin merkezidir. Merkezi tutan her gün ZP biriktirir; uzaktaki "
-					+ "güçlü beylikler daha değerlidir. Bir beyliği Subaşı'yla fethedersen orası senin köyün olur, "
+					+ "güçlü beylikler daha değerlidir. Bir beyliği Reis'le fethedersen orası senin köyün olur, "
 					+ "birikmiş ZP'si de seninle gelir. Köyünü kaybedersen içindeki ZP de gider."),
 			"images": [BUILDING % "saray_3", FIGURE % "subasi"]},
 		{"section": "GELİŞME", "title": "Ekonomi: kaynak, depo, bina",
@@ -149,7 +149,7 @@ func _slides() -> Array[Dictionary]:
 			"images": [BUILDING % "konak_3", BUILDING % "depo_3", BUILDING % "ambar_3"]},
 		{"section": "GELİŞME", "title": "Askerî güç: ordu ve fetih",
 			"text": ("Kışla ve Ahır'da asker eğit. Eşkıya obalarını yağmala, vahaları kahramanınla ilhak et. Sur ve Sığınak "
-					+ "köyünü korur. Güçlenince Subaşı'lı ordularla rakip beylikleri fethet: ZP veren bölge merkezleri "
+					+ "köyünü korur. Güçlenince Reis'li ordularla rakip beylikleri fethet: ZP veren bölge merkezleri "
 					+ "böyle ele geçer."),
 			"images": [FIGURE % "mizrakci", FIGURE % "kilic", FIGURE % "akinci"]},
 		{"section": "GELİŞME", "title": "Diplomasi: tabiiyet ve takım",

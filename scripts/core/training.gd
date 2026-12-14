@@ -22,7 +22,7 @@ static func time_factor(db: GameDb, s: GameStateData, unit_id: String) -> float:
 
 
 ## Birim başına eğitim süresi (saniye); Medrese › Talimhane tüm birlikleri kısaltır, medeniyet bonusu
-## (Osmanlı) göçeri kısaltır.
+## (Osmanlı) göçmeni kısaltır.
 static func unit_time(db: GameDb, s: GameStateData, unit_id: String) -> float:
 	var unit := db.units[unit_id]
 	var civ_factor := (1.0 - Civilizations.bonus(db, s, "settler_training_time")) \

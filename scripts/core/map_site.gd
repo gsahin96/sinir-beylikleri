@@ -41,7 +41,7 @@ var next_attack_at: float = 0.0
 var vassal: bool = false
 var rebellion_check_at: float = 0.0
 var rebellion_warned: bool = false
-## Rakibin sadakati (0..loyalty_max; Subaşı düşürür, saatte toparlanır; 0'da fethedilir). Okumada eksikse -1
+## Rakibin sadakati (0..loyalty_max; Reis düşürür, saatte toparlanır; 0'da fethedilir). Okumada eksikse -1
 ## (SaveCodec tam sadakate çevirir).
 var loyalty: float = 0.0
 ## Rakibin savaş puanları (sıralama; yalnızca oyuncuyla savaşlardan, bkz. Victory.battle_points).

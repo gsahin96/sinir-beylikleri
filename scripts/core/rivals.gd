@@ -24,9 +24,9 @@ extends RefCounted
 ## rebellion_warning_hours önce o an zayıfsa "huzursuz" uyarısı. Olay Simulation.EVENT_VASSAL.
 ##
 ## Fetih (birden çok köy, adım 4; rivals.json › conquest): sadakat loyalty_max'tan başlar, saatte toparlanır.
-## Orduda fetih birimi (Subaşı) olan yağma zaferinde tabi etme olmaz; hayatta kalan her Subaşı sadakati
+## Orduda fetih birimi (Reis) olan yağma zaferinde tabi etme olmaz; hayatta kalan her Reis sadakati
 ## rastgele düşürür (reduce_loyalty). 0'a inince ve köy hakkı varsa beylik köy şablonuyla oyuncunun köyü olur
-## (conquer); hak yoksa sadakat 1'de kalır. Subaşı'lı sefer yalnızca hak varken gönderilir (yoldaki fetih
+## (conquer); hak yoksa sadakat 1'de kalır. Reis'li sefer yalnızca hak varken gönderilir (yoldaki fetih
 ## hedefleri hakkı tutar; aynı hedefe giden dalgalar tek hak).
 
 ## Toparlanma kesirleri toplanırken kayan nokta payı (0,2 × 5 = 0,9999… olmasın).

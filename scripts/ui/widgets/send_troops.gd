@@ -5,10 +5,10 @@ extends VBoxContainer
 ## Keşif yalnızca keşifçi (scout) birlikleri gönderir (prototipteki gibi).
 ## Kahraman köydeyse "Kahraman katılsın" seçeneği çıkar (yağmaya; tek başına da gidebilir).
 ## Başkentteyken başkentteki her hükümdar için "… katılsın (hükümdar)" (yalnızca askerli yağmaya; bkz. Rulers).
-## Takviye kipinde (hedef başka bir kendi köy) tek düğme "Takviye gönder"; Göçer yalnızca takviyeyle gönderilir.
-## Destek kipinde (hedef müttefikin köyü) tek düğme "Destek gönder"; kahraman, Göçer ve Subaşı gönderilemez.
+## Takviye kipinde (hedef başka bir kendi köy) tek düğme "Takviye gönder"; Göçmen yalnızca takviyeyle gönderilir.
+## Destek kipinde (hedef müttefikin köyü) tek düğme "Destek gönder"; kahraman, Göçmen ve Reis gönderilemez.
 ## Katılma kipinde (hedef takımın ortak saldırı kampı) tek düğme "Kampa gönder"; kahraman ve başkentteki
-## hükümdarlar katılabilir, Göçer katılamaz (bkz. JointAttacks).
+## hükümdarlar katılabilir, Göçmen katılamaz (bkz. JointAttacks).
 ## Oyuncu köyüne yağmaya mancınık seçilince "Mancınık hedefi": bir bina ya da Rastgele (bkz. Siege).
 
 var _x: int = 0

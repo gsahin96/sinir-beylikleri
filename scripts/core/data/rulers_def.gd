@@ -17,7 +17,7 @@ const EFFECT_TYPES: Array[String] = [PRODUCTION, SETTLER_TRAINING_TIME, CONQUEST
 		MARCH_SPEED, DEFENSE, UPKEEP, CONSTRUCTION_TIME, HEAL]
 const REDUCING_TYPES: Array[String] = [SETTLER_TRAINING_TIME, UPKEEP, CONSTRUCTION_TIME]
 ## Savaş etkileri: yalnızca hükümdarın katıldığı orduda geçerli (Görkem'in kararı, 2026-12-13; bkz. Rulers.bonus).
-## Diğerleri (üretim, tüketim, inşaat, Göçer, köy savunması) hükümdar sağken her yerde.
+## Diğerleri (üretim, tüketim, inşaat, Göçmen, köy savunması) hükümdar sağken her yerde.
 const ARMY_TYPES: Array[String] = [CONQUEST_LOYALTY, WALLED_ATTACK, ATTACK, MARCH_SPEED, HEAL]
 
 var cost_each: int = 0

@@ -105,7 +105,7 @@ func test_players_fill_spawn_order_then_full() -> void:
 
 
 func test_spawn_slot_tile_taken_uses_nearest_free() -> void:
-	# Doğma yerinin karesinde başka birinin (Göçer) köyü varsa yanındaki boş kareye.
+	# Doğma yerinin karesinde başka birinin (Göçmen) köyü varsa yanındaki boş kareye.
 	var db := real_db()
 	var s := _mp_world()
 	var slots := World.spawn_slots(db, s.map_seed, _mp(db))

@@ -10,11 +10,11 @@ extends RefCounted
 ##   (PlayerState.protected_until). Korumalı oyuncunun köyüne yağma gönderilemez (keşif serbest); korumalı oyuncu
 ##   başka bir oyuncuya yağma gönderirse koruması biter; rakip beylikler korumalı oyuncuya saldırmaz.
 ##   Fetih (adım 4d): oyuncu köylerinde sadakat (VillageState.loyalty; kurallar rivals.json › conquest, beyliklerle
-##   aynı: tam loyalty_max, saatte loyalty_regen_per_hour × hız toparlanır). Orduda Subaşı olan yağma zaferinde
-##   hayatta kalan her Subaşı sadakati düşürür; 0'da köy hakkı varsa köy saldırana geçer: birlikleri yok, inşaat ve
+##   aynı: tam loyalty_max, saatte loyalty_regen_per_hour × hız toparlanır). Orduda Reis olan yağma zaferinde
+##   hayatta kalan her Reis sadakati düşürür; 0'da köy hakkı varsa köy saldırana geçer: birlikleri yok, inşaat ve
 ##   eğitim kuyrukları ile vali sırası iadesiz silinir, level_loss (Konak, Sur) düşer, sadakat tam başlar;
 ##   kaybedenin o köyden çıkmış seferleri ve oradaki kahramanı başkentine bağlanır. Başkent fethedilemez
-##   (Subaşı'lı saldırı gönderilemez: FAIL_CAPITAL); Subaşı'lı saldırı ancak boş köy hakkı varken gönderilir.
+##   (Reis'li saldırı gönderilemez: FAIL_CAPITAL); Reis'li saldırı ancak boş köy hakkı varken gönderilir.
 ##   İstemcideki yerel tahminde (s.remote) oyuncuya varış çözülmez: savunanın gizli verisi orada yok, sonucu
 ##   sunucunun görüntüsü getirir.
 
@@ -158,7 +158,7 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	var returning := Combat.plus(survivors, healed)
 	if conquest.get("result", "") == "conquered":
 		for unit_id in Rivals.conqueror_units(db):
-			returning.erase(unit_id)   # Subaşılar köyün yönetimine geçer
+			returning.erase(unit_id)   # Reisler köyün yönetimine geçer
 	if Combat.total(returning) > 0 or hero_alive:
 		Expeditions.send_back(s, move, returning, loot, hero_alive)
 	results.append({"kind": "report", "move": move, "report": report})
@@ -169,7 +169,7 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	return results
 
 
-## Yağma zaferinden sonra (savunanlar sıfır; bağlam saldıran): hayatta kalan her Subaşı sadakati düşürür; 0'da ve
+## Yağma zaferinden sonra (savunanlar sıfır; bağlam saldıran): hayatta kalan her Reis sadakati düşürür; 0'da ve
 ## fetih (köy hakkı gerekmez). Dönen: {"before": int, "after": int, "result": "dropped" | "conquered" |
 ## "no_conqueror"} (eski raporlarda "no_slot")
 static func _reduce_loyalty(db: GameDb, s: GameStateData, target: VillageState, defender: PlayerState,

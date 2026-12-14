@@ -429,7 +429,7 @@ func _parse_units(check: DataCheck, d: Dictionary) -> void:
 
 
 ## Birimlerin medeniyetleri ve rolleri: her medeniyette varsayılan medeniyetin her rolünden tam bir birim, aynı
-## türde (keşif, göçer, fetih, atlı).
+## türde (keşif, göçmen, fetih, atlı).
 func _check_unit_civs(check: DataCheck) -> void:
 	var default_civ: String = civilizations.default_id
 	for id in unit_ids:
@@ -460,7 +460,7 @@ func _check_unit_civs(check: DataCheck) -> void:
 			var r: UnitDef = units[role]
 			if u.scout != r.scout or u.settler != r.settler or u.conqueror != r.conqueror or u.cavalry != r.cavalry \
 					or u.siege != r.siege:
-				check.error("player_units.%s" % u.id, "'%s' rolündeki birimle aynı türde olmalı (keşif, göçer, fetih, atlı, kuşatma)" % role)
+				check.error("player_units.%s" % u.id, "'%s' rolündeki birimle aynı türde olmalı (keşif, göçmen, fetih, atlı, kuşatma)" % role)
 		for id: String in list:
 			if units[id].role not in roles:
 				check.error("player_units.%s.role" % id, "'%s' varsayılan medeniyette bir birim değil" % units[id].role)

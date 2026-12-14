@@ -18,7 +18,7 @@ func _state() -> GameStateData:
 func test_order_validation() -> void:
 	var db := real_db()
 	var s := _state()
-	check_eq(AutoTrain.set_order(db, s, "gocer"), AutoTrain.FAIL_INVALID, "Göçer emirle üretilmez")
+	check_eq(AutoTrain.set_order(db, s, "gocer"), AutoTrain.FAIL_INVALID, "Göçmen emirle üretilmez")
 	check_eq(AutoTrain.set_order(db, s, "subasi"), AutoTrain.FAIL_INVALID)
 	check_eq(AutoTrain.set_order(db, s, "eskiya"), AutoTrain.FAIL_INVALID, "NPC birimi")
 	check_eq(AutoTrain.set_order(db, s, "mizrakci"), AutoTrain.RESULT_OK)

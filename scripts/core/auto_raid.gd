@@ -4,7 +4,7 @@ extends RefCounted
 ##   Hedefler: köye en fazla raid_radius kare uzaktaki eşkıya obaları ve vahalar (rakip beylikler ve oyuncular asla);
 ##   ilhaklı, tabi veya askeri sıfır (yeniden dolmamış) yer atlanır; köyden bu yere zaten vali yağması yoldaysa atlanır.
 ##   Savunma keşifsiz, yerin seviyesinden en kötü durumla (verideki en çok asker) hesaplanır. Gönderilebilen birlikler:
-##   saldırısı savunmasından yüksek eğitilebilir birimler (Gözcü, Göçer, Subaşı ve kahraman değil), her türün
+##   saldırısı savunmasından yüksek eğitilebilir birimler (Gözcü, Göçmen, Reis ve kahraman değil), her türün
 ##   raid_keep_share'i köyde kalır. Bunların en küçük eşit payı (%10 adımlarla) en kötü savunmanın raid_power_ratio
 ##   katı saldırıya ulaşırsa gönderilir; ulaşamazsa hedef atlanır. Seçim: tahmini ganimet ÷ yol süresi en büyük olan.
 ##   Köyden aynı anda en fazla raid_max_active vali yağması (gidiş; dönüş sayılmaz).

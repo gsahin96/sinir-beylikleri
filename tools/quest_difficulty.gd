@@ -19,7 +19,7 @@ const REPEAT_LOSS := 0.35
 ## Bir macera (yürüyüş + iyileşme) ortalama oyun saati ve ortalama uzaklık.
 const ADVENTURE_HOURS := 4.5
 const ADVENTURE_DISTANCE := 3.0
-## Fetihte harcanan Subaşı sayısı (sadakat 100, Subaşı başına ~25).
+## Fetihte harcanan Reis sayısı (sadakat 100, Reis başına ~25).
 const SUBASI_PER_CONQUEST := 4
 ## Baskın hesabında köyün nüfusu (saldıranları büyütür).
 const RAID_POPULATION := 40
@@ -178,7 +178,7 @@ func cost_of(plan: Dictionary) -> float:
 	while _population(villages) < target:
 		var step := _cheapest_step(villages)
 		if step.is_empty():
-			# Köyler doldu: yeni köy (Göçer) gerekir.
+			# Köyler doldu: yeni köy (Göçmen) gerekir.
 			var settler := _settler_unit()
 			total += _sum(db.units[settler].cost)
 			var capital: Dictionary = villages[0]

@@ -39,7 +39,7 @@ const GROUP_NAMES := {
 const CIV_GROUPS: Array[String] = [GROUP_PLAYER, GROUP_ECONOMY, GROUP_MILITARY, GROUP_INFRASTRUCTURE, GROUP_RULERS,
 		GROUP_HERO]
 const PORTRAIT_SIZE := 150
-## Altyapı sayılan bina etkileri (önce bakılır: Merkez Konak göçer/subaşı eğitse de altyapıdır).
+## Altyapı sayılan bina etkileri (önce bakılır: Merkez Konak göçmen/reis eğitse de altyapıdır).
 const INFRASTRUCTURE_EFFECTS: Array[String] = ["construction_time_factor"]
 ## Askerî sayılan bina etkileri (eğitim binaları ayrıca Training.units_trained_at ile bulunur).
 const MILITARY_EFFECTS: Array[String] = ["unit_upgrades", "defense", "heal_per_level", "cavalry_upkeep_reduction",

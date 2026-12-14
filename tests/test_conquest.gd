@@ -1,5 +1,5 @@
 extends TestCase
-## Birden çok köy, adım 4 (fetih): Subaşı, köy hakkı, sadakat düşüşü ve toparlanması, beyliğin köye dönüşmesi,
+## Birden çok köy, adım 4 (fetih): Reis, köy hakkı, sadakat düşüşü ve toparlanması, beyliğin köye dönüşmesi,
 ## kayıt v15.
 
 
@@ -30,7 +30,7 @@ func _rival(s: GameStateData, x: int, y: int, level: int) -> MapSite:
 	return site
 
 
-## Konak 10, Zaim unvanı (iki köy hakkı), güçlü atlı ordu ve Subaşılar.
+## Konak 10, Zaim unvanı (iki köy hakkı), güçlü atlı ordu ve Reisler.
 func _state() -> GameStateData:
 	var s := new_state(1000.0)
 	s.sites.clear()
@@ -83,10 +83,10 @@ func test_subasi_is_trained_at_konak_10_and_kisla_5() -> void:
 	check_eq(Training.missing_title(db, s, "subasi"), "alaybeyi")
 	s.title_rank = db.titles.rank_of("alaybeyi")
 	check(Training.is_unlocked(db, s, "subasi"))
-	check_eq(Research.check(db, s, "subasi"), Research.FAIL_INVALID, "Subaşı'nın donanımı yok")
+	check_eq(Research.check(db, s, "subasi"), Research.FAIL_INVALID, "Reis'in donanımı yok")
 
 
-## Görkem'in kararı (2026-12-10): fetih köy hakkı istemez, fethedilen köy hakkı kullanmaz (hakkı Göçerle dolduran
+## Görkem'in kararı (2026-12-10): fetih köy hakkı istemez, fethedilen köy hakkı kullanmaz (hakkı Göçmenle dolduran
 ## oyuncu bölge alamıyor, bölgesiz unvan/hak da alamıyordu).
 func test_sending_subasi_needs_no_village_slot() -> void:
 	var db := real_db()
@@ -95,10 +95,10 @@ func test_sending_subasi_needs_no_village_slot() -> void:
 	s.title_rank = 0   # tek hak, başkent kullanıyor
 	check_eq(Villages.used(db, s), Villages.slots(db, s), "haklar dolu")
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, 5, 0, _army(1)), Expeditions.RESULT_OK,
-			"Subaşı'lı saldırı hak istemez")
+			"Reis'li saldırı hak istemez")
 	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 5, 0, _army(1), 1000.0), Expeditions.RESULT_OK)
 	check_eq(Villages.used(db, s), 1, "yoldaki fetih hak tutmaz")
-	check_eq(Villages.check_found(db, s, 0, 5), Villages.FAIL_NO_SLOT, "Göçer yine hakla sınırlı")
+	check_eq(Villages.check_found(db, s, 0, 5), Villages.FAIL_NO_SLOT, "Göçmen yine hakla sınırlı")
 
 
 func test_win_with_subasi_drops_loyalty_instead_of_vassal() -> void:
@@ -108,17 +108,17 @@ func test_win_with_subasi_drops_loyalty_instead_of_vassal() -> void:
 	var events := _attack(s, site, _army(1))
 	var report: Dictionary = s.reports[0]
 	check(report["win"])
-	check(not site.vassal, "Subaşı varken tabi edilmez")
+	check(not site.vassal, "Reis varken tabi edilmez")
 	check(not report.has("vassal"))
 	var conquest: Dictionary = report["conquest"]
 	check_eq(conquest["result"], "dropped")
 	check_eq(conquest["before"], 100)
-	check(conquest["after"] >= 70 and conquest["after"] <= 80, "tek Subaşı 20–30 düşürür (%d)" % conquest["after"])
+	check(conquest["after"] >= 70 and conquest["after"] <= 80, "tek Reis 20–30 düşürür (%d)" % conquest["after"])
 	check_approx(site.loyalty, float(conquest["after"]))
 	check(s.sites.has(site.key()), "beylik yerinde")
 	check_eq(_expedition_results(events).size(), 1, "fetih olayı yok")
 	var back: Expedition = s.moves[0]
-	check_eq(back.troops.get("subasi", 0), 1, "Subaşı döner")
+	check_eq(back.troops.get("subasi", 0), 1, "Reis döner")
 
 
 func test_more_subasi_drop_more() -> void:
@@ -127,7 +127,7 @@ func test_more_subasi_drop_more() -> void:
 	var site := _rival(s, 5, 0, 1)
 	_attack(s, site, _army(3))
 	var after: int = s.reports[0]["conquest"]["after"]
-	check(after >= 10 and after <= 40, "üç Subaşı 60–90 düşürür (%d)" % after)
+	check(after >= 10 and after <= 40, "üç Reis 60–90 düşürür (%d)" % after)
 
 
 func test_lost_battle_does_not_drop_loyalty() -> void:
@@ -188,9 +188,9 @@ func test_zero_loyalty_conquers_rival_into_village() -> void:
 	check_eq(Combat.total(village.troops), 0, "birlik yok")
 	check_approx(village.resources["wood"], minf(_capacity(s, village, "wood"), floorf(site.stash["wood"])), 0.001,
 			"kalan ganimet")
-	check_eq(s.troops["subasi"], 1, "gönderilen iki Subaşı harcandı")
+	check_eq(s.troops["subasi"], 1, "gönderilen iki Reis harcandı")
 	var back: Expedition = s.moves[0]
-	check_eq(back.troops.get("subasi", 0), 0, "Subaşı dönmez")
+	check_eq(back.troops.get("subasi", 0), 0, "Reis dönmez")
 	check_eq(back.troops.get("akinci", 0), 50 - int(report["lost"].get("akinci", 0)), "diğerleri döner")
 	check_eq(back.from_village, s.capital().id, "çıkış köyüne")
 
@@ -211,7 +211,7 @@ func test_conquest_with_full_slots_does_not_use_a_slot() -> void:
 	var site := _rival(s, 5, 0, 1)
 	site.loyalty = 10.0
 	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 5, 0, _army(1), 1000.0), Expeditions.RESULT_OK)
-	# Yoldayken haklar dolar (Göçerle kurulmuş bir köy).
+	# Yoldayken haklar dolar (Göçmenle kurulmuş bir köy).
 	s.villages.append(VillageState.create(db, 2, 0, 5, false))
 	s.title_rank = db.titles.rank_of("zaim")
 	check_eq(Villages.used(db, s), Villages.slots(db, s), "haklar dolu")

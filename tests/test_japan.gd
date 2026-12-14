@@ -60,7 +60,7 @@ func test_bushido_bonuses() -> void:
 	check_approx(Training.unit_time(on, j, "samuray"), Training.unit_time(off, plain, "samuray") * 0.85, 0.01, "piyade −%15")
 	check_approx(Training.unit_time(on, j, "ashigaru"), Training.unit_time(off, plain, "ashigaru") * 0.85, 0.01)
 	check_approx(Training.unit_time(on, j, "kiba_musha"), Training.unit_time(off, plain, "kiba_musha"), 0.01, "atlıya yok")
-	check_approx(Training.unit_time(on, j, "kaitakusha"), Training.unit_time(off, plain, "kaitakusha"), 0.01, "göçere yok")
+	check_approx(Training.unit_time(on, j, "kaitakusha"), Training.unit_time(off, plain, "kaitakusha"), 0.01, "göçmene yok")
 	check_approx(Combat.heal_ratio(on, j), 0.1, 0.0001, "iyileşme +%10")
 	check_approx(Combat.heal_ratio(off, plain), 0.0, 0.0001)
 	var o := _state(on, "osmanli")

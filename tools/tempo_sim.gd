@@ -8,7 +8,7 @@ extends SceneTree
 ##   - Her köyde arazi yuvası: en düşük seviyeli alan (tahıl açığa yaklaşırsa önce tarla); para yetince başlatır.
 ##   - Köy yuvası: gereksinimi tamam, depoya sığan binalardan ağırlıklı en ucuzu (Konak ×0,5, depolama ×0,6;
 ##     bir kaynak depoyu %90 doldurduysa veya istenen arazi depoya sığmıyorsa depolama öncelikli).
-##   - Görev ödüllerini alır. Göçer açılınca (Konak 10 + köy hakkı) eğitir, en yakın boş kareye köy kurar.
+##   - Görev ödüllerini alır. Göçmen açılınca (Konak 10 + köy hakkı) eğitir, en yakın boş kareye köy kurar.
 ##   - Ordu kurmaz, yağma yapmaz, vaha ilhak etmez, maceraya gitmez; baskınlar ve rakip saldırıları kapalı.
 ##   Gerçek bir oyuncu yağma ve vahalarla daha hızlı ilerler: sonuçlar kötümser bir alt sınırdır.
 
@@ -129,12 +129,12 @@ func _settler() -> void:
 	var settlers := Villages.settler_units(db).filter(func(u: String) -> bool: return u in Civilizations.units(db, s))
 	if settlers.is_empty():
 		return
-	var unit_id: String = settlers[0]   # oyuncunun medeniyetinin göçeri
+	var unit_id: String = settlers[0]   # oyuncunun medeniyetinin göçmeni
 	if s.troops.get(unit_id, 0) > 0:
 		var tile := _free_tile_near(s.village.x, s.village.y)
 		if tile.x < 999 and Expeditions.send(db, s, Expedition.TYPE_SETTLE, tile.x, tile.y,
 				{unit_id: 1} as Dictionary[String, int], t) == Expeditions.RESULT_OK:
-			_mark("Göçer yola çıktı (%d. köy)" % (s.villages.size() + 1))
+			_mark("Göçmen yola çıktı (%d. köy)" % (s.villages.size() + 1))
 		return
 	if Villages.used(db, s) >= Villages.slots(db, s) or not Training.is_unlocked(db, s, unit_id):
 		return
@@ -145,7 +145,7 @@ func _settler() -> void:
 			return
 	if Training.check_train(db, s, unit_id, 1) == Training.RESULT_OK:
 		Training.start(db, s, unit_id, 1, t)
-		_mark("Göçer eğitimi başladı (%d. köy için)" % (s.villages.size() + 1))
+		_mark("Göçmen eğitimi başladı (%d. köy için)" % (s.villages.size() + 1))
 
 
 func _free_tile_near(x: int, y: int) -> Vector2i:

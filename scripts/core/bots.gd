@@ -185,7 +185,7 @@ static func _attack(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 	return results
 
 
-## Yağmaya gönderilebilecek birlikler: saldırısı olan savaş birlikleri (Gözcü, Göçer, Subaşı değil), her türün
+## Yağmaya gönderilebilecek birlikler: saldırısı olan savaş birlikleri (Gözcü, Göçmen, Reis değil), her türün
 ## keep_share'i köyde kalır. Ordu yine de army_for ile hedefin savunmasına yetecek en küçük paydır.
 static func _attack_pool(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}

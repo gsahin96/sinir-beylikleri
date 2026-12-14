@@ -29,9 +29,9 @@ var cavalry: bool = false
 var scout: bool = false
 ## Gözleme gücü (keşifte gözcüler bununla karşılaşır; bkz. Scouting). Yalnızca keşif birimlerinde.
 var scout_power: float = 0.0
-## Göçer mi: boş kareye tek başına gidip yeni köy kurar (bkz. Villages).
+## Göçmen mi: boş kareye tek başına gidip yeni köy kurar (bkz. Villages).
 var settler: bool = false
-## Fetih birimi mi (Subaşı): rakip beyliğin sadakatini düşürür (bkz. Rivals, rivals.json › conquest).
+## Fetih birimi mi (Reis): rakip beyliğin sadakatini düşürür (bkz. Rivals, rivals.json › conquest).
 var conqueror: bool = false
 ## Kuşatma birimi (Görkem'in isteği, 2026-12-14; bkz. Siege): SIEGE_WALL koçbaşı (savaştan önce Suru yıkar),
 ## SIEGE_BUILDING mancınık (kazanılan saldırıdan sonra bir binayı vurur); "" değil.
@@ -72,11 +72,11 @@ static func parse_player(p_id: String, d: Dictionary, path: String, check: DataC
 		check.error(DataCheck.join(path, "siege"), "'%s' geçersiz. Geçerli değerler: %s, %s" % [def.siege, SIEGE_WALL,
 				SIEGE_BUILDING])
 	if not def.siege.is_empty() and (def.scout or def.settler or def.conqueror or def.cavalry):
-		check.error(path, "kuşatma birimi keşif, göçer, fetih ya da atlı olamaz")
+		check.error(path, "kuşatma birimi keşif, göçmen, fetih ya da atlı olamaz")
 	return def
 
 
-## Donanım (Silahhane) araştırılabilir mi: göçer ve fetih birimleri araştırılmaz.
+## Donanım (Silahhane) araştırılabilir mi: göçmen ve fetih birimleri araştırılmaz.
 func upgradable() -> bool:
 	return trainable and not settler and not conqueror
 

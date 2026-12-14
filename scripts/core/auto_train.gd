@@ -1,7 +1,7 @@
 class_name AutoTrain
 extends RefCounted
 ## Köy emri: sürekli birlik üretimi (Görkem'in isteği, 2026-12-06; ör. "yalnız Mızrakçı üret"). Saf fonksiyonlar.
-##   Köy başına tek tür (VillageState.auto_train; "" = emir yok); eğitilebilir sıradan birimler (Göçer ve Subaşı
+##   Köy başına tek tür (VillageState.auto_train; "" = emir yok); eğitilebilir sıradan birimler (Göçmen ve Reis
 ##   değil). Birimin eğitim binasının sırası boşken kaynak yettiği kadar birlik sipariş edilir:
 ##   - valinin sıradaki işleri (her yuvanın Governor.head'i) için gereken kaynağa dokunulmaz;
 ##   - köyün saatlik net tahılı yeni birliklerle sıfırın altına inmez (inmiyorsa en az bir birlik);

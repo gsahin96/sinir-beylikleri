@@ -193,3 +193,8 @@
   bulanıklaştırma ve kırpma yok, yalnızca 1920 × 1080'e küçültülür. Başlık "MEDENİYETİNİ SEÇ" artık her zaman oyunda
   çizilir (`TITLE_POSITION`, altın, koyu kenarlı ve gölgeli: açık gökte de okunur), "Geri" onun altında
   (`BACK_POSITION` 0,026 / 0,115). "SINIR BEYLİKLERİ" üst başlığı yok. Ekran görüntüsüyle kontrol edildi.
+- **Ortak birlik adları (Görkem, 2026-12-14):** Gözcü, Göçmen, Reis, Koçbaşı ve Mancınık adları dört medeniyette
+  ortak. Osmanlı'da da Göçer'in adı Göçmen, Subaşı'nın adı Reis oldu. Birlik kimlikleri (`gocer`, `subasi`,
+  `explorator`, `colonus`, `aries`…), sayıları ve çizimleri medeniyete göre ayrı kalır; yalnızca `units.json › name`
+  ortak. Açıklamaların ilk cümlesi medeniyete özgü kalabilir. `civilizations.json › text_replacements`'tan bu beş adın
+  satırları çıkarıldı; görev ve arayüz metinleri Göçmen/Reis diyor. Kayıt biçimi değişmedi (adlar veriden okunur).

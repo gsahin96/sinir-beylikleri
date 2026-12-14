@@ -248,7 +248,7 @@ static func _decode_victory(db: GameDb, s: GameStateData, d: Dictionary, warning
 		used[region.id] = true
 		s.regions.append(region)
 	Victory.ensure_regions(db, s)
-	# Bölge merkezindeki (başkent olmayan) köy ancak fethedilmiş bir beylik olabilir (Göçer oraya köy kuramaz):
+	# Bölge merkezindeki (başkent olmayan) köy ancak fethedilmiş bir beylik olabilir (Göçmen oraya köy kuramaz):
 	# "conquered" işaretinden önceki kayıtlarda böyle işaretlenir.
 	for v in s.all_villages():
 		if not v.capital and Victory.region_with_center(s, v.x, v.y) != null:

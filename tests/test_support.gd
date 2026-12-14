@@ -61,9 +61,9 @@ func test_send_checks() -> void:
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_SUPPORT, stranger.x, stranger.y, _troops({"kilic": 5})),
 			Support.FAIL_NOT_ALLY)
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_SUPPORT, host.x, host.y, _troops({"gocer": 1})),
-			Support.FAIL_UNIT, "Göçer destek olamaz")
+			Support.FAIL_UNIT, "Göçmen destek olamaz")
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_SUPPORT, host.x, host.y, _troops({"subasi": 1})),
-			Support.FAIL_UNIT, "Subaşı destek olamaz")
+			Support.FAIL_UNIT, "Reis destek olamaz")
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_SUPPORT, host.x, host.y, _troops({"kilic": 5}), true),
 			Support.FAIL_UNIT, "kahraman destek olamaz")
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_SUPPORT, host.x, host.y, _troops({"kilic": 11})),

@@ -224,8 +224,8 @@ FIGURES["akinci"] = ("Akıncı: kürklü kalpak ve tüy, turuncu kaftan, yay; do
     <path d="M110 8 Q130 -2 138 10 Q124 8 116 16 Z" fill="#F6EEDC" stroke-width="2.5"/>
 """, 210, 300)
 
-# 5) Göçer ---------------------------------------------------------------------------------------------------
-FIGURES["gocer"] = ("Göçer: keçe külah, yün pelerin, omzunda bohçalı asa, kır sakal", f"""
+# 5) Göçmen ---------------------------------------------------------------------------------------------------
+FIGURES["gocer"] = ("Göçmen: keçe külah, yün pelerin, omzunda bohçalı asa, kır sakal", f"""
     <path d="M150 30 L148 286" fill="none" stroke="{INK}" stroke-width="9"/>
     <path d="M150 30 L148 286" fill="none" stroke="#9C6A3E" stroke-width="5"/>
     <path d="M150 34 Q172 30 176 52 Q174 74 152 72 Q140 64 142 48 Q144 36 150 34 Z" fill="#B5864A"/>
@@ -245,8 +245,8 @@ FIGURES["gocer"] = ("Göçer: keçe külah, yün pelerin, omzunda bohçalı asa,
     <path d="M74 44 Q100 52 126 44 L126 52 Q100 60 74 52 Z" fill="#8A5A33"/>
 """)
 
-# 6) Subaşı --------------------------------------------------------------------------------------------------
-FIGURES["subasi"] = ("Subaşı: büyük beyaz kavuk, kürk yakalı mor kaftan, omzunda gürz, kır sakal", f"""
+# 6) Reis --------------------------------------------------------------------------------------------------
+FIGURES["subasi"] = ("Reis: büyük beyaz kavuk, kürk yakalı mor kaftan, omzunda gürz, kır sakal", f"""
 {legs("#3E2A4A", "#5A3A22", "#352340")}
 {kaftan("#6A3A7A", "#5A3068", 236, "#D9A441")}
     <path d="M72 100 Q100 88 128 100 L130 118 Q100 106 70 118 Z" fill="#B58A5A"/>

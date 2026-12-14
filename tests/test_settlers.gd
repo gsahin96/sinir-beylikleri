@@ -1,5 +1,5 @@
 extends TestCase
-## Birden çok köy, adım 3 (yeni köy): Göçer, köy hakkı, göç seferi, köy kurma, dolu kare / hak yok, kayıt v14.
+## Birden çok köy, adım 3 (yeni köy): Göçmen, köy hakkı, göç seferi, köy kurma, dolu kare / hak yok, kayıt v14.
 
 
 func _troops(d: Dictionary) -> Dictionary[String, int]:
@@ -31,7 +31,7 @@ func _state() -> GameStateData:
 func test_settler_is_trained_at_konak_8() -> void:
 	var db := real_db()
 	var settlers := Villages.settler_units(db)
-	check_eq(settlers.size(), db.civilizations.ids.size(), "her medeniyetin bir göçeri")
+	check_eq(settlers.size(), db.civilizations.ids.size(), "her medeniyetin bir göçmeni")
 	var unit := db.units[settlers[0]]
 	check_eq(Training.training_building(db, unit.id), "konak", "Konak'ta eğitilir")
 	var s := new_state()
@@ -39,7 +39,7 @@ func test_settler_is_trained_at_konak_8() -> void:
 	check(not Training.is_unlocked(db, s, unit.id), "Konak 7 yetmez")
 	s.building_levels["konak"] = 8
 	check(Training.is_unlocked(db, s, unit.id))
-	check_eq(Research.check(db, s, unit.id), Research.FAIL_INVALID, "göçerin donanımı yok")
+	check_eq(Research.check(db, s, unit.id), Research.FAIL_INVALID, "göçmenin donanımı yok")
 
 
 func test_slots_from_title() -> void:
@@ -57,12 +57,12 @@ func test_settle_founds_a_new_village() -> void:
 	var s := _state()
 	var tile := _free_tile(s)
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_SETTLE, tile.x, tile.y, _troops({"gocer": 2})),
-			Expeditions.FAIL_SETTLER_ONLY, "tek göçer")
+			Expeditions.FAIL_SETTLER_ONLY, "tek göçmen")
 	check_eq(Expeditions.send(db, s, Expedition.TYPE_SETTLE, tile.x, tile.y, _troops({"gocer": 1}), 1000.0),
 			Expeditions.RESULT_OK)
 	check_eq(Villages.check_found(db, s, tile.x, tile.y), Villages.FAIL_NO_SLOT, "yoldaki göç hakkı kullanır")
 	var move: Expedition = s.moves[0]
-	check_approx(move.end_time - 1000.0, Vector2(tile).length() / 5.0 * 3600.0, 0.01, "Göçer 5 kare/sa")
+	check_approx(move.end_time - 1000.0, Vector2(tile).length() / 5.0 * 3600.0, 0.01, "Göçmen 5 kare/sa")
 	var events := Simulation.advance(db, s, move.end_time)
 	check_eq(s.villages.size(), 2)
 	var founded := s.village_at(tile.x, tile.y)
@@ -70,8 +70,8 @@ func test_settle_founds_a_new_village() -> void:
 	check_eq(founded.name, "Yeni Köy 2")
 	check_eq(founded.building_levels["konak"], db.balance.start_building_levels.get("konak", 0), "yeni oyun gibi")
 	check_approx(founded.resources["wood"], float(db.balance.start_resources["wood"]))
-	check_eq(s.troops["gocer"], 1, "gönderilen göçer köye dönüştü")
-	check(s.moves.is_empty(), "göçer dönmez")
+	check_eq(s.troops["gocer"], 1, "gönderilen göçmen köye dönüştü")
+	check(s.moves.is_empty(), "göçmen dönmez")
 	var kinds := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_EXPEDITION)
 	check_eq(kinds[0]["result"]["kind"], "founded")
 
@@ -91,7 +91,7 @@ func test_occupied_tile_sends_settler_back() -> void:
 	Simulation.advance(db, s, move.end_time)
 	check_eq(s.villages.size(), 1, "köy kurulmaz")
 	check_eq(s.moves.size(), 1)
-	check(s.moves[0].is_return(), "göçer geri döner")
+	check(s.moves[0].is_return(), "göçmen geri döner")
 	Simulation.advance(db, s, s.moves[0].end_time)
 	check_eq(s.troops["gocer"], 2)
 

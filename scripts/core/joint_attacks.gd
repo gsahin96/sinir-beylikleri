@@ -4,8 +4,8 @@ extends RefCounted
 ##   Açma: takımı olan oyuncu, takım dışı bir oyuncunun köyünü (koruması bitmiş) hedef ve boş bir kareyi kamp seçer
 ##     (oyun kampı önerir: suggest_camp). Aynı anda açtığı tek bir ortak saldırısı olur.
 ##   Katılma: açan ve takım arkadaşları köylerinden kampa "katıl" seferi (Expedition.TYPE_JOIN) yollar; varan
-##     grup kampta bekler (kahraman ve başkentten gelen hükümdarlar katılabilir; Göçer katılamaz; hedef başkentse
-##     Subaşı katılamaz). Kampta ve yolda tahılı çıktığı köy öder.
+##     grup kampta bekler (kahraman ve başkentten gelen hükümdarlar katılabilir; Göçmen katılamaz; hedef başkentse
+##     Reis katılamaz). Kampta ve yolda tahılı çıktığı köy öder.
 ##   Yürütme: açan "Saldır" der (launch): kamptakiler tek ordu olarak, en yavaş grubun hızıyla hedefe yürür; yoldaki
 ##     katılımcılar geri döner. Açan "Saldır" demezse kamp teams.json › joint_attack.camp_hours oyun saati sonra
 ##     dağılır. Açan iptal edebilir, her katılımcı kendi gruplarını geri çağırabilir (yalnızca toplanırken).
@@ -13,7 +13,7 @@ extends RefCounted
 ##     ve hükümdar çarpanlarının adet ağırlıklı ortalamasıdır (toplam güç ve atlı payı birebir); kahramanların
 ##     saldırısı toplanır. Kayıplar her gruba aynı oranla; iyileşme her sahibin kendi Hamam'ıyla. Ganimet sağ
 ##     kalanların taşıma kapasitesi payına göre; saldırı puanı ve kahraman deneyimi saldırı gücü payına göre.
-##     Fetih: köy düşerse, Subaşı'sı sağ kalan oyunculardan orduya en çok saldırı gücü katanın olur.
+##     Fetih: köy düşerse, Reisi sağ kalan oyunculardan orduya en çok saldırı gücü katanın olur.
 ##   Kampa saldırı: rakip kampa yağma ya da keşif yollayabilir; kamptaki gruplar birlikte savunur (Sur, Hamam, köy
 ##     bonusu yok; ganimet yok; kahramanlar savaşmaz). Kampta asker kalmazsa ortak saldırı dağılır.
 ##   İstemcinin yerel tahmininde (s.remote) hiçbir şey çözülmez; sonucu sunucunun görüntüsü getirir.
@@ -196,7 +196,7 @@ static func suggest_camp(db: GameDb, s: GameStateData, target_x: int, target_y: 
 
 # --- Katılma ---
 
-## Ortak saldırıya katılabilen birim: eğitilebilir, Göçer değil.
+## Ortak saldırıya katılabilen birim: eğitilebilir, Göçmen değil.
 static func is_joinable(db: GameDb, unit_id: String) -> bool:
 	return db.units.has(unit_id) and db.units[unit_id].trainable and not db.units[unit_id].settler
 
@@ -446,7 +446,7 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 		capacity_total += int(part["capacity"])
 	var shares := _split_loot(db, stolen, parts, capacity_total)
 
-	# Fetih: Subaşı'sı sağ kalanlardan orduya en çok güç katan.
+	# Fetih: Reisi sağ kalanlardan orduya en çok güç katan.
 	var conquest := {}
 	var conqueror_part := {}
 	if won:
@@ -540,7 +540,7 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 		var returning := Combat.plus(survivors, healed)
 		if conquered:
 			for unit_id in Rivals.conqueror_units(db):
-				returning.erase(unit_id)   # Subaşılar köyün yönetimine geçer
+				returning.erase(unit_id)   # Reisler köyün yönetimine geçer
 		var back := JointGroup.new()
 		back.owner = group.owner
 		back.from_village = group.from_village

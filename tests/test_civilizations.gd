@@ -85,9 +85,9 @@ func test_ottoman_bonuses() -> void:
 	var r := _state(db, "roma")
 	check_approx(Combat.carry_factor(db, o), 1.15, 0.0001, "yağmada taşıma +%15")
 	check_approx(Combat.carry_factor(db, r), 1.0)
-	check_approx(Training.unit_time(db, o, "gocer"), db.units["gocer"].train_time_sec * 0.75, 0.01, "Göçer %25 kısa")
+	check_approx(Training.unit_time(db, o, "gocer"), db.units["gocer"].train_time_sec * 0.75, 0.01, "Göçmen %25 kısa")
 	check_approx(Training.unit_time(db, r, "colonus"), db.units["colonus"].train_time_sec, 0.01)
-	check_approx(Training.unit_time(db, o, "mizrakci"), db.units["mizrakci"].train_time_sec, 0.01, "yalnızca göçer")
+	check_approx(Training.unit_time(db, o, "mizrakci"), db.units["mizrakci"].train_time_sec, 0.01, "yalnızca göçmen")
 
 
 func test_roman_bonuses() -> void:

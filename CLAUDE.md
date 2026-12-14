@@ -222,11 +222,11 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
 | gozcu | Gözcü (keşifçi) | 0 | 10 | 5 | 18 | 0 | 1 | 150/110/40/30 | 800 sn | 2 |
 | kilic | Kılıç Ustası | 45 | 30 | 25 | 6 | 50 | 1 | 100/110/140/40 | 1300 sn | 3 |
 | akinci | Akıncı (atlı) | 90 | 25 | 40 | 15 | 90 | 2 | 300/260/340/90 | 2300 sn | — (Ahır 1; prototipte Kışla 5) |
-| gocer | Göçer (yeni köy) | 0 | 20 | 20 | 5 | 0 | 1 | 1500/1500/1500/1500 | 10800 sn | — (Konak 8) |
-| subasi | Subaşı (fetih) | 40 | 50 | 40 | 4 | 0 | 4 | 1800/1600/1400/1800 | 14400 sn | — (Konak 10 + Kışla 5) |
+| gocer | Göçmen (yeni köy; 2026-12-14'e kadar Göçer) | 0 | 20 | 20 | 5 | 0 | 1 | 1500/1500/1500/1500 | 10800 sn | — (Konak 8) |
+| subasi | Reis (fetih; 2026-12-14'e kadar Subaşı) | 40 | 50 | 40 | 4 | 0 | 4 | 1800/1600/1400/1800 | 14400 sn | — (Konak 10 + Kışla 5) |
 | yeniceri | Yeniçeri (seçkin; Roma'da Praetorianus 55/80/60, hız 5; Vikinglerde Varang Muhafızı 80/50/40) | 70 | 60 | 45 | 6 | 40 | 2 | 400/300/450/150 | 3000 sn | — (Saray 1 + Silahhane 5) |
-| kocbasi | Koçbaşı (Aries / Hrútr / Hajōtsui; savaştan önce Suru yıkar, §4.51) | 50 | 25 | 60 | 4 | 0 | 3 | 800/400/350/90 | 3600 sn | — (Atölye 1) |
-| mancinik | Mancınık (Onager / Valslöngva / Tōsekiki; zaferden sonra bina vurur, §4.51) | 60 | 50 | 15 | 3 | 0 | 5 | 750/1000/600/90 | 7200 sn | — (Atölye 5) |
+| kocbasi | Koçbaşı (savaştan önce Suru yıkar, §4.51) | 50 | 25 | 60 | 4 | 0 | 3 | 800/400/350/90 | 3600 sn | — (Atölye 1) |
+| mancinik | Mancınık (zaferden sonra bina vurur, §4.51) | 60 | 50 | 15 | 3 | 0 | 5 | 750/1000/600/90 | 7200 sn | — (Atölye 5) |
 
 - Eğitim süresi (birim başına) = süre × 0.9^(eğitim binası seviyesi−1) ÷ hız. Her eğitim binasının kuyruğu sıralı işler, Kışla ve Ahır paralel; birlikler tek tek teslim edilir.
 - Ordu tüketimi köydeki ve seferdeki tüm birlikleri kapsar.
@@ -253,7 +253,7 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
   savaştaki gibi onlar da kayıp veriyordu; `defender_ratio` hep 0). Oyuncu köyünde kasabanın ve
   köydeki desteklerin gözcüleri savunur; savunana "X keşfi: köyün" raporu gider (`scout: true`). Gözcüsü olmayan hedef
   (obalar, vahalar) eskisi gibi kayıpsız görülür. **Rakiplerin gözcüleri (Görkem onayladı, 2026-12-11):**
-  `rivals.json › troops`'a gözcü 2 + 2 × seviye (seviye 1'de 4, 3'te 8, 10'da 22; Roma Explorator, Viking Njósnari);
+  `rivals.json › troops`'a gözcü 2 + 2 × seviye (seviye 1'de 4, 3'te 8, 10'da 22);
   keşfe karşı korurlar ve savunmaya katılırlar, saldırı ordusuna katılmazlar (`Rivals.army_for`). Testler `test_pvp.gd › test_scouts_duel_like_battle`,
   `test_scout_fails_against_stronger_watch`.
 - **Nehirler** (§4.40): köprüsüz her geçiş yola +1,5 kare ekler; ordular daha kısaysa köprüden dolanır; nehre köy

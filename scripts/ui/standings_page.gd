@@ -183,7 +183,7 @@ func _fill_players(db: GameDb, s: GameStateData) -> void:
 	_content.add_child(grid)
 	_content.add_child(HSeparator.new())
 	var rules := _label(("Haritadaki her rakip (%s) bir bölgenin merkezidir. Merkezi tutan her gün ZP biriktirir; ZP " \
-			+ "merkezde durur. Bir rakibi Subaşı ile fethedersen birikmiş ZP'siyle birlikte senin olur. Tabi rakip ZP'sini " \
+			+ "merkezde durur. Bir rakibi Reis ile fethedersen birikmiş ZP'siyle birlikte senin olur. Tabi rakip ZP'sini " \
 			+ "kendine biriktirmeye devam eder. Başkentin ve kurduğun köyler ZP vermez. Tur bitince en çok ZP'si olan " \
 			+ "kazanır. Saldırı ve savunma puanı savaşta öldürülen düşmanlardan gelir; rakiplerin nüfusu, fethedilince " \
 			+ "dönüşecekleri köyün nüfusudur.") % Civilizations.rival_kinds_text(db), &"MutedLabel")

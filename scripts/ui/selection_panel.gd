@@ -253,7 +253,7 @@ func _on_button_pressed() -> void:
 				GameState.request_annex(xy.x, xy.y)
 
 
-## Etkin köyde gönderilebilecek tek Göçer (yoksa boş).
+## Etkin köyde gönderilebilecek tek Göçmen (yoksa boş).
 static func _settler_party(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
 	for unit_id in Villages.settler_units(db):
 		if s.troops.get(unit_id, 0) > 0:
@@ -540,13 +540,13 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 				_description.text = ("Akan nehir. Köprüsüz geçen her ordunun yoluna %s kare eklenir; ordular, daha "
 						+ "kısaysa en yakın köprüden dolanır. Nehre köy kurulmaz.") % penalty
 		elif Villages.is_free_tile(db, s, xy.x, xy.y):
-			_description.text = "Boş arazi. Bir Göçer gönderip buraya yeni köy kurabilirsin."
+			_description.text = "Boş arazi. Bir Göçmen gönderip buraya yeni köy kurabilirsin."
 			_add_detail("Köy hakkı", "%d / %d kullanılıyor" % [Villages.used(db, s), Villages.slots(db, s)])
 			var party := _settler_party(db, s)
 			if not party.is_empty():
 				_add_detail("Yol süresi", UiText.duration(Expeditions.travel_time(db, s, party, xy.x, xy.y)))
 			_button.visible = true
-			_button.text = "Köy kur (Göçer gönder)"
+			_button.text = "Köy kur (Göçmen gönder)"
 		else:
 			_description.text = "Bu kareye köy kurulamaz."
 	else:
@@ -711,7 +711,7 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 		_rival_power_value = _add_detail("İsyan", _rival_loyalty_text(db, s, site))
 		_add_detail("Tabiiyet", "%d / %d hak" % [Rivals.vassal_count(s), Rivals.vassal_slots(db, s)])
 		return
-	_description.text = "Komşu bir %s." % UiText.rival_kind(db, site.civ) + " Zamanla güçlenir; yağmalayınca ganimet kazanırsın, kayıpları yavaş yavaş toparlanır. Savunmasını kırarsan (boş hakkın varsa) sana tabi olur. Ordunda Subaşı varsa tabi etmek yerine sadakatini düşürür; sadakat 0'a inince köyün olur."
+	_description.text = "Komşu bir %s." % UiText.rival_kind(db, site.civ) + " Zamanla güçlenir; yağmalayınca ganimet kazanırsın, kayıpları yavaş yavaş toparlanır. Savunmasını kırarsan (boş hakkın varsa) sana tabi olur. Ordunda Reis varsa tabi etmek yerine sadakatini düşürür; sadakat 0'a inince köyün olur."
 	_add_detail("Medeniyet", "%s (%s birlikleriyle savunur)" % [Civilizations.name_of(db, site.civ),
 			Civilizations.name_of(db, site.civ)])
 	_add_detail("Güç", "Seviye %d / %d" % [site.level, db.rivals.max_level])
@@ -743,7 +743,7 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	_add_detail("Tabiiyet", "%d / %d hak kullanılıyor" % [Rivals.vassal_count(s), slots] if slots > 0
 			else "Hakkın yok (%s)" % UiText.vassal_slot_hint(db))
 	_rival_conquest_value = _add_detail("Sadakat", _rival_conquest_text(db, s, site))
-	_add_detail("Fetih", "Ordunda Subaşı varsa sadakat düşer, 0'da köyün olur (köy hakkı gerekmez)")
+	_add_detail("Fetih", "Ordunda Reis varsa sadakat düşer, 0'da köyün olur (köy hakkı gerekmez)")
 
 
 ## Rakibin sadakati (canlı; toparlanma dahil).
@@ -984,7 +984,7 @@ func _refresh_live() -> void:
 			elif site == null and Adventures.at(s, xy.x, xy.y) == null and _button.visible:
 				var party := _settler_party(db, s)
 				if party.is_empty():
-					reason = "Köyde Göçer yok. Göçer, Konak'ı 10 olan köyde eğitilir."
+					reason = "Köyde Göçmen yok. Göçmen, Konak'ı 10 olan köyde eğitilir."
 				else:
 					var settle := Expeditions.check_send(db, s, Expedition.TYPE_SETTLE, xy.x, xy.y, party)
 					reason = "" if settle == Expeditions.RESULT_OK else UiText.send_failure(settle)

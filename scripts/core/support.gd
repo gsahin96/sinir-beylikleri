@@ -1,7 +1,7 @@
 class_name Support
 extends RefCounted
 ## Destek birlikleri (docs/TASARIM_ITTIFAK.md §4). Saf fonksiyonlar.
-##   Gönderme: müttefik bir oyuncunun köyüne (Expedition.TYPE_SUPPORT); kahraman, Göçer ve Subaşı gönderilemez.
+##   Gönderme: müttefik bir oyuncunun köyüne (Expedition.TYPE_SUPPORT); kahraman, Göçmen ve Reis gönderilemez.
 ##   Varış: hâlâ müttefikse birlikler ev sahibi köyün `support` listesine girer (aynı köyden gelenler birleşir);
 ##     değilse geri döner.
 ##   Savunma (Raids.defend): köydeki birliklerle birlikte savaşırlar. Her birimin donanım çarpanı adet ağırlıklı
@@ -18,7 +18,7 @@ const FAIL_UNIT := "support_unit"
 const FAIL_NO_GROUP := "no_group"
 
 
-## Destek olarak gönderilebilen birim (eğitilebilir, Göçer ve Subaşı değil).
+## Destek olarak gönderilebilen birim (eğitilebilir, Göçmen ve Reis değil).
 static func is_supportable(db: GameDb, unit_id: String) -> bool:
 	if not db.units.has(unit_id):
 		return false

@@ -9,7 +9,7 @@ extends RefCounted
 const ATTACK := "attack"
 ## İmaret: köyün nüfus tahıl tüketimi − (Economy.consumption_per_hour).
 const POPULATION_UPKEEP := "population_upkeep"
-## Asker toplama: bu köyde piyade (atlı, göçer ve fetih birimi olmayan) eğitim süresi − (Training.unit_time).
+## Asker toplama: bu köyde piyade (atlı, göçmen ve fetih birimi olmayan) eğitim süresi − (Training.unit_time).
 const INFANTRY_TRAINING := "infantry_training_time"
 ## Sadakat: köyün sadakat toparlanması + (Pvp.loyalty_at) ve fetih biriminin düşürdüğü sadakat − (Pvp).
 const LOYALTY_REGEN := "loyalty_regen"

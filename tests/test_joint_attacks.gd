@@ -97,7 +97,7 @@ func test_join_checks() -> void:
 	s.troops["kilic"] = 5
 	s.troops["gocer"] = 1
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_JOIN, joint.x, joint.y, _troops({"gocer": 1})),
-			JointAttacks.FAIL_UNIT, "Göçer katılamaz")
+			JointAttacks.FAIL_UNIT, "Göçmen katılamaz")
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_JOIN, joint.x, joint.y, _troops({"kilic": 6})),
 			Expeditions.FAIL_NOT_ENOUGH)
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_JOIN, joint.x + 1, joint.y, _troops({"kilic": 5})),
@@ -347,11 +347,11 @@ func test_conquest_goes_to_player_with_conqueror() -> void:
 	_advance_to(s, maxf(m1.end_time, m2.end_time) + 1.0)
 	check_eq(JointAttacks.launch(db, s, joint.id, s.last), JointAttacks.RESULT_OK)
 	_advance_to(s, joint.march_end + 0.5)
-	check(s.players[1].villages.has(second), "köy Subaşı'sı olan oyuncuya geçer")
+	check(s.players[1].villages.has(second), "köy Reisi olan oyuncuya geçer")
 	check(not s.players[2].villages.has(second))
 	check_eq(s.players[0].reports[0]["conquest"]["result"], "conquered")
 	check(not s.players[1].moves.any(func(m: Expedition) -> bool: return m.troops.get("subasi", 0) > 0),
-			"Subaşı köyde kalır")
+			"Reis köyde kalır")
 
 
 func test_commands_and_views() -> void:

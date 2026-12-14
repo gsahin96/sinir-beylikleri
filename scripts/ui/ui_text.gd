@@ -180,10 +180,10 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 
 
 ## Rapordaki iyileşenler için bildirim eki: " · 3 asker iyileşti"; iyileşen yoksa "".
-## Raporun fetih notu (Subaşı'lı zafer): sadakat düşüşü, fetih veya hak yok; yoksa "".
+## Raporun fetih notu (Reis'li zafer): sadakat düşüşü, fetih veya hak yok; yoksa "".
 ## Raporun kuşatma satırları (Siege; raporda "siege"): [etiket, metin, yıkım oldu mu]. Saldıranın raporunda
 ## "Sur 5 → 3 (13 Koçbaşı)", savunanınkinde "Koçbaşılar Suru yıktı: 5 → 3". Birlik adları gönderilen birliklerden
-## (medeniyete göre: Aries, Onager…).
+## (dört medeniyette ortak: Koçbaşı, Mancınık).
 static func siege_lines(db: GameDb, report: Dictionary) -> Array:
 	var result := []
 	var siege: Dictionary = report.get("siege", {}) if report.get("siege") is Dictionary else {}
@@ -260,7 +260,7 @@ static func conquest_note(report: Dictionary) -> String:
 	var what := "köy" if str(report.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER else "rakip"
 	match str(c.get("result", "")):
 		"conquered":
-			return "Sadakat %d → 0: %s artık senin köyün. Subaşıların köyün yönetimine geçti (dönmezler)." % [
+			return "Sadakat %d → 0: %s artık senin köyün. Reislerin köyün yönetimine geçti (dönmezler)." % [
 					int(c["before"]), what]
 		"no_slot":
 			return "Sadakat %d → %d. Köy hakkın dolu olduğu için fethedilemedi (yeni unvanla artar)." % [
@@ -268,7 +268,7 @@ static func conquest_note(report: Dictionary) -> String:
 		"dropped":
 			return "Sadakat %d → %d. Sıfıra inince %s köyün olur." % [int(c["before"]), int(c["after"]), what]
 		_:
-			return "Subaşıların düştü; sadakat değişmedi (%d)." % int(c["before"])
+			return "Reislerin düştü; sadakat değişmedi (%d)." % int(c["before"])
 
 
 static func healed_suffix(report: Dictionary) -> String:
@@ -674,7 +674,7 @@ static func ruler_effect_text(type: String, value: float) -> String:
 		RulersDef.PRODUCTION:
 			return "Tüm kaynak üretimi +%%%s" % p
 		RulersDef.SETTLER_TRAINING_TIME:
-			return "Göçer eğitimi −%%%s" % p
+			return "Göçmen eğitimi −%%%s" % p
 		RulersDef.CONQUEST_LOYALTY:
 			return "Katıldığı orduda fetih biriminin düşürdüğü sadakat +%%%s" % p
 		RulersDef.WALLED_ATTACK:
@@ -1170,13 +1170,13 @@ static func joint_failure(code: String) -> String:
 		JointAttacks.FAIL_EMPTY:
 			return "Kampta henüz asker yok"
 		JointAttacks.FAIL_UNIT:
-			return "Göçer ortak saldırıya katılamaz"
+			return "Göçmen ortak saldırıya katılamaz"
 		JointAttacks.FAIL_NO_GROUP:
 			return "Kampta birliğin yok"
 		Pvp.FAIL_PROTECTED:
 			return "Bu oyuncu başlangıç korumasında"
 		Pvp.FAIL_CAPITAL:
-			return "Hedef başkent: Subaşı başkenti fethedemez"
+			return "Hedef başkent: Reis başkenti fethedemez"
 		Pause.FAIL_PAUSED:
 			return "Oyun durduruldu"
 	return "Olmadı (%s)" % code
@@ -1206,7 +1206,7 @@ static func send_failure(code: String) -> String:
 		Expeditions.FAIL_NOT_OWN_VILLAGE:
 			return "Takviye başka bir kendi köyüne gönderilir"
 		Expeditions.FAIL_SETTLER_ONLY:
-			return "Köy kurmaya yalnızca bir Göçer gider"
+			return "Köy kurmaya yalnızca bir Göçmen gider"
 		Expeditions.FAIL_RULER_UNAVAILABLE:
 			return "Hükümdar başkentte değil (seferde ya da düşmüş)"
 		Expeditions.FAIL_RULER_ARMY:
@@ -1218,13 +1218,13 @@ static func send_failure(code: String) -> String:
 		Pvp.FAIL_PROTECTED:
 			return "Bu oyuncu başlangıç korumasında: yalnızca keşif gönderilebilir"
 		Pvp.FAIL_CAPITAL:
-			return "Başkent fethedilemez: Subaşı'yı bu saldırıdan çıkar"
+			return "Başkent fethedilemez: Reis'i bu saldırıdan çıkar"
 		Pvp.FAIL_ALLIED:
 			return "Bu oyuncu takım arkadaşın: ona yalnızca destek gönderilebilir"
 		Support.FAIL_NOT_ALLY:
 			return "Destek yalnızca takım arkadaşlarının köylerine gönderilir"
 		Support.FAIL_UNIT:
-			return "Kahraman, Göçer ve Subaşı destek olarak gönderilemez"
+			return "Kahraman, Göçmen ve Reis destek olarak gönderilemez"
 		_:
 			return "Sefer gönderilemedi"
 

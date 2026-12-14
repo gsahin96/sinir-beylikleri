@@ -9,7 +9,7 @@ static var _db_cache: GameDb = null
 
 
 ## Gerçek data/ klasöründen yüklenmiş veri (testler arasında paylaşılır, değiştirilmemeli).
-## Testlerin ortak verisi. Medeniyet bonusları kapalıdır (Osmanlı'nın yağma ve göçer bonusu eski testlerin
+## Testlerin ortak verisi. Medeniyet bonusları kapalıdır (Osmanlı'nın yağma ve göçmen bonusu eski testlerin
 ## sayılarını değiştirmesin); medeniyet testleri civ_db() kullanır.
 static func real_db() -> GameDb:
 	if _db_cache == null:

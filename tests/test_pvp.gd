@@ -225,7 +225,7 @@ func test_conqueror_rules_for_player_targets() -> void:
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, capital.x, capital.y,
 			_troops({"kilic": 5, "subasi": 1})), Pvp.FAIL_CAPITAL)
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, capital.x, capital.y, _troops({"kilic": 5})),
-			Expeditions.RESULT_OK, "başkente Subaşısız yağma serbest")
+			Expeditions.RESULT_OK, "başkente Reissiz yağma serbest")
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, other.x, other.y,
 			_troops({"kilic": 5, "subasi": 1})), Expeditions.RESULT_OK)
 	s.title_rank = 0
@@ -305,7 +305,7 @@ func test_conquest_moves_village_and_cleans_up() -> void:
 			.map(func(e: Dictionary) -> String: return str(e["result"]["kind"]))
 	check(kinds.has("conquered") and kinds.has("village_lost"), str(kinds))
 	var back: Expedition = s.moves.filter(func(m: Expedition) -> bool: return m.is_return())[0]
-	check_eq(back.troops.get("subasi", 0), 0, "Subaşılar köyde kaldı")
+	check_eq(back.troops.get("subasi", 0), 0, "Reisler köyde kaldı")
 	check_eq(back.troops.get("kilic", 0), 10)
 	var warnings := PackedStringArray()
 	var reloaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), s.last, warnings)

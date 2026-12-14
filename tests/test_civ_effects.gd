@@ -43,7 +43,7 @@ func test_ottoman_mosque_attack_upkeep_and_training() -> void:
 	# Asker toplama: piyade × 0,8, atlı değişmez.
 	check_approx(Training.unit_time(db, s, "mizrakci"), Training.unit_time(db, plain, "mizrakci") * 0.8)
 	check_approx(Training.unit_time(db, s, "akinci"), Training.unit_time(db, plain, "akinci"))
-	check_approx(Training.unit_time(db, s, "gocer"), Training.unit_time(db, plain, "gocer"), 0.0001, "Göçer piyade sayılmaz")
+	check_approx(Training.unit_time(db, s, "gocer"), Training.unit_time(db, plain, "gocer"), 0.0001, "Göçmen piyade sayılmaz")
 	# Roma'nın Templum'u bunları vermez.
 	var roma := _state(db, "roma", 10)
 	check_approx(Research.battle_factor(db, roma, "triarius", true), Research.battle_factor(db, _state(db, "roma", 0), "triarius", true))

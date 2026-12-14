@@ -4,10 +4,10 @@ extends SceneTree
 ##        godot --headless --path . -s res://tools/net_pvp_smoke.gd -- prepare <klasör>
 ##      Çok oyunculu dünya, hız ×100, iki oyuncu (Onur/sifre1, Ali/sifre2), korumasız, eşkıya ve beylik saldırıları
 ##      kapalı; Ali'nin Onur'un başkentinin yanında sadakati düşük ikinci köyü ("Sınır") var; Onur'un başkentinde
-##      gözcü, kılıç ustası ve Subaşı, iki köy hakkı.
+##      gözcü, kılıç ustası ve Reis, iki köy hakkı.
 ##   2) Sunucuyu o klasörle başlat (--data <klasör>) ve denemeyi çalıştır:
 ##        godot --headless --path . -s res://tools/net_pvp_smoke.gd -- run ws://127.0.0.1:7777
-##      Onur Sınır'a keşif, sonra Subaşı'lı yağma gönderir. Beklenen: Onur'a keşif raporu ve fetih raporu, köy
+##      Onur Sınır'a keşif, sonra Reis'li yağma gönderir. Beklenen: Onur'a keşif raporu ve fetih raporu, köy
 ##      sayısı 2; Ali yol boyunca yaklaşan saldırı uyarısını görür, sonra fetih notlu savunma raporu, köy sayısı 1.
 ##      Başarıda çıkış kodu 0.
 

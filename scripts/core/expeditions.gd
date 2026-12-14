@@ -6,8 +6,8 @@ extends RefCounted
 ##   Yağma: savaş; zaferde hayatta kalanlar taşıyabildiği kadar ganimeti orantılı alır.
 ##          Zaferde düşenlerin bir kısmı iyileşir (Combat.heal_ratio, Hamam) ve orduyla döner;
 ##          iyileşenler ganimet taşımaz.
-##   Fetih: orduda Subaşı olan yağma zaferinde rakip tabi edilmez, sadakati düşer (Rivals.reduce_loyalty);
-##          beylik fethedilirse seferin Subaşı'ları harcanır, diğer sağ kalanlar döner. Subaşı'lı saldırı
+##   Fetih: orduda Reis olan yağma zaferinde rakip tabi edilmez, sadakati düşer (Rivals.reduce_loyalty);
+##          beylik fethedilirse seferin Reisleri harcanır, diğer sağ kalanlar döner. Reis'li saldırı
 ##          rakibe ancak köy hakkı varken gönderilir (Villages.FAIL_NO_SLOT).
 ##   Oyuncu köyü (çok oyunculu): keşif/yağma kuralları ve başlangıç koruması Pvp'de.
 
@@ -160,7 +160,7 @@ static func _check_troops(db: GameDb, s: GameStateData, type: String, troops: Di
 	return RESULT_OK
 
 
-## Göç: yalnızca bir Göçer (kahramansız), bu köyde bulunmalı; kare boş ve köy hakkı olmalı.
+## Göç: yalnızca bir Göçmen (kahramansız), bu köyde bulunmalı; kare boş ve köy hakkı olmalı.
 static func _check_settle(db: GameDb, s: GameStateData, x: int, y: int, troops: Dictionary[String, int],
 		with_hero: bool) -> String:
 	if with_hero or not Villages.is_settler_party(db, troops):
@@ -259,7 +259,7 @@ static func next_arrival(s: GameStateData) -> Expedition:
 ##   {"kind": "report", "move": Expedition, "report": Dictionary}      keşif veya yağma
 ##   {"kind": "bounced", "move": Expedition}                            hedef yok/ilhaklı, geri dönüyor
 ##   {"kind": "reinforced", "move": Expedition, "village": VillageState} takviye hedef köye katıldı
-##   {"kind": "founded", "move": Expedition, "village": VillageState}    Göçer yeni köyü kurdu
+##   {"kind": "founded", "move": Expedition, "village": VillageState}    Göçmen yeni köyü kurdu
 ##   {"kind": "conquered", "move": Expedition, "village": VillageState}  beylik fethedildi (raporun ardından)
 ##   {"kind": "defended", "move": Expedition, "player": int, "report": Dictionary}  oyuncu köyü savundu (Pvp;
 ##                                                                       olay savunan oyuncuya aittir)
@@ -415,7 +415,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 				s.flags["hero_camp_won"] = true
 				Quests.count(s, Quests.COUNTER_HERO_CAMPS)
 		site.intel = _intel(db, site, t)
-	# Rakip beylik: zaferde (savunanların tamamı düşer) orduda Subaşı varsa sadakat düşer (fetih), yoksa boş
+	# Rakip beylik: zaferde (savunanların tamamı düşer) orduda Reis varsa sadakat düşer (fetih), yoksa boş
 	# hak varsa tabi olur.
 	var vassal_result := ""
 	var conquest := {}

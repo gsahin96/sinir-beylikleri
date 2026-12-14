@@ -2,10 +2,10 @@ class_name Villages
 extends RefCounted
 ## Yeni köy kurma (birden çok köy, adım 3). Saf fonksiyonlar.
 ##   Köy hakkı: unvandan (Titles.village_slots; titles.json); yoldaki göç seferleri de hakkı kullanır.
-##   Fethedilen köyler hakkı kullanmaz ve fetih hak istemez (Görkem'in kararı, 2026-12-10: hakkı Göçerle dolduran
+##   Fethedilen köyler hakkı kullanmaz ve fetih hak istemez (Görkem'in kararı, 2026-12-10: hakkı Göçmenle dolduran
 ##   oyuncu fetih yapamıyor, bölgesiz de yeni unvan/hak alamıyordu — kısır döngü).
-##   Göçer (settler birimi) boş bir kareye (harita içinde, engelli arazi değil, yer/macera/köy yok) tek başına
-##   gider (Expedition.TYPE_SETTLE); vardığında kare hâlâ boş ve hak varsa yeni köy kurulur (Göçer köye dönüşür),
+##   Göçmen (settler birimi) boş bir kareye (harita içinde, engelli arazi değil, yer/macera/köy yok) tek başına
+##   gider (Expedition.TYPE_SETTLE); vardığında kare hâlâ boş ve hak varsa yeni köy kurulur (Göçmen köye dönüşür),
 ##   yoksa geri döner. Yeni köy yeni oyunun başlangıcı gibidir (VillageState.create), adı "Yeni Köy N".
 
 const RESULT_OK := ""
@@ -50,7 +50,7 @@ static func check_found(db: GameDb, s: GameStateData, x: int, y: int) -> String:
 	return RESULT_OK
 
 
-## Göçer birimleri (settler).
+## Göçmen birimleri (settler).
 static func settler_units(db: GameDb) -> Array[String]:
 	var result: Array[String] = []
 	for unit_id in db.unit_ids:
@@ -59,7 +59,7 @@ static func settler_units(db: GameDb) -> Array[String]:
 	return result
 
 
-## Göçer mi (birlikler tam olarak bir göçerden oluşuyor).
+## Göçmen mi (birlikler tam olarak bir göçmenden oluşuyor).
 static func is_settler_party(db: GameDb, troops: Dictionary[String, int]) -> bool:
 	return Combat.total(troops) == 1 and settler_units(db).any(func(u: String) -> bool: return troops.get(u, 0) == 1)
 
