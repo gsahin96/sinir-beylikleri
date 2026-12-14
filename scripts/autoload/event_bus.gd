@@ -128,6 +128,14 @@ signal home_requested()
 ## Oyun durduruldu / devam etti (bkz. Pause).
 signal pause_changed(paused: bool)
 
+## Kaynak kazanıldı (görev ödülü): arayüz simgeleri fareden üst çubuğun kaynak kutularına uçurur (FxLayer).
+## `gained`: kaynak kimliği → etkin köye gerçekten eklenen miktar (depoya sığan).
+signal resources_gained(gained: Dictionary)
+
+## Oyuncunun köyünde bir savunma savaşı sonuçlandı (eşkıya baskını, rakip ya da oyuncu saldırısı): ekran sarsılır,
+## yenilgide kızıl, zaferde altın bir an parlar (FxLayer).
+signal defense_fought(won: bool)
+
 ## Oyuncuya kısa süreli bir bildirim gösterilmesi istendi.
 ## `kind`: "info", "success", "warning", "error"
 signal notification_posted(text: String, kind: String)

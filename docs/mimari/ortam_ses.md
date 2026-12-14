@@ -76,3 +76,26 @@
 - **Ayar:** Ayarlar › Görüntü › "Ortam efektleri" (`Ambience.is_enabled/set_enabled`; `user://settings.cfg [display]
   ambient_effects`, varsayılan açık). Kapatınca rüzgâr gücü 0, duman ve yapraklar gizlenir; EventBus
   `ambient_effects_changed`. Kayıt değişmedi.
+
+### 4.52 Olay canlandırmaları (Görkem'in isteği, 2026-12-14: "oyunumuz çok statik gözüküyor" → "olaylar canlansın")
+- **Kural:** yalnızca görsel; oyun durumuna dokunmaz, EventBus'ı dinler. Ayarlardaki "Ortam efektleri"nden bağımsız,
+  hep açık. Sayılar betiklerin başındaki sabitlerde (kural değil, görünüş).
+- **Görev ödülü** (Görkem'in eklediği): `GameState.request_claim_quest` ödülden önceki ve sonraki miktarın farkını
+  `EventBus.resources_gained(gained)` ile yayar (depoya sığmayan kısım uçmaz). `scripts/ui/fx_layer.gd` (`FxLayer`,
+  `Main._ready`'de, katman 20): her kaynaktan 5–12 simge (her 120 birime bir) fareden (tıklanan "Ödülü al") saçılır, bir
+  an asılı kalır, yana kavisli yolla üst çubuktaki kaynak kutusunun simgesine uçar; tıklanan yerden "+1.200" yükselir.
+- **Akan sayılar:** `ResourceDisplay` gösterdiği miktarı gerçeğine akıtır (her saniye farkın 6 katı; harcama da akar);
+  uçuş sürerken artış bekler (`hold`), her simge varınca payı eklenir, simge büyüyüp küçülür, kutu bir an parlar
+  (`arrive`). Köy değişince ve oyun yüklenince akmaz, hemen gösterilir.
+- **İnşaat bitince:** `EntityView._refresh` görünür görünümde bir varlığın seviyesi artınca `EventFx.build_done`
+  (`scripts/world/event_fx.gd`): bina 1,6 m yukarıdan iner, yere değince toz halkası ve altın kıvılcımlar çıkar, bir an
+  basılıp toparlanır. Yeni aşamanın çizimi o karede yüklendiği için efekt iki kare sonra başlar. Parçacıklar derinlik
+  sınamasız (2B çizimler arsayı örtüyor). Gizli görünüm açılırken biriken yenilemelerde oynamaz (`_quiet`).
+- **Arazilerden üretim:** `FieldsView._process` her alanın üretimini biriktirir; en az 1 birim olunca ve 4–9 sn arayla
+  alanın üstünden kaynak simgesi ve "+N" yükselir (`EventFx.float_gain`, Label3D + Sprite3D). Depo doluysa gösterilmez.
+- **Baskın ve savaş:** köylerinden birine eşkıya, rakip ya da oyuncu ordusu yürürken (BaskınŞeridi'yle aynı koşullar)
+  3B görünümün kenarlarında kızıl hale yavaşça atar (arayüzün altındaki katman 0, gölgelendirici). Savunma savaşı
+  sonuçlanınca (`EventBus.defense_fought(won)`: eşkıya baskını, rakip saldırısı, oyuncu saldırısı ve fetih; keşif hariç)
+  kamera sarsılır, ekran yenilgide kızıl, zaferde altın bir an parlar.
+- **Yapılmadı (önerildi):** eğitim bitince köy kapısından çıkan asker grubu; gün ışığı döngüsü ve bulut gölgeleri;
+  haritada figürlü ordular ve kervanlar.

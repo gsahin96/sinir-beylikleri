@@ -18,6 +18,8 @@ extends Node3D
 ##   _on_entity_clicked(id) -> void         varsayılan: seç (isteğe bağlı)
 
 const RAY_LENGTH := 500.0
+## İnşaat bitişi efektinin yarıçapı (m; arsa 4 × 4, alan altıgeni köşeden köşeye 4; EventFx.build_done).
+const BUILD_FX_RADIUS := 2.0
 const META_ENTITY_ID := &"entity_id"
 
 var selected_id: String = ""
@@ -36,6 +38,8 @@ var _applied: Dictionary[String, Dictionary] = {}
 ## başlatırken gizli Araziler görünümü her seferinde 18 araziyi ve köy minyatürünü güncelliyordu, ~50 ms).
 var _stale := false
 var _click_position: Vector2
+## Gizliyken biriken yenilemeler yapılırken (görünüm yeni açıldı) inşaat bitişi efekti oynatılmaz.
+var _quiet := false
 
 
 func _ready() -> void:
@@ -63,7 +67,9 @@ func set_active(active: bool) -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 	camera.current = active
 	if active and _stale:
+		_quiet = true
 		_refresh_all()
+		_quiet = false
 
 
 ## Görünümü görünür bırakıp girdiye kapatır (üstünde bir arayüz sayfası açıkken). Seçim kaldırılır.
@@ -191,6 +197,7 @@ func _refresh(id: String) -> void:
 	var level := _entity_level(id)
 	var scene_path := db.visuals.scene_for(visual_id, level)
 	var slot := _slots[id]
+	var level_before := int(_applied.get(id, {}).get("level", -1))
 
 	if _scene_paths.get(id, "") != scene_path:
 		for child in slot.get_children():
@@ -218,6 +225,9 @@ func _refresh(id: String) -> void:
 			return
 		_applied[id] = info
 		visual.call("apply_visual", info)
+	# Seviye arttı (inşaat bitti) ve görünüm ekranda: toz, kıvılcım, bina yerine oturur (yalnızca görsel).
+	if level_before >= 0 and level > level_before and not _quiet and is_visible_in_tree():
+		EventFx.build_done(_entities_root, slot, BUILD_FX_RADIUS)
 
 
 ## Zemine yatay bir levha ekler (tepe yüzeyi y = top_y).

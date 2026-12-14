@@ -104,7 +104,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
 - Testler: `tests/test_*.gd` dosyaları `TestCase`'ten türer, `test_` ile başlayan her metot bir testtir. Çalıştırma: `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1).
 
-### 4.9–4.51 Ayrıntılı bölümler: `docs/mimari/` (dizin)
+### 4.9–4.52 Ayrıntılı bölümler: `docs/mimari/` (dizin)
 - **Kural:** §4.9–§4.48 (uygulanmış sistemlerin ayrıntısı) 2026-12-13'ten beri `docs/mimari/` altındaki dosyalarda; metin
   aynen taşındı, bölüm numaraları ve karar tarihleri korundu. Bu dosyalar CLAUDE.md'nin parçasıdır, kararların tek
   kaynağı yine bu ikisidir. **Bir konuda çalışmadan önce aşağıdaki dizinden o konunun dosyasını oku** (kod, kayıt biçimi,
@@ -158,6 +158,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.49 | Anasayfa, oyundan anasayfaya dönüş, oyunu durdurma | `docs/mimari/gorevler_rehber.md` |
 | 4.50 | Ortak saldırı (takımın kampta toplanan ordusu) | `docs/mimari/takimlar_lobi.md` |
 | 4.51 | Kuşatma Atölyesi, koçbaşı ve mancınık | `docs/mimari/binalar_arastirma.md` |
+| 4.52 | Olay canlandırmaları: uçan ödül simgeleri, akan sayılar, inşaat tozu, üretim sayıları, baskın halesi | `docs/mimari/ortam_ses.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 

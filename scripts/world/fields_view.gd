@@ -15,8 +15,20 @@ const GROUND_TOP := -0.18
 @export var ground_color: Color = Color("#6E8B4E")
 @export var ground_border_color: Color = Color("#4E6638")
 
+## Üretim sayıları (Görkem'in isteği, 2026-12-14 "olaylar canlansın"; EventFx.float_gain): her alan ürettiğini
+## biriktirir; en az 1 birim olunca ve son gösterimden POP_INTERVAL aralığında bir süre geçince alanın üstünden
+## kaynak simgesi ve "+N" yükselir. Depo doluysa (üretim boşa gidiyor) gösterilmez.
+const POP_INTERVAL := Vector2(4.0, 9.0)
+const POP_HEIGHT := 2.4
+## Alanların üretim hızı bu aralıkla (sn) yeniden hesaplanır.
+const POP_RATE_REFRESH := 1.0
+
 var _village_model: Node3D
 var _hex_stale := false
+var _pop_acc: Array[float] = []
+var _pop_wait: Array[float] = []
+var _pop_rates: Array[float] = []
+var _pop_refresh := 0.0
 
 
 func _ready() -> void:
@@ -218,3 +230,39 @@ func _add_hex(center: Vector3, radius: float, height: float, color: Color, top_y
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_static_root.add_child(instance)
 	return instance
+
+
+func _process(delta: float) -> void:
+	if not GameState.is_running() or GameState.is_paused() or not is_visible_in_tree():
+		return
+	var db := GameState.db
+	var s := GameState.data
+	var count := s.field_levels.size()
+	if _pop_acc.size() != count:
+		_pop_acc.resize(count)
+		_pop_rates.resize(count)
+		_pop_wait.resize(count)
+		for i in count:
+			_pop_acc[i] = 0.0
+			_pop_wait[i] = randf_range(0.0, POP_INTERVAL.y)
+		_pop_refresh = 0.0
+	_pop_refresh -= delta
+	if _pop_refresh <= 0.0:
+		_pop_refresh = POP_RATE_REFRESH
+		var bonuses := Economy.production_bonus(db, s)
+		for i in count:
+			var resource := db.fields.types[db.fields.layout[i]].resource
+			var full := s.resources[resource] >= Economy.capacity(db, s, resource)
+			_pop_rates[i] = 0.0 if full else Economy.field_production_per_hour(db, s, i, -1, bonuses) / 3600.0
+	for i in count:
+		_pop_acc[i] += _pop_rates[i] * delta
+		_pop_wait[i] -= delta
+		if _pop_wait[i] > 0.0 or _pop_acc[i] < 1.0 or not _slots.has(str(i)):
+			continue
+		var amount := floori(_pop_acc[i])
+		_pop_acc[i] -= amount
+		_pop_wait[i] = randf_range(POP_INTERVAL.x, POP_INTERVAL.y)
+		var resource := db.fields.types[db.fields.layout[i]].resource
+		EventFx.float_gain(_entities_root, _slots[str(i)].position + Vector3(0, POP_HEIGHT, 0),
+				Icons.texture(db, resource, EventFx.GAIN_ICON), "+%s" % UiText.number(amount),
+				db.resources[resource].color.lightened(0.55))

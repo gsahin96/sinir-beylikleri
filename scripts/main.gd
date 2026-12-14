@@ -45,6 +45,7 @@ func _ready() -> void:
 		_show_data_errors(GameData.db.errors)
 		return
 
+	add_child(FxLayer.new())   # arayüz efektleri (uçan kaynak simgeleri vb.)
 	var db := GameData.db
 	var loaded := SaveSystem.load_state(db)   # kaydın saat kaymasını da kurar (dondurulmuş kayıtlı oyun)
 	# Açılışta bütün oyunlar kapalı (Görkem'in isteği, 2026-12-13): oynanmış son oyun olduğu gibi kayıtlı oyunlara

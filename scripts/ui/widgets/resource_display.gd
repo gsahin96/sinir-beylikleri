@@ -2,6 +2,22 @@ class_name ResourceDisplay
 extends PanelContainer
 ## Üst çubuktaki tek kaynak kutusu: ad, saatlik net değişim, miktar / kapasite, doluluk çubuğu; ipucunda üretimin
 ## dökümü (araziler, vahalar, binalar, araştırma ağacı, haraç …).
+##
+## Canlı sayılar (Görkem'in isteği, 2026-12-14 "olaylar canlansın"): gösterilen miktar gerçeğine akarak yaklaşır
+## (harcama ve kazanç sayıyı yuvarlar). Görev ödülünde FxLayer simgeleri bu kutuya uçurur: uçuş sürerken artış
+## bekletilir (`hold`), her simge varınca payı eklenir ve kutu hafifçe zıplar (`arrive`).
+
+## FxLayer'ın kutuları bulduğu grup.
+const GROUP := &"resource_displays"
+## Gösterilen miktar gerçeğine her saniye farkın bu katı kadar yaklaşır.
+const FLOW_RATE := 6.0
+## Bundan küçük fark akıtılmaz, hemen gösterilir.
+const SNAP := 0.5
+## Simge varınca kaynak simgesinin büyüdüğü oran ve süre (sn).
+const PULSE_SCALE := 1.45
+const PULSE_TIME := 0.22
+## Simge varınca kutunun bir an parladığı renk.
+const FLASH := Color(1.22, 1.18, 1.05)
 
 ## Doluluk bu oranı aşınca çubuk uyarı rengine döner.
 const NEARLY_FULL := 0.92
@@ -18,6 +34,14 @@ var _value_label := Label.new()
 var _bar := ProgressBar.new()
 var _fill := StyleBoxFlat.new()
 var _base_color: Color
+var _icon: Control
+## Gerçek miktar ve kapasite (update_values) ile ekranda gösterilen miktar (< 0: henüz gösterilmedi).
+var _amount := 0.0
+var _capacity := 0
+var _shown := -1.0
+## Yolda olan uçan simge sayısı: sıfırdan büyükken artış bekletilir.
+var _held := 0
+var _pulse: Tween
 
 
 func setup(def: ResourceDef) -> void:
@@ -36,7 +60,8 @@ func setup(def: ResourceDef) -> void:
 	header.add_theme_constant_override("separation", 6)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(header)
-	header.add_child(Icons.rect(GameData.db, def.id, ICON_SIZE, def.color))
+	_icon = Icons.rect(GameData.db, def.id, ICON_SIZE, def.color)
+	header.add_child(_icon)
 	var name_label := Label.new()
 	name_label.text = def.name
 	name_label.theme_type_variation = &"MutedLabel"
@@ -55,17 +80,72 @@ func setup(def: ResourceDef) -> void:
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.add_theme_stylebox_override("fill", _fill)
 	column.add_child(_bar)
+	add_to_group(GROUP)
+	# Köy değişince ya da oyun yüklenince sayı akmasın: yeni köyün miktarı hemen görünür.
+	EventBus.active_village_changed.connect(_reset)
+	EventBus.state_loaded.connect(_reset)
+
+
+func _reset() -> void:
+	_shown = -1.0
+	_held = 0
 
 
 func update_values(amount: float, capacity: int, net_per_hour: float) -> void:
-	_value_label.text = "%s / %s" % [UiText.number(amount), UiText.number(capacity)]
-	var ratio := amount / capacity if capacity > 0 else 0.0
-	_bar.value = ratio
-	_fill.bg_color = get_theme_color("font_color", &"WarningLabel") if ratio > NEARLY_FULL else _base_color
+	_amount = amount
+	_capacity = capacity
+	if _shown < 0.0:
+		_shown = amount
+	_show()
 	# Tüketilen kaynakta (tahıl) değer tüketim düşülmüş nettir; sağ paneldeki Üretim listesi brüt gösterir, karışmasın.
 	var is_net := GameData.is_valid() and resource_id == GameData.db.balance.upkeep_resource
 	_rate_label.text = ("net " if is_net else "") + UiText.rate(net_per_hour)
 	_rate_label.theme_type_variation = &"DangerLabel" if net_per_hour < 0.0 else &"MutedLabel"
+
+
+func _process(delta: float) -> void:
+	if _shown < 0.0 or is_equal_approx(_shown, _amount):
+		return
+	var diff := _amount - _shown
+	if _held > 0 and diff > 0.0:
+		return   # simgeler yolda: artış onlar vardıkça
+	_shown = _amount if absf(diff) <= SNAP else _shown + diff * minf(1.0, FLOW_RATE * delta)
+	_show()
+
+
+func _show() -> void:
+	var text := "%s / %s" % [UiText.number(_shown), UiText.number(_capacity)]
+	if _value_label.text != text:
+		_value_label.text = text
+	var ratio := _shown / _capacity if _capacity > 0 else 0.0
+	_bar.value = ratio
+	_fill.bg_color = get_theme_color("font_color", &"WarningLabel") if ratio > NEARLY_FULL else _base_color
+
+
+## Uçan simgelerin hedefi: kaynak simgesinin ortası (ekran koordinatı).
+func icon_center() -> Vector2:
+	return _icon.get_global_rect().get_center()
+
+
+## `count` simge yola çıktı: varana dek artış bekletilir.
+func hold(count: int) -> void:
+	_held += count
+
+
+## Bir simge vardı: payı (`part`) eklenir, simge büyüyüp küçülür, kutu bir an parlar.
+func arrive(part: float) -> void:
+	_held = maxi(0, _held - 1)
+	if _shown >= 0.0:
+		_shown = minf(_shown + part, _amount) if _held > 0 else _shown
+		_show()
+	if _pulse != null:
+		_pulse.kill()
+	_icon.pivot_offset = _icon.size / 2.0
+	_icon.scale = Vector2.ONE * PULSE_SCALE
+	self_modulate = FLASH
+	_pulse = create_tween().set_parallel()
+	_pulse.tween_property(_icon, "scale", Vector2.ONE, PULSE_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_pulse.tween_property(self, "self_modulate", Color.WHITE, PULSE_TIME * 1.5)
 
 
 ## Fare üstüne gelince üretimin dökümü (UiText.production_tooltip): ipucu açıldığı anki durumdan hesaplanır.

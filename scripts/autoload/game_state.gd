@@ -413,6 +413,7 @@ func _notify_player_report(report: Dictionary) -> void:
 	var conquest: Dictionary = report.get("conquest", {})
 	if str(conquest.get("result", "")) == "conquered":
 		if report.get("kind") == Expeditions.REPORT_DEFENSE:
+			EventBus.defense_fought.emit(false)
 			EventBus.notification_posted.emit("%s köyünü %s fethetti!" % [report.get("village_name", ""),
 					report.get("site_name", "")], "error")
 			EventBus.sound_requested.emit("defeat")
@@ -442,6 +443,8 @@ func _notify_player_report(report: Dictionary) -> void:
 				EventBus.sound_requested.emit("defeat")
 		Expeditions.REPORT_DEFENSE:
 			var attacker := str(report.get("site_name", ""))
+			if not report.get("scout", false):
+				EventBus.defense_fought.emit(bool(report.get("win", false)))
 			if report.get("win", false):
 				EventBus.notification_posted.emit("%s saldırısı püskürtüldü! (%s)%s" % [UiText.with_genitive(attacker),
 						report.get("village_name", ""), UiText.healed_suffix(report)], "success")
@@ -1106,9 +1109,16 @@ func request_trade(give: String, get_res: String, amount: int) -> bool:
 
 
 func request_claim_quest(quest_id: String) -> bool:
+	if data != null:
+		advance(GameClock.now())   # önceki miktar ödülden hemen önceki an olsun (fark yalnızca ödül)
+	var before: Dictionary = data.resources.duplicate() if data != null else {}
 	var result := _command("claim_quest", {"quest_id": quest_id})
 	if not result["ok"]:
 		return false
+	var gained := {}
+	for res_id: String in before:
+		gained[res_id] = maxf(0.0, float(data.resources[res_id]) - float(before[res_id]))
+	EventBus.resources_gained.emit(gained)
 	EventBus.quests_changed.emit()
 	EventBus.resources_changed.emit()
 	var lost: float = result["lost"]
@@ -1327,6 +1337,7 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.reports_changed.emit()
 			EventBus.raid_changed.emit()
 			_notify_hero(report)
+			EventBus.defense_fought.emit(bool(report["win"]))
 			if report["win"]:
 				EventBus.notification_posted.emit("Eşkıya baskını püskürtüldü!%s" % UiText.healed_suffix(report), "success")
 				EventBus.sound_requested.emit("victory")
@@ -1447,6 +1458,7 @@ func _handle_event(event: Dictionary) -> void:
 				EventBus.resources_changed.emit()
 				EventBus.reports_changed.emit()
 				_notify_hero(report)
+				EventBus.defense_fought.emit(bool(report["win"]))
 				if report["win"]:
 					EventBus.notification_posted.emit("%s saldırısı püskürtüldü!%s" % [attacker_name,
 							UiText.healed_suffix(report)], "success")
