@@ -261,6 +261,15 @@ Kimseyi beklemeden denemek için:
   - Eşkıyalar ara sıra en yakın obadan baskın yapar: Kışla'da Mızrakçı
     eğit, Sur kur, Sığınak kaynak saklar. Eşkıyalar yoldayken o obaya yağma
     seferi gönderirsen orduların yolda karşılaşır.
+  - KUŞATMA: Kuşatma Atölyesi (Merkez Konak 5, Silahhane 3) Koçbaşı, 5.
+    seviyesinde Mancınık eğitir. Koçbaşılar savaş başlamadan hedefin
+    Surunu yıkar (Sur'u L'den bir aşağı indirmek 2 + L koçbaşı ister:
+    Sur 5'ten 4'e 7); yıkım saldırı kaybedilse de kalır. Rakip beyliğin
+    suru 6 oyun saatinde bir seviye onarılır. Mancınıklar oyuncu köyüne
+    karşı saldırıyı kazanınca bir binayı aynı hesapla vurur; hedefi
+    gönderirken "Mancınık hedefi"nden seçersin (yoksa rastgele). Sur'u
+    mancınık vurmaz, Merkez Konak 1'in altına inmez. İkisi de yavaştır,
+    ganimet taşımaz.
   - Kısayollar: 1–8 sekmeler, Space seçili şeyi yükselt, Esc kapat,
     PageUp/PageDown köy değiştir, tekerlek yakınlaştır, sürükle kaydır.
 

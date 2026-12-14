@@ -10,6 +10,13 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-14: Kuşatma Atölyesi, koçbaşı ve mancınık (kayıt v45)
+- Görkem'in isteği: yeni bina + koçbaşı + mancınık. Görkem önerilerin hepsini seçti (`binalar_arastirma.md` §4.51):
+  koçbaşı savaştan önce Suru yıkar (2 + L birim/seviye; rakibin suru 6 oyun saatinde bir seviye onarılır), mancınık
+  zaferden sonra seçilen ya da rastgele binayı vurur. `core/Siege`, `tests/test_siege.gd`; 677 test geçiyor.
+- **Görkem'de:** oyunda denemek (Konak 5 + Silahhane 3 → Atölye; Ayarlar'da test araçlarıyla kaynak); Gemini §20
+  (6 bina resmi; makineler isteğe bağlı). Atölye şimdilik geçici low-poly model.
+
 ### ▶ 2026-12-14: savaş gücünün dökümü; asker gönderme kutusu
 - Raporların altında SALDIRI GÜCÜ / SAVUNMA GÜCÜ dökümü (`BattlePower`, raporda `power`; `ordu_harita_baskin.md`
   §4.14 sonu).

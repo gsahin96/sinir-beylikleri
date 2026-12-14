@@ -139,6 +139,7 @@ func _fill() -> void:
 	_section("KAHRAMAN VE TEÇHİZAT", _items_text(db))
 	_section("MEDRESE VE ARAŞTIRMA AĞACI", _tree_text(db))
 	_section("SARAY VE HÜKÜMDAR", _palace_text(db))
+	_section("KUŞATMA", _siege_text(db))
 	_section("KERVANLAR VE OTOMATİK GELİŞTİRME", "Konak'ta vali atayıp \"Otomatik geliştir\"i açarsan vali, sıran "
 			+ "boşken köyü kendisi kurar. Odağını seç: Ekonomi (önce araziler ve üretim binaları), Savunma (Sur, Sığınak, "
 			+ "Mızrakçı), Saldırı (Kışla, Ahır, Kılıç Ustası ve Akıncı; yakındaki obaları ve vahaları kendisi yağmalar) "
@@ -241,6 +242,20 @@ static func _requirement_text(db: GameDb, unit_ids: Array[String]) -> String:
 	if not unit.requires_title.is_empty():
 		parts.append("%s unvanı" % Titles.title_name(db, unit.requires_title))
 	return ", ".join(parts)
+
+
+## Kuşatma Atölyesi, koçbaşı ve mancınık (Siege; sayılar veriden).
+static func _siege_text(db: GameDb) -> String:
+	var b := db.balance
+	return ("Kuşatma Atölyesi'nde (Merkez Konak 5, Silahhane 3) Koçbaşı, 5. seviyesinde Mancınık eğitilir. Koçbaşılar "
+			+ "savaş başlamadan hedefin Surunu döver: Sur'u L seviyesinden bir aşağı indirmek %d + %d × L koçbaşı ister "
+			+ "(Sur 5'ten 4'e 7, Sur 10'dan 9'a 12); savaş düşmüş Surla yapılır, saldırı kaybedilse de yıkım kalır. "
+			+ "Oyuncu köylerinde kasabanın Surunu, rakip beyliklerde surun kendisini yıkar; rakibin suru her %s oyun "
+			+ "saatinde bir seviye onarılır. Mancınıklar saldırıyı kazanırsan sağ kalanlarıyla oyuncu köyünde bir binayı "
+			+ "aynı hesapla vurur; hedefi gönderirken seçersin (köyde yoksa rastgele bir bina). Sur'u mancınık vurmaz, "
+			+ "Merkez Konak 1'in altına inmez; yıkılan binada süren inşaat yeni seviyeden devam eder. Kuşatma birimleri "
+			+ "yavaştır, ganimet taşımaz; obalarda ve vahalarda sur olmadığı için yalnızca askerdir.") % [
+			b.siege_units_base, b.siege_units_per_level, UiText.decimal(b.siege_rival_repair_hours)]
 
 
 func _section(title: String, text: String) -> void:

@@ -715,8 +715,12 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	_add_detail("Medeniyet", "%s (%s birlikleriyle savunur)" % [Civilizations.name_of(db, site.civ),
 			Civilizations.name_of(db, site.civ)])
 	_add_detail("Güç", "Seviye %d / %d" % [site.level, db.rivals.max_level])
-	var wall := Rivals.defense(db, site)
-	_add_detail("Sur", "+%d savunma, savunma +%%%d" % [roundi(wall.x), roundi((wall.y - 1.0) * 100.0)])
+	var wall_level := Siege.rival_wall_level(db, s, site, GameClock.now())
+	var wall := Rivals.defense(db, site, wall_level)
+	var wall_text := "+%d savunma, savunma +%%%d" % [roundi(wall.x), roundi((wall.y - 1.0) * 100.0)]
+	if wall_level < site.level:
+		wall_text += " · koçbaşıyla yıkık: seviye %d / %d, onarılıyor" % [wall_level, site.level]
+	_add_detail("Sur", wall_text)
 	if site.next_level_at > 0.0 and not site.vassal:
 		_add_detail("Güçlenme", "%s sonra seviye %d" % [UiText.duration(maxf(0.0, site.next_level_at - GameClock.now())),
 				site.level + 1])

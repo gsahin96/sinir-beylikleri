@@ -3,7 +3,7 @@
 Tasarım: `docs/TASARIM_MEDENIYET.md`. Promptlar İngilizce: resim üreticileri İngilizce talimatlara daha sadık
 kalıyor. Açıklamalar Türkçe.
 
-## DURUM (son güncelleme 2026-12-13 gece: §15.4 A grubu (24) ve B grubunun ilk 9'u (Sığınak, Değirmen, Hızarhane) oyunda; **sıradaki: B grubunun kalan 15'i**; yeni: §18 ağaç, çalı, kaya dekoru, 16 resim; §19 zemin dokuları, 16 resim)
+## DURUM (son güncelleme 2026-12-13 gece: §15.4 A grubu (24) ve B grubunun ilk 9'u (Sığınak, Değirmen, Hızarhane) oyunda; **sıradaki: B grubunun kalan 15'i**; yeni: §18 ağaç, çalı, kaya dekoru, 16 resim; §19 zemin dokuları, 16 resim; 2026-12-14: §20 Kuşatma Atölyesi, 6 bina resmi + isteğe bağlı 16 makine resmi)
 
 **Dosyalar (2026-12-13'ten beri):** `art/gemini/` medeniyet ve türe göre klasörlü (`art/gemini/OKU.txt`). Yeni resmi
 köke de kaydedebilirsin; ben adlandırıp yerine taşırım. Bu belgedeki `art/gemini/<ad>` yolları dosya adını söyler.
@@ -1333,3 +1333,46 @@ In each next message I name the surface and how many metres the image covers.
 | ⏳ `zemin_sokak_roma` | `SURFACE: a Roman street paved with large irregular polygonal grey basalt slabs (each about 40 centimetres) fitted tightly together, worn smooth. The image covers 3 x 3 metres.` |
 | ⏳ `zemin_sokak_viking` | `SURFACE: a Viking town path of grey fieldstones of mixed sizes (15 to 40 centimetres) with green moss and grass growing between them. The image covers 3 x 3 metres.` |
 | ⏳ `zemin_sokak_japon` | `SURFACE: a Japanese town street of light grey rectangular flagstones (about 30 x 60 centimetres) laid in a staggered pattern with fine raked gravel in the narrow gaps. The image covers 3 x 3 metres.` |
+
+## 20. Kuşatma Atölyesi, koçbaşı ve mancınık (Görkem, 2026-12-14; 6 bina resmi + isteğe bağlı 16 makine resmi)
+
+Yeni bina **Kuşatma Atölyesi** (kimlik `atolye`; özel adları Osmanlı **Tophane**, Roma **Ballistarium**, Viking
+**Vígsmiðja**, Japon **Kōjō-sho**) koçbaşı ve mancınık eğitir. Oyunda şimdilik her medeniyette kodla kurulan geçici
+low-poly atölye (`atolye_model`) görünüyor; çizimler gelince köyde 2B olur. Makinelerin simgesi, portresi ve tam boy
+çizimi şimdilik benim SVG'm (`assets/{icons,portraits,figures}/kocbasi|mancinik.svg`, dört medeniyette ortak).
+
+**Nasıl:** Osmanlı, Roma ve Viking binaları o medeniyetin bina sohbetinde, **üç aşama tek resimde** (§8, §13.2 gibi):
+her mesaja o medeniyetin temiz bir bina çizimini ekle (Osmanlı `art/gemini/osmanli/binalar/bina_osm_silahhane_temiz.jpg`,
+Roma ve Viking'de `bina_<roma|viking>_silahhane`) ve başına
+`Match the style, camera, plot and light grey background of the attached image exactly.` yaz. İnsan yok, bayrak ve
+sancak yok, resimde yazı yok. Japon binası §15.4 kurallarıyla **her aşama ayrı resim**, insan ölçeğinde (§15.4.1
+kurallar mesajı gönderilmiş sohbette; ekte `bina_japon_silahhane_2.png` kimlik için). Dosyaları `art/gemini/`'nin
+köküne tablodaki adlarla kaydet; ben yerine taşır, keser (`python tools/bina_resimleri.py --hd …`) ve `visuals.json`'a
+bağlarım.
+
+### 20.1 Binalar
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `bina_osm_atolye` | `BUILDING: Tophane, the siege workshop where battering rams and catapults are built. No people, no flags or banners, no text. STAGE 1: an open timber shed with a terracotta tile roof on wooden posts, a pile of big logs inside, a half-built battering ram (a heavy log on four solid wooden wheels) in front, stacked planks. STAGE 2: a cut-stone workshop with a tiled roof, a capped chimney and a wide arched door, in front a finished battering ram with an iron head under its own small pitched roof on wheels, a spare wheel leaning on the wall, an anvil, a stack of planks. STAGE 3: a walled workshop yard with two stone workshops (L-shaped) and a smoking chimney, a large counterweight catapult (trebuchet: A-frame, long throwing arm, iron-bound counterweight box, sling with a stone) in the yard, a roofed battering ram by the gate, log piles.` |
+| ⏳ `bina_roma_atolye` | `BUILDING: Ballistarium, the Roman siege workshop where rams and onagers are built. No people, no flags or banners, no text. STAGE 1: an open timber shed with a terracotta tile roof, a pile of logs, a half-built ram on wheels, stacked planks. STAGE 2: an ochre-plastered stone workshop with a tile roof and an arched door, in front a finished ram under a hide-covered testudo shed on wheels with a bronze ram's-head tip, a spare wheel, an anvil. STAGE 3: a walled courtyard with two workshops, an onager (a torsion stone-thrower: low heavy frame, one upright arm with a sling, thick twisted rope bundle) and a ballista on a stand in the yard, a testudo ram by the gate, stacked stone balls.` |
+| ⏳ `bina_viking_atolye` | `BUILDING: Vígsmiðja, the Viking siege workshop. No people, no flags or banners, no text. STAGE 1: an open turf-roofed timber shed, a pile of logs, a half-built ram made from a ship's mast on wooden wheels, stacked planks. STAGE 2: a plank workshop with a turf roof and carved gable ends, in front a finished ram with an iron-capped tip under a roof of overlapping round shields, a spare wheel, an anvil. STAGE 3: a palisaded yard with two plank workshops, a traction stone-thrower (a tall wooden frame with a long throwing arm and many pulling ropes hanging from the short end, a sling with a stone) in the yard, the shield-roofed ram by the gate, log piles.` |
+| ⏳ `bina_japon_atolye_1` | `BUILDING: Kōjō-sho, the siege workshop. Draw STAGE 1 (at the real human scale of the rules): an open tile-roofed timber shed with a pile of logs and a half-built battering ram (a heavy log on solid wheels) in front.` |
+| ⏳ `bina_japon_atolye_2` | `BUILDING: Kōjō-sho, the siege workshop. Draw STAGE 2 (at the real human scale of the rules): one white plaster workshop with a dark tile roof and a wide wooden door, in front a battering ram hanging from ropes inside a wooden frame covered with wet straw mats, a spare wheel.` |
+| ⏳ `bina_japon_atolye_3` | `BUILDING: Kōjō-sho, the siege workshop. Draw STAGE 3 (at the real human scale of the rules): one large two-storey workshop on a stone base, a traction stone-thrower (tall wooden frame, long throwing arm, many pulling ropes, sling with a stone) beside it and the straw-mat battering ram.` |
+
+### 20.2 Makineler (isteğe bağlı; portre §1.1, tam boy §1.2 biçimiyle, Sohbet A'da)
+
+İnsan çizilebilir (makineyi iten / çeken askerler), arka plan ve kadraj öbür birliklerle aynı. Gelirse portre ve tam boy
+çizim SVG'lerin yerine geçer (`tools/portre_resimleri.py`, `tools/figur_resimleri.py`).
+
+| Dosya adı | Konu |
+|---|---|
+| ⏳ `portre_osm_kocbasi` / ⏳ `figur_osm_kocbasi` | `SUBJECT: Ottoman battering ram: a heavy log with an iron ram head hanging under a pitched timber roof on four solid wheels, two soldiers in red kaftans pushing it.` |
+| ⏳ `portre_osm_mancinik` / ⏳ `figur_osm_mancinik` | `SUBJECT: Ottoman counterweight trebuchet (mancınık): a tall wooden A-frame, long throwing arm, iron-bound counterweight box, sling with a round stone; a soldier in a red kaftan at the winch.` |
+| ⏳ `portre_roma_aries` / ⏳ `figur_roma_aries` | `SUBJECT: Roman aries (battering ram) under a hide-covered testudo shed on wheels with a bronze ram's-head tip; legionaries pushing it.` |
+| ⏳ `portre_roma_onager` / ⏳ `figur_roma_onager` | `SUBJECT: Roman onager: a low heavy wooden frame with thick twisted rope torsion bundle, one upright throwing arm with a sling and stone; a legionary winding it.` |
+| ⏳ `portre_viking_hrutr` / ⏳ `figur_viking_hrutr` | `SUBJECT: Viking battering ram (hrútr): a ship's mast with an iron-capped tip on wooden wheels under a roof of overlapping round painted shields; warriors pushing it.` |
+| ⏳ `portre_viking_valslongva` / ⏳ `figur_viking_valslongva` | `SUBJECT: Viking traction stone-thrower (valslöngva): a tall wooden frame, a long arm with many pulling ropes and a sling with a stone; warriors in mail pulling the ropes.` |
+| ⏳ `portre_japon_hajotsui` / ⏳ `figur_japon_hajotsui` | `SUBJECT: Japanese battering ram (hajōtsui): a heavy log hanging from ropes inside a wooden frame covered with wet straw mats on wheels; ashigaru pushing it.` |
+| ⏳ `portre_japon_tosekiki` / ⏳ `figur_japon_tosekiki` | `SUBJECT: Japanese traction stone-thrower (tōsekiki): a wooden frame with a long throwing arm, many pulling ropes and a sling with a stone; ashigaru in conical jingasa hats pulling the ropes.` |

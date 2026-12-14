@@ -1,4 +1,4 @@
-# Temalı binalar, Medrese, Cami ve şehir görünümü, Saray ve hükümdarlar
+# Temalı binalar, Medrese, Cami ve şehir görünümü, Saray ve hükümdarlar, kuşatma
 
 > CLAUDE.md'den taşındı (2026-12-13; bağlamı küçültmek için). Metin aynen; bölüm numaraları korunur.
 > Bu konudaki kararlar burada güncellenir; CLAUDE.md'deki dizin satırı gerekirse düzeltilir.
@@ -131,3 +131,60 @@
   "(seferde)", etki metinleri "Katıldığı ordunun …" (`UiText.ruler_effect_text`, `ruler_army_effects_text`), Genel
   Bakış'ta "Hükümdar orduya katılırsa" (`Rulers.owned_bonus`). Valinin yağmaları ve yapay zekâ oyuncular hükümdar
   götürmez. Testler `test_rulers.gd` (5 yeni) ve `test_pvp.gd › test_ruler_falls_attacking_a_player_village`.
+
+### 4.51 Kuşatma Atölyesi, koçbaşı ve mancınık (Görkem'in isteği ve kararları, 2026-12-14; uygulandı)
+- **İstek:** "yeni bina ve binaya koçbaşı ve mancınık ekle." Görkem önerilen seçeneklerin hepsini seçti (adlar,
+  koçbaşı savaştan önce, mancınık hedefi oyuncu seçer, rakipte sur geçici yıkılır, sayılar, Gemini istemi + geçici model);
+  sonra çıkan iki veri sorununda da önerileri: Atölye demiri 460 → 410 (9→10 depoya sığsın), kuşatma birimlerinin
+  donanım bedeli çarpanı 3 yerine 1,5 (`unit_upgrades.siege_cost_multiplier`), görev ödülleri 750 / 950 / 1.300 /
+  3.400 / 7.500.
+- **Bina** `atolye` "Kuşatma Atölyesi" (özel adlar `civilizations.json › building_names`: Osmanlı Tophane, Roma
+  Ballistarium, Viking Vígsmiðja, Japon Kōjō-sho): 400/320/410/180, 600 sn, Konak 5 + Silahhane 3, en fazla 10, etkisi
+  yalnızca `training_time_factor` 0,9 (Ahır kalıbı; birlikler `requires`'ının ilk binası olduğu için orada eğitilir).
+  Arsa `[-18.4, -2.7]` (2026-12-12'de kaldırılan Elçilik'in boş kalan yeri; Hamam'ın arkası, askerî mahalle; halkadan
+  kısa sokak `[[-12.3, -1.8], [-18.4, -2.7]]`, Dökümhane'ninkinin aynası). Görevler q208–q212 (kurulum, 3, 5, 8, 10;
+  `quest_order.gd --write` ile dizildi; toplam 207 görev).
+- **Birlikler** (dört medeniyette aynı sayılar, yalnızca ad; yeni roller `kocbasi`, `mancinik`; `units.json › siege`):
+  **Koçbaşı** (Roma Aries, Viking Hrútr, Japon Hajōtsui; `siege: "wall"`): 50 / 25 / 60, hız 4, taşıma 0, tahıl 3,
+  800/400/350/90, 3.600 sn, Atölye 1. **Mancınık** (Roma Onager, Viking Valslöngva, Japon Tōsekiki; `siege:
+  "building"`): 60 / 50 / 15, hız 3, taşıma 0, tahıl 5, 750/1.000/600/90, 7.200 sn, Atölye 5. Piyade sayılır;
+  Silahhane donanımı savaş gücüne uygulanır (yıkım sayısına değil). `UnitDef.siege` (`SIEGE_WALL`, `SIEGE_BUILDING`);
+  `GameDb` rol denetimi kuşatma türünü de karşılaştırır; kuşatma birimi keşif/göçer/fetih/atlı olamaz.
+- **Kurallar** `core/Siege` (saf; sayılar `balance.json › siege`: `units_base` 2, `units_per_level` 1, `keep_levels`
+  {konak: 1}, `rival_repair_hours` 6): L → L−1 için 2 + L birim, birimler seviye seviye harcanır, artan bir sonraki
+  seviyeye yetmezse boşa gider (`levels_destroyed`; Sur 10'u sıfırlamak 75 koçbaşı).
+  - **Koçbaşı:** savaş başlamadan gönderilen koçbaşıların hepsi Suru döver (`wall_strike`), savaş düşmüş Surla yapılır,
+    saldırı kaybedilse de yıkım kalır. Oyuncu köyünde kasabanın Surunu sağlayan köyün Suru (`Towns.wall_village`; raporda
+    o köyün adı). `Raids.defend`'in başında: oyuncu köyüne saldırı (`Pvp.arrive`) ve ortak saldırı (`JointAttacks`)
+    ikisi de buradan geçer; eşkıya ve rakip saldırılarında kuşatma birimi yok.
+  - **Rakip beylik:** suru seviyesinden gelir; koçbaşı geçici yıkar (`rival_wall_strike`): `MapSite.wall_damage`
+    (yıkık seviye) + `wall_damage_time`; her `rival_repair_hours` oyun saatinde (÷ hız) bir seviye onarılır
+    (`rival_damage_at`, `rival_wall_level`; yeni yıkımda onarım o andan sayılır). `Rivals.defense(db, site,
+    wall_level)`; `Expeditions` savaşı ve güç dökümü (`RIVAL_WALL` satırının `level`'ı) yıkık surla. Seçim panelinde
+    "koçbaşıyla yıkık: seviye n / N, onarılıyor". Mancınık rakipte etkisiz; obada ve vahada kuşatmanın etkisi yok.
+  - **Mancınık:** yalnızca kazanılan saldırıda, sağ kalanlarla (`building_strike`, `Raids.defend` içinde savaştan
+    sonra): hedef `Expedition.siege_target` (gönderme penceresinde "Mancınık hedefi": Rastgele ya da bir bina; komut
+    `send`'e isteğe bağlı `"siege_target"`, yalnızca mancınıklı yağmada tutulur); seçilmediyse ya da köyde kurulu
+    değilse rastgele kurulu bir bina (`Rivals._roll`, dünyanın `rival_rng`'si). Sur hedef olamaz (`targetable`:
+    `defense` etkili binalar hariç), `keep_levels` altına inilmez (Merkez Konak 1). Ortak saldırıda hedef rastgele.
+  - Yıkılan binada süren inşaat yeni seviyeden sürer (`Siege.set_level`: işin `to_level`'ı yeni seviye + 1; ödenen bedel
+    değişmez). Donanım, güçlendirme, araştırma seviyeleri ve eğitim sırası dokunulmaz.
+  - Vali yağmaları (`AutoRaid.available`) ve YZ oyuncular (`Bots._attack_pool`) kuşatma birimi götürmez; köy emri
+    (sürekli üretim) kuşatma birimi üretebilir.
+- **Raporlar:** savaş raporunda `"siege": {"wall": {id, before, after, units, rival, village?, village_name?},
+  "building": {id, before, after, units, target, random}}`; saldıranın raporuna savunanınkinden kopyalanır (ortak
+  saldırıda her grubun raporuna). Rapor ekranında `UiText.siege_lines`: saldırıda "Koçbaşı · Sur 5 → 3 (13 Koçbaşı)",
+  "Mancınık · Hamam vuruldu 4 → 3 (6 Mancınık)", rastgeleyse "· Saray kurulu değildi, rastgele", yetmediyse "… için N
+  gerekir"; savunmada "Koçbaşı yıktı: Sur 5 → 3", "Mancınık vurdu: Hamam 4 → 3" (birim adları gönderilenlerin
+  medeniyetinden). Güç dökümü (`BattlePower`) düşmüş Surun kalemlerini gösterir.
+- **Kayıt v45** (`SaveCodec`): seferde isteğe bağlı `"siege_target"`, rakipte `"wall_damage": {levels, time}`; eskilerde
+  yok (hedef rastgele, sur sağlam). v44 ile uyumsuz değil ama veri parmak izi değişti: çevrimiçide herkes yeni sürüme.
+- **Görsel:** geçici low-poly `atolye_model` (`OttomanModel`; 1 açık sundurma, kütükler, yarım koçbaşı; 2 taş atölye,
+  bacalı, çatılı koçbaşı, yedek tekerlek; 3 iki atölyeli avlu, mancınık, koçbaşı), her medeniyette aynı (`visuals.json ›
+  atolye`, 0/4/8). Gemini istemleri `docs/GEMINI_PROMPTLARI.md` §20 (Osmanlı, Roma, Viking üç aşama tek resim; Japon üç
+  ayrı resim insan ölçeğinde; isteğe bağlı makine portre ve tam boyları). Simge, portre ve tam boy çizim Claude'un SVG'si
+  (`assets/icons/unit_kocbasi|mancinik.svg`, `assets/portraits/…`, `assets/figures/…`; `importer="keep"`; dört
+  medeniyetin birimleri aynı dosyayı kullanır).
+- Arayüz: Atölye seçilince "BİRLİK EĞİT"te iki satır (Ahır gibi), Nasıl Oynanır'da "KUŞATMA" (`help_page._siege_text`,
+  sayılar veriden), `dist/OKUBENI.txt` ipuçlarında. Testler `tests/test_siege.gd` (19). Ayrı APPDATA'yla köy, gönderme
+  penceresi ve rapor ekranı çizilip kontrol edildi; oyunda elle denenmedi.

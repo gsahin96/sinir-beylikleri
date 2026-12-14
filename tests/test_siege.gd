@@ -360,3 +360,23 @@ func test_governor_raids_leave_siege_engines_home() -> void:
 	var pool := AutoRaid.available(db, s)
 	check(not pool.has("mancinik") and not pool.has("kocbasi"))
 	check(pool.has("kilic"))
+
+
+func test_report_lines() -> void:
+	var db := real_db()
+	var report := {"kind": Expeditions.REPORT_ATTACK, "sent": {"aries": 13, "onager": 6},
+			"siege": {"wall": {"id": "sur", "before": 5, "after": 3, "units": 13, "rival": false},
+			"building": {"id": "hamam", "before": 4, "after": 3, "units": 6, "target": "saray", "random": true}}}
+	var lines := UiText.siege_lines(db, report)
+	check_eq(lines.size(), 2)
+	check_eq(lines[0][0], "Aries", "medeniyetin birim adı")
+	check_eq(lines[0][1], "Sur 5 → 3 (13 Aries)")
+	check_eq(lines[1][1], "Hamam vuruldu 4 → 3 · Saray kurulu değildi, rastgele (6 Onager)")
+	report["kind"] = Expeditions.REPORT_DEFENSE
+	lines = UiText.siege_lines(db, report)
+	check_eq(lines[0][1], "Aries yıktı: Sur 5 → 3")
+	check_eq(lines[1][1], "Onager vurdu: Hamam 4 → 3")
+	var rival := {"kind": Expeditions.REPORT_ATTACK, "sent": {"kocbasi": 3},
+			"siege": {"wall": {"id": "", "before": 2, "after": 2, "units": 3, "rival": true}}}
+	check_eq(UiText.siege_lines(db, rival)[0][1], "Koçbaşı Suru yıkamadı (3 Koçbaşı; 2 → 1 için 4 gerekir).")
+	check(not UiText.siege_lines(db, rival)[0][2])

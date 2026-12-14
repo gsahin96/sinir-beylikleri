@@ -181,6 +181,68 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 
 ## Rapordaki iyileşenler için bildirim eki: " · 3 asker iyileşti"; iyileşen yoksa "".
 ## Raporun fetih notu (Subaşı'lı zafer): sadakat düşüşü, fetih veya hak yok; yoksa "".
+## Raporun kuşatma satırları (Siege; raporda "siege"): [etiket, metin, yıkım oldu mu]. Saldıranın raporunda
+## "Sur 5 → 3 (13 Koçbaşı)", savunanınkinde "Koçbaşılar Suru yıktı: 5 → 3". Birlik adları gönderilen birliklerden
+## (medeniyete göre: Aries, Onager…).
+static func siege_lines(db: GameDb, report: Dictionary) -> Array:
+	var result := []
+	var siege: Dictionary = report.get("siege", {}) if report.get("siege") is Dictionary else {}
+	var defending: bool = report.get("kind") == Expeditions.REPORT_DEFENSE
+	var sent: Dictionary = report.get("sent", {}) if report.get("sent") is Dictionary else {}
+	if siege.get("wall") is Dictionary:
+		var w: Dictionary = siege["wall"]
+		var unit := _siege_unit_name(db, sent, UnitDef.SIEGE_WALL, "Koçbaşı")
+		var before := int(w.get("before", 0))
+		var after := int(w.get("after", 0))
+		var wall_name := "Sur"
+		if db.buildings.has(str(w.get("id", ""))):
+			wall_name = db.buildings[str(w["id"])].name
+		var where := " (%s köyünde)" % w["village_name"] if not str(w.get("village_name", "")).is_empty() else ""
+		var text := ""
+		if after < before:
+			text = ("%s yıktı: %s %d → %d%s" % [unit, wall_name, before, after, where]) if defending \
+					else ("%s %d → %d%s (%d %s)" % [wall_name, before, after, where, int(w.get("units", 0)), unit])
+			if bool(w.get("rival", false)):
+				text += "; geçici: her %s oyun saatinde bir seviye onarılır" % decimal(db.balance.siege_rival_repair_hours)
+		elif before <= 0:
+			text = "Sur yoktu; %s işe yaramadı." % unit if not defending else "Sur yoktu."
+		else:
+			text = ("%s Suru yıkamadı (%d %s; %d → %d için %d gerekir)." % [unit, int(w.get("units", 0)), unit,
+					before, before - 1, Siege.units_for_level(db, before)])
+		result.append([unit, text, after < before])
+	if siege.get("building") is Dictionary:
+		var b: Dictionary = siege["building"]
+		var unit := _siege_unit_name(db, sent, UnitDef.SIEGE_BUILDING, "Mancınık")
+		var id := str(b.get("id", ""))
+		var name := db.buildings[id].name if db.buildings.has(id) else id
+		var before := int(b.get("before", 0))
+		var after := int(b.get("after", 0))
+		var note := ""
+		if not defending and bool(b.get("random", false)):
+			var target := str(b.get("target", ""))
+			note = " · hedef rastgele" if target.is_empty() or not db.buildings.has(target) \
+					else " · %s kurulu değildi, rastgele" % db.buildings[target].name
+		var text := ""
+		if after < before:
+			text = ("%s vuruldu %d → %d%s (%d %s)" % [name, before, after, note, int(b.get("units", 0)), unit]) \
+					if not defending else ("%s vurdu: %s %d → %d" % [unit, name, before, after])
+		else:
+			text = "%s vurdu ama yıkamadı (%d %s; %d → %d için %d gerekir)%s." % [name, int(b.get("units", 0)), unit,
+					before, before - 1, Siege.units_for_level(db, before), note] if not defending \
+					else "%s vurdu ama yıkamadı: %s %d." % [unit, name, before]
+		result.append([unit, text, after < before])
+	return result
+
+
+## Gönderilen birliklerdeki bu türden kuşatma biriminin adı (yoksa `fallback`).
+static func _siege_unit_name(db: GameDb, sent: Dictionary, kind: String, fallback: String) -> String:
+	for unit_id: Variant in sent:
+		var unit: UnitDef = db.units.get(str(unit_id))
+		if unit != null and unit.siege == kind:
+			return unit.name
+	return fallback
+
+
 static func conquest_note(report: Dictionary) -> String:
 	var c: Dictionary = report.get("conquest", {})
 	if c.is_empty():

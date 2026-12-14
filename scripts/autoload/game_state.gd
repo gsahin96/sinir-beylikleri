@@ -922,10 +922,10 @@ func request_cancel_research() -> bool:
 
 ## Sefer gönderir. `type`: Expedition.TYPE_*. `with_hero`: kahraman da katılır.
 func request_send(type: String, x: int, y: int, troops: Dictionary[String, int], with_hero: bool = false,
-		rulers: Array[String] = []) -> bool:
+		rulers: Array[String] = [], siege_target: String = "") -> bool:
 	var was_protected := data != null and Pvp.is_protected(data.player, GameClock.now())
 	var result := _command("send", {"type": type, "x": x, "y": y, "troops": troops, "with_hero": with_hero,
-			"rulers": rulers})
+			"rulers": rulers, "siege_target": siege_target})
 	if not result["ok"]:
 		if data != null:
 			EventBus.notification_posted.emit(UiText.send_failure(result["code"]), "error")

@@ -273,6 +273,8 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 					if report.get("support_copy", false) or report.get("ally_copy", false) else ""
 			var home := _own_side(db, report, ReportSide.ROLE_DEFENDER, "Savunan", report.get("defenders", {}),
 					report.get("defender_losses", {}), report.get("healed", {}), host_title)
+			for line: Array in UiText.siege_lines(db, report):
+				home.add_info_text(str(line[0]), str(line[1]), &"DangerLabel" if line[2] else &"MutedLabel")
 			var loyalty_note := UiText.conquest_note(report)
 			if not loyalty_note.is_empty():
 				home.add_info_text("Sadakat", loyalty_note,
@@ -296,6 +298,8 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			var lost: Dictionary = report.get("lost", {})
 			var own := _own_side(db, report, ReportSide.ROLE_ATTACKER, "Saldıran", sent, lost, report.get("healed", {}))
 			_add_loot(db, own, "Ganimet", report.get("loot", {}), _capacity(db, sent, lost, report))
+			for line: Array in UiText.siege_lines(db, report):
+				own.add_info_text(str(line[0]), str(line[1]), &"SuccessLabel" if line[2] else &"WarningLabel")
 			var conquest_note := UiText.conquest_note(report)
 			if not conquest_note.is_empty():
 				var result := str(report["conquest"].get("result", ""))

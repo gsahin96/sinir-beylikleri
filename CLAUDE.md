@@ -104,7 +104,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
 - Testler: `tests/test_*.gd` dosyaları `TestCase`'ten türer, `test_` ile başlayan her metot bir testtir. Çalıştırma: `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1).
 
-### 4.9–4.50 Ayrıntılı bölümler: `docs/mimari/` (dizin)
+### 4.9–4.51 Ayrıntılı bölümler: `docs/mimari/` (dizin)
 - **Kural:** §4.9–§4.48 (uygulanmış sistemlerin ayrıntısı) 2026-12-13'ten beri `docs/mimari/` altındaki dosyalarda; metin
   aynen taşındı, bölüm numaraları ve karar tarihleri korundu. Bu dosyalar CLAUDE.md'nin parçasıdır, kararların tek
   kaynağı yine bu ikisidir. **Bir konuda çalışmadan önce aşağıdaki dizinden o konunun dosyasını oku** (kod, kayıt biçimi,
@@ -157,6 +157,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.48 | Oyun öncesi lobi | `docs/mimari/takimlar_lobi.md` |
 | 4.49 | Anasayfa, oyundan anasayfaya dönüş, oyunu durdurma | `docs/mimari/gorevler_rehber.md` |
 | 4.50 | Ortak saldırı (takımın kampta toplanan ordusu) | `docs/mimari/takimlar_lobi.md` |
+| 4.51 | Kuşatma Atölyesi, koçbaşı ve mancınık | `docs/mimari/binalar_arastirma.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
@@ -207,9 +208,10 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 | silahhane | Silahhane | 320/280/410/160 (demir 2026-12-06'da 480'den: 9→10 depoya sığsın) | 550 sn | Konak 5, Kışla 3 | Birlik donanımı araştırması (seviye ≤ bina seviyesi), donanım başına +%2 saldırı/savunma |
 | medrese | Medrese | 260/240/180/120 | 450 sn | Konak 4, Kışla 1 | Araştırma ağacı (§4.33): kademeler seviye 1 / 4 / 7'de açılır, araştırma süresi −%4·seviye |
 | saray | Topkapı Sarayı (Roma'da Palatium) | 400/400/380/300 | 900 sn | Konak 10, yalnızca başkent | Yeniçeri / Praetorianus eğitir; 5. seviyeden hükümdar (§4.39) |
+| atolye | Kuşatma Atölyesi (Tophane / Ballistarium / Vígsmiðja / Kōjō-sho) | 400/320/410/180 | 600 sn | Konak 5, Silahhane 3 | Koçbaşı (1) ve Mancınık (5) eğitir; eğitim × 0.9^(seviye−1) (§4.51) |
 | cami | Cami (Roma'da Templum) | 300/320/220/180 | 500 sn | Konak 5 | Medeniyete göre (§4.38): Osmanlı bu köyden saldırı +%1, nüfus tüketimi −%2, piyade eğitimi −%2, sadakat toparlanması +%10 ve düşüşü −%3; Roma köy savunması +%1, iyileşme +%1, kahraman diriltme −%3 ve iyileşme +%3, üretim +%0,5 (hepsi seviye başına) |
 
-Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; Elçilik (2026-12-06) 2026-12-12'de kaldırıldı; Medrese Görkem'in, 2026-12-07; Cami Görkem'in, 2026-12-11).
+Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; Elçilik (2026-12-06) 2026-12-12'de kaldırıldı; Medrese Görkem'in, 2026-12-07; Cami Görkem'in, 2026-12-11; Kuşatma Atölyesi Görkem'in, 2026-12-14).
 
 - **İnşaat kuyruğu:** Aynı anda 1 arazi + 1 köy inşaatı (paralel). İptal edilince kaynakların tamamı iade edilir.
 
@@ -223,6 +225,8 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
 | gocer | Göçer (yeni köy) | 0 | 20 | 20 | 5 | 0 | 1 | 1500/1500/1500/1500 | 10800 sn | — (Konak 8) |
 | subasi | Subaşı (fetih) | 40 | 50 | 40 | 4 | 0 | 4 | 1800/1600/1400/1800 | 14400 sn | — (Konak 10 + Kışla 5) |
 | yeniceri | Yeniçeri (seçkin; Roma'da Praetorianus 55/80/60, hız 5; Vikinglerde Varang Muhafızı 80/50/40) | 70 | 60 | 45 | 6 | 40 | 2 | 400/300/450/150 | 3000 sn | — (Saray 1 + Silahhane 5) |
+| kocbasi | Koçbaşı (Aries / Hrútr / Hajōtsui; savaştan önce Suru yıkar, §4.51) | 50 | 25 | 60 | 4 | 0 | 3 | 800/400/350/90 | 3600 sn | — (Atölye 1) |
+| mancinik | Mancınık (Onager / Valslöngva / Tōsekiki; zaferden sonra bina vurur, §4.51) | 60 | 50 | 15 | 3 | 0 | 5 | 750/1000/600/90 | 7200 sn | — (Atölye 5) |
 
 - Eğitim süresi (birim başına) = süre × 0.9^(eğitim binası seviyesi−1) ÷ hız. Her eğitim binasının kuyruğu sıralı işler, Kışla ve Ahır paralel; birlikler tek tek teslim edilir.
 - Ordu tüketimi köydeki ve seferdeki tüm birlikleri kapsar.
@@ -323,7 +327,8 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
   ad/şifre denetimi, tahta-parşömen köşeli arayüz, bey ekranında Omni videosu, dalgalanan bayraklar, Japon binaları üç
   aşamalı (A grubu + Sığınak/Değirmen/Hızarhane insan ölçeğinde). `balance.test_tools` false (YZ oyuncu ve "Tüm
   hammaddeleri doldur" yalnızca test araçlarıyla; denemek için geçici true).
-- **main'de yayınlanmamış (2026-12-14):** ortak saldırı (§4.50, kayıt v44; v0.8.2 ile uyumsuz).
+- **main'de yayınlanmamış (2026-12-14):** ortak saldırı (§4.50, kayıt v44; v0.8.2 ile uyumsuz); savaş gücünün dökümü;
+  Kuşatma Atölyesi, koçbaşı ve mancınık (§4.51, kayıt v45; Gemini çizimleri bekleniyor, §20).
 - **Sıradaki:** arkadaşlarla v0.8.2 denemesi; ortak saldırıyla v0.8.3; Japon B grubunun kalan 15 çizimi (Gemini §15.4); dekor (§18) ve zemin
   dokuları (§19) Gemini'den; görev metinlerinde Osmanlı bina adları (Görkem'e soruldu).
 - Mobil uyarlama şimdilik planda yok.

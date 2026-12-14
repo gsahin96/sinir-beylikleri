@@ -9,6 +9,7 @@ extends VBoxContainer
 ## Destek kipinde (hedef müttefikin köyü) tek düğme "Destek gönder"; kahraman, Göçer ve Subaşı gönderilemez.
 ## Katılma kipinde (hedef takımın ortak saldırı kampı) tek düğme "Kampa gönder"; kahraman ve başkentteki
 ## hükümdarlar katılabilir, Göçer katılamaz (bkz. JointAttacks).
+## Oyuncu köyüne yağmaya mancınık seçilince "Mancınık hedefi": bir bina ya da Rastgele (bkz. Siege).
 
 var _x: int = 0
 var _y: int = 0
@@ -25,6 +26,10 @@ var _hero := CheckBox.new()
 var _rulers_box := VBoxContainer.new()
 var _ruler_checks: Dictionary[String, CheckBox] = {}
 var _ruler_key := ""
+## Mancınık hedefi (bina kimliği; ilk öğe "" = rastgele).
+var _siege_row := HBoxContainer.new()
+var _siege_target := OptionButton.new()
+var _siege_ids: Array[String] = []
 ## Satırları yeniden kurmak gerekip gerekmediğini anlamak için köydeki birlik türleri.
 var _row_key := ""
 var _reinforce := false
@@ -49,6 +54,19 @@ func _init() -> void:
 	_rulers_box.add_theme_constant_override("separation", 4)
 	_rulers_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rulers_box)
+	_siege_row.add_theme_constant_override("separation", 8)
+	_siege_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var siege_label := Label.new()
+	siege_label.text = "Mancınık hedefi"
+	siege_label.theme_type_variation = &"MutedLabel"
+	_siege_row.add_child(siege_label)
+	_siege_target.focus_mode = Control.FOCUS_NONE
+	_siege_target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_siege_target.tooltip_text = ("Yalnızca oyuncu köylerinde: saldırıyı kazanırsan sağ kalan mancınıklar bu binayı vurur "
+			+ "(köyde yoksa rastgele bir binayı). Sur'u koçbaşılar yıkar.")
+	_siege_row.add_child(_siege_target)
+	_siege_row.visible = false
+	add_child(_siege_row)
 	_empty.theme_type_variation = &"MutedLabel"
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_empty)
@@ -135,6 +153,13 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	if not hero_home:
 		_hero.set_pressed_no_signal(false)
 	_refresh_rulers(db, s)
+	if _siege_ids.is_empty():
+		_siege_target.clear()
+		_siege_ids.append("")
+		_siege_target.add_item("Rastgele")
+		for building_id in Siege.target_ids(db):
+			_siege_ids.append(building_id)
+			_siege_target.add_item(db.buildings[building_id].name)
 	var anything := not available.is_empty() or hero_home
 	_empty.visible = available.is_empty()
 	var trainer := Training.training_building(db, db.unit_ids[0]) if not db.unit_ids.is_empty() else ""
@@ -266,6 +291,9 @@ func _update_info() -> void:
 				UiText.number(Combat.carry_capacity(db, troops, Combat.carry_factor(db, GameState.data)))]
 		_attack.disabled = false
 	_scout.disabled = _selected(true).is_empty()
+	# Mancınık yalnızca oyuncu köyünde bina vurur (obada, vahada, rakipte hedef yok).
+	_siege_row.visible = not _reinforce and not _support and not _join \
+			and Siege.count(db, troops, UnitDef.SIEGE_BUILDING) > 0 and Pvp.target_village(GameState.data, _x, _y) != null
 
 
 func _send(type: String) -> void:
@@ -280,7 +308,9 @@ func _send(type: String) -> void:
 		type = Expedition.TYPE_JOIN
 	var rulers: Array[String] = _selected_rulers() if type in [Expedition.TYPE_ATTACK, Expedition.TYPE_JOIN] \
 			else ([] as Array[String])
-	if GameState.request_send(type, _x, _y, troops, with_hero, rulers):
+	var siege_target := _siege_ids[_siege_target.selected] if _siege_row.visible and _siege_target.selected > 0 \
+			and _siege_target.selected < _siege_ids.size() else ""
+	if GameState.request_send(type, _x, _y, troops, with_hero, rulers, siege_target):
 		for spin: SpinBox in _spins.values():
 			spin.set_value_no_signal(0)
 		_hero.set_pressed_no_signal(false)
