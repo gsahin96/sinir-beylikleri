@@ -299,6 +299,7 @@ static func _combined_attacker(db: GameDb, s: GameStateData, active: Array[Dicti
 				"multiplier": 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0)
 						+ Rulers.bonus(db, s, RulersDef.WALLED_ATTACK),
 				"hero_attack": Hero.attack(db, s) if move.hero else 0.0, "carry": Combat.carry_factor(db, s),
+				"hero_carry": Hero.carry(db, s) if move.hero else 0,
 				"siege_target": move.siege_target, "power": BattlePower.attack_side(db, s, troops, move.hero, true)})
 		Rulers.end_army(s, army)
 	if parts.size() == 1:
@@ -310,6 +311,7 @@ static func _combined_attacker(db: GameDb, s: GameStateData, active: Array[Dicti
 	var weighted_multiplier := 0.0
 	var raw_attack := 0.0
 	var hero_attack := 0.0
+	var hero_carry := 0
 	var capacity := 0.0
 	var base_capacity := 0.0
 	var siege_target := ""
@@ -325,6 +327,7 @@ static func _combined_attacker(db: GameDb, s: GameStateData, active: Array[Dicti
 		weighted_multiplier += attack * float(part["multiplier"])
 		raw_attack += attack
 		hero_attack += float(part["hero_attack"])
+		hero_carry += int(part["hero_carry"])
 		var base := float(Combat.carry_capacity(db, troops))
 		base_capacity += base
 		capacity += base * float(part["carry"])
@@ -333,7 +336,8 @@ static func _combined_attacker(db: GameDb, s: GameStateData, active: Array[Dicti
 	for unit_id: String in factors:
 		factors[unit_id] = factors[unit_id] / maxi(1, counts[unit_id])
 	return {"factors": factors, "multiplier": weighted_multiplier / raw_attack if raw_attack > 0.0 else 1.0,
-			"hero_attack": hero_attack, "carry": capacity / base_capacity if base_capacity > 0.0 else 1.0,
+			"hero_attack": hero_attack, "hero_carry": hero_carry,
+			"carry": capacity / base_capacity if base_capacity > 0.0 else 1.0,
 			"siege_target": siege_target, "power": parts[0]["power"]}
 
 
@@ -385,6 +389,11 @@ static func _finish(db: GameDb, s: GameStateData, b: Battle, outcome: Dictionary
 	var total_capacity := 0.0
 	for g in active:
 		var c := float(Combat.carry_capacity(db, g["troops"]))
+		var g_move := Expedition.from_dict(g["move"])
+		var g_owner := s.player_by_id(int(g["owner"]))
+		if g_move != null and g_move.hero and g_owner != null:
+			s.use_player(g_owner)
+			c += Hero.carry(db, s)   # kahramanın taşıması da payına sayılır
 		capacities.append(c)
 		total_capacity += c
 	var defense_report := _defense_report(b, report, attacker_won, stolen)

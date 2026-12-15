@@ -406,7 +406,8 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	var loot: Dictionary[String, int] = {}
 	var healed: Dictionary[String, int] = {}
 	if fight["attacker_won"]:
-		loot = Combat.take_loot(db, site.stash, Combat.carry_capacity(db, survivors, Combat.carry_factor(db, s)))
+		loot = Combat.take_loot(db, site.stash, Combat.carry_capacity(db, survivors, Combat.carry_factor(db, s),
+				Hero.carry(db, s) if move.hero else 0))
 		healed = Combat.healed(fight["attacker_losses"], Combat.heal_ratio(db, s))
 		Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
 		if site.is_camp():

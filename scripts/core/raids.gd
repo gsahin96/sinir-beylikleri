@@ -501,7 +501,8 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 		var available: Dictionary[String, float] = {}
 		for res_id in db.resource_ids:
 			available[res_id] = maxf(0.0, s.resources[res_id] - hidden)
-		stolen = Combat.take_loot(db, available, Combat.carry_capacity(db, survivors, float(attacker.get("carry", 1.0))))
+		stolen = Combat.take_loot(db, available, Combat.carry_capacity(db, survivors, float(attacker.get("carry", 1.0)),
+				int(attacker.get("hero_carry", 0))))
 		for res_id: String in stolen:
 			s.resources[res_id] -= stolen[res_id]
 

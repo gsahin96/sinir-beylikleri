@@ -38,6 +38,12 @@ var _icon: Control
 ## Gerçek miktar ve kapasite (update_values) ile ekranda gösterilen miktar (< 0: henüz gösterilmedi).
 var _amount := 0.0
 var _capacity := 0
+## Saatlik üretim artınca yeşil parlayıp büyür (Görkem, 2026-12-15). Önceki değer; köy/hız değişince ve yüklenince
+## sıfırlanır (NAN: karşılaştırma yok).
+var _last_rate := NAN
+var _rate_tween: Tween
+const RATE_GROW := 1.6
+const RATE_GREEN := Color("#2E9E4F")
 var _shown := -1.0
 ## Yolda olan uçan simge sayısı: sıfırdan büyükken artış bekletilir.
 var _held := 0
@@ -46,6 +52,9 @@ var _pulse: Tween
 
 func setup(def: ResourceDef) -> void:
 	resource_id = def.id
+	for sig: Signal in [EventBus.active_village_changed, EventBus.state_loaded]:
+		sig.connect(func() -> void: _last_rate = NAN)
+	EventBus.game_speed_changed.connect(func(_v: int) -> void: _last_rate = NAN)
 	_base_color = def.color
 	theme_type_variation = &"CardPanel"
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -101,6 +110,24 @@ func update_values(amount: float, capacity: int, net_per_hour: float) -> void:
 	var is_net := GameData.is_valid() and resource_id == GameData.db.balance.upkeep_resource
 	_rate_label.text = ("net " if is_net else "") + UiText.rate(net_per_hour)
 	_rate_label.theme_type_variation = &"DangerLabel" if net_per_hour < 0.0 else &"MutedLabel"
+	if not is_nan(_last_rate) and net_per_hour > _last_rate + 0.05:
+		_flash_rate()
+	_last_rate = net_per_hour
+
+
+## Üretim arttı: saatlik değer yeşile döner ve büyüyüp yerine oturur.
+func _flash_rate() -> void:
+	if _rate_tween != null:
+		_rate_tween.kill()
+	_rate_label.pivot_offset = _rate_label.size / 2.0
+	_rate_label.add_theme_color_override("font_color", RATE_GREEN)
+	_rate_label.scale = Vector2.ONE
+	_rate_tween = create_tween()
+	_rate_tween.tween_property(_rate_label, "scale", Vector2.ONE * RATE_GROW, 0.18).set_trans(Tween.TRANS_BACK) \
+			.set_ease(Tween.EASE_OUT)
+	_rate_tween.tween_property(_rate_label, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
+	_rate_tween.tween_interval(1.2)
+	_rate_tween.tween_callback(func() -> void: _rate_label.remove_theme_color_override("font_color"))
 
 
 func _process(delta: float) -> void:

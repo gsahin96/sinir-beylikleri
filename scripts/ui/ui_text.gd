@@ -685,6 +685,8 @@ static func item_effects_text(db: GameDb, item_id: String) -> String:
 				parts.append("Macerada can kaybı −%%%s" % percent(v))
 			"regen":
 				parts.append("İyileşme +%%%s" % percent(v))
+			"carry":
+				parts.append("Taşıma +%s" % number(roundi(v)))
 	return " · ".join(parts)
 
 

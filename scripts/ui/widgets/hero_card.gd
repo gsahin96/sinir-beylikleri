@@ -79,7 +79,7 @@ func _init() -> void:
 	left.add_child(_bar_row(_health_bar, _health_text))
 	_stats.add_theme_constant_override("h_separation", 14)
 	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for key: String in ["attack", "defense", "speed", "upkeep"]:
+	for key: String in ["attack", "defense", "speed", "carry", "upkeep"]:
 		var label := RichTooltipLabel.new()
 		# Saldırı ve savunma belirgin çipte (Görkem, 2026-12-15: "daha belirgin olsun"); hız ve tüketim sade.
 		if key in ["attack", "defense"]:
@@ -255,6 +255,12 @@ func _refresh_stats(db: GameDb, s: GameStateData) -> void:
 			lines.append("[color=#%s]Kahramanın kendi hızı %s kare/sa; binek ekler[/color]" % [muted, UiText.decimal(base)])
 		label.set_tooltip_bbcode("\n".join(lines))
 	_stat_labels["upkeep"].text = "Tüketim %s/sa" % UiText.decimal(db.hero.upkeep * s.speed)
+	# Yağma kapasitesi (Görkem, 2026-12-15): taban + seviye + binek.
+	var mount_carry := roundi(HeroItems.bonus(db, s, "carry"))
+	_stat_labels["carry"].text = "Taşıma %s" % UiText.number(Hero.carry(db, s))
+	_stat_labels["carry"].set_tooltip_bbcode("[b]Taşıma %s[/b]\n%s taban + seviye %d × %d%s\n[color=#%s]Yağmada ganimet taşır; Medrese › Heybe ona da uygulanır.[/color]" % [
+			UiText.number(Hero.carry(db, s)), UiText.number(db.hero.carry), Hero.level(db, s), db.hero.carry_per_level,
+			" [color=#%s]+ %s binek[/color]" % [green, UiText.number(mount_carry)] if mount_carry > 0 else "", muted])
 	var extras := PackedStringArray()
 	if HeroItems.bonus(db, s, "adventure_damage") > 0.0:
 		extras.append("macerada can kaybı −%%%s" % UiText.percent(HeroItems.bonus(db, s, "adventure_damage")))

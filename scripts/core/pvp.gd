@@ -99,7 +99,7 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 			"multiplier": 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0)
 					+ Rulers.bonus(db, s, RulersDef.WALLED_ATTACK),   # Fatih / Traianus: oyuncu köyü surlu sayılır
 			"hero_attack": Hero.attack(db, s) if move.hero else 0.0, "carry": Combat.carry_factor(db, s),
-			"siege_target": move.siege_target}
+			"hero_carry": Hero.carry(db, s) if move.hero else 0, "siege_target": move.siege_target}
 	# Saldıranın gücünün dökümü saldıranın bağlamında (ordu ve hükümdarlar açık; BattlePower).
 	attacker["power"] = BattlePower.attack_side(db, s, move.troops, move.hero, true)
 	var previous_player := s.use_player(defender)

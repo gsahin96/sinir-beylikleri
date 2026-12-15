@@ -365,6 +365,7 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 	var weighted: Dictionary[String, float] = {}
 	var hero_attack := 0.0
 	var base_capacity := 0
+	var hero_carry_total := 0
 	var carried := 0.0
 	var total_power := 0.0
 	var context_player := s.player
@@ -392,11 +393,14 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 			power += db.units[unit_id].attack * group.troops[unit_id] * f
 		attacking = Combat.plus(attacking, group.troops)
 		hero_attack += own_hero_attack
+		var own_hero_carry := Hero.carry(db, s) if group.hero else 0
 		var capacity := Combat.carry_capacity(db, group.troops)
 		base_capacity += capacity
 		carried += capacity * carry
+		hero_carry_total += own_hero_carry
 		total_power += power
-		parts.append({"group": group, "owner": owner, "carry": carry, "heal": heal, "power": power})
+		parts.append({"group": group, "owner": owner, "carry": carry, "heal": heal, "power": power,
+				"hero_carry": own_hero_carry})
 	s.use_player(context_player)
 	var factors: Dictionary[String, float] = {}
 	for unit_id: String in attacking:
@@ -437,7 +441,8 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 	var previous_target := s.use_village(target)
 	var outcome := Raids.defend(db, s, t, attacking, null, {"power": BattlePower.merge(power_sides),
 			"factors": factors, "multiplier": 1.0,
-			"hero_attack": hero_attack, "carry": carried / base_capacity if base_capacity > 0 else 1.0})
+			"hero_attack": hero_attack, "carry": carried / base_capacity if base_capacity > 0 else 1.0,
+			"hero_carry": hero_carry_total})
 	var defense_report: Dictionary = outcome["report"]
 	defense_report["x"] = target.x
 	defense_report["y"] = target.y
@@ -465,7 +470,8 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 			losses[unit_id] = roundi(group.troops[unit_id] * ratio) if won else group.troops[unit_id]
 		part["losses"] = losses
 		part["survivors"] = Combat.minus(group.troops, losses)
-		part["capacity"] = Combat.carry_capacity(db, part["survivors"], float(part["carry"])) if won else 0
+		part["capacity"] = Combat.carry_capacity(db, part["survivors"], float(part["carry"]), int(part["hero_carry"])) \
+				if won else 0
 		capacity_total += int(part["capacity"])
 	var shares := _split_loot(db, stolen, parts, capacity_total)
 

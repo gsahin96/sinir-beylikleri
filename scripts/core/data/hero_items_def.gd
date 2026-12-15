@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Eşya etkileri (kod bunları okur).
 const EFFECT_KEYS: Array[String] = ["attack", "defense", "attack_pct", "defense_pct", "speed", "adventure_damage",
-		"regen"]
+		"regen", "carry"]
 
 var find_chance: float = 0.0
 var bag_size: int = 0

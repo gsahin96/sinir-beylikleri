@@ -15,6 +15,8 @@ var defense: float = 0.0
 var speed: float = 1.0
 var upkeep: float = 0.0
 var carry: int = 0
+## Seviye başına taşıma (Hero.carry).
+var carry_per_level: int = 0
 var max_health: float = 100.0
 var regen_per_hour: float = 0.0
 var xp_divisor: float = 1.0
@@ -34,7 +36,7 @@ var items: HeroItemsDef = HeroItemsDef.new()
 
 
 static func parse(d: Dictionary, check: DataCheck, terrain_ids: Array[String]) -> HeroDef:
-	check.check_keys(d, "", ["name", "attack", "defense", "speed", "upkeep", "carry", "max_health",
+	check.check_keys(d, "", ["name", "attack", "defense", "speed", "upkeep", "carry", "carry_per_level", "max_health",
 			"regen_per_hour", "xp_divisor", "xp_per_level", "max_level", "points_per_level", "points", "revive",
 			"defends_raids_by_default", "adventures", "items"])
 	var def := HeroDef.new()
@@ -44,6 +46,7 @@ static func parse(d: Dictionary, check: DataCheck, terrain_ids: Array[String]) -
 	def.speed = check.get_number(d, "speed", "", 0.001)
 	def.upkeep = check.get_number(d, "upkeep", "", 0.0)
 	def.carry = check.get_int(d, "carry", "", 0)
+	def.carry_per_level = check.get_int(d, "carry_per_level", "", 0) if d.has("carry_per_level") else 0
 	def.max_health = check.get_number(d, "max_health", "", 1.0)
 	def.regen_per_hour = check.get_number(d, "regen_per_hour", "", 0.0)
 	def.xp_divisor = check.get_number(d, "xp_divisor", "", 0.001)

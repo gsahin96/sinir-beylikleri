@@ -139,8 +139,8 @@ static func total(troops: Dictionary[String, int]) -> int:
 
 
 ## Birliklerin toplam taşıma kapasitesi; `factor`: sahibinin Medrese › Heybe çarpanı (bkz. carry_factor).
-static func carry_capacity(db: GameDb, troops: Dictionary[String, int], factor: float = 1.0) -> int:
-	var capacity := 0
+static func carry_capacity(db: GameDb, troops: Dictionary[String, int], factor: float = 1.0, extra: int = 0) -> int:
+	var capacity := extra   # kahramanın taşıması (Hero.carry), çarpan ona da uygulanır
 	for unit_id: String in troops:
 		capacity += db.units[unit_id].carry * troops[unit_id]
 	return floori(capacity * factor + 0.0001)

@@ -467,3 +467,33 @@ func test_old_scroll_counter_becomes_common() -> void:
 	back = SaveCodec.decode(db, d, 1000.0, warnings)
 	check_eq(HeroItems.scroll_count(back, 2), 2)
 	check_eq(HeroItems.total_scrolls(back), 3)
+
+
+## Görkem (2026-12-15): kahramanın yağma kapasitesi 50 + 15 × seviye + binek.
+func test_hero_carry_grows_with_level_and_mount() -> void:
+	var db := real_db()
+	var s := _state()
+	check_eq(Hero.carry(db, s), 50 + 15 * Hero.level(db, s))
+	s.hero_equipped["mount"] = "katir"
+	check_eq(Hero.carry(db, s), 50 + 15 * Hero.level(db, s) + 60)
+	s.hero_equipped["mount"] = "kuheylan+2"
+	check_eq(Hero.carry(db, s), 50 + 15 * Hero.level(db, s) + roundi(300 * 1.2), "artı binek daha çok taşır")
+	check_eq(Combat.carry_capacity(db, {"kilic": 2} as Dictionary[String, int], 1.0, 100), 200, "kahraman + birlik")
+	# Tek başına giden kahraman obadan ganimet getirir.
+	s.hero_equipped.erase("mount")
+	var camp := MapSite.new()
+	camp.kind = MapSite.KIND_CAMP
+	camp.level = 1
+	camp.x = 2
+	camp.y = 0
+	camp.stash = {"wood": 500.0, "clay": 500.0, "iron": 500.0, "crop": 500.0}
+	camp.last = 1000.0
+	camp.next_level_at = 1.0e12
+	s.sites = {camp.key(): camp}
+	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 2, 0, {} as Dictionary[String, int], 1000.0, true),
+			Expeditions.RESULT_OK)
+	Simulation.advance(db, s, s.moves[0].end_time + 0.01)
+	var report: Dictionary = s.reports[0]
+	check(report["win"])
+	check(Combat.total(report["loot"]) > 0 and Combat.total(report["loot"]) <= Hero.carry(db, s),
+			"kahramanın ganimeti: %s" % report["loot"])

@@ -106,6 +106,11 @@ static func defense(db: GameDb, s: GameStateData) -> float:
 	return base_defense(db, s) * (1.0 + HeroItems.bonus(db, s, "defense_pct")) + HeroItems.bonus(db, s, "defense")
 
 
+## Yağma kapasitesi (taşıma çarpanı hariç; Görkem 2026-12-15): taban + seviye × carry_per_level + binek (artısıyla).
+static func carry(db: GameDb, s: GameStateData) -> int:
+	return db.hero.carry + db.hero.carry_per_level * level(db, s) + roundi(HeroItems.bonus(db, s, "carry"))
+
+
 ## Hız (kare/sa, oyun hızı hariç): taban + binek.
 static func speed(db: GameDb, s: GameStateData) -> float:
 	return db.hero.speed + HeroItems.bonus(db, s, "speed")
