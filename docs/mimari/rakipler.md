@@ -53,3 +53,26 @@
   seviyede 15 domuz, 9–10 ayı; savunma 3. seviyenin ~2,6 katı). Altın damarları vaha kuralını kullanır (3'te başlar).
   Ganimet sınırı seviyeyle büyür. İlhaklı vaha büyümez (`update_site` ilhaklıda erken döner). Kayıt sürümü
   değişmedi (`next_level_at` zaten yerde). Test `test_rival_attacks.gd › test_oasis_and_vein_grow_every_few_days`.
+
+### Beylikler oyuncuya ayak uydurur, sabırları tükenir; baskınlar yeniden (Görkem, 2026-12-15: "oyun hâlâ çok kolay, baskınlar durdu, beylikler sadece gözcü yolluyor")
+
+- **Baskınların durması bir hataydı:** baskın ordusu obadan çıkıp yok olunca oba askersiz kalıyor, yeniden dolma
+  zamanı kurulmuyordu (`World.schedule_respawn` yalnızca oyuncu saldırısından sonra çağrılıyordu); askerli oba
+  bulamayan baskın sessizce erteleniyordu. Görkem'in çevrimiçi dünyasında 28 obanın hepsi boştu. Artık `Raids._depart`
+  ve `resolve` obayı boşaltınca zamanlayıcıyı kurar, `return_to_camp` oba yeniden askerlenince iptal eder; açılışta
+  askersiz ve zamanlayıcısız obalar hemen dolar (`SaveCodec._revive_dead_camps`). Test
+  `test_rival_attacks.gd › test_camp_emptied_by_raid_refills`.
+- **Çevrimiçinde baskınlar kapatılamaz:** `Raids.set_enabled` ve `set_raids_enabled` komutu çevrimiçinde kapatmayı
+  reddeder; Ayarlar'daki düğme devre dışı; eski dünyalarda kapalıysa açılışta açılır. Test
+  `test_raids_cannot_be_disabled_online`.
+- **Ayak uydurma** (`rivals.json › attacks.pace`: `army_ratio` 0,8, `max_factor` 6): `Rivals.update_pace` her
+  güncellemede beyliğin seviye tablosunun (gözcü ve kuşatma hariç) saldırı gücünü en yakın insan oyuncu köyünün
+  beklenen savunmasıyla (`nearest_human_defense`: `RivalMind.read_village` + `expected_defense`, Sur dahil) karşılaştırır;
+  çarpan `site.pace` (en az 1). Beylik `Rivals.full_troops` (seviye tablosu × pace) kadar dolar (`_grow` toparlanması,
+  dönen askerlerin yeri). Tabi beylik değişmez. Kayıtta yerde `pace`.
+- **Sabır** (`attacks.patience` 3): plan "savunma güçlü, bekle" derse `site.holds` artar; üçüncüde bir sonraki
+  denemede bütün ordusuyla (`RivalMind.whole_army`: gözcü ve mancınık hariç, koçbaşları dahil) saldırır; saldırınca
+  sıfırlanır. `power_ratio` 1,3 → 1,1. Kayıtta yerde `holds`.
+- Görkem'in çevrimiçi dünyasında (ölçüldü): beyliklerin saldırı gücü 7.450–8.725, köyün beklenen savunması (Sur dahil)
+  7.883; ayak uydurma şimdilik devrede değil (zaten %80'in üstünde), sabrı tükenen beylik neredeyse eşit güçle saldırır
+  (Travian formülünde iki taraf da ağır kayıp verir). Test `test_rival_keeps_pace_and_loses_patience`.

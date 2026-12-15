@@ -166,6 +166,7 @@ static func defense(db: GameDb, site: MapSite, wall_level: int = -1) -> Vector2:
 ## toparlanır (her parçada o anki seviyeyle).
 static func update(db: GameDb, s: GameStateData, site: MapSite, t: float) -> void:
 	var r := db.rivals
+	update_pace(db, s, site)
 	while site.last < t:
 		var level_due := not site.vassal and site.next_level_at > 0.0 and site.level < r.max_level \
 				and site.next_level_at <= t
@@ -177,6 +178,82 @@ static func update(db: GameDb, s: GameStateData, site: MapSite, t: float) -> voi
 		if not level_due:
 			break
 	site.last = maxf(site.last, t)
+
+
+# --- Oyuncuya ayak uydurma (Görkem, 2026-12-15) ---
+
+## Birliklerin saldırı gücü (adet × saldırı) ve savunma gücü (adet × iki savunmanın ortalaması); gözcüler sayılmaz.
+static func army_strength(db: GameDb, troops: Dictionary, defending: bool = false) -> float:
+	var total := 0.0
+	for unit_id: Variant in troops:
+		var unit: UnitDef = db.units.get(str(unit_id))
+		if unit == null or unit.scout:
+			continue
+		total += int(troops[unit_id]) * ((unit.defense_infantry + unit.defense_cavalry) * 0.5 if defending
+				else float(unit.attack))
+	return total
+
+
+## Beyliğe en yakın insan oyuncu köyünün beklenen savunması (köydeki ve kasabadaki askerler, destekler, Sur;
+## RivalMind.read_village + expected_defense, `cavalry_share` beyliğin atlı payı); insan oyuncu yoksa 0.
+static func nearest_human_defense(db: GameDb, s: GameStateData, site: MapSite, cavalry_share: float) -> float:
+	var best: VillageState = null
+	var owner: PlayerState = null
+	var best_d := INF
+	for p in s.players:
+		if p.ai:
+			continue
+		for v in p.villages:
+			var d := World.distance_between(site.x, site.y, v.x, v.y)
+			if d < best_d:
+				best_d = d
+				best = v
+				owner = p
+	if best == null:
+		return 0.0
+	var previous_player := s.use_player(owner)
+	var previous_village := s.use_village(best)
+	var intel := RivalMind.read_village(db, s, best)
+	s.use_village(previous_village)
+	s.use_player(previous_player)
+	return RivalMind.expected_defense(intel, cavalry_share, 0)
+
+
+## Ayak uydurma çarpanını günceller: seviye tablosunun (gözcü ve kuşatma hariç) saldırı gücü, en yakın insan
+## oyuncu köyünün beklenen savunmasının (Sur dahil) pace_army_ratio katına ulaşacak kadar büyütülür (en az 1, en çok pace_max_factor). Tabi beylik değişmez.
+static func update_pace(db: GameDb, s: GameStateData, site: MapSite) -> void:
+	var r := db.rivals
+	if site.vassal or r.pace_army_ratio <= 0.0:
+		return
+	var paced := _paced_units(db, site.base_troops)
+	var own := army_strength(db, paced)
+	if own <= 0.0:
+		return
+	var cavalry := 0.0
+	for unit_id: String in paced:
+		if db.units[unit_id].cavalry:
+			cavalry += db.units[unit_id].attack * paced[unit_id]
+	var wanted := r.pace_army_ratio * nearest_human_defense(db, s, site, cavalry / own)
+	site.pace = clampf(wanted / own, 1.0, maxf(1.0, r.pace_max_factor))
+
+
+## Beyliğin dolacağı askerler: seviye tablosu, ayak uydurulan birimler (gözcü ve kuşatma dışı) × pace.
+static func full_troops(db: GameDb, site: MapSite) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = site.base_troops.duplicate()
+	if site.pace <= 1.0:
+		return result
+	for unit_id: String in _paced_units(db, site.base_troops):
+		result[unit_id] = ceili(site.base_troops[unit_id] * site.pace)
+	return result
+
+
+static func _paced_units(db: GameDb, troops: Dictionary[String, int]) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	for unit_id: String in troops:
+		var unit: UnitDef = db.units.get(unit_id)
+		if unit != null and not unit.scout and unit.siege.is_empty():
+			result[unit_id] = troops[unit_id]
+	return result
 
 
 ## Ganimet büyümesi ve toparlanma (`hours` gerçek saat; oyun hızıyla çarpılır).
@@ -191,8 +268,9 @@ static func _grow(db: GameDb, s: GameStateData, site: MapSite, hours: float) -> 
 	Gold.grow_site(db, s, site, hours)
 	site.loyalty = minf(r.loyalty_max, site.loyalty + r.loyalty_regen_per_hour * s.speed * hours)
 	var marching := marching_troops(s, site)
-	for unit_id: String in site.base_troops:
-		var full: int = site.base_troops[unit_id]
+	var fulls := full_troops(db, site)
+	for unit_id: String in fulls:
+		var full: int = fulls[unit_id]
 		var away: int = marching.get(unit_id, 0)
 		var have: int = site.troops.get(unit_id, 0)
 		if have + away >= full:
@@ -391,7 +469,14 @@ static func _try_launch(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 		return null
 	var army := RivalMind.plan_army(db, site, intel)
 	if army.is_empty():
-		return null   # savunma güçlü: büyüyene kadar bekler
+		site.holds += 1
+		if db.rivals.attack_patience <= 0 or site.holds < db.rivals.attack_patience:
+			return null   # savunma güçlü: büyüyene kadar bekler
+		# Sabrı tükendi (Görkem, 2026-12-15): bütün ordusuyla (gözcüler hariç, koçbaşları dahil) saldırır.
+		army = RivalMind.whole_army(db, site)
+		if army.is_empty():
+			return null
+	site.holds = 0
 	site.troops = Combat.minus(site.troops, army)
 	var move := Expedition.new()
 	move.id = s.take_id()
@@ -424,7 +509,7 @@ static func _arrive(db: GameDb, s: GameStateData, army: Expedition, t: float, no
 		# Sağ kalanlar döner (tam gücü aşmadan); çalınan ganimete eklenir (üst sınıra kadar).
 		var survivors: Dictionary[String, int] = result["survivors"]
 		for unit_id: String in survivors:
-			var room: int = maxi(0, site.base_troops.get(unit_id, 0) - site.troops.get(unit_id, 0)
+			var room: int = maxi(0, full_troops(db, site).get(unit_id, 0) - site.troops.get(unit_id, 0)
 					- marching_troops(s, site).get(unit_id, 0))
 			site.troops[unit_id] = site.troops.get(unit_id, 0) + mini(survivors[unit_id], room)
 		var cap := db.rivals.loot_cap_per_level * site.level

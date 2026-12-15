@@ -38,6 +38,11 @@ var attack_army_share: float = 0.0
 ## Akıl (Görkem, 2026-12-14): savunmayı bu katı güçle yenecek ordu; bilginin en çok yaşı (oyun saati); keşfe giden
 ## gözcü oranı; intikam süresi (oyun saati).
 var attack_power_ratio: float = 1.3
+## Üst üste bu kadar "yetmiyor, bekle" kararından sonra bütün orduyla saldırır (Görkem, 2026-12-15).
+var attack_patience: int = 0
+## Oyuncuya ayak uydurma: en yakın insan oyuncunun ordu gücünün bu katına kadar, en çok max_factor çarpan.
+var pace_army_ratio: float = 0.0
+var pace_max_factor: float = 1.0
 var attack_intel_max_age_hours: float = 12.0
 var attack_scout_share: float = 0.5
 var attack_grudge_hours: float = 48.0
@@ -131,7 +136,7 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 	var attacks := check.get_dict(d, "attacks", "")
 	check.check_keys(attacks, "attacks", ["enabled_by_default", "min_level", "first_after_hours", "interval_hours",
 			"interval_random_hours", "army_share", "min_warning_seconds", "max_armies_marching", "min_gap_minutes",
-			"power_ratio", "intel_max_age_hours", "scout_share", "grudge_hours"])
+			"power_ratio", "intel_max_age_hours", "scout_share", "grudge_hours", "patience", "pace"])
 	def.attacks_enabled_by_default = check.get_bool(attacks, "enabled_by_default", "attacks")
 	def.attack_min_level = check.get_int(attacks, "min_level", "attacks", 1)
 	def.attack_first_after_hours = check.get_number(attacks, "first_after_hours", "attacks", 0.0)
@@ -142,6 +147,12 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 	def.attack_max_armies_marching = check.get_int(attacks, "max_armies_marching", "attacks", 1)
 	def.attack_min_gap_minutes = check.get_number(attacks, "min_gap_minutes", "attacks", 0.0)
 	def.attack_power_ratio = check.get_number(attacks, "power_ratio", "attacks", 0.1)
+	def.attack_patience = check.get_int(attacks, "patience", "attacks", 0) if attacks.has("patience") else 0
+	if attacks.has("pace"):
+		var pace := check.get_dict(attacks, "pace", "attacks")
+		check.check_keys(pace, "attacks.pace", ["army_ratio", "max_factor"])
+		def.pace_army_ratio = check.get_number(pace, "army_ratio", "attacks.pace", 0.0)
+		def.pace_max_factor = check.get_number(pace, "max_factor", "attacks.pace", 1.0)
 	def.attack_intel_max_age_hours = check.get_number(attacks, "intel_max_age_hours", "attacks", 0.0)
 	def.attack_scout_share = check.get_number(attacks, "scout_share", "attacks", 0.0, 1.0)
 	def.attack_grudge_hours = check.get_number(attacks, "grudge_hours", "attacks", 0.0)

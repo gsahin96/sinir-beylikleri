@@ -133,7 +133,7 @@ static func scout_arrive(db: GameDb, s: GameStateData, scout: Expedition, t: flo
 	# Sağ kalanlar beyliğe döner (tam gücü aşmadan).
 	var survivors := Combat.minus(scout.troops, duel["attacker_losses"])
 	for unit_id: String in survivors:
-		var room: int = maxi(0, site.base_troops.get(unit_id, 0) - site.troops.get(unit_id, 0)
+		var room: int = maxi(0, Rivals.full_troops(db, site).get(unit_id, 0) - site.troops.get(unit_id, 0)
 				- Rivals.marching_troops(s, site).get(unit_id, 0))
 		site.troops[unit_id] = site.troops.get(unit_id, 0) + mini(survivors[unit_id], room)
 	if not success:
@@ -177,6 +177,19 @@ static func read_village(db: GameDb, s: GameStateData, target: VillageState) -> 
 			wall_bonus = float(b.effects["defense"]["bonus_per_level"])
 	return {"inf": inf, "cav": cav, "flat": float(defense["flat"]), "bonus": float(defense["bonus"]), "wall": wall,
 			"wall_flat": wall_flat, "wall_bonus": wall_bonus}
+
+
+## Beyliğin bütün saldırı ordusu: gözcüler ve mancınık dışında yerdeki bütün birlikler (sabrı tükenince).
+static func whole_army(db: GameDb, site: MapSite) -> Dictionary[String, int]:
+	var army: Dictionary[String, int] = {}
+	for unit_id: String in site.troops:
+		var unit: UnitDef = db.units.get(unit_id)
+		if unit == null or unit.scout or site.troops[unit_id] <= 0:
+			continue
+		if not unit.siege.is_empty() and unit.siege != UnitDef.SIEGE_WALL:
+			continue
+		army[unit_id] = site.troops[unit_id]
+	return army
 
 
 ## Bilgideki köyü yenecek en küçük ordu (boşsa yetmiyor). Rakibin birimlerinin çarpanı 1.

@@ -134,10 +134,11 @@ func test_village_repels_stale_intel_and_rival_stays_weak() -> void:
 	var report: Dictionary = _events(events, "arrived")[0]["report"]
 	check(report["win"], "köy püskürtür")
 	check_eq(Combat.total(report["lost"]), Combat.total(army.troops), "saldıranların tamamı düşer")
-	check_eq(site.troops, Combat.minus(site.base_troops, army.troops), "beylik zayıf kalır")
-	# Sonra kayıplar toparlanır (6 oyun saati).
+	check(Combat.total(site.troops) <= Combat.total(Rivals.full_troops(db, site)) - Combat.total(army.troops) + 4,
+			"beylik zayıf kalır")
+	# Sonra kayıplar toparlanır (6 oyun saati; oyuncunun ordusuna ayak uydurduğu sayıya).
 	World.update_site(db, s, site, army.end_time + 6.0 * 3600.0)
-	check_eq(site.troops, site.base_troops, "toparlanır")
+	check_eq(site.troops, Rivals.full_troops(db, site), "toparlanır")
 
 
 func test_marching_troops_are_not_regenerated_at_home() -> void:
@@ -311,7 +312,8 @@ func test_waits_when_village_too_strong() -> void:
 	var site := _rival(s, 5, 0, 5, 1100.0)
 	Simulation.advance(db, s, 1100.0)
 	check(s.rival_attacks.is_empty(), "yenemeyeceği köye saldırmaz")
-	check_eq(site.troops, site.base_troops, "ordusunu harcamaz")
+	check(Combat.total(site.troops) >= Combat.total(site.base_troops), "ordusunu harcamaz (ayak uydurup büyüyebilir)")
+	check_eq(site.holds, 1, "bir kez bekledi")
 	check(site.next_attack_at > 1100.0, "sonra yeniden dener")
 
 
@@ -350,7 +352,7 @@ func test_rams_join_against_walls() -> void:
 	site.troops = site.base_troops.duplicate()
 	check_eq(site.troops.get("kocbasi", 0), 12, "seviye 6'da 12 koçbaşı")
 	# Duvarsız bu savunmayı yenemez, koçbaşıyla bir Sur seviyesi düşünce yener.
-	var intel := {"inf": 2000.0, "cav": 2000.0, "flat": 70.0, "bonus": 1.25, "wall": 5, "wall_flat": 12.0,
+	var intel := {"inf": 2400.0, "cav": 2400.0, "flat": 70.0, "bonus": 1.25, "wall": 5, "wall_flat": 12.0,
 			"wall_bonus": 0.05}
 	var army := RivalMind.plan_army(db, site, intel)
 	check(not army.is_empty(), "koçbaşıyla yeter")
@@ -456,3 +458,32 @@ func test_raids_cannot_be_disabled_online() -> void:
 	s.raid_enabled = false
 	var loaded := SaveCodec.decode(db, SaveCodec.encode(s), 1000.0, PackedStringArray())
 	check(loaded.raid_enabled, "eski dünyada kapalıysa açılır")
+
+
+## Görkem (2026-12-15: "beylikler sadece gözcü yolluyor"): beylik en yakın insan oyuncunun ordusuna ayak uydurur
+## (gücünün %80'ine kadar, en çok ×6) ve üç kez bekledikten sonra bütün ordusuyla saldırır.
+func test_rival_keeps_pace_and_loses_patience() -> void:
+	var db := real_db()
+	var s := _state()
+	var site := _rival(s, 5, 0, 5, 1100.0)
+	Rivals.update_pace(db, s, site)
+	check_approx(site.pace, 1.0, 0.0001, "küçük orduya karşı büyümez")
+	s.troops["mizrakci"] = 500
+	Rivals.update_pace(db, s, site)
+	var own := Rivals.army_strength(db, Rivals.full_troops(db, site))
+	var player := Rivals.nearest_human_defense(db, s, site, 0.0)
+	check(site.pace > 1.0, "büyük orduya ayak uydurur")
+	check(own >= player * 0.7 or is_equal_approx(site.pace, db.rivals.pace_max_factor), "savunmanın %80'ine yakın")
+	check(Rivals.full_troops(db, site)["gozcu"] == site.base_troops["gozcu"], "gözcüler büyümez")
+	# Toparlanma süresinde yeni sayıya dolar.
+	Rivals.update(db, s, site, 1100.0 + db.rivals.regen_hours * 3600.0 / s.speed + 1.0)
+	check_eq(site.troops, Rivals.full_troops(db, site))
+	# Bekleme: sabrı tükenince bütün ordusuyla saldırır.
+	s.troops["mizrakci"] = 5000
+	site.holds = db.rivals.attack_patience - 1
+	site.scouted[str(s.village.id)] = RivalMind.read_village(db, s, s.village).merged({"time": site.next_attack_at})
+	site.next_attack_at = 1100.0 + db.rivals.regen_hours * 3600.0 / s.speed + 2.0
+	site.scouted[str(s.village.id)]["time"] = site.next_attack_at
+	Simulation.advance(db, s, site.next_attack_at + 0.1)
+	check_eq(s.rival_attacks.size(), 1, "sabrı tükendi: saldırır")
+	check_eq(site.holds, 0)

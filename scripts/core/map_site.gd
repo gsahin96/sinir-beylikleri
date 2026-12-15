@@ -55,6 +55,10 @@ var wall_damage_time: float = 0.0
 ## seviyesi) ve kin tuttuğu oyuncular (oyuncu kimliği metni → bu ana kadar; onu keşfeden ya da ona saldıran).
 var scouted: Dictionary = {}
 var grudges: Dictionary = {}
+## Rakip: oyuncuya ayak uydurma çarpanı (Rivals.update_pace; dolacağı askerler seviye tablosu × pace) ve üst üste
+## "savunma güçlü, bekle" kararı sayısı (attacks.patience'ta bütün orduyla saldırır).
+var pace: float = 1.0
+var holds: int = 0
 
 
 func key() -> String:
@@ -94,7 +98,7 @@ func to_dict() -> Dictionary:
 		"rebellion_warned": rebellion_warned, "owner": owner_village, "loyalty": loyalty,
 		"attack_points": attack_points, "defense_points": defense_points,
 		"wall_damage": {"levels": wall_damage, "time": wall_damage_time},
-		"scouted": scouted.duplicate(true), "grudges": grudges.duplicate(),
+		"scouted": scouted.duplicate(true), "grudges": grudges.duplicate(), "pace": pace, "holds": holds,
 	}
 
 
@@ -126,6 +130,8 @@ static func from_dict(d: Dictionary) -> MapSite:
 	site.civ = str(d.get("civ", "")) if d.get("civ") is String else ""
 	site.next_level_at = float(d.get("next_level_at", 0.0))
 	site.next_attack_at = float(d.get("next_attack_at", 0.0))
+	site.pace = maxf(1.0, float(d["pace"])) if typeof(d.get("pace")) in [TYPE_INT, TYPE_FLOAT] else 1.0
+	site.holds = maxi(0, int(d["holds"])) if typeof(d.get("holds")) in [TYPE_INT, TYPE_FLOAT] else 0
 	site.vassal = d.get("vassal") is bool and d["vassal"]
 	site.rebellion_check_at = float(d.get("rebellion_check_at", 0.0))
 	site.rebellion_warned = d.get("rebellion_warned") is bool and d["rebellion_warned"]

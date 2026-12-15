@@ -42,13 +42,15 @@
     "interval_hours": 24,
     "interval_random_hours": 12,
     "army_share": 0.8,
-    "power_ratio": 1.3,
+    "power_ratio": 1.1,
     "intel_max_age_hours": 12,
     "scout_share": 0.5,
     "grudge_hours": 48,
     "min_warning_seconds": 60,
     "max_armies_marching": 1,
-    "min_gap_minutes": 3
+    "min_gap_minutes": 3,
+    "patience": 3,
+    "pace": { "_aciklama": "Beylikler oyuncuya ayak uydurur (Görkem, 2026-12-15: 'oyun çok kolay, beylikler sadece gözcü yolluyor'): beyliğin dolacağı asker sayısı (seviye tablosu × çarpan; gözcü ve kuşatma hariç), kendisine en yakın insan oyuncunun bütün ordusuna göre büyür: beyliğin saldırı gücü (adet × saldırı) en yakın insan oyuncu köyünün beklenen savunmasının (köydeki askerler, destekler, Sur; beyliğin keşifte gördüğü gibi) army_ratio katına ulaşana kadar, çarpan en çok max_factor. Eksikler regen_hours'ta toparlanır. Tabi beylik büyümez. patience (attacks): savunma güçlü diye üst üste bu kadar kez bekleyen beylik bir sonrakinde bütün ordusuyla saldırır (power_ratio 1,3'ten 1,1'e indi).", "army_ratio": 0.8, "max_factor": 6 }
   },
   "vassals": {
     "_aciklama": "Tabi etme (Adım 3). Rakibe yağma seferi kazanılınca (savunanların tamamı düşer) ve boş tabiiyet hakkı varsa (buildings.json › vassal_levels_per_slot; Konak her 3 seviyede 1) beylik kendiliğinden tabi olur: seviyesi donar, büyümez, saldırmaz, yağmalanamaz; her kaynaktan saatte tribute_per_level_hour × seviye (× hız) haraç üretime eklenir. İsyan: her rebellion_check_hours oyun saatinde bir kontrol; oyuncu ordusunun toplam saldırı gücü (köyde + seferde, donanım dahil) tabi beyliğin ordusunun saldırı gücünün rebellion_power_ratio katından azsa beylik isyan eder (yeniden rakip olur). Kontrolden rebellion_warning_hours oyun saati önce, o an zayıfsa 'huzursuz' uyarısı verilir.",
