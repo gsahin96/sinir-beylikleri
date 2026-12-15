@@ -125,6 +125,9 @@ func _build() -> void:
 			var tile := ItemTile.new()
 			tile.setup(SLOT_SIZE, rules.slot_names[slot_id])
 			tile.pressed.connect(_select.bind({"where": "slot", "slot": slot_id}))
+			tile.drag_source = _drag_from_slot.bind(slot_id)
+			tile.drop_check = _can_drop_on_slot.bind(slot_id)
+			tile.drop_action = _drop_on_slot.bind(slot_id)
 			slots_row.add_child(tile)
 			_slots[slot_id] = tile
 	left.add_child(HSeparator.new())
@@ -152,6 +155,9 @@ func _build() -> void:
 			var tile := ItemTile.new()
 			tile.setup(BAG_SIZE_PX)
 			tile.pressed.connect(_select.bind({"where": "bag", "index": i}))
+			tile.drag_source = _drag_from_bag.bind(i)
+			tile.drop_check = _can_drop_on_bag.bind(i)
+			tile.drop_action = _drop_on_bag.bind(i)
 			_bag_grid.add_child(tile)
 			_bag_tiles.append(tile)
 	_note.theme_type_variation = &"MutedLabel"
@@ -215,6 +221,70 @@ func _build() -> void:
 	_sell.pressed.connect(func() -> void:
 		if _selected.get("where") == "bag" and GameState.request_sell_item(int(_selected["index"])):
 			_selected = {})
+
+
+# --- Sürükle-bırak (Görkem, 2026-12-15): eşyayı yuvaya sürükleyip tak, yuvadan çantaya sürükleyip çıkar; parşömen
+# yığınını bir eşyanın üstüne bırakınca + basma ekranı o eşya ve o dereceyle açılır. ---
+
+func _drag_from_bag(index: int) -> Dictionary:
+	if not GameState.is_running() or _upgrade_dialog.visible:
+		return {}
+	var s := GameState.data
+	if index < s.hero_items.size():
+		_select({"where": "bag", "index": index})
+		return {"kind": "item", "from": "bag", "index": index, "item": s.hero_items[index]}
+	var tiers := HeroItems.scroll_tiers_owned(s)
+	var j := index - s.hero_items.size()
+	if j < tiers.size():
+		return {"kind": "scroll", "tier": tiers[j]}
+	return {}
+
+
+func _drag_from_slot(slot_id: String) -> Dictionary:
+	if not GameState.is_running() or _upgrade_dialog.visible:
+		return {}
+	var item_id := HeroItems.equipped(GameState.data, slot_id)
+	if item_id.is_empty():
+		return {}
+	_select({"where": "slot", "slot": slot_id})
+	return {"kind": "item", "from": "slot", "slot": slot_id, "item": item_id}
+
+
+func _can_drop_on_slot(data: Dictionary, slot_id: String) -> bool:
+	var db := GameState.db
+	match str(data.get("kind", "")):
+		"item":
+			return data.get("from") == "bag" and str(HeroItems.item(db, str(data["item"])).get("slot", "")) == slot_id
+		"scroll":
+			return not HeroItems.equipped(GameState.data, slot_id).is_empty() and db.hero.items.max_plus() > 0
+	return false
+
+
+func _drop_on_slot(data: Dictionary, slot_id: String) -> void:
+	if str(data.get("kind")) == "scroll":
+		_selected = {"where": "slot", "slot": slot_id}
+		_upgrade_dialog.open(-1, slot_id, int(data["tier"]))
+	elif GameState.request_equip_item(int(data["index"])):
+		_selected = {"where": "slot", "slot": slot_id}
+	_refresh()
+
+
+func _can_drop_on_bag(data: Dictionary, index: int) -> bool:
+	match str(data.get("kind", "")):
+		"item":
+			return data.get("from") == "slot"
+		"scroll":
+			return index < GameState.data.hero_items.size() and GameState.db.hero.items.max_plus() > 0
+	return false
+
+
+func _drop_on_bag(data: Dictionary, index: int) -> void:
+	if str(data.get("kind")) == "scroll":
+		_selected = {"where": "bag", "index": index}
+		_upgrade_dialog.open(index, "", int(data["tier"]))
+	elif GameState.request_unequip_item(str(data["slot"])):
+		_selected = {}
+	_refresh()
 
 
 ## + basma ekranını seçili eşyayla açar.

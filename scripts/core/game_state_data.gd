@@ -133,6 +133,11 @@ var hero_dead: bool:
 		return player.hero_dead
 	set(value):
 		player.hero_dead = value
+var hero_deaths: int:
+	get:
+		return player.hero_deaths
+	set(value):
+		player.hero_deaths = value
 var hero_revive_start: float:
 	get:
 		return player.hero_revive_start

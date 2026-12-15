@@ -140,6 +140,7 @@ static func rival_knows(s: GameStateData, site: MapSite, v: VillageState, t: flo
 
 static func with_hero(s: GameStateData) -> GameStateData:
 	Hero.complete_revive(real_db(), s)
+	s.hero_deaths = 0   # new_state'in kaldırması ölüm sayılmaz
 	return s
 
 

@@ -74,3 +74,11 @@
 - Dilimlerin arkası (`Scenery._sector_kind / _sector_place`, `visuals.json › fields_scenery.sector_kinds / sector_rules`):
   forest sık orman; mountain yakında iri kayalar, uzak katmanda karlı tepeli dağlar; plain ağaçsız ova; clay kızıl
   toprak lekeleri ve kayalar. Dilim payı `sector_margin` 14°.
+
+### Beylik sekmesi (Görkem'in isteği, 2026-12-15)
+
+- 9. sekme **Beylik** (kısayol 9, simge `tab_realm.svg`; `scripts/ui/realm_page.gd`, `hud.tscn › RealmPage`,
+  `main.gd › PAGE_TABS`): beyliğin genel durumu. Solda köyler (nüfus), ilhak edilen vahalar ve damarlar (hak sayısı,
+  bağlı köy, etkisi), tabi beylikler (seviye, köy, saatlik haraç ve toplamı); sağda hazine ve kahraman (altın ve
+  geliri, seviye, ölüm sayısı ve sonraki diriltme çarpanı, eşyalar), Medrese araştırmaları (seviye ve etkileri),
+  Silahhane donanımı, hükümdarlar. Yalnızca okur; açıkken saniyede bir yenilenir.

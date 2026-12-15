@@ -490,6 +490,8 @@ static func hero_failure(code: String) -> String:
 			return "Diriltme bedeli depo kapasitesini aşıyor"
 		Hero.FAIL_RESOURCES:
 			return "Diriltmek için yeterli kaynak yok"
+		Gold.FAIL_GOLD:
+			return "Diriltmek için hazinede yeterli altın yok"
 		_:
 			return "Bu işlem yapılamaz"
 

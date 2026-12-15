@@ -30,6 +30,10 @@ var point_values: Dictionary[String, float] = {}
 var revive_cost_per_level: int = 0
 var revive_time_sec: float = 0.0
 var revive_time_per_level: float = 0.0
+## Her ölümde diriltme çarpanı artışı ve üst sınırı; seviye başına diriltme altını (Görkem, 2026-12-15).
+var revive_death_step: float = 0.0
+var revive_max_factor: float = 1.0
+var revive_gold_per_level: int = 0
 var defends_raids_by_default: bool = false
 var adventures: AdventuresDef = AdventuresDef.new()
 var items: HeroItemsDef = HeroItemsDef.new()
@@ -67,10 +71,14 @@ static func parse(d: Dictionary, check: DataCheck, terrain_ids: Array[String]) -
 		def.point_values[key] = check.get_number(src, "per_point", p, 0.0)
 
 	var revive := check.get_dict(d, "revive", "")
-	check.check_keys(revive, "revive", ["cost_per_level", "time_sec", "time_per_level"])
+	check.check_keys(revive, "revive", ["cost_per_level", "time_sec", "time_per_level", "death_step", "max_factor",
+			"gold_per_level"])
 	def.revive_cost_per_level = check.get_int(revive, "cost_per_level", "revive", 0)
 	def.revive_time_sec = check.get_number(revive, "time_sec", "revive", 0.001)
 	def.revive_time_per_level = check.get_number(revive, "time_per_level", "revive", 0.0)
+	def.revive_death_step = check.get_number(revive, "death_step", "revive", 0.0)
+	def.revive_max_factor = check.get_number(revive, "max_factor", "revive", 1.0)
+	def.revive_gold_per_level = check.get_int(revive, "gold_per_level", "revive", 0)
 	def.defends_raids_by_default = check.get_bool(d, "defends_raids_by_default", "")
 	def.adventures = AdventuresDef.parse(check.get_dict(d, "adventures", ""), "adventures", check, terrain_ids)
 	def.items = HeroItemsDef.parse(check.get_dict(d, "items", ""), "items", check)

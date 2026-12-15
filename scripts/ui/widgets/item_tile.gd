@@ -2,8 +2,19 @@ class_name ItemTile
 extends PanelContainer
 ## Kahraman eşyası kutusu: eşyanın yuva simgesi, derece renginde çerçeve; boş yuvada soluk yuva simgesi.
 ## Tıklanınca `pressed`. Seçili kutu kalın çerçeveli.
+## Sürükle-bırak (Görkem, 2026-12-15): `drag_source` () -> Dictionary sürüklenen şeyi verir (boş = sürüklenmez);
+## `drop_check` (data) -> bool ve `drop_action` (data) bırakılanı karşılar. Veri sözlüğü sayfanındır
+## ({"kind": "item" | "scroll" | …}).
 
 signal pressed
+
+const DRAG_PREVIEW := 72
+var drag_source: Callable
+var drop_check: Callable
+var drop_action: Callable
+## true: `pressed` bırakınca gelir ve sürüklemede gelmez (basınca durumu değişen kutu dışarı sürüklenebilsin).
+var click_on_release := false
+var _press_armed := false
 
 const BORDER := 3
 const SELECTED_BORDER := 5
@@ -164,7 +175,50 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 	return label
 
 
+func _get_drag_data(_at_position: Vector2) -> Variant:
+	if not drag_source.is_valid():
+		return null
+	var data: Variant = drag_source.call()
+	if not (data is Dictionary) or (data as Dictionary).is_empty():
+		return null
+	var holder := Control.new()
+	var preview := TextureRect.new()
+	preview.texture = _icon.texture
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	preview.size = Vector2(DRAG_PREVIEW, DRAG_PREVIEW)
+	preview.position = -preview.size / 2.0
+	preview.modulate = Color(1, 1, 1, 0.85)
+	holder.add_child(preview)
+	set_drag_preview(holder)
+	return data
+
+
+func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+	return drop_check.is_valid() and data is Dictionary and bool(drop_check.call(data))
+
+
+func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	if drop_action.is_valid():
+		drop_action.call(data)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN:
+		_press_armed = false
+
+
 func _gui_input(event: InputEvent) -> void:
+	if click_on_release and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		if event.pressed:
+			_press_armed = true
+		elif _press_armed:
+			_press_armed = false
+			if Rect2(Vector2.ZERO, size).has_point(event.position):
+				EventBus.sound_requested.emit("click")
+				pressed.emit()
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
 		EventBus.sound_requested.emit("click")

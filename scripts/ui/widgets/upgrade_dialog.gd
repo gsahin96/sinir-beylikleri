@@ -1,7 +1,8 @@
 class_name UpgradeDialog
 extends CanvasLayer
 ## + basma ekranı (Görkem'in isteği, 2026-12-15; kurallar HeroItems.upgrade): ortadaki bölmede eşya ve parşömen
-## yuvası. Eşya Kahraman sekmesinde seçilenle gelir; parşömen yuvaya tıklanarak konur. "Geliştir"e basılınca sonuç
+## yuvası. Eşya Kahraman sekmesinde seçilenle gelir; parşömen yuvaya tıklanarak ya da bölmenin altındaki parşömen
+## yığınlarından sürüklenerek konur (yuvadan yığınlara geri sürüklenince çıkar). "Geliştir"e basılınca sonuç
 ## hemen hesaplanır (GameState.request_upgrade_item), sonra canlandırma: bölmenin üst ve alt kapakları kapanır, bir
 ## süre ortadaki ince çizgi titrer; çizgi kızıl yanarsa eşya yanmıştır, parıltılı beyaz parlarsa yükselmiştir.
 ## Kapaklar açılınca sonuç görünür. Esc veya "Kapat" kapatır (canlandırma sürerken kapanmaz).
@@ -47,6 +48,9 @@ var _sparks := CPUParticles2D.new()
 var _ash := CPUParticles2D.new()
 var _title := Label.new()
 var _scrolls_label := Label.new()
+## Parşömen yığınları (derece başına bir kutu): tıkla ya da sürükle → yuvaya.
+var _stacks_row := HBoxContainer.new()
+const STACK_SIZE := 64
 var _info := RichTextLabel.new()
 var _upgrade := Button.new()
 var _close := Button.new()
@@ -59,11 +63,11 @@ func is_busy() -> bool:
 
 
 ## `index` ≥ 0: çantadaki eşya; değilse `slot` yuvasındaki takılı eşya.
-func open(index: int, slot: String) -> void:
+func open(index: int, slot: String, scroll_tier: int = -1) -> void:
 	_set_mode("")
 	_index = index
 	_slot = slot
-	_scroll_tier = -1
+	_scroll_tier = scroll_tier
 	_burned = false
 	_burned_label.hide()
 	_item_tile.modulate = Color.WHITE
@@ -141,6 +145,9 @@ func _build() -> void:
 	# Bölme: koyu zemin, eşya ve parşömen yuvası, üstünde kapaklar ve ortadaki çizgi.
 	var chamber_holder := CenterContainer.new()
 	box.add_child(chamber_holder)
+	_stacks_row.add_theme_constant_override("separation", 10)
+	_stacks_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_stacks_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chamber.custom_minimum_size = CHAMBER_SIZE
 	_chamber.clip_contents = true
 	_chamber.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -167,6 +174,13 @@ func _build() -> void:
 	_scroll_tile.setup(TILE_SIZE, "Parşömen")
 	_scroll_tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_scroll_tile.pressed.connect(_toggle_scroll)
+	_scroll_tile.click_on_release = true
+	_scroll_tile.drag_source = func() -> Dictionary:
+		return {"kind": "scroll_out"} if _scroll_tier >= 0 and _merge_item.is_empty() and not _busy else {}
+	_scroll_tile.drop_check = func(data: Dictionary) -> bool:
+		return data.get("kind") == "scroll" and _merge_item.is_empty() and not _busy and not _burned
+	_scroll_tile.drop_action = func(data: Dictionary) -> void:
+		_put_scroll(int(data["tier"]))
 	row.add_child(_scroll_tile)
 	_burned_label.text = "YANDI"
 	_burned_label.add_theme_font_size_override("font_size", 40)
@@ -273,6 +287,7 @@ func _build() -> void:
 	_info.add_theme_color_override("default_color", Color("#3A2A1E"))
 	_info.add_theme_font_size_override("normal_font_size", 17)
 	_info.add_theme_font_size_override("bold_font_size", 18)
+	box.add_child(_stacks_row)
 	box.add_child(_info)
 
 	var buttons := HBoxContainer.new()
@@ -300,6 +315,42 @@ func _current_item() -> String:
 	if _index >= 0:
 		return s.hero_items[_index] if _index < s.hero_items.size() else ""
 	return HeroItems.equipped(s, _slot)
+
+
+## Yığından yuvaya parşömen koyar (tıklama ya da bırakma).
+func _put_scroll(tier: int) -> void:
+	if _busy or _burned or not _merge_item.is_empty() or HeroItems.scroll_count(GameState.data, tier) <= 0:
+		return
+	_scroll_tier = tier
+	EventBus.sound_requested.emit("select")
+	_refresh()
+
+
+## Parşömen yığınları: sahip olunan her derece için bir kutu (sayısıyla); yuvadaki derece seçili görünür.
+func _refresh_stacks(db: GameDb, s: GameStateData) -> void:
+	var tiers := HeroItems.scroll_tiers_owned(s) if _merge_item.is_empty() and not _burned else [] as Array[int]
+	while _stacks_row.get_child_count() < tiers.size():
+		var tile := ItemTile.new()
+		tile.setup(STACK_SIZE)
+		var k := _stacks_row.get_child_count()
+		tile.pressed.connect(func() -> void:
+			var owned := HeroItems.scroll_tiers_owned(GameState.data)
+			if k < owned.size():
+				_put_scroll(owned[k]))
+		tile.drag_source = func() -> Dictionary:
+			var owned := HeroItems.scroll_tiers_owned(GameState.data)
+			return {"kind": "scroll", "tier": owned[k]} if k < owned.size() and not _busy else {}
+		tile.drop_check = func(data: Dictionary) -> bool: return data.get("kind") == "scroll_out"
+		tile.drop_action = func(_data: Dictionary) -> void:
+			_scroll_tier = -1
+			_refresh()
+		_stacks_row.add_child(tile)
+	for k in _stacks_row.get_child_count():
+		var tile := _stacks_row.get_child(k) as ItemTile
+		tile.visible = k < tiers.size()
+		if tile.visible:
+			tile.show_scroll(db, tiers[k], HeroItems.scroll_count(s, tiers[k]), tiers[k] == _scroll_tier)
+	_stacks_row.visible = not tiers.is_empty()
 
 
 func _toggle_scroll() -> void:
@@ -342,7 +393,8 @@ func _refresh() -> void:
 		stacks.append("%s × %d" % [db.hero.items.tiers[tier]["name"], HeroItems.scroll_count(s, tier)])
 	_scrolls_label.text = ("%s: %s" % [db.hero.items.scroll_name, " · ".join(stacks)] if not stacks.is_empty()
 			else "%s yok" % db.hero.items.scroll_name) + (
-			"  ·  tıkla: yuvaya koy / derece değiştir" if not stacks.is_empty() and not _burned else "")
+			"  ·  aşağıdan sürükle ya da tıkla" if not stacks.is_empty() and not _burned else "")
+	_refresh_stacks(db, s)
 	var lines := PackedStringArray()
 	var reason := ""
 	if _burned:
@@ -390,6 +442,7 @@ func _refresh_merge(db: GameDb, s: GameStateData) -> void:
 	var need := db.hero.items.merge_count
 	var count := HeroItems.bag_count(s, _merge_item)
 	var target := HeroItems.combine_target(db, _merge_item)
+	_refresh_stacks(db, s)
 	_item_tile.show_item(db, "" if _burned else _merge_item, "", false)
 	if not _burned:
 		_item_tile.set_badge("×%d" % count)

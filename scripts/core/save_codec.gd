@@ -65,7 +65,8 @@ extends RefCounted
 ##   49: Çarşı (dünyada "bazaar": {listings, next, rng}; oyuncuda "bazaar_log"); eskilerde yok (tüccarlar hemen gelir)
 ##   48: Altın (oyuncuda "gold"; vaha kaynağı "gold" = altın damarı; yer birikimlerinde ve ganimette "gold"); eski
 ##       dünyalara okurken damarlar tohumdan yerleştirilir
-const CURRENT_VERSION := 51
+##   52: Kahramanın ölüm sayısı (kahramanda "deaths"; diriltme her ölümde pahalanır); eskilerde ölüyse 1, değilse 0
+const CURRENT_VERSION := 52
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -590,6 +591,7 @@ static func _decode_hero(db: GameDb, s: GameStateData, d: Dictionary, warnings: 
 		s.hero_defends = src["defends"]
 	s.hero_village = s.village_or_capital(int(src["village"]) if _is_number(src.get("village")) else 0).id
 	s.hero_dead = src.get("dead") is bool and src["dead"]
+	s.hero_deaths = maxi(0, int(src["deaths"])) if _is_number(src.get("deaths")) else (1 if s.hero_dead else 0)
 	if s.hero_dead:
 		s.hero_health = 0.0
 		if _is_number(src.get("revive_end")) and float(src["revive_end"]) > 0.0:
@@ -1012,6 +1014,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		51:
+			pass  # v51 → v52: kahramanın ölüm sayısı; okumada varsayılan.
 		50:
 			pass  # v50 → v51: turlu savaşlar; eskilerde yok.
 		49:

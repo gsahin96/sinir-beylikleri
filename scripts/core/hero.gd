@@ -184,6 +184,8 @@ static func lose_health(s: GameStateData, amount: float) -> bool:
 
 
 static func die(s: GameStateData) -> void:
+	if not s.hero_dead:
+		s.hero_deaths += 1
 	s.hero_dead = true
 	s.hero_health = 0.0
 
@@ -211,8 +213,20 @@ static func regenerate(db: GameDb, s: GameStateData, dt: float) -> void:
 static func revive_cost(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
 	for res_id in db.resource_ids:
-		result[res_id] = roundi(db.hero.revive_cost_per_level * (level(db, s) + 1) * civ_revive_factor(db, s))
+		var cost := roundi(db.hero.revive_cost_per_level * (level(db, s) + 1) * civ_revive_factor(db, s) * revive_factor(db, s))
+		result[res_id] = mini(cost, Economy.capacity(db, s, res_id))   # depoya sığmazsa kırpılır
 	return result
+
+
+## Ölüm sayısına göre diriltme çarpanı (Görkem, 2026-12-15): ilk diriltme ×1, sonra her ölümde + death_step, en çok
+## max_factor. Bedele, altına ve süreye uygulanır.
+static func revive_factor(db: GameDb, s: GameStateData) -> float:
+	return minf(1.0 + db.hero.revive_death_step * maxi(0, s.hero_deaths - 1), db.hero.revive_max_factor)
+
+
+## Diriltmenin altın bedeli (hazineden).
+static func revive_gold(db: GameDb, s: GameStateData) -> int:
+	return roundi(db.hero.revive_gold_per_level * level(db, s) * civ_revive_factor(db, s) * revive_factor(db, s))
 
 
 ## Templum › Tanrıların lütfu: diriltme süresi ve bedeli çarpanı (oyuncunun en yüksek seviyeli köyünden).
@@ -222,7 +236,7 @@ static func civ_revive_factor(db: GameDb, s: GameStateData) -> float:
 
 static func revive_time(db: GameDb, s: GameStateData) -> float:
 	return db.hero.revive_time_sec * (1.0 + db.hero.revive_time_per_level * level(db, s)) \
-			* ResearchTree.reduction(db, s, ResearchTree.REVIVE_TIME) * civ_revive_factor(db, s) / s.speed   # Medrese › Hekimlik
+			* ResearchTree.reduction(db, s, ResearchTree.REVIVE_TIME) * civ_revive_factor(db, s) * revive_factor(db, s) / s.speed   # Medrese › Hekimlik
 
 
 static func is_reviving(s: GameStateData) -> bool:
@@ -239,6 +253,8 @@ static func check_revive(db: GameDb, s: GameStateData) -> String:
 		return FAIL_CAPACITY
 	if not Economy.can_afford(s, cost):
 		return FAIL_RESOURCES
+	if not Gold.can_pay(s, revive_gold(db, s)):
+		return Gold.FAIL_GOLD
 	return RESULT_OK
 
 
@@ -247,6 +263,7 @@ static func start_revive(db: GameDb, s: GameStateData, now: float) -> String:
 	if result != RESULT_OK:
 		return result
 	var cost := revive_cost(db, s)
+	Gold.pay(s, revive_gold(db, s))
 	Economy.pay(s, cost)
 	s.hero_village = s.village.id   # bedeli ödenen köyde dirilir
 	s.hero_revive_cost = cost

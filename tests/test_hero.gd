@@ -200,8 +200,11 @@ func test_revive() -> void:
 	check_eq(Hero.revive_cost(db, s), {"wood": 300, "clay": 300, "iron": 300, "crop": 300} as Dictionary[String, int],
 			"150 × (1 + 1)")
 	check_approx(Hero.revive_time(db, s), 1800.0 * 1.1)
+	check_eq(Hero.check_revive(db, s), Gold.FAIL_GOLD, "10 altın gerekir")
+	Gold.add(s, 25.0)
 	check_eq(Hero.start_revive(db, s, 1000.0), Hero.RESULT_OK)
 	check_approx(s.resources["wood"], 450.0)
+	check_eq(Gold.amount(s), 15, "1. seviye: 10 altın")
 	check_eq(Hero.check_revive(db, s), Hero.FAIL_BUSY)
 	var events := Simulation.advance(db, s, 1000.0 + 1980.0 + 1.0)
 	check(events.any(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_HERO_REVIVED))
@@ -261,3 +264,31 @@ func test_hero_data_is_validated() -> void:
 	var db := GameDb.from_dicts(files)
 	check_error_contains(db.errors, ["hero.json", "points.production", "eksik"])
 	check_error_contains(db.errors, ["hero.json", "speeed", "bilinmeyen alan"])
+
+
+## Görkem (2026-12-15): her ölümde diriltme +%50 (bedel, altın, süre), en çok ×4; bedel depoya sığacak kadar kırpılır.
+func test_revive_gets_dearer_with_each_death() -> void:
+	var db := real_db()
+	var s := _state()
+	s.building_levels["depo"] = 10
+	s.building_levels["ambar"] = 10
+	Hero.die(s)
+	check_eq(s.hero_deaths, 1)
+	var first := Hero.revive_cost(db, s)["wood"]
+	var first_time := Hero.revive_time(db, s)
+	check_eq(Hero.revive_gold(db, s), 10)
+	Hero.complete_revive(db, s)
+	Hero.die(s)
+	Hero.die(s)
+	check_eq(s.hero_deaths, 2, "ölüyken yeniden ölmek sayılmaz")
+	check_eq(Hero.revive_cost(db, s)["wood"], roundi(first * 1.5))
+	check_approx(Hero.revive_time(db, s), first_time * 1.5)
+	check_eq(Hero.revive_gold(db, s), 15)
+	s.hero_deaths = 20
+	check_approx(Hero.revive_factor(db, s), 4.0, 0.0001, "en çok ×4")
+	s.hero_xp = 1.0e7
+	s.building_levels["depo"] = 0
+	check_eq(Hero.revive_cost(db, s)["wood"], Economy.capacity(db, s, "wood"), "depoya kırpılır")
+	var text := JSON.stringify(SaveCodec.encode(s), "", false, true)
+	var loaded := SaveCodec.decode(db, JSON.parse_string(text), 1.0, PackedStringArray())
+	check_eq(loaded.hero_deaths, 20, "kayıtta")

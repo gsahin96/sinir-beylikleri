@@ -1,5 +1,5 @@
 extends HBoxContainer
-## Sekmeler: Araziler, Köy, Harita, Ordu, Kahraman, Raporlar, Görevler, İstatistikler (kısayol 1–8).
+## Sekmeler: Araziler, Köy, Harita, Ordu, Kahraman, Raporlar, Görevler, İstatistikler, Beylik (kısayol 1–9).
 ## Sekmeye basmak EventBus.view_requested gönderir; basılı sekme view_changed ile güncellenir.
 ## Henüz hazır olmayan sekmeler geleceği fazı ipucunda gösterir.
 
@@ -13,12 +13,13 @@ const TABS: Array = [
 	["reports", "Raporlar", 0],
 	["quests", "Görevler", 0],
 	["standings", "İstatistikler", 0],
+	["realm", "Beylik", 0],
 ]
 
 ## Sekme simgeleri: görünüm kimliği → visuals.json › icons'taki "tab_<ad>".
 const TAB_ICONS := {"fields": "fields", "village": "village", "map": "map", "army": "army", "hero": "hero",
 		"reports": "reports",
-		"quests": "quests", "standings": "stats"}
+		"quests": "quests", "standings": "stats", "realm": "realm"}
 const ICON_SIZE := 24
 
 var _buttons: Dictionary[String, Button] = {}

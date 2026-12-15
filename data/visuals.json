@@ -51,7 +51,8 @@
     "tab_army": "res://assets/icons/tab_army.svg",
     "tab_reports": "res://assets/icons/tab_reports.svg",
     "tab_quests": "res://assets/icons/tab_quests.svg",
-    "tab_stats": "res://assets/icons/tab_stats.svg"
+    "tab_stats": "res://assets/icons/tab_stats.svg",
+    "tab_realm": "res://assets/icons/tab_realm.svg"
   },
   "portraits": {
     "_aciklama": "Arayüzdeki birlik ve kahraman portreleri (2B): birlik kimliği veya 'hero' → görsel (SVG, 256×256 tasarım; arayüz istediği boyutta keskin çizer). Ordu sayfasında kartlarda, Kışla/Ahır panelinde eğitim satırlarında, kahraman kartında ve raporlarda sütun başlığı olarak görünür (NPC birlikleri dahil). Olmayan birliğin portresi boş kalır.",

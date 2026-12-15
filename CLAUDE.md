@@ -306,7 +306,7 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
 ## 6. Arayüz (PC greybox)
 
 - **Üst çubuk:** Oyun adı + köy adı, 4 kaynak (değer / kapasite, doluluk çubuğu, saatlik net üretim; tahıl eksideyse kırmızı), nüfus, oyun hızı, ayarlar düğmesi.
-- **Sekmeler:** Araziler, Köy, Harita, Ordu, Kahraman, Raporlar, Görevler, İstatistikler (+ Ayarlar).
+- **Sekmeler:** Araziler, Köy, Harita, Ordu, Kahraman, Raporlar, Görevler, İstatistikler, Beylik (kısayol 1–9; + Ayarlar).
 - **Sağ kenar paneli:** İnşaat kuyrukları (geri sayım + ilerleme çubuğu + iptal), kışla eğitim kuyruğu, yoldaki seferler, köydeki ordu.
 - **Seçim paneli:** Seçilen alan, bina veya harita karesi için ayrıntı, maliyet (yetmeyen kaynak kırmızı), süre, işlem düğmesi ve düğmenin neden devre dışı olduğu.
 - Baskın uyarısı: üstte kırmızı şerit + geri sayım.

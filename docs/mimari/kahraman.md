@@ -165,3 +165,17 @@
   (`carry` etkisi: +60 / +120 / +200 / +300, + basmayla büyür). `Hero.carry(db, s)`; kahramanlı seferde ganimet
   kapasitesine eklenir (Expeditions, Raids, Pvp, Battles, JointAttacks; saldıran sözlüğünde `hero_carry`). Kahraman
   kartında "Taşıma N". Test `test_hero_carry_grows_with_level_and_mount`.
+
+### Sürükle-bırak ve pahalanan diriltme (Görkem, 2026-12-15)
+
+- **Sürükle-bırak:** `ItemTile` `drag_source` / `drop_check` / `drop_action` alır (Godot `_get_drag_data`,
+  `_can_drop_data`, `_drop_data`). Kahraman sayfası: çantadaki eşya uygun yuvaya sürüklenince takılır, yuvadaki eşya
+  çantaya sürüklenince çıkar; çantadaki parşömen yığını bir eşyanın (çantada ya da takılı) üstüne bırakılınca + basma
+  ekranı o eşya ve o dereceyle açılır (`UpgradeDialog.open(index, slot, scroll_tier)`). + basma ekranında bölmenin
+  altında parşömen yığınları (derece başına kutu): tıkla ya da yuvaya sürükle; yuvadaki parşömen yığınlara geri
+  sürüklenince çıkar. Yuva `click_on_release` (tıklama bırakınca: basınca derece değişip sürükleme bozulmasın).
+- **Diriltme her ölümde pahalanır:** `hero.json › revive` `death_step` 0,5, `max_factor` 4, `gold_per_level` 10.
+  Çarpan `Hero.revive_factor` = min(1 + 0,5 × (ölüm − 1), 4); bedel, süre ve altın (`Hero.revive_gold` = 10 × seviye ×
+  çarpan, hazineden; yoksa `Gold.FAIL_GOLD`) çarpılır. Kaynak bedeli köyün kapasitesine kırpılır. Ölüm sayısı
+  `hero_deaths` (`Hero.die` artırır; ölüyken yeniden ölmek sayılmaz), kayıt v52 (eskilerde ölüyse 1). Kahraman
+  kartında altın çipi ve "N. ölüm: ×K pahalı". Test `test_hero.gd › test_revive_gets_dearer_with_each_death`.

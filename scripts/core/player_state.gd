@@ -31,6 +31,8 @@ var hero_xp: float = 0.0
 var hero_points: Dictionary[String, int] = {}
 var hero_health: float = 0.0
 var hero_dead: bool = false
+## Kahramanın kaç kez öldüğü (diriltme her ölümde pahalanır; Hero.revive_factor).
+var hero_deaths: int = 0
 var hero_revive_start: float = 0.0
 var hero_revive_end: float = 0.0
 var hero_revive_cost: Dictionary[String, int] = {}
@@ -110,7 +112,7 @@ func to_dict() -> Dictionary:
 		"ruler": {"owned": rulers.duplicate(), "job": ruler_job.to_dict() if ruler_job != null else null},
 		"hero": {
 			"name": hero_name, "xp": hero_xp, "points": hero_points.duplicate(), "health": hero_health,
-			"dead": hero_dead, "revive_start": hero_revive_start, "revive_end": hero_revive_end,
+			"dead": hero_dead, "deaths": hero_deaths, "revive_start": hero_revive_start, "revive_end": hero_revive_end,
 			"revive_cost": hero_revive_cost.duplicate(), "defends": hero_defends, "village": hero_village,
 			"items": hero_items.duplicate(), "equipped": hero_equipped.duplicate(), "item_rng": hero_item_rng,
 			"scrolls": hero_scrolls.duplicate(),

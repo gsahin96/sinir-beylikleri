@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Beylik: direkte sancak, altında kale burcu -->
+<path d="M14 58 L14 6" fill="none"/>
+<path d="M14 8 L52 12 L42 21 L52 30 L14 28 Z" fill="#B23A2E"/>
+<circle cx="29" cy="18" r="4" fill="#F2D27A" stroke-width="2.5"/>
+<path d="M30 58 L30 40 L34 40 L34 44 L39 44 L39 40 L44 40 L44 44 L49 44 L49 40 L54 40 L54 58 Z" fill="#C9B48A"/>
+<path d="M39 58 L39 51 Q42 48 45 51 L45 58" fill="#2A1B12"/>
+</g>
+</svg>

@@ -208,11 +208,18 @@ func refresh(db: GameDb, s: GameStateData, now: float) -> void:
 		else:
 			_revive_chips.visible = true
 			_revive_button.visible = true
-			_revive_chips.show_cost(db, Hero.revive_cost(db, s), s.resources)
+			var cost: Dictionary[String, int] = Hero.revive_cost(db, s).duplicate()
+			cost[Gold.ID] = Hero.revive_gold(db, s)
+			var available: Dictionary[String, float] = s.resources.duplicate()
+			available[Gold.ID] = float(Gold.amount(s))
+			_revive_chips.show_cost(db, cost, available)
 			var result := Hero.check_revive(db, s)
 			_revive_button.disabled = result != Hero.RESULT_OK
 			_revive_button.text = "Dirilt (%s)" % UiText.duration(Hero.revive_time(db, s))
-			_revive_info.text = "Seviye ve puanlar korunur." if result == Hero.RESULT_OK else UiText.hero_failure(result)
+			var deaths_text := "%d. ölüm: diriltme ×%s pahalı. " % [s.hero_deaths,
+					UiText.decimal(Hero.revive_factor(db, s))] if s.hero_deaths > 1 else ""
+			_revive_info.text = deaths_text + ("Seviye ve puanlar korunur. Her ölümde diriltme pahalanır."
+					if result == Hero.RESULT_OK else UiText.hero_failure(result))
 
 
 ## Toplam değerler ve ipuçları: puanlardan gelen (taban + güç) normal, her eşyanın katkısı yeşil.
