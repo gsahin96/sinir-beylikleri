@@ -11,7 +11,7 @@
   "disabled_check_minutes": 10,
   "village_base_defense": 10,
   "attackers": [
-    { "unit": "eskiya", "base": 3, "per_raid": 3, "population_divisor": 12, "min_raid": 0 },
+    { "unit": "eskiya", "base": 3, "per_raid": 3, "population_divisor": 18, "min_raid": 0 },
     { "unit": "okcu", "base": 0, "per_raid": 1.5, "population_divisor": 0, "min_raid": 2 }
   ]
 }

@@ -230,7 +230,7 @@ func _refresh(id: String) -> void:
 	# Seviye arttı (inşaat bitti) ve görünüm ekranda: toz, kıvılcım, bina yerine oturur (yalnızca görsel).
 	if level_before >= 0 and level > level_before and not _quiet and is_visible_in_tree():
 		EventFx.build_done(_entities_root, slot, BUILD_FX_RADIUS)
-		EventBus.population_gained.emit(float(level - level_before) * db.balance.population_per_level,
+		EventBus.population_gained.emit(float(db.balance.population_at(level) - db.balance.population_at(level_before)),
 				slot.global_position + Vector3(0, EventFx.SETTLE_DROP, 0))
 
 

@@ -358,7 +358,7 @@ func test_population_vp_and_hero_chains() -> void:
 	var hero2: QuestDef = null
 	for quest in db.quests:
 		var c := quest.condition
-		if c["type"] == "population" and int(c["count"]) == 50:
+		if c["type"] == "population" and int(c["count"]) == 55:
 			pop50 = quest
 		if c["type"] == "vp" and int(c["count"]) == 10:
 			vp10 = quest
@@ -368,7 +368,7 @@ func test_population_vp_and_hero_chains() -> void:
 	check(not Quests.is_complete(db, s, pop50))
 	for i in s.field_levels.size():
 		s.field_levels[i] = 3
-	check(Quests.is_complete(db, s, pop50), "nüfus 54 ≥ 50")
+	check(Quests.is_complete(db, s, pop50), "nüfus 55 ≥ 55")
 	check(Quests.is_available(db, s, hero2), "kahraman 2 zincirin ilk adımı")
 	check(not Quests.is_available(db, s, Quests.find(db, "q31")), "seviye 5, seviye 2–4 alınmadan görünmez")
 	check_eq(Quests.chain_key(db, Quests.find(db, "q61")), "counter:hero_camps", "beyle ganimet sayaç zincirinin ilk adımı")

@@ -689,13 +689,13 @@ static func template_levels(db: GameDb, level: int) -> Dictionary:
 	return {"field": mini(db.fields.max_level, ceili(r.village_field_ratio * level)), "buildings": buildings}
 
 
-## Beyliğin sıralamadaki nüfusu: köy şablonunun nüfusu (arazi + bina seviyeleri × population_per_level).
+## Beyliğin sıralamadaki nüfusu: köy şablonunun nüfusu (arazi ve bina seviyelerinin nüfusu, population_at).
 static func template_population(db: GameDb, level: int) -> int:
 	var tpl := template_levels(db, level)
-	var total: int = int(tpl["field"]) * db.fields.layout.size()
+	var total: int = db.balance.population_at(int(tpl["field"])) * db.fields.layout.size()
 	for building_id: String in tpl["buildings"]:
-		total += int(tpl["buildings"][building_id])
-	return total * db.balance.population_per_level
+		total += db.balance.population_at(int(tpl["buildings"][building_id]))
+	return total
 
 
 ## Beyliği oyuncunun köyüne çevirir: yer haritadan kalkar, yoldaki ordusu dağılır, aynı karede köy kurulur

@@ -30,8 +30,8 @@ func test_attackers_scale_with_raids_and_population() -> void:
 	s.raid_count = 2
 	for i in 18:
 		s.field_levels[i] = 1
-	s.building_levels["depo"] = 5  # nüfus 1 + 18 + 5 = 24
-	check_eq(Raids.attackers(db, s), _troops({"eskiya": 3 + 6 + 2, "okcu": 3}), "baskın 2: okçular da gelir")
+	s.building_levels["depo"] = 5  # nüfus 1 + 18 + 7 = 26
+	check_eq(Raids.attackers(db, s), _troops({"eskiya": 3 + 6 + 1, "okcu": 3}), "baskın 2: okçular da gelir (26/18)")
 
 
 func test_village_defense_uses_wall() -> void:
@@ -183,16 +183,16 @@ func test_save_v4_round_trip_and_v3_migration() -> void:
 func test_hamam_heals_defenders_after_repelled_raid() -> void:
 	var db := real_db()
 	var s := _raid_state()
-	s.building_levels["hamam"] = 10  # %30
-	s.troops["mizrakci"] = 2
-	# A = 3 × 25 = 75; D = 10 + 2 × 35 = 80 → köy kazanır, kayıp round(2 × (75/80)^1.5) = 2
+	s.building_levels["hamam"] = 10  # %30; nüfus 1 + 22 = 23 → eşkıya 3 + taban(23/18) = 4
+	s.troops["mizrakci"] = 3
+	# A = 4 × 25 = 100; D = 10 + 3 × 35 = 115 → köy kazanır, kayıp round(3 × (100/115)^1.5) = 2
 	var events := Simulation.advance(db, s, raid_arrival(db, s) + 1.0)
 	var raids := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RAID)
 	var report: Dictionary = raids[0]["report"]
 	check(report["win"], "köy savunmayı tuttu")
 	check_eq(int(report["defender_losses"]["mizrakci"]), 2)
 	check_eq(report["healed"], _troops({"mizrakci": 1}), "round(2 × 0,3) = 1")
-	check_eq(s.troops["mizrakci"], 1, "iyileşen köyde kalır")
+	check_eq(s.troops["mizrakci"], 2, "iyileşen köyde kalır")
 
 
 func test_hamam_does_not_heal_when_raid_succeeds() -> void:

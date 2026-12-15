@@ -6,6 +6,9 @@ extends HFlowContainer
 const ICON_SIZE := 18
 
 var _labels: Dictionary[String, Label] = {}
+## Geliştirmenin kattığı nüfus çipi (show_cost'un `population`'ı > 0 ise görünür; Görkem 2026-12-15).
+var _population_chip: PanelContainer
+var _population_label: Label
 
 
 func _init() -> void:
@@ -15,9 +18,13 @@ func _init() -> void:
 
 
 ## `cost` gösterilir; `available` verilirse (kaynak → miktar) yetmeyenler vurgulanır.
-func show_cost(db: GameDb, cost: Dictionary[String, int], available: Dictionary[String, float] = {}) -> void:
+## `population` > 0: geliştirmenin kattığı nüfus ("+2" nüfus simgesiyle).
+func show_cost(db: GameDb, cost: Dictionary[String, int], available: Dictionary[String, float] = {},
+		population: int = 0) -> void:
 	if _labels.is_empty():
 		_build(db)
+	_population_chip.visible = population > 0
+	_population_label.text = "+%d" % population
 	for res_id: String in _labels:
 		var label := _labels[res_id]
 		var amount: int = cost.get(res_id, 0)
@@ -40,3 +47,15 @@ func _build(db: GameDb) -> void:
 		chip.add_child(row)
 		add_child(chip)
 		_labels[res_id] = label
+	_population_chip = PanelContainer.new()
+	_population_chip.theme_type_variation = &"ChipPanel"
+	_population_chip.tooltip_text = "Bu geliştirme nüfusu bu kadar artırır (nüfus tahıl tüketir)"
+	var pop_row := HBoxContainer.new()
+	pop_row.add_theme_constant_override("separation", 6)
+	pop_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_population_label = Label.new()
+	pop_row.add_child(Icons.rect(db, "population", ICON_SIZE))
+	pop_row.add_child(_population_label)
+	_population_chip.add_child(pop_row)
+	_population_chip.hide()
+	add_child(_population_chip)

@@ -193,48 +193,36 @@ func _solar_hour(hour: float) -> float:
 	return base_set + (hour - sunset) / (24.0 - sunset) * (24.0 - base_set)
 
 
-## Mevsim görünüşü (visuals.json › sky.seasons[mevsim kimliği]: foliage renk çarpanı, foliage_amount, snow):
-## sınırlarda `season_blend` yıl payı boyunca iki mevsim karışır.
+## Mevsim görünüşü (visuals.json › sky.seasons[mevsim kimliği]: foliage renk çarpanı, foliage_amount, ground_ratio,
+## snow). Her mevsim tam haliyle başlar; son `season_blend` yıl payı boyunca sıradakine karışır (tur ilkbaharın ilk
+## anında başlar: karışım baştaysa açılışta yarı kış görünüyordu).
 func _apply_season(running: bool) -> void:
 	var looks: Dictionary = _rules.get("seasons", {})
-	var color := Vector3.ONE
-	var amount := 0.0
-	var snow := 0.0
-	var ground := 1.0
+	var look := {}
 	if running and not looks.is_empty():
 		var db := GameState.db
-		var f := Seasons.year_fraction(db, GameState.data)
+		var s := GameState.data
+		var k := Seasons.index(db, s)
+		var seasons := db.seasons.seasons
+		var f := Seasons.year_fraction(db, s)
+		var end := 0.0
+		for n in k + 1:
+			end += float(seasons[n]["share"])
 		var blend := float(_rules.get("season_blend", 0.03))
-		var edge := 0.0
-		var total := 0.0
-		color = Vector3.ZERO
-		ground = 0.0
-		for season: Dictionary in db.seasons.seasons:
-			var share := float(season["share"])
-			var center := edge + share / 2.0
-			edge += share
-			var dist := absf(fposmod(f - center + 0.5, 1.0) - 0.5)
-			var w := clampf((share / 2.0 + blend - dist) / (2.0 * blend), 0.0, 1.0)
-			if w <= 0.0:
-				continue
-			var look: Dictionary = looks.get(str(season["id"]), {})
-			var c := Color.from_string(str(look.get("foliage", "#FFFFFF")), Color.WHITE)
-			color += Vector3(c.r, c.g, c.b) * w
-			amount += float(look.get("foliage_amount", 0.0)) * w
-			snow += float(look.get("snow", 0.0)) * w
-			ground += float(look.get("ground_ratio", 1.0)) * w
-			total += w
-		if total > 0.0:
-			color /= total
-			amount /= total
-			snow /= total
-			ground /= total
-		else:
-			color = Vector3.ONE
-	_material.set_shader_parameter("foliage", color)
-	_material.set_shader_parameter("foliage_amount", amount)
-	_material.set_shader_parameter("snow", snow)
-	_material.set_shader_parameter("ground_ratio", ground)
+		var t := clampf((f - (end - blend)) / blend, 0.0, 1.0) if blend > 0.0 else 0.0
+		var a: Dictionary = looks.get(str(seasons[k]["id"]), {})
+		var b: Dictionary = looks.get(str(seasons[(k + 1) % seasons.size()]["id"]), {})
+		var ca := Color.from_string(str(a.get("foliage", "#FFFFFF")), Color.WHITE)
+		var cb := Color.from_string(str(b.get("foliage", "#FFFFFF")), Color.WHITE)
+		var c := ca.lerp(cb, t)
+		look = {"color": Vector3(c.r, c.g, c.b),
+				"amount": lerpf(float(a.get("foliage_amount", 0.0)), float(b.get("foliage_amount", 0.0)), t),
+				"snow": lerpf(float(a.get("snow", 0.0)), float(b.get("snow", 0.0)), t),
+				"ground": lerpf(float(a.get("ground_ratio", 1.0)), float(b.get("ground_ratio", 1.0)), t)}
+	_material.set_shader_parameter("foliage", look.get("color", Vector3.ONE))
+	_material.set_shader_parameter("foliage_amount", look.get("amount", 0.0))
+	_material.set_shader_parameter("snow", look.get("snow", 0.0))
+	_material.set_shader_parameter("ground_ratio", look.get("ground", 1.0))
 
 
 # --- Kuşlar ---

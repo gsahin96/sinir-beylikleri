@@ -35,3 +35,15 @@
 - **2. tur kararları (Onur, 2026-12-05):** rakip seviye atlama `level_up_hours` 12 → 18; Göçer Konak 10 → 8 (Zaim'in 2. köy hakkı boşta kalmasın). Subaşı Konak 10 + Alaybeyi'de kaldı.
 - **Ölçüm (2. turdan sonra):** Zaim 8,0 · 2. köy 16,0 · Alaybeyi 16,6 · 3. köy 16,8 · Konak 10 20,6 · nüfus 350 21,5 · başkent araziler 10'da 27,6 · nüfus 600 30,5. Rakipler: başlangıç 1–3 → gün 5'te 4–5, gün 10'da 5–6, gün 15–20'de 6, gün 25–30'da 7, gün 35'te 8.
 - Sonra: ordu/fetih/ZP yarışını ölçmek için tempo aracına ordu kuran yapay oyuncu (bekliyor).
+
+### Nüfus seviyeyle artar (Görkem'in isteği ve seçimi, 2026-12-15)
+- "Geliştirmelerin kaç nüfus arttırdığını maliyet kısmında göster; her geliştirme 1 nüfus arttırmasın, zamanla
+  artsın." Seçilen "orta": `balance.json › population_per_level` [1, 1, 1, 2, 2, 2, 3, 3, 3, 4] (seviyeye çıkınca
+  kazanç; listeden yüksekte son değer). `BalanceDef.population_gain(seviye)` / `population_at(seviye)` (toplam).
+  `Economy.village_population`, `Rivals.template_population`, `tools/quest_difficulty.gd`, nüfus uçuşu (EntityView)
+  bunu kullanır. Seçim panelinin maliyet çiplerinde nüfus simgesiyle "+N" (`CostChips.show_cost(..., population)`).
+- Eşikler "aynı oranda" (Görkem'in seçimi): `tools/tempo_sim.gd -- 40` eski ve yeni formülle; nüfus oranı 5. gün
+  1,33, 10. 1,64, 15. 1,70, 20. 1,78, 25. 1,93, 30. 1,98. Her eşik eski oyunda ulaşıldığı günün oranıyla: unvanlar
+  100→135 (5,2. gün), 200→330 (11,7), 350→600 (16,2), 600→1130 (23,6); nüfus görevleri 50→55, 150→245, 250→425,
+  400→690, 500→890, 800→1600 (görev metinleri dahil); eşkıya baskınının bölen 12→18; şehir görünümünde ev başına nüfus
+  10→17. Görev sırası yeniden yazıldı. Tahıl tüketimi nüfusla arttığı için bilerek ölçeklenmedi (daha çok tahıl).

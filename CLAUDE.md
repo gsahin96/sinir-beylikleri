@@ -189,7 +189,11 @@ Aşağıdaki sayılar prototiple aynıdır ve `data/` dosyalarına taşınacakt�
   +%10, kış tahıl −%25 ve tüm yolculuklar ×1,25.
 
 ### 5.3 Nüfus ve tahıl tüketimi
-- Nüfus = tüm alan seviyeleri + tüm bina seviyeleri toplamı.
+- Nüfus = alan ve binaların seviyelerine göre nüfusu. **Seviyeyle artar** (Görkem, 2026-12-15): 1–3. seviyeler +1,
+  4–6 +2, 7–9 +3, 10. +4 (`balance.json › population_per_level`; seviye 10'da bir alan/bina toplam 22, önceden 10).
+  Maliyet çiplerinde "+N" nüfus görünür. Nüfusa bağlı eşikler tempo ölçümüyle büyütüldü: unvanlar Zaim 135, Alaybeyi
+  330, Sancakbeyi 600, Beylerbeyi 1130 (100/200/350/600'den); nüfus görevleri 55/245/425/690/890/1600; eşkıya
+  baskınında nüfus/18 (12'den). Ayrıntı `docs/mimari/zafer_unvan_tempo.md` sonu.
 - Saatlik tahıl tüketimi = (nüfus + ordu tüketimi) × hız. Net tahıl = tahıl üretimi − tüketim.
 - **Açlık:** Tahıl 0'ın altına düşerse eksik miktar bir sayaçta birikir; her 60 birim açıkta köydeki en çok tahıl tüketen birlikten biri köyü terk eder.
 

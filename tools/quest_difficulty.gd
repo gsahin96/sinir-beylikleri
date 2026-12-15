@@ -218,10 +218,10 @@ func _population(villages: Array) -> int:
 	var total := 0
 	for v: Dictionary in villages:
 		for lvl: int in v["f"]:
-			total += lvl
+			total += db.balance.population_at(lvl)
 		for id: String in v["b"]:
-			total += int(v["b"][id])
-	return total * db.balance.population_per_level
+			total += db.balance.population_at(int(v["b"][id]))
+	return total
 
 
 ## Gereksinimi karşılanmış en ucuz tek seviye (herhangi bir köyde); yoksa {}.

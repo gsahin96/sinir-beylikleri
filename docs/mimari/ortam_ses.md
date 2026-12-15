@@ -176,3 +176,6 @@
   kesilmez; başka medeniyetin oyunu açılınca onun listesine geçer. Osmanlı: Hyoshi (Arap tarzı), Desert Loop, Shakkar;
   Roma: Greek Instruments, The Ancient Legend, Gladiator's Lament; Viking: Viking March + iki orta çağ parçası;
   Japonya: Jaoan, Oriental Somber, Asianoriental1. Hepsi CC0, OpenGameArt (`assets/audio/KAYNAKLAR.md`), 19,6 MB.
+- **Mevsim geçişi (2026-12-15 düzeltme):** her mevsim tam haliyle başlar, son `season_blend` yıl payında sıradakine
+  karışır (önceden sınırın iki yanına yayılıyordu; tur ilkbaharın ilk anında başladığı için açılışta yarı kış, karlı
+  görünüyordu).

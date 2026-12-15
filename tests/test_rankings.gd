@@ -39,7 +39,7 @@ func test_battle_points_formula() -> void:
 func test_rival_population_is_template() -> void:
 	var db := real_db()
 	check_eq(Rivals.template_population(db, 3), 18 * 3 + 4 * 3 + 2, "araziler 3, Konak/Sur/Depo/Ambar 3, Kışla 2")
-	check_eq(Rivals.template_population(db, 10), 180 + 40 + 5)
+	check_eq(Rivals.template_population(db, 10), 18 * 22 + 4 * 22 + 7, "seviye 10'un nüfusu 22, Kışla 5'in 7")
 
 
 func test_standings_have_all_categories() -> void:

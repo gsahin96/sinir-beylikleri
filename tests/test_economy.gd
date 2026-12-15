@@ -33,7 +33,9 @@ func test_population_is_sum_of_levels() -> void:
 	s.field_levels[0] = 3
 	s.field_levels[5] = 2
 	s.building_levels["depo"] = 4
-	check_eq(Economy.population(db, s), 10)
+	check_eq(Economy.population(db, s), 1 + 3 + 2 + 5, "seviye 4'ün nüfusu 1+1+1+2")
+	check_eq(db.balance.population_at(10), 22, "seviye 10'da toplam 22 (Görkem, 2026-12-15)")
+	check_eq(db.balance.population_gain(7), 3, "7. seviye +3")
 
 
 func test_production_and_upkeep() -> void:

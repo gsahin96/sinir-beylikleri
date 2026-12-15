@@ -12,7 +12,10 @@ var default_speed: int = 1
 ## Çevrimiçi oyun kurarken önerilen hız.
 var multiplayer_default_speed: int = 1
 var cost_rounding: int = 1
-var population_per_level: int = 1
+## Seviyeye çıkınca eklenen nüfus (1. seviye ilk eleman; Görkem 2026-12-15: zamanla artar). Bkz. population_at.
+var population_per_level: Array[int] = [1]
+## population_at önbelleği: seviye → toplam nüfus.
+var _population_cumulative: Array[int] = [0]
 ## Nüfusun ve ordunun saatlik tükettiği kaynak (tahıl).
 var upkeep_resource: String = ""
 ## Savaşta kayıp oranı üssü: (zayıf / güçlü) ^ üs.
@@ -62,7 +65,11 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 		check.error("game_speed.multiplayer_default", "%d, seçenekler listesinde değil" % def.multiplayer_default_speed)
 
 	def.cost_rounding = check.get_int(d, "cost_rounding", "", 1)
-	def.population_per_level = check.get_int(d, "population_per_level", "", 0)
+	def.population_per_level.clear()
+	for v: Variant in check.get_array(d, "population_per_level", "", -1, 1):
+		if not (v is float or v is int) or int(v) < 0:
+			check.error("population_per_level", "0 ya da daha büyük tam sayılar olmalı: %s" % v)
+		def.population_per_level.append(maxi(0, int(v)))
 	def.upkeep_resource = check.get_string(d, "upkeep_resource", "")
 	if not def.upkeep_resource.is_empty() and def.upkeep_resource not in resource_ids:
 		check.error("upkeep_resource", "'%s' tanımlı bir kaynak değil. Geçerli değerler: %s" % [
@@ -95,3 +102,20 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 	def.tick_interval_sec = check.get_number(sim, "tick_interval_sec", "simulation", 0.01)
 	def.autosave_interval_sec = check.get_number(sim, "autosave_interval_sec", "simulation", 0.5)
 	return def
+
+
+## Seviyeye (`level`) çıkınca eklenen nüfus (1. seviye için ilk eleman; listeden yüksekte son eleman).
+func population_gain(level: int) -> int:
+	if level <= 0 or population_per_level.is_empty():
+		return 0
+	return population_per_level[mini(level, population_per_level.size()) - 1]
+
+
+## `level` seviyedeki alan ya da binanın toplam nüfusu (1..level kazançlarının toplamı).
+func population_at(level: int) -> int:
+	if level <= 0:
+		return 0
+	while _population_cumulative.size() <= level:
+		var next := _population_cumulative.size()
+		_population_cumulative.append(_population_cumulative[next - 1] + population_gain(next))
+	return _population_cumulative[level]

@@ -963,18 +963,21 @@ func _refresh_live() -> void:
 	var s := GameState.data
 	var reason := ""
 	var cost: Dictionary[String, int] = {}
+	var population_gain := 0
 	match _kind:
 		KIND_BUILDING:
 			reason = UiText.building_block_reason(db, s, _id)
 			var from_level := _from_level(db, s)
 			if from_level < db.buildings[_id].max_level:
 				cost = Construction.building_cost_at(db, _id, from_level)
+				population_gain = db.balance.population_gain(from_level + 1)
 		KIND_FIELD:
 			var index := int(_id)
 			reason = UiText.field_block_reason(db, s, index)
 			var from_level := _from_level(db, s)
 			if from_level < db.fields.max_level:
 				cost = Construction.field_cost_at(db, index, from_level)
+				population_gain = db.balance.population_gain(from_level + 1)
 		KIND_TILE:
 			var xy := _tile_xy()
 			var site := s.site_at(xy.x, xy.y)
@@ -1002,7 +1005,7 @@ func _refresh_live() -> void:
 				var result := World.check_annex(db, s, site)
 				reason = "" if result == World.RESULT_OK else UiText.annex_failure(db, s, result)
 	if not cost.is_empty():
-		_chips.show_cost(db, cost, s.resources)
+		_chips.show_cost(db, cost, s.resources, population_gain)
 	_button.disabled = not reason.is_empty()
 	_button.text = _button_default_text if _kind != KIND_TILE else _button.text
 	_reason.theme_type_variation = &"DangerLabel"

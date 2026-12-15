@@ -2,7 +2,8 @@ extends TestCase
 ## Oyun planı adım 3: unvanlar (nüfus + bölge şartları, düşmeme), köy hakkı, kilitler, terfi olayı, kayıt v17.
 
 
-## Toplam nüfusu `population` olacak şekilde araziler, sonra binalar (Konak hariç) ayarlanır (nüfus seviye başına 1).
+## Toplam nüfusu tam `population` olacak şekilde araziler (gerekirse binalar; Konak hariç) seviye seviye yükseltilir:
+## her adımda kalan ihtiyacı aşmayan en büyük kazançlı seviye (nüfus seviyeyle artar, balance.population_per_level).
 func _set_population(db: GameDb, s: GameStateData, population: int) -> void:
 	for i in s.field_levels.size():
 		s.field_levels[i] = 0
@@ -10,22 +11,34 @@ func _set_population(db: GameDb, s: GameStateData, population: int) -> void:
 		if id != "konak":
 			s.building_levels[id] = 0
 	var need := population - Titles.total_population(db, s)
-	for i in s.field_levels.size():
-		var add := mini(need, db.fields.max_level)
-		s.field_levels[i] = add
-		need -= add
-	for id in db.building_ids:
-		if id != "konak" and need > 0:
-			var add := mini(need, db.buildings[id].max_level)
-			s.building_levels[id] = add
-			need -= add
+	while need > 0:
+		var best_field := -1
+		var best_gain := 0
+		for i in s.field_levels.size():
+			var gain := db.balance.population_gain(s.field_levels[i] + 1)
+			if s.field_levels[i] < db.fields.max_level and gain <= need and gain > best_gain:
+				best_gain = gain
+				best_field = i
+		if best_field >= 0:
+			s.field_levels[best_field] += 1
+			need -= best_gain
+			continue
+		var best_id := ""
+		for id in db.building_ids:
+			var gain := db.balance.population_gain(s.building_level(id) + 1)
+			if id != "konak" and s.building_level(id) < db.buildings[id].max_level and gain <= need and gain > best_gain:
+				best_gain = gain
+				best_id = id
+		assert(not best_id.is_empty())
+		s.building_levels[best_id] = s.building_level(best_id) + 1
+		need -= best_gain
 	assert(Titles.total_population(db, s) == population)
 
 
 func test_titles_data() -> void:
 	var db := real_db()
 	check_eq(db.titles.ids, ["sipahi", "zaim", "alaybeyi", "sancakbeyi", "beylerbeyi"] as Array[String])
-	check_eq(int(db.titles.titles[1]["min_population"]), 100)
+	check_eq(int(db.titles.titles[1]["min_population"]), 135)
 	check_eq(int(db.titles.titles[3]["min_regions"]), 1)
 	check_eq(db.units["subasi"].requires_title, "alaybeyi")
 	check(not db.buildings["konak"].has_effect("village_slots"), "köy hakkı artık Konak'tan gelmez")
@@ -54,11 +67,11 @@ func test_new_game_starts_as_sipahi_with_one_slot() -> void:
 func test_population_thresholds() -> void:
 	var db := real_db()
 	var s := new_state()
-	_set_population(db, s, 99)
+	_set_population(db, s, 134)
 	check_eq(Titles.earned_rank(db, s), 0)
-	_set_population(db, s, 100)
+	_set_population(db, s, 135)
 	check_eq(Titles.earned_rank(db, s), 1)
-	_set_population(db, s, 200)
+	_set_population(db, s, 330)
 	check_eq(Titles.earned_rank(db, s), 2)
 	check_eq(Titles.update(db, s), 2)
 	check_eq(Villages.slots(db, s), 3)
@@ -71,7 +84,7 @@ func test_population_counts_all_villages() -> void:
 	var second := VillageState.create(db, 2, 4, 4, false)
 	second.field_levels[0] = 10
 	s.villages.append(second)
-	check_eq(Titles.total_population(db, s), Economy.population(db, s) + 11, "ikinci köyün Konak 1 + arazi 10")
+	check_eq(Titles.total_population(db, s), Economy.population(db, s) + 23, "ikinci köyün Konak 1 + arazi 10 (22)")
 	check(s.village == s.capital(), "bağlam geri konur")
 
 
@@ -79,12 +92,12 @@ func test_high_titles_need_regions() -> void:
 	var db := real_db()
 	var s := new_state()
 	s.round_over = false
-	_set_population(db, s, 280)
+	_set_population(db, s, 480)
 	var second := VillageState.create(db, 2, -4, 4, false)
 	for i in second.field_levels.size():
 		second.field_levels[i] = 5
 	s.villages.append(second)
-	check(Titles.total_population(db, s) >= 350, "iki köy")
+	check(Titles.total_population(db, s) >= 600, "iki köy")
 	check_eq(Titles.earned_rank(db, s), 2, "bölge yoksa Alaybeyi'de kalır")
 	var site := MapSite.new()
 	site.kind = MapSite.KIND_RIVAL
@@ -102,7 +115,7 @@ func test_high_titles_need_regions() -> void:
 func test_title_never_drops() -> void:
 	var db := real_db()
 	var s := new_state()
-	_set_population(db, s, 150)
+	_set_population(db, s, 200)
 	Titles.update(db, s)
 	_set_population(db, s, 10)
 	check_eq(Titles.update(db, s), -1)
@@ -112,11 +125,11 @@ func test_title_never_drops() -> void:
 func test_promotion_is_a_simulation_event() -> void:
 	var db := real_db()
 	var s := new_state(1000.0)
-	_set_population(db, s, 99)
+	_set_population(db, s, 134)
 	Construction.start_building_upgrade(db, s, "depo", 1000.0)
 	var events := Simulation.advance(db, s, 1000.0 + 3600.0)
 	var titles := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_TITLE)
-	check_eq(titles.size(), 1, "Depo 1 → nüfus 100 → Zaim")
+	check_eq(titles.size(), 1, "Depo 1 → nüfus 135 → Zaim")
 	check_eq(int(titles[0]["rank"]), 1)
 	check_eq(s.title_rank, 1)
 
@@ -144,7 +157,7 @@ func test_save_keeps_title_and_migrates_from_state() -> void:
 	check_eq(loaded.title_rank, 3)
 	check(SaveCodec.CURRENT_VERSION >= 17, "v17 veya sonrası")
 	var t := new_state()
-	_set_population(db, t, 120)
+	_set_population(db, t, 150)
 	var old := flatten_players(SaveCodec.encode(t))
 	old["version"] = 16
 	old.erase("title_rank")
