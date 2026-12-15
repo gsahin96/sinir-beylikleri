@@ -198,3 +198,6 @@
   eşkıya baskını `horn` ve köye yürüyen ordu `war_drums` → `sfx/war_horns.ogg` (savaş borularının ilk 5 sn'si).
   İkisi de OpenGameArt CC0, ses düzeyi −16 LUFS'e eşitlendi; kaynaklar `assets/audio/KAYNAKLAR.md`. Eski dosyalar
   duruyor.
+
+- **Haritada seçim sessiz** (Görkem, 2026-12-15: "haritaya tıkladığımda çıkan sesler çok kötü"): `Sound._on_selection_changed`
+  "tile" seçiminde çalmaz; yürüyen ordu kartı da ses çalmaz. Düğme tıklamaları ve bina sesleri değişmedi.

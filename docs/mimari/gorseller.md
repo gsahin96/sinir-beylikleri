@@ -106,3 +106,19 @@
   ortasında (`LABEL_HEIGHT`; çizimin tepesinde arkadaki araziye aitmiş gibi duruyordu). Eski low-poly arazi modelleri
   duruyor (geri dönmek için visuals.json'da `<tür>_field_model.tscn`). Kesimler `assets/fields/<tür>_<aşama>.png`
   (mipmap'li). Oyunun ışığıyla ayrı pencerede çizilip kontrol edildi; oyunun içinde denenmedi.
+
+### Haritada yürüyen ordular yeniden (Görkem, 2026-12-15: "haritada ilerleyen orduları daha iyi hale getir")
+
+- Hazır CC0 paketlere bakıldı (Kenney Mini Arena: bir iki Romalı asker; Quaternius Animated Knight: tek Avrupa
+  şövalyesi, at yok); dört medeniyete ve birlik türlerine uymadığı için kodla: `scripts/world/models/army_model.gd`
+  (`ArmyModel`). Sancak kökün arkasında (`MapView._make_marker`), bölük önünde: öndeki sırada atlılar (dörtnala
+  koşan at, süvari, mızrak), arkada piyadeler (bacaklar, kemer, kollar, medeniyetin başlığı ve kalkanı, mızrak), en
+  arkada kuşatma (koçbaşı: tekerlekli tahta gövde, üçgen çatı, kütük; mancınık: çerçeve ve kol). Başlıklar: Osmanlı
+  beyaz börk, Roma tunç miğfer ve kızıl sorguç, Viking sivri miğfer, Japon jingasa, eşkıya kahverengi başlık;
+  kalkanlar: Osmanlı yuvarlak, Roma dikdörtgen kızıl, Viking iki renkli yuvarlak, Japon ve eşkıya yok. Giysi
+  medeniyetin rengi (`civilizations.json › color`), eşkıyada toprak rengi. Figür sayısı birlik sayısının log2'si (en
+  çok 10, türler oranla, kuşatma en çok 2); birlikleri bilinmeyen ordu (gelen oyuncu saldırısı, gizli ortak saldırı)
+  piyadeyle. Kahraman önde, altın renkli ve pelerinli; binek takılıysa atın üstünde (`ArmyModel.add_hero`).
+  Yürürken bacaklar sallanır, gövdeler zıplar, tekerlekler döner (`ArmyModel.animate`, `MapView._place_marker`);
+  altında yumuşak yuvarlak gölge. Beylik orduları beyliğin medeniyetinde (beylikler varsayılan medeniyetin kılığında).
+  Pencerede dört medeniyet yan yana ve haritada denetlendi.

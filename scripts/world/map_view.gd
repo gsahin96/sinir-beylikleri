@@ -12,18 +12,8 @@ const SCENERY_ID := "map_scenery"
 const MARKER_HEIGHT := 2.0
 ## Sancak bezinin boyutu (m; Görkem'in isteği, 2026-12-11: büyütüldü, önceden 0,7 × 0,45).
 const FLAG_SIZE := Vector2(1.15, 0.77)
-## Sancağın altında yürüyen bölük: asker sayısı seferdeki birlik sayısından (log2), en az/en çok.
-const ARMY_MIN := 1
-const ARMY_MAX := 9
-const ARMY_COLUMNS := 3
-const ARMY_SPACING := 0.34
-const ARMY_SCALE := 1.6
 ## Sancak ve bölük, bulunduğu karenin arazi yüksekliğinin (terrain_heights) bu kadar üstünde.
 const MARKER_LIFT := 0.03
-const MARCH_RATE := 9.0
-const MARCH_BOB := 0.035
-const SKIN := Color("#E2A57C")
-const SPEAR := Color("#8C959E")
 
 @export var ground_color: Color = Color("#4E6638")
 
@@ -743,9 +733,8 @@ func _rebuild_markers() -> void:
 	for move in GameState.data.moves:
 		live[move.id] = true
 		if not _markers.has(move.id):
-			var soldiers := _army_size(move.troops, false) if Combat.total(move.troops) > 0 else 0
-			var marker := _make_marker(move.type, Color(0, 0, 0, 0), soldiers,
-					GameState.data.civilization if move.type != Expedition.TYPE_CARAVAN else "")
+			var marker := _make_marker(move.type, Color(0, 0, 0, 0), 0,
+					GameState.data.civilization if move.type != Expedition.TYPE_CARAVAN else "", move.troops)
 			if move.hero:
 				_add_hero(marker)
 			_markers_root.add_child(marker)
@@ -760,7 +749,7 @@ func _rebuild_markers() -> void:
 		if not _rival_markers.has(army.id):
 			var site := Rivals.site_of(GameState.data, army)
 			var marker := _make_marker("raid", Color.from_string(site.color if site != null else "", Color.BLACK),
-					_army_size(army.troops, false), site.civ if site != null else "")
+					0, _rival_civ(site), army.troops)
 			marker.scale = Vector3.ONE * 1.3
 			_markers_root.add_child(marker)
 			_rival_markers[army.id] = marker
@@ -796,9 +785,8 @@ func _rebuild_markers() -> void:
 			_joint_markers.erase(joint.id)
 		if not _joint_markers.has(joint.id):
 			var opener := GameState.data.player_by_id(joint.owner)
-			var soldiers := 6 if joint.hidden else clampi(_army_size(joint.troops(), false), ARMY_MIN, ARMY_MAX)
-			var marker := _make_marker("raid", PlayerColors.of(GameState.db, GameState.data, joint.owner), soldiers,
-					opener.civilization if opener != null else "")
+			var marker := _make_marker("raid", PlayerColors.of(GameState.db, GameState.data, joint.owner), 6 if joint.hidden else 0,
+					opener.civilization if opener != null else "", {} if joint.hidden else joint.troops())
 			marker.scale = Vector3.ONE * 1.3
 			marker.set_meta("marching", joint.is_marching())
 			if joint.is_gathering():
@@ -971,7 +959,7 @@ func _update_raid_marker(now: float) -> void:
 	if _raid_marker == null:
 		if not active:
 			return
-		_raid_marker = _make_marker("raid", Color(0, 0, 0, 0), 6)
+		_raid_marker = _make_marker("raid", Color(0, 0, 0, 0), 6, "", s.raid_march.troops if s.raid_march != null else {})
 		_raid_marker.scale = Vector3.ONE * 1.3
 		_markers_root.add_child(_raid_marker)
 	_raid_marker.visible = active
@@ -1030,7 +1018,16 @@ func _update_markers(now: float) -> void:
 ## Sefer sancağı ve altında yürüyen bölük; renk `move_colors[type]`'tan, `color` verilirse (a > 0) o renk.
 ## `soldiers`: bölükteki figür sayısı (0 = yalnızca sancak). `civ` verilirse ve medeniyetin bayrağı varsa
 ## (civilizations.json › flag) bez o bayrağın resmi (Görkem'in isteği, 2026-12-11), yoksa düz renk.
-func _make_marker(type: String, color: Color = Color(0, 0, 0, 0), soldiers: int = 0, civ: String = "") -> Node3D:
+## Rakip beyliğin medeniyeti (beylikler varsayılan medeniyetin kılığında; eşkıya kılığı yalnızca eşkıyalara).
+func _rival_civ(site: MapSite) -> String:
+	if site == null:
+		return GameData.db.civilizations.default_id
+	return site.civ if not site.civ.is_empty() else GameData.db.civilizations.default_id
+
+
+## Sancak ve bölük. `troops` biliniyorsa bölük ondan (ArmyModel), değilse `soldiers` kadar piyade.
+func _make_marker(type: String, color: Color = Color(0, 0, 0, 0), soldiers: int = 0, civ: String = "",
+		troops: Dictionary = {}) -> Node3D:
 	var colors: Dictionary = GameData.db.visuals.params_for(VISUAL_ID, 0).get("move_colors", {})
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color if color.a > 0.0 else Color.from_string(str(colors.get(type, "")), Color.WHITE)
@@ -1070,7 +1067,7 @@ func _make_marker(type: String, color: Color = Color(0, 0, 0, 0), soldiers: int 
 	var army_color := material.albedo_color
 	if texture != null and GameData.db.civilizations.colors.has(civ):
 		army_color = GameData.db.civilizations.colors[civ]
-	_add_army(root, army_color, soldiers)
+	ArmyModel.build(root, GameData.db, troops, civ, army_color, soldiers)
 	return root
 
 
@@ -1099,114 +1096,19 @@ static func flag_texture(civ: String) -> Texture2D:
 	return Ambience.flag_texture(GameData.db, civ)
 
 
-## Sancağın arkasında sıra sıra yürüyen low-poly askerler (gövde sancak renginin koyusu, ten rengi baş, mızrak).
-## Figürler kökün "soldiers" metasında (yürüme sallantısı için).
-func _add_army(root: Node3D, color: Color, count: int) -> void:
-	var figures: Array[Node3D] = []
-	if count <= 0:
-		root.set_meta("soldiers", figures)
-		return
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = color.darkened(0.25)
-	var skin_mat := StandardMaterial3D.new()
-	skin_mat.albedo_color = SKIN
-	var spear_mat := StandardMaterial3D.new()
-	spear_mat.albedo_color = SPEAR
-	var body := BoxMesh.new()
-	body.size = Vector3(0.11, 0.17, 0.09)
-	var legs := BoxMesh.new()
-	legs.size = Vector3(0.09, 0.1, 0.07)
-	var head := SphereMesh.new()
-	head.radius = 0.05
-	head.height = 0.1
-	head.radial_segments = 8
-	head.rings = 4
-	var spear := BoxMesh.new()
-	spear.size = Vector3(0.018, 0.36, 0.018)
-	for i in count:
-		var row := i / ARMY_COLUMNS
-		var column := i % ARMY_COLUMNS
-		var in_row := mini(ARMY_COLUMNS, count - row * ARMY_COLUMNS)
-		var figure := Node3D.new()
-		figure.position = Vector3((column - (in_row - 1) / 2.0) * ARMY_SPACING, 0.0, -0.4 - row * ARMY_SPACING)
-		figure.scale = Vector3.ONE * ARMY_SCALE
-		for part: Array in [[legs, Vector3(0, 0.05, 0), body_mat], [body, Vector3(0, 0.185, 0), body_mat],
-				[head, Vector3(0, 0.32, 0), skin_mat], [spear, Vector3(0.08, 0.24, 0.02), spear_mat]]:
-			var mesh := MeshInstance3D.new()
-			mesh.mesh = part[0]
-			mesh.position = part[1]
-			mesh.material_override = part[2]
-			figure.add_child(mesh)
-		figure.set_meta("phase", float(i) * 1.7)
-		root.add_child(figure)
-		figures.append(figure)
-	root.set_meta("soldiers", figures)
-
-
-## Kahraman: bölüğün önünde, altın renkli; binek takılıysa (HeroItems) bineğin renginde low-poly atın üstünde
-## (Görkem'in isteği, 2026-12-07). Renkler visuals.json › map_tile.params.hero_color / hero_mount_colors (derece
-## sırasıyla). Figür "soldiers" metasına eklenir (yürüyüş sallantısı).
+## Kahraman bölüğün önünde (ArmyModel.add_hero): altın renkli, pelerinli; binek takılıysa bineğin renginde atın üstünde.
+## Renkler visuals.json › map_tile.params.hero_color / hero_mount_colors (derece sırasıyla).
 func _add_hero(root: Node3D) -> void:
 	var params: Dictionary = GameData.db.visuals.params_for(VISUAL_ID, 0)
-	var hero_mat := StandardMaterial3D.new()
-	hero_mat.albedo_color = Color.from_string(str(params.get("hero_color", "#D9A441")), Color.GOLD)
-	var skin_mat := StandardMaterial3D.new()
-	skin_mat.albedo_color = SKIN
-	var figure := Node3D.new()
-	figure.position = Vector3(0.0, 0.0, -0.15)
-	figure.scale = Vector3.ONE * ARMY_SCALE * 1.15
-	var parts: Array = []
 	var mount := HeroItems.item(GameState.db, HeroItems.equipped(GameState.data, "mount"))
-	var rider_y := 0.0
-	if not mount.is_empty():
-		var colors: Array = params.get("hero_mount_colors", [])
-		var tier := int(mount["tier"])
-		var horse_mat := StandardMaterial3D.new()
-		horse_mat.albedo_color = Color.from_string(str(colors[tier]) if tier < colors.size() else "#8A5A38", Color.SADDLE_BROWN)
-		parts.append([_box(Vector3(0.12, 0.13, 0.32)), Vector3(0, 0.2, 0), horse_mat])          # gövde
-		parts.append([_box(Vector3(0.08, 0.16, 0.08)), Vector3(0, 0.3, 0.16), horse_mat])       # boyun
-		parts.append([_box(Vector3(0.07, 0.07, 0.14)), Vector3(0, 0.37, 0.22), horse_mat])      # baş
-		for leg: Vector3 in [Vector3(0.04, 0.07, 0.12), Vector3(-0.04, 0.07, 0.12), Vector3(0.04, 0.07, -0.12),
-				Vector3(-0.04, 0.07, -0.12)]:
-			parts.append([_box(Vector3(0.035, 0.14, 0.035)), leg, horse_mat])
-		rider_y = 0.2
-	else:
-		parts.append([_box(Vector3(0.09, 0.1, 0.07)), Vector3(0, 0.05, 0), hero_mat])          # bacaklar
-	parts.append([_box(Vector3(0.12, 0.18, 0.1)), Vector3(0, 0.19 + rider_y, 0), hero_mat])     # gövde
-	var head := SphereMesh.new()
-	head.radius = 0.055
-	head.height = 0.11
-	head.radial_segments = 8
-	head.rings = 4
-	parts.append([head, Vector3(0, 0.33 + rider_y, 0), skin_mat])
-	parts.append([_box(Vector3(0.13, 0.04, 0.13)), Vector3(0, 0.38 + rider_y, 0), hero_mat])   # miğfer
-	for part: Array in parts:
-		var mesh := MeshInstance3D.new()
-		mesh.mesh = part[0]
-		mesh.position = part[1]
-		mesh.material_override = part[2]
-		figure.add_child(mesh)
-	figure.set_meta("phase", 0.4)
-	root.add_child(figure)
-	var figures: Array = root.get_meta("soldiers", [])
-	figures.append(figure)
-	root.set_meta("soldiers", figures)
+	ArmyModel.add_hero(root, Color.from_string(str(params.get("hero_color", "#D9A441")), Color.GOLD),
+			int(mount["tier"]) if not mount.is_empty() else -1, params.get("hero_mount_colors", []))
 
 
 static func _box(size: Vector3) -> BoxMesh:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	return mesh
-
-
-## Bölük büyüklüğü: birlik sayısının log2'si (sınırlı); kahraman tek başınaysa bir figür.
-static func _army_size(troops: Dictionary, with_hero: bool) -> int:
-	var total := 0
-	for unit_id: Variant in troops:
-		total += int(troops[unit_id])
-	if total <= 0:
-		return 1 if with_hero else ARMY_MIN
-	return clampi(int(round(log(float(total) + 1.0) / log(2.0))), ARMY_MIN, ARMY_MAX)
 
 
 ## Sancağı yolun `t` noktasına koyar, gittiği yöne çevirir ve bölüğü yürütür. Yol nehri köprüden geçiyorsa
@@ -1232,12 +1134,7 @@ func _place_marker(marker: Node3D, from: Vector3, to: Vector3, t: float) -> void
 	var dir := seg_to - seg_from
 	if dir.length_squared() > 0.0001:
 		marker.rotation.y = atan2(dir.x, dir.z)
-	var moving := t > 0.0 and t < 1.0
-	var clock := Time.get_ticks_msec() / 1000.0
-	var figures: Array = marker.get_meta("soldiers", [])
-	for figure: Node3D in figures:
-		figure.position.y = (absf(sin(clock * MARCH_RATE + float(figure.get_meta("phase")))) * MARCH_BOB
-				if moving else 0.0)
+	ArmyModel.animate(marker, Time.get_ticks_msec() / 1000.0, t > 0.0 and t < 1.0)
 
 
 ## Yürüyüşün dünyadaki yolu: kareler arası nehir yolu (köprüden dolanma) dünya konumuna çevrilir.
