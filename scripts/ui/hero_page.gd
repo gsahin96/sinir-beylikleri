@@ -20,6 +20,7 @@ var _slots: Dictionary[String, ItemTile] = {}
 var _bag_grid := GridContainer.new()
 var _bag_tiles: Array[ItemTile] = []
 var _bag_title := Label.new()
+var _scrolls := Label.new()
 var _note := Label.new()
 ## Seçim: {"where": "slot" | "bag", "slot": yuva, "index": çanta sırası}; boşsa {}.
 var _selected := {}
@@ -31,6 +32,8 @@ var _detail_compare := Label.new()
 var _equip := Button.new()
 var _unequip := Button.new()
 var _sell := Button.new()
+var _upgrade := Button.new()
+var _upgrade_dialog := UpgradeDialog.new()
 
 
 func _ready() -> void:
@@ -124,7 +127,25 @@ func _build() -> void:
 			_slots[slot_id] = tile
 	left.add_child(HSeparator.new())
 	_bag_title.theme_type_variation = &"EyebrowLabel"
-	left.add_child(_bag_title)
+	var bag_row := HBoxContainer.new()
+	bag_row.add_theme_constant_override("separation", 8)
+	bag_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(bag_row)
+	_bag_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bag_row.add_child(_bag_title)
+	# Parşömen sayısı (+ basma): simge ve "Yükseltme Parşömeni: N".
+	if GameData.is_valid():
+		var scroll_icon := TextureRect.new()
+		scroll_icon.texture = Icons.texture(GameData.db, "item_scroll", 28)
+		scroll_icon.custom_minimum_size = Vector2(28, 28)
+		scroll_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		scroll_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		scroll_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bag_row.add_child(scroll_icon)
+	_scrolls.theme_type_variation = &"ValueLabel"
+	_scrolls.tooltip_text = "Maceralardan bulunur. Bir eşyayı seç, Geliştir (+) ile bas."
+	_scrolls.mouse_filter = Control.MOUSE_FILTER_PASS
+	bag_row.add_child(_scrolls)
 	_bag_grid.columns = BAG_COLUMNS
 	_bag_grid.add_theme_constant_override("h_separation", 8)
 	_bag_grid.add_theme_constant_override("v_separation", 8)
@@ -171,13 +192,16 @@ func _build() -> void:
 	buttons.add_theme_constant_override("separation", 8)
 	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(buttons)
-	for b: Button in [_equip, _unequip, _sell]:
+	for b: Button in [_equip, _unequip, _upgrade, _sell]:
 		b.focus_mode = Control.FOCUS_NONE
 		# Basınca tetiklenir: sayfa kaynaklar her değiştiğinde yenilenir; basma ile bırakma arasında yenilenince
 		# tıklama kayboluyordu (Görkem, 2026-12-11: "Tak'a birkaç kez basmak gerekiyor").
 		b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 		buttons.add_child(b)
 	_equip.text = "Tak"
+	_upgrade.text = "Geliştir (+)"
+	_upgrade.pressed.connect(_open_upgrade)
+	add_child(_upgrade_dialog)
 	_unequip.text = "Çıkar"
 	_sell.theme_type_variation = &"GhostButton"
 	_equip.pressed.connect(func() -> void:
@@ -190,6 +214,14 @@ func _build() -> void:
 	_sell.pressed.connect(func() -> void:
 		if _selected.get("where") == "bag" and GameState.request_sell_item(int(_selected["index"])):
 			_selected = {})
+
+
+## + basma ekranını seçili eşyayla açar.
+func _open_upgrade() -> void:
+	if _selected.get("where") == "bag":
+		_upgrade_dialog.open(int(_selected["index"]), "")
+	elif _selected.get("where") == "slot":
+		_upgrade_dialog.open(-1, str(_selected["slot"]))
 
 
 func _on_view_changed(view_id: String) -> void:
@@ -221,7 +253,7 @@ func _slot_of_selection() -> String:
 
 
 func _refresh() -> void:
-	if not visible or not GameState.is_running():
+	if not visible or not GameState.is_running() or _upgrade_dialog.is_busy():
 		return
 	var db := GameState.db
 	var s := GameState.data
@@ -235,10 +267,13 @@ func _refresh() -> void:
 		_bag_tiles[i].show_item(db, s.hero_items[i] if i < s.hero_items.size() else "", "",
 				_selected.get("where") == "bag" and int(_selected.get("index", -1)) == i)
 	_bag_title.text = "ÇANTA  %d / %d" % [s.hero_items.size(), db.hero.items.bag_size]
+	_scrolls.text = "%s: %d" % [db.hero.items.scroll_name, s.hero_scrolls]
 	var away := Hero.is_away(s)
 	_note.text = ("Kahraman seferde: eşyalar dönünce değiştirilebilir. " if away else "") \
-			+ "Sağ dönülen her macerada %%%s olasılıkla eşya bulunur; uzak maceralarda daha iyisi. Çanta doluyken bulunan eşya kaybolur." \
-			% UiText.percent(db.hero.items.find_chance)
+			+ ("Sağ dönülen her macerada %%%s olasılıkla eşya, %%%s olasılıkla parşömen bulunur; uzak maceralarda daha iyi eşya. " \
+			+ "Çanta doluyken bulunan eşya kaybolur. Parşömenle eşya basılır (Geliştir, en çok +%d).") \
+			% [UiText.percent(db.hero.items.find_chance), UiText.percent(db.hero.items.scroll_chance),
+			db.hero.items.max_plus()]
 	_refresh_detail(db, s, away)
 
 
@@ -250,6 +285,13 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 	_set_shown(_equip, not it.is_empty() and where == "bag")
 	_set_shown(_unequip, not it.is_empty() and where == "slot")
 	_set_shown(_sell, not it.is_empty() and where == "bag")
+	_set_shown(_upgrade, not it.is_empty() and db.hero.items.max_plus() > 0)
+	if not it.is_empty():
+		var at_max := HeroItems.plus_of(item_id) >= db.hero.items.max_plus()
+		_upgrade.disabled = at_max
+		_upgrade.tooltip_text = UiText.item_failure(HeroItems.FAIL_MAX_PLUS) if at_max else \
+				"Parşömenle bas: +%d → +%d, başarı %%%s" % [HeroItems.plus_of(item_id), HeroItems.plus_of(item_id) + 1,
+				UiText.percent(HeroItems.upgrade_chance(db, item_id))]
 	if it.is_empty():
 		_detail_title.text = "Eşya seç"
 		_detail_title.remove_theme_color_override("font_color")
@@ -262,7 +304,7 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 		return
 	var tier: Dictionary = db.hero.items.tiers[int(it["tier"])]
 	# Ad nadirlik renginde (Genel beyaz, Sıradan yeşil, Nadir mavi, Seçkin mor); koyu kenarlıkla beyaz da okunur.
-	_detail_title.text = str(it["name"])
+	_detail_title.text = UiText.item_short_name(db, item_id)
 	_detail_title.add_theme_color_override("font_color", tier["color"])
 	_detail_title.add_theme_constant_override("outline_size", 6)
 	_detail_title.add_theme_color_override("font_outline_color", Color("#2A1B12"))

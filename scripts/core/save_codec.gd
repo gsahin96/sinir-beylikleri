@@ -58,7 +58,8 @@ extends RefCounted
 ##       yok: hedef rastgele, sur sağlam)
 ##   46: Rakip aklı (yerde "scouted", "grudges"; rival_attacks.scouts; sefer türü "rival_scout"); obalar
 ##       büyür ("next_level_at" obada da); eskilerde yok
-const CURRENT_VERSION := 46
+##   47: + basma (kahramanda "scrolls"; eşya kimliğinde "+N" artısı); eskilerde yok
+const CURRENT_VERSION := 47
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -587,19 +588,21 @@ static func _decode_hero_items(db: GameDb, s: GameStateData, src: Dictionary, wa
 	var rules := db.hero.items
 	if _is_number(src.get("item_rng")):
 		s.hero_item_rng = int(src["item_rng"]) & SeededRandom.MASK
+	if _is_number(src.get("scrolls")):
+		s.hero_scrolls = maxi(0, int(src["scrolls"]))
 	var bag: Array[String] = []
 	var list: Array = src.get("items") if src.get("items") is Array else []
 	for entry: Variant in list:
-		if entry is String and rules.items.has(entry):
+		if entry is String and not HeroItems.item(db, entry).is_empty():
 			bag.append(entry)
 		else:
 			warnings.append("Kahramanın çantasında bilinmeyen bir eşya vardı, atıldı.")
 	var equipped: Dictionary = src.get("equipped") if src.get("equipped") is Dictionary else {}
 	for slot: Variant in equipped:
 		var item_id := str(equipped[slot])
-		if not rules.items.has(item_id):
+		if HeroItems.item(db, item_id).is_empty():
 			warnings.append("Kahramanın takılı bilinmeyen bir eşyası vardı, atıldı.")
-		elif rules.items[item_id]["slot"] != str(slot):
+		elif HeroItems.item(db, item_id)["slot"] != str(slot):
 			bag.append(item_id)
 		else:
 			s.hero_equipped[str(slot)] = item_id
@@ -927,6 +930,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		46:
+			pass  # v46 → v47: + basma (parşömen sayacı, artılı eşyalar); eskilerde yok.
 		45:
 			pass  # v45 → v46: rakip aklı ve oba büyümesi; eski kayıtlarda yok (oba zamanlayıcısı okumada kurulur).
 		44:

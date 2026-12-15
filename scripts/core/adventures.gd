@@ -249,6 +249,7 @@ static func resolve(db: GameDb, s: GameStateData, a: Adventure, t: float) -> Dic
 		levels = Hero.gain_xp(db, s, xp)
 		loot[reward_res] = floori(rules.reward_base + rules.reward_per_distance * distance)
 	var found := HeroItems.roll(db, s, distance) if not died else {}
+	var scroll := HeroItems.roll_scroll(db, s) if not died else false
 
 	s.flags["adventure_done"] = true
 	var report := Expeditions.make_report(Expeditions.REPORT_ADVENTURE, t, null)
@@ -260,4 +261,6 @@ static func resolve(db: GameDb, s: GameStateData, a: Adventure, t: float) -> Dic
 			"levels": levels, "level": Hero.level(db, s)}
 	if not found.is_empty():
 		report["item"] = found   # {"item": kimlik, "kept": çantaya girdi mi}
+	if scroll:
+		report["scroll"] = true
 	return report

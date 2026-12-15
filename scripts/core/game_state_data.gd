@@ -176,6 +176,11 @@ var hero_item_rng: int:
 		return player.hero_item_rng
 	set(value):
 		player.hero_item_rng = value
+var hero_scrolls: int:
+	get:
+		return player.hero_scrolls
+	set(value):
+		player.hero_scrolls = value
 var hero_village: int:
 	get:
 		return player.hero_village

@@ -200,7 +200,26 @@ static func _items_text(db: GameDb) -> String:
 			+ "ve miğfer savunmayı artırır (zırh macerada can kaybını azaltır, miğfer iyileşmeyi hızlandırır), binek "
 			+ "kahramanı hızlandırır. Her yuvaya bir eşya takılır; kahraman seferdeyken değiştirilemez. Çanta %d eşya "
 			+ "alır, doluyken bulunan eşya kaybolur; fazlasını bozdurup kaynağa çevirebilirsin.") % [
-			UiText.percent(rules.find_chance), ", ".join(slots), " / ".join(tiers), rules.merge_count, rules.bag_size]
+			UiText.percent(rules.find_chance), ", ".join(slots), " / ".join(tiers), rules.merge_count, rules.bag_size] \
+			+ _upgrade_text(db)
+
+
+## + basma (sayılar veriden).
+static func _upgrade_text(db: GameDb) -> String:
+	var rules := db.hero.items
+	if rules.max_plus() <= 0:
+		return ""
+	var safe := 0
+	while safe < rules.max_plus() and rules.upgrade_success[safe] >= 1.0:
+		safe += 1
+	var odds := PackedStringArray()
+	for i in range(safe, rules.max_plus()):
+		odds.append("+%d %%%s" % [i + 1, UiText.percent(rules.upgrade_success[i])])
+	return (" Maceralarda %%%s olasılıkla %s da bulunur: bir eşyayı seçip Geliştir (+) ile basarsın, her artı eşyanın "
+			+ "etkisini %%%s artırır (en çok +%d).%s Sonrasında başarı olasılığı düşer (%s); başarısız basmada eşya yanar, "
+			+ "parşömen her denemede harcanır. Artılı eşyalar birleşmez.") % [UiText.percent(rules.scroll_chance),
+			rules.scroll_name, UiText.percent(rules.bonus_per_plus), rules.max_plus(),
+			" İlk %d basma güvenlidir." % safe if safe > 0 else "", ", ".join(odds)]
 
 
 ## Medrese bölümü (sayılar veriden).

@@ -241,12 +241,12 @@ func _refresh_stats(db: GameDb, s: GameStateData) -> void:
 			var it := HeroItems.item(db, HeroItems.equipped(s, slot))
 			if it.is_empty():
 				continue
-			var fx: Dictionary = it["effects"]
+			var fx := HeroItems.effects(db, HeroItems.equipped(s, slot))
 			var gain := float(fx.get(row[4], 0.0))
 			if not str(row[3]).is_empty():
 				gain += base * float(fx.get(row[3], 0.0))
 			if gain > 0.04:
-				parts += " [color=#%s]+ %s %s bonusu[/color]" % [green, UiText.decimal(gain), it["name"]]
+				parts += " [color=#%s]+ %s %s bonusu[/color]" % [green, UiText.decimal(gain), UiText.item_short_name(db, HeroItems.equipped(s, slot))]
 		lines.append(parts)
 		if key != "speed":
 			lines.append("[color=#%s]%s = taban %s + güç puanları %s[/color]" % [muted, UiText.number(base),

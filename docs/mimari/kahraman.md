@@ -98,3 +98,31 @@
   kenarında biraz kesiliyor. Diğer medeniyetler için istem `GEMINI_PROMPTLARI` §17. Oyunun Kahraman sekmesinde ayrı
   APPDATA ile ekran görüntüsüyle denetlendi. Seçim ekranına da hareketli arka plan yolu hazır (`civ_select_screen.gd ›
   VIDEO_PATH`, `assets/ui/secim_<kimlik>.ogv`, `tools/video_cevir.py`); henüz videosu yok.
+
+### 4.56 + basma (Görkem'in isteği ve sayıları, 2026-12-15; Knight Online'daki gibi)
+- **Kurallar** (`hero.json › items.upgrade` → `HeroItemsDef.scroll_name/scroll_chance/bonus_per_plus/upgrade_success`,
+  `max_plus()` = tablonun uzunluğu): kahraman sağ dönülen macerada %25 olasılıkla bir **Yükseltme Parşömeni** bulur
+  (`HeroItems.roll_scroll`, eşya bulmadan sonra aynı `hero_item_rng`'den; raporda `scroll: true`, bildirim ve Raporlar'da
+  "Parşömen" satırı). Bir parşömenle eşya +N'den +N+1'e basılır; başarı `success[N]`: +1/+2/+3 %100, +4 %70, +5 %55,
+  +6 %40, +7 %30, +8 %20, +9 %12. Başarısızlıkta eşya **yanar** (yok olur); parşömen her denemede gider. Her artı eşyanın
+  bütün etkilerini temel değerin %10'u kadar artırır (+9 = × 1,9; `HeroItems.effects`, `bonus` bunu kullanır).
+  Artılı eşyalar birleşmez (birleştirme yalnızca düz kimlikleri sayar). Takılı eşya da basılır (kahraman seferdeyken
+  değil); çantadaki her zaman.
+- **Kimlik:** artılı eşya `"<kimlik>+N"` (`HeroItems.PLUS_SEP`, `base_id`, `plus_of`, `with_plus`, `plus_valid`; +0 düz
+  kimlik, "+0"/"+03"/en yüksek artının üstü geçersiz). `HeroItems.item` artıyı soyup verideki tanımı döndürür; bu yüzden
+  çanta, takılı yuvalar ve kayıt aynı `String` dizileri olarak kaldı. Parşömenler oyuncuda sayaç `hero_scrolls`
+  (kayıtta `hero.scrolls`). Kayıt **v47** (okumada geçersiz artılı eşya atılır, eksi sayaç 0).
+- **Komut** `upgrade_item {index, slot}` (index ≥ 0 çanta, değilse yuva) → `HeroItems.upgrade` sonucu
+  `{code, item, success, result ("" = yandı), chance}`; hatalar `FAIL_NO_SCROLL`, `FAIL_MAX_PLUS`, `FAIL_AWAY`,
+  `FAIL_INVALID`. `GameState.request_upgrade_item` bildirim ve `hero_changed` vermez: canlandırma bitince ekran verir.
+- **Arayüz:** Kahraman sekmesinde eşya ayrıntısında "Geliştir (+)" (ipucunda olasılık), çanta başlığının yanında parşömen
+  simgesi ve sayısı (`assets/icons/item_scroll.svg`, `visuals.json › icons.item_scroll`), eşya kutularında sağ üstte
+  altın "+N" (`ItemTile`), adlarda "Pala +3" (`UiText.item_short_name`). **Basma ekranı** `UpgradeDialog`
+  (`scripts/ui/widgets/upgrade_dialog.gd`, CanvasLayer 15, Esc/Kapat; canlandırma sürerken kapanmaz): koyu bölmede eşya
+  ve parşömen yuvası, parşömen tıklanarak konur; altta artı öncesi/sonrası etki, başarı olasılığı ve "güvenli basma" /
+  "başarısızlıkta eşya yanar!". "Geliştir"de sonuç hemen hesaplanır, sonra tahta-demir kapaklar üstten ve alttan kapanır
+  (0,32 sn, sarsıntı), ortadaki ince çizgi 1,25 sn kehribar titrer, sonra kızıl yanar (yandı: sarsıntı, kül, "YANDI",
+  kömürleşmiş yuva, `defeat` sesi) ya da parıltılı beyaz parlar (kıvılcımlar, `fanfare`), kapaklar açılır. Canlandırma
+  sürerken Kahraman sekmesi yenilenmez (`UpgradeDialog.is_busy`; sonuç arkadan görünmesin). Nasıl Oynanır'da
+  "KAHRAMAN VE TEÇHİZAT" sonunda sayılar veriden. Testler `test_hero_items.gd` sonu (7 test). Pencerede ekran
+  görüntüleriyle denetlendi.

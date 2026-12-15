@@ -13,6 +13,11 @@ extends RefCounted
 ## Etkiler: attack_pct/defense_pct (kahramanın kendi değerinin yüzdesi) ve attack/defense (düz; Hero.attack/
 ## defense), speed (Hero.speed), adventure_damage (Adventures, can kaybı ×
 ## (1 − değer)), regen (Hero.regenerate, × (1 + değer)).
+## + basma (Görkem'in isteği, 2026-12-15; hero.json › items.upgrade): artılı eşyanın kimliği "<kimlik>+N" (N 1..en
+## yüksek artı; +0 düz kimlik). Her artı bütün etkileri temel değerin bonus_per_plus kadarı artırır. Parşömenler
+## oyuncuda sayaç (s.hero_scrolls); maceradan sağ dönüşte scroll_chance olasılıkla bulunur. Basma (upgrade) bir
+## parşömen harcar; başarı olasılığı success[N], başarısızlıkta eşya yanar. Artılı eşyalar birleşmez (merge yalnızca
+## düz kimlikleri sayar).
 
 const RESULT_OK := ""
 const FAIL_INVALID := "invalid"
@@ -20,20 +25,62 @@ const FAIL_INVALID := "invalid"
 const FAIL_AWAY := "away"
 const FAIL_BAG_FULL := "bag_full"
 const FAIL_EMPTY_SLOT := "empty_slot"
+const FAIL_NO_SCROLL := "no_scroll"
+const FAIL_MAX_PLUS := "max_plus"
+const PLUS_SEP := "+"
 
 
 ## Takılı eşyaların bu etkideki toplamı.
 static func bonus(db: GameDb, s: GameStateData, effect: String) -> float:
 	var total := 0.0
 	for slot: String in s.hero_equipped:
-		var item: Dictionary = db.hero.items.items.get(s.hero_equipped[slot], {})
-		if not item.is_empty():
-			total += float((item["effects"] as Dictionary).get(effect, 0.0))
+		total += float(effects(db, s.hero_equipped[slot]).get(effect, 0.0))
 	return total
 
 
+## Eşyanın verideki tanımı (artısı ne olursa olsun; geçersizse {}).
 static func item(db: GameDb, item_id: String) -> Dictionary:
-	return db.hero.items.items.get(item_id, {})
+	return db.hero.items.items.get(base_id(item_id), {}) if plus_valid(db, item_id) else {}
+
+
+## "pala+3" → "pala".
+static func base_id(item_id: String) -> String:
+	var at := item_id.find(PLUS_SEP)
+	return item_id if at < 0 else item_id.substr(0, at)
+
+
+## "pala+3" → 3; artısız 0; bozuksa −1.
+static func plus_of(item_id: String) -> int:
+	var at := item_id.find(PLUS_SEP)
+	if at < 0:
+		return 0
+	var digits := item_id.substr(at + 1)
+	return int(digits) if digits.is_valid_int() and str(int(digits)) == digits and int(digits) > 0 else -1
+
+
+## Artının biçimi ve sınırı doğru mu (eşyanın kendisi ayrıca item ile denetlenir).
+static func plus_valid(db: GameDb, item_id: String) -> bool:
+	var plus := plus_of(item_id)
+	return plus >= 0 and plus <= db.hero.items.max_plus()
+
+
+## Temel kimlik ve artıdan kimlik (+0 düz kimlik).
+static func with_plus(item_id: String, plus: int) -> String:
+	var base := base_id(item_id)
+	return base if plus <= 0 else "%s%s%d" % [base, PLUS_SEP, plus]
+
+
+## Eşyanın artısıyla birlikte etkileri.
+static func effects(db: GameDb, item_id: String) -> Dictionary[String, float]:
+	var result: Dictionary[String, float] = {}
+	var it := item(db, item_id)
+	if it.is_empty():
+		return result
+	var factor := 1.0 + plus_of(item_id) * db.hero.items.bonus_per_plus
+	var base: Dictionary = it["effects"]
+	for key: String in base:
+		result[key] = float(base[key]) * factor
+	return result
 
 
 ## Yuvadaki takılı eşyanın kimliği ("" = boş).
@@ -94,6 +141,65 @@ static func sell(db: GameDb, s: GameStateData, index: int) -> String:
 		amounts[res_id] = value
 	Economy.gain(db, s, amounts)
 	return RESULT_OK
+
+
+## +N'den +N+1'e basmanın başarı olasılığı (en yüksek artıdaysa 0).
+static func upgrade_chance(db: GameDb, item_id: String) -> float:
+	var plus := plus_of(item_id)
+	var table := db.hero.items.upgrade_success
+	return table[plus] if plus >= 0 and plus < table.size() else 0.0
+
+
+## Bir parşömenle eşyayı basar: `index` ≥ 0 ise çantadaki, değilse `slot` yuvasındaki takılı eşya. Parşömen harcanır;
+## başarıda eşya bir artı yükselir, başarısızlıkta yanar. Dönen: {"code", "item": önceki kimlik, "success": bool,
+## "result": yeni kimlik ("" = yandı), "chance": başarı olasılığı}. Takılı eşya kahraman seferdeyken basılmaz.
+static func upgrade(db: GameDb, s: GameStateData, index: int, slot: String) -> Dictionary:
+	var item_id := ""
+	if index >= 0:
+		item_id = s.hero_items[index] if index < s.hero_items.size() else ""
+	elif slot in db.hero.items.slot_ids:
+		item_id = equipped(s, slot)
+	var fail := {"code": FAIL_INVALID, "item": item_id, "success": false, "result": item_id, "chance": 0.0}
+	if item(db, item_id).is_empty():
+		return fail
+	if index < 0 and Hero.is_away(s):
+		fail["code"] = FAIL_AWAY
+		return fail
+	if plus_of(item_id) >= db.hero.items.max_plus():
+		fail["code"] = FAIL_MAX_PLUS
+		return fail
+	if s.hero_scrolls <= 0:
+		fail["code"] = FAIL_NO_SCROLL
+		return fail
+	var chance := upgrade_chance(db, item_id)
+	var rng := SeededRandom.new(s.hero_item_rng)
+	var success := chance >= 1.0 or rng.next_float() < chance
+	s.hero_item_rng = rng.state()
+	s.hero_scrolls -= 1
+	var result := with_plus(item_id, plus_of(item_id) + 1) if success else ""
+	if index >= 0:
+		if success:
+			s.hero_items[index] = result
+		else:
+			s.hero_items.remove_at(index)
+	elif success:
+		s.hero_equipped[slot] = result
+	else:
+		s.hero_equipped.erase(slot)
+	return {"code": RESULT_OK, "item": item_id, "success": success, "result": result, "chance": chance}
+
+
+## Maceradan sağ dönüşte parşömen bulma (oyuncunun eşya üretecinden). Bulunduysa sayaca eklenir.
+static func roll_scroll(db: GameDb, s: GameStateData) -> bool:
+	var rules := db.hero.items
+	if rules.max_plus() <= 0 or rules.scroll_chance <= 0.0:
+		return false
+	var rng := SeededRandom.new(s.hero_item_rng)
+	var found := rng.next_float() < rules.scroll_chance
+	s.hero_item_rng = rng.state()
+	if found:
+		s.hero_scrolls += 1
+	return found
 
 
 ## Uzaklığa göre derece ağırlıkları.

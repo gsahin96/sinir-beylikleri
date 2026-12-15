@@ -48,6 +48,7 @@ const SPECS := {
 	"equip_item": {"index": TYPE_INT},
 	"unequip_item": {"slot": TYPE_STRING},
 	"sell_item": {"index": TYPE_INT},
+	"upgrade_item": {"index": TYPE_INT, "slot": TYPE_STRING},
 	"appoint_governor": {},
 	"dismiss_governor": {},
 	"set_auto_develop": {"enabled": TYPE_BOOL},
@@ -181,6 +182,10 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			if sold["ok"]:
 				sold["item"] = item_id
 			return sold
+		"upgrade_item":
+			var upgraded := HeroItems.upgrade(db, s, a["index"], a["slot"])
+			upgraded["ok"] = upgraded["code"] == HeroItems.RESULT_OK
+			return upgraded
 		"research_tree":
 			var started := _or_queue(db, s, ResearchTree.start(db, s, a["node_id"], now), [ResearchTree.FAIL_BUSY,
 					ResearchTree.FAIL_TIER, ResearchTree.FAIL_REQUIREMENTS, ResearchTree.FAIL_CAPACITY,

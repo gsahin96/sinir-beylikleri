@@ -713,6 +713,15 @@ func request_unequip_item(slot: String) -> bool:
 	return true
 
 
+## Bir parşömenle eşyayı basar (`index` ≥ 0 çantadaki, değilse `slot` yuvasındaki). Sonucu döndürür
+## (HeroItems.upgrade + "ok"); bildirimi, sesi ve hero_changed'i geliştirme ekranı canlandırmanın sonunda verir.
+func request_upgrade_item(index: int, slot: String) -> Dictionary:
+	var result := _command("upgrade_item", {"index": index, "slot": slot})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.item_failure(str(result.get("code", ""))), "error")
+	return result
+
+
 ## Çantadaki eşyayı bozdurur (kaynak etkin köye).
 func request_sell_item(index: int) -> bool:
 	var result := _command("sell_item", {"index": index})
@@ -1636,6 +1645,10 @@ func _handle_expedition(result: Dictionary) -> void:
 					EventBus.hero_changed.emit()
 					EventBus.notification_posted.emit(UiText.item_found_text(db, report["item"]),
 							"success" if report["item"]["kept"] else "warning")
+				if report.get("scroll", false):
+					EventBus.hero_changed.emit()
+					EventBus.notification_posted.emit("Bulunan: %s (%d)" % [db.hero.items.scroll_name,
+							data.hero_scrolls], "success")
 			elif report["kind"] == Expeditions.REPORT_SCOUT:
 				EventBus.notification_posted.emit("Keşif raporu geldi: %s" % name, "info")
 				EventBus.sound_requested.emit("scout")

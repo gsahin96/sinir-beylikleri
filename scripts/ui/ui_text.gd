@@ -512,12 +512,21 @@ static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code
 			return "Bu birlik güçlendirilemez"
 
 
-## Eşyanın adı ve derecesi: "Yatağan (Usta işi)".
+## Eşyanın adı, artısı ve derecesi: "Yatağan +3 (Nadir)".
 static func item_name(db: GameDb, item_id: String) -> String:
 	var it := HeroItems.item(db, item_id)
 	if it.is_empty():
 		return item_id
-	return "%s (%s)" % [it["name"], db.hero.items.tiers[int(it["tier"])]["name"]]
+	return "%s (%s)" % [item_short_name(db, item_id), db.hero.items.tiers[int(it["tier"])]["name"]]
+
+
+## Eşyanın adı ve artısı, derecesiz: "Yatağan +3".
+static func item_short_name(db: GameDb, item_id: String) -> String:
+	var it := HeroItems.item(db, item_id)
+	if it.is_empty():
+		return item_id
+	var plus := HeroItems.plus_of(item_id)
+	return str(it["name"]) + (" +%d" % plus if plus > 0 else "")
 
 
 ## Eşyanın nadirlik renginde adı (BBCode; koyu kenarlıkla, beyaz da okunur) ve nadirliği: "[renkli]Yatağan[/] (Nadir)".
@@ -577,14 +586,13 @@ static func item_bbcode(db: GameDb, item_id: String) -> String:
 		return item_id
 	var tier: Dictionary = db.hero.items.tiers[int(it["tier"])]
 	return "[outline_size=5][outline_color=#2A1B12][color=#%s]%s[/color][/outline_color][/outline_size] (%s)" % [
-			(tier["color"] as Color).to_html(false), it["name"], tier["name"]]
+			(tier["color"] as Color).to_html(false), item_short_name(db, item_id), tier["name"]]
 
 
 ## Eşyanın etkileri: "Saldırı +35", "Savunma +40 · Macerada can kaybı −%20".
 static func item_effects_text(db: GameDb, item_id: String) -> String:
-	var it := HeroItems.item(db, item_id)
 	var parts := PackedStringArray()
-	var fx: Dictionary = it.get("effects", {})
+	var fx := HeroItems.effects(db, item_id)
 	for key: String in fx:
 		var v := float(fx[key])
 		match key:
@@ -623,6 +631,10 @@ static func item_failure(code: String) -> String:
 			return "Çanta dolu: önce bir eşya bozdur"
 		HeroItems.FAIL_EMPTY_SLOT:
 			return "Bu yuvada eşya yok"
+		HeroItems.FAIL_NO_SCROLL:
+			return "Parşömen yok: kahraman maceralardan bulur"
+		HeroItems.FAIL_MAX_PLUS:
+			return "Eşya en yüksek artıda"
 		_:
 			return "Bu eşya kullanılamaz"
 

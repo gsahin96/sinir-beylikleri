@@ -18,18 +18,34 @@ var slot_ids: Array[String] = []
 var slot_names: Dictionary[String, String] = {}
 ## Bulunan eşyanın yuvası bu ağırlıklarla seçilir (yoksa 1).
 var slot_weights: Dictionary[String, float] = {}
+## + basma (HeroItems.upgrade): parşömenin adı, maceradan bulma olasılığı, artı başına etki artışı (temel değerin
+## oranı) ve +N → +N+1 başarı olasılıkları (uzunluk = en yüksek artı).
+var scroll_name: String = ""
+var scroll_chance: float = 0.0
+var bonus_per_plus: float = 0.0
+var upgrade_success: Array[float] = []
 ## Eşyalar (verideki sırayla): kimlik → {"id", "name", "slot", "tier": int, "effects": {etki: değer}}.
 var item_ids: Array[String] = []
 var items: Dictionary[String, Dictionary] = {}
 
 
 static func parse(d: Dictionary, path: String, check: DataCheck) -> HeroItemsDef:
-	check.check_keys(d, path, ["find_chance", "bag_size", "merge_count", "tiers", "tier_by_distance", "slots", "list"])
+	check.check_keys(d, path, ["find_chance", "bag_size", "merge_count", "upgrade", "tiers", "tier_by_distance",
+			"slots", "list"])
 	var def := HeroItemsDef.new()
 	def.find_chance = check.get_number(d, "find_chance", path, 0.0, 1.0)
 	def.bag_size = check.get_int(d, "bag_size", path, 1)
 	if d.has("merge_count"):
 		def.merge_count = check.get_int(d, "merge_count", path, 2)
+	if d.has("upgrade"):
+		var up := check.get_dict(d, "upgrade", path)
+		var up_path := DataCheck.join(path, "upgrade")
+		check.check_keys(up, up_path, ["scroll_name", "scroll_chance", "bonus_per_plus", "success"])
+		def.scroll_name = check.get_string(up, "scroll_name", up_path)
+		def.scroll_chance = check.get_number(up, "scroll_chance", up_path, 0.0, 1.0)
+		def.bonus_per_plus = check.get_number(up, "bonus_per_plus", up_path, 0.0)
+		for chance in check.get_number_list(up, "success", up_path, -1, 0.0):
+			def.upgrade_success.append(minf(chance, 1.0))
 	var tier_list := check.get_array(d, "tiers", path, -1, 1)
 	for i in tier_list.size():
 		var p := "%s.tiers[%d]" % [path, i]
@@ -89,6 +105,11 @@ static func parse(d: Dictionary, path: String, check: DataCheck) -> HeroItemsDef
 			if def.items_for(slot_id, tier).is_empty():
 				check.error(lp, "'%s' yuvasında %d. derece (%s) eşyası yok" % [slot_id, tier + 1, def.tiers[tier]["name"]])
 	return def
+
+
+## En yüksek artı (0 = + basma yok).
+func max_plus() -> int:
+	return upgrade_success.size()
 
 
 ## Yuva ve derecedeki eşya kimlikleri (verideki sırayla).

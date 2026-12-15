@@ -44,6 +44,13 @@
       { "name": "Seçkin", "color": "#8E44AD", "sell": 800 }
     ],
     "merge_count": 3,
+    "upgrade": {
+      "_aciklama": "+ basma (Görkem'in isteği ve sayıları, 2026-12-15): kahraman sağ dönülen macerada scroll_chance olasılıkla bir parşömen (scroll_name) bulur. Bir parşömenle bir eşya +N'den +N+1'e basılır; başarı olasılığı success[N] (sırayla +0→+1 … +8→+9; uzunluğu en yüksek artı). Başarısızlıkta eşya yanar (yok olur); parşömen her denemede harcanır. Her artı eşyanın bütün etkilerini temel değerinin bonus_per_plus kadarı artırır (+9 = × 1,9). Artılı eşyalar birleşmez.",
+      "scroll_name": "Yükseltme Parşömeni",
+      "scroll_chance": 0.25,
+      "bonus_per_plus": 0.1,
+      "success": [1.0, 1.0, 1.0, 0.7, 0.55, 0.4, 0.3, 0.2, 0.12]
+    },
     "tier_by_distance": [
       { "max_distance": 3, "weights": [55, 35, 9, 1] },
       { "max_distance": 5, "weights": [35, 40, 20, 5] },

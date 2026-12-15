@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Yükseltme parşömeni: dürülmüş kâğıt, iki ucunda rulo, ortada kırmızı mühür -->
+<path d="M14 14 H50 V50 H14 Z" fill="#EAD9AE"/>
+<path d="M22 24 H42 M22 31 H42 M22 38 H34" fill="none" stroke="#9C7A4A" stroke-width="2.5"/>
+<path d="M8 10 Q8 6 12 6 H52 Q56 6 56 10 V14 Q56 18 52 18 H12 Q8 18 8 14 Z" fill="#D2B98A"/>
+<path d="M8 50 Q8 46 12 46 H52 Q56 46 56 50 V54 Q56 58 52 58 H12 Q8 58 8 54 Z" fill="#D2B98A"/>
+<circle cx="42" cy="44" r="7" fill="#B23A2A"/>
+<path d="M42 40 V48 M38 44 H46" fill="none" stroke="#F4D27A" stroke-width="2.5"/>
+</g>
+</svg>

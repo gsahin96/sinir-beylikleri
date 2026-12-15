@@ -25,6 +25,7 @@
     "unit_hero": "res://assets/icons/unit_hero.svg",
     "tab_hero": "res://assets/icons/unit_hero.svg",
     "item_weapon": "res://assets/icons/item_weapon.svg",
+    "item_scroll": "res://assets/icons/item_scroll.svg",
     "item_shield": "res://assets/icons/item_shield.svg",
     "item_armor": "res://assets/icons/item_armor.svg",
     "item_helmet": "res://assets/icons/item_helmet.svg",
