@@ -70,4 +70,5 @@ func test_call_length_follows_game_speed() -> void:
 	check_approx(Sound.call_seconds(72.0, 2.0, 10.0), 7.2)
 	check_approx(Sound.call_seconds(72.0, 2.0, 200.0), 2.0, 0.001, "çok hızlıda en az 2 sn")
 	check_approx(Sound.call_seconds(1.5, 2.0, 25.0), 1.5, 0.001, "dosyadan uzun değil")
-	check_eq(real_db().audio.home_music, "res://assets/audio/music/market_day.mp3")
+	check_eq(real_db().audio.home_music, "", "anasayfada müzik yok (Görkem, 2026-12-15)")
+	check(not real_db().audio.music_enabled, "oyunun müziği şimdilik kapalı")

@@ -10,6 +10,9 @@ var _description := Label.new()
 var _show := Button.new()
 var _claim := Button.new()
 var _quest_id := ""
+## Sağ okla atlanan görev sayısı (yalnızca görünüm; Görkem 2026-12-15: "görev değiştirmek istersek basabilelim").
+var _offset := 0
+var _next := Button.new()
 var _complete := false
 ## İlk yenilemeden sonra true: açılışta zaten tamamlanmış görev için çan çalmasın.
 var _sound_ready := false
@@ -43,7 +46,15 @@ func _build() -> void:
 	close.focus_mode = Control.FOCUS_NONE
 	close.tooltip_text = "Rehberi gizle (Görevler sayfasından yeniden açılır)"
 	close.pressed.connect(func() -> void: GameState.request_set_guide_hidden(true))
+	_next.text = "›"
+	_next.theme_type_variation = &"GhostButton"
+	_next.focus_mode = Control.FOCUS_NONE
+	_next.tooltip_text = "Sıradaki göreve geç (açık görevler arasında döner)"
+	_next.pressed.connect(func() -> void:
+		_offset += 1
+		_refresh())
 	header.add_child(_eyebrow)
+	header.add_child(_next)
 	header.add_child(close)
 	column.add_child(header)
 	_title.theme_type_variation = &"ValueLabel"
@@ -80,7 +91,13 @@ func _refresh() -> void:
 		return
 	var db := GameState.db
 	var s := GameState.data
-	var quest := Quests.current(db, s)
+	# Açık (alınmamış, koşulu açılmış) görevler; sağ ok aralarında döner.
+	var open: Array[QuestDef] = []
+	for q in db.quests:
+		if not Quests.is_claimed(s, q.id) and Quests.is_available(db, s, q):
+			open.append(q)
+	var quest: QuestDef = open[_offset % open.size()] if not open.is_empty() else null
+	_next.visible = open.size() > 1
 	visible = quest != null and not s.guide_hidden
 	if quest == null:
 		_quest_id = ""

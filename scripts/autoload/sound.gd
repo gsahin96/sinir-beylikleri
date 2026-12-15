@@ -114,6 +114,8 @@ func play_key(sound_id: String) -> void:
 		return
 	_last_played[sound_id] = now
 	var files: Array = def["files"]
+	if files.is_empty():
+		return   # ses kapalı
 	var stream := _stream(str(files[randi() % files.size()]))
 	if stream == null:
 		return
@@ -281,6 +283,8 @@ func _on_view_changed(view_id: String) -> void:
 func _switch_music(view: String) -> void:
 	_last_music_view = view
 	var audio := GameData.db.audio
+	if not audio.music_enabled:
+		return   # müzik kapalı (audio.json › music.enabled)
 	var civ_list: Array = audio.civ_music.get(_civ(), [])
 	var list: Array = civ_list if not civ_list.is_empty() else audio.music.get(view, [])
 	if list.is_empty():

@@ -198,5 +198,4 @@ func _trade() -> void:
 	if _ids.is_empty():
 		return
 	if GameState.request_trade(_ids[_give.selected], _ids[_get.selected], amount):
-		_amount.set_value_no_signal(0)
-		_update()
+		_update()   # yazılan miktar kalır (Görkem, 2026-12-15: "50 yazdıysak 50 kalsın")

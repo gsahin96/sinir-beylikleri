@@ -21,6 +21,8 @@ var music: Dictionary[String, Array] = {}
 var civ_music: Dictionary[String, Array] = {}
 ## Anasayfanın müziği (döngüde; "" = yok).
 var home_music: String = ""
+## Oyunun müziği açık mı (music.enabled; kapalıyken görünüm ve medeniyet müziği çalmaz).
+var music_enabled: bool = true
 ## görünüm → {"file": yol, "volume_db": float}
 var ambience: Dictionary[String, Dictionary] = {}
 ## ses kimliği (veya "<medeniyet>:<kimlik>") → {"files": Array[String], "volume_db": float}
@@ -57,10 +59,11 @@ static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 		def.volumes[key] = check.get_number(vol, key, "volumes", 0.0, 1.0)
 
 	var mus := check.get_dict(d, "music", "")
-	var mus_keys: Array[String] = ["fade_sec", "civ", "home"]
+	var mus_keys: Array[String] = ["fade_sec", "civ", "home", "enabled"]
 	mus_keys.append_array(VIEWS)
 	check.check_keys(mus, "music", mus_keys)
 	def.music_fade_sec = check.get_number(mus, "fade_sec", "music", 0.0)
+	def.music_enabled = check.get_bool(mus, "enabled", "music") if mus.has("enabled") else true
 	if mus.has("home"):
 		def.home_music = _path(check, check.get_string(mus, "home", "music"), "music.home")
 	for view in VIEWS:
@@ -107,8 +110,7 @@ static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 		var list := check.get_array(src, "files", sp)
 		for i in list.size():
 			files.append(_path(check, str(list[i]), DataCheck.join(sp, "files[%d]" % i)))
-		if files.is_empty():
-			check.error(sp, "en az bir dosya gerekli")
+		# Boş liste: ses kapalı (Görkem, 2026-12-15: beğenilmeyen sesler yenisi bulunana kadar sessiz).
 		def.sounds[id] = {"files": files, "volume_db": check.get_number(src, "volume_db", sp, -60.0, 12.0)}
 	for id in SOUND_IDS:
 		if not def.sounds.has(id):

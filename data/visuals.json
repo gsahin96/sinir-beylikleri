@@ -297,7 +297,7 @@
       "cobble": { "cell": 0.26, "colors": ["#BDB29C", "#A99D86", "#CBC2AC"], "mortar": "#7D7262" },
       "earth": { "colors": ["#B8A37B", "#A99269"], "grass": "#86A05A", "grass_amount": 0.4, "scale": 3.0 },
       "plaza": { "center": [0, 0], "radius": 5.0 },
-      "houses": { "size": 2.4, "max": 26, "base": 3, "population_per_house": 17, "spacing": 2.9, "jitter": 0.4,
+      "houses": { "_aciklama": "Mahalle evleri: Görkem 2026-12-15 'Osmanlı'daki dekor binaları kaldır' dedi; max 0 (önceden 26, base 3): ev çizilmez, yerlerine ağaç gelir.", "size": 2.4, "max": 0, "base": 0, "population_per_house": 17, "spacing": 2.9, "jitter": 0.4,
         "plot_margin": 0.2, "plot_front_margin": 1.0, "street_margin": 0.2, "wall_margin": 1.4, "wall_front_margin": 4.0, "seed": 5,
         "images": [{"sprite": "res://assets/buildings/osmanli_hd/ev1_1.png", "anchor": [364.5, 294, 729.0]}, {"sprite": "res://assets/buildings/osmanli_hd/ev1_2.png", "anchor": [366.0, 437, 730.0]}, {"sprite": "res://assets/buildings/osmanli_hd/ev1_3.png", "anchor": [365.0, 409, 728.0]}, {"sprite": "res://assets/buildings/osmanli_hd/ev2_1.png", "anchor": [364.5, 415, 729.0]}, {"sprite": "res://assets/buildings/osmanli_hd/ev2_2.png", "anchor": [364.5, 423, 729.0]}, {"sprite": "res://assets/buildings/osmanli_hd/ev2_3.png", "anchor": [365.0, 435, 730.0]}] },
       "trees": { "seed": 23, "spacing": 1.7, "jitter": 0.45, "edge_margin": 0.0, "field_clearance": 0.6, "meadow_clearance": 0.25, "field_fade": 1.5,
