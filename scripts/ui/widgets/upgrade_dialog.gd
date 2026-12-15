@@ -25,7 +25,8 @@ const SEAM_IDLE := Color(1.0, 0.72, 0.3)
 ## Seçilen eşya: index ≥ 0 çantada, değilse slot yuvasında.
 var _index := -1
 var _slot := ""
-var _scroll_placed := false
+## Yuvaya konan parşömenin derecesi (-1 = yok). Tıklamak en yüksek dereceyi koyar, sonra bir alt dereceye geçer.
+var _scroll_tier := -1
 var _busy := false
 var _burned := false
 
@@ -58,7 +59,7 @@ func is_busy() -> bool:
 func open(index: int, slot: String) -> void:
 	_index = index
 	_slot = slot
-	_scroll_placed = false
+	_scroll_tier = -1
 	_burned = false
 	_burned_label.hide()
 	_item_tile.modulate = Color.WHITE
@@ -106,6 +107,8 @@ func _build() -> void:
 	box.add_child(_title)
 	_scrolls_label.theme_type_variation = &"MutedLabel"
 	_scrolls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_scrolls_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_scrolls_label.custom_minimum_size = Vector2(PANEL_WIDTH - 40, 0)
 	box.add_child(_scrolls_label)
 
 	# Bölme: koyu zemin, eşya ve parşömen yuvası, üstünde kapaklar ve ortadaki çizgi.
@@ -275,10 +278,17 @@ func _current_item() -> String:
 func _toggle_scroll() -> void:
 	if _busy or _burned:
 		return
-	if not _scroll_placed and GameState.data.hero_scrolls <= 0:
+	var owned := HeroItems.scroll_tiers_owned(GameState.data)
+	if owned.is_empty():
 		EventBus.notification_posted.emit(UiText.item_failure(HeroItems.FAIL_NO_SCROLL), "error")
 		return
-	_scroll_placed = not _scroll_placed
+	# Boş → en yüksek derece → bir alttaki … → en düşük → boş.
+	var next := -1
+	for i in range(owned.size() - 1, -1, -1):
+		if _scroll_tier < 0 or owned[i] < _scroll_tier:
+			next = owned[i]
+			break
+	_scroll_tier = next
 	EventBus.sound_requested.emit("select")
 	_refresh()
 
@@ -289,13 +299,20 @@ func _refresh() -> void:
 	var db := GameState.db
 	var s := GameState.data
 	var item_id := "" if _burned else _current_item()
-	if s.hero_scrolls <= 0:
-		_scroll_placed = false
+	if HeroItems.scroll_count(s, _scroll_tier) <= 0:
+		_scroll_tier = -1
 	_item_tile.show_item(db, item_id, "" if _index >= 0 else _slot, false)
 	_scroll_tile.show_item(db, "", "", false)
-	_scroll_tile.show_icon(Icons.texture(db, "item_scroll", 96), _scroll_placed)
-	_scrolls_label.text = "%s: %d" % [db.hero.items.scroll_name, s.hero_scrolls] + (
-			"  ·  yuvaya koymak için parşömene tıkla" if not _scroll_placed and s.hero_scrolls > 0 and not _burned else "")
+	if _scroll_tier >= 0:
+		_scroll_tile.show_scroll(db, _scroll_tier, HeroItems.scroll_count(s, _scroll_tier), true)
+	else:
+		_scroll_tile.show_icon(Icons.texture(db, "item_scroll", 96), false)
+	var stacks := PackedStringArray()
+	for tier in HeroItems.scroll_tiers_owned(s):
+		stacks.append("%s × %d" % [db.hero.items.tiers[tier]["name"], HeroItems.scroll_count(s, tier)])
+	_scrolls_label.text = ("%s: %s" % [db.hero.items.scroll_name, " · ".join(stacks)] if not stacks.is_empty()
+			else "%s yok" % db.hero.items.scroll_name) + (
+			"  ·  tıkla: yuvaya koy / derece değiştir" if not stacks.is_empty() and not _burned else "")
 	var lines := PackedStringArray()
 	var reason := ""
 	if _burned:
@@ -312,7 +329,11 @@ func _refresh() -> void:
 			reason = UiText.item_failure(HeroItems.FAIL_MAX_PLUS)
 		else:
 			var next := HeroItems.with_plus(item_id, plus + 1)
-			var chance := HeroItems.upgrade_chance(db, item_id)
+			var shown_tier := _scroll_tier
+			if shown_tier < 0:
+				var owned := HeroItems.scroll_tiers_owned(s)
+				shown_tier = owned[owned.size() - 1] if not owned.is_empty() else 0
+			var chance := HeroItems.upgrade_chance(db, item_id, shown_tier)
 			lines.append("[center]%s  →  [b]+%d[/b][/center]" % [UiText.item_bbcode(db, item_id), plus + 1])
 			lines.append("[center]%s  →  [color=#2E8B57]%s[/color][/center]" % [UiText.item_effects_text(db, item_id),
 					UiText.item_effects_text(db, next)])
@@ -324,9 +345,9 @@ func _refresh() -> void:
 			lines.append(chance_text)
 			if _index < 0 and Hero.is_away(s):
 				reason = UiText.item_failure(HeroItems.FAIL_AWAY)
-			elif s.hero_scrolls <= 0:
+			elif HeroItems.total_scrolls(s) <= 0:
 				reason = UiText.item_failure(HeroItems.FAIL_NO_SCROLL)
-			elif not _scroll_placed:
+			elif _scroll_tier < 0:
 				reason = "Önce parşömeni yuvaya koy"
 	_info.text = "\n".join(lines)
 	_upgrade.disabled = _busy or not reason.is_empty()
@@ -339,14 +360,15 @@ func _on_upgrade() -> void:
 		return
 	var before := _current_item()
 	_busy = true   # sonuç canlandırma bitmeden görünmesin (Kahraman sekmesi de yenilenmez)
-	var result := GameState.request_upgrade_item(_index, _slot)
+	var used_tier := _scroll_tier
+	var result := GameState.request_upgrade_item(_index, _slot, _scroll_tier)
 	if not result.get("ok", false):
 		_busy = false
 		return
-	_scroll_placed = false
+	_scroll_tier = -1
 	_upgrade.disabled = true
 	_close.disabled = true
-	await _play(bool(result["success"]))
+	await _play(bool(result["success"]), used_tier)
 	var db := GameState.db
 	if result["success"]:
 		EventBus.notification_posted.emit("%s → %s" % [UiText.item_name(db, before),
@@ -360,8 +382,8 @@ func _on_upgrade() -> void:
 
 
 ## Kapaklar kapanır, çizgi titrer, sonuç rengiyle parlar, kapaklar açılır.
-func _play(success: bool) -> void:
-	_scroll_tile.show_icon(Icons.texture(GameState.db, "item_scroll", 96), true)
+func _play(success: bool, used_tier: int) -> void:
+	_scroll_tile.show_scroll(GameState.db, used_tier, 0, true)
 	EventBus.sound_requested.emit("build_start")
 	var close := create_tween()
 	close.tween_method(_place_shutters, 0.0, 1.0, CLOSE_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

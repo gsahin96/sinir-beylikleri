@@ -717,10 +717,10 @@ func request_unequip_item(slot: String) -> bool:
 	return true
 
 
-## Çarşıda ilana koyar (`index` ≥ 0 çantadaki eşya, değilse bir parşömen).
-func request_bazaar_list(index: int, price: int) -> bool:
-	var good := Bazaar.GOOD_SCROLL if index < 0 else (data.hero_items[index] if data != null and index < data.hero_items.size() else "")
-	var result := _command("bazaar_list", {"index": index, "price": price})
+## Çarşıda ilana koyar (`index` ≥ 0 çantadaki eşya, değilse `scroll_tier` dereceli bir parşömen).
+func request_bazaar_list(index: int, price: int, scroll_tier: int = 0) -> bool:
+	var good := Bazaar.scroll_good(scroll_tier) if index < 0 else (data.hero_items[index] if data != null and index < data.hero_items.size() else "")
+	var result := _command("bazaar_list", {"index": index, "price": price, "scroll_tier": scroll_tier})
 	if not result["ok"]:
 		EventBus.notification_posted.emit(UiText.bazaar_failure(db, str(result.get("code", ""))), "error")
 		return false
@@ -758,8 +758,8 @@ func request_bazaar_buy(listing_id: int) -> bool:
 
 ## Bir parşömenle eşyayı basar (`index` ≥ 0 çantadaki, değilse `slot` yuvasındaki). Sonucu döndürür
 ## (HeroItems.upgrade + "ok"); bildirimi, sesi ve hero_changed'i geliştirme ekranı canlandırmanın sonunda verir.
-func request_upgrade_item(index: int, slot: String) -> Dictionary:
-	var result := _command("upgrade_item", {"index": index, "slot": slot})
+func request_upgrade_item(index: int, slot: String, scroll_tier: int = 0) -> Dictionary:
+	var result := _command("upgrade_item", {"index": index, "slot": slot, "scroll_tier": scroll_tier})
 	if not result["ok"]:
 		EventBus.notification_posted.emit(UiText.item_failure(str(result.get("code", ""))), "error")
 	return result
@@ -1712,10 +1712,10 @@ func _handle_expedition(result: Dictionary) -> void:
 					EventBus.hero_changed.emit()
 					EventBus.notification_posted.emit(UiText.item_found_text(db, report["item"]),
 							"success" if report["item"]["kept"] else "warning")
-				if report.get("scroll", false):
+				if report.has("scroll"):
 					EventBus.hero_changed.emit()
-					EventBus.notification_posted.emit("Bulunan: %s (%d)" % [db.hero.items.scroll_name,
-							data.hero_scrolls], "success")
+					EventBus.notification_posted.emit(UiText.scroll_found_text(db, report["scroll"]),
+							"success" if UiText.scroll_report(report["scroll"])["kept"] else "warning")
 			elif report["kind"] == Expeditions.REPORT_SCOUT:
 				EventBus.notification_posted.emit("Keşif raporu geldi: %s" % name, "info")
 				EventBus.sound_requested.emit("scout")

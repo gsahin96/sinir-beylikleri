@@ -15,7 +15,8 @@ extends RefCounted
 ## (1 − değer)), regen (Hero.regenerate, × (1 + değer)).
 ## + basma (Görkem'in isteği, 2026-12-15; hero.json › items.upgrade): artılı eşyanın kimliği "<kimlik>+N" (N 1..en
 ## yüksek artı; +0 düz kimlik). Her artı bütün etkileri temel değerin bonus_per_plus kadarı artırır. Parşömenler
-## oyuncuda sayaç (s.hero_scrolls); maceradan sağ dönüşte scroll_chance olasılıkla bulunur. Basma (upgrade) bir
+## oyuncuda derece başına sayaç (s.hero_scrolls[derece]; 2026-12-15'ten beri dereceli, çantada derece başına bir yığın
+## = bir eşya yeri); maceradan sağ dönüşte scroll_chance olasılıkla bulunur (derece uzaklığa göre). Basma (upgrade) bir
 ## parşömen harcar; başarı olasılığı success[N], başarısızlıkta eşya yanar. Artılı eşyalar birleşmez (merge yalnızca
 ## düz kimlikleri sayar).
 
@@ -89,7 +90,56 @@ static func equipped(s: GameStateData, slot: String) -> String:
 
 
 static func bag_full(db: GameDb, s: GameStateData) -> bool:
-	return s.hero_items.size() >= db.hero.items.bag_size
+	return bag_used(s) >= db.hero.items.bag_size
+
+
+## Çantada dolu yer: eşyalar + parşömen yığınları (derece başına bir).
+static func bag_used(s: GameStateData) -> int:
+	return s.hero_items.size() + scroll_stacks(s)
+
+
+## `tier` dereceli parşömen sayısı.
+static func scroll_count(s: GameStateData, tier: int) -> int:
+	return s.hero_scrolls[tier] if tier >= 0 and tier < s.hero_scrolls.size() else 0
+
+
+static func total_scrolls(s: GameStateData) -> int:
+	var n := 0
+	for c in s.hero_scrolls:
+		n += c
+	return n
+
+
+## Çantadaki parşömen yığını sayısı.
+static func scroll_stacks(s: GameStateData) -> int:
+	var n := 0
+	for c in s.hero_scrolls:
+		if c > 0:
+			n += 1
+	return n
+
+
+## Parşömen ekler/çıkarır (sayaç büyür; eksiye inmez).
+static func add_scrolls(s: GameStateData, tier: int, n: int) -> void:
+	if tier < 0:
+		return
+	while s.hero_scrolls.size() <= tier:
+		s.hero_scrolls.append(0)
+	s.hero_scrolls[tier] = maxi(0, s.hero_scrolls[tier] + n)
+
+
+## Bu dereceden bir parşömen çantaya sığar mı (yığını varsa her zaman).
+static func scroll_fits(db: GameDb, s: GameStateData, tier: int) -> bool:
+	return scroll_count(s, tier) > 0 or not bag_full(db, s)
+
+
+## Çantadaki parşömen yığınlarının dereceleri (artan).
+static func scroll_tiers_owned(s: GameStateData) -> Array[int]:
+	var result: Array[int] = []
+	for tier in s.hero_scrolls.size():
+		if s.hero_scrolls[tier] > 0:
+			result.append(tier)
+	return result
 
 
 ## Çantadaki `index`. eşyayı yuvasına takar; yuvada eşya varsa o çantada aynı yere geçer.
@@ -143,24 +193,29 @@ static func sell(db: GameDb, s: GameStateData, index: int) -> String:
 	return RESULT_OK
 
 
-## +N'den +N+1'e basmanın başarı olasılığı (en yüksek artıdaysa 0).
-static func upgrade_chance(db: GameDb, item_id: String) -> float:
+## +N'den +N+1'e `scroll_tier` dereceli parşömenle basmanın başarı olasılığı (en yüksek artıdaysa 0).
+static func upgrade_chance(db: GameDb, item_id: String, scroll_tier: int = 0) -> float:
 	var plus := plus_of(item_id)
-	var table := db.hero.items.upgrade_success
+	var tables := db.hero.items.upgrade_success
+	if tables.is_empty():
+		return 0.0
+	var table: Array = tables[clampi(scroll_tier, 0, tables.size() - 1)]
 	return table[plus] if plus >= 0 and plus < table.size() else 0.0
 
 
 ## Bir parşömenle eşyayı basar: `index` ≥ 0 ise çantadaki, değilse `slot` yuvasındaki takılı eşya. Parşömen harcanır;
-## başarıda eşya bir artı yükselir, başarısızlıkta yanar. Dönen: {"code", "item": önceki kimlik, "success": bool,
-## "result": yeni kimlik ("" = yandı), "chance": başarı olasılığı}. Takılı eşya kahraman seferdeyken basılmaz.
-static func upgrade(db: GameDb, s: GameStateData, index: int, slot: String) -> Dictionary:
+## başarıda eşya bir artı yükselir, başarısızlıkta yanar. `scroll_tier`: kullanılan parşömenin derecesi (başarı
+## tablosu onun). Dönen: {"code", "item": önceki kimlik, "success": bool, "result": yeni kimlik ("" = yandı),
+## "chance": başarı olasılığı, "scroll_tier"}. Takılı eşya kahraman seferdeyken basılmaz.
+static func upgrade(db: GameDb, s: GameStateData, index: int, slot: String, scroll_tier: int = 0) -> Dictionary:
 	var item_id := ""
 	if index >= 0:
 		item_id = s.hero_items[index] if index < s.hero_items.size() else ""
 	elif slot in db.hero.items.slot_ids:
 		item_id = equipped(s, slot)
-	var fail := {"code": FAIL_INVALID, "item": item_id, "success": false, "result": item_id, "chance": 0.0}
-	if item(db, item_id).is_empty():
+	var fail := {"code": FAIL_INVALID, "item": item_id, "success": false, "result": item_id, "chance": 0.0,
+			"scroll_tier": scroll_tier}
+	if item(db, item_id).is_empty() or scroll_tier < 0 or scroll_tier >= db.hero.items.scroll_tiers():
 		return fail
 	if index < 0 and Hero.is_away(s):
 		fail["code"] = FAIL_AWAY
@@ -168,14 +223,14 @@ static func upgrade(db: GameDb, s: GameStateData, index: int, slot: String) -> D
 	if plus_of(item_id) >= db.hero.items.max_plus():
 		fail["code"] = FAIL_MAX_PLUS
 		return fail
-	if s.hero_scrolls <= 0:
+	if scroll_count(s, scroll_tier) <= 0:
 		fail["code"] = FAIL_NO_SCROLL
 		return fail
-	var chance := upgrade_chance(db, item_id)
+	var chance := upgrade_chance(db, item_id, scroll_tier)
 	var rng := SeededRandom.new(s.hero_item_rng)
 	var success := chance >= 1.0 or rng.next_float() < chance
 	s.hero_item_rng = rng.state()
-	s.hero_scrolls -= 1
+	add_scrolls(s, scroll_tier, -1)
 	var result := with_plus(item_id, plus_of(item_id) + 1) if success else ""
 	if index >= 0:
 		if success:
@@ -186,20 +241,33 @@ static func upgrade(db: GameDb, s: GameStateData, index: int, slot: String) -> D
 		s.hero_equipped[slot] = result
 	else:
 		s.hero_equipped.erase(slot)
-	return {"code": RESULT_OK, "item": item_id, "success": success, "result": result, "chance": chance}
+	return {"code": RESULT_OK, "item": item_id, "success": success, "result": result, "chance": chance,
+			"scroll_tier": scroll_tier}
 
 
-## Maceradan sağ dönüşte parşömen bulma (oyuncunun eşya üretecinden). Bulunduysa sayaca eklenir.
-static func roll_scroll(db: GameDb, s: GameStateData) -> bool:
+## Maceradan sağ dönüşte parşömen bulma (oyuncunun eşya üretecinden; derece uzaklığa göre). Dönen: {} (bulunmadı)
+## veya {"tier", "kept": çantaya girdi mi (yeni derece ve çanta dolu: bırakıldı)}.
+static func roll_scroll(db: GameDb, s: GameStateData, distance: float = 0.0) -> Dictionary:
 	var rules := db.hero.items
-	if rules.max_plus() <= 0 or rules.scroll_chance <= 0.0:
-		return false
+	if rules.max_plus() <= 0 or rules.scroll_chance <= 0.0 or rules.scroll_tiers() <= 0:
+		return {}
 	var rng := SeededRandom.new(s.hero_item_rng)
 	var found := rng.next_float() < rules.scroll_chance
+	var tier := 0
+	if found and not rules.scroll_tier_by_distance.is_empty():
+		var weights: Array[float] = rules.scroll_tier_by_distance[rules.scroll_tier_by_distance.size() - 1]["weights"]
+		for row in rules.scroll_tier_by_distance:
+			if distance <= float(row["max_distance"]):
+				weights = row["weights"]
+				break
+		tier = mini(Bazaar._weighted(weights, rng.next_float()), rules.scroll_tiers() - 1)
 	s.hero_item_rng = rng.state()
-	if found:
-		s.hero_scrolls += 1
-	return found
+	if not found:
+		return {}
+	var kept := scroll_fits(db, s, tier)
+	if kept:
+		add_scrolls(s, tier, 1)
+	return {"tier": tier, "kept": kept}
 
 
 ## Uzaklığa göre derece ağırlıkları.

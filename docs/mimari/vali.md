@@ -78,3 +78,8 @@
   "Vali yağmaya gönderdi: Eşkıya Obası (x|y)" bildirimi. Ölçüm (×1, 10 oyun günü): Rehber üretim 292/292/223/334,
   Ekonomi 480/560/400/840, Savunma aynı ekonomi + 42 Mızrakçı, Saldırı 298/264/264/430 + 86 Mızrakçı, 16 Kılıç, 14
   kazanılan yağma. Testler `test_auto_build.gd`, `test_auto_train.gd` sonu, `tests/test_auto_raid.gd`. Kayıt **v26** (köyün `governor` kaydında `auto`). Testler `tests/test_auto_build.gd`.
+- **Çevrimiçinde ilk köyde otomatik geliştirme yok (Görkem, 2026-12-15):** `AutoBuild.allowed(s)`: çevrimiçi
+  oyunda insan oyuncunun başkentinde (oyuna başladığı ilk köy) kapalı; yeni köylerde ve yapay zekâ oyuncularda açık,
+  tek oyunculuda her yerde. `is_active` bunu da ister (eski kayıtta açık kalmış olsa bile çalışmaz); komut
+  `set_auto_develop` açarken `not_allowed`; Konak panelinde kutu gizli, açıklama yazar. Test
+  `test_auto_build.gd › test_online_capital_has_no_auto_develop`.

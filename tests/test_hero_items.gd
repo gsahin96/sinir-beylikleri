@@ -288,19 +288,19 @@ func test_upgrade_safe_levels_and_scroll_use() -> void:
 	var s := _state()
 	s.hero_items = ["pala"] as Array[String]
 	check_eq(HeroItems.upgrade(db, s, 0, "")["code"], HeroItems.FAIL_NO_SCROLL, "parşömensiz basılmaz")
-	s.hero_scrolls = 3
+	s.hero_scrolls = [3] as Array[int]
 	for i in 3:
 		var r := HeroItems.upgrade(db, s, 0, "")
 		check_eq(r["code"], HeroItems.RESULT_OK)
 		check(r["success"], "+1..+3 güvenli")
 	check_eq(s.hero_items, ["pala+3"] as Array[String])
-	check_eq(s.hero_scrolls, 0)
+	check_eq(HeroItems.total_scrolls(s), 0)
 	check_approx(HeroItems.upgrade_chance(db, "pala+3"), 0.7, 0.0001)
 	check_approx(HeroItems.upgrade_chance(db, "pala+8"), 0.12, 0.0001)
 	s.hero_items = ["pala+9"] as Array[String]
-	s.hero_scrolls = 1
+	s.hero_scrolls = [1] as Array[int]
 	check_eq(HeroItems.upgrade(db, s, 0, "")["code"], HeroItems.FAIL_MAX_PLUS)
-	check_eq(s.hero_scrolls, 1, "başarısız komut parşömen harcamaz")
+	check_eq(HeroItems.total_scrolls(s), 1, "başarısız komut parşömen harcamaz")
 	check_eq(HeroItems.upgrade(db, s, 5, "")["code"], HeroItems.FAIL_INVALID)
 
 
@@ -311,9 +311,9 @@ func test_upgrade_burns_and_succeeds_by_chance() -> void:
 	var raised := 0
 	for i in 400:
 		s.hero_items = ["kalkan+5"] as Array[String]
-		s.hero_scrolls = 1
+		s.hero_scrolls = [1] as Array[int]
 		var r := HeroItems.upgrade(db, s, 0, "")
-		check_eq(s.hero_scrolls, 0, "parşömen her denemede gider")
+		check_eq(HeroItems.total_scrolls(s), 0, "parşömen her denemede gider")
 		if r["success"]:
 			raised += 1
 			check_eq(s.hero_items, ["kalkan+6"] as Array[String])
@@ -328,12 +328,12 @@ func test_upgrade_equipped_item() -> void:
 	var db := real_db()
 	var s := _state()
 	s.hero_equipped["armor"] = "zincir_zirh"
-	s.hero_scrolls = 1
+	s.hero_scrolls = [1] as Array[int]
 	check(HeroItems.upgrade(db, s, -1, "armor")["success"])
 	check_eq(HeroItems.equipped(s, "armor"), "zincir_zirh+1")
 	check_approx(HeroItems.bonus(db, s, "adventure_damage"), 0.2 * 1.1, 0.0001)
 	s.hero_equipped["armor"] = "zincir_zirh+8"
-	s.hero_scrolls = 50
+	s.hero_scrolls = [50] as Array[int]
 	var burned := false
 	for i in 50:
 		if HeroItems.equipped(s, "armor").is_empty():
@@ -369,9 +369,9 @@ func test_adventure_finds_scrolls() -> void:
 		s.adventures.append(a)
 		s.hero_health = db.hero.max_health
 		var report := Adventures.resolve(db, s, a, 1000.0)
-		if report.get("scroll", false):
+		if report.has("scroll") and report["scroll"]["kept"]:
 			found += 1
-	check_eq(s.hero_scrolls, found)
+	check_eq(HeroItems.total_scrolls(s), found)
 	check(found > 30 and found < 75, "200 macerada %d parşömen (%%25)" % found)
 
 
@@ -380,13 +380,13 @@ func test_upgrade_command_and_save() -> void:
 	var s := _state()
 	s.hero_items = ["pala"] as Array[String]
 	s.hero_equipped["shield"] = "kalkan+2"
-	s.hero_scrolls = 2
-	var r := Commands.execute(db, s, s.player.id, "upgrade_item", {"index": 0, "slot": ""}, 1000.0, false)
+	s.hero_scrolls = [2] as Array[int]
+	var r := Commands.execute(db, s, s.player.id, "upgrade_item", {"index": 0, "slot": "", "scroll_tier": 0}, 1000.0, false)
 	check(r["ok"])
 	check_eq(r["result"], "pala+1")
-	var r2 := Commands.execute(db, s, s.player.id, "upgrade_item", {"index": -1, "slot": "shield"}, 1000.0, false)
+	var r2 := Commands.execute(db, s, s.player.id, "upgrade_item", {"index": -1, "slot": "shield", "scroll_tier": 0}, 1000.0, false)
 	check(r2["ok"])
-	var bad := Commands.execute(db, s, s.player.id, "upgrade_item", {"index": 0, "slot": ""}, 1000.0, false)
+	var bad := Commands.execute(db, s, s.player.id, "upgrade_item", {"index": 0, "slot": "", "scroll_tier": 0}, 1000.0, false)
 	check_eq(bad["code"], HeroItems.FAIL_NO_SCROLL)
 	var text := JSON.stringify(SaveCodec.encode(s), "", false, true)
 	var warnings := PackedStringArray()
@@ -394,11 +394,76 @@ func test_upgrade_command_and_save() -> void:
 	check(warnings.is_empty(), str(warnings))
 	check_eq(loaded.hero_items, ["pala+1"] as Array[String])
 	check_eq(loaded.hero_equipped["shield"], "kalkan+3")
-	check_eq(loaded.hero_scrolls, 0)
+	check_eq(HeroItems.total_scrolls(loaded), 0)
 	var d := SaveCodec.encode(s)
 	d["players"][0]["hero"]["items"] = ["pala+12", "pala+4"]
 	d["players"][0]["hero"]["scrolls"] = -3
 	warnings = PackedStringArray()
 	loaded = SaveCodec.decode(db, d, 1500.0, warnings)
 	check_eq(loaded.hero_items, ["pala+4"] as Array[String], "geçersiz artı atılır")
-	check_eq(loaded.hero_scrolls, 0)
+	check_eq(HeroItems.total_scrolls(loaded), 0)
+
+
+# --- Dereceli parşömenler (2026-12-15) ---
+
+func test_scroll_tiers_change_odds() -> void:
+	var db := real_db()
+	check_eq(db.hero.items.scroll_tiers(), 4)
+	check_approx(HeroItems.upgrade_chance(db, "pala+3", 0), 0.7, 0.0001)
+	check_approx(HeroItems.upgrade_chance(db, "pala+3", 1), 0.76, 0.0001)
+	check_approx(HeroItems.upgrade_chance(db, "pala+3", 2), 0.84, 0.0001)
+	check_approx(HeroItems.upgrade_chance(db, "pala+8", 3), 0.34, 0.0001, "Seçkin +9")
+	var s := _state()
+	s.hero_items = ["pala+8"] as Array[String]
+	HeroItems.add_scrolls(s, 2, 1)
+	check_eq(HeroItems.upgrade(db, s, 0, "", 0)["code"], HeroItems.FAIL_NO_SCROLL, "Genel parşömen yok")
+	var r := HeroItems.upgrade(db, s, 0, "", 2)
+	check_eq(r["code"], HeroItems.RESULT_OK)
+	check_approx(r["chance"], 0.22, 0.0001, "Nadir +8→+9")
+	check_eq(HeroItems.scroll_count(s, 2), 0)
+
+
+func test_scroll_stacks_take_bag_room() -> void:
+	var db := real_db()
+	var s := _state()
+	for i in db.hero.items.bag_size - 2:
+		s.hero_items.append("kama")
+	HeroItems.add_scrolls(s, 0, 5)
+	HeroItems.add_scrolls(s, 3, 1)
+	check_eq(HeroItems.bag_used(s), db.hero.items.bag_size, "iki yığın iki yer")
+	check(HeroItems.bag_full(db, s))
+	check(HeroItems.scroll_fits(db, s, 0), "var olan yığına sığar")
+	check(not HeroItems.scroll_fits(db, s, 1), "yeni derece sığmaz")
+	check_eq(HeroItems.scroll_tiers_owned(s), [0, 3] as Array[int])
+
+
+func test_scroll_tier_follows_distance() -> void:
+	var db := real_db()
+	var s := _state()
+	var near := [0, 0, 0, 0]
+	var far := [0, 0, 0, 0]
+	for i in 3000:
+		s.hero_scrolls = [] as Array[int]
+		var r := HeroItems.roll_scroll(db, s, 2.0)
+		if not r.is_empty():
+			near[int(r["tier"])] += 1
+		s.hero_scrolls = [] as Array[int]
+		r = HeroItems.roll_scroll(db, s, 8.0)
+		if not r.is_empty():
+			far[int(r["tier"])] += 1
+	check(near[0] > near[1] and near[1] > near[2] and near[2] >= near[3], "yakında çoğu Genel: %s" % str(near))
+	check(far[3] > near[3] * 3, "uzakta Seçkin daha sık: %s / %s" % [str(far), str(near)])
+
+
+func test_old_scroll_counter_becomes_common() -> void:
+	var db := real_db()
+	var s := _state()
+	var d := SaveCodec.encode(s)
+	d["players"][0]["hero"]["scrolls"] = 4
+	var warnings := PackedStringArray()
+	var back := SaveCodec.decode(db, d, 1000.0, warnings)
+	check_eq(HeroItems.scroll_count(back, 0), 4, "v50 öncesi sayaç Genel")
+	d["players"][0]["hero"]["scrolls"] = [1, 0, 2, 0]
+	back = SaveCodec.decode(db, d, 1000.0, warnings)
+	check_eq(HeroItems.scroll_count(back, 2), 2)
+	check_eq(HeroItems.total_scrolls(back), 3)

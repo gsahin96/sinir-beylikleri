@@ -180,3 +180,12 @@
 - **Mevsim geçişi (2026-12-15 düzeltme):** her mevsim tam haliyle başlar, son `season_blend` yıl payında sıradakine
   karışır (önceden sınırın iki yanına yayılıyordu; tur ilkbaharın ilk anında başladığı için açılışta yarı kış, karlı
   görünüyordu).
+- **Anasayfanın müziği ve ezanın süresi (Görkem, 2026-12-15):** "Osmanlı oynadım, anasayfada ezan okunuyor":
+  açılıştaki anasayfa artık anasayfaya dönüşle aynı yolu izler (`TitleScreen._on_first_load` → `home_requested`:
+  saat durur, oyunun müziği/ortamı/vakit sesi duraklar). `Sound._at_home` iken başlayan oyun müziği ve ortam sesi
+  duraklamış başlar, vakit sesi hiç çalmaz; anasayfa kendi müziğini döngüde çalar (`audio.json › music.home`:
+  `market_day.mp3`, RandomMind CC0; Müzik kanalında, sönerek girer/çıkar), video sesiyle birlikte. Vakit sesleri oyun
+  hızına göre kısalır: süre = dosya uzunluğu ÷ oyun hızı (×1'de 72 sn'lik ezanın tamamı, ×10'da 7,2 sn; ses
+  hızlanmaz, sönerek kesilir), en az `calls.<medeniyet>.min_seconds` 2 sn (`max_seconds` kalktı;
+  `Sound.call_seconds`). Testler `test_seasons.gd` sonu; açılışta oyun müziğinin duraklayıp anasayfa müziğinin
+  çaldığı pencerede ölçüldü.

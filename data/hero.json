@@ -45,11 +45,21 @@
     ],
     "merge_count": 3,
     "upgrade": {
-      "_aciklama": "+ basma (Görkem'in isteği ve sayıları, 2026-12-15): kahraman sağ dönülen macerada scroll_chance olasılıkla bir parşömen (scroll_name) bulur. Bir parşömenle bir eşya +N'den +N+1'e basılır; başarı olasılığı success[N] (sırayla +0→+1 … +8→+9; uzunluğu en yüksek artı). Başarısızlıkta eşya yanar (yok olur); parşömen her denemede harcanır. Her artı eşyanın bütün etkilerini temel değerinin bonus_per_plus kadarı artırır (+9 = × 1,9). Artılı eşyalar birleşmez.",
+      "_aciklama": "+ basma (Görkem'in isteği ve sayıları, 2026-12-15): kahraman sağ dönülen macerada scroll_chance olasılıkla bir parşömen (scroll_name) bulur. Bir parşömenle bir eşya +N'den +N+1'e basılır; başarı olasılığı success[N] (sırayla +0→+1 … +8→+9; uzunluğu en yüksek artı). Başarısızlıkta eşya yanar (yok olur); parşömen her denemede harcanır. Her artı eşyanın bütün etkilerini temel değerinin bonus_per_plus kadarı artırır (+9 = × 1,9). Artılı eşyalar birleşmez. Parşömen dereceleri (Görkem'in isteği ve sayıları, 2026-12-15): parşömenlerin de eşyalar gibi nadirliği var (tiers: Genel, Sıradan, Nadir, Seçkin; ad ve renk oradan); success[derece][N] o derecenin başarı tablosu (her tablo aynı uzunlukta). Bulunan parşömenin derecesi maceranın uzaklığına göre scroll_tier_by_distance (eşyalardaki gibi). Parşömenler çantada derece başına bir yığın (bir eşya yeri kaplar); çanta doluyken yeni bir derecenin parşömeni kaybolur, var olan yığına her zaman eklenir.",
       "scroll_name": "Yükseltme Parşömeni",
       "scroll_chance": 0.25,
       "bonus_per_plus": 0.1,
-      "success": [1.0, 1.0, 1.0, 0.7, 0.55, 0.4, 0.3, 0.2, 0.12]
+      "success": [
+        [1.0, 1.0, 1.0, 0.7, 0.55, 0.4, 0.3, 0.2, 0.12],
+        [1.0, 1.0, 1.0, 0.76, 0.62, 0.47, 0.36, 0.26, 0.16],
+        [1.0, 1.0, 1.0, 0.84, 0.7, 0.56, 0.44, 0.33, 0.22],
+        [1.0, 1.0, 1.0, 0.92, 0.82, 0.7, 0.58, 0.46, 0.34]
+      ],
+      "scroll_tier_by_distance": [
+        { "max_distance": 3, "weights": [70, 22, 7, 1] },
+        { "max_distance": 5, "weights": [50, 30, 15, 5] },
+        { "max_distance": 999, "weights": [35, 35, 20, 10] }
+      ]
     },
     "tier_by_distance": [
       { "max_distance": 3, "weights": [55, 35, 9, 1] },

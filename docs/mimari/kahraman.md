@@ -131,4 +131,21 @@
   sola kayar (`UpgradeDialog._sweep_glint`, `GLINT_PASS` 0,42 sn, sonuç 1,8 sn sürer); kızılda kırmızımsı, beyazda
   beyaz. Kapakların birleşme kenarı koyu demir, perçinli şerit dış kenarda (açık renkli perçinler çizgiyi bastırıyordu).
   Örnek görselin kendisi kullanılmadı; yalnızca çizgi ve parıltının davranışı.
-
+- **Dereceli parşömenler (Görkem'in isteği ve sayıları, 2026-12-15):** parşömenlerin de nadirliği var (eşya
+  dereceleriyle aynı ad ve renk: Genel, Sıradan, Nadir, Seçkin). `hero.json › items.upgrade.success` artık derece
+  başına tablo (+4→+9: Genel 70/55/40/30/20/12, Sıradan 76/62/47/36/26/16, Nadir 84/70/56/44/33/22, Seçkin
+  92/82/70/58/46/34; +1..+3 hepsinde güvenli), `scroll_tier_by_distance` bulunan parşömenin derecesi (≤3 kare
+  70/22/7/1, ≤5 50/30/15/5, ötesi 35/35/20/10). Oyuncuda `hero_scrolls: Array[int]` (derece başına); **çantada derece
+  başına bir yığın, bir eşya yeri kaplar** (`HeroItems.bag_used`, `bag_full`, `scroll_fits`: yığını varsa her zaman
+  sığar, çanta doluyken yeni derece kaybolur; `add_scrolls`, `scroll_count`, `scroll_tiers_owned`). `roll_scroll(db,
+  s, uzaklık)` → `{tier, kept}` (raporda `scroll`; eski raporlarda true). `upgrade(..., scroll_tier)`, komut
+  `upgrade_item {index, slot, scroll_tier}`. Kayıt **v50** (eski tek sayaç Genel olur). Arayüz: Kahraman sekmesinde
+  yığınlar eşyalardan sonra çantada (`ItemTile.show_scroll`: derece renginde çerçeve, "×N"; seçince ad, adet, başarı
+  olasılıkları `UiText.scroll_odds_text`); basma ekranında parşömen yuvasına tıklamak en yüksek dereceyi koyar, her
+  tıklama bir alt dereceye geçer, sonra boşaltır; olasılık seçilen dereceden. Çarşı'da mal `"scroll:<derece>"`
+  (eski "scroll" Genel), değerler 12/25/60/150 altın. Testler `test_hero_items.gd` ve `test_bazaar.gd` sonu.
+- **Artılı eşyalarda parıltı (Görkem'in isteği, 2026-12-15):** `ItemTile` kutunun üstünde
+  `assets/shaders/plus_glow.gdshader` (renkli katman; açık parşömen zemininde toplamalı ışık görünmüyordu): +1..+3 hafif
+  süzülen ışık, +4..+6 altın ışık ve kenar, +7..+8 turuncu nabız gibi atan kenar ve pırıltılar, +9 mor güçlü kenar ve
+  bol pırıltı (`ItemTile.GLOW_LEVELS`). Çantada, teçhizatta, basma ekranında ve Çarşı'da görünür. Pencerede kare kare
+  denetlendi.

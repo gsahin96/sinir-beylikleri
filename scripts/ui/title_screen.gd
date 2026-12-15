@@ -119,9 +119,10 @@ func _ready() -> void:
 		_show_main())
 
 
+## Oyun açılınca anasayfa: anasayfaya dönüşle aynı yol (saat durur, oyunun sesleri susar, anasayfa müziği çalar;
+## Görkem 2026-12-15: açılışta anasayfada ezan okunuyordu).
 func _on_first_load() -> void:
-	show()
-	_refresh()
+	EventBus.home_requested.emit()
 
 
 ## Açıkken klavye kısayolları dünyaya ve sekmelere geçmesin; Esc kartı geri alır.

@@ -11,7 +11,8 @@ var max_price: int = 100000
 ## Değer: derece başına altın, artı çarpanı (değer × çarpan^artı), parşömen.
 var tier_values: Array[float] = []
 var plus_factor: float = 1.0
-var scroll_value: float = 0.0
+## Parşömen değeri derece başına.
+var scroll_values: Array[float] = []
 ## Gezgin tüccarlar.
 var merchant_interval_hours: float = 0.0
 var merchant_count_min: int = 0
@@ -40,7 +41,7 @@ static func parse(d: Dictionary, check: DataCheck, building_ids: Array[String], 
 	check.check_keys(values, "values", ["tiers", "plus_factor", "scroll"])
 	def.tier_values = check.get_number_list(values, "tiers", "values", tier_count, 0.0)
 	def.plus_factor = check.get_number(values, "plus_factor", "values", 1.0)
-	def.scroll_value = check.get_number(values, "scroll", "values", 0.0)
+	def.scroll_values = check.get_number_list(values, "scroll", "values", -1, 0.0)
 	var m := check.get_dict(d, "merchants", "")
 	check.check_keys(m, "merchants", ["interval_hours", "count_min", "count_max", "markup", "lifetime_hours",
 			"max_listings", "scroll_share", "tier_weights", "plus_weights", "buy_max_ratio", "buy_wait_min_hours",

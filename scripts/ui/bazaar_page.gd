@@ -20,9 +20,7 @@ var _filter_ids: Array[String] = []
 var _rows := VBoxContainer.new()
 var _empty := Label.new()
 var _bag_tiles: Array[ItemTile] = []
-var _scroll_tile := ItemTile.new()
-var _scroll_count := Label.new()
-## Satış seçimi: -2 yok, -1 parşömen, ≥ 0 çanta sırası.
+## Satış seçimi: -2 yok, ≥ 0 çanta kutusu (eşyalardan sonra parşömen yığınları).
 var _selected := -2
 var _sell_title := RichTextLabel.new()
 var _sell_info := Label.new()
@@ -155,15 +153,6 @@ func _build() -> void:
 			tile.pressed.connect(_select.bind(i))
 			grid.add_child(tile)
 			_bag_tiles.append(tile)
-	var scroll_row := HBoxContainer.new()
-	scroll_row.add_theme_constant_override("separation", 10)
-	scroll_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_scroll_tile.setup(BAG_TILE)
-	_scroll_tile.pressed.connect(_select.bind(-1))
-	scroll_row.add_child(_scroll_tile)
-	_scroll_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	scroll_row.add_child(_scroll_count)
-	right.add_child(scroll_row)
 	var card := PanelContainer.new()
 	card.theme_type_variation = &"CardPanel"
 	right.add_child(card)
@@ -238,10 +227,12 @@ func _selected_good() -> String:
 	var s := GameState.data
 	if s == null:
 		return ""
-	if _selected == -1:
-		return Bazaar.GOOD_SCROLL if s.hero_scrolls > 0 else ""
 	if _selected >= 0 and _selected < s.hero_items.size():
 		return s.hero_items[_selected]
+	var tiers := HeroItems.scroll_tiers_owned(s)
+	var j := _selected - s.hero_items.size()
+	if _selected >= 0 and j < tiers.size():
+		return Bazaar.scroll_good(tiers[j])
 	return ""
 
 
@@ -249,7 +240,8 @@ func _on_sell() -> void:
 	var good := _selected_good()
 	if good.is_empty():
 		return
-	if GameState.request_bazaar_list(_selected, NumberInput.read(_price)):
+	var index := _selected if not Bazaar.is_scroll(good) else -1
+	if GameState.request_bazaar_list(index, NumberInput.read(_price), maxi(0, Bazaar.scroll_tier_of(good))):
 		_selected = -2
 
 
@@ -280,8 +272,8 @@ func _refresh_listings(db: GameDb, s: GameStateData, open: bool) -> void:
 	var list: Array[Dictionary] = []
 	for listing in s.bazaar_listings:
 		var good := str(listing["good"])
-		if filter == FILTER_ALL or (filter == Bazaar.GOOD_SCROLL and good == filter) \
-				or (good != Bazaar.GOOD_SCROLL and str(HeroItems.item(db, good).get("slot", "")) == filter):
+		if filter == FILTER_ALL or (filter == Bazaar.GOOD_SCROLL and Bazaar.is_scroll(good)) \
+				or (not Bazaar.is_scroll(good) and str(HeroItems.item(db, good).get("slot", "")) == filter):
 			list.append(listing)
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["price"]) < int(b["price"]) if int(a["price"]) != int(b["price"]) else int(a["id"]) < int(b["id"]))
@@ -304,8 +296,8 @@ func _listing_row(db: GameDb, s: GameStateData, listing: Dictionary, open: bool)
 	var tile := ItemTile.new()
 	tile.setup(ROW_TILE)
 	row.add_child(tile)
-	if good == Bazaar.GOOD_SCROLL:
-		tile.show_icon(Icons.texture(db, "item_scroll", 96), true)
+	if Bazaar.is_scroll(good):
+		tile.show_scroll(db, Bazaar.scroll_tier_of(good), 0, false)
 	else:
 		tile.show_item(db, good, "", false)
 	var info := VBoxContainer.new()
@@ -318,14 +310,15 @@ func _listing_row(db: GameDb, s: GameStateData, listing: Dictionary, open: bool)
 	name.scroll_active = false
 	name.autowrap_mode = TextServer.AUTOWRAP_OFF
 	name.add_theme_color_override("default_color", Color("#3A2A1E"))
-	name.text = db.hero.items.scroll_name if good == Bazaar.GOOD_SCROLL else UiText.item_bbcode(db, good)
+	name.text = UiText.bazaar_good_bbcode(db, good)
 	info.add_child(name)
 	var detail := Label.new()
 	detail.theme_type_variation = &"MutedLabel"
 	detail.add_theme_font_size_override("font_size", 14)
 	var who := "Senin ilanın" if seller == s.player.id else ("Gezgin tüccar" if seller == Bazaar.MERCHANT
 			else PlayerColors.display_name(s.player_by_id(seller)) if s.player_by_id(seller) != null else "Bilinmeyen")
-	var effects := "parşömen: eşyayı + basmak için" if good == Bazaar.GOOD_SCROLL else UiText.item_effects_text(db, good)
+	var effects := UiText.scroll_odds_text(db, Bazaar.scroll_tier_of(good)) if Bazaar.is_scroll(good) \
+			else UiText.item_effects_text(db, good)
 	var left := ""
 	if float(listing["expires"]) > 0.0:
 		left = " · %s sonra gider" % UiText.duration(maxf(0.0, float(listing["expires"]) - GameClock.now()))
@@ -358,7 +351,7 @@ func _listing_row(db: GameDb, s: GameStateData, listing: Dictionary, open: bool)
 			reason = UiText.bazaar_failure(db, Bazaar.FAIL_CLOSED)
 		elif not Gold.can_pay(s, int(listing["price"])):
 			reason = UiText.bazaar_failure(db, Bazaar.FAIL_GOLD)
-		elif good != Bazaar.GOOD_SCROLL and HeroItems.bag_full(db, s):
+		elif not Bazaar.fits(db, s, good):
 			reason = UiText.bazaar_failure(db, Bazaar.FAIL_BAG_FULL)
 		button.disabled = not reason.is_empty()
 		button.tooltip_text = reason
@@ -369,16 +362,19 @@ func _listing_row(db: GameDb, s: GameStateData, listing: Dictionary, open: bool)
 
 func _refresh_sell(db: GameDb, s: GameStateData, open: bool) -> void:
 	for i in _bag_tiles.size():
-		_bag_tiles[i].show_item(db, s.hero_items[i] if i < s.hero_items.size() else "", "", _selected == i)
-	_scroll_tile.show_icon(Icons.texture(db, "item_scroll", 96), s.hero_scrolls > 0)
-	_scroll_count.text = "%s: %d" % [db.hero.items.scroll_name, s.hero_scrolls]
+		var j := i - s.hero_items.size()
+		var tiers := HeroItems.scroll_tiers_owned(s)
+		if j >= 0 and j < tiers.size():
+			_bag_tiles[i].show_scroll(db, tiers[j], HeroItems.scroll_count(s, tiers[j]), _selected == i)
+		else:
+			_bag_tiles[i].show_item(db, s.hero_items[i] if i < s.hero_items.size() else "", "", _selected == i)
 	var good := _selected_good()
 	if good.is_empty():
 		_selected = -2
 		_sell_title.text = "Satmak için çantadan bir eşya ya da parşömen seç."
 		_sell_info.text = ""
 	else:
-		_sell_title.text = db.hero.items.scroll_name if good == Bazaar.GOOD_SCROLL else UiText.item_bbcode(db, good)
+		_sell_title.text = UiText.bazaar_good_bbcode(db, good)
 		_sell_info.text = ("Değeri ~%s altın. Gezgin tüccarlar en çok %s altına alır (bir süre sonra); daha "
 				+ "pahalısını yalnızca oyuncular alabilir.") % [UiText.number(roundi(Bazaar.value(db, good))),
 				UiText.number(Bazaar.merchant_limit(db, good))]

@@ -70,14 +70,13 @@ func test_team_choice_and_host_rights() -> void:
 	check_eq(int(_last_lobby(out, 1)["members"][0]["team"]), -1, "herkes tek")
 
 
-func test_bots_need_test_tools_and_room() -> void:
+## Görkem (2026-12-15): yapay zekâ oyuncu test araçları kapalıyken de eklenir; yer sınırı sürer.
+func test_bots_need_room() -> void:
 	var core := _core()
 	var codes := _codes(core, 1)
 	core.handle_message(1, _hello(core, "Görkem", "sifre1", codes[0]), 1000.0)
 	core.db.balance.test_tools = false
-	var out := _cmd(core, 1, "add_bot", {"team": 1})
-	check_eq(out[0]["msg"]["code"], ServerLobby.FAIL_NO_BOTS)
-	core.db.balance.test_tools = true
+	var out: Array
 	for i in 3:
 		out = _cmd(core, 1, "add_bot", {"team": 1})
 	var view := _last_lobby(out, 1)
@@ -89,6 +88,7 @@ func test_bots_need_test_tools_and_room() -> void:
 	check_eq(_last_lobby(out, 1)["members"].size(), 3)
 	out = _cmd(core, 1, "remove", {"index": 0})
 	check_eq(out[0]["msg"]["code"], ServerLobby.FAIL_BAD, "insan çıkarılamaz")
+	check(bool(_last_lobby(_cmd(core, 1, "add_bot", {"team": 1}), 1)["bots_allowed"]))
 	core.db.balance.test_tools = real_db().balance.test_tools
 
 

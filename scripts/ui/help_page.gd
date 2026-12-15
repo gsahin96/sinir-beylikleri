@@ -226,17 +226,14 @@ static func _upgrade_text(db: GameDb) -> String:
 	var rules := db.hero.items
 	if rules.max_plus() <= 0:
 		return ""
-	var safe := 0
-	while safe < rules.max_plus() and rules.upgrade_success[safe] >= 1.0:
-		safe += 1
-	var odds := PackedStringArray()
-	for i in range(safe, rules.max_plus()):
-		odds.append("+%d %%%s" % [i + 1, UiText.percent(rules.upgrade_success[i])])
-	return (" Maceralarda %%%s olasılıkla %s da bulunur: bir eşyayı seçip Geliştir (+) ile basarsın, her artı eşyanın "
-			+ "etkisini %%%s artırır (en çok +%d).%s Sonrasında başarı olasılığı düşer (%s); başarısız basmada eşya yanar, "
-			+ "parşömen her denemede harcanır. Artılı eşyalar birleşmez.") % [UiText.percent(rules.scroll_chance),
-			rules.scroll_name, UiText.percent(rules.bonus_per_plus), rules.max_plus(),
-			" İlk %d basma güvenlidir." % safe if safe > 0 else "", ", ".join(odds)]
+	var tiers := PackedStringArray()
+	for tier in rules.scroll_tiers():
+		tiers.append("%s: %s" % [rules.tiers[tier]["name"], UiText.scroll_odds_text(db, tier)])
+	return (" Maceralarda %%%s olasılıkla %s da bulunur (uzak maceralarda daha nadiri); çantada derece başına bir yığın "
+			+ "olur. Bir eşyayı seçip Geliştir (+) ile basarsın, her artı eşyanın etkisini %%%s artırır (en çok +%d). "
+			+ "Başarısız basmada eşya yanar, parşömen her denemede harcanır; üst derece parşömenin başarısı daha yüksek "
+			+ "(%s). Artılı eşyalar birleşmez.") % [UiText.percent(rules.scroll_chance), rules.scroll_name,
+			UiText.percent(rules.bonus_per_plus), rules.max_plus(), "; ".join(tiers)]
 
 
 ## Medrese bölümü (sayılar veriden).

@@ -62,3 +62,12 @@ func test_calls_follow_civilization_and_season() -> void:
 	var summer := Seasons.day_time(db, _at_day(s, 7.5), "imsak")
 	var winter := Seasons.day_time(db, _at_day(s, 22.5), "imsak")
 	check(summer < winter - 2.0, "yazın imsak çok daha erken")
+
+
+## Görkem (2026-12-15): ezan oyun hızına göre kısa çalar (×1'de tamamı, ×10'da onda biri); en az min_seconds.
+func test_call_length_follows_game_speed() -> void:
+	check_approx(Sound.call_seconds(72.0, 2.0, 1.0), 72.0)
+	check_approx(Sound.call_seconds(72.0, 2.0, 10.0), 7.2)
+	check_approx(Sound.call_seconds(72.0, 2.0, 200.0), 2.0, 0.001, "çok hızlıda en az 2 sn")
+	check_approx(Sound.call_seconds(1.5, 2.0, 25.0), 1.5, 0.001, "dosyadan uzun değil")
+	check_eq(real_db().audio.home_music, "res://assets/audio/music/market_day.mp3")

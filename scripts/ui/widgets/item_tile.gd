@@ -8,10 +8,21 @@ signal pressed
 const BORDER := 3
 const SELECTED_BORDER := 5
 const PLUS_COLOR := Color("#F4D27A")
+const GLOW_SHADER := "res://assets/shaders/plus_glow.gdshader"
+## Artıya göre parıltı (Görkem 2026-12-15: "eşyalar + aldıkça parıltı"): [en az artı, süzülen ışık, kenar, pırıltı,
+## hız, renk]. +1..+3 hafif beyaz ışık, +4..+6 altın ışık ve kenar, +7..+8 turuncu-altın atan kenar ve pırıltı,
+## +9 mor-beyaz güçlü kenar ve bol pırıltı.
+const GLOW_LEVELS := [
+	[9, 0.75, 0.95, 1.0, 0.5, Color(0.62, 0.3, 0.95)],
+	[7, 0.65, 0.75, 0.7, 0.45, Color(0.95, 0.45, 0.1)],
+	[4, 0.55, 0.45, 0.0, 0.35, Color(0.95, 0.72, 0.15)],
+	[1, 0.4, 0.0, 0.0, 0.25, Color(0.98, 0.88, 0.55)],
+]
 
 var _icon := TextureRect.new()
 var _caption := Label.new()
 var _plus := Label.new()
+var _glow := ColorRect.new()
 var _style := StyleBoxFlat.new()
 var _tooltip_bbcode := ""
 
@@ -44,6 +55,14 @@ func setup(tile_size: int, caption: String = "") -> void:
 	_plus.offset_top = -6
 	_plus.offset_right = 2
 	_icon.add_child(_plus)
+	# Artı parıltısı: kutunun içinde, simgenin üstünde (toplamalı; artı yoksa gizli).
+	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glow.visible = false
+	if ResourceLoader.exists(GLOW_SHADER):
+		var material := ShaderMaterial.new()
+		material.shader = load(GLOW_SHADER)
+		_glow.material = material
+	add_child(_glow)
 	_caption.text = caption
 	_caption.visible = not caption.is_empty()
 	_caption.theme_type_variation = &"MutedLabel"
@@ -61,6 +80,7 @@ func show_item(db: GameDb, item_id: String, slot_id: String, selected: bool) -> 
 	var plus := HeroItems.plus_of(item_id) if not it.is_empty() else 0
 	_plus.text = "+%d" % plus
 	_plus.visible = plus > 0
+	_set_glow(plus)
 	var border: Color = db.hero.items.tiers[int(it["tier"])]["color"] if not it.is_empty() else Color(0.6, 0.6, 0.65, 0.5)
 	if border.get_luminance() > 0.85:
 		border = Color(0.62, 0.64, 0.68)   # beyaz (Genel) çerçeve açık zeminde görünsün
@@ -72,15 +92,51 @@ func show_item(db: GameDb, item_id: String, slot_id: String, selected: bool) -> 
 			if not it.is_empty() else ""
 
 
+## Parşömen yığını: simge, derece renginde çerçeve, sağ üstte "×N" (count ≤ 0: yazısız).
+func show_scroll(db: GameDb, tier: int, count: int, selected: bool) -> void:
+	var t: Dictionary = db.hero.items.tiers[clampi(tier, 0, db.hero.items.tiers.size() - 1)]
+	_icon.texture = Icons.texture(db, "item_scroll", 96)
+	_icon.modulate = Color.WHITE
+	_plus.text = "×%d" % count
+	_plus.visible = count > 0
+	_set_glow(0)
+	var border: Color = t["color"]
+	if border.get_luminance() > 0.85:
+		border = Color(0.62, 0.64, 0.68)
+	_style.border_color = border if not selected else border.darkened(0.25)
+	_style.set_border_width_all(SELECTED_BORDER if selected else BORDER)
+	tooltip_text = "%s × %d\n%s" % [UiText.scroll_name(db, tier), count, UiText.scroll_odds_text(db, tier)]
+	_tooltip_bbcode = "%s × %d\n%s" % [UiText.scroll_bbcode(db, tier), count, UiText.scroll_odds_text(db, tier)]
+
+
 ## Eşya dışı bir simge (+ basma ekranındaki parşömen yuvası): konmuşsa tam renk ve altın çerçeve, değilse soluk.
 func show_icon(texture: Texture2D, placed: bool) -> void:
 	_icon.texture = texture
 	_icon.modulate = Color.WHITE if placed else Color(0.55, 0.5, 0.45, 0.45)
 	_plus.visible = false
+	_set_glow(0)
 	_style.border_color = PLUS_COLOR if placed else Color(0.6, 0.6, 0.65, 0.5)
 	_style.set_border_width_all(SELECTED_BORDER if placed else BORDER)
 	tooltip_text = ""
 	_tooltip_bbcode = ""
+
+
+## Artıya göre parıltıyı kurar (0 = yok).
+func _set_glow(plus: int) -> void:
+	var level: Array = []
+	for row: Array in GLOW_LEVELS:
+		if plus >= int(row[0]):
+			level = row
+			break
+	_glow.visible = not level.is_empty() and _glow.material != null
+	if not _glow.visible:
+		return
+	var material := _glow.material as ShaderMaterial
+	material.set_shader_parameter("strength", level[1])
+	material.set_shader_parameter("rim", level[2])
+	material.set_shader_parameter("sparkle", level[3])
+	material.set_shader_parameter("speed", level[4])
+	material.set_shader_parameter("glow_color", level[5])
 
 
 ## İpucunda eşyanın adı nadirlik renginde.

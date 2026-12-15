@@ -33,6 +33,11 @@ var _civ_track: Dictionary = {}
 ## Vakit sesi (ezan, çan; data/audio.json › calls): kendi çalarında; son bakılan oyun saati (−1 = yeni).
 var _call: AudioStreamPlayer
 var _call_tween: Tween
+## Anasayfanın müziği (audio.json › music.home).
+var _home_player := AudioStreamPlayer.new()
+## Anasayfa açık mı: o sırada başlayan oyun müziği ve ortam sesi de duraklamış başlar, vakit sesi çalmaz.
+var _at_home := false
+var _home_tween: Tween
 var _last_hour := -1.0
 
 
@@ -76,8 +81,10 @@ func _ready() -> void:
 	add_child(_call)
 	EventBus.simulation_advanced.connect(func(_now: float) -> void: _check_calls())
 	# Anasayfadayken oyunun müziği, ortam ve vakit sesleri durur; dönünce kaldığı yerden (Görkem, 2026-12-15).
-	EventBus.home_requested.connect(func() -> void: _set_game_paused(true))
-	EventBus.home_closed.connect(func() -> void: _set_game_paused(false))
+	EventBus.home_requested.connect(_enter_home)
+	EventBus.home_closed.connect(_leave_home)
+	_home_player.bus = BUS_NAMES["music"]
+	add_child(_home_player)
 	EventBus.state_loaded.connect(func() -> void:
 		_last_hour = -1.0
 		# Başka medeniyetin oyunu açıldıysa onun listesine geçilir.
@@ -119,7 +126,7 @@ func play_key(sound_id: String) -> void:
 ## Oyuncunun medeniyetinin vakit sesi (Görkem, 2026-12-15): oyun saati bir vakti geçince çalar. Tek adımda bir oyun
 ## saatinden çok ilerlediyse (açılışta geçen süre, zaman atlaması) çalmaz.
 func _check_calls() -> void:
-	if not GameState.is_running():
+	if not GameState.is_running() or _at_home:
 		return
 	var def: Dictionary = GameData.db.audio.calls.get(_civ(), {})
 	var hour := SkyFx.hour_of_day(GameState.data)
@@ -147,14 +154,64 @@ func _play_call(def: Dictionary) -> void:
 	_call.volume_db = float(def["volume_db"])
 	_call.play()
 	var duck := float(def["duck_db"])
-	var length := minf(stream.get_length(), float(def["max_seconds"])) if stream.get_length() > 0.0 \
-			else float(def["max_seconds"])
+	var length := call_seconds(stream.get_length(), float(def["min_seconds"]), GameState.data.speed)
+	# Kısa çalmada giriş ve sönme de kısalır (süreyi aşmasın).
+	var fade_in := minf(1.5, length * 0.2)
+	var fade_out := minf(3.0, length * 0.35)
 	_call_tween = create_tween()
-	_call_tween.tween_method(_duck_music, 0.0, duck, 1.5)
-	_call_tween.tween_interval(maxf(0.0, length - 4.5))
-	_call_tween.tween_property(_call, "volume_db", SILENT_DB, 3.0)
-	_call_tween.parallel().tween_method(_duck_music, duck, 0.0, 3.0)
+	_call_tween.tween_method(_duck_music, 0.0, duck, fade_in)
+	_call_tween.tween_interval(maxf(0.0, length - fade_in - fade_out))
+	_call_tween.tween_property(_call, "volume_db", SILENT_DB, fade_out)
+	_call_tween.parallel().tween_method(_duck_music, duck, 0.0, fade_out)
 	_call_tween.tween_callback(_call.stop)
+
+
+## Vakit sesinin çalma süresi (Görkem, 2026-12-15): dosyanın uzunluğu ÷ oyun hızı (×1'de tamamı; ses hızlanmaz,
+## sönerek kesilir), en az `min_seconds`, dosyadan uzun değil.
+static func call_seconds(file_length: float, min_seconds: float, speed: float) -> float:
+	if file_length <= 0.0:
+		return min_seconds
+	return clampf(file_length / maxf(speed, 1.0), minf(min_seconds, file_length), file_length)
+
+
+## Anasayfa: oyunun müziği, ortam ve vakit sesleri durur, anasayfanın kendi müziği döngüde çalar (Görkem,
+## 2026-12-15: "Osmanlı oynadım, anasayfada ezan okunuyor; anasayfanın ayrı müziği olsun").
+func _enter_home() -> void:
+	_at_home = true
+	_set_game_paused(true)
+	if _call_tween != null:
+		_call_tween.kill()
+	_call.stop()
+	_duck_music(0.0)
+	var path := GameData.db.audio.home_music if GameData.is_valid() else ""
+	if path.is_empty() or _home_player.playing:
+		return
+	var stream := _stream(path)
+	if stream == null:
+		return
+	stream = stream.duplicate()   # paylaşılan kaynağın döngü ayarı değişmesin
+	if stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+	elif stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	_home_player.stream = stream
+	_home_player.volume_db = SILENT_DB
+	_home_player.play()
+	if _home_tween != null:
+		_home_tween.kill()
+	_home_tween = create_tween()
+	_home_tween.tween_property(_home_player, "volume_db", 0.0, GameData.db.audio.music_fade_sec)
+
+
+func _leave_home() -> void:
+	_at_home = false
+	if _home_tween != null:
+		_home_tween.kill()
+	if _home_player.playing:
+		_home_tween = create_tween()
+		_home_tween.tween_property(_home_player, "volume_db", SILENT_DB, 1.0)
+		_home_tween.tween_callback(_home_player.stop)
+	_set_game_paused(false)
 
 
 func _set_game_paused(paused: bool) -> void:
@@ -248,6 +305,7 @@ func _switch_music(view: String) -> void:
 	player.stream = stream
 	player.volume_db = SILENT_DB
 	player.play()
+	player.stream_paused = _at_home
 	_music_path = path
 	var fade := maxf(audio.music_fade_sec, 0.01)
 	var tween := create_tween().set_parallel(true)
@@ -273,7 +331,8 @@ func _switch_ambience(view: String) -> void:
 		tween.tween_property(_ambience, "volume_db", SILENT_DB, fade * 0.5)
 	tween.tween_callback(func() -> void:
 		_ambience.stream = stream
-		_ambience.play())
+		_ambience.play()
+		_ambience.stream_paused = _at_home)
 	tween.tween_property(_ambience, "volume_db", float(def["volume_db"]), fade * 0.5)
 
 

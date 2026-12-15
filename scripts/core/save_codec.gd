@@ -59,10 +59,12 @@ extends RefCounted
 ##   46: Rakip aklı (yerde "scouted", "grudges"; rival_attacks.scouts; sefer türü "rival_scout"); obalar
 ##       büyür ("next_level_at" obada da); eskilerde yok
 ##   47: + basma (kahramanda "scrolls"; eşya kimliğinde "+N" artısı); eskilerde yok
+##   50: Dereceli parşömenler (kahramanda "scrolls": derece başına sayılar; çarşıda mal "scroll:<derece>"); eski tek
+##       sayaç Genel, eski "scroll" malı Genel parşömen olur
 ##   49: Çarşı (dünyada "bazaar": {listings, next, rng}; oyuncuda "bazaar_log"); eskilerde yok (tüccarlar hemen gelir)
 ##   48: Altın (oyuncuda "gold"; vaha kaynağı "gold" = altın damarı; yer birikimlerinde ve ganimette "gold"); eski
 ##       dünyalara okurken damarlar tohumdan yerleştirilir
-const CURRENT_VERSION := 49
+const CURRENT_VERSION := 50
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -602,8 +604,13 @@ static func _decode_hero_items(db: GameDb, s: GameStateData, src: Dictionary, wa
 	var rules := db.hero.items
 	if _is_number(src.get("item_rng")):
 		s.hero_item_rng = int(src["item_rng"]) & SeededRandom.MASK
-	if _is_number(src.get("scrolls")):
-		s.hero_scrolls = maxi(0, int(src["scrolls"]))
+	if _is_number(src.get("scrolls")):   # v50 öncesi: tek sayaç = Genel parşömen
+		HeroItems.add_scrolls(s, 0, maxi(0, int(src["scrolls"])))
+	elif src.get("scrolls") is Array:
+		var list: Array = src["scrolls"]
+		for tier in mini(list.size(), db.hero.items.scroll_tiers()):
+			if _is_number(list[tier]) and int(list[tier]) > 0:
+				HeroItems.add_scrolls(s, tier, int(list[tier]))
 	var bag: Array[String] = []
 	var list: Array = src.get("items") if src.get("items") is Array else []
 	for entry: Variant in list:
@@ -805,8 +812,10 @@ static func _decode_bazaar(db: GameDb, s: GameStateData, d: Dictionary, now: flo
 		if not (_is_number(e.get("id")) and _is_number(e.get("seller")) and _is_number(e.get("price"))):
 			continue
 		var good := str(e.get("good", ""))
+		if good == Bazaar.GOOD_SCROLL:
+			good = Bazaar.scroll_good(0)   # v50 öncesi parşömen: Genel
 		var seller := int(e["seller"])
-		if (good != Bazaar.GOOD_SCROLL and HeroItems.item(db, good).is_empty()) \
+		if not Bazaar.valid_good(db, good) \
 				or (seller != Bazaar.MERCHANT and s.player_by_id(seller) == null):
 			continue
 		s.bazaar_listings.append({"id": int(e["id"]), "seller": seller, "good": good,
@@ -972,6 +981,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		49:
+			pass  # v49 → v50: dereceli parşömenler; okumada çevrilir.
 		48:
 			pass  # v48 → v49: çarşı; eskilerde yok.
 		47:

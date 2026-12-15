@@ -181,7 +181,7 @@ var gold: float:
 		return player.gold
 	set(value):
 		player.gold = value
-var hero_scrolls: int:
+var hero_scrolls: Array[int]:
 	get:
 		return player.hero_scrolls
 	set(value):

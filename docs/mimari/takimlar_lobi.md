@@ -175,3 +175,8 @@
   Ekran görüntüleriyle (ayrı APPDATA) rakip köy, kamp, yürüyüş ve raporlar denetlendi.
 - **Açık:** yapay zekâ oyuncular ortak saldırı açmaz ve katılmaz (sonraki adım); kampa yürüyen rakip saldırısı için
   kamptakilere uyarı yok.
+- **Yapay zekâ oyuncular test araçlarından bağımsız (Görkem, 2026-12-15: "çevrimiçi oyunu test etmek için oyun
+  kurdum, yapay zekâ ekleyemiyorum"):** lobide kurucu "YZ oyuncu ekle"yi her zaman görür (`ServerLobby` `add_bot`
+  artık `balance.test_tools` istemez, `bots_allowed` hep true); "Oyun kur"da kayıtlı dünyaya devam ederken yapay zekâ
+  satırı da her zaman (`HostPanel._refresh_bots_row`). "Tüm hammaddeleri doldur" yine yalnızca test araçlarıyla.
+  Başlamış bir dünyaya yapay zekâ, sunucu "Kayıtlı dünyaya devam" ile yeniden açılırken eklenir.

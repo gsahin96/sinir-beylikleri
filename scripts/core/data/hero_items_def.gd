@@ -23,7 +23,10 @@ var slot_weights: Dictionary[String, float] = {}
 var scroll_name: String = ""
 var scroll_chance: float = 0.0
 var bonus_per_plus: float = 0.0
-var upgrade_success: Array[float] = []
+## Derece başına başarı tabloları: upgrade_success[derece][N] (+N → +N+1); hepsi aynı uzunlukta (en yüksek artı).
+var upgrade_success: Array[Array] = []
+## Bulunan parşömenin derecesi: {"max_distance", "weights"} (tier_by_distance gibi).
+var scroll_tier_by_distance: Array[Dictionary] = []
 ## Eşyalar (verideki sırayla): kimlik → {"id", "name", "slot", "tier": int, "effects": {etki: değer}}.
 var item_ids: Array[String] = []
 var items: Dictionary[String, Dictionary] = {}
@@ -40,12 +43,30 @@ static func parse(d: Dictionary, path: String, check: DataCheck) -> HeroItemsDef
 	if d.has("upgrade"):
 		var up := check.get_dict(d, "upgrade", path)
 		var up_path := DataCheck.join(path, "upgrade")
-		check.check_keys(up, up_path, ["scroll_name", "scroll_chance", "bonus_per_plus", "success"])
+		check.check_keys(up, up_path, ["scroll_name", "scroll_chance", "bonus_per_plus", "success",
+				"scroll_tier_by_distance"])
 		def.scroll_name = check.get_string(up, "scroll_name", up_path)
 		def.scroll_chance = check.get_number(up, "scroll_chance", up_path, 0.0, 1.0)
 		def.bonus_per_plus = check.get_number(up, "bonus_per_plus", up_path, 0.0)
-		for chance in check.get_number_list(up, "success", up_path, -1, 0.0):
-			def.upgrade_success.append(minf(chance, 1.0))
+		var tables := check.get_array(up, "success", up_path, -1, 1)
+		for k in tables.size():
+			var row: Array[float] = []
+			if tables[k] is Array:
+				for chance: Variant in tables[k]:
+					row.append(clampf(float(chance), 0.0, 1.0) if (chance is float or chance is int) else 0.0)
+			else:
+				check.error(DataCheck.join(up_path, "success[%d]" % k), "sayı listesi olmalı")
+			if k > 0 and row.size() != def.upgrade_success[0].size():
+				check.error(DataCheck.join(up_path, "success[%d]" % k), "her derecenin tablosu aynı uzunlukta olmalı")
+			def.upgrade_success.append(row)
+		if up.has("scroll_tier_by_distance"):
+			for row_src: Variant in check.get_array(up, "scroll_tier_by_distance", up_path, -1, 1):
+				var row_dict: Dictionary = row_src if row_src is Dictionary else {}
+				var weights: Array[float] = []
+				for w: Variant in row_dict.get("weights", []):
+					weights.append(float(w) if (w is float or w is int) else 0.0)
+				def.scroll_tier_by_distance.append({"max_distance": float(row_dict.get("max_distance", 999)),
+						"weights": weights})
 	var tier_list := check.get_array(d, "tiers", path, -1, 1)
 	for i in tier_list.size():
 		var p := "%s.tiers[%d]" % [path, i]
@@ -109,7 +130,12 @@ static func parse(d: Dictionary, path: String, check: DataCheck) -> HeroItemsDef
 
 ## En yüksek artı (0 = + basma yok).
 func max_plus() -> int:
-	return upgrade_success.size()
+	return upgrade_success[0].size() if not upgrade_success.is_empty() else 0
+
+
+## Parşömen derecesi sayısı (eşya dereceleriyle aynı adlar; tablo sayısı).
+func scroll_tiers() -> int:
+	return mini(upgrade_success.size(), tiers.size())
 
 
 ## Yuva ve derecedeki eşya kimlikleri (verideki sırayla).

@@ -2,7 +2,8 @@ class_name Bazaar
 extends RefCounted
 ## Çarşı (Görkem'in isteği ve kararları, 2026-12-15; Albion Online'daki pazar gibi; kurallar data/bazaar.json).
 ## Saf fonksiyonlar. Dünyada tek çarşı: ilanlar s.bazaar_listings (herkes görür; çevrimiçinde görüntüyle gider).
-## İlan: {"id", "seller": oyuncu kimliği (0 = gezgin tüccar), "good": eşya kimliği ("pala+3") veya GOOD_SCROLL,
+## İlan: {"id", "seller": oyuncu kimliği (0 = gezgin tüccar), "good": eşya kimliği ("pala+3") veya parşömen
+##        "scroll:<derece>" (scroll_good; v50 öncesi "scroll" = Genel),
 ##        "price": altın, "listed": an, "expires": an (0 = süresiz; tüccar ilanları), "buy_at": tüccarın bu oyuncu
 ##        ilanını alacağı an (0 = almayacak)}.
 ## Oyuncu çantasındaki eşyayı veya bir parşömeni ilana koyar (ücretsiz, süresiz; geri çekince çantaya döner). Alan
@@ -19,6 +20,7 @@ const FAIL_GOLD := "gold"
 const FAIL_BAG_FULL := "bag_full"
 const FAIL_OWN := "own"                 # kendi ilanını alamaz
 const FAIL_NOT_OWNER := "not_owner"
+## Parşömen malının öneki: "scroll:<derece>" (bkz. scroll_good / scroll_tier_of).
 const GOOD_SCROLL := "scroll"
 const MERCHANT := 0
 const LOG_SIZE := 20
@@ -39,8 +41,10 @@ static func is_open(db: GameDb, s: GameStateData) -> bool:
 
 ## Malın değeri (altın): eşya derece değeri × artı çarpanı^artı; parşömen sabit.
 static func value(db: GameDb, good: String) -> float:
-	if good == GOOD_SCROLL:
-		return db.bazaar.scroll_value
+	var tier := scroll_tier_of(good)
+	if tier >= 0:
+		var values := db.bazaar.scroll_values
+		return values[mini(tier, values.size() - 1)] if not values.is_empty() else 0.0
 	var it := HeroItems.item(db, good)
 	if it.is_empty():
 		return 0.0
@@ -62,6 +66,33 @@ static func income(db: GameDb, price: int) -> int:
 	return floori(price * (1.0 - db.bazaar.tax) + 1e-6)
 
 
+## `tier` dereceli parşömen malı.
+static func scroll_good(tier: int) -> String:
+	return "%s:%d" % [GOOD_SCROLL, tier]
+
+
+## Malın parşömen derecesi (-1 = parşömen değil). Eski "scroll" Genel (0).
+static func scroll_tier_of(good: String) -> int:
+	if good == GOOD_SCROLL:
+		return 0
+	if not good.begins_with(GOOD_SCROLL + ":"):
+		return -1
+	var digits := good.substr(GOOD_SCROLL.length() + 1)
+	return int(digits) if digits.is_valid_int() and int(digits) >= 0 else -1
+
+
+static func is_scroll(good: String) -> bool:
+	return scroll_tier_of(good) >= 0
+
+
+## Geçerli mal mı (tanımlı eşya ya da tanımlı derecede parşömen).
+static func valid_good(db: GameDb, good: String) -> bool:
+	var tier := scroll_tier_of(good)
+	if tier >= 0:
+		return tier < db.hero.items.scroll_tiers()
+	return not HeroItems.item(db, good).is_empty()
+
+
 static func find(s: GameStateData, listing_id: int) -> Dictionary:
 	for listing in s.bazaar_listings:
 		if int(listing["id"]) == listing_id:
@@ -77,18 +108,20 @@ static func listings_of(s: GameStateData, player_id: int) -> Array[Dictionary]:
 	return result
 
 
-## Çantadaki `index`. eşyayı (index < 0 ise bir parşömeni) `price` altına ilana koyar. Dönen: {"code", "listing"}.
-static func list_good(db: GameDb, s: GameStateData, index: int, price: int, now: float) -> Dictionary:
+## Çantadaki `index`. eşyayı (index < 0 ise `scroll_tier` dereceli bir parşömeni) `price` altına ilana koyar.
+## Dönen: {"code", "listing"}.
+static func list_good(db: GameDb, s: GameStateData, index: int, price: int, now: float,
+		scroll_tier: int = 0) -> Dictionary:
 	var result := {"code": RESULT_OK, "listing": {}}
 	if not is_open(db, s):
 		result["code"] = FAIL_CLOSED
 		return result
 	var good := ""
 	if index < 0:
-		good = GOOD_SCROLL if s.hero_scrolls > 0 else ""
+		good = scroll_good(scroll_tier) if HeroItems.scroll_count(s, scroll_tier) > 0 else ""
 	elif index < s.hero_items.size():
 		good = s.hero_items[index]
-	if good.is_empty() or (good != GOOD_SCROLL and HeroItems.item(db, good).is_empty()):
+	if good.is_empty() or not valid_good(db, good):
 		result["code"] = FAIL_INVALID
 		return result
 	if price < db.bazaar.min_price or price > db.bazaar.max_price:
@@ -97,8 +130,8 @@ static func list_good(db: GameDb, s: GameStateData, index: int, price: int, now:
 	if listings_of(s, s.player.id).size() >= db.bazaar.max_listings:
 		result["code"] = FAIL_LIMIT
 		return result
-	if good == GOOD_SCROLL:
-		s.hero_scrolls -= 1
+	if is_scroll(good):
+		HeroItems.add_scrolls(s, scroll_tier_of(good), -1)
 	else:
 		s.hero_items.remove_at(index)
 	var listing := {"id": s.take_id(), "seller": s.player.id, "good": good, "price": price, "listed": now,
@@ -122,7 +155,7 @@ static func cancel(db: GameDb, s: GameStateData, listing_id: int) -> String:
 	if int(listing["seller"]) != s.player.id:
 		return FAIL_NOT_OWNER
 	var good := str(listing["good"])
-	if good != GOOD_SCROLL and HeroItems.bag_full(db, s):
+	if not fits(db, s, good):
 		return FAIL_BAG_FULL
 	_give(db, s, good)
 	s.bazaar_listings.erase(listing)
@@ -142,7 +175,7 @@ static func buy(db: GameDb, s: GameStateData, listing_id: int, now: float) -> Di
 		result["code"] = FAIL_OWN
 	elif not Gold.can_pay(s, int(listing["price"])):
 		result["code"] = FAIL_GOLD
-	elif str(listing["good"]) != GOOD_SCROLL and HeroItems.bag_full(db, s):
+	elif not fits(db, s, str(listing["good"])):
 		result["code"] = FAIL_BAG_FULL
 	if result["code"] != RESULT_OK:
 		return result
@@ -153,10 +186,15 @@ static func buy(db: GameDb, s: GameStateData, listing_id: int, now: float) -> Di
 	return result
 
 
-## Malı bağlam oyuncusuna verir (eşya çantaya, birleşme denetlenir; parşömen sayaca).
+## Mal bağlam oyuncusunun çantasına sığar mı (parşömen: yığını varsa her zaman).
+static func fits(db: GameDb, s: GameStateData, good: String) -> bool:
+	return HeroItems.scroll_fits(db, s, scroll_tier_of(good)) if is_scroll(good) else not HeroItems.bag_full(db, s)
+
+
+## Malı bağlam oyuncusuna verir (eşya çantaya, birleşme denetlenir; parşömen yığınına).
 static func _give(db: GameDb, s: GameStateData, good: String) -> void:
-	if good == GOOD_SCROLL:
-		s.hero_scrolls += 1
+	if is_scroll(good):
+		HeroItems.add_scrolls(s, scroll_tier_of(good), 1)
 	else:
 		s.hero_items.append(good)
 		HeroItems.merge(db, s)
@@ -236,9 +274,10 @@ static func _merchants_arrive(db: GameDb, s: GameStateData, t: float) -> int:
 
 static func _merchant_good(db: GameDb, rng: SeededRandom) -> String:
 	var rules := db.bazaar
-	if rng.next_float() < rules.merchant_scroll_share:
-		return GOOD_SCROLL
 	var items := db.hero.items
+	if rng.next_float() < rules.merchant_scroll_share:
+		return scroll_good(mini(_weighted(rules.merchant_tier_weights, rng.next_float()),
+				maxi(0, items.scroll_tiers() - 1)))
 	var slot := HeroItems._pick_slot(items, rng.next_float())
 	var tier := _weighted(rules.merchant_tier_weights, rng.next_float())
 	var plus := mini(_weighted(rules.merchant_plus_weights, rng.next_float()), items.max_plus())

@@ -1,8 +1,9 @@
 {
-  "_aciklama": "Sesler. volumes: varsayılan ses seviyeleri (0–1; oyuncu Ayarlar'dan değiştirir, bilgisayara kaydedilir). music: görünüme göre çalan parçalar (fields/village/map; sırayla döner), fade_sec geçiş süresi. ambience: görünüme göre döngüdeki ortam sesi. sounds: olay kimliği → files (biri rastgele çalar), volume_db (dosyanın ses ayarı, desibel; 0 = olduğu gibi, −6 ≈ yarısı). Medeniyete özgü ses: \"<medeniyet>:<kimlik>\" anahtarı (ör. \"japon:march\"); oyuncunun medeniyetinde varsa ortak sesin yerine o çalar. building_select: köyde inşa edilmiş bina seçilince çalan ses; listede olmayan bina sessiz (Görkem, 2026-12-15: binalar ana müzikle üst üste geliyordu, yalnızca Kışla'nın asker narası kaldı). Kaynaklar ve lisanslar: assets/audio/KAYNAKLAR.md.",
+  "_aciklama": "Sesler. volumes: varsayılan ses seviyeleri (0–1; oyuncu Ayarlar'dan değiştirir, bilgisayara kaydedilir). music: görünüme göre çalan parçalar (fields/village/map; sırayla döner), fade_sec geçiş süresi, home: anasayfanın kendi müziği (döngüde; Görkem 2026-12-15: anasayfada oyunun müziği ve ezan susar). ambience: görünüme göre döngüdeki ortam sesi. sounds: olay kimliği → files (biri rastgele çalar), volume_db (dosyanın ses ayarı, desibel; 0 = olduğu gibi, −6 ≈ yarısı). Medeniyete özgü ses: \"<medeniyet>:<kimlik>\" anahtarı (ör. \"japon:march\"); oyuncunun medeniyetinde varsa ortak sesin yerine o çalar. building_select: köyde inşa edilmiş bina seçilince çalan ses; listede olmayan bina sessiz (Görkem, 2026-12-15: binalar ana müzikle üst üste geliyordu, yalnızca Kışla'nın asker narası kaldı). Kaynaklar ve lisanslar: assets/audio/KAYNAKLAR.md.",
   "volumes": { "master": 0.8, "music": 0.45, "effects": 0.8, "ambience": 0.5 },
   "music": {
     "fade_sec": 2.5,
+    "home": "res://assets/audio/music/market_day.mp3",
     "fields": ["res://assets/audio/music/old_tower_inn.wav", "res://assets/audio/music/market_day.mp3"],
     "village": ["res://assets/audio/music/market_day.mp3", "res://assets/audio/music/old_tower_inn.wav"],
     "map": ["res://assets/audio/music/exploration.mp3", "res://assets/audio/music/hyoshi.ogg"],
@@ -20,9 +21,9 @@
     "map": { "file": "res://assets/audio/ambience/wind.ogg", "volume_db": -10 }
   },
   "calls": {
-    "_aciklama": "Vakit sesleri (Görkem 2026-12-15): oyuncunun medeniyetine göre günün belli saatlerinde çalar, hangi görünümde olursa olsun. times: saat (ondalık) ya da seasons.json › day anahtarı (imsak, ogle, ikindi, aksam, yatsi; mevsime göre kayar). max_seconds bundan uzunsa sönerek kesilir (hızlı oyunda üst üste binmesin), duck_db çalarken müziğin kısılması. Osmanlı: beş vakit ezan; Roma: el çanı, 09:00 pazar ve 14:00 hamamın sıcak suyu hazır (Klasik Roma'da kilise çanı yoktu).",
-    "osmanli": { "file": "res://assets/audio/ambience/osmanli_ezan.ogg", "volume_db": -2, "max_seconds": 45, "duck_db": -14, "times": ["imsak", "ogle", "ikindi", "aksam", "yatsi"] },
-    "roma": { "file": "res://assets/audio/sfx/bell.wav", "volume_db": -4, "max_seconds": 8, "duck_db": -6, "times": [9.0, 14.0] }
+    "_aciklama": "Vakit sesleri (Görkem 2026-12-15): oyuncunun medeniyetine göre günün belli saatlerinde çalar, hangi görünümde olursa olsun. times: saat (ondalık) ya da seasons.json › day anahtarı (imsak, ogle, ikindi, aksam, yatsi; mevsime göre kayar). Çalma süresi oyun hızına göre kısalır (Görkem, 2026-12-15): dosyanın uzunluğu ÷ oyun hızı (×1'de tamamı, ×10'da onda biri; ses hızlanmaz, sönerek kesilir), en az min_seconds (çok hızlı oyunda duyulsun), duck_db çalarken müziğin kısılması. Osmanlı: beş vakit ezan; Roma: el çanı, 09:00 pazar ve 14:00 hamamın sıcak suyu hazır (Klasik Roma'da kilise çanı yoktu).",
+    "osmanli": { "file": "res://assets/audio/ambience/osmanli_ezan.ogg", "volume_db": -2, "min_seconds": 2, "duck_db": -14, "times": ["imsak", "ogle", "ikindi", "aksam", "yatsi"] },
+    "roma": { "file": "res://assets/audio/sfx/bell.wav", "volume_db": -4, "min_seconds": 2, "duck_db": -6, "times": [9.0, 14.0] }
   },
   "sounds": {
     "click": { "_aciklama": "Her düğme tıklaması", "files": ["res://assets/audio/sfx/click.ogg"], "volume_db": -8 },

@@ -517,7 +517,51 @@ static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code
 
 ## Çarşı malının adı: eşya "Pala +3 (Sıradan)" ya da parşömen.
 static func bazaar_good_name(db: GameDb, good: String) -> String:
-	return db.hero.items.scroll_name if good == Bazaar.GOOD_SCROLL else item_name(db, good)
+	return scroll_name(db, Bazaar.scroll_tier_of(good)) if Bazaar.is_scroll(good) else item_name(db, good)
+
+
+## Çarşı malının renkli adı (BBCode).
+static func bazaar_good_bbcode(db: GameDb, good: String) -> String:
+	return scroll_bbcode(db, Bazaar.scroll_tier_of(good)) if Bazaar.is_scroll(good) else item_bbcode(db, good)
+
+
+## Parşömenin adı ve derecesi: "Yükseltme Parşömeni (Nadir)".
+static func scroll_name(db: GameDb, tier: int) -> String:
+	var tiers := db.hero.items.tiers
+	return "%s (%s)" % [db.hero.items.scroll_name, tiers[clampi(tier, 0, tiers.size() - 1)]["name"]]
+
+
+## Parşömenin derece renginde adı (BBCode).
+static func scroll_bbcode(db: GameDb, tier: int) -> String:
+	var t: Dictionary = db.hero.items.tiers[clampi(tier, 0, db.hero.items.tiers.size() - 1)]
+	return "[outline_size=5][outline_color=#2A1B12][color=#%s]%s[/color][/outline_color][/outline_size] (%s)" % [
+			(t["color"] as Color).to_html(false), db.hero.items.scroll_name, t["name"]]
+
+
+## Parşömenin +4.. başarı olasılıkları kısa: "+4 %76 · +5 %62 …" (güvenli artılar "+1..+3 güvenli").
+static func scroll_odds_text(db: GameDb, tier: int) -> String:
+	var table: Array = db.hero.items.upgrade_success[clampi(tier, 0, db.hero.items.upgrade_success.size() - 1)]
+	var parts := PackedStringArray()
+	var safe := 0
+	while safe < table.size() and float(table[safe]) >= 1.0:
+		safe += 1
+	if safe > 0:
+		parts.append("+1..+%d güvenli" % safe)
+	for i in range(safe, table.size()):
+		parts.append("+%d %%%s" % [i + 1, percent(float(table[i]))])
+	return " · ".join(parts)
+
+
+## Raporun parşömen alanı: {"tier", "kept"} (v50 öncesi true = Genel, alındı).
+static func scroll_report(value: Variant) -> Dictionary:
+	if value is Dictionary:
+		return {"tier": int(value.get("tier", 0)), "kept": bool(value.get("kept", true))}
+	return {"tier": 0, "kept": true}
+
+
+static func scroll_found_text(db: GameDb, value: Variant) -> String:
+	var r := scroll_report(value)
+	return ("Bulunan: %s" if r["kept"] else "Çanta dolu: %s bırakıldı") % scroll_name(db, int(r["tier"]))
 
 
 static func bazaar_failure(db: GameDb, code: String) -> String:

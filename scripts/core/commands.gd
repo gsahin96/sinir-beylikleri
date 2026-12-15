@@ -48,8 +48,8 @@ const SPECS := {
 	"equip_item": {"index": TYPE_INT},
 	"unequip_item": {"slot": TYPE_STRING},
 	"sell_item": {"index": TYPE_INT},
-	"upgrade_item": {"index": TYPE_INT, "slot": TYPE_STRING},
-	"bazaar_list": {"index": TYPE_INT, "price": TYPE_INT},
+	"upgrade_item": {"index": TYPE_INT, "slot": TYPE_STRING, "scroll_tier": TYPE_INT},
+	"bazaar_list": {"index": TYPE_INT, "price": TYPE_INT, "scroll_tier": TYPE_INT},
 	"bazaar_cancel": {"listing_id": TYPE_INT},
 	"bazaar_buy": {"listing_id": TYPE_INT},
 	"appoint_governor": {},
@@ -186,7 +186,7 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 				sold["item"] = item_id
 			return sold
 		"bazaar_list":
-			var listed := Bazaar.list_good(db, s, a["index"], a["price"], now)
+			var listed := Bazaar.list_good(db, s, a["index"], a["price"], now, a["scroll_tier"])
 			listed["ok"] = listed["code"] == Bazaar.RESULT_OK
 			return listed
 		"bazaar_cancel":
@@ -196,7 +196,7 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			bought["ok"] = bought["code"] == Bazaar.RESULT_OK
 			return bought
 		"upgrade_item":
-			var upgraded := HeroItems.upgrade(db, s, a["index"], a["slot"])
+			var upgraded := HeroItems.upgrade(db, s, a["index"], a["slot"], a["scroll_tier"])
 			upgraded["ok"] = upgraded["code"] == HeroItems.RESULT_OK
 			return upgraded
 		"research_tree":
@@ -303,6 +303,8 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 		"set_auto_develop":
 			if not Governor.is_appointed(s):
 				return _fail(Governor.FAIL_NOT_APPOINTED)
+			if a["enabled"] and not AutoBuild.allowed(s):
+				return _fail(FAIL_NOT_ALLOWED)
 			if s.village.auto_develop == a["enabled"]:
 				return _fail(FAIL_NO_CHANGE)
 			s.village.auto_develop = a["enabled"]

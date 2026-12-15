@@ -223,3 +223,22 @@ func test_focus_builds_storage_when_full() -> void:
 	var s := _focus_state("attack")
 	s.resources["crop"] = float(Economy.capacity(db, s, "crop"))
 	check_eq(AutoBuild.pick(db, s, GameStateData.SLOT_VILLAGE).building_id, "ambar")
+
+
+## Görkem (2026-12-15): çevrimiçi oyunda insan oyuncunun ilk köyünde (başkent) otomatik geliştirme yok.
+func test_online_capital_has_no_auto_develop() -> void:
+	var db := real_db()
+	var s := GameStateData.create_new(db, 1000.0, 42, GameStateData.MODE_MULTIPLAYER)
+	Governor.appoint(db, s)
+	check(not AutoBuild.allowed(s), "çevrimiçi başkent")
+	var r := Commands.execute(db, s, s.player.id, "set_auto_develop", {"enabled": true}, 1000.0, false)
+	check_eq(r["code"], Commands.FAIL_NOT_ALLOWED)
+	s.village.auto_develop = true   # eski kayıttan kalmış olsa bile çalışmaz
+	check(not AutoBuild.is_active(s))
+	s.player.ai = true
+	check(AutoBuild.allowed(s), "yapay zekâ oyuncu başkentinde açık")
+	s.player.ai = false
+	s.village.capital = false
+	check(AutoBuild.allowed(s), "yeni köyde açılabilir")
+	var single := new_state()
+	check(AutoBuild.allowed(single), "tek oyunculuda başkentte de var")

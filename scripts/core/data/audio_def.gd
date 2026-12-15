@@ -19,13 +19,15 @@ var music_fade_sec: float = 2.0
 var music: Dictionary[String, Array] = {}
 ## Medeniyet → sırayla çalan liste (Görkem, 2026-12-15); tanımlıysa görünümün listesinin yerine geçer.
 var civ_music: Dictionary[String, Array] = {}
+## Anasayfanın müziği (döngüde; "" = yok).
+var home_music: String = ""
 ## görünüm → {"file": yol, "volume_db": float}
 var ambience: Dictionary[String, Dictionary] = {}
 ## ses kimliği (veya "<medeniyet>:<kimlik>") → {"files": Array[String], "volume_db": float}
 var sounds: Dictionary[String, Dictionary] = {}
 ## bina kimliği → seçilince çalan ses kimliği (listede olmayan bina sessiz; Sound._on_selection_changed).
 var building_select: Dictionary[String, String] = {}
-## Vakit sesleri (Görkem, 2026-12-15): medeniyet → {file, volume_db, max_seconds, duck_db, times: [saat (sayı) ya da
+## Vakit sesleri (Görkem, 2026-12-15): medeniyet → {file, volume_db, min_seconds, duck_db, times: [saat (sayı) ya da
 ## seasons.json › day anahtarı ("imsak", "ogle", …; mevsime göre kayar)]}.
 var calls: Dictionary[String, Dictionary] = {}
 
@@ -55,10 +57,12 @@ static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 		def.volumes[key] = check.get_number(vol, key, "volumes", 0.0, 1.0)
 
 	var mus := check.get_dict(d, "music", "")
-	var mus_keys: Array[String] = ["fade_sec", "civ"]
+	var mus_keys: Array[String] = ["fade_sec", "civ", "home"]
 	mus_keys.append_array(VIEWS)
 	check.check_keys(mus, "music", mus_keys)
 	def.music_fade_sec = check.get_number(mus, "fade_sec", "music", 0.0)
+	if mus.has("home"):
+		def.home_music = _path(check, check.get_string(mus, "home", "music"), "music.home")
 	for view in VIEWS:
 		var list := check.get_array(mus, view, "music")
 		var paths: Array[String] = []
@@ -129,7 +133,7 @@ static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 				check.error(cp, "'%s' bilinmeyen medeniyet" % civ)
 				continue
 			var src := check.get_dict(calls, civ, "calls")
-			check.check_keys(src, cp, ["file", "volume_db", "max_seconds", "duck_db", "times"])
+			check.check_keys(src, cp, ["file", "volume_db", "min_seconds", "duck_db", "times"])
 			var times: Array = []
 			for t: Variant in check.get_array(src, "times", cp, -1, 1):
 				if t is float or t is int:
@@ -140,7 +144,7 @@ static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 					check.error(cp + ".times", "saat ya da %s olmalı: %s" % [", ".join(SeasonsDef.DAY_KEYS), t])
 			def.calls[civ] = {"file": _path(check, check.get_string(src, "file", cp), DataCheck.join(cp, "file")),
 					"volume_db": check.get_number(src, "volume_db", cp, -60.0, 12.0),
-					"max_seconds": check.get_number(src, "max_seconds", cp, 1.0),
+					"min_seconds": check.get_number(src, "min_seconds", cp, 0.0),
 					"duck_db": check.get_number(src, "duck_db", cp, -60.0, 0.0), "times": times}
 	return def
 

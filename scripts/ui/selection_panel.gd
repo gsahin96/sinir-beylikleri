@@ -916,11 +916,13 @@ func _fill_governor(db: GameDb, s: GameStateData) -> void:
 				+ "kaynak yettiği an sırayla başlatılır. Her kuyrukta en fazla %d iş.") % Governor.plan_limit(db, s)
 		_governor_button.text = "Valiyi görevden al"
 		_governor_button.theme_type_variation = &"GhostButton"
-		_auto_develop.visible = true
+		_auto_develop.visible = AutoBuild.allowed(s)
+		if not AutoBuild.allowed(s):
+			_governor_text.text += " Çevrimiçi oyunda ilk köyünde otomatik geliştirme yok; yeni köylerinde açabilirsin."
 		_auto_develop.set_pressed_no_signal(s.village.auto_develop)
 		_auto_develop.tooltip_text = ("Senin sıran hep önce gelir. Sıra boşken vali seçtiğin odağa göre kurar; "
 				+ "Savunma ve Saldırı'da asker de eğitir, Saldırı'da yakındaki obaları ve vahaları yağmalar.")
-		_focus_box.visible = s.village.auto_develop and not _focus_buttons.is_empty()
+		_focus_box.visible = AutoBuild.is_active(s) and not _focus_buttons.is_empty()
 		var mode := AutoBuild.focus(db, s)
 		for id: String in _focus_buttons:
 			_focus_buttons[id].set_pressed_no_signal(id == mode)

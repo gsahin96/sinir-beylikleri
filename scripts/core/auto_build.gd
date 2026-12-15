@@ -25,9 +25,15 @@ extends RefCounted
 ## Saf ve belirlenimci: aynı durumda aynı işi seçer; seçim sıraya yazılmaz, her seferinde yeniden hesaplanır.
 
 
-## Köyde otomatik geliştirme etkin mi (vali atanmış ve açık).
+## Köyde otomatik geliştirme etkin mi (vali atanmış, açık ve bu köyde izinli).
 static func is_active(s: GameStateData) -> bool:
-	return s.governor and s.village.auto_develop
+	return s.governor and s.village.auto_develop and allowed(s)
+
+
+## Bağlam köyünde otomatik geliştirme açılabilir mi: çevrimiçi oyunda insan oyuncunun başkentinde (oyuna başladığı
+## ilk köy) yok (Görkem, 2026-12-15); yeni köylerinde ve yapay zekâ oyuncularda var.
+static func allowed(s: GameStateData) -> bool:
+	return not (s.is_multiplayer() and s.village.capital and not s.player.ai)
 
 
 ## governor_plan etkisinin otomatik geliştirme kuralları (yoksa boş).

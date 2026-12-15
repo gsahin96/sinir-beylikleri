@@ -4,7 +4,7 @@ extends RefCounted
 ## bağlanan oyuncular burada toplanır. Mod "Takım 1 / Takım 2" (`teams`; takımlar eşit olmak zorunda değil, takım başına
 ## en fazla haritanın oyuncu sınırının yarısı) veya herkes tek. Her oyuncu kendi takımını ve medeniyetini seçer;
 ## yalnızca kurucu (ilk giren hesap): modu, hızı ve haritayı değiştirir, oyuncuyu başka takıma taşır, yapay zekâ
-## ekler/çıkarır (yalnızca balance.test_tools açıkken) ve oyunu başlatır. Başlatınca dünya kurulur, herkes aynı anda
+## ekler/çıkarır (2026-12-15'ten beri her zaman; önceden yalnızca balance.test_tools açıkken) ve oyunu başlatır. Başlatınca dünya kurulur, herkes aynı anda
 ## takım arkadaşlarının yanında başlar (`start`). Ağdan bağımsız; ServerCore kullanır.
 
 const MODE_TEAMS := "teams"
@@ -104,8 +104,6 @@ func apply(db: GameDb, actor: String, cmd: String, args: Dictionary) -> String:
 		"add_bot":
 			if not is_host:
 				return FAIL_NOT_HOST
-			if not db.balance.test_tools:
-				return FAIL_NO_BOTS
 			if members.size() >= max_players(db):
 				return FAIL_FULL
 			var team := int(args.get("team", -1)) if mode == MODE_TEAMS else -1
@@ -203,7 +201,7 @@ func view(db: GameDb, viewer: String) -> Dictionary:
 		host_name = str(members[hi]["name"])
 	return {"t": "lobby", "mode": mode, "speed": speed, "map_size": map_size, "members": list,
 			"is_host": viewer == host, "host_name": host_name, "max_players": max_players(db),
-			"team_limit": team_limit(db), "bots_allowed": db.balance.test_tools}
+			"team_limit": team_limit(db), "bots_allowed": true}   # 2026-12-15: test araçlarından bağımsız (Görkem)
 
 
 ## Oyunu başlatır: dünyayı kurar (önce kurucu, sonra katılma sırasıyla; yapay zekâlar Bots.add_bot). Dönen
