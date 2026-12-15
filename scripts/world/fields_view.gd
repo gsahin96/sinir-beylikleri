@@ -25,6 +25,10 @@ const POP_RATE_REFRESH := 1.0
 
 var _village_model: Node3D
 var _hex_stale := false
+## Alan sırası → altıgen yuvası (fields_layout.json › group_angles; boşsa sıra = yuva) ve tür dilimleri
+## ({tür: [merkez açı, yarı genişlik]} derece; çevre bu dilimlerin arkasını türüne göre süsler).
+var _slot_of: Array[int] = []
+var _sectors: Dictionary = {}
 var _pop_acc: Array[float] = []
 var _pop_wait: Array[float] = []
 var _pop_rates: Array[float] = []
@@ -52,8 +56,79 @@ func _entity_ids() -> Array[String]:
 func _entity_position(id: String) -> Vector3:
 	var layout := GameData.db.fields_layout
 	var hexes := HexLayout.rings(layout.rings)
-	var p := HexLayout.to_world(hexes[int(id)], layout.hex_radius() * layout.spacing)
+	if _slot_of.is_empty():
+		_group_fields()
+	var p := HexLayout.to_world(hexes[_slot_of[int(id)]], layout.hex_radius() * layout.spacing)
 	return Vector3(p.x, 0.0, p.y)
+
+
+## Aynı türden alanlar yan yana (Görkem, 2026-12-15): yuvalar açıya göre sıralanır, her tür ardışık bir dilim alır;
+## dilimlerin başlangıcı türlerin hedef açılarına (group_angles) en yakın olacak biçimde seçilir. Alanın türü,
+## seviyesi ve kayıttaki sırası değişmez; yalnızca ekrandaki yeri.
+func _group_fields() -> void:
+	var db := GameData.db
+	var layout := db.fields_layout
+	var hexes := HexLayout.rings(layout.rings)
+	var count := db.fields.layout.size()
+	_slot_of.clear()
+	for i in count:
+		_slot_of.append(i)
+	_sectors.clear()
+	if layout.group_angles.is_empty():
+		return
+	var angles: Array[float] = []
+	for k in count:
+		var p := HexLayout.to_world(hexes[k], 1.0)
+		angles.append(fposmod(rad_to_deg(atan2(p.y, p.x)), 360.0))
+	var by_angle: Array[int] = []
+	for k in count:
+		by_angle.append(k)
+	by_angle.sort_custom(func(a: int, b: int) -> bool: return angles[a] < angles[b])
+	var types: Array[String] = []
+	for type_id: String in layout.group_angles:
+		if db.fields.layout.has(type_id):
+			types.append(type_id)
+	types.sort_custom(func(a: String, b: String) -> bool:
+		return layout.group_angles[a] < layout.group_angles[b])
+	var best_start := 0
+	var best_error := INF
+	for start in count:
+		var error := 0.0
+		var at := start
+		for type_id in types:
+			var n := db.fields.layout.count(type_id)
+			error += absf(angle_difference(deg_to_rad(_mean_angle(angles, by_angle, at, n)),
+					deg_to_rad(layout.group_angles[type_id])))
+			at += n
+		if error < best_error:
+			best_error = error
+			best_start = start
+	var at := best_start
+	for type_id in types:
+		var n := db.fields.layout.count(type_id)
+		var slots: Array[int] = []
+		for k in n:
+			slots.append(by_angle[(at + k) % count])
+		var mean := _mean_angle(angles, by_angle, at, n)
+		var half := 0.0
+		for slot in slots:
+			half = maxf(half, absf(rad_to_deg(angle_difference(deg_to_rad(mean), deg_to_rad(angles[slot])))))
+		_sectors[type_id] = [mean, half]
+		var k := 0
+		for i in count:
+			if db.fields.layout[i] == type_id:
+				_slot_of[i] = slots[k]
+				k += 1
+		at += n
+
+
+## Açıya göre sıralı yuvalardan `from`'dan başlayan `n` tanesinin ortalama açısı (derece, çember üstünde).
+static func _mean_angle(angles: Array[float], by_angle: Array[int], from: int, n: int) -> float:
+	var v := Vector2.ZERO
+	for k in n:
+		var a := deg_to_rad(angles[by_angle[(from + k) % by_angle.size()]])
+		v += Vector2(cos(a), sin(a))
+	return fposmod(rad_to_deg(v.angle()), 360.0)
 
 
 func _visual_entity(id: String) -> String:
@@ -171,7 +246,16 @@ func _build_static() -> void:
 			for c in centers:
 				best = minf(best, p.distance_to(c) - radius)
 			return best
-		var params := GameData.db.visuals.params_for(SCENERY_ID, 0)
+		var params := GameData.db.visuals.params_for(SCENERY_ID, 0).duplicate(true)
+		# Tür dilimlerinin arkası türüne göre (orman, dağ, ova, kızıl toprak; params.sector_kinds).
+		var kinds: Dictionary = params.get("sector_kinds", {})
+		var sectors: Array = []
+		for type_id: String in _sectors:
+			if kinds.has(type_id):
+				sectors.append({"angle": _sectors[type_id][0],
+						"half": float(_sectors[type_id][1]) + float(params.get("sector_margin", 12.0)),
+						"kind": str(kinds[type_id])})
+		params["sectors"] = sectors
 		var hex := Scenery.hex_polygon(ground_radius)
 		scenery.build(params, hex, GROUND_TOP, occupied)
 		# Uzak katman: zemin ekranın kenarına kadar sürer, alanların çevresinin dışı orman (sade ağaçlar).

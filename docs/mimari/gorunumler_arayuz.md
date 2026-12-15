@@ -64,3 +64,13 @@
 - Seçim panelinin ana düğmesi (`İnşa et / Sıraya ekle / Gönder …`) `ACTION_MODE_BUTTON_PRESS`: basınca tetiklenir (panel sık yenilenip kayınca bırakınca tetiklenen tıklama kayboluyordu).
 - **Tuzak:** `LineEdit.max_length`'i her yenilemede atama: metni yeniden yazar, imleci sıfırlar ve yazılanı bozar (kahraman adı yazılamıyordu); yalnızca değişince ata.
 - Headless test ipucu: fare olayı denerken `get_viewport().push_input(event, true)` kullan (headless pencerenin ölçeği yanlış; `Input.parse_input_event` olayı iletmez).
+
+### Araziler türüne göre gruplu (Görkem'in isteği, 2026-12-15; §4.11'e ek)
+- "Bütün odun arazileri yan yana, arkası ormanlık; demir madenleri yan yana, arkası dağ; tarlalar yan yana, düz ova."
+  Yalnızca görünüş: `fields_layout.json › group_angles` (tür → dilim merkezinin açısı; 45 ekranın altı, 135 solu, 225
+  üstü, 315 sağı): tarlalar önde, ormanlık solda, demir arkada, kil sağda. `FieldsView._group_fields` yuvaları açıya
+  göre sıralar, her tür ardışık bir dilim alır, başlangıç hedef açılara en yakın seçilir; alan sırası → yuva
+  (`_slot_of`). Alanın türü, seviyesi ve kayıttaki sırası değişmez (kayıt ve kurallar dokunulmadı).
+- Dilimlerin arkası (`Scenery._sector_kind / _sector_place`, `visuals.json › fields_scenery.sector_kinds / sector_rules`):
+  forest sık orman; mountain yakında iri kayalar, uzak katmanda karlı tepeli dağlar; plain ağaçsız ova; clay kızıl
+  toprak lekeleri ve kayalar. Dilim payı `sector_margin` 14°.

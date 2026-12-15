@@ -7,6 +7,8 @@ var spacing: float = 1.0
 var ground_margin: float = 0.0
 ## Alan sayısından hesaplanan halka sayısı (18 alan → 2 halka).
 var rings: int = 0
+## Tür → dilim merkezinin açısı (derece; isteğe bağlı): aynı türden alanlar yan yana (FieldsView).
+var group_angles: Dictionary[String, float] = {}
 
 
 ## Altıgenin merkezden köşeye yarıçapı.
@@ -26,11 +28,17 @@ static func rings_for(field_count: int) -> int:
 
 
 static func parse(d: Dictionary, check: DataCheck, field_count: int) -> FieldsLayoutDef:
-	check.check_keys(d, "", ["hex_corner_to_corner", "spacing", "ground_margin"])
+	check.check_keys(d, "", ["hex_corner_to_corner", "spacing", "ground_margin", "group_angles"])
 	var def := FieldsLayoutDef.new()
 	def.hex_corner_to_corner = check.get_number(d, "hex_corner_to_corner", "", 0.5)
 	def.spacing = check.get_number(d, "spacing", "", 1.0, 3.0)
 	def.ground_margin = check.get_number(d, "ground_margin", "", 0.0)
+	var groups: Variant = d.get("group_angles", {})
+	if groups is Dictionary:
+		for key: Variant in groups:
+			def.group_angles[str(key)] = float(groups[key])
+	else:
+		check.error("group_angles", "tür → açı sözlüğü olmalı")
 	def.rings = rings_for(field_count)
 	if def.rings < 0:
 		check.error("", "fields.json'daki %d alan tam halka oluşturmuyor (6, 18, 36, 60... olmalı)" % field_count)

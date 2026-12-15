@@ -37,6 +37,8 @@ const FLOAT_TIME := 1.3
 ## Nüfus: birim başına simge sayısı ve binanın yere oturmasını (EventFx.SETTLE_TIME) bekleme.
 const POPULATION_ICONS_PER_UNIT := 4.0
 const POPULATION_DELAY := 0.55
+## Aynı anda uçan nüfus simgesi sınırı (birçok alan birden biterse sayı doğrudan artar, ekran dolmaz).
+const POPULATION_MAX_IN_FLIGHT := 12
 ## Tehlike halesi: en koyu kenar saydamlığı, atış süresi (sn), renk.
 const DANGER_ALPHA := Vector2(0.3, 0.55)
 const DANGER_PERIOD := 1.6
@@ -68,6 +70,7 @@ var _flash := ColorRect.new()
 var _danger := false
 var _danger_time := 0.0
 var _flash_tween: Tween
+var _population_in_flight := 0
 
 
 func _ready() -> void:
@@ -186,6 +189,11 @@ func _on_population_gained(amount: float, world_position: Vector3) -> void:
 	if not _root.get_global_rect().has_point(origin):
 		return
 	var count := clampi(roundi(amount * POPULATION_ICONS_PER_UNIT), MIN_ICONS - 1, MAX_ICONS - 4)
+	if _population_in_flight + count > POPULATION_MAX_IN_FLIGHT:
+		return
+	_population_in_flight += count
+	get_tree().create_timer(POPULATION_DELAY + 2.5).timeout.connect(func() -> void:
+		_population_in_flight = maxi(0, _population_in_flight - count))
 	top.call("population_hold", count, amount)
 	var texture := Icons.texture(GameState.db, "population", ICON_SIZE * 2)
 	for i in count:

@@ -200,6 +200,13 @@
     "fields_scenery": [{ "min_level": 0, "scene": "res://scenes/views/scenery.tscn", "params": {
       "_aciklama": "Araziler görünümünde alanların dışındaki zemine orman (yalnızca görsel). Zemin spacing m aralıklı ızgarada, jitter (aralığın oranı) kadar kaydırılmış noktalar taranır; alanların field_clearance m yakınına konmaz, field_fade m içinde seyrekleşir. Bir noktaya süs konma olasılığı = density_base + density_noise × gürültü(−1..1; noise_scale m kümeler) + density_edge × kenara yakınlık (zemin kenarından edge_band m içinde artar). Tür payları: rock_share kaya, bush_share çalı, kalanın pine_share'i iğne yapraklı, gerisi yaprak döken. Ağaç boyu tree_scale_min..max. Ağaç konmayan noktalar (alanların meadow_clearance m dışı dahil) tuft_share olasılıkla ot öbeği, flower_share olasılıkla çiçek (renkleri flower_colors) alır. seed yerleşimi değiştirir. enabled false ise hiç kurulmaz.",
       "enabled": true, "seed": 7,
+      "sector_kinds": { "wood": "forest", "iron": "mountain", "crop": "plain", "clay": "clay" }, "sector_margin": 14,
+      "sector_rules": {
+        "_aciklama": "Tür dilimlerinin arkası (Görkem 2026-12-15; fields_layout.json › group_angles): forest sık orman (density, pine_share); mountain yakında kayalar (rock_chance, rock_min/max m), uzakta karlı tepeli dağlar (peak_chance, peak_min/max m yarıçap, peak_clearance m alanlardan uzaklık); plain ağaçsız ova (bush_chance); clay kızıl toprak lekeleri ve kayalar (patch_chance, rock_chance, earth_color).",
+        "forest": { "density": 0.88, "pine_share": 0.7 },
+        "mountain": { "rock_chance": 0.45, "rock_min": 0.4, "rock_max": 1.3, "rock_color": "#8E8A82", "peak_chance": 0.35, "peak_min": 3.0, "peak_max": 7.0, "peak_clearance": 3.0, "snow_color": "#F2F0EA" },
+        "plain": { "bush_chance": 0.03 },
+        "clay": { "patch_chance": 0.35, "rock_chance": 0.12, "earth_color": "#B5704B" } },
       "spacing": 1.1, "jitter": 0.45, "field_clearance": 0.5, "field_fade": 2.5, "edge_margin": 0.4,
       "noise_scale": 5.0, "density_base": 0.35, "density_noise": 0.55, "density_edge": 0.7, "edge_band": 7.0,
       "rock_share": 0.05, "bush_share": 0.14, "pine_share": 0.55,

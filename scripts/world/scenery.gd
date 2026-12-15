@@ -112,6 +112,9 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 			if near < meadow_clearance:
 				continue
 			var at := Vector3(p.x, ground_y, p.y)
+			var kind := _sector_kind(p)
+			if not kind.is_empty() and near >= clearance and _sector_place(kind, at, i, near):
+				continue
 			if near < clearance:
 				_meadow(at, i)
 				continue
@@ -326,6 +329,77 @@ func _bridges(river: Dictionary, ground_y: float) -> void:
 
 ## Açık halka (params.open_ring: inner..outer m, kenarlarda fade m yumuşar): ağaç yoğunluğu density katına iner
 ## (tarım kuşağı ağaçlarla kapanmasın).
+## Araziler'de tür dilimlerinin arkası (params.sectors: [{angle, half (derece), kind}]; FieldsView): noktanın düştüğü
+## dilimin türü ("" = dilim dışı, olağan orman).
+func _sector_kind(p: Vector2) -> String:
+	var sectors: Array = _params.get("sectors", [])
+	if sectors.is_empty():
+		return ""
+	var a := rad_to_deg(atan2(p.y, p.x))
+	for s: Dictionary in sectors:
+		if absf(rad_to_deg(angle_difference(deg_to_rad(a), deg_to_rad(float(s["angle"]))))) <= float(s["half"]):
+			return str(s["kind"])
+	return ""
+
+
+## Dilime göre yerleştirme (params.sector_rules[kind]); true dönerse nokta işlendi:
+##   forest: sık orman (yoğunluk alt sınırı yüksek, çoğu iğne yapraklı).
+##   mountain: yakında iri kayalar ve seyrek çam; uzak katmanda (simple_trees) karlı tepeli dağlar.
+##   plain: ağaçsız düz ova (ot öbekleri, çiçek, ara sıra çalı).
+##   clay: kızıl toprak lekeleri, kızıl kayalar, seyrek çalı.
+func _sector_place(kind: String, at: Vector3, i: int, near: float) -> bool:
+	var rules: Dictionary = (_params.get("sector_rules", {}) as Dictionary).get(kind, {})
+	var far := bool(_params.get("simple_trees", false))
+	var roll := _rand(i, 40)
+	match kind:
+		"forest":
+			if roll < float(rules.get("density", 0.85)):
+				var scale := lerpf(float(_params.get("tree_scale_min", 0.8)), float(_params.get("tree_scale_max", 1.5)),
+						_rand(i, 5))
+				if _rand(i, 41) < float(rules.get("pine_share", 0.7)):
+					_pine(at, scale, _rand(i, 6) * TAU, _shade("pine", "pine_dark", _rand(i, 8)))
+				else:
+					_deciduous(at, scale, _rand(i, 6) * TAU, _shade("leaf", "leaf_light", _rand(i, 8)))
+			return true
+		"mountain":
+			var rock: Color = Color.from_string(str(rules.get("rock_color", "#8E8A82")), Color.GRAY)
+			if far:
+				if roll < float(rules.get("peak_chance", 0.3)) and near > float(rules.get("peak_clearance", 4.0)):
+					var r := lerpf(float(rules.get("peak_min", 2.5)), float(rules.get("peak_max", 6.0)), _rand(i, 42))
+					var h := r * lerpf(1.1, 1.7, _rand(i, 43))
+					var turn := _rand(i, 44) * TAU
+					_cone(at, r, h, 6, rock.darkened(0.12 * _rand(i, 45)), turn)
+					var snow := Color.from_string(str(rules.get("snow_color", "#F2F0EA")), Color.WHITE)
+					_cone(at + Vector3(0, h * 0.62, 0), r * 0.38 * 1.02, h * 0.38 * 1.02, 6, snow, turn)
+				elif roll < 0.6:
+					_pine(at, lerpf(0.8, 1.3, _rand(i, 5)), _rand(i, 6) * TAU, _shade("pine", "pine_dark", _rand(i, 8)))
+				return true
+			if roll < float(rules.get("rock_chance", 0.45)):
+				var r := lerpf(float(rules.get("rock_min", 0.4)), float(rules.get("rock_max", 1.3)), _rand(i, 42))
+				_frustum(at, r, r * 0.7, r * 0.5, 5, rock.darkened(0.15 * _rand(i, 45)), _rand(i, 44) * TAU)
+			elif roll < 0.7:
+				_pine(at, lerpf(0.7, 1.2, _rand(i, 5)), _rand(i, 6) * TAU, _shade("pine", "pine_dark", _rand(i, 8)))
+			return true
+		"plain":
+			if roll < float(rules.get("bush_chance", 0.04)):
+				_bush(at, 0.25 + 0.15 * _rand(i, 7), _shade("bush", "leaf", _rand(i, 8)))
+			else:
+				_meadow(at, i)
+			return true
+		"clay":
+			var earth := Color.from_string(str(rules.get("earth_color", "#B5704B")), Color.SIENNA)
+			if roll < float(rules.get("patch_chance", 0.35)):
+				_frustum(at, lerpf(0.5, 1.1, _rand(i, 42)), lerpf(0.45, 1.0, _rand(i, 42)), 0.04, 6,
+						earth.darkened(0.12 * _rand(i, 45)), _rand(i, 44) * TAU)
+			elif roll < float(rules.get("patch_chance", 0.35)) + float(rules.get("rock_chance", 0.12)):
+				var r := 0.25 + 0.4 * _rand(i, 43)
+				_frustum(at, r, r * 0.55, r * 0.45, 5, earth.darkened(0.25), _rand(i, 44) * TAU)
+			elif roll < 0.62:
+				_bush(at, 0.22 + 0.15 * _rand(i, 7), _shade("bush", "leaf", _rand(i, 8)))
+			return true
+	return false
+
+
 func _ring_factor(p: Vector2) -> float:
 	var ring: Dictionary = _params.get("open_ring", {})
 	if ring.is_empty():
