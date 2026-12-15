@@ -308,7 +308,9 @@ func test_loot_uses_carry_factor() -> void:
 	var loot := 0
 	for res_id: String in report["loot"]:
 		loot += int(report["loot"][res_id])
-	check_eq(loot, floori(survivors * 50 * 1.4 + 0.0001), "ganimet taşıma +%40 ile")
+	# Obada biriken biraz altın da orantıyla alınır; her kalemin aşağı yuvarlanması birkaç birim eksik bırakabilir.
+	var expected := floori(survivors * 50 * 1.4 + 0.0001)
+	check(loot <= expected and loot >= expected - 5, "ganimet taşıma +%%40 ile: %d / %d" % [loot, expected])
 	check_approx(float(report["carry_factor"]), 1.4)
 
 

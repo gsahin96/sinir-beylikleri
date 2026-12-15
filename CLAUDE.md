@@ -81,7 +81,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 project.godot
 CLAUDE.md
 reference/            web prototipi (sadece referans, oyuna dahil değil)
-data/                 JSON veri dosyaları (buildings, fields, units, quests, balance, visuals, world, raids, hero, rivals, victory, titles, audio, teams, bots, research_tree, civilizations, rulers, seasons)
+data/                 JSON veri dosyaları (buildings, fields, units, quests, balance, visuals, world, raids, hero, rivals, victory, titles, audio, teams, bots, research_tree, civilizations, rulers, seasons, gold)
 scripts/
   autoload/           EventBus, GameData, GameState, GameClock, SaveSystem
   core/               saf oyun kuralları: economy, construction, training, combat, world, raids, quests, market
@@ -104,7 +104,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
 - Testler: `tests/test_*.gd` dosyaları `TestCase`'ten türer, `test_` ile başlayan her metot bir testtir. Çalıştırma: `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1).
 
-### 4.9–4.56 Ayrıntılı bölümler: `docs/mimari/` (dizin)
+### 4.9–4.57 Ayrıntılı bölümler: `docs/mimari/` (dizin)
 - **Kural:** §4.9–§4.48 (uygulanmış sistemlerin ayrıntısı) 2026-12-13'ten beri `docs/mimari/` altındaki dosyalarda; metin
   aynen taşındı, bölüm numaraları ve karar tarihleri korundu. Bu dosyalar CLAUDE.md'nin parçasıdır, kararların tek
   kaynağı yine bu ikisidir. **Bir konuda çalışmadan önce aşağıdaki dizinden o konunun dosyasını oku** (kod, kayıt biçimi,
@@ -163,6 +163,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.54 | Hazır CC0 köylüler (Quaternius) ve şehir sokaklarında köy yaşamı | `docs/mimari/ortam_ses.md` |
 | 4.55 | Mevsimler (üretim, yolculuk, görünüş), mevsime göre ezan, Roma çanı | `docs/mimari/ortam_ses.md` |
 | 4.56 | + basma: parşömenler, eşya artıları, yanma, basma ekranı | `docs/mimari/kahraman.md` |
+| 4.57 | Altın: hazine, altın damarları, ganimet, haraç, kese; seçkin birlik ve hükümdar bedeli | `docs/mimari/altin_pazar.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
@@ -171,6 +172,7 @@ Aşağıdaki sayılar prototiple aynıdır ve `data/` dosyalarına taşınacakt�
 ### 5.1 Kaynaklar
 - Dört kaynak: **Kereste (wood), Kil (clay), Demir (iron), Tahıl (crop)**.
 - Başlangıç: her kaynaktan 750.
+- **Altın** (Görkem, 2026-12-15; §4.57): beşinci, nadir kaynak; köyde değil oyuncunun hazinesinde (sınırsız, yağmalanmaz). Altın damarı ilhakı, oba/beylik ganimeti, haraç ve macera kesesiyle gelir; seçkin birlikler ve hükümdarlar ister.
 - **Depo** kereste/kil/demir kapasitesini, **Tahıl Ambarı** tahıl kapasitesini belirler. Kapasite tablosu (seviye 0–10):
   `[800, 1200, 1700, 2300, 3100, 4000, 5000, 6300, 7800, 12000, 16000]` (tempo turu: son iki seviye 9.600 / 11.800'den; Hamam, Ahır ve Silahhane en üste çıkabilsin diye)
 - Kapasiteyi aşan üretim kaybolur. Maliyeti kapasiteyi aşan bir şey inşa edilemez.

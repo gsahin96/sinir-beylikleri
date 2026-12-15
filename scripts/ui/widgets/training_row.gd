@@ -145,7 +145,12 @@ func refresh_live(db: GameDb, s: GameStateData) -> void:
 	if not _controls.visible:
 		return
 	var count := int(_count.value)
-	_chips.show_cost(db, Training.total_cost(db, unit_id, maxi(count, 1)), s.resources)
+	var cost := Training.total_cost(db, unit_id, maxi(count, 1))
+	var available := s.resources.duplicate()
+	if db.units[unit_id].gold > 0:   # seçkin birlik: altın çipi (hazineden)
+		cost[Gold.ID] = db.units[unit_id].gold * maxi(count, 1)
+		available[Gold.ID] = s.gold
+	_chips.show_cost(db, cost, available)
 	_max_button.text = "En fazla (%d)" % Training.max_affordable(db, s, unit_id)
 	var result := Training.check_train(db, s, unit_id, count)
 	_train_button.disabled = result != Training.RESULT_OK

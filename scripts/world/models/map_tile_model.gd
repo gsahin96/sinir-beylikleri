@@ -61,6 +61,11 @@ const MAP_COLORS := {
 	"annexed": "#2F7D4E",
 	"home_flag": "#1F4E9C",
 	"chest": "#D98E04",
+	"gold_ore": "#F2C230",
+	"gold_ore_dark": "#C9971A",
+	"mine_rock": "#6A645C",
+	"mine_rock_dark": "#4E4943",
+	"mine_dirt": "#8A7458",
 	"roman_stone": "#D8C9A3",
 	"roman_plaster": "#D9A65A",
 	"marble": "#E8DFC8",
@@ -305,7 +310,10 @@ func _build_stage(_stage: int, y: float) -> void:
 		"camp":
 			_camp(y, level)
 		"oasis":
-			_oasis(y, level, bool(_info.get("annexed", false)))
+			if bool(_info.get("gold_vein", false)):
+				_gold_vein(y, bool(_info.get("annexed", false)))
+			else:
+				_oasis(y, level, bool(_info.get("annexed", false)))
 		"adventure":
 			_adventure(y)
 		"rival":
@@ -1050,6 +1058,39 @@ func _oasis(y: float, level: int, annexed: bool) -> void:
 	if annexed:
 		_hut(Vector3(1.25, y, 1.2), 0.5, 0.45, 0.4)
 		_flag(Vector3(1.45, y, -1.3), 1.5, Vector2(0.5, 0.32))
+		_top = 1.6
+
+
+## Altın damarı (Görkem, 2026-12-15): kayalık tepecik, yarığında parlayan altın damarları ve külçeler, maden ağzı;
+## ilhaklıysa ağızda kazık ve bayrak.
+func _gold_vein(y: float, annexed: bool) -> void:
+	_cylinder(Vector3(0, y, 0), 1.5, 0.05, "mine_dirt", 9)
+	# Koyu kayalık; her kayanın tepesinden altın kristalleri fışkırır.
+	var rocks := [[Vector3(-0.45, y, -0.35), 1.15, 0], [Vector3(0.55, y, -0.45), 0.9, 1], [Vector3(0.05, y, 0.3), 0.75, 2],
+			[Vector3(-1.0, y, 0.45), 0.5, 3]]
+	for r: Array in rocks:
+		var size: float = r[1]
+		var i := int(r[2])
+		var base: Vector3 = r[0]
+		var piece := _part(_model, Vector3(size, size * 0.7, size * 0.85), base,
+				_material("mine_rock" if i % 2 == 0 else "mine_rock_dark"))
+		piece.rotation = Vector3(0.15 * (_rand(i, 71) - 0.5), _rand(i, 72) * TAU, 0.15 * (_rand(i, 73) - 0.5))
+		for k in 2:
+			var crystal := _part(_model, Vector3(0.14, 0.3 - 0.08 * k, 0.14),
+					base + Vector3(0.12 * (k * 2 - 1), size * 0.62, 0.06 * k), _material("gold_ore" if k == 0 else "gold_ore_dark"))
+			crystal.rotation = Vector3(0.35 * (k * 2 - 1), _rand(i * 3 + k, 74) * TAU, 0.3 * (_rand(i * 3 + k, 75) - 0.5))
+	# Önde altın yığını ve külçeler.
+	_cone(Vector3(0.75, y, 0.85), 0.32, 0.28, "gold_ore", 6)
+	for i in 3:
+		_box(Vector3(0.2, 0.1, 0.12), Vector3(0.2 + 0.24 * i, y, 1.2 - 0.08 * i), "gold_ore_dark" if i % 2 else "gold_ore")
+	# Maden ağzı: büyük kayanın önünde koyu açıklık, iki dikme ve kiriş.
+	_box(Vector3(0.46, 0.4, 0.06), Vector3(-0.45, y, 0.12), "shingle")
+	for x: float in [-0.7, -0.2]:
+		_box(Vector3(0.07, 0.48, 0.07), Vector3(x, y, 0.16), "timber")
+	_box(Vector3(0.62, 0.07, 0.08), Vector3(-0.45, y + 0.48, 0.16), "timber")
+	_top = 1.45
+	if annexed:
+		_flag(Vector3(1.2, y, -1.1), 1.5, Vector2(0.5, 0.32))
 		_top = 1.6
 
 

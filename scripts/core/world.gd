@@ -273,6 +273,7 @@ static func generate_sites(db: GameDb, map_seed: int, now: float, mode: String,
 			site.base_troops = _roll_troops(w.camps, site.level, rng)
 			for res_id in db.resource_ids:
 				site.stash[res_id] = w.camps.loot_start_per_level * site.level
+			site.stash[Gold.ID] = Gold.start_stash(db, site)
 			camps += 1
 		else:
 			site.kind = MapSite.KIND_OASIS
@@ -333,6 +334,7 @@ static func update_site(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 	for res_id in db.resource_ids:
 		if site.is_camp() or res_id == site.resource:
 			site.stash[res_id] = minf(cap, site.stash.get(res_id, 0.0) + growth)
+	Gold.grow_site(db, s, site, hours)
 	if site.troop_count() == 0 and site.respawn_at > 0.0 and t >= site.respawn_at:
 		site.troops = site.base_troops.duplicate()
 		site.respawn_at = 0.0

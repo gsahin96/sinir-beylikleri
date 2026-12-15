@@ -557,12 +557,17 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 			var rules := World.rules_for(db, site)
 			_description.text = "Eşkıyaların barındığı oba. Yağmalayınca ganimet kazanırsın; savunanları yeniden toplanır."
 			_add_detail("Tehlike", "Seviye %d / %d" % [site.level, rules.level_max])
+		elif Gold.is_vein(site):
+			_description.text = ("Vahşi hayvanların koruduğu nadir altın damarı. Biriken altını yağmalanır; temizleyip "
+					+ "kahramanla ilhak edersen hazinene sürekli altın akar.")
+			_add_detail("Damar gücü", "Seviye %d" % site.level)
+			_add_detail("Katkı", UiText.oasis_gain_text(db, site, s.speed))
 		else:
 			var rules := World.rules_for(db, site)
 			var res_name := db.resources[site.resource].name
 			_description.text = "Vahşi hayvanların koruduğu vaha. Temizleyip ilhak edersen %s üretimin artar." % res_name.to_lower()
 			_add_detail("Vaha gücü", "Seviye %d / %d" % [site.level, rules.level_max])
-			_add_detail("Katkı", "+%%%d %s" % [roundi(db.world.oases.production_bonus * 100), res_name])
+			_add_detail("Katkı", UiText.oasis_gain_text(db, site, s.speed))
 		if site.annexed:
 			_add_detail("Durum", "İlhak edildi, köyüne bağlı")
 		elif site.vassal:
@@ -576,9 +581,10 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 			_send.refresh(db, s)
 			# Vaha ilhakı kahramanla (Görkem'in kararı, 2026-12-11): savunanı kalmamış vahaya kahramanı gönder.
 			if site.is_oasis():
-				_add_detail("İlhak", ("Kahramanı (%s) bu vahaya gönder (tek başına ya da askerlerle): savaştan sonra "
-						+ "vahada hayvan kalmazsa ve kahraman sağsa vaha köyüne ilhak edilir. Hak %d / %d.") % [
-						s.hero_name, World.annexed_count(s), World.annex_slots(db, s)])
+				var place := "damar" if Gold.is_vein(site) else "vaha"
+				_add_detail("İlhak", ("Kahramanı (%s) buraya gönder (tek başına ya da askerlerle): savaştan sonra "
+						+ "burada hayvan kalmazsa ve kahraman sağsa %s köyüne ilhak edilir. Hak %d / %d.") % [
+						s.hero_name, place, World.annexed_count(s), World.annex_slots(db, s)])
 	_add_region_details(s, xy)
 
 	var lines: PackedStringArray = []
@@ -677,6 +683,7 @@ func _fill_player_intel(db: GameDb, s: GameStateData, v: VillageState) -> void:
 	var stash: Dictionary[String, int] = {}
 	for res_id in db.resource_ids:
 		stash[res_id] = int(intel.get("stash", {}).get(res_id, 0))
+	stash[Gold.ID] = int(intel.get("stash", {}).get(Gold.ID, 0))
 	_intel_chips.visible = true
 	_intel_chips.show_cost(db, stash)
 
@@ -795,6 +802,7 @@ func _fill_intel(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	var stash: Dictionary[String, int] = {}
 	for res_id in db.resource_ids:
 		stash[res_id] = int(site.intel["stash"].get(res_id, 0))
+	stash[Gold.ID] = int(site.intel["stash"].get(Gold.ID, 0))
 	_intel_chips.visible = true
 	_intel_chips.show_cost(db, stash)
 

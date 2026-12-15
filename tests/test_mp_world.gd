@@ -53,7 +53,7 @@ func test_mp_world_layout() -> void:
 		var d := World.nearest_distance(slots, site.x, site.y)
 		if site.is_camp():
 			camps += 1
-		elif site.is_oasis():
+		elif site.is_oasis() and not Gold.is_vein(site):
 			oases += 1
 		if site.is_rival():
 			rivals += 1
@@ -171,10 +171,12 @@ func test_player_colors() -> void:
 
 ## Harita boyutları (oyun kurulum ekranı): sayılar boyuttan, kayıtta boyut, eski kayıtlar eski boyutta.
 func _count(s: GameStateData) -> Dictionary:
-	var result := {"camps": 0, "oases": 0, "rivals": 0}
+	var result := {"camps": 0, "oases": 0, "rivals": 0, "veins": 0}
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		if site.is_camp():
+		if Gold.is_vein(site):
+			result["veins"] += 1
+		elif site.is_camp():
 			result["camps"] += 1
 		elif site.is_rival():
 			result["rivals"] += 1
@@ -193,6 +195,7 @@ func test_large_mp_world_uses_its_size_rules() -> void:
 	check_eq(counts["camps"], rules.camps)
 	check_eq(counts["oases"], rules.oases)
 	check_eq(counts["rivals"], rules.rivals)
+	check_eq(counts["veins"], db.gold.vein_count(51), "altın damarları")
 	check_eq(s.regions.size(), rules.rivals)
 	check_eq(World.spawn_slots(db, s.map_seed, rules).size(), 12)
 	for k: String in s.sites:

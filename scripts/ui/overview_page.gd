@@ -381,6 +381,9 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 		for res_id in db.resource_ids:
 			columns.append([res_id, "Maliyet: %s" % db.resources[res_id].name])
 			values.append(UiText.number(unit.cost.get(res_id, 0)))
+		if unit.gold > 0:
+			columns.append([Gold.ID, "Maliyet: %s (hazineden)" % db.gold.name])
+			values.append(UiText.number(unit.gold))
 	elif unit.trainable:
 		# Oyuncunun geliştirmeleriyle: temel değer + yeşil artış (Silahhane donanımı + Medrese ağacı).
 		var attack_factor := Research.battle_factor(db, s, unit.id, true)
@@ -401,6 +404,9 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 		for res_id in db.resource_ids:
 			columns.append([res_id, "Maliyet: %s" % db.resources[res_id].name])
 			values.append(UiText.number(unit.cost.get(res_id, 0)))
+		if unit.gold > 0:
+			columns.append([Gold.ID, "Maliyet: %s (hazineden)" % db.gold.name])
+			values.append(UiText.number(unit.gold))
 	_body.add_child(_stat_table(db, columns, values))
 
 	var row := HBoxContainer.new()

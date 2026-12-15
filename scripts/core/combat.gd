@@ -132,10 +132,17 @@ static func take_loot(db: GameDb, stash: Dictionary[String, float], capacity: in
 	for res_id in db.resource_ids:
 		loot[res_id] = 0
 		available += stash.get(res_id, 0.0)
-	if available <= 0.0 or capacity <= 0:
+	if available + stash.get(Gold.ID, 0.0) <= 0.0 or capacity <= 0:
 		return loot
+	var gold: float = stash.get(Gold.ID, 0.0)
+	available += gold
 	var k := minf(1.0, capacity / available)
 	for res_id in db.resource_ids:
 		loot[res_id] = floori(stash.get(res_id, 0.0) * k)
 		stash[res_id] = stash.get(res_id, 0.0) - loot[res_id]
+	# Altın (Gold): yerde birikmişse aynı oranla; ganimete yalnızca alındıysa girer (hazineye Economy.gain koyar).
+	var gold_taken := floori(gold * k)
+	if gold_taken > 0:
+		loot[Gold.ID] = gold_taken
+		stash[Gold.ID] = gold - gold_taken
 	return loot

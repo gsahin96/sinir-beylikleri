@@ -456,6 +456,7 @@ static func _accumulate(db: GameDb, s: GameStateData, t: float, events: Array[Di
 			for unit_id in Economy.accumulate(db, s, t - s.last, rates_cache[v]):
 				events.append({"type": EVENT_DESERTION, "time": t, "unit_id": unit_id, "village": v.id, "player": p.id})
 		Hero.regenerate(db, s, t - s.last)
+		Gold.accumulate(db, s, t - s.last)
 	_restore_village_contexts(s, contexts)
 	s.player = context_player
 	Victory.accumulate(db, s, t - s.last)

@@ -92,7 +92,12 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 		if ruler_id in s.rulers:
 			continue
 		var chips := CostChips.new()
-		chips.show_cost(db, Rulers.cost(db), s.capital().resources)
+		var cost := Rulers.cost(db)
+		var available := s.capital().resources.duplicate()
+		if db.rulers.gold_cost > 0:
+			cost[Gold.ID] = db.rulers.gold_cost
+			available[Gold.ID] = s.gold
+		chips.show_cost(db, cost, available)
 		info.add_child(chips)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)

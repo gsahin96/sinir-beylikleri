@@ -519,6 +519,8 @@ static func _intel(db: GameDb, site: MapSite, t: float) -> Dictionary:
 	var stash := {}
 	for res_id in db.resource_ids:
 		stash[res_id] = floori(site.stash.get(res_id, 0.0))
+	if site.stash.get(Gold.ID, 0.0) >= 1.0:
+		stash[Gold.ID] = floori(site.stash[Gold.ID])
 	return {"time": t, "troops": site.troops.duplicate(), "stash": stash}
 
 

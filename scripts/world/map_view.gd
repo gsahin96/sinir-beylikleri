@@ -178,7 +178,10 @@ func _entity_info(id: String) -> Dictionary:
 	info["site_kind"] = site.kind
 	info["site_level"] = site.level
 	info["annexed"] = site.annexed
-	if site.is_oasis():
+	if Gold.is_vein(site):
+		info["gold_vein"] = true   # altın damarı: kayalık ve altın parıltısı (MapTileModel._gold_vein)
+		info["site_color"] = db.gold.color.to_html(false)
+	elif site.is_oasis():
 		info["site_color"] = db.resources[site.resource].color.to_html(false)
 	elif site.is_rival():
 		info["site_color"] = site.color

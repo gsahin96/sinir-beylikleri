@@ -176,6 +176,11 @@ var hero_item_rng: int:
 		return player.hero_item_rng
 	set(value):
 		player.hero_item_rng = value
+var gold: float:
+	get:
+		return player.gold
+	set(value):
+		player.gold = value
 var hero_scrolls: int:
 	get:
 		return player.hero_scrolls
@@ -506,6 +511,7 @@ static func create_new(db: GameDb, now: float, p_map_seed: int, p_mode: String =
 	Rivals.ensure(db, s, now)
 	Victory.ensure_regions(db, s)
 	Rivers.generate(db, s)
+	Gold.place_veins(db, s, now)
 	return s
 
 
@@ -530,6 +536,7 @@ static func add_player(db: GameDb, s: GameStateData, x: int, y: int, now: float,
 	p.adventure_next = now + Adventures.first_delay_sec(db, s)
 	p.adventure_rng = adventure_seed(s.map_seed + p.id - 1)
 	p.hero_item_rng = ((s.map_seed + p.id - 1) * 104729 + 31) & SeededRandom.MASK
+	p.gold = db.gold.start
 	p.raid_enabled = db.raids.enabled_by_default
 	p.raid_next = now + Raids.first_delay(db, s)
 	p.raid_rng = ((s.map_seed + p.id - 1) * 7919 + 17) & SeededRandom.MASK

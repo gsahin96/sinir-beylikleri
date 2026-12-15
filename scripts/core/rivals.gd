@@ -87,6 +87,7 @@ static func generate(db: GameDb, s: GameStateData, occupied: Dictionary, now: fl
 		site.troops = site.base_troops.duplicate()
 		for res_id in db.resource_ids:
 			site.stash[res_id] = r.loot_start_per_level * site.level
+		site.stash[Gold.ID] = Gold.start_stash(db, site)
 		site.next_level_at = now + level_up_seconds(db, site.level, s.speed) if site.level < r.max_level else 0.0
 		site.loyalty = r.loyalty_max
 		result.append(site)
@@ -187,6 +188,7 @@ static func _grow(db: GameDb, s: GameStateData, site: MapSite, hours: float) -> 
 	var growth := site.level * r.loot_growth_per_level_hour * s.speed * hours
 	for res_id in db.resource_ids:
 		site.stash[res_id] = minf(cap, site.stash.get(res_id, 0.0) + growth)
+	Gold.grow_site(db, s, site, hours)
 	site.loyalty = minf(r.loyalty_max, site.loyalty + r.loyalty_regen_per_hour * s.speed * hours)
 	var marching := marching_troops(s, site)
 	for unit_id: String in site.base_troops:
@@ -719,5 +721,6 @@ static func conquer(db: GameDb, s: GameStateData, site: MapSite) -> VillageState
 	var previous := s.use_village(village)
 	for res_id in db.resource_ids:
 		village.resources[res_id] = minf(float(Economy.capacity(db, s, res_id)), floorf(site.stash.get(res_id, 0.0)))
+	Gold.add(s, floorf(site.stash.get(Gold.ID, 0.0)))   # fethedilen beyliğin altını hazineye
 	s.use_village(previous)
 	return village

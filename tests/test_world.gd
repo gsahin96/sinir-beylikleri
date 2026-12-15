@@ -93,7 +93,7 @@ func test_generated_sites_respect_rules() -> void:
 
 func test_new_game_has_sites() -> void:
 	var s := new_state()
-	check_eq(s.sites.size(), 16)
+	check_eq(s.sites.size(), 16 + real_db().gold.vein_count(15), "10 oba, 6 vaha ve altın damarları")
 
 
 # --- Savaş ---

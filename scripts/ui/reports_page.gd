@@ -455,6 +455,9 @@ func _add_loot(db: GameDb, side: ReportSide, label: String, amounts: Dictionary,
 	for res_id in db.resource_ids:
 		clean[res_id] = int(amounts.get(res_id, 0))
 		total += clean[res_id]
+	if int(amounts.get(Gold.ID, 0)) > 0:   # altın (hazineye; taşıma kapasitesinden yer)
+		clean[Gold.ID] = int(amounts[Gold.ID])
+		total += clean[Gold.ID]
 	if total <= 0:
 		return
 	var row := HBoxContainer.new()

@@ -21,6 +21,8 @@ const REDUCING_TYPES: Array[String] = [SETTLER_TRAINING_TIME, UPKEEP, CONSTRUCTI
 const ARMY_TYPES: Array[String] = [CONQUEST_LOYALTY, WALLED_ATTACK, ATTACK, MARCH_SPEED, HEAL]
 
 var cost_each: int = 0
+## Hükümdarın altın bedeli (hazineden; Gold).
+var gold_cost: int = 0
 var train_hours: float = 0.0
 ## Kimlik → {civ, name, description, effects: {tür: değer}} (verideki sırayla).
 var rulers: Dictionary[String, Dictionary] = {}
@@ -41,9 +43,10 @@ func has(id: String) -> bool:
 
 
 static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String]) -> RulersDef:
-	check.check_keys(d, "", ["cost_each", "train_hours", "rulers"])
+	check.check_keys(d, "", ["cost_each", "gold_cost", "train_hours", "rulers"])
 	var def := RulersDef.new()
 	def.cost_each = check.get_int(d, "cost_each", "", 0)
+	def.gold_cost = check.get_int(d, "gold_cost", "", 0) if d.has("gold_cost") else 0
 	def.train_hours = check.get_number(d, "train_hours", "", 0.001)
 	var src := check.get_dict(d, "rulers", "")
 	for id in DataCheck.data_keys(src):

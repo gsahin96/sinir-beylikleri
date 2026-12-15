@@ -1,0 +1,18 @@
+{
+  "_aciklama": "Altın (Görkem'in isteği ve sayıları, 2026-12-15): değerli, nadir kaynak. Köy deposunda değil, oyuncunun hazinesinde durur (sınırsız, yağmalanmaz). start: yeni oyuncunun altını. veins: altın damarları — haritada az sayıda, vaha gibi hayvanların koruduğu yer (kaynağı altın); count_by_size: harita kenarı → damar sayısı; level: savunanların seviyesi (vaha tablosundan); min_distance: oyuncu köylerine en az uzaklık (kare). Damarda altın birikir (stash_start, saatte stash_growth_hour, en çok stash_cap; yağmayla alınır); kahramanla ilhak edilince (vaha gibi, ilhak hakkı harcar) sahibinin hazinesine saatte income_per_hour. camps / rivals: eşkıya obalarında ve rakip beyliklerde biriken altın (seviye başına başlangıç, saatlik büyüme ve üst sınır; yağmada diğer kaynaklarla taşınır); rivals.tribute_per_level_hour: tabi beyliğin saatlik altın haracı (× seviye). adventures: kahraman sağ dönülen macerada chance olasılıkla base + per_distance × uzaklık altınlık kese bulur. Bütün saatlik değerler oyun hızıyla çarpılır. Seçkin birliklerin altın bedeli units.json › gold, hükümdarınki rulers.json › gold_cost.",
+  "name": "Altın",
+  "color": "#E0B11E",
+  "start": 0,
+  "veins": {
+    "count_by_size": { "15": 2, "25": 4, "51": 12 },
+    "level": 3,
+    "min_distance": 4,
+    "stash_start": 60,
+    "stash_growth_hour": 3,
+    "stash_cap": 200,
+    "income_per_hour": 4
+  },
+  "camps": { "start_per_level": 5, "growth_per_level_hour": 0.5, "cap_per_level": 25 },
+  "rivals": { "start_per_level": 10, "growth_per_level_hour": 1, "cap_per_level": 50, "tribute_per_level_hour": 0.3 },
+  "adventures": { "chance": 0.2, "base": 10, "per_distance": 4 }
+}

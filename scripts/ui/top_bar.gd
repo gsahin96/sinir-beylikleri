@@ -17,6 +17,8 @@ var _home := Button.new()
 var _pause_banner := PauseBanner.new()
 ## Oyun saati (SkyFx.hour_of_day; gök efektleri kapalıyken gizli).
 var _clock := Button.new()
+## Hazine (altın; Görkem 2026-12-15): simge ve miktar, ipucunda saatlik gelir.
+var _gold := Button.new()
 ## Nüfus uçan simgeleri (FxLayer, Görkem 2026-12-14): simgeler yoldayken artış bekletilir, vardıkça sayılır.
 const POPULATION_GROUP := &"population_display"
 const PULSE_SCALE := 1.45
@@ -77,6 +79,12 @@ func _ready() -> void:
 	_speed.get_parent().move_child(_clock, _speed.get_index())
 	_population.get_parent().add_child(_vp)
 	_population.get_parent().move_child(_vp, _population.get_index())
+	_gold.theme_type_variation = &"GhostButton"
+	_gold.focus_mode = Control.FOCUS_NONE
+	_gold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_gold.icon = Icons.texture(GameData.db, Gold.ID, ICON_SIZE)
+	_population.get_parent().add_child(_gold)
+	_population.get_parent().move_child(_gold, _vp.get_index())
 	# Nüfus simgesi yazının hemen solunda (ZP düğmesi yerleştikten sonra).
 	var population_icon := Icons.rect(GameData.db, "population", ICON_SIZE)
 	_population_icon = population_icon
@@ -150,12 +158,32 @@ func _refresh() -> void:
 	var s := GameState.data
 	var net := Economy.net_per_hour(db, s)
 	_village_name.text = s.village_name
+	_refresh_gold()
 	for display in _displays:
 		display.update_values(s.resources[display.resource_id], Economy.capacity(db, s, display.resource_id),
 				net[display.resource_id])
 	_population.text = "Nüfus %d" % maxi(0, Economy.population(db, s) - roundi(_pop_pending))
 	_population.tooltip_text = "Saatlik tüketim: %s %s" % [
 			UiText.number(Economy.upkeep_per_hour(db, s)), db.resources[db.balance.upkeep_resource].name]
+
+
+## Hazine düğmesi: altın miktarı; ipucunda gelir dökümü ve nereden bulunduğu.
+func _refresh_gold() -> void:
+	var db := GameState.db
+	var s := GameState.data
+	_gold.text = UiText.number(Gold.amount(s))
+	var income := Gold.income_breakdown(db, s)
+	var lines := PackedStringArray(["%s: %s (hazine; depoya girmez, yağmalanmaz)" % [db.gold.name,
+			UiText.number(Gold.amount(s))]])
+	var total: float = income["vein"] + income["tribute"]
+	lines.append("Saatlik gelir: %s" % UiText.decimal(total))
+	if int(income["veins"]) > 0:
+		lines.append("  %d altın damarı: %s/sa" % [income["veins"], UiText.decimal(income["vein"])])
+	if int(income["vassals"]) > 0:
+		lines.append("  %d tabi beylik haracı: %s/sa" % [income["vassals"], UiText.decimal(income["tribute"])])
+	lines.append("Altın damarlarını ilhak et, obaları ve beylikleri yağmala, maceralarda kese bul.")
+	lines.append("Seçkin birlikler ve hükümdarlar altın da ister.")
+	_gold.tooltip_text = "\n".join(lines)
 
 
 ## Uçan nüfus simgelerinin hedefi: nüfus simgesinin ortası.
@@ -187,6 +215,7 @@ func arrive(part: float) -> void:
 func _refresh_vp() -> void:
 	if not GameState.is_running():
 		return
+	_refresh_gold()
 	var db := GameState.db
 	var s := GameState.data
 	var minutes := floori(SkyFx.hour_of_day(s) * 60.0)

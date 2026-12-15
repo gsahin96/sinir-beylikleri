@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Altın: üst üste sikkeler ve önde damgalı bir sikke -->
+<ellipse cx="26" cy="48" rx="18" ry="7" fill="#B8860B"/>
+<path d="M8 48 V42 M44 48 V42" fill="none"/>
+<ellipse cx="26" cy="42" rx="18" ry="7" fill="#E0B11E"/>
+<ellipse cx="26" cy="34" rx="18" ry="7" fill="#B8860B"/>
+<ellipse cx="26" cy="28" rx="18" ry="7" fill="#F2CC4A"/>
+<circle cx="44" cy="38" r="15" fill="#F2CC4A"/>
+<circle cx="44" cy="38" r="9.5" fill="none" stroke="#B8860B" stroke-width="2.5"/>
+<path d="M44 32 L46 37 L41.5 37 L44 44" fill="none" stroke="#9A6E08" stroke-width="2.5"/>
+</g>
+</svg>

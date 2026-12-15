@@ -250,6 +250,9 @@ static func resolve(db: GameDb, s: GameStateData, a: Adventure, t: float) -> Dic
 		loot[reward_res] = floori(rules.reward_base + rules.reward_per_distance * distance)
 	var found := HeroItems.roll(db, s, distance) if not died else {}
 	var scroll := HeroItems.roll_scroll(db, s) if not died else false
+	var purse := Gold.roll_purse(db, s, distance) if not died else 0
+	if purse > 0:
+		loot[Gold.ID] = purse   # kese: ganimetle dönüşte hazineye (Economy.gain)
 
 	s.flags["adventure_done"] = true
 	var report := Expeditions.make_report(Expeditions.REPORT_ADVENTURE, t, null)

@@ -139,6 +139,7 @@ func _fill() -> void:
 	_section("KAHRAMAN VE TEÇHİZAT", _items_text(db))
 	_section("MEDRESE VE ARAŞTIRMA AĞACI", _tree_text(db))
 	_section("SARAY VE HÜKÜMDAR", _palace_text(db))
+	_section("ALTIN", _gold_text(db))
 	_section("KUŞATMA", _siege_text(db))
 	_section("KERVANLAR VE OTOMATİK GELİŞTİRME", "Konak'ta vali atayıp \"Otomatik geliştir\"i açarsan vali, sıran "
 			+ "boşken köyü kendisi kurar. Odağını seç: Ekonomi (önce araziler ve üretim binaları), Savunma (Sur, Sığınak, "
@@ -202,6 +203,22 @@ static func _items_text(db: GameDb) -> String:
 			+ "alır, doluyken bulunan eşya kaybolur; fazlasını bozdurup kaynağa çevirebilirsin.") % [
 			UiText.percent(rules.find_chance), ", ".join(slots), " / ".join(tiers), rules.merge_count, rules.bag_size] \
 			+ _upgrade_text(db)
+
+
+## Altın bölümü (sayılar veriden).
+static func _gold_text(db: GameDb) -> String:
+	var g := db.gold
+	var elite := 0
+	for unit_id in db.unit_ids:
+		elite = maxi(elite, db.units[unit_id].gold)
+	return ("Altın nadir ve değerlidir: köy deposunda değil hazinende durur, sınırı yoktur ve yağmalanmaz (üst çubukta). "
+			+ "Haritadaki az sayıdaki altın damarını vahşi hayvanlar korur; biriken altını yağmalayabilir ya da kahramanla "
+			+ "ilhak edip saatte %s altın alabilirsin (ilhak hakkı harcar). Eşkıya obaları ve rakip beylikler de biraz "
+			+ "altın biriktirir, yağmada ganimetle gelir; tabi beylikler seviye başına saatte %s altın haraç öder; kahraman "
+			+ "maceralarda %%%s olasılıkla altın kesesi bulur. Seçkin birlikler (Yeniçeri ve karşılıkları) birim başına %d "
+			+ "altın, hükümdarlar %d altın da ister. Saatlik değerler oyun hızıyla çarpılır.") % [
+			UiText.decimal(g.vein_income_per_hour), UiText.decimal(g.rival_tribute_per_level_hour),
+			UiText.percent(g.adventure_chance), elite, db.rulers.gold_cost]
 
 
 ## + basma (sayılar veriden).

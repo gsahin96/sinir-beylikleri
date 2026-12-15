@@ -349,6 +349,9 @@ static func pay(s: GameStateData, cost: Dictionary[String, int]) -> void:
 static func gain(db: GameDb, s: GameStateData, amounts: Dictionary[String, int]) -> float:
 	var lost := 0.0
 	for res_id: String in amounts:
+		if res_id == Gold.ID:   # altın köy deposuna değil hazineye (sınırsız)
+			Gold.add(s, amounts[res_id])
+			continue
 		var cap := float(capacity(db, s, res_id))
 		var value: float = s.resources.get(res_id, 0.0) + amounts[res_id]
 		lost += maxf(0.0, value - cap)

@@ -40,6 +40,8 @@ var hero_village: int = 0
 var hero_items: Array[String] = []
 var hero_equipped: Dictionary[String, String] = {}
 var hero_item_rng: int = 0
+## Hazine: altın (Gold; köy deposunda değil, sınırsız).
+var gold: float = 0.0
 ## + basma parşömenleri (HeroItems.upgrade).
 var hero_scrolls: int = 0
 ## Oyuncunun maceraları, bir sonrakinin çıkış anı (0: kapalı) ve üreteç durumu.
@@ -122,6 +124,7 @@ func to_dict() -> Dictionary:
 		"battle_points": {"attack": attack_points, "defense": defense_points},
 		"guide": {"hidden": guide_hidden, "help_seen": help_seen},
 		"protected_until": protected_until,
+		"gold": gold,
 		"caravan_check_at": caravan_check_at,
 		"ai": ai,
 		"bot_check_at": bot_check_at,

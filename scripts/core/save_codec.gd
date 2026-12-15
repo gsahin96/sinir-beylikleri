@@ -59,7 +59,9 @@ extends RefCounted
 ##   46: Rakip aklı (yerde "scouted", "grudges"; rival_attacks.scouts; sefer türü "rival_scout"); obalar
 ##       büyür ("next_level_at" obada da); eskilerde yok
 ##   47: + basma (kahramanda "scrolls"; eşya kimliğinde "+N" artısı); eskilerde yok
-const CURRENT_VERSION := 47
+##   48: Altın (oyuncuda "gold"; vaha kaynağı "gold" = altın damarı; yer birikimlerinde ve ganimette "gold"); eski
+##       dünyalara okurken damarlar tohumdan yerleştirilir
+const CURRENT_VERSION := 48
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -180,6 +182,8 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 		var list: Array[Dictionary] = []
 		list.assign(rivers)
 		Rivers.set_rivers(s, list)
+	if version < 48:
+		Gold.place_veins(db, s, now)   # v48 öncesi dünyada altın damarı yok
 	s.use_village(s.village_or_capital(s.active_village))
 	return s
 
@@ -221,6 +225,7 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 	# Rehberden önceki kayıtlarda oyuncu oyunu biliyor: yardım kendiliğinden açılmaz.
 	s.help_seen = guide["help_seen"] if guide.get("help_seen") is bool else true
 	p.protected_until = maxf(0.0, float(pd["protected_until"])) if _is_number(pd.get("protected_until")) else 0.0
+	p.gold = maxf(0.0, float(pd["gold"])) if _is_number(pd.get("gold")) else 0.0
 	p.caravan_check_at = maxf(0.0, float(pd["caravan_check_at"])) if _is_number(pd.get("caravan_check_at")) else 0.0
 	p.ai = pd.get("ai") is bool and pd["ai"] and s.is_multiplayer()
 	p.bot_check_at = maxf(0.0, float(pd["bot_check_at"])) if _is_number(pd.get("bot_check_at")) else 0.0
@@ -930,6 +935,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		47:
+			pass  # v47 → v48: altın; eskilerde yok (hazine 0, damarlar okumada yerleşir).
 		46:
 			pass  # v46 → v47: + basma (parşömen sayacı, artılı eşyalar); eskilerde yok.
 		45:
@@ -1117,7 +1124,7 @@ static func _is_job_valid(db: GameDb, s: GameStateData, job: ConstructionJob) ->
 static func _known_amounts(db: GameDb, amounts: Dictionary[String, int]) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
 	for res_id: String in amounts:
-		if res_id in db.resource_ids:
+		if res_id in db.resource_ids or res_id == Gold.ID:
 			result[res_id] = amounts[res_id]
 	return result
 

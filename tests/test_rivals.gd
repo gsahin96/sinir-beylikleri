@@ -74,7 +74,7 @@ func test_rivals_do_not_move_camps_and_oases() -> void:
 	var db := real_db()
 	var s := GameStateData.create_new(db, 1000.0, 42)
 	var original := World.generate_sites(db, 42, 1000.0, GameStateData.MODE_SINGLE, db.world.size_def(15))
-	check_eq(s.sites.size(), original.size() + db.world.size_def(15).rivals)
+	check_eq(s.sites.size(), original.size() + db.world.size_def(15).rivals + db.gold.vein_count(15))
 	for k: String in original:
 		check(s.sites.has(k) and s.sites[k].kind == original[k].kind, "oba/vaha yerinde: %s" % k)
 

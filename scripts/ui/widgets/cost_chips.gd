@@ -9,6 +9,9 @@ var _labels: Dictionary[String, Label] = {}
 ## Geliştirmenin kattığı nüfus çipi (show_cost'un `population`'ı > 0 ise görünür; Görkem 2026-12-15).
 var _population_chip: PanelContainer
 var _population_label: Label
+## Altın çipi (maliyette Gold.ID varsa; seçkin birlikler, hükümdarlar, ganimet).
+var _gold_chip: PanelContainer
+var _gold_label: Label
 
 
 func _init() -> void:
@@ -25,6 +28,10 @@ func show_cost(db: GameDb, cost: Dictionary[String, int], available: Dictionary[
 		_build(db)
 	_population_chip.visible = population > 0
 	_population_label.text = "+%d" % population
+	var gold: int = cost.get(Gold.ID, 0)
+	_gold_chip.visible = gold > 0
+	_gold_label.text = UiText.number(gold)
+	_gold_label.theme_type_variation = &"DangerLabel" if available.has(Gold.ID) and available[Gold.ID] < gold else &""
 	for res_id: String in _labels:
 		var label := _labels[res_id]
 		var amount: int = cost.get(res_id, 0)
@@ -47,6 +54,18 @@ func _build(db: GameDb) -> void:
 		chip.add_child(row)
 		add_child(chip)
 		_labels[res_id] = label
+	_gold_chip = PanelContainer.new()
+	_gold_chip.theme_type_variation = &"ChipPanel"
+	_gold_chip.tooltip_text = "%s (hazineden)" % db.gold.name
+	var gold_row := HBoxContainer.new()
+	gold_row.add_theme_constant_override("separation", 6)
+	gold_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gold_label = Label.new()
+	gold_row.add_child(Icons.rect(db, Gold.ID, ICON_SIZE, db.gold.color))
+	gold_row.add_child(_gold_label)
+	_gold_chip.add_child(gold_row)
+	_gold_chip.hide()
+	add_child(_gold_chip)
 	_population_chip = PanelContainer.new()
 	_population_chip.theme_type_variation = &"ChipPanel"
 	_population_chip.tooltip_text = "Bu geliştirme nüfusu bu kadar artırır (nüfus tahıl tüketir)"

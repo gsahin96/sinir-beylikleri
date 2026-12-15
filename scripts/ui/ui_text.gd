@@ -369,6 +369,9 @@ static func training_failure(db: GameDb, s: GameStateData, unit_id: String, code
 			return "Kaç birlik eğitileceğini gir"
 		Training.FAIL_RESOURCES:
 			return "En fazla %d %s eğitebilirsin" % [Training.max_affordable(db, s, unit_id), db.units[unit_id].name]
+		Training.FAIL_GOLD:
+			return "Hazinede yeterli altın yok (%s); en fazla %d %s" % [UiText.number(Gold.amount(s)),
+					Training.max_affordable(db, s, unit_id), db.units[unit_id].name]
 		_:
 			return "Bu birlik eğitilemez"
 
@@ -675,6 +678,8 @@ static func ruler_failure(db: GameDb, s: GameStateData, code: String) -> String:
 			return "Bedel başkentin depo kapasitesini aşıyor"
 		Rulers.FAIL_RESOURCES:
 			return "Başkentte yeterli kaynak yok"
+		Rulers.FAIL_GOLD:
+			return "Hazinede yeterli altın yok (%d gerekir)" % db.rulers.gold_cost
 		_:
 			return "Bu hükümdar yetiştirilemez"
 
@@ -1024,6 +1029,13 @@ static func with_genitive(name: String) -> String:
 
 
 ## Harita yerinin adı: "Eşkıya Obası", "Demir Vahası", rakipte beyliğin adı ("Karaca Beyliği").
+## İlhaklı vahanın / damarın getirisi: "+%25 Kereste" veya "saatte 100 altın" (hız dahil).
+static func oasis_gain_text(db: GameDb, site: MapSite, speed: float) -> String:
+	if Gold.is_vein(site):
+		return "saatte %s altın" % decimal(db.gold.vein_income_per_hour * speed)
+	return "+%%%d %s" % [roundi(db.world.oases.production_bonus * 100), db.resources[site.resource].name]
+
+
 static func site_name(db: GameDb, site: MapSite) -> String:
 	if site == null:
 		return "Boş arazi"
@@ -1052,6 +1064,8 @@ static func _site_name(db: GameDb, kind: String, resource: String) -> String:
 		MapSite.KIND_CAMP:
 			return "Eşkıya Obası"
 		MapSite.KIND_OASIS:
+			if resource == Gold.ID:
+				return "Altın Damarı"
 			return "%s Vahası" % (db.resources[resource].name if db.resources.has(resource) else "")
 		MapSite.KIND_RIVAL:
 			return "Rakip"

@@ -11,6 +11,8 @@ const FAIL_INVALID := "invalid"
 const FAIL_LOCKED := "locked"
 const FAIL_COUNT := "count"
 const FAIL_RESOURCES := "resources"
+## Hazinede yeterli altın yok (seçkin birlikler; UnitDef.gold).
+const FAIL_GOLD := "gold"
 
 
 ## Birliğin eğitim süresi çarpanı: yalnızca eğitildiği binanın training_time_factor^(seviye − 1).
@@ -87,6 +89,10 @@ static func max_affordable(db: GameDb, s: GameStateData, unit_id: String) -> int
 			continue
 		var n := floori(s.resources.get(res_id, 0.0) / unit_cost[res_id])
 		best = n if best < 0 else mini(best, n)
+	var gold := db.units[unit_id].gold
+	if gold > 0:
+		var n := floori((s.gold + 1e-6) / gold)
+		best = n if best < 0 else mini(best, n)
 	return maxi(best, 0)
 
 
@@ -99,6 +105,8 @@ static func check_train(db: GameDb, s: GameStateData, unit_id: String, count: in
 		return FAIL_COUNT
 	if not Economy.can_afford(s, total_cost(db, unit_id, count)):
 		return FAIL_RESOURCES
+	if not Gold.can_pay(s, db.units[unit_id].gold * count):
+		return FAIL_GOLD
 	return RESULT_OK
 
 
@@ -108,6 +116,7 @@ static func start(db: GameDb, s: GameStateData, unit_id: String, count: int, now
 	if result != RESULT_OK:
 		return result
 	Economy.pay(s, total_cost(db, unit_id, count))
+	Gold.pay(s, db.units[unit_id].gold * count)
 	var batch := TrainingBatch.new()
 	batch.unit_id = unit_id
 	batch.count = count

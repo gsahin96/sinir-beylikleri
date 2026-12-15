@@ -17,6 +17,7 @@ const FAIL_BUSY := "busy"              # başka bir hükümdar eğitiliyor
 const FAIL_CURRENT := "current"        # zaten sahip olunan hükümdar
 const FAIL_CAPACITY := "capacity"
 const FAIL_RESOURCES := "resources"
+const FAIL_GOLD := "gold"              # hazinede altın yetmiyor (rulers.json › gold_cost)
 
 
 ## Hükümdarın eğitildiği bina (ruler etkisi); yoksa null.
@@ -69,6 +70,8 @@ static func check(db: GameDb, s: GameStateData, ruler_id: String) -> String:
 		result = FAIL_CAPACITY
 	elif not Economy.can_afford(s, price):
 		result = FAIL_RESOURCES
+	elif not Gold.can_pay(s, db.rulers.gold_cost):
+		result = FAIL_GOLD
 	s.use_village(previous)
 	return result
 
@@ -86,6 +89,9 @@ static func start(db: GameDb, s: GameStateData, ruler_id: String, now: float) ->
 	var previous := s.use_village(s.capital())
 	Economy.pay(s, job.cost)
 	s.use_village(previous)
+	if db.rulers.gold_cost > 0:   # altın işe yazılır: iptalde Economy.gain hazineye iade eder
+		Gold.pay(s, db.rulers.gold_cost)
+		job.cost[Gold.ID] = db.rulers.gold_cost
 	s.ruler_job = job
 	return RESULT_OK
 

@@ -1063,8 +1063,8 @@ func request_annex(x: int, y: int) -> bool:
 	var site := data.site_at(x, y)
 	EventBus.sites_changed.emit()
 	EventBus.resources_changed.emit()
-	EventBus.notification_posted.emit("%s ilhak edildi: +%%%d %s" % [UiText.site_name(db, site),
-			roundi(db.world.oases.production_bonus * 100), db.resources[site.resource].name], "success")
+	EventBus.notification_posted.emit("%s ilhak edildi: %s" % [UiText.site_name(db, site),
+			UiText.oasis_gain_text(db, site, data.speed)], "success")
 	EventBus.sound_requested.emit("victory")
 	return true
 
@@ -1639,8 +1639,10 @@ func _handle_expedition(result: Dictionary) -> void:
 			if report["kind"] == Expeditions.REPORT_ADVENTURE:
 				EventBus.adventures_changed.emit()
 				if report["win"]:
-					EventBus.notification_posted.emit("Macera tamamlandı: +%s kaynak, +%s deneyim" % [
-							UiText.number(Combat.total(report["loot"])), UiText.number(report["hero"]["xp"])], "success")
+					var purse := int(report["loot"].get(Gold.ID, 0))
+					EventBus.notification_posted.emit("Macera tamamlandı: +%s kaynak, +%s deneyim%s" % [
+							UiText.number(Combat.total(report["loot"]) - purse), UiText.number(report["hero"]["xp"]),
+							", +%s altın kesesi" % UiText.number(purse) if purse > 0 else ""], "success")
 				if report.has("item"):
 					EventBus.hero_changed.emit()
 					EventBus.notification_posted.emit(UiText.item_found_text(db, report["item"]),

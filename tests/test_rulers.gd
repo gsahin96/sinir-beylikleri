@@ -6,6 +6,7 @@ func _state(db: GameDb, civ: String, palace: int) -> GameStateData:
 	var s := GameStateData.create_new(db, 1000.0, 42, GameStateData.MODE_SINGLE, 1, 0, civ)
 	s.raid_enabled = false
 	s.round_over = true
+	s.gold = 10000.0   # hükümdarın altın bedeli (Gold)
 	s.building_levels["saray"] = palace
 	s.building_levels["depo"] = 10
 	s.building_levels["ambar"] = 10
@@ -252,7 +253,9 @@ func test_ruler_falls_with_his_army_and_can_be_trained_again() -> void:
 	_refill(db, s)
 	check_eq(Rulers.start(db, s, "yavuz", s.last), Rulers.RESULT_OK)
 	check_approx(s.ruler_job.duration(), Rulers.time(db, s), 0.01)
-	check_eq(s.ruler_job.cost, Rulers.cost(db))
+	var expected_cost := Rulers.cost(db)
+	expected_cost[Gold.ID] = db.rulers.gold_cost
+	check_eq(s.ruler_job.cost, expected_cost, "bedel ve altın")
 
 
 func test_ruler_in_save_and_command() -> void:

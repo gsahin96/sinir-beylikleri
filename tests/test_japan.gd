@@ -7,6 +7,7 @@ func _state(db: GameDb, civ: String = "japon") -> GameStateData:
 	var s := GameStateData.create_new(db, 1000.0, 42, GameStateData.MODE_SINGLE, 1, 0, civ)
 	s.raid_enabled = false
 	s.round_over = true
+	s.gold = 10000.0   # hükümdarın ve seçkin birliğin altın bedeli (Gold)
 	return s
 
 
