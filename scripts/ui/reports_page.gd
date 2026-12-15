@@ -231,7 +231,7 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 	var kind := str(report.get("kind", ""))
 	var subject := ReportSide.new()
 	if report.has("team_owner_name"):
-		subject.add_info_text("Takım arkadaşı", "%s'in raporu" % report["team_owner_name"], &"AccentLabel")
+		subject.add_info_text("Takım arkadaşı", "%s raporu" % UiText.with_genitive(str(report["team_owner_name"])), &"AccentLabel")
 	subject.add_info_text("Konu", UiText.report_title(db, report), &"ValueLabel")
 	subject.add_info_text("Gönderildi", "%s  ·  %s" % [UiText.date_time(float(report["time"])),
 			UiText.ago(float(report["time"]), GameClock.now())], &"MutedLabel")
@@ -322,6 +322,7 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 					_detail.add_child(support_side)
 			_add_power(report)
 		_:
+			var team := report.has("team_owner_name")
 			var sent: Dictionary = report.get("sent", {})
 			var lost: Dictionary = report.get("lost", {})
 			var own := _own_side(db, report, ReportSide.ROLE_ATTACKER, "Saldıran", sent, lost, report.get("healed", {}))
@@ -337,21 +338,29 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 				"":
 					pass
 				"annexed":
-					own.add_info_text("İlhak", "Vaha köyüne ilhak edildi: üretimin arttı.", &"SuccessLabel")
+					own.add_info_text("İlhak", "Vaha %s köyüne ilhak edildi." % _owner_name(report) if team
+							else "Vaha köyüne ilhak edildi: üretimin arttı.", &"SuccessLabel")
 				_:
-					own.add_info_text("İlhak", UiText.annex_failure(db, GameState.data, str(report["annex"])), &"WarningLabel")
+					own.add_info_text("İlhak", "İlhak edilemedi." if team
+							else UiText.annex_failure(db, GameState.data, str(report["annex"])), &"WarningLabel")
 			match str(report.get("vassal", "")):
 				"vassal":
-					own.add_info_text("Tabiiyet", "Sana tabi oldu: haraç ödeyecek, saldırmayacak.", &"SuccessLabel")
+					own.add_info_text("Tabiiyet", ("Tabi oldu, haracı %s alacak." % _owner_name(report))
+							if team else "Sana tabi oldu: haraç ödeyecek, saldırmayacak.", &"SuccessLabel")
 				"no_slot":
-					own.add_info_text("Tabiiyet", "Tabi etmek için boş hakkın yoktu (%s)." % UiText.vassal_slot_hint(db),
-							&"WarningLabel")
+					own.add_info_text("Tabiiyet", "Tabi etmek için boş hak yoktu." if team
+							else "Tabi etmek için boş hakkın yoktu (%s)." % UiText.vassal_slot_hint(db), &"WarningLabel")
 			_add_points(own, report)
 			_detail.add_child(own)
 			if str(report.get("site_kind", "")) != JointAttacks.SITE_KIND_CAMP:
-				_add_joint_sides(db, report, GameState.data.player.id)
+				_add_joint_sides(db, report, int(report.get("team_owner", GameState.data.player.id)))
 			_detail.add_child(_site_side(db, report, report.get("defenders", {}), report.get("defender_losses", {})))
 			_add_power(report)
+
+
+## Raporun sahibinin adı: Takım sekmesinde takım arkadaşı, değilse bakan oyuncu.
+static func _owner_name(report: Dictionary) -> String:
+	return str(report["team_owner_name"]) if report.has("team_owner_name") else Pvp.display_name(GameState.data.player)
 
 
 ## Oyuncunun kendi tarafı: başlık "Ad · köyü: X", birlik tablosu (kahraman katıldıysa kahraman sütunu) ve
@@ -359,7 +368,7 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 func _own_side(db: GameDb, report: Dictionary, role: String, badge: String, troops: Dictionary,
 		losses: Dictionary, healed: Dictionary, title_override: String = "") -> ReportSide:
 	var side := ReportSide.new()
-	var title := Pvp.display_name(GameState.data.player)
+	var title := _owner_name(report)
 	var village_name := str(report.get("own_village_name", report.get("village_name", "")))
 	if not village_name.is_empty():
 		title += "  ·  köyü: %s" % village_name
@@ -385,7 +394,7 @@ func _own_side(db: GameDb, report: Dictionary, role: String, badge: String, troo
 func _town_side(db: GameDb, report: Dictionary, entry: Dictionary) -> ReportSide:
 	var side := ReportSide.new()
 	var copy: bool = report.get("support_copy", false) or report.get("ally_copy", false)
-	var owner := str(report.get("host_name", "")) if copy else Pvp.display_name(GameState.data.player)
+	var owner := str(report.get("host_name", "")) if copy else _owner_name(report)
 	side.set_header(ReportSide.ROLE_DEFENDER, "Kasaba", "%s  ·  köyü: %s" % [owner, entry.get("village_name", "")])
 	var troops: Dictionary = entry.get("troops", {})
 	side.set_troops(db, _columns(db, troops, false, false), troops, entry.get("losses", {}), entry.get("healed", {}))

@@ -247,6 +247,8 @@ static func conquest_note(report: Dictionary) -> String:
 	var c: Dictionary = report.get("conquest", {})
 	if c.is_empty():
 		return ""
+	if report.has("team_owner_name"):
+		return _team_conquest_note(report, c)
 	if report.get("kind") == Expeditions.REPORT_DEFENSE:
 		match str(c.get("result", "")):
 			"conquered":
@@ -269,6 +271,31 @@ static func conquest_note(report: Dictionary) -> String:
 			return "Sadakat %d → %d. Sıfıra inince %s köyün olur." % [int(c["before"]), int(c["after"]), what]
 		_:
 			return "Reislerin düştü; sadakat değişmedi (%d)." % int(c["before"])
+
+
+## Takım arkadaşının raporunda fetih notu (üçüncü kişiyle).
+static func _team_conquest_note(report: Dictionary, c: Dictionary) -> String:
+	var who := str(report["team_owner_name"])
+	var before := int(c["before"])
+	var after := int(c.get("after", before))
+	if report.get("kind") == Expeditions.REPORT_DEFENSE:
+		match str(c.get("result", "")):
+			"conquered":
+				return "Sadakat %d → 0: %s köyü fethedildi, artık %s yönetiminde." % [before,
+						with_genitive(who), with_genitive(str(report.get("site_name", "")))]
+			"no_conqueror":
+				return ""
+			_:
+				return "Köyün sadakati %d → %d düştü." % [before, after]
+	match str(c.get("result", "")):
+		"conquered":
+			return "Sadakat %d → 0: köy artık %s." % [before, with_genitive(who)]
+		"no_slot":
+			return "Sadakat %d → %d. Köy hakkı dolu olduğu için fethedilemedi." % [before, after]
+		"dropped":
+			return "Sadakat %d → %d." % [before, after]
+		_:
+			return "Reisler düştü; sadakat değişmedi (%d)." % before
 
 
 static func healed_suffix(report: Dictionary) -> String:
@@ -1153,7 +1180,9 @@ static func _site_name(db: GameDb, kind: String, resource: String) -> String:
 static func report_title(db: GameDb, report: Dictionary) -> String:
 	if report.get("kind") == Expeditions.REPORT_DEFENSE:
 		var place := "köyün"
-		if report.get("support_copy", false):
+		if report.has("team_owner_name"):   # Raporlar › Takım: takım arkadaşının kendi raporu
+			place = "%s, %s köyü" % [report["team_owner_name"], report.get("village_name", "")]
+		elif report.get("support_copy", false):
 			place = "desteğin, %s köyünde" % report.get("village_name", "")
 		elif report.get("ally_copy", false):
 			place = "takım arkadaşın %s, %s köyü" % [report.get("host_name", ""), report.get("village_name", "")]

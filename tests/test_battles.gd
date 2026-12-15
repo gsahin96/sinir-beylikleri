@@ -227,3 +227,14 @@ func test_team_reports_show_teammates_attacks_and_defenses() -> void:
 	check(not TeamReports.has_team(new_state()), "tek oyunculuda sekme yok")
 	var view := ViewBuilder.build(s, s.players[0].id)
 	check(not (view["team_reports"] as Array).is_empty(), "sunucu görüntüsünde")
+
+
+## Takım raporu takım arkadaşının adıyla yazılır ("köyün" değil; Görkem 2026-12-15: "takım raporları yanlış").
+func test_team_report_titles_name_the_teammate() -> void:
+	var db := real_db()
+	var report := {"kind": Expeditions.REPORT_DEFENSE, "site_name": "Ayşe", "village_name": "Söğüt",
+			"team_owner": 2, "team_owner_name": "Ali", "win": true,
+			"conquest": {"result": "conquered", "before": 20, "after": 0}}
+	check_eq(UiText.report_title(db, report), "Ayşe saldırısı: Ali, Söğüt köyü")
+	check(UiText.conquest_note(report).contains("Ali"), UiText.conquest_note(report))
+	check(not UiText.conquest_note(report).contains("köyün fethedildi"))

@@ -188,3 +188,9 @@
   `core/TeamReports.collect(s, player_id)`; sunucu görüntüye `team_reports` koyar (ViewBuilder), istemci
   `s.team_reports_view`'dan okur (kayda yazılmaz); değişince `reports_changed`. Test `test_battles.gd ›
   test_team_reports_show_teammates_attacks_and_defenses`.
+- **Düzeltme (Görkem, 2026-12-15: "takım raporları yanlış"):** ayrıntı ekranı takım arkadaşının raporunu sanki
+  bakan oyuncununmuş gibi yazıyordu (saldıran tarafta bakanın adı, başlıkta "köyün", "Sana tabi oldu", "senin
+  köyün"). Artık `team_owner_name` varsa: kendi tarafı ve kasaba başlığı raporun sahibiyle (`ReportsPage._owner_name`),
+  ortak saldırıda atlanan grup sahibininki, savunma başlığı "X saldırısı: Onur, Söğüt köyü"
+  (`UiText.report_title`), fetih notu üçüncü kişiyle (`UiText._team_conquest_note`), ilhak ve tabiiyet satırları
+  sahibin adıyla. Test `test_battles.gd › test_team_report_titles_name_the_teammate`.
