@@ -31,6 +31,8 @@ zorunlu değil. Lisans her dosyanın kaynak sayfasında doğrulandı (2026-12-06
 | `sfx/horn.ogg` | StumpyStrust — Their Coming (generic horn sound) — https://opengameart.org/content/their-coming-generic-horn-sound |
 | `sfx/war_drums.wav` | William Hector — Horde War Drums loop — https://opengameart.org/content/horde-war-drums-loop |
 | `sfx/gold.wav` | Amarikah — Sack of Gold — https://opengameart.org/content/sack-of-gold |
+| `sfx/anvil.ogg` | themightyglider — Hammer on Anvil (CC0; ses düzeyi eşitlendi) — https://opengameart.org/content/hammer-on-anvil |
+| `sfx/war_horns.ogg` | Eldritch Grim — War Horns (CC0; ilk 5 sn kesildi, sonu kısılarak bitiyor) — https://opengameart.org/content/war-horns |
 | `sfx/bell.wav` | PWL — Bell dings/chimes — https://opengameart.org/content/bell-dingschimes |
 
 ## Medeniyet sesleri (`sfx/civ/`, 2026-12-13)

@@ -189,3 +189,12 @@
   hızlanmaz, sönerek kesilir), en az `calls.<medeniyet>.min_seconds` 2 sn (`max_seconds` kalktı;
   `Sound.call_seconds`). Testler `test_seasons.gd` sonu; açılışta oyun müziğinin duraklayıp anasayfa müziğinin
   çaldığı pencerede ölçüldü.
+
+### Müzik kapalı, yeni uyarı sesleri (Görkem, 2026-12-15)
+
+- Müzik kapalı (anasayfa ve oyun): `audio.json › music.enabled: false` (`AudioDef.music_enabled`; `Sound._switch_music`
+  çalmaz); dosyalar duruyor. Listesi boş ses (`files: []`) sessizdir.
+- Beğenilmeyen sesler değişti: inşaat/araştırma bitti `build_done` → `sfx/anvil.ogg` (örse üç çekiç vuruşu);
+  eşkıya baskını `horn` ve köye yürüyen ordu `war_drums` → `sfx/war_horns.ogg` (savaş borularının ilk 5 sn'si).
+  İkisi de OpenGameArt CC0, ses düzeyi −16 LUFS'e eşitlendi; kaynaklar `assets/audio/KAYNAKLAR.md`. Eski dosyalar
+  duruyor.
