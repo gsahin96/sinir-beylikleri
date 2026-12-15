@@ -328,8 +328,12 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 				events.append(bazaar_event)
 		elif joint_time == first:
 			for result in JointAttacks.tick(db, s, event_time):
-				events.append({"type": EVENT_JOINT_ATTACK, "time": event_time, "result": result,
-						"player": int(result["player"])})
+				# Ortak ordu insan oyuncunun köyüne vardıysa turlu savaşın sonuçları (Battles; tur sonucunda oyuncu yok).
+				var joint_event := {"type": EVENT_JOINT_ATTACK if not str(result["kind"]).begins_with("battle_round")
+						else EVENT_BATTLE, "time": event_time, "result": result}
+				if result.has("player"):
+					joint_event["player"] = int(result["player"])
+				events.append(joint_event)
 		elif raid_time == first:
 			_use(s, raid_player, null)
 			var raid_result := Raids.tick(db, s, event_time, now)

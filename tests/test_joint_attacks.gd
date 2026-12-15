@@ -62,8 +62,11 @@ func _join(s: GameStateData, player_index: int, joint: JointAttack, troops: Dict
 	return move
 
 
+## `t` anına ilerler; insan oyuncunun köyüne varan ordunun turlu savaşı (Battles) varsa sonuna kadar.
 func _advance_to(s: GameStateData, t: float) -> Array[Dictionary]:
-	return Simulation.advance(real_db(), s, t)
+	var events := Simulation.advance(real_db(), s, t)
+	events.append_array(finish_battles(s))
+	return events
 
 
 func test_open_checks() -> void:
@@ -125,9 +128,17 @@ func test_capital_target_rejects_conquerors() -> void:
 			Pvp.FAIL_CAPITAL)
 
 
+## Savunan yapay zekâ: savaş anlık (iki insan arasında turlu olurdu; bkz. test_battles). Yapay zekâ kendiliğinden
+## hareket etmesin.
+func _ai_defender(s: GameStateData) -> void:
+	s.players[2].ai = true
+	s.players[2].bot_check_at = 1.0e12
+
+
 func test_joined_groups_attack_as_one_army() -> void:
 	var db := real_db()
 	var s := _world()
+	_ai_defender(s)
 	var target := _target(s)
 	target.troops["mizrakci"] = 5
 	var joint := _open(s)
@@ -327,6 +338,7 @@ func test_split_loot_by_capacity() -> void:
 func test_conquest_goes_to_player_with_conqueror() -> void:
 	var db := real_db()
 	var s := _world()
+	_ai_defender(s)
 	# Oyuncu 3'ün başkent olmayan ikinci köyü, sadakati dibe yakın.
 	s.use_player(s.players[2])
 	var capital := s.capital()
@@ -390,3 +402,27 @@ func test_commands_and_views() -> void:
 	check(JointAttacks.by_id(s, joint_id).is_marching())
 	check_eq(ViewBuilder.build(s, 3)["joint_attacks"].size(), 0, "rakip yürüyen orduyu kamp olarak görmez")
 	check_eq((ViewBuilder.build(s, 3)["incoming"] as Array).size(), 1, "ama yaklaşan ordu olarak görür")
+
+
+## Görkem (2026-12-15): iki insan oyuncu arasında ortak ordunun savaşı da turlu; her grup ayrı saldıran.
+func test_joint_army_fights_round_battle_against_human() -> void:
+	var db := real_db()
+	var s := _world()
+	var target := _target(s)
+	target.troops["mizrakci"] = 40
+	var joint := _open(s)
+	var m1 := _join(s, 0, joint, {"kilic": 60})
+	var m2 := _join(s, 1, joint, {"kilic": 40})
+	Simulation.advance(db, s, maxf(m1.end_time, m2.end_time) + 1.0)
+	check_eq(JointAttacks.launch(db, s, joint.id, s.last), JointAttacks.RESULT_OK)
+	Simulation.advance(db, s, joint.march_end + 0.5)
+	check_eq(s.battles.size(), 1, "ortak ordu turlu savaşa girdi")
+	var b: Battle = s.battles[0]
+	check_eq(b.groups.size(), 2, "her oyuncunun grubu ayrı")
+	check_eq(b.done, 1)
+	finish_battles(s)
+	check(s.players[0].reports[0]["win"] and s.players[1].reports[0]["win"])
+	check(s.players[0].reports[0].has("rounds"))
+	check_eq(target.troops.get("mizrakci", 0), 0)
+	for i in 2:
+		check_eq(s.players[i].moves.size(), 1, "herkes evine döner")

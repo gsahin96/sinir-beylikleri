@@ -69,33 +69,47 @@ static func plan(db: GameDb, s: GameStateData, units: int, siege: bool) -> Dicti
 ## Varış (Pvp.arrive; bağlam: saldıran oyuncu ve çıkış köyü). Köyde savaş varsa saldırana katılır, yoksa savaş
 ## açılır ve ilk tur oynanır. Dönen: Expeditions.arrive biçiminde sonuçlar.
 static func begin(db: GameDb, s: GameStateData, move: Expedition, target: VillageState) -> Array[Dictionary]:
-	var t := move.end_time
+	return begin_many(db, s, [[s.player, move]], target, move.end_time)
+
+
+## Aynı anda varan bir ya da birden çok saldıran (ortak saldırı ordusunun grupları): [[sahip, Expedition], …]. Köyde
+## savaş varsa hepsi saldırana katılır; yoksa savaş hepsiyle açılır (tur sayısı ve süre toplam askerden) ve ilk tur
+## oynanır. Bağlam geri konur.
+static func begin_many(db: GameDb, s: GameStateData, entries: Array, target: VillageState, t: float) -> Array[Dictionary]:
 	var defender := s.owner_of(target)
 	var results: Array[Dictionary] = []
+	var context := s.player
 	var existing := at_village(s, target.id)
+	var b := existing
+	if b == null:
+		b = Battle.new()
+		b.id = s.take_id()
+		b.village_id = target.id
+		b.defender = defender.id
+		b.x = target.x
+		b.y = target.y
+		b.start = t
+	var units := _defender_count(s, defender, target)
+	var siege := _has_wall(db, target)
+	for entry: Array in entries:
+		var owner: PlayerState = entry[0]
+		var move: Expedition = entry[1]
+		s.use_player(owner)
+		b.groups.append(_group(s, move, b.done))
+		units += Combat.total(move.troops)
+		siege = siege or Siege.count(db, move.troops, UnitDef.SIEGE_WALL) \
+				+ Siege.count(db, move.troops, UnitDef.SIEGE_BUILDING) > 0
+		var kind := "battle_joined" if existing != null else "battle_started"
+		results.append({"kind": kind, "battle_id": b.id, "move": move, "player": owner.id})
+		results.append({"kind": kind + "_enemy", "battle_id": b.id, "move": move, "player": defender.id})
+	s.use_player(context)
 	if existing != null:
-		existing.groups.append(_group(s, move, existing.done))
-		results.append({"kind": "battle_joined", "battle_id": existing.id, "move": move, "player": s.player.id})
-		results.append({"kind": "battle_joined_enemy", "battle_id": existing.id, "move": move, "player": defender.id})
 		return results
-	var b := Battle.new()
-	b.id = s.take_id()
-	b.village_id = target.id
-	b.defender = defender.id
-	b.x = target.x
-	b.y = target.y
-	b.start = t
-	b.groups.append(_group(s, move, 0))
-	var units := Combat.total(move.troops) + _defender_count(s, defender, target)
-	var siege := Siege.count(db, move.troops, UnitDef.SIEGE_WALL) + Siege.count(db, move.troops, UnitDef.SIEGE_BUILDING) > 0 \
-			or _has_wall(db, target)
 	var p := plan(db, s, units, siege)
 	b.rounds = int(p["rounds"])
 	b.interval = float(p["duration"]) / maxf(1.0, b.rounds - 1)
 	b.next_at = t
 	s.battles.append(b)
-	results.append({"kind": "battle_started", "battle_id": b.id, "move": move, "player": s.player.id})
-	results.append({"kind": "battle_started_enemy", "battle_id": b.id, "move": move, "player": defender.id})
 	results.append_array(play_round(db, s, b, t))
 	return results
 

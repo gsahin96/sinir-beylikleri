@@ -408,6 +408,29 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 			names.append(name)
 	var army_name := " + ".join(names)
 	var opener := s.player_by_id(joint.owner)
+	# İki insan oyuncu arasında savaş turludur (Battles): her grup saldıran taraf olarak savaşa girer ya da
+	# köydeki süren savaşa katılır.
+	if Battles.applies(s, opener, defender):
+		var entries: Array = []
+		for part in parts:
+			var group: JointGroup = part["group"]
+			var owner: PlayerState = part["owner"]
+			var previous := s.use_player(owner)
+			var home := s.village_or_capital(group.from_village)
+			var move := Expedition.new()
+			move.id = s.take_id()
+			move.type = Expedition.TYPE_ATTACK
+			move.x = target.x
+			move.y = target.y
+			move.troops = group.troops.duplicate()
+			move.hero = group.hero
+			move.rulers = group.rulers.duplicate()
+			move.from_village = home.id
+			move.end_time = t
+			move.start_time = t - _travel(db, s, group, home.x, home.y, target.x, target.y)
+			s.use_player(previous)
+			entries.append([owner, move])
+		return Battles.begin_many(db, s, entries, target, t)
 
 	# Savaş: savunanın bağlamında (köydekiler, kasaba, destekler, Sur, kahraman, Hamam, Sığınak).
 	var previous_player := s.use_player(defender)
