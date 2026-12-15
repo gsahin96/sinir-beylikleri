@@ -328,7 +328,7 @@
       "leaves": { "enabled": false, "amount": 260, "lifetime": 11.0, "height_min": 1.0, "height_max": 7.0, "speed": 0.8, "fall": 0.08, "size": [0.34, 0.19], "colors": ["#C9A227", "#D9822B", "#B5532E", "#86AE5C", "#5E8F4A"] }
     } }],
     "village_life": [{ "min_level": 0, "scene": "res://scenes/views/village_life.tscn", "params": {
-      "enabled": true,
+      "enabled": false,
       "kit": true, "kit_height": 0.95, "kit_women": 0.45, "kit_bench_spacing": 0.36, "kit_seat_forward": 0.06,
       "villagers_base": 2, "population_per_villager": 3, "villagers_min": 3, "villagers_max": 20,
       "guards_max": 12, "walk_speed": 0.6, "guard_speed": 0.35, "figure_height": 0.85,

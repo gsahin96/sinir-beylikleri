@@ -143,3 +143,5 @@
 - **Bilinen:** tüm medeniyetlerde aynı orta çağ köylü kıyafeti; 3B model ile 2B çizimler yan yana; ~40 figürde deneme
   penceresinde kare hızı 91'den ~68'e indi (baş dosyaları tam gövdenin köşe verisini taşıyor; gerekirse küçültülür).
   Dosyalar 24 MB (animasyon glb'si 7,4 MB).
+- **Gizlendi (Görkem, 2026-12-15: "köylüleri tekrar gizle, hiç güzel gözükmüyor"):** `village_life.params.enabled`
+  yine false. `CharacterKit`, `_network_roads`, modeller (`assets/characters/quaternius/`) ve `kit` ayarları duruyor.
