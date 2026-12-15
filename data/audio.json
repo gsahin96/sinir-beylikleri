@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Sesler. volumes: varsayılan ses seviyeleri (0–1; oyuncu Ayarlar'dan değiştirir, bilgisayara kaydedilir). music: görünüme göre çalan parçalar (fields/village/map; sırayla döner), fade_sec geçiş süresi. ambience: görünüme göre döngüdeki ortam sesi. sounds: olay kimliği → files (biri rastgele çalar), volume_db (dosyanın ses ayarı, desibel; 0 = olduğu gibi, −6 ≈ yarısı). Medeniyete özgü ses: \"<medeniyet>:<kimlik>\" anahtarı (ör. \"japon:march\"); oyuncunun medeniyetinde varsa ortak sesin yerine o çalar. building_select: köyde inşa edilmiş bina seçilince çalan ses (listede olmayan bina: select). Kaynaklar ve lisanslar: assets/audio/KAYNAKLAR.md.",
+  "_aciklama": "Sesler. volumes: varsayılan ses seviyeleri (0–1; oyuncu Ayarlar'dan değiştirir, bilgisayara kaydedilir). music: görünüme göre çalan parçalar (fields/village/map; sırayla döner), fade_sec geçiş süresi. ambience: görünüme göre döngüdeki ortam sesi. sounds: olay kimliği → files (biri rastgele çalar), volume_db (dosyanın ses ayarı, desibel; 0 = olduğu gibi, −6 ≈ yarısı). Medeniyete özgü ses: \"<medeniyet>:<kimlik>\" anahtarı (ör. \"japon:march\"); oyuncunun medeniyetinde varsa ortak sesin yerine o çalar. building_select: köyde inşa edilmiş bina seçilince çalan ses; listede olmayan bina sessiz (Görkem, 2026-12-15: binalar ana müzikle üst üste geliyordu, yalnızca Kışla'nın asker narası kaldı). Kaynaklar ve lisanslar: assets/audio/KAYNAKLAR.md.",
   "volumes": { "master": 0.8, "music": 0.45, "effects": 0.8, "ambience": 0.5 },
   "music": {
     "fade_sec": 2.5,
@@ -69,8 +69,6 @@
     "japon:select_worship": { "_aciklama": "Japon İbadethane", "files": ["res://assets/audio/sfx/civ/japon_worship.ogg"], "volume_db": -6 }
   },
   "building_select": {
-    "kisla": "select_military", "ahir": "select_military", "saray": "select_military",
-    "konak": "select_civic", "pazar": "select_civic",
-    "cami": "select_worship"
+    "kisla": "select_military"
   }
 }

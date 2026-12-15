@@ -1,5 +1,5 @@
 extends PanelContainer
-## Ayarlar sayfası (üst çubuktaki "Ayarlar" düğmesiyle açılır): köy adı, oyun hızı,
+## Ayarlar sayfası (üst çubuktaki "Ayarlar" düğmesiyle açılır): köy adı, oyun hızı, oyunu durdurma,
 ## eşkıya baskınları aç/kapa, test araçları (balance.test_tools açıksa: tüm hammaddeleri doldur),
 ## yeni oyun (onay ister; eski kayıt silinmez, kenara alınır).
 
@@ -11,6 +11,9 @@ var embedded := false
 
 var _name := LineEdit.new()
 var _speed := OptionButton.new()
+## Oyunu durdur / devam ettir (Görkem, 2026-12-15: üst çubuktan buraya taşındı).
+var _pause := Button.new()
+var _pause_row: HBoxContainer
 var _raids := CheckButton.new()
 var _rival_attacks := CheckButton.new()
 var _new_game := Button.new()
@@ -29,6 +32,7 @@ func _ready() -> void:
 	EventBus.game_speed_changed.connect(func(_speed_value: int) -> void: _refresh())
 	EventBus.raid_changed.connect(_refresh)
 	EventBus.village_renamed.connect(_refresh)
+	EventBus.pause_changed.connect(func(_paused: bool) -> void: _refresh())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -93,6 +97,18 @@ func _build() -> void:
 	speed_row.add_child(_speed)
 	column.add_child(speed_row)
 
+	_pause_row = _row("Oyunu durdur")
+	_pause.focus_mode = Control.FOCUS_NONE
+	_pause.theme_type_variation = &"GhostButton"
+	_pause.pressed.connect(func() -> void:
+		if GameState.is_paused():
+			GameState.request_resume()
+		else:
+			GameState.request_pause()
+		_refresh())
+	_pause_row.add_child(_pause)
+	column.add_child(_pause_row)
+
 	var raid_row := _row("Eşkıya baskınları")
 	_raids.text = "Açık"
 	_raids.focus_mode = Control.FOCUS_NONE
@@ -113,12 +129,13 @@ func _build() -> void:
 	var note := Label.new()
 	note.theme_type_variation = &"MutedLabel"
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.text = "Oyun otomatik kaydedilir. Kapalıyken de üretim, inşaat, eğitim ve seferler geçen süreye göre hesaplanır."
+	note.text = ("Oyun otomatik kaydedilir. Tek oyunculuda oyun kapalıyken ve anasayfadayken zaman durur; "
+			+ "çevrimiçi sunucuda sürer.")
 	column.add_child(note)
 	var note_line := HSeparator.new()
 	column.add_child(note_line)
 	if embedded:   # anasayfada yalnızca ses ve görüntü; oyuna özgü ayarlar oyunun içindeki Ayarlar'da
-		for control: Control in [name_row, speed_row, raid_row, rival_row, note, note_line]:
+		for control: Control in [name_row, speed_row, _pause_row, raid_row, rival_row, note, note_line]:
 			control.hide()
 
 	var display_row := _row("Görüntü")
@@ -224,6 +241,10 @@ func _refresh() -> void:
 	if s.round_over:
 		_rival_attacks.tooltip_text = "Tur bitti: rakip saldırıları sona erdi."
 	_test_row.visible = db.balance.test_tools and not GameState.online and not embedded
+	_pause_row.visible = GameState.can_control_pause() and not embedded
+	_pause.text = "Devam et" if GameState.is_paused() else "Durdur"
+	_pause.tooltip_text = ("Oyunu devam ettir: zaman durduğu andan sürer" if GameState.is_paused()
+			else "Oyunu durdur: zaman durur, her şey kilitlenir" + (" (yalnızca kurucu)" if GameState.online else ""))
 
 
 func _save_name() -> void:

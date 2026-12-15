@@ -38,10 +38,12 @@ var _pop_pulse: Tween
 func _ready() -> void:
 	_speed.focus_mode = Control.FOCUS_NONE
 	_speed.item_selected.connect(_on_speed_selected)
+	# Hız ve durdurma Ayarlar'da (Görkem, 2026-12-15: "üst menü çok kalabalık"); durunca şeritte "Devam et" var.
+	_speed.visible = false
 	_settings.focus_mode = Control.FOCUS_NONE
-	_settings.tooltip_text = "Köy adı, oyun hızı, baskınlar, yeni oyun"
+	_settings.tooltip_text = "Köy adı, oyun hızı, oyunu durdurma, baskınlar, yeni oyun"
 	_settings.pressed.connect(func() -> void: EventBus.view_requested.emit("settings"))
-	for button: Button in [_pause, _home]:
+	for button: Button in [_home]:
 		button.focus_mode = Control.FOCUS_NONE
 		button.theme_type_variation = &"GhostButton"
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER

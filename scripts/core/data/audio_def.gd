@@ -23,7 +23,7 @@ var civ_music: Dictionary[String, Array] = {}
 var ambience: Dictionary[String, Dictionary] = {}
 ## ses kimliği (veya "<medeniyet>:<kimlik>") → {"files": Array[String], "volume_db": float}
 var sounds: Dictionary[String, Dictionary] = {}
-## bina kimliği → seçilince çalan ses kimliği (yoksa "select").
+## bina kimliği → seçilince çalan ses kimliği (listede olmayan bina sessiz; Sound._on_selection_changed).
 var building_select: Dictionary[String, String] = {}
 ## Vakit sesleri (Görkem, 2026-12-15): medeniyet → {file, volume_db, max_seconds, duck_db, times: [saat (sayı) ya da
 ## seasons.json › day anahtarı ("imsak", "ogle", …; mevsime göre kayar)]}.

@@ -190,15 +190,17 @@ func _on_node_added(node: Node) -> void:
 		(node as BaseButton).pressed.connect(func() -> void: play("click"))
 
 
-## Seçim sesi; köyde inşa edilmiş binanın kendi sesi olabilir (audio.json › building_select: askerî binada asker
-## narası, İbadethane'de çan…, medeniyete göre).
+## Seçim sesi. Binalar sessiz (Görkem, 2026-12-15: "ana müzikle üst üste geliyor"); yalnızca audio.json ›
+## building_select'teki inşa edilmiş binalar kendi sesini çalar (Kışla: asker narası, medeniyete göre).
 func _on_selection_changed(kind: String, id: String) -> void:
 	if kind.is_empty():
 		return
-	var sound_id := "select"
-	if kind == "building" and GameState.data != null and GameState.data.building_level(id) > 0:
-		sound_id = GameData.db.audio.building_select.get(id, "select")
-	play(sound_id)
+	if kind == "building":
+		if GameState.data != null and GameState.data.building_level(id) > 0 \
+				and GameData.db.audio.building_select.has(id):
+			play(GameData.db.audio.building_select[id])
+		return
+	play("select")
 
 
 func _civ() -> String:

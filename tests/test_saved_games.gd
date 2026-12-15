@@ -59,6 +59,32 @@ func test_archive_freezes_and_resumes() -> void:
 	_end()
 
 
+## Görkem (2026-12-15): "kayıtlı oyunlarda turun 1. günü yazıyor ama açınca oyun direkt bitiyor": anasayfadayken
+## (saat donukken) açılan kayıtlı oyun, bırakılan oyunun donmuş saatine göre ilerletiliyordu.
+func test_saved_game_opened_from_home_keeps_its_day() -> void:
+	_begin()
+	var db := real_db()
+	var real := Time.get_unix_time_from_system()
+	var old := new_state(real - 86400.0)   # dün kaldırılmış, ×25'te tur ilk günde
+	old.speed = 25
+	old.round_over = false
+	old.village.name = "Dünkü"
+	check(SaveSystem.save_state(old))
+	var name := SaveSystem.archive_current(null)
+	_rewrite(name, SaveSystem.ARCHIVED_AT, real - 86400.0)
+	# Şu anki oyun anasayfada donmuş (saati bugün).
+	GameClock.offset = 0.0
+	GameClock._frozen_at = real
+	check(SaveSystem.activate(name))
+	var loaded := SaveSystem.load_state(db)
+	check(loaded != null)
+	check(not GameClock.is_frozen(), "yüklenince donma kalkar")
+	check_approx(GameClock.now(), real - 86400.0, 5.0, "saat oyunun bırakıldığı andan sürer")
+	check(not loaded.round_over, "tur bitmedi")
+	check(loaded.round_elapsed_days < 0.01, "turun günü değişmedi: %s" % loaded.round_elapsed_days)
+	_end()
+
+
 ## Görkem (2026-12-15): "dün 14. günde kapatmıştım, bugün oyun bitmiş" — kapalıyken zaman durur.
 func test_closed_game_does_not_age_while_closed() -> void:
 	_begin()

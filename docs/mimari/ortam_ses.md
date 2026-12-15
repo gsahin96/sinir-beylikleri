@@ -29,7 +29,8 @@
     medeniyetine (`GameState.data.civilization`) göre çözer. Yeni ortak kimlikler `select_military`, `select_civic`,
     `select_worship` (ortak dosyaları eski `select.ogg`, yani medeniyet sesi yoksa eski davranış). `building_select`:
     bina → seçim sesi (Kışla/Ahır/Saray askerî, Konak/Pazar çalgı, Cami İbadethane); yalnızca inşa edilmiş binada,
-    yoksa `select`. Ayarlar › Sesleri dinle medeniyet seslerini de listeler (`Sound.play_key`, "Japon · …").
+    yoksa `select`. **2026-12-15 (Görkem: "ana müzikle üst üste geliyor"): binalar sessiz, listede yalnızca Kışla
+    (asker narası) kaldı; listede olmayan bina hiç ses çalmaz** (arazi ve harita karesi seçimi `select` çalar). Ayarlar › Sesleri dinle medeniyet seslerini de listeler (`Sound.play_key`, "Japon · …").
   - Dosyalar `assets/audio/sfx/civ/<medeniyet>_<tür>.ogg` (23 dosya, 1 MB; Freesound CC0, kaynaklar
     `KAYNAKLAR.md`): Freesound'un girişsiz yüksek kaliteli OGG önizlemesi indirildi, uzunlar kesildi, tepe −1 dBFS
     (soundfile ile; kesim noktaları `KAYNAKLAR.md`'de). Osmanlı: genel ordu narası, davul, saz, ney; Roma: gladyatör

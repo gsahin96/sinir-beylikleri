@@ -108,7 +108,7 @@
 - **Oyundan anasayfaya:** üst çubukta "Anasayfa" (`EventBus.home_requested` → `TitleScreen._show_main`); kayıtlı
   oyunlara geçmek için Ayarlar › Yeni oyun › Geri yolu gerekmez. Çevrimiçide anasayfa bağlantıyı koparmaz
   ("Yeniden bağlan" / "Tek oyunculuya dön" eskisi gibi).
-- **Durdurma** (`core/Pause`): üst çubukta "Durdur" / "Devam et" (tek oyunculuda; çevrimiçide yalnızca kurucu) ve
+- **Durdurma** (`core/Pause`): Ayarlar'da (2026-12-15 öncesi üst çubukta) "Durdur" / "Devam et" (tek oyunculuda; çevrimiçide yalnızca kurucu) ve
   durdurulmuşken altında kırmızı şerit (`PauseBanner`, kurucuda "Devam et" düğmesi). **Kararlar:** durdurulmuşken her
   şey kilitli (oyun komutları `Pause.FAIL_PAUSED`; `Pause.ALLOWED_WHILE_PAUSED`: köy geçişi, raporları okundu sayma,
   yardım/rehber; yönetici komutları serbest), zaman yalnızca "Durdur"la durur: anasayfada ve oyun kapalıyken akar
@@ -140,3 +140,12 @@
   §4.29 sonu); parça yalnızca bitince sıradakine geçer (ölçüldü).
 - **Kahraman kartı:** saldırı ve savunma simgeli çipte, büyük yazıyla; ipucu 360 px, 16 pt, üretim ipucunun renkleri.
 - **Arazilerin üretim sayıları küçük** (Görkem: "çok büyük"): `EventFx.GAIN_PIXEL` 0,011 (0,022'den), alana 1,8 m.
+- **Kayıtlı oyun açınca bitiyordu (Görkem, 2026-12-15: "turun 1. günü yazıyor ama açmaya çalıştığımda oyun direk
+  bitiyor"):** anasayfadayken saat donuk (`GameClock._frozen_at`, bırakılan oyunun saati); kayıtlı oyun açılırken
+  `SaveSystem.load_state` kaydı `GameClock.now()` ile, yani bu donmuş anla okuyordu. Açılan oyun kaldırıldığı günden
+  bugüne ilerletiliyor, tur bitiyordu. Artık `load_state` önce donmayı kaldırır (`GameClock.clear_freeze`); oyunun
+  saati kendi kaydından (`archived_at`) kurulur. Test `test_saved_games.gd › test_saved_game_opened_from_home_keeps_its_day`
+  (düzeltmesiz başarısız olduğu denendi). Bu hatayla açılıp biten oyunlar geri gelmez.
+- **Üst çubuk sadeleşti (Görkem, 2026-12-15: "üst menü çok kalabalık"):** "Durdur" ve hız seçici üst çubuktan kalktı;
+  ikisi de Ayarlar'da ("Oyun hızı", "Oyunu durdur": Durdur / Devam et, yalnızca durdurabilen oyuncuya). Durunca
+  şeritteki "Devam et" yerinde. Ayarlar'daki not düzeltildi (tek oyunculuda kapalıyken zaman durur).

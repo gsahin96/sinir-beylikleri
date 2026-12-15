@@ -41,6 +41,10 @@ var _timer: Timer
 ## Kaydı okur ve kaydın saat kaymasını GameClock'a kurar (dondurulmuş oyunda bekleme süresi düşülür). Kayıt yoksa
 ## veya kullanılamıyorsa null döner (yeni oyun kurulmalı; saat kayması 0).
 func load_state(db: GameDb) -> GameStateData:
+	# Anasayfadan kayıtlı oyun açılırken saat, bırakılan oyunun donduğu anda duruyordu; yüklenen oyun bu ana kadar
+	# ilerletiliyor (bırakıldığı günden bugüne) ve tur bitiyordu (Görkem, 2026-12-15: "turun 1. günü yazıyor ama açınca
+	# oyun direkt bitiyor"). Yeni oyunun saati kendi kaydından kurulur.
+	GameClock.clear_freeze()
 	GameClock.offset = 0.0
 	var path := root + SAVE_FILE
 	if not FileAccess.file_exists(path):

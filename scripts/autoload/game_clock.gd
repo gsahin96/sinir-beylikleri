@@ -40,6 +40,11 @@ func unfreeze() -> void:
 		_frozen_at = 0.0
 
 
+## Donmayı yok sayar (başka bir oyun yüklenirken: donmuş an önceki oyunun saatidir).
+func clear_freeze() -> void:
+	_frozen_at = 0.0
+
+
 func is_frozen() -> bool:
 	return _frozen_at > 0.0
 
