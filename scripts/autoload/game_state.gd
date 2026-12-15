@@ -302,6 +302,9 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 		_notify_bazaar_sales(own_old.get("bazaar_log", []), own_new.get("bazaar_log", []))
 		EventBus.bazaar_changed.emit()
 		EventBus.resources_changed.emit()   # hazine
+	if _changed(old_view.get("battles", []), view.get("battles", [])):
+		EventBus.battles_changed.emit()
+		EventBus.troops_changed.emit()
 	if _changed(old_view.get("joint_attacks", []), view.get("joint_attacks", [])):
 		_notify_joint_changes(old_view.get("joint_attacks", []), view.get("joint_attacks", []))
 		EventBus.joint_attacks_changed.emit()
@@ -714,6 +717,19 @@ func request_unequip_item(slot: String) -> bool:
 		EventBus.notification_posted.emit(UiText.item_failure(result["code"]), "error")
 		return false
 	EventBus.hero_changed.emit()
+	return true
+
+
+## Turlu savaştan ordunu çeker (kalan askerlerin bir kısmı daha düşer, ganimet yok).
+func request_retreat_battle(battle_id: int) -> bool:
+	var result := _command("retreat_battle", {"battle_id": battle_id})
+	if not result["ok"]:
+		EventBus.notification_posted.emit("Bu savaştan çekilemezsin", "error")
+		return false
+	for sig: Signal in [EventBus.battles_changed, EventBus.moves_changed, EventBus.reports_changed,
+			EventBus.troops_changed]:
+		sig.emit()
+	EventBus.notification_posted.emit("Ordun savaştan çekildi, eve dönüyor", "warning")
 	return true
 
 
@@ -1553,6 +1569,9 @@ func _handle_event(event: Dictionary) -> void:
 			var rival: MapSite = event["site"]
 			EventBus.sites_changed.emit()
 			EventBus.notification_posted.emit("%s güçlendi: seviye %d" % [rival.name, int(event["level"])], "warning")
+		Simulation.EVENT_BATTLE:
+			EventBus.battles_changed.emit()
+			EventBus.troops_changed.emit()
 		Simulation.EVENT_BAZAAR:
 			var result: Dictionary = event["result"]
 			EventBus.bazaar_changed.emit()
@@ -1642,6 +1661,23 @@ func _handle_expedition(result: Dictionary) -> void:
 	var move: Expedition = result["move"]
 	EventBus.moves_changed.emit()
 	match result["kind"]:
+		"battle_started", "battle_joined", "battle_started_enemy", "battle_joined_enemy":
+			EventBus.battles_changed.emit()
+			EventBus.troops_changed.emit()
+			var b := Battles.find(data, int(result["battle_id"]))
+			var where := data.any_village_by_id(b.village_id).name if b != null and data.any_village_by_id(b.village_id) != null else ""
+			match result["kind"]:
+				"battle_started":
+					EventBus.notification_posted.emit("Savaş başladı: %s (%d tur)" % [where, b.rounds if b != null else 0], "warning")
+					EventBus.sound_requested.emit("war_drums")
+				"battle_joined":
+					EventBus.notification_posted.emit("Ordun %s savaşına katıldı" % where, "warning")
+				"battle_started_enemy":
+					EventBus.notification_posted.emit("Köyün kuşatıldı: %s köyünde savaş başladı (%d tur)" % [where,
+							b.rounds if b != null else 0], "error")
+					EventBus.sound_requested.emit("war_drums")
+				"battle_joined_enemy":
+					EventBus.notification_posted.emit("%s köyündeki savaşa yeni bir düşman ordusu katıldı" % where, "error")
 		"returned":
 			EventBus.troops_changed.emit()
 			if move.hero:

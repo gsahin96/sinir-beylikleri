@@ -1375,6 +1375,30 @@ static func resources_text(db: GameDb, amounts: Dictionary) -> String:
 	return ", ".join(parts) if not parts.is_empty() else "boş"
 
 
+## Turlu savaşın ipucu (sağ panel, harita): tur, saldıranlar ve kalan askerleri, savunanın kaybı, son tur.
+static func battle_tooltip(db: GameDb, s: GameStateData, b: Battle) -> String:
+	var lines := PackedStringArray()
+	var village := s.any_village_by_id(b.village_id)
+	var defender := s.player_by_id(b.defender)
+	lines.append("Savaş: %s köyü (%s) · tur %d / %d" % [village.name if village != null else "?",
+			Pvp.display_name(defender) if defender != null else "?", b.done, b.rounds])
+	for g in b.groups:
+		var owner := s.player_by_id(int(g["owner"]))
+		var state := str(g["state"])
+		var note := " · çekildi" if state == Battle.STATE_RETREATED else (" · yenildi" if state == Battle.STATE_BEATEN else "")
+		var troops: Dictionary = g.get("troops", {})
+		lines.append("Saldıran: %s%s%s" % [Pvp.display_name(owner) if owner != null else "?",
+				" (%s)" % troops_text(db, troops) if not troops.is_empty() else "", note])
+	if not b.defender_lost.is_empty():
+		lines.append("Savunanın kaybı: %s" % troops_text(db, b.defender_lost))
+	if not b.log.is_empty():
+		var last: Dictionary = b.log[b.log.size() - 1]
+		lines.append("Son tur: saldırı %s / savunma %s · %s kazandı" % [number(int(last["attack"])),
+				number(int(last["defense"])), "saldıran" if bool(last["attacker_won"]) else "savunan"])
+	lines.append("Savaş sürerken gelen saldırı ve savunma destekleri sonraki turdan itibaren katılır.")
+	return "\n".join(lines)
+
+
 static func troops_text(db: GameDb, troops: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	for unit_id: Variant in troops:

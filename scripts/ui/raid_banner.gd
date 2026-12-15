@@ -16,6 +16,7 @@ func _ready() -> void:
 	hide()
 	EventBus.simulation_advanced.connect(_on_tick)
 	EventBus.raid_changed.connect(func() -> void: _on_tick(GameClock.now()))
+	EventBus.battles_changed.connect(func() -> void: _on_tick(GameClock.now()))
 
 
 func _on_tick(now: float) -> void:
@@ -25,6 +26,13 @@ func _on_tick(now: float) -> void:
 	var s := GameState.data
 	var lines: PackedStringArray = []
 	var many := s.villages.size() > 1
+	# Köyünde süren turlu savaş (Battles).
+	for b in s.battles:
+		if b.defender != s.player.id:
+			continue
+		var village := s.village_by_id(b.village_id)
+		lines.append("%s köyünde savaş!  Tur %d / %d  ·  sıradaki tur %s  ·  gelen destekler katılır" % [
+				village.name if village != null else "?", b.done, b.rounds, UiText.duration(maxf(0.0, b.next_at - now))])
 	for attack in Pvp.incoming(s):
 		if float(attack["end_time"]) <= now:
 			continue

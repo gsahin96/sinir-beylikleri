@@ -307,6 +307,8 @@ func _build_stage(_stage: int, y: float) -> void:
 			else:
 				_town(y, _info["town"])
 			_player_marker(y, not (_info.get("town", []) as Array).is_empty())
+			if bool(_info.get("battle", false)):
+				_battle_marker(y)
 		"camp":
 			_camp(y, level)
 		"oasis":
@@ -1059,6 +1061,20 @@ func _oasis(y: float, level: int, annexed: bool) -> void:
 		_hut(Vector3(1.25, y, 1.2), 0.5, 0.45, 0.4)
 		_flag(Vector3(1.45, y, -1.3), 1.5, Vector2(0.5, 0.32))
 		_top = 1.6
+
+
+## Turlu savaş süren köy (Battles): köyün önünde iki çapraz kılıç, yerde savaş tozu ve kızıl sancak.
+func _battle_marker(y: float) -> void:
+	var base := Vector3(1.05, y, 1.05)
+	_cylinder(base, 0.55, 0.03, "mine_dirt", 8)
+	for i in 2:
+		var lean := 0.55 if i == 0 else -0.55
+		var blade := _part(_model, Vector3(0.09, 1.1, 0.04), base + Vector3(0, 0.15, 0), _material("stone"))
+		blade.rotation = Vector3(0, PI / 4.0, lean)
+		var guard := _part(_model, Vector3(0.34, 0.06, 0.06), base + Vector3(-sin(lean) * 0.32, 0.47, 0), _material("chest"))
+		guard.rotation = Vector3(0, PI / 4.0, lean)
+	_flag(base + Vector3(-0.35, 0, -0.25), 1.3, Vector2(0.4, 0.26))
+	_top = maxf(_top, 1.7)
 
 
 ## Altın damarı (Görkem, 2026-12-15): kayalık tepecik, yarığında parlayan altın damarları ve külçeler, maden ağzı;

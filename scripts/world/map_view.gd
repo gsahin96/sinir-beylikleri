@@ -88,6 +88,7 @@ func _ready() -> void:
 	EventBus.moves_changed.connect(_rebuild_markers)
 	EventBus.raid_changed.connect(_rebuild_markers)
 	EventBus.joint_attacks_changed.connect(_rebuild_markers)
+	EventBus.battles_changed.connect(_refresh_all)   # savaşılan köyün karesinde çapraz kılıçlar
 	EventBus.state_loaded.connect(_rebuild_markers)
 	EventBus.building_level_changed.connect(func(_building_id: String, _level: int) -> void: _refresh_villages())
 	EventBus.village_renamed.connect(_refresh_villages)
@@ -106,6 +107,15 @@ func _ready() -> void:
 
 func _selection_kind() -> String:
 	return "tile"
+
+
+## Köyde turlu savaş sürüyorsa (Battles): karede çapraz kılıçlar, etikette tur.
+static func _add_battle(s: GameStateData, v: VillageState, info: Dictionary) -> void:
+	var b := Battles.at_village(s, v.id)
+	if b == null:
+		return
+	info["battle"] = true
+	info["label"] = "%s\n⚔ Savaş · tur %d / %d" % [info["label"], b.done, b.rounds]
 
 
 ## Haritanın yarıçapı: durum varsa dünyanın boyutundan, yoksa varsayılan tek oyunculu harita.
@@ -158,6 +168,7 @@ func _entity_info(id: String) -> Dictionary:
 		info["site_civ"] = s.civilization
 		info["label"] = own.name
 		info["town"] = _town_dirs(s, own)
+		_add_battle(s, own, info)
 		return info
 	var other := s.any_village_at(x, y)
 	if other != null:
@@ -168,6 +179,7 @@ func _entity_info(id: String) -> Dictionary:
 		info["site_color"] = PlayerColors.of(db, s, owner.id).to_html(false)
 		info["label"] = "%s\n%s" % [other.name,
 				(PlayerColors.display_name(owner) + " " + UiText.alliance_tag(s, owner.id)).strip_edges()]
+		_add_battle(s, other, info)
 		return info
 	var site := s.site_at(x, y)
 	if site == null:

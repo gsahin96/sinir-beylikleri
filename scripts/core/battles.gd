@@ -110,7 +110,10 @@ static func begin_many(db: GameDb, s: GameStateData, entries: Array, target: Vil
 	b.interval = float(p["duration"]) / maxf(1.0, b.rounds - 1)
 	b.next_at = t
 	s.battles.append(b)
-	results.append_array(play_round(db, s, b, t))
+	# İlk tur: "battle_round" sonucu varış olaylarına girmez (sefer olayı değildir; savaşın açılışı zaten bildirildi).
+	for r in play_round(db, s, b, t):
+		if r["kind"] != "battle_round":
+			results.append(r)
 	return results
 
 

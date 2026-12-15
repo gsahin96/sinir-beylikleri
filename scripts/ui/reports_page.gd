@@ -213,6 +213,7 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			UiText.ago(float(report["time"]), GameClock.now())], &"MutedLabel")
 	subject.add_info_text("Sonuç", _outcome(report), &"SuccessLabel" if _good(report) else &"DangerLabel")
 	_detail.add_child(subject)
+	_add_rounds(db, report)
 
 	match kind:
 		Expeditions.REPORT_REBELLION:
@@ -519,6 +520,39 @@ func _add_power(report: Dictionary) -> void:
 		hint.text = "  (ayrıntı için üstüne gel)"
 		row.add_child(hint)
 	_detail.add_child(row)
+
+
+## Turlu savaşın özeti (Battles): her tur güçler, kazanan, kayıplar; çekilme ve sonradan katılanlar.
+func _add_rounds(db: GameDb, report: Dictionary) -> void:
+	var rounds: Array = report.get("rounds", [])
+	if rounds.is_empty():
+		return
+	var side := ReportSide.new()
+	var s := GameState.data
+	var played := rounds.size()
+	var planned := int(report.get("battle_rounds", played))
+	side.add_info_text("Turlu savaş", "%d tur oynandı%s" % [played, " (%d planlıydı)" % planned if planned > played else ""],
+			&"ValueLabel")
+	for entry: Variant in rounds:
+		var r: Dictionary = entry
+		var attacker_lost := {}
+		for owner: Variant in (r.get("attacker_losses", {}) as Dictionary):
+			attacker_lost = Combat.plus(Combat._as_troops(attacker_lost), Combat._as_troops(r["attacker_losses"][owner]))
+		var text := "saldırı %s / savunma %s · %s kazandı · saldıran −%s · savunan −%s" % [
+				UiText.number(int(r["attack"])), UiText.number(int(r["defense"])),
+				"saldıran" if bool(r["attacker_won"]) else "savunan",
+				UiText.number(Combat.total(Combat._as_troops(attacker_lost))),
+				UiText.number(Combat.total(Combat._as_troops(r.get("defender_losses", {}))))]
+		for owner_id: Variant in r.get("retreated", []):
+			var owner := s.player_by_id(int(owner_id)) if s != null else null
+			text += " · %s çekildi" % (Pvp.display_name(owner) if owner != null else "bir saldıran")
+		side.add_info_text("Tur %d" % int(r["round"]), text, &"")
+	if report.get("retreated", false) and report.get("kind") == Expeditions.REPORT_ATTACK:
+		side.add_info_text("Geri çekilme", "Ordun savaştan çekildi: %s daha düştü, ganimet yok." %
+				UiText.troops_text(db, report.get("retreat_lost", {})), &"WarningLabel")
+	elif report.get("retreated", false):
+		side.add_info_text("Geri çekilme", "Saldıranlar savaştan çekildi.", &"SuccessLabel")
+	_detail.add_child(side)
 
 
 func _add_note(text: String, variation: StringName) -> void:

@@ -37,6 +37,32 @@ static func build(s: GameStateData, player_id: int, encoded: Dictionary = {}) ->
 					"state": jd["state"], "opened": jd.get("opened", 0.0), "expires": 0.0, "groups": groups,
 					"hidden": true})
 	d["joint_attacks"] = joint_list
+	# Turlu savaşlar: herkes görür (harita); birlik sayıları ve kayıplar yalnızca taraflarda (saldıran grupların
+	# sahipleri, savunan ve takım arkadaşları).
+	var battle_list: Array = []
+	for entry: Variant in d.get("battles", []):
+		var bd: Dictionary = entry
+		var involved := int(bd["defender"]) == player_id or Alliances.are_allied(s, int(bd["defender"]), player_id)
+		for g: Variant in bd.get("groups", []):
+			var owner := int((g as Dictionary)["owner"])
+			if owner == player_id or Alliances.are_allied(s, owner, player_id):
+				involved = true
+		if involved:
+			battle_list.append(bd)
+			continue
+		var hidden := bd.duplicate(true)
+		for g: Variant in hidden.get("groups", []):
+			var gd: Dictionary = g
+			for key: String in ["troops", "sent", "lost"]:
+				gd[key] = {}
+			(gd["move"] as Dictionary)["troops"] = {}
+		for key: String in ["attacker_dead", "defender_dead", "defenders_start", "defender_lost"]:
+			hidden[key] = {}
+		for key: String in ["support_lost", "town_lost", "last_report", "power", "defender_hero"]:
+			hidden[key] = {}
+		hidden["log"] = []
+		battle_list.append(hidden)
+	d["battles"] = battle_list
 	var players: Array = []
 	if not own.is_empty():
 		players.append(own)

@@ -181,6 +181,7 @@ func _ready() -> void:
 		EventBus.moves_changed: [&"_refresh_moves", &"_refresh_ruler"],   # hükümdar sefere çıkınca / dönünce
 		EventBus.raid_changed: [&"_refresh_moves"],   # rakip orduları yola çıkınca / varınca
 		EventBus.joint_attacks_changed: [&"_refresh_moves", &"_refresh_army"],   # ortak saldırılar
+		EventBus.battles_changed: [&"_refresh_moves", &"_refresh_army"],   # turlu savaşlar
 		EventBus.sites_changed: [&"_refresh_production"],
 	}
 	for sig: Signal in sections:
@@ -510,6 +511,7 @@ func _refresh_moves() -> void:
 	var incoming := Pvp.incoming(s).filter(func(a: Dictionary) -> bool: return float(a["end_time"]) > GameClock.now())
 	var raid := s.raid_march if Raids.warning_active(db, s, GameClock.now()) else null
 	_moves_box.visible = not s.moves.is_empty() or not armies.is_empty() or not incoming.is_empty() or raid != null
+	_add_battles(db, s)
 	if not armies.is_empty() or not incoming.is_empty() or raid != null:
 		_moves_box.add_child(_eyebrow("YAKLAŞAN ORDULAR"))
 		if raid != null:
@@ -604,6 +606,43 @@ func _refresh_moves() -> void:
 		_moves_box.add_child(_row_with(title, countdown))
 		_move_rows.append({"move": move, "countdown": countdown})
 	_on_tick(GameClock.now())
+
+
+## Turlu savaşlar (Battles): oyuncunun savunduğu, saldırdığı ya da takım arkadaşının köyündeki. Satır: köy, tur,
+## sıradaki tura kalan süre; saldırıyorsa "Geri çekil".
+func _add_battles(db: GameDb, s: GameStateData) -> void:
+	var mine: Array[Battle] = []
+	for b in s.battles:
+		if b.defender == s.player.id or not b.group_of(s.player.id).is_empty() \
+				or Alliances.are_allied(s, s.player.id, b.defender):
+			mine.append(b)
+	if mine.is_empty():
+		return
+	_moves_box.visible = true
+	_moves_box.add_child(_eyebrow("SAVAŞLAR"))
+	for b in mine:
+		var village := s.any_village_by_id(b.village_id)
+		var own := b.group_of(s.player.id)
+		var defending := b.defender == s.player.id or Alliances.are_allied(s, s.player.id, b.defender)
+		var what := Label.new()
+		what.theme_type_variation = &"DangerLabel" if defending else &"AccentLabel"
+		what.text = "⚔ %s · tur %d / %d" % [village.name if village != null else "?", b.done, b.rounds]
+		what.clip_text = true
+		what.tooltip_text = UiText.battle_tooltip(db, s, b)
+		what.mouse_filter = Control.MOUSE_FILTER_PASS
+		var left := Label.new()
+		left.theme_type_variation = what.theme_type_variation
+		left.tooltip_text = "Sıradaki tura kalan süre"
+		left.mouse_filter = Control.MOUSE_FILTER_PASS
+		var proxy := Expedition.new()   # geri sayım satırı için yalnızca sıradaki tur
+		proxy.end_time = b.next_at
+		var line := _row_with(what, left)
+		if not own.is_empty():
+			var battle_id := b.id
+			line.add_child(_support_button("Geri çekil", "Ordunu savaştan çek: kalan askerlerinin %%%s'i daha düşer, ganimet yok" % \
+					UiText.percent(db.balance.battle_retreat_loss), func() -> void: GameState.request_retreat_battle(battle_id)))
+		_moves_box.add_child(line)
+		_move_rows.append({"move": proxy, "countdown": left})
 
 
 # --- Köydeki ordu ---
