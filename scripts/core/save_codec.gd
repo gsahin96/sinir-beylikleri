@@ -169,6 +169,13 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	if version < 16:
 		Rivals.top_up(db, s, now)
 	_decode_victory(db, s, d, warnings)
+	_revive_dead_camps(db, s, now)
+	if s.is_multiplayer():   # çevrimiçinde baskınlar kapatılamaz (Görkem, 2026-12-15): eski dünyalarda kapalıysa açılır
+		for p in s.players:
+			if not p.raid_enabled:
+				var previous_player := s.use_player(p)
+				Raids.set_enabled(db, s, true, now)
+				s.use_player(previous_player)
 	s.incoming_view.clear()
 	var incoming: Array = d.get("incoming") if d.get("incoming") is Array else []
 	for entry: Variant in incoming:
@@ -1010,6 +1017,16 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 		version += 1
 	d["version"] = CURRENT_VERSION
 	return d
+
+
+## Askersiz kalıp yeniden dolma zamanı kurulmamış obalar (baskın ordusu obadan çıkıp yok olunca oluşuyordu; 2026-12-15'e
+## kadar Raids zamanlayıcıyı kurmuyordu, Görkem'in çevrimiçi dünyasında 28 obanın hepsi boştu ve baskınlar durmuştu)
+## hemen dolar.
+static func _revive_dead_camps(_db: GameDb, s: GameStateData, now: float) -> void:
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_camp() and site.troop_count() == 0 and site.respawn_at <= 0.0 and not site.base_troops.is_empty():
+			site.respawn_at = now
 
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:

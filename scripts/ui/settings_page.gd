@@ -236,8 +236,9 @@ func _refresh() -> void:
 	_speed.disabled = GameState.online
 	_rival_attacks.disabled = GameState.online or s.round_over
 	# Tur bitince baskınlar ve rakip saldırıları sona erer (Victory.end_hostilities); yeniden açılmaz.
-	_raids.disabled = s.round_over
-	_raids.tooltip_text = "Tur bitti: eşkıya baskınları sona erdi." if s.round_over else ""
+	_raids.disabled = s.round_over or s.is_multiplayer()
+	_raids.tooltip_text = "Tur bitti: eşkıya baskınları sona erdi." if s.round_over \
+			else ("Çevrimiçi oyunda eşkıya baskınları kapatılamaz." if s.is_multiplayer() else "")
 	if s.round_over:
 		_rival_attacks.tooltip_text = "Tur bitti: rakip saldırıları sona erdi."
 	_test_row.visible = db.balance.test_tools and not GameState.online and not embedded

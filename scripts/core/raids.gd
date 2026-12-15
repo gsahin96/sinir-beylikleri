@@ -155,6 +155,7 @@ static func _depart(db: GameDb, s: GameStateData, t: float) -> bool:
 	march.y = camp.y
 	march.target_id = home.id
 	march.troops = take_from_camp(attackers(db, s), camp)
+	World.schedule_respawn(db, s, camp, t)   # bütün askerleri çıktıysa oba yeniden dolar
 	march.start_time = t
 	march.end_time = maxf(s.raid_next, t + march_seconds(db, s, camp, home))
 	s.raid_march = march
@@ -289,6 +290,7 @@ static func resolve(db: GameDb, s: GameStateData, t: float, now: float) -> Dicti
 		return {}
 	World.update_site(db, s, camp, t)
 	var attacking := march.troops if march != null else take_from_camp(attackers(db, s), camp)
+	World.schedule_respawn(db, s, camp, t)
 	var home := s.village_or_capital(march.target_id) if march != null else target(s)
 	var previous := s.use_village(home)
 	var result: Dictionary = defend(db, s, t, attacking, camp)
@@ -322,7 +324,8 @@ static func take_from_camp(wanted: Dictionary[String, int], camp: MapSite) -> Di
 	return result
 
 
-## Baskından sağ dönenler obaya katılır (obanın tam gücünü aşmaz: bu arada yeniden dolmuş olabilir).
+## Baskından sağ dönenler obaya katılır (obanın tam gücünü aşmaz: bu arada yeniden dolmuş olabilir). Oba yeniden
+## askerliyse bekleyen yeniden dolma iptal olur.
 static func return_to_camp(camp: MapSite, survivors: Dictionary) -> void:
 	if camp == null:
 		return
@@ -330,6 +333,8 @@ static func return_to_camp(camp: MapSite, survivors: Dictionary) -> void:
 		var id := str(unit_id)
 		var base: int = camp.base_troops.get(id, 0)
 		camp.troops[id] = mini(int(camp.troops.get(id, 0)) + int(survivors[unit_id]), maxi(base, int(camp.troops.get(id, 0))))
+	if camp.troop_count() > 0:
+		camp.respawn_at = 0.0
 
 
 ## Baskın bitti (köyde ya da yolda): sayaç artar, sonraki baskının aralığı ve hedef köyü seçilir.
@@ -551,6 +556,8 @@ static func postpone_if_disabled(db: GameDb, s: GameStateData, now: float) -> vo
 ## önceden en erken 5 gerçek dakika sonraydı ve kapalıyken zamanlayıcı 10 gerçek dakika ileri itiliyordu; hızlı
 ## oyunda (×200'de baskın ~1 dakikada bir) açtıktan sonra baskın uzun süre gelmiyordu (Görkem, 2026-12-11).
 static func set_enabled(db: GameDb, s: GameStateData, enabled: bool, now: float) -> void:
+	if not enabled and s.is_multiplayer():
+		return   # çevrimiçi oyunda baskınlar kapatılamaz (Görkem, 2026-12-15)
 	if enabled and not s.raid_enabled:
 		var rng := SeededRandom.new(s.raid_rng)
 		s.raid_next = now + interval(db, s, rng.next_float())

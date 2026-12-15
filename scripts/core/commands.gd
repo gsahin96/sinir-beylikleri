@@ -330,6 +330,8 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 		"set_raids_enabled":
 			if s.raid_enabled == a["enabled"]:
 				return _fail(FAIL_NO_CHANGE)
+			if s.is_multiplayer() and not a["enabled"]:
+				return _fail(FAIL_NOT_ALLOWED)   # çevrimiçinde baskınlar kapatılamaz (Görkem, 2026-12-15)
 			Raids.set_enabled(db, s, a["enabled"], now)
 			return _ok()
 		"switch_village":

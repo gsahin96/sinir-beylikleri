@@ -419,3 +419,40 @@ func test_oasis_and_vein_grow_every_few_days() -> void:
 	annexed.next_level_at = 0.0
 	World.update_site(db, s, annexed, 1000.0 + step * 20.0)
 	check_eq(annexed.level, level, "ilhaklı vaha büyümez")
+
+
+## Görkem (2026-12-15): baskınlar durmuştu: baskın ordusu obadan çıkıp yok olunca oba boş kalıyor, yeniden dolma
+## zamanı kurulmuyordu. Artık kurulur; eski kayıtlarda boş obalar açılışta dolar.
+func test_camp_emptied_by_raid_refills() -> void:
+	var db := real_db()
+	var s := new_state(1000.0)
+	s.raid_enabled = true
+	var camp := Raids.source(db, s, 1000.0)
+	var wanted: Dictionary[String, int] = {}
+	for unit_id: String in camp.troops:
+		wanted[unit_id] = camp.troops[unit_id] + 100
+	Raids.take_from_camp(wanted, camp)
+	World.schedule_respawn(db, s, camp, 1000.0)
+	check_eq(camp.troop_count(), 0)
+	check(camp.respawn_at > 1000.0, "yeniden dolma kurulur")
+	World.update_site(db, s, camp, camp.respawn_at + 1.0)
+	check(camp.troop_count() > 0, "oba doldu")
+	# Eski kayıt: askersiz, zamanlayıcısız oba açılışta dolar.
+	camp.troops.clear()
+	camp.respawn_at = 0.0
+	var loaded := SaveCodec.decode(db, SaveCodec.encode(s), 5000.0, PackedStringArray())
+	var again := loaded.site_at(camp.x, camp.y)
+	World.update_site(db, loaded, again, 5000.0)
+	check(again.troop_count() > 0, "eski kayıttaki boş oba doldu")
+
+
+func test_raids_cannot_be_disabled_online() -> void:
+	var db := real_db()
+	var s := GameStateData.create_new(db, 1000.0, 42, GameStateData.MODE_MULTIPLAYER)
+	check(s.raid_enabled)
+	var r := Commands.execute(db, s, s.player.id, "set_raids_enabled", {"enabled": false}, 1000.0)
+	check(not r["ok"], "çevrimiçinde kapatılamaz")
+	check(s.raid_enabled)
+	s.raid_enabled = false
+	var loaded := SaveCodec.decode(db, SaveCodec.encode(s), 1000.0, PackedStringArray())
+	check(loaded.raid_enabled, "eski dünyada kapalıysa açılır")

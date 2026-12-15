@@ -254,6 +254,8 @@ func _on_node_added(node: Node) -> void:
 func _on_selection_changed(kind: String, id: String) -> void:
 	if kind.is_empty():
 		return
+	if kind == "tile":
+		return   # haritada kare seçimi sessiz (Görkem, 2026-12-15: "haritaya tıkladığımda çıkan sesler çok kötü")
 	if kind == "building":
 		if GameState.data != null and GameState.data.building_level(id) > 0 \
 				and GameData.db.audio.building_select.has(id):

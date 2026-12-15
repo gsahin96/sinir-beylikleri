@@ -884,7 +884,6 @@ func _show_marker_card(picked: Dictionary, screen_position: Vector2) -> void:
 	_marker_text.text = text
 	_marker_card.reset_size()
 	_marker_card.show()
-	EventBus.sound_requested.emit("select")
 	var size := _marker_card.get_combined_minimum_size()
 	var view := get_viewport().get_visible_rect().size
 	_marker_card.position = Vector2(clampf(screen_position.x + 18.0, 8.0, view.x - size.x - 8.0),
