@@ -156,5 +156,8 @@
   anasayfa --loop 1` ilk saniyeyi sona çapraz geçişle karıştırır (6,2 sn, dikişsiz; 1920 × 1080 Theora, 3,6 MB) ve
   ilk kareyi `assets/ui/anasayfa_video.jpg` olarak çıkarır: video varken durağan resim bu (Gemini'nin
   `anasayfa.jpg`'si biraz farklı kadrajlı, video başlarken sıçrıyordu; video yoksa yine o). Pencerede kare kare
-  denetlendi.
+  denetlendi. **Sesli (Görkem, aynı gün: "sesi de çalsın"):** `--sound` ile videonun fırtına sesi Vorbis olarak
+  `.ogv`'nin içinde (döngüde aynı çapraz geçişle, `acrossfade`), `VideoStreamPlayer.bus` "Ambience": Ayarlar'daki
+  "Ortam sesleri" ve "Genel ses" ayarlar; anasayfa gizlenince sesiyle durur (oyunun müziği anasayfada zaten duraklıyor).
+  Dosya 3,7 MB. Kanala ses aktığı ölçüldü (Dummy ses sürücüsüyle tepe −14,7 dB).
 

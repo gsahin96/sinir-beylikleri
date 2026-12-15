@@ -21,9 +21,9 @@ const CLIENT_CONFIG := "user://client.cfg"
 const DEFAULT_URL := "ws://127.0.0.1:7777"
 const SAVES_LIST_HEIGHT := 380
 const BACKGROUND := "res://assets/ui/anasayfa.jpg"
-## Hareketli arka plan (Görkem, 2026-12-15; Gemini Omni videosu: mumlar titrer, pencerede fırtına). Sessiz, dikişsiz
-## döngü (tools/video_cevir.py ... anasayfa --loop 1). İlk kare çözülene kadar durağan resim görünür; anasayfa
-## gizliyken durur.
+## Hareketli arka plan (Görkem, 2026-12-15; Gemini Omni videosu: mumlar titrer, pencerede fırtına). Sesli (fırtına,
+## Ortam sesleri kanalında), dikişsiz döngü (tools/video_cevir.py ... anasayfa --loop 1 --sound). İlk kare çözülene
+## kadar durağan resim görünür; anasayfa gizliyken durur (sesiyle).
 const BACKGROUND_VIDEO := "res://assets/ui/anasayfa.ogv"
 ## Videonun ilk karesi: video varken durağan resim bu (kadraj aynı; Gemini'nin durağan resmi biraz farklı kadrajlı,
 ## video başlarken sıçrıyordu).
@@ -287,7 +287,8 @@ func _add_background_video() -> void:
 	video.stream = load(BACKGROUND_VIDEO) as VideoStream
 	video.set_anchors_preset(Control.PRESET_FULL_RECT)
 	video.expand = true
-	video.volume = 0.0
+	# Fırtına ve mum sesi (Görkem, 2026-12-15: "sesi de çalsın"); Ayarlar'daki "Ortam sesleri" ile ayarlanır.
+	video.bus = Sound.BUS_NAMES["ambience"]
 	video.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if "loop" in video:
 		video.set("loop", true)
