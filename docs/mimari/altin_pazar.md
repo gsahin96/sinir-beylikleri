@@ -42,8 +42,8 @@
   Pazar binasında kalır); tek oyunculuda **gezgin tüccarlar** (çevrimiçinde de); satıştan **%5 vergi** (oyundan çıkar),
   ilan ücretsiz ve süresiz, satıcı istediği an geri çeker; şart **bir köyde Pazar 1**.
 - **Veri** `data/bazaar.json` → `BazaarDef` (`db.bazaar`): `requires`, `tax`, `max_listings` 10, `min_price`/`max_price`,
-  `values` (malın değeri: derece başına 8 / 20 / 60 / 180 altın × 1,35^artı; parşömen 12; **bu değerler Claude'un
-  önerisi, Görkem onaylamadı: dengeye göre değişebilir**), `merchants` (her 6 oyun saatinde 2–4 mal, fiyat değer ×
+  `values` (malın değeri: derece başına 8 / 20 / 60 / 180 altın × 1,35^artı; parşömen 12; Claude'un önerisi, Görkem
+  "böyle kalsın" dedi, 2026-12-15), `merchants` (her 6 oyun saatinde 2–4 mal, fiyat değer ×
   1,3, 48 oyun saati kalır, çarşıda en çok 12 tüccar ilanı; mal %30 parşömen, değilse derece 40/35/20/5, artı
   55/20/12/7/4/2 (+0..+5) ağırlığıyla, yuva eşya bulmadaki ağırlıkla; oyuncunun ilanı değer × 1,2'den ucuzsa tüccar
   2–12 oyun saati içinde alır).
