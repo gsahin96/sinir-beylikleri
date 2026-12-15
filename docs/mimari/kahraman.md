@@ -179,3 +179,17 @@
   çarpan, hazineden; yoksa `Gold.FAIL_GOLD`) çarpılır. Kaynak bedeli köyün kapasitesine kırpılır. Ölüm sayısı
   `hero_deaths` (`Hero.die` artırır; ölüyken yeniden ölmek sayılmaz), kayıt v52 (eskilerde ölüyse 1). Kahraman
   kartında altın çipi ve "N. ölüm: ×K pahalı". Test `test_hero.gd › test_revive_gets_dearer_with_each_death`.
+
+### Artısı farklı eşyalar birleşir; +4 ve üstü parlar, kahraman çiziminde de (Görkem, 2026-12-15)
+
+- **Birleştirme:** artısı ne olursa olsun aynı eşyalar birleşir (her yuva ve nadirlikte tek eşya olduğu için "aynı
+  nadirlik" = aynı eşya), sonuç en yüksek artıyı taşır. `HeroItems.bag_count` artıyı saymaz; `combine_picks` harcanan
+  kopyaları seçer: en yüksek artılı kopya ve en düşük artılı ikisi (en çok artı korunur, en az artı harcanır);
+  `combine_result` sonucu artısıyla verir ("pala+5"). Birleştirme ekranında "en yüksek artı (+N) kalır". Test
+  `test_hero_items.gd › test_plus_items_merge_and_keep_highest_plus`.
+- **Parıltı:** kutularda yalnızca +4 ve üstü (`ItemTile.GLOW_LEVELS`'ten +1..+3 satırı kalktı; `glow_level`).
+  Kahraman çiziminde (`HeroFigure`) her eşya katmanının üstünde aynı dokuyla `assets/shaders/item_aura.gdshader`:
+  eşyanın çevresinde dışa doğru sönen, nabız gibi atan hale (üç halkada 12 yönlük ortalama doluluk; `AURA_RADIUS` 20
+  doku pikseli), eşyanın dolu yerlerinde aşağıdan yukarı süzülen ışık ve pırıltılar; renk ve güç kutularla aynı
+  tablodan (+4..+6 altın, +7..+8 turuncu, +9 mor), hale gücü en az 0,75. Zırhın boşluklarındaki gövde (kuşak) haleden
+  hafif renk alır. Pencerede kare kare denetlendi.

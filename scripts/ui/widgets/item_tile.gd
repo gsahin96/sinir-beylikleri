@@ -20,15 +20,22 @@ const BORDER := 3
 const SELECTED_BORDER := 5
 const PLUS_COLOR := Color("#F4D27A")
 const GLOW_SHADER := "res://assets/shaders/plus_glow.gdshader"
-## Artıya göre parıltı (Görkem 2026-12-15: "eşyalar + aldıkça parıltı"): [en az artı, süzülen ışık, kenar, pırıltı,
-## hız, renk]. +1..+3 hafif beyaz ışık, +4..+6 altın ışık ve kenar, +7..+8 turuncu-altın atan kenar ve pırıltı,
-## +9 mor-beyaz güçlü kenar ve bol pırıltı.
+## Artıya göre parıltı (Görkem 2026-12-15: "eşyalar + aldıkça parıltı"; aynı gün: "+4 ve üstü parlasın"): [en az artı,
+## süzülen ışık, kenar, pırıltı, hız, renk]. +4..+6 altın ışık ve kenar, +7..+8 turuncu-altın atan kenar ve pırıltı,
+## +9 mor-beyaz güçlü kenar ve bol pırıltı; +1..+3 parlamaz. Kahraman çiziminde de aynı tablo (HeroFigure).
 const GLOW_LEVELS := [
 	[9, 0.75, 0.95, 1.0, 0.5, Color(0.62, 0.3, 0.95)],
 	[7, 0.65, 0.75, 0.7, 0.45, Color(0.95, 0.45, 0.1)],
 	[4, 0.55, 0.45, 0.0, 0.35, Color(0.95, 0.72, 0.15)],
-	[1, 0.4, 0.0, 0.0, 0.25, Color(0.98, 0.88, 0.55)],
 ]
+
+
+## Artının parıltı satırı ([] = parlamaz).
+static func glow_level(plus: int) -> Array:
+	for row: Array in GLOW_LEVELS:
+		if plus >= int(row[0]):
+			return row
+	return []
 
 var _icon := TextureRect.new()
 var _caption := Label.new()
@@ -145,11 +152,7 @@ func show_icon(texture: Texture2D, placed: bool) -> void:
 
 ## Artıya göre parıltıyı kurar (0 = yok).
 func _set_glow(plus: int) -> void:
-	var level: Array = []
-	for row: Array in GLOW_LEVELS:
-		if plus >= int(row[0]):
-			level = row
-			break
+	var level := glow_level(plus)
 	_glow.visible = not level.is_empty() and _glow.material != null
 	if not _glow.visible:
 		return

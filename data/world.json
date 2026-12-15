@@ -60,12 +60,19 @@
       { "unit": "kurt", "base": 6, "min_level": 2, "max_level": 2 },
       { "unit": "domuz", "base": 4, "random": 3, "min_level": 2, "max_level": 2 },
       { "unit": "domuz", "base": 6, "min_level": 3 },
-      { "unit": "ayi", "base": 3, "random": 2, "min_level": 3 }
+      { "unit": "ayi", "base": 3, "random": 2, "min_level": 3 },
+      { "unit": "domuz", "base": 3, "min_level": 4, "max_level": 4 },
+      { "unit": "ayi", "base": 2, "min_level": 4, "max_level": 4 },
+      { "unit": "domuz", "base": 6, "min_level": 5, "max_level": 5 },
+      { "unit": "ayi", "base": 4, "min_level": 5, "max_level": 5 },
+      { "unit": "domuz", "base": 9, "min_level": 6 },
+      { "unit": "ayi", "base": 6, "min_level": 6 }
     ],
     "loot_start_per_level": 400,
     "loot_growth_per_level_hour": 30,
     "loot_cap_per_level": 900,
-    "production_bonus": 0.25
+    "production_bonus": 0.25,
+    "growth": { "_aciklama": "Vahalar ve altın damarları da zamanla güçlenir (Görkem, 2026-12-15: ele geçirmek çok kolaydı): her days_per_level oyun gününde bir seviye, en fazla max_level; 4–6. seviyenin fazladan domuz ve ayıları yukarıdaki son altı satırda. İlhak edilmiş vaha büyümez.", "days_per_level": 3, "max_level": 6 }
   },
   "multiplayer": {
     "_aciklama": "Çok oyunculu dünya (sunucu; boyutlar map_sizes'ta). protection_days: başlangıç koruması (oyun günü): oyuncu katıldıktan sonra bu süre köylerine yağma gönderilemez (keşif serbest); kendisi başka bir oyuncuya yağma gönderirse koruması biter; rakip beylikler korumalı oyuncuya saldırmaz. Tek oyunculu dünya korumasızdır.",

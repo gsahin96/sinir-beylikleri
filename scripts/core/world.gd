@@ -327,8 +327,8 @@ static func update_site(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 	if site.annexed:
 		return
 	var rules := rules_for(db, site)
-	if site.is_camp():
-		_grow_camp(db, s, site, rules, t)
+	if rules.growth_days_per_level > 0.0:   # obalar, vahalar ve altın damarları zamanla güçlenir
+		_grow_site(db, s, site, rules, t)
 	var cap := rules.loot_cap_per_level * site.level
 	var growth := site.level * rules.loot_growth_per_level_hour * s.speed * hours
 	for res_id in db.resource_ids:
@@ -340,9 +340,10 @@ static func update_site(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 		site.respawn_at = 0.0
 
 
-## Oba zamanla güçlenir (world.json › camps.growth; Görkem, 2026-12-14): zamanlayıcı yoksa kurulur; vadesi gelen her
-## seviyede yeni seviyenin askerleri (rastgele payı olmadan) tam güce ve o an obadakilere eklenir.
-static func _grow_camp(db: GameDb, s: GameStateData, site: MapSite, rules: SiteRulesDef, t: float) -> void:
+## Oba (world.json › camps.growth; Görkem, 2026-12-14), vaha ve altın damarı (oases.growth; 2026-12-15) zamanla
+## güçlenir: zamanlayıcı yoksa kurulur; vadesi gelen her seviyede yeni seviyenin askerleri (rastgele payı olmadan) tam
+## güce ve o an yerdekilere eklenir.
+static func _grow_site(db: GameDb, s: GameStateData, site: MapSite, rules: SiteRulesDef, t: float) -> void:
 	if rules.growth_days_per_level <= 0.0 or site.level >= rules.growth_max_level:
 		site.next_level_at = 0.0
 		return

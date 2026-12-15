@@ -377,7 +377,8 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 		_merge.disabled = have < need
 		_merge.text = "Birleştir (%d / %d)" % [have, need]
 		_merge.tooltip_text = ("%d %s → %s · yanma %%%s" % [need, UiText.item_short_name(db, item_id),
-				UiText.item_name(db, target), UiText.percent(HeroItems.combine_burn(db, item_id))]) if have >= need \
+				UiText.item_name(db, HeroItems.combine_result(db, s, item_id)),
+				UiText.percent(HeroItems.combine_burn(db, item_id))]) if have >= need \
 				else "Çantada %d tane gerekir" % need
 	if not it.is_empty():
 		var at_max := HeroItems.plus_of(item_id) >= db.hero.items.max_plus()

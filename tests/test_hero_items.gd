@@ -217,7 +217,7 @@ func test_combine_three_items_by_hand() -> void:
 	check_approx(HeroItems.combine_burn(db, "pala"), 0.2)
 	check_approx(HeroItems.combine_burn(db, "yatagan"), 0.35)
 	check_eq(HeroItems.combine_target(db, "ejder_kilici"), "", "en üst derece birleşmez")
-	check_eq(HeroItems.combine_target(db, "kama+1"), "", "artılı birleşmez")
+	check_eq(HeroItems.combine_target(db, "kama+1"), "pala", "artılı da birleşir")
 	# Yanmayacak bir üreteç durumu seç.
 	var seed := 1
 	while SeededRandom.new(seed).next_float() >= 0.9:
@@ -350,13 +350,23 @@ func test_upgrade_equipped_item() -> void:
 	check_eq(HeroItems.upgrade(db, s, -1, "yok")["code"], HeroItems.FAIL_INVALID)
 
 
-func test_plus_items_do_not_merge() -> void:
+## Görkem (2026-12-15): artısı ne olursa olsun aynı eşyalar birleşir, en yüksek artı kalır; harcananlar en yüksek
+## artılı kopya ve en düşük artılı ikisi.
+func test_plus_items_merge_and_keep_highest_plus() -> void:
 	var db := real_db()
 	var s := _state()
-	s.hero_items = ["kama+1", "kama", "kama"] as Array[String]
-	check_eq(HeroItems.bag_count(s, "kama"), 2, "artılı eşya sayılmaz")
-	check_eq(HeroItems.combine(db, s, "kama")["code"], HeroItems.FAIL_NOT_ENOUGH)
-	check_eq(HeroItems.combine(db, s, "kama+1")["code"], HeroItems.FAIL_INVALID)
+	s.hero_items = ["kama+2", "kama", "kama+5", "kama+1", "kalkan"] as Array[String]
+	check_eq(HeroItems.bag_count(s, "kama"), 4, "artılılar da sayılır")
+	check_eq(HeroItems.combine_picks(db, s, "kama"), ["kama+5", "kama", "kama+1"] as Array[String])
+	check_eq(HeroItems.combine_result(db, s, "kama+1"), "pala+5")
+	var seed := 1
+	while SeededRandom.new(seed).next_float() >= 0.9:
+		seed += 1
+	s.hero_item_rng = seed
+	var r := HeroItems.combine(db, s, "kama")
+	check(r["success"])
+	check_eq(r["result"], "pala+5")
+	check_eq(s.hero_items, ["kama+2", "kalkan", "pala+5"] as Array[String])
 
 
 func test_adventure_finds_scrolls() -> void:

@@ -273,13 +273,44 @@ static func roll_scroll(db: GameDb, s: GameStateData, distance: float = 0.0) -> 
 
 ## Çantadaki `item_id` (artısız) sayısı (el ile birleştirme).
 static func bag_count(s: GameStateData, item_id: String) -> int:
-	return s.hero_items.count(item_id)
+	var base := base_id(item_id)
+	var n := 0
+	for id in s.hero_items:
+		if base_id(id) == base:
+			n += 1
+	return n
+
+
+## Birleştirmede harcanacak eşyalar (Görkem, 2026-12-15: artısı ne olursa olsun aynı eşyalar birleşir, en yüksek artı
+## kalır): çantadaki en yüksek artılı kopya ve en düşük artılı merge_count − 1 kopya. Yetmezse boş.
+static func combine_picks(db: GameDb, s: GameStateData, item_id: String) -> Array[String]:
+	var base := base_id(item_id)
+	var same: Array[String] = []
+	for id in s.hero_items:
+		if base_id(id) == base:
+			same.append(id)
+	var need := db.hero.items.merge_count
+	if same.size() < need or need < 1:
+		return [] as Array[String]
+	same.sort_custom(func(a: String, b: String) -> bool: return plus_of(a) < plus_of(b))
+	var picks: Array[String] = [same[same.size() - 1]]
+	picks.append_array(same.slice(0, need - 1))
+	return picks
+
+
+## Birleştirmenin sonucu artısıyla (harcanacakların en yüksek artısı); birleşemezse "".
+static func combine_result(db: GameDb, s: GameStateData, item_id: String) -> String:
+	var target := combine_target(db, item_id)
+	var picks := combine_picks(db, s, item_id)
+	if target.is_empty():
+		return ""
+	return with_plus(target, plus_of(picks[0]) if not picks.is_empty() else 0)
 
 
 ## Birleştirmenin sonucu olacak eşya (bir üst derece, aynı yuva); birleşemezse "".
 static func combine_target(db: GameDb, item_id: String) -> String:
 	var it := item(db, item_id)
-	if it.is_empty() or plus_of(item_id) != 0 or int(it["tier"]) >= db.hero.items.tiers.size() - 1:
+	if it.is_empty() or int(it["tier"]) >= db.hero.items.tiers.size() - 1:
 		return ""
 	var targets := db.hero.items.items_for(str(it["slot"]), int(it["tier"]) + 1)
 	return targets[0] if not targets.is_empty() else ""
@@ -294,7 +325,8 @@ static func combine_burn(db: GameDb, item_id: String) -> float:
 	return burns[clampi(int(it["tier"]), 0, burns.size() - 1)]
 
 
-## Çantadaki aynı eşyadan merge_count tanesini birleştirir (el ile; Görkem 2026-12-15). Yanarsa hepsi yok olur.
+## Çantadaki aynı eşyadan merge_count tanesini birleştirir (el ile; Görkem 2026-12-15). Artısı farklı olanlar da
+## birleşir, sonuç en yüksek artıyı taşır (combine_picks). Yanarsa hepsi yok olur.
 ## Dönen: {"code", "item", "success": bool, "result": yeni kimlik ("" = yandı), "chance": başarı olasılığı}.
 static func combine(db: GameDb, s: GameStateData, item_id: String) -> Dictionary:
 	var target := combine_target(db, item_id)
@@ -305,15 +337,17 @@ static func combine(db: GameDb, s: GameStateData, item_id: String) -> Dictionary
 	if bag_count(s, item_id) < need:
 		fail["code"] = FAIL_NOT_ENOUGH
 		return fail
+	var picks := combine_picks(db, s, item_id)
+	var result := with_plus(target, plus_of(picks[0]))
 	var chance := 1.0 - combine_burn(db, item_id)
 	var rng := SeededRandom.new(s.hero_item_rng)
 	var success := chance >= 1.0 or rng.next_float() < chance
 	s.hero_item_rng = rng.state()
-	for i in need:
-		s.hero_items.erase(item_id)
+	for id in picks:
+		s.hero_items.erase(id)
 	if success:
-		s.hero_items.append(target)
-	return {"code": RESULT_OK, "item": item_id, "success": success, "result": target if success else "",
+		s.hero_items.append(result)
+	return {"code": RESULT_OK, "item": item_id, "success": success, "result": result if success else "",
 			"chance": chance}
 
 

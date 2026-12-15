@@ -387,3 +387,35 @@ func test_camp_grows_every_few_days() -> void:
 	World.update_site(db, s, camp, 1000.0 + step * 20.0)
 	check_eq(camp.level, db.world.camps.growth_max_level, "en çok 7")
 	check_eq(camp.next_level_at, 0.0)
+
+
+## Görkem (2026-12-15): vahalar ve altın damarları da güçlenir (3 oyun gününde bir seviye, en çok 6); ilhaklı büyümez.
+func test_oasis_and_vein_grow_every_few_days() -> void:
+	var db := real_db()
+	var s := new_state(1000.0)
+	var oases: Array[MapSite] = []
+	for k: String in s.sites:
+		if s.sites[k].is_oasis():
+			oases.append(s.sites[k])
+	var oasis := oases[0]
+	oasis.level = 3
+	oasis.base_troops = World.troops_for(db.world.oases.troops, 3, null)
+	oasis.troops = oasis.base_troops.duplicate()
+	oasis.next_level_at = 0.0
+	World.update_site(db, s, oasis, 1000.0)
+	var step := db.world.oases.growth_days_per_level * 86400.0 / s.speed
+	World.update_site(db, s, oasis, 1000.0 + step + 1.0)
+	check_eq(oasis.level, 4)
+	check_eq(oasis.troops.get("domuz", 0), 9, "4. seviye: 9 domuz")
+	check_eq(oasis.troops.get("ayi", 0), 5, "3 + 2 ayı")
+	World.update_site(db, s, oasis, 1000.0 + step * 20.0)
+	check_eq(oasis.level, 6, "en çok 6")
+	check_eq(oasis.troops.get("domuz", 0), 15)
+	check_eq(oasis.troops.get("ayi", 0), 9)
+	var annexed := oases[1]
+	annexed.annexed = true
+	annexed.troops.clear()
+	var level := annexed.level
+	annexed.next_level_at = 0.0
+	World.update_site(db, s, annexed, 1000.0 + step * 20.0)
+	check_eq(annexed.level, level, "ilhaklı vaha büyümez")

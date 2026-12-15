@@ -23,6 +23,12 @@ const VIDEO_NAME := "idle.ogv"
 const KEY_SHADER := "res://assets/shaders/magenta_key.gdshader"
 ## Video ilk karesini çözene kadar taban çizim görünür kalır (boş kare görünmesin).
 const VIDEO_SWAP_SEC := 0.15
+## +4 ve üstü eşyanın parıltısı (Görkem, 2026-12-15): eşya katmanının hemen üstünde aynı doku, item_aura
+## gölgelendiricisiyle (eşyanın çevresinde hale, üstünde süzülen ışık ve pırıltı; seviyeler ItemTile.GLOW_LEVELS).
+const AURA_SHADER := "res://assets/shaders/item_aura.gdshader"
+## Hale ve pırıltı çizimin küçültülmüş hâlinde de görünsün diye kalınlık (doku pikseli).
+const AURA_RADIUS := 20.0
+var _auras: Dictionary[String, TextureRect] = {}
 
 var _height := 400.0
 var _scale := 1.0
@@ -47,6 +53,17 @@ func setup(height: int) -> void:
 		_prepare(r)
 		add_child(r)
 		_layers[layer] = r
+		if layer != "body":
+			var aura := TextureRect.new()
+			aura.size = r.size
+			_prepare(aura)
+			var material := ShaderMaterial.new()
+			material.shader = load(AURA_SHADER)
+			material.set_shader_parameter("radius", AURA_RADIUS)
+			aura.material = material
+			aura.visible = false
+			add_child(aura)
+			_auras[layer] = aura
 	visibility_changed.connect(_update_video)
 
 
@@ -60,18 +77,22 @@ static func _prepare(r: TextureRect) -> void:
 ## Takılı eşyalara göre katmanları kurar (değişmediyse dokunmaz).
 func refresh(db: GameDb, s: GameStateData) -> void:
 	var names := {"body": "body"}
+	var pluses := {}
 	for slot: String in SLOT_LAYERS:
-		var it := HeroItems.item(db, HeroItems.equipped(s, slot))
+		var item_id := HeroItems.equipped(s, slot)
+		var it := HeroItems.item(db, item_id)
 		if not it.is_empty():
 			names[SLOT_LAYERS[slot]] = "%s_%d" % [SLOT_LAYERS[slot], int(it["tier"])]
+			pluses[SLOT_LAYERS[slot]] = HeroItems.plus_of(item_id)
 	var dir := layer_dir(db, s.civilization)
-	var key := "%s|%s" % [dir, str(names)]
+	var key := "%s|%s|%s" % [dir, str(names), str(pluses)]
 	if key == _key:
 		return
 	_key = key
 	for layer in STACK:
 		var layer_name := str(names.get(layer, ""))
 		_layers[layer].texture = _region(dir + layer_name + ".png", FIGURE_REGION) if not layer_name.is_empty() else null
+		_set_aura(layer, int(pluses.get(layer, 0)))
 	_video_path = dir + VIDEO_NAME if names.size() == 1 and ResourceLoader.exists(dir + VIDEO_NAME) else ""
 	_update_video()
 
@@ -83,6 +104,7 @@ func show_kit(db: GameDb, civ: String, tier: int) -> void:
 	for layer in STACK:
 		var layer_name := "body" if layer == "body" else "%s_%d" % [layer, tier]
 		_layers[layer].texture = _region(dir + layer_name + ".png", FIGURE_REGION)
+		_set_aura(layer, 0)
 	_video_path = ""
 	_update_video()
 
@@ -122,6 +144,25 @@ func _update_video() -> void:
 		get_tree().create_timer(VIDEO_SWAP_SEC).timeout.connect(func() -> void:
 			if _video != null and _video.visible and _video.is_playing():
 				body.visible = false)
+
+
+## Katmanın parıltısı: artı +4 ve üstüyse eşyanın dokusuyla açılır, değilse gizlenir.
+func _set_aura(layer: String, plus: int) -> void:
+	var aura: TextureRect = _auras.get(layer)
+	if aura == null:
+		return
+	var level := ItemTile.glow_level(plus)
+	aura.visible = not level.is_empty() and _layers[layer].texture != null
+	if not aura.visible:
+		aura.texture = null
+		return
+	aura.texture = _layers[layer].texture
+	var material := aura.material as ShaderMaterial
+	material.set_shader_parameter("strength", level[1])
+	material.set_shader_parameter("rim", maxf(float(level[2]), 0.75))
+	material.set_shader_parameter("sparkle", level[3])
+	material.set_shader_parameter("speed", level[4])
+	material.set_shader_parameter("glow_color", level[5])
 
 
 ## Medeniyetin katman klasörü; yoksa varsayılan medeniyetinki.

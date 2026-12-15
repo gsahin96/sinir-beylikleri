@@ -40,7 +40,16 @@
     ne zaman keşfetti) ve "Kin" (ne kadar süre önce seni hedefler) satırları. Testler `tests/test_rival_attacks.gd`
     (keşif sonra saldırı, gözcüleri püskürtme, güçlü köyde bekleme, intikam, koçbaşı, oba büyümesi); test yardımcısı
     `TestCase.rival_knows`. Görev sırası yeni zorluklarla yeniden yazıldı (`tools/quest_order.gd --write`).
-  - **Obalar zamanla güçlenir** (`world.json › camps.growth`: her 3 oyun gününde bir seviye, en çok 7; `World._grow_camp`,
+  - **Obalar zamanla güçlenir** (`world.json › camps.growth`: her 3 oyun gününde bir seviye, en çok 7; `World._grow_site` (2026-12-15'e kadar `_grow_camp`),
     zamanlayıcı obanın `next_level_at`'inde, ilk güncellemede kurulur): yeni seviyenin askerleri (rastgele payı olmadan)
     tam güce ve obadakilere eklenir (temizlenmiş oba yeniden dolunca tam güçle döner), ganimet sınırı seviyeyle büyür;
     okçu satırının üst seviyesi büyümeyle 7'ye çıktı. Eşkıya baskınları obadan çıktığı için onlar da güçlenir.
+
+### Vahalar ve altın damarları da güçlenir (Görkem, 2026-12-15: "ele geçirmek çok kolay")
+
+- `world.json › oases.growth` (3 oyun günü, en çok 6); obalarla aynı kural (`World._grow_site`: zamanlayıcı, yeni
+  seviyenin askerleri hem `base_troops`'a hem o an yerdekilere eklenir; temizlenmiş yer yeniden dolarken tam güçle
+  döner). 4–6. seviyenin fazladan askerleri `oases.troops`'un son altı satırı: domuz +3/+6/+9, ayı +2/+4/+6 (6.
+  seviyede 15 domuz, 9–10 ayı; savunma 3. seviyenin ~2,6 katı). Altın damarları vaha kuralını kullanır (3'te başlar).
+  Ganimet sınırı seviyeyle büyür. İlhaklı vaha büyümez (`update_site` ilhaklıda erken döner). Kayıt sürümü
+  değişmedi (`next_level_at` zaten yerde). Test `test_rival_attacks.gd › test_oasis_and_vein_grow_every_few_days`.

@@ -441,7 +441,9 @@ func _refresh() -> void:
 func _refresh_merge(db: GameDb, s: GameStateData) -> void:
 	var need := db.hero.items.merge_count
 	var count := HeroItems.bag_count(s, _merge_item)
-	var target := HeroItems.combine_target(db, _merge_item)
+	var target := HeroItems.combine_result(db, s, _merge_item)
+	if target.is_empty():
+		target = HeroItems.combine_target(db, _merge_item)
 	_refresh_stacks(db, s)
 	_item_tile.show_item(db, "" if _burned else _merge_item, "", false)
 	if not _burned:
@@ -456,12 +458,15 @@ func _refresh_merge(db: GameDb, s: GameStateData) -> void:
 		lines.append("[center][color=#%s][b]Eşyalar yandı.[/b][/color][/center]" % SEAM_RED.darkened(0.2).to_html(false))
 		reason = "Eşya yok"
 	elif target.is_empty():
-		lines.append("[center]Bu eşya birleşmez (en üst nadirlik ya da artılı).[/center]")
+		lines.append("[center]Bu eşya birleşmez (en üst nadirlikte).[/center]")
 		reason = "Birleşmez"
 	else:
 		var burn := HeroItems.combine_burn(db, _merge_item)
-		lines.append("[center]%d × %s  →  %s[/center]" % [need, UiText.item_bbcode(db, _merge_item),
+		lines.append("[center]%d × %s  →  %s[/center]" % [need, UiText.item_bbcode(db, HeroItems.base_id(_merge_item)),
 				UiText.item_bbcode(db, target)])
+		if HeroItems.plus_of(target) > 0:
+			lines.append("[center][color=#8A6A1E]Artısı ne olursa olsun birleşir; en yüksek artı (+%d) kalır.[/color][/center]"
+					% HeroItems.plus_of(target))
 		lines.append("[center][color=#2E8B57]%s[/color][/center]" % UiText.item_effects_text(db, target))
 		lines.append("[center]Yanma olasılığı: [b]%%%s[/b]  ·  [color=#B0302A][b]yanarsa %d eşya da yok olur![/b][/color][/center]" % [
 				UiText.percent(burn), need])
