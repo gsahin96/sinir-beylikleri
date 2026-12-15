@@ -19,7 +19,7 @@ const GROUND_TOP := -0.18
 ## biriktirir; en az 1 birim olunca ve son gösterimden POP_INTERVAL aralığında bir süre geçince alanın üstünden
 ## kaynak simgesi ve "+N" yükselir. Depo doluysa (üretim boşa gidiyor) gösterilmez.
 const POP_INTERVAL := Vector2(4.0, 9.0)
-const POP_HEIGHT := 2.4
+const POP_HEIGHT := 1.8
 ## Alanların üretim hızı bu aralıkla (sn) yeniden hesaplanır.
 const POP_RATE_REFRESH := 1.0
 

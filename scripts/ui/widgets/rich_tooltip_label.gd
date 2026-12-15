@@ -23,6 +23,8 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 	label.fit_content = true
 	label.scroll_active = false
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	label.custom_minimum_size = Vector2(260, 0)
+	label.custom_minimum_size = Vector2(360, 0)
+	label.add_theme_font_size_override("normal_font_size", 16)
+	label.add_theme_font_size_override("bold_font_size", 17)
 	label.text = tooltip_bbcode
 	return label

@@ -133,3 +133,10 @@
   Yeni durum yüklenince donma çözülür. Çevrimiçide dondurulmaz. Testler `test_saved_games.gd`.
 - **Üst çubukta mevsim ve saat** (aynı gün, "ilkbahar ve saat yazısı net gözükmüyor"): ZP düğmesiyle aynı çerçeveli
   düğme ve saat simgesi.
+- **Anasayfada ses ve sahne de durur (Görkem, 2026-12-15: "anasayfaya döndüğümde müzikler ve efektler durmuyor"):**
+  `EventBus.home_requested`'te `Sound._set_game_paused(true)` (müzik, ortam ve vakit sesi `stream_paused`, efekt
+  sesleri susar) ve `Main` `World.process_mode = DISABLED` (bulut, kuş, efekt, görünümler); `TitleScreen._close` →
+  `EventBus.home_closed`: kaldığı yerden sürer. Müzik görünümler arasında zaten değişmiyor (medeniyet listesi,
+  §4.29 sonu); parça yalnızca bitince sıradakine geçer (ölçüldü).
+- **Kahraman kartı:** saldırı ve savunma simgeli çipte, büyük yazıyla; ipucu 360 px, 16 pt, üretim ipucunun renkleri.
+- **Arazilerin üretim sayıları küçük** (Görkem: "çok büyük"): `EventFx.GAIN_PIXEL` 0,011 (0,022'den), alana 1,8 m.

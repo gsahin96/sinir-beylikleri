@@ -1056,6 +1056,7 @@ func _is_fresh() -> bool:
 func _close() -> void:
 	hide()
 	GameClock.unfreeze()
+	EventBus.home_closed.emit()
 	if GameState.is_running() and not GameState.data.help_seen:
 		GameState.request_mark_help_seen()
 		EventBus.view_requested.emit("help")

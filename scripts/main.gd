@@ -58,6 +58,9 @@ func _ready() -> void:
 	GameClock.start(db.balance.tick_interval_sec)
 	SaveSystem.start_autosave(db.balance.autosave_interval_sec)
 	EventBus.view_requested.connect(show_view)
+	# Anasayfadayken 3B sahne (bulutlar, kuşlar, efektler) durur (Görkem, 2026-12-15).
+	EventBus.home_requested.connect(func() -> void: $World.process_mode = Node.PROCESS_MODE_DISABLED)
+	EventBus.home_closed.connect(func() -> void: $World.process_mode = Node.PROCESS_MODE_INHERIT)
 	show_view(DEFAULT_VIEW)
 
 

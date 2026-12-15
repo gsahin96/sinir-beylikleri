@@ -75,6 +75,9 @@ func _ready() -> void:
 	_call.bus = BUS_NAMES["ambience"]
 	add_child(_call)
 	EventBus.simulation_advanced.connect(func(_now: float) -> void: _check_calls())
+	# Anasayfadayken oyunun müziği, ortam ve vakit sesleri durur; dönünce kaldığı yerden (Görkem, 2026-12-15).
+	EventBus.home_requested.connect(func() -> void: _set_game_paused(true))
+	EventBus.home_closed.connect(func() -> void: _set_game_paused(false))
 	EventBus.state_loaded.connect(func() -> void:
 		_last_hour = -1.0
 		# Başka medeniyetin oyunu açıldıysa onun listesine geçilir.
@@ -152,6 +155,14 @@ func _play_call(def: Dictionary) -> void:
 	_call_tween.tween_property(_call, "volume_db", SILENT_DB, 3.0)
 	_call_tween.parallel().tween_method(_duck_music, duck, 0.0, 3.0)
 	_call_tween.tween_callback(_call.stop)
+
+
+func _set_game_paused(paused: bool) -> void:
+	for player: AudioStreamPlayer in _music + [_ambience, _call]:
+		player.stream_paused = paused
+	if paused:
+		for v in _voices:
+			v.stop()
 
 
 ## Müzik çalarlarını `db` kadar kısar (0 = normal).

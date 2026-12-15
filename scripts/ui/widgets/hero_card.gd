@@ -81,8 +81,23 @@ func _init() -> void:
 	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for key: String in ["attack", "defense", "speed", "upkeep"]:
 		var label := RichTooltipLabel.new()
-		label.theme_type_variation = &"MutedLabel"
-		_stats.add_child(label)
+		# Saldırı ve savunma belirgin çipte (Görkem, 2026-12-15: "daha belirgin olsun"); hız ve tüketim sade.
+		if key in ["attack", "defense"]:
+			label.theme_type_variation = &"ValueLabel"
+			var chip := PanelContainer.new()
+			chip.theme_type_variation = &"ChipPanel"
+			chip.mouse_filter = Control.MOUSE_FILTER_PASS
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			row.mouse_filter = Control.MOUSE_FILTER_PASS
+			row.add_child(Icons.rect(GameData.db, "stat_attack" if key == "attack" else "item_shield", 22))
+			row.add_child(label)
+			chip.add_child(row)
+			_stats.add_child(chip)
+		else:
+			label.theme_type_variation = &"MutedLabel"
+			label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_stats.add_child(label)
 		_stat_labels[key] = label
 	left.add_child(_stats)
 	_gear_line.bbcode_enabled = true
@@ -202,8 +217,9 @@ func refresh(db: GameDb, s: GameStateData, now: float) -> void:
 
 ## Toplam değerler ve ipuçları: puanlardan gelen (taban + güç) normal, her eşyanın katkısı yeşil.
 func _refresh_stats(db: GameDb, s: GameStateData) -> void:
-	var muted := get_theme_color("font_color", &"MutedLabel").to_html(false)
-	var green := get_theme_color("font_color", &"SuccessLabel").to_html(false)
+	# İpucunda üretim ipucuyla aynı, ipucu zemininde okunur renkler.
+	var muted := "5C6370"
+	var green := "2E8B57"
 	var base_attack := Hero.base_attack(db, s)
 	var base_defense := Hero.base_defense(db, s)
 	var strength := base_attack - db.hero.attack

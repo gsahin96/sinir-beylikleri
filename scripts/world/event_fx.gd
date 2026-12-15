@@ -23,9 +23,10 @@ const SETTLE_TIME := 0.5
 const SQUASH := Vector3(1.08, 0.88, 1.08)
 const SQUASH_TIME := 0.25
 ## Üretim sayısı: yükselme (m), süre (sn), simge ve yazı ölçeği (m / piksel).
-const GAIN_RISE := 1.6
+## (Görkem, 2026-12-15: "çok büyük, küçült": 0,022'den.)
+const GAIN_RISE := 1.1
 const GAIN_TIME := 1.8
-const GAIN_PIXEL := 0.022
+const GAIN_PIXEL := 0.011
 const GAIN_FONT := 48
 const GAIN_ICON := 48
 

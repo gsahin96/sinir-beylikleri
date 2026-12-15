@@ -125,6 +125,10 @@ signal map_regions_toggled(shown: bool)
 signal new_game_setup_requested()
 ## Oyundan anasayfaya dönülsün (üst çubuktaki "Anasayfa"; açılış ekranı dinler).
 signal home_requested()
+
+## Anasayfadan oyuna "Devam et" ile dönüldü (oyunun saati, sesleri ve sahnesi sürer).
+@warning_ignore("unused_signal")
+signal home_closed()
 ## Oyun durduruldu / devam etti (bkz. Pause).
 signal pause_changed(paused: bool)
 
