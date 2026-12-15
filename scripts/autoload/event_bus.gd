@@ -52,6 +52,8 @@ signal governor_changed
 signal moves_changed
 ## Ortak saldırılar değişti (açıldı, gruba katıldı, yürüdü, dağıldı; bkz. JointAttacks).
 signal joint_attacks_changed
+## Çarşı ilanları veya satış defteri değişti (Bazaar).
+signal bazaar_changed
 
 ## Harita yerleri değişti (keşif bilgisi, savaş, ilhak).
 signal sites_changed

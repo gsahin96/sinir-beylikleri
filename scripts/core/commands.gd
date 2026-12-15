@@ -49,6 +49,9 @@ const SPECS := {
 	"unequip_item": {"slot": TYPE_STRING},
 	"sell_item": {"index": TYPE_INT},
 	"upgrade_item": {"index": TYPE_INT, "slot": TYPE_STRING},
+	"bazaar_list": {"index": TYPE_INT, "price": TYPE_INT},
+	"bazaar_cancel": {"listing_id": TYPE_INT},
+	"bazaar_buy": {"listing_id": TYPE_INT},
 	"appoint_governor": {},
 	"dismiss_governor": {},
 	"set_auto_develop": {"enabled": TYPE_BOOL},
@@ -182,6 +185,16 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			if sold["ok"]:
 				sold["item"] = item_id
 			return sold
+		"bazaar_list":
+			var listed := Bazaar.list_good(db, s, a["index"], a["price"], now)
+			listed["ok"] = listed["code"] == Bazaar.RESULT_OK
+			return listed
+		"bazaar_cancel":
+			return _code(Bazaar.cancel(db, s, a["listing_id"]))
+		"bazaar_buy":
+			var bought := Bazaar.buy(db, s, a["listing_id"], now)
+			bought["ok"] = bought["code"] == Bazaar.RESULT_OK
+			return bought
 		"upgrade_item":
 			var upgraded := HeroItems.upgrade(db, s, a["index"], a["slot"])
 			upgraded["ok"] = upgraded["code"] == HeroItems.RESULT_OK

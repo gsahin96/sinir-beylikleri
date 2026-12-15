@@ -298,6 +298,10 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 		EventBus.sites_changed.emit()
 	if _changed(old_view.get("rival_attacks"), view.get("rival_attacks")):
 		EventBus.raid_changed.emit()
+	if _changed(old_view.get("bazaar"), view.get("bazaar")) or _changed(own_old.get("bazaar_log"), own_new.get("bazaar_log")):
+		_notify_bazaar_sales(own_old.get("bazaar_log", []), own_new.get("bazaar_log", []))
+		EventBus.bazaar_changed.emit()
+		EventBus.resources_changed.emit()   # hazine
 	if _changed(old_view.get("joint_attacks", []), view.get("joint_attacks", [])):
 		_notify_joint_changes(old_view.get("joint_attacks", []), view.get("joint_attacks", []))
 		EventBus.joint_attacks_changed.emit()
@@ -710,6 +714,45 @@ func request_unequip_item(slot: String) -> bool:
 		EventBus.notification_posted.emit(UiText.item_failure(result["code"]), "error")
 		return false
 	EventBus.hero_changed.emit()
+	return true
+
+
+## Çarşıda ilana koyar (`index` ≥ 0 çantadaki eşya, değilse bir parşömen).
+func request_bazaar_list(index: int, price: int) -> bool:
+	var good := Bazaar.GOOD_SCROLL if index < 0 else (data.hero_items[index] if data != null and index < data.hero_items.size() else "")
+	var result := _command("bazaar_list", {"index": index, "price": price})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.bazaar_failure(db, str(result.get("code", ""))), "error")
+		return false
+	EventBus.bazaar_changed.emit()
+	EventBus.hero_changed.emit()
+	EventBus.notification_posted.emit("%s çarşıda %s altına satışta" % [UiText.bazaar_good_name(db, good),
+			UiText.number(price)], "info")
+	EventBus.sound_requested.emit("confirm")
+	return true
+
+
+func request_bazaar_cancel(listing_id: int) -> bool:
+	var result := _command("bazaar_cancel", {"listing_id": listing_id})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.bazaar_failure(db, str(result.get("code", ""))), "error")
+		return false
+	EventBus.bazaar_changed.emit()
+	EventBus.hero_changed.emit()
+	return true
+
+
+func request_bazaar_buy(listing_id: int) -> bool:
+	var result := _command("bazaar_buy", {"listing_id": listing_id})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.bazaar_failure(db, str(result.get("code", ""))), "error")
+		return false
+	EventBus.bazaar_changed.emit()
+	EventBus.hero_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("%s alındı: −%s altın" % [UiText.bazaar_good_name(db, str(result["good"])),
+			UiText.number(int(result["price"]))], "success")
+	EventBus.sound_requested.emit("coins")
 	return true
 
 
@@ -1330,6 +1373,17 @@ func _construction_result(result: Dictionary) -> bool:
 	return false
 
 
+## Çevrimiçi: satış defterine yeni giren satışlar (başka bir oyuncu veya tüccar aldı) bildirilir.
+func _notify_bazaar_sales(old_log: Array, new_log: Array) -> void:
+	var newest := float((old_log[0] as Dictionary).get("time", 0.0)) if not old_log.is_empty() else -INF
+	for entry: Variant in new_log:
+		var e: Dictionary = entry
+		if float(e.get("time", 0.0)) <= newest:
+			break
+		EventBus.notification_posted.emit("Çarşıda %s satıldı: +%s altın" % [UiText.bazaar_good_name(db,
+				str(e.get("good", ""))), UiText.number(int(e.get("income", 0)))], "success")
+
+
 func _handle_event(event: Dictionary) -> void:
 	# Çok oyunculu: başka oyuncuların olayları (yerel tahminde de üretilir) gösterilmez.
 	if event.has("player") and data != null and int(event["player"]) != data.player.id:
@@ -1499,6 +1553,17 @@ func _handle_event(event: Dictionary) -> void:
 			var rival: MapSite = event["site"]
 			EventBus.sites_changed.emit()
 			EventBus.notification_posted.emit("%s güçlendi: seviye %d" % [rival.name, int(event["level"])], "warning")
+		Simulation.EVENT_BAZAAR:
+			var result: Dictionary = event["result"]
+			EventBus.bazaar_changed.emit()
+			if result["kind"] == "sold":
+				EventBus.resources_changed.emit()
+				EventBus.notification_posted.emit("Çarşıda %s satıldı: +%s altın" % [UiText.bazaar_good_name(db,
+						str(result["good"])), UiText.number(int(result["income"]))], "success")
+				EventBus.sound_requested.emit("coins")
+			elif result["kind"] == "arrived" and Bazaar.is_open(db, data):
+				EventBus.notification_posted.emit("Gezgin tüccarlar çarşıya geldi: %d yeni mal" % int(result["count"]),
+						"info")
 		Simulation.EVENT_HERO_REVIVED:
 			EventBus.hero_changed.emit()
 			EventBus.resources_changed.emit()

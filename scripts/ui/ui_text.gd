@@ -515,6 +515,34 @@ static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code
 			return "Bu birlik güçlendirilemez"
 
 
+## Çarşı malının adı: eşya "Pala +3 (Sıradan)" ya da parşömen.
+static func bazaar_good_name(db: GameDb, good: String) -> String:
+	return db.hero.items.scroll_name if good == Bazaar.GOOD_SCROLL else item_name(db, good)
+
+
+static func bazaar_failure(db: GameDb, code: String) -> String:
+	match code:
+		Bazaar.FAIL_CLOSED:
+			var parts := PackedStringArray()
+			for building_id: String in db.bazaar.requires:
+				parts.append("%s %d" % [db.buildings[building_id].name, db.bazaar.requires[building_id]])
+			return "%s için bir köyünde %s gerekir" % [db.bazaar.name, ", ".join(parts)]
+		Bazaar.FAIL_PRICE:
+			return "Fiyat %s ile %s altın arasında olmalı" % [number(db.bazaar.min_price), number(db.bazaar.max_price)]
+		Bazaar.FAIL_LIMIT:
+			return "En çok %d ilanın olabilir" % db.bazaar.max_listings
+		Bazaar.FAIL_GOLD:
+			return "Hazinede yeterli altın yok"
+		Bazaar.FAIL_BAG_FULL:
+			return "Çanta dolu: önce bir eşya bozdur ya da sat"
+		Bazaar.FAIL_OWN:
+			return "Kendi ilanını alamazsın"
+		Bazaar.FAIL_NOT_OWNER:
+			return "Bu ilan senin değil"
+		_:
+			return "Bu ilan artık yok"
+
+
 ## Eşyanın adı, artısı ve derecesi: "Yatağan +3 (Nadir)".
 static func item_name(db: GameDb, item_id: String) -> String:
 	var it := HeroItems.item(db, item_id)

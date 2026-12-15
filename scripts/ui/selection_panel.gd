@@ -56,6 +56,8 @@ var _send := SendTroops.new()
 ## Ortak saldırı bölümü (rakip köy, kamp karesi, kamp seçme kipi).
 var _joint := JointBox.new()
 var _trade := TradeBox.new()
+## Pazar seçiliyken: Çarşı'yı açar (Bazaar; eşya ve parşömen alım satımı, altınla).
+var _bazaar_button := Button.new()
 var _caravan_send := CaravanSendBox.new()
 var _ruler_box := RulerBox.new()
 var _blessing_box := BlessingBox.new()
@@ -207,6 +209,10 @@ func _build() -> void:
 	_tile_box.add_child(HSeparator.new())
 	_tile_box.add_child(_send)
 	column.add_child(_tile_box)
+	_bazaar_button.text = "Çarşı'yı aç: eşya ve parşömen al, sat"
+	_bazaar_button.focus_mode = Control.FOCUS_NONE
+	_bazaar_button.pressed.connect(func() -> void: EventBus.view_requested.emit(BazaarPage.PAGE_ID))
+	column.add_child(_bazaar_button)
 	column.add_child(_trade)
 	column.add_child(_caravan_send)
 	column.add_child(_ruler_box)
@@ -373,6 +379,7 @@ func _refresh() -> void:
 	_tile_box.visible = _kind == KIND_TILE
 	_image.visible = false
 	_trade.visible = false
+	_bazaar_button.visible = false
 	_caravan_send.visible = false
 	_ruler_box.visible = false
 	_blessing_box.visible = false
@@ -440,6 +447,9 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 				+ "kendiliğinden iyileşir: seferde orduyla döner, savunmada köyde kalır. Raporda \"İyileşen\" satırında görünür.")
 		_add_detail("Şimdiye kadar", "%s asker iyileşti" % UiText.number(int(s.counters.get(Quests.COUNTER_HEALED, 0))))
 	if building.has_effect("trade_rate"):
+		_bazaar_button.visible = true
+		_bazaar_button.disabled = not Bazaar.is_open(db, s)
+		_bazaar_button.tooltip_text = "" if Bazaar.is_open(db, s) else UiText.bazaar_failure(db, Bazaar.FAIL_CLOSED)
 		_trade.visible = true
 		_trade.refresh(db)
 	if building.has_effect("caravan") and level > 0:

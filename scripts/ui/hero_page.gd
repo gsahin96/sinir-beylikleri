@@ -21,6 +21,7 @@ var _bag_grid := GridContainer.new()
 var _bag_tiles: Array[ItemTile] = []
 var _bag_title := Label.new()
 var _scrolls := Label.new()
+var _bazaar := Button.new()
 var _note := Label.new()
 ## Seçim: {"where": "slot" | "bag", "slot": yuva, "index": çanta sırası}; boşsa {}.
 var _selected := {}
@@ -142,10 +143,16 @@ func _build() -> void:
 		scroll_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		scroll_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bag_row.add_child(scroll_icon)
+	_bazaar.text = "Çarşı"
+	_bazaar.theme_type_variation = &"GhostButton"
+	_bazaar.focus_mode = Control.FOCUS_NONE
+	_bazaar.tooltip_text = "Eşya ve parşömenleri altınla al, sat"
+	_bazaar.pressed.connect(func() -> void: EventBus.view_requested.emit(BazaarPage.PAGE_ID))
 	_scrolls.theme_type_variation = &"ValueLabel"
 	_scrolls.tooltip_text = "Maceralardan bulunur. Bir eşyayı seç, Geliştir (+) ile bas."
 	_scrolls.mouse_filter = Control.MOUSE_FILTER_PASS
 	bag_row.add_child(_scrolls)
+	bag_row.add_child(_bazaar)
 	_bag_grid.columns = BAG_COLUMNS
 	_bag_grid.add_theme_constant_override("h_separation", 8)
 	_bag_grid.add_theme_constant_override("v_separation", 8)

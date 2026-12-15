@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://scripts/ui/hero_page.gd" id="19_hero"]
 [ext_resource type="Script" path="res://scripts/ui/away_summary_window.gd" id="20_away"]
 [ext_resource type="Script" path="res://scripts/ui/widgets/map_box.gd" id="21_mapbox"]
+[ext_resource type="Script" path="res://scripts/ui/bazaar_page.gd" id="40_bazaar"]
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -217,6 +218,14 @@ layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
 script = ExtResource("19_hero")
+
+[node name="BazaarPage" type="PanelContainer" parent="Layout/Body/Columns/Left"]
+visible = false
+custom_minimum_size = Vector2(1100, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+script = ExtResource("40_bazaar")
 
 [node name="Spacer" type="Control" parent="Layout/Body/Columns"]
 layout_mode = 2

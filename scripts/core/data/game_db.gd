@@ -11,7 +11,7 @@ extends RefCounted
 const VIEW_ENTITY_IDS: Array[String] = ["map_tile", "village_life", "village_hex", "fields_scenery", "village_scenery", "map_scenery", "ambience", "village_town"]
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "teams", "bots", "research_tree", "civilizations", "rulers", "seasons", "gold"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "teams", "bots", "research_tree", "civilizations", "rulers", "seasons", "gold", "bazaar"]
 
 var errors: PackedStringArray = []
 ## Veri dosyalarının parmak izi (çok oyunculu: istemci ve sunucu aynı veriyi kullanmalı). from_dicts'te boş.
@@ -50,6 +50,7 @@ var research_tree: ResearchTreeDef = ResearchTreeDef.new()
 var rulers: RulersDef = RulersDef.new()
 var seasons: SeasonsDef = SeasonsDef.new()
 var gold: GoldDef = GoldDef.new()
+var bazaar: BazaarDef = BazaarDef.new()
 ## Görevler (verideki sırayla).
 var quests: Array[QuestDef] = []
 ## Görev kategorileri (sıralı): kimlik → ad. quests.json › categories.
@@ -258,6 +259,9 @@ func _parse_all(files: Dictionary) -> void:
 
 	var hero_check := _check_for("hero")
 	hero = HeroDef.parse(files["hero"], hero_check, world.terrain_ids)
+	var bazaar_check := _check_for("bazaar")
+	bazaar = BazaarDef.parse(files["bazaar"], bazaar_check, building_ids, hero.items.tiers.size())
+	_collect(bazaar_check)
 	_collect(hero_check)
 
 	var rivals_check := _check_for("rivals")

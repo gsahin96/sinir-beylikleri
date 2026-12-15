@@ -59,9 +59,10 @@ extends RefCounted
 ##   46: Rakip aklı (yerde "scouted", "grudges"; rival_attacks.scouts; sefer türü "rival_scout"); obalar
 ##       büyür ("next_level_at" obada da); eskilerde yok
 ##   47: + basma (kahramanda "scrolls"; eşya kimliğinde "+N" artısı); eskilerde yok
+##   49: Çarşı (dünyada "bazaar": {listings, next, rng}; oyuncuda "bazaar_log"); eskilerde yok (tüccarlar hemen gelir)
 ##   48: Altın (oyuncuda "gold"; vaha kaynağı "gold" = altın damarı; yer birikimlerinde ve ganimette "gold"); eski
 ##       dünyalara okurken damarlar tohumdan yerleştirilir
-const CURRENT_VERSION := 48
+const CURRENT_VERSION := 49
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -153,6 +154,7 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	_decode_alliances(db, s, d, warnings)
 	_fix_support(db, s, warnings)
 	_decode_joint_attacks(db, s, d, warnings)
+	_decode_bazaar(db, s, d, now)
 	_fix_next_id(s, d)
 	Alliances.create_teams(db, s)
 	# v9 öncesi kayıtlarda rakip yok: tohumdan eklenir (obalara, vahalara, maceralara dokunmadan).
@@ -226,6 +228,13 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 	s.help_seen = guide["help_seen"] if guide.get("help_seen") is bool else true
 	p.protected_until = maxf(0.0, float(pd["protected_until"])) if _is_number(pd.get("protected_until")) else 0.0
 	p.gold = maxf(0.0, float(pd["gold"])) if _is_number(pd.get("gold")) else 0.0
+	for entry: Variant in (pd.get("bazaar_log") if pd.get("bazaar_log") is Array else []):
+		if entry is Dictionary and p.bazaar_log.size() < Bazaar.LOG_SIZE and _is_number(entry.get("price")):
+			var e: Dictionary = entry
+			p.bazaar_log.append({"time": float(e.get("time", 0.0)) if _is_number(e.get("time")) else 0.0,
+					"good": str(e.get("good", "")), "price": int(e["price"]),
+					"income": int(e.get("income", 0)) if _is_number(e.get("income")) else 0,
+					"buyer": str(e.get("buyer", ""))})
 	p.caravan_check_at = maxf(0.0, float(pd["caravan_check_at"])) if _is_number(pd.get("caravan_check_at")) else 0.0
 	p.ai = pd.get("ai") is bool and pd["ai"] and s.is_multiplayer()
 	p.bot_check_at = maxf(0.0, float(pd["bot_check_at"])) if _is_number(pd.get("bot_check_at")) else 0.0
@@ -784,6 +793,32 @@ static func _decode_rival_attacks(db: GameDb, s: GameStateData, d: Dictionary, n
 ## Ortak saldırılar (dünya): açanı ve hedef köyü var olmalı; grupların sahibi var olan oyuncu, birimleri bilinen,
 ## çıkış köyü yoksa sahibinin başkenti. Kampa yürüyen katılma seferi olmayan ve grubu kalmayan toplanan kamp da
 ## kalır (açan bekleyebilir); yürüyen ama grubu kalmayan ordu silinir.
+## Çarşı: geçersiz mal, fiyat veya satıcı atılır (satıcının malı geri verilmez: bozuk kayıt). Kayıtta yoksa (v49
+## öncesi) ilk tüccarlar hemen gelir.
+static func _decode_bazaar(db: GameDb, s: GameStateData, d: Dictionary, now: float) -> void:
+	s.bazaar_listings.clear()
+	var src: Dictionary = d.get("bazaar") if d.get("bazaar") is Dictionary else {}
+	for entry: Variant in (src.get("listings") if src.get("listings") is Array else []):
+		if not entry is Dictionary:
+			continue
+		var e: Dictionary = entry
+		if not (_is_number(e.get("id")) and _is_number(e.get("seller")) and _is_number(e.get("price"))):
+			continue
+		var good := str(e.get("good", ""))
+		var seller := int(e["seller"])
+		if (good != Bazaar.GOOD_SCROLL and HeroItems.item(db, good).is_empty()) \
+				or (seller != Bazaar.MERCHANT and s.player_by_id(seller) == null):
+			continue
+		s.bazaar_listings.append({"id": int(e["id"]), "seller": seller, "good": good,
+				"price": clampi(int(e["price"]), db.bazaar.min_price, db.bazaar.max_price),
+				"listed": float(e.get("listed", now)) if _is_number(e.get("listed")) else now,
+				"expires": maxf(0.0, float(e.get("expires", 0.0))) if _is_number(e.get("expires")) else 0.0,
+				"buy_at": maxf(0.0, float(e.get("buy_at", 0.0))) if _is_number(e.get("buy_at")) else 0.0})
+	s.bazaar_next = float(src["next"]) if _is_number(src.get("next")) else now
+	s.bazaar_rng = int(src["rng"]) & SeededRandom.MASK if _is_number(src.get("rng")) \
+			else (s.map_seed * 4241 + 77) & SeededRandom.MASK
+
+
 static func _decode_joint_attacks(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
 	s.joint_attacks.clear()
 	for entry: Variant in (d.get("joint_attacks") if d.get("joint_attacks") is Array else []):
@@ -910,6 +945,8 @@ static func _fix_next_id(s: GameStateData, d: Dictionary) -> void:
 		highest = maxi(highest, army.id)
 	for alliance in s.alliances:
 		highest = maxi(highest, alliance.id)
+	for listing in s.bazaar_listings:
+		highest = maxi(highest, int(listing["id"]))
 	var next_id := int(d.get("next_id", 1)) if _is_number(d.get("next_id")) else 1
 	s.next_id = maxi(next_id, highest + 1)
 
@@ -935,6 +972,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		48:
+			pass  # v48 → v49: çarşı; eskilerde yok.
 		47:
 			pass  # v47 → v48: altın; eskilerde yok (hazine 0, damarlar okumada yerleşir).
 		46:

@@ -351,6 +351,10 @@ var rival_rng: int = 0
 var rival_scouts: Array[Expedition] = []
 ## Ortak saldırılar (çok oyunculu takımlar; bkz. JointAttacks): toplanan kamplar ve yürüyen ordular.
 var joint_attacks: Array[JointAttack] = []
+## Çarşı (bkz. Bazaar): ilanlar, gezgin tüccarların sıradaki gelişi (0 = kapalı) ve üreteç durumu.
+var bazaar_listings: Array[Dictionary] = []
+var bazaar_next: float = 0.0
+var bazaar_rng: int = 0
 ## Bölgeler ve tur (bkz. Victory): bölgeler, turun geçen oyun günü, bitti mi, bitişteki sıralama.
 var regions: Array[Region] = []
 ## Nehirler (kayıtta; Rivers): [{"tiles": Array[Vector2i], "bridges": Array[Vector2i]}]. Dizinler ve yol önbelleği
@@ -512,6 +516,8 @@ static func create_new(db: GameDb, now: float, p_map_seed: int, p_mode: String =
 	Victory.ensure_regions(db, s)
 	Rivers.generate(db, s)
 	Gold.place_veins(db, s, now)
+	s.bazaar_next = now   # ilk tüccarlar hemen gelir
+	s.bazaar_rng = (p_map_seed * 4241 + 77) & SeededRandom.MASK
 	return s
 
 
@@ -607,4 +613,5 @@ func to_dict() -> Dictionary:
 				"teams": round_teams.duplicate(true)},
 		"alliances": alliance_list,
 		"joint_attacks": joint_list,
+		"bazaar": {"listings": bazaar_listings.duplicate(true), "next": bazaar_next, "rng": bazaar_rng},
 	}

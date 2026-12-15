@@ -42,6 +42,8 @@ var hero_equipped: Dictionary[String, String] = {}
 var hero_item_rng: int = 0
 ## Hazine: altın (Gold; köy deposunda değil, sınırsız).
 var gold: float = 0.0
+## Çarşı satış defteri (Bazaar; en yenisi başta): {time, good, price, income, buyer ("" = tüccar)}.
+var bazaar_log: Array[Dictionary] = []
 ## + basma parşömenleri (HeroItems.upgrade).
 var hero_scrolls: int = 0
 ## Oyuncunun maceraları, bir sonrakinin çıkış anı (0: kapalı) ve üreteç durumu.
@@ -125,6 +127,7 @@ func to_dict() -> Dictionary:
 		"guide": {"hidden": guide_hidden, "help_seen": help_seen},
 		"protected_until": protected_until,
 		"gold": gold,
+		"bazaar_log": bazaar_log.duplicate(true),
 		"caravan_check_at": caravan_check_at,
 		"ai": ai,
 		"bot_check_at": bot_check_at,
