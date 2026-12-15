@@ -126,3 +126,9 @@
   sürerken Kahraman sekmesi yenilenmez (`UpgradeDialog.is_busy`; sonuç arkadan görünmesin). Nasıl Oynanır'da
   "KAHRAMAN VE TEÇHİZAT" sonunda sayılar veriden. Testler `test_hero_items.gd` sonu (7 test). Pencerede ekran
   görüntüleriyle denetlendi.
+- **Sonuç çizgisi (Görkem'in tarifi ve örnek ekran görüntüsü, 2026-12-15):** çizgi ince (2 px, hâlesi dar ve hafif:
+  beyaz hâle doyup çizgiyi yutuyordu); yanınca üzerinde parlak bir parıltı (yatay elips, toplamalı) çizgi boyunca sağa
+  sola kayar (`UpgradeDialog._sweep_glint`, `GLINT_PASS` 0,42 sn, sonuç 1,8 sn sürer); kızılda kırmızımsı, beyazda
+  beyaz. Kapakların birleşme kenarı koyu demir, perçinli şerit dış kenarda (açık renkli perçinler çizgiyi bastırıyordu).
+  Örnek görselin kendisi kullanılmadı; yalnızca çizgi ve parıltının davranışı.
+

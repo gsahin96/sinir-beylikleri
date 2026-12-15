@@ -13,7 +13,10 @@ const TILE_SIZE := 118
 ## Canlandırma süreleri (sn).
 const CLOSE_TIME := 0.32
 const SUSPENSE_TIME := 1.25
-const REVEAL_TIME := 0.9
+## Sonuç: ince çizgi yanar, üzerinde parıltı sağa sola kayar (Görkem'in tarifi, 2026-12-15).
+const REVEAL_TIME := 1.8
+const GLINT_PASS := 0.42
+const GLINT_SIZE := Vector2(150, 30)
 const OPEN_TIME := 0.4
 const SEAM_RED := Color(1.0, 0.18, 0.12)
 const SEAM_WHITE := Color(1.0, 0.97, 0.9)
@@ -35,6 +38,7 @@ var _top := _Shutter.new()
 var _bottom := _Shutter.new()
 var _seam_glow := TextureRect.new()
 var _seam_core := ColorRect.new()
+var _glint := TextureRect.new()
 var _sparks := CPUParticles2D.new()
 var _ash := CPUParticles2D.new()
 var _title := Label.new()
@@ -201,13 +205,33 @@ func _build() -> void:
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_seam_glow.material = add
 	_seam_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_seam_glow.size = Vector2(CHAMBER_SIZE.x, 60)
-	_seam_glow.position = Vector2(0, CHAMBER_SIZE.y / 2.0 - 30)
+	_seam_glow.size = Vector2(CHAMBER_SIZE.x, 30)
+	_seam_glow.position = Vector2(0, CHAMBER_SIZE.y / 2.0 - 15)
 	_chamber.add_child(_seam_glow)
 	_seam_core.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_seam_core.size = Vector2(CHAMBER_SIZE.x, 3)
-	_seam_core.position = Vector2(0, CHAMBER_SIZE.y / 2.0 - 1.5)
+	_seam_core.size = Vector2(CHAMBER_SIZE.x, 2)
+	_seam_core.position = Vector2(0, CHAMBER_SIZE.y / 2.0 - 1.0)
 	_chamber.add_child(_seam_core)
+	# Çizginin üstünde sağa sola kayan parıltı: yatay elips, ortası beyaz (toplamalı).
+	var glint_tex := GradientTexture2D.new()
+	var gg := Gradient.new()
+	gg.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+	gg.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
+	glint_tex.gradient = gg
+	glint_tex.fill = GradientTexture2D.FILL_RADIAL
+	glint_tex.fill_from = Vector2(0.5, 0.5)
+	glint_tex.fill_to = Vector2(1.0, 0.5)
+	glint_tex.width = 128
+	glint_tex.height = 32
+	_glint.texture = glint_tex
+	_glint.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_glint.stretch_mode = TextureRect.STRETCH_SCALE
+	_glint.material = add
+	_glint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glint.size = GLINT_SIZE
+	_glint.position = Vector2(0, CHAMBER_SIZE.y / 2.0 - GLINT_SIZE.y / 2.0)
+	_glint.hide()
+	_chamber.add_child(_glint)
 	_set_seam(SEAM_IDLE, 0.0)
 	_chamber.move_child(_sparks, -1)
 	_chamber.move_child(_ash, -1)
@@ -354,13 +378,15 @@ func _play(success: bool) -> void:
 	var color := SEAM_WHITE if success else SEAM_RED
 	EventBus.sound_requested.emit("fanfare" if success else "defeat")
 	var flash := create_tween()
-	flash.tween_method(func(a: float) -> void: _set_seam(color, a), 0.0, 1.6, 0.12)
-	flash.tween_method(func(a: float) -> void: _set_seam(color, a), 1.6, 1.0, REVEAL_TIME - 0.12)
+	flash.tween_method(func(a: float) -> void: _set_seam(color, a), 0.0, 1.4, 0.12)
+	flash.tween_method(func(a: float) -> void: _set_seam(color, a), 1.4, 1.0, REVEAL_TIME - 0.12)
+	_sweep_glint(color)
 	if success:
 		_sparks.restart()
 	else:
-		_shake(10.0)
+		_shake(8.0)
 	await flash.finished
+	_glint.hide()
 	if not success:
 		_item_tile.show_item(GameState.db, "", "", false)
 		_item_tile.modulate = Color(0.32, 0.27, 0.24)   # kömürleşmiş yuva
@@ -378,6 +404,19 @@ func _play(success: bool) -> void:
 		create_tween().tween_property(_item_tile, "modulate", Color.WHITE, 0.6)
 
 
+## Parıltı çizgi boyunca sağa sola kayar (soldan sağa, geri, yeniden), sonunda söner.
+func _sweep_glint(color: Color) -> void:
+	var right := CHAMBER_SIZE.x - GLINT_SIZE.x
+	_glint.modulate = color.lerp(Color.WHITE, 0.45)
+	_glint.position.x = 0.0
+	_glint.show()
+	var sweep := create_tween()
+	var passes := maxi(2, floori(REVEAL_TIME / GLINT_PASS))
+	for i in passes:
+		sweep.tween_property(_glint, "position:x", right if i % 2 == 0 else 0.0, GLINT_PASS) \
+				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
 ## 0 = açık (kapaklar bölmenin dışında), 1 = kapalı (ortada birleşir).
 func _place_shutters(t: float) -> void:
 	var half := CHAMBER_SIZE.y / 2.0
@@ -387,9 +426,11 @@ func _place_shutters(t: float) -> void:
 
 func _set_seam(color: Color, strength: float) -> void:
 	_seam_core.color = Color(color.r, color.g, color.b, clampf(strength, 0.0, 1.0))
-	_seam_glow.modulate = Color(color.r, color.g, color.b, clampf(strength * 0.8, 0.0, 1.0))
-	_seam_glow.scale = Vector2(1.0, 0.6 + 0.6 * clampf(strength, 0.0, 1.6))
-	_seam_glow.pivot_offset = Vector2(CHAMBER_SIZE.x / 2.0, 30)
+	# Hâle hafif ve dar: beyaz hâle doyup çizgiyi ve parıltıyı yutmasın.
+	var glow := 0.55 if color.s < 0.2 else 0.85
+	_seam_glow.modulate = Color(color.r, color.g, color.b, clampf(strength * glow * 0.6, 0.0, 1.0))
+	_seam_glow.scale = Vector2(1.0, 0.35 + 0.3 * clampf(strength, 0.0, 1.4))
+	_seam_glow.pivot_offset = Vector2(CHAMBER_SIZE.x / 2.0, 15)
 
 
 func _shake(amount: float) -> void:
@@ -433,14 +474,14 @@ class _Shutter:
 		for i in range(1, planks):
 			var y := size.y * i / planks
 			draw_line(Vector2(0, y), Vector2(size.x, y), Color("#2E2016"), 2.0)
-		var band_h := 16.0
-		var band_y := size.y - band_h if seam_at_bottom else 0.0
-		draw_rect(Rect2(0, band_y, size.x, band_h), Color("#5C636E"))
-		draw_line(Vector2(0, band_y + (0.0 if seam_at_bottom else band_h)),
-				Vector2(size.x, band_y + (0.0 if seam_at_bottom else band_h)), Color("#2A2E35"), 2.0)
+		# Birleşme kenarı koyu demir (ince çizgi üstünde parlasın); perçinli şerit dış kenarda.
+		var seam_h := 9.0
+		var seam_y := size.y - seam_h if seam_at_bottom else 0.0
+		draw_rect(Rect2(0, seam_y, size.x, seam_h), Color("#23201D"))
+		var band_h := 14.0
+		var band_y := 0.0 if seam_at_bottom else size.y - band_h
+		draw_rect(Rect2(0, band_y, size.x, band_h), Color("#4E545C"))
 		var x := 18.0
 		while x < size.x:
-			draw_circle(Vector2(x, band_y + band_h / 2.0), 3.2, Color("#9AA3AE"))
+			draw_circle(Vector2(x, band_y + band_h / 2.0), 2.8, Color("#8C949E"))
 			x += 40.0
-		var far_band := 0.0 if seam_at_bottom else size.y - 10.0
-		draw_rect(Rect2(0, far_band, size.x, 10.0), Color("#5C636E"))
