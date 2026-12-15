@@ -10,6 +10,8 @@ var find_chance: float = 0.0
 var bag_size: int = 0
 ## Aynı eşyadan bu kadar olunca bir üst dereceye birleşir (0 = birleşme yok).
 var merge_count: int = 0
+## El ile birleştirmede yanma olasılığı, birleşen eşyanın derecesine göre (HeroItems.combine).
+var merge_burn: Array[float] = []
 ## Dereceler sırayla: {"name": String, "color": Color, "sell": int}.
 var tiers: Array[Dictionary] = []
 ## Uzaklığa göre derece ağırlıkları: {"max_distance": float, "weights": Array[float]} (max_distance artan).
@@ -33,13 +35,15 @@ var items: Dictionary[String, Dictionary] = {}
 
 
 static func parse(d: Dictionary, path: String, check: DataCheck) -> HeroItemsDef:
-	check.check_keys(d, path, ["find_chance", "bag_size", "merge_count", "upgrade", "tiers", "tier_by_distance",
+	check.check_keys(d, path, ["find_chance", "bag_size", "merge_count", "merge_burn", "upgrade", "tiers", "tier_by_distance",
 			"slots", "list"])
 	var def := HeroItemsDef.new()
 	def.find_chance = check.get_number(d, "find_chance", path, 0.0, 1.0)
 	def.bag_size = check.get_int(d, "bag_size", path, 1)
 	if d.has("merge_count"):
 		def.merge_count = check.get_int(d, "merge_count", path, 2)
+	if d.has("merge_burn"):
+		def.merge_burn = check.get_number_list(d, "merge_burn", path, -1, 0.0, 1.0)
 	if d.has("upgrade"):
 		var up := check.get_dict(d, "upgrade", path)
 		var up_path := DataCheck.join(path, "upgrade")

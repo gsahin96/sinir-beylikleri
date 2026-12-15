@@ -207,45 +207,50 @@ func test_decode_fixes_bad_items() -> void:
 
 # --- Birleştirme ---
 
-func test_three_same_items_merge_up() -> void:
+## Görkem (2026-12-15): birleştirme el ile; yanma olasılığı Genel→Sıradan %10, Sıradan→Nadir %20, Nadir→Seçkin %35.
+func test_combine_three_items_by_hand() -> void:
 	var db := real_db()
 	var s := _state()
 	s.hero_items = ["kama", "kama", "kama", "kalkan"] as Array[String]
-	var merged := HeroItems.merge(db, s)
-	check_eq(merged.size(), 1)
-	check_eq(merged[0], {"from": "kama", "to": "pala"})
-	check_eq(s.hero_items, ["kalkan", "pala"] as Array[String], "3 Kama → 1 Pala (Sıradan)")
+	check_eq(HeroItems.combine_target(db, "kama"), "pala")
+	check_approx(HeroItems.combine_burn(db, "kama"), 0.1)
+	check_approx(HeroItems.combine_burn(db, "pala"), 0.2)
+	check_approx(HeroItems.combine_burn(db, "yatagan"), 0.35)
+	check_eq(HeroItems.combine_target(db, "ejder_kilici"), "", "en üst derece birleşmez")
+	check_eq(HeroItems.combine_target(db, "kama+1"), "", "artılı birleşmez")
+	# Yanmayacak bir üreteç durumu seç.
+	var seed := 1
+	while SeededRandom.new(seed).next_float() >= 0.9:
+		seed += 1
+	s.hero_item_rng = seed
+	var r := HeroItems.combine(db, s, "kama")
+	check_eq(r["code"], HeroItems.RESULT_OK)
+	check(r["success"])
+	check_eq(s.hero_items, ["kalkan", "pala"] as Array[String], "3 Kama → 1 Pala")
+	check_eq(HeroItems.combine(db, s, "kama")["code"], HeroItems.FAIL_NOT_ENOUGH)
 
 
-func test_merge_counts_equipped_and_chains() -> void:
+func test_combine_burns_all_three_and_is_not_automatic() -> void:
 	var db := real_db()
 	var s := _state()
-	s.hero_equipped["weapon"] = "pala"
-	s.hero_items = ["pala", "pala"] as Array[String]
-	HeroItems.merge(db, s)
-	check_eq(HeroItems.equipped(s, "weapon"), "yatagan", "takılıysa sonuç takılı kalır")
-	check(s.hero_items.is_empty())
-	# Zincirleme: 3 Kama → Pala; böylece 3 Pala → Yatağan.
-	s.hero_equipped.clear()
-	s.hero_items = ["kama", "kama", "kama", "pala", "pala"] as Array[String]
-	var merged := HeroItems.merge(db, s)
-	check_eq(merged.size(), 2)
-	check_eq(s.hero_items, ["yatagan"] as Array[String])
-	# En üst derece birleşmez.
-	s.hero_items = ["ejder_kilici", "ejder_kilici", "ejder_kilici"] as Array[String]
-	check(HeroItems.merge(db, s).is_empty())
-
-
-func test_full_bag_accepts_item_that_completes_merge() -> void:
-	var db := real_db()
-	var s := _state()
-	for i in db.hero.items.bag_size - 2:
-		s.hero_items.append(db.hero.items.item_ids[i + 5])
-	s.hero_items.append("kama")
-	s.hero_items.append("kama")
-	check(HeroItems.bag_full(db, s))
-	check(HeroItems.completes_merge(db, s, "kama"))
-	check(not HeroItems.completes_merge(db, s, "pala"))
+	var burned := 0
+	for i in 400:
+		s.hero_items = ["yatagan", "yatagan", "yatagan"] as Array[String]
+		var r := HeroItems.combine(db, s, "yatagan")
+		if not r["success"]:
+			burned += 1
+			check(s.hero_items.is_empty(), "yanınca üçü de gider")
+		else:
+			check_eq(s.hero_items, ["ejder_kilici"] as Array[String])
+	check(burned > 110 and burned < 170, "%%35 yanma: 400'de %d" % burned)
+	# Otomatik birleşme yok: bulunan eşya ve kayıt birleştirmez.
+	s.hero_items = ["kama", "kama"] as Array[String]
+	var d := SaveCodec.encode(s)
+	d["players"][0]["hero"]["items"] = ["kama", "kama", "kama"]
+	var warnings := PackedStringArray()
+	check_eq(SaveCodec.decode(db, d, 1000.0, warnings).hero_items, ["kama", "kama", "kama"] as Array[String])
+	var c := Commands.execute(db, s, s.player.id, "combine_items", {"item_id": "kama"}, 1000.0, false)
+	check_eq(c["code"], HeroItems.FAIL_NOT_ENOUGH)
 
 
 ## Silah daha sık bulunur (Görkem'in isteği, 2026-12-11; hero.json › items.slots[].weight).
@@ -349,11 +354,9 @@ func test_plus_items_do_not_merge() -> void:
 	var db := real_db()
 	var s := _state()
 	s.hero_items = ["kama+1", "kama", "kama"] as Array[String]
-	check(HeroItems.merge(db, s).is_empty(), "artılı eşya birleşmeye sayılmaz")
-	check(not HeroItems.completes_merge(db, s, "kama+1"))
-	s.hero_items.append("kama")
-	check_eq(HeroItems.merge(db, s).size(), 1, "üç düz kama birleşir")
-	check_eq(s.hero_items, ["kama+1", "pala"] as Array[String])
+	check_eq(HeroItems.bag_count(s, "kama"), 2, "artılı eşya sayılmaz")
+	check_eq(HeroItems.combine(db, s, "kama")["code"], HeroItems.FAIL_NOT_ENOUGH)
+	check_eq(HeroItems.combine(db, s, "kama+1")["code"], HeroItems.FAIL_INVALID)
 
 
 func test_adventure_finds_scrolls() -> void:

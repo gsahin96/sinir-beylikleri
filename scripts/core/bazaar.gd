@@ -197,7 +197,6 @@ static func _give(db: GameDb, s: GameStateData, good: String) -> void:
 		HeroItems.add_scrolls(s, scroll_tier_of(good), 1)
 	else:
 		s.hero_items.append(good)
-		HeroItems.merge(db, s)
 
 
 ## Satıcı oyuncuysa hazinesine vergisi düşülmüş bedel ve defterine kayıt. Tüccarın sattığı malın parası oyundan çıkar.

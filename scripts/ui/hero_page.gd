@@ -33,6 +33,8 @@ var _equip := Button.new()
 var _unequip := Button.new()
 var _sell := Button.new()
 var _upgrade := Button.new()
+## El ile birleştirme (Görkem, 2026-12-15): aynı eşyadan üç tane → bir üst nadirlik (yanabilir).
+var _merge := Button.new()
 var _upgrade_dialog := UpgradeDialog.new()
 
 
@@ -186,7 +188,7 @@ func _build() -> void:
 	buttons.add_theme_constant_override("separation", 8)
 	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(buttons)
-	for b: Button in [_equip, _unequip, _upgrade, _sell]:
+	for b: Button in [_equip, _unequip, _upgrade, _merge, _sell]:
 		b.focus_mode = Control.FOCUS_NONE
 		# Basınca tetiklenir: sayfa kaynaklar her değiştiğinde yenilenir; basma ile bırakma arasında yenilenince
 		# tıklama kayboluyordu (Görkem, 2026-12-11: "Tak'a birkaç kez basmak gerekiyor").
@@ -195,6 +197,11 @@ func _build() -> void:
 	_equip.text = "Tak"
 	_upgrade.text = "Geliştir (+)"
 	_upgrade.pressed.connect(_open_upgrade)
+	_merge.text = "Birleştir"
+	_merge.pressed.connect(func() -> void:
+		var item_id := _selected_item(GameState.data)
+		if not item_id.is_empty():
+			_upgrade_dialog.open_merge(item_id))
 	add_child(_upgrade_dialog)
 	_unequip.text = "Çıkar"
 	_sell.theme_type_variation = &"GhostButton"
@@ -292,6 +299,16 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 	_set_shown(_unequip, not it.is_empty() and where == "slot")
 	_set_shown(_sell, not it.is_empty() and where == "bag")
 	_set_shown(_upgrade, not it.is_empty() and db.hero.items.max_plus() > 0)
+	var target := HeroItems.combine_target(db, item_id) if not it.is_empty() else ""
+	_set_shown(_merge, where == "bag" and not target.is_empty())
+	if not target.is_empty():
+		var need := db.hero.items.merge_count
+		var have := HeroItems.bag_count(s, item_id)
+		_merge.disabled = have < need
+		_merge.text = "Birleştir (%d / %d)" % [have, need]
+		_merge.tooltip_text = ("%d %s → %s · yanma %%%s" % [need, UiText.item_short_name(db, item_id),
+				UiText.item_name(db, target), UiText.percent(HeroItems.combine_burn(db, item_id))]) if have >= need \
+				else "Çantada %d tane gerekir" % need
 	if not it.is_empty():
 		var at_max := HeroItems.plus_of(item_id) >= db.hero.items.max_plus()
 		_upgrade.disabled = at_max
@@ -323,7 +340,7 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 	if merge > 1 and int(it["tier"]) < db.hero.items.tiers.size() - 1:
 		var next_id := db.hero.items.items_for(str(it["slot"]), int(it["tier"]) + 1)
 		if not next_id.is_empty():
-			_detail_tier.text += "  ·  %d / %d → %s" % [HeroItems.owned_count(db, s, item_id), merge,
+			_detail_tier.text += "  ·  %d / %d → %s" % [HeroItems.bag_count(s, item_id), merge,
 					UiText.item_name(db, next_id[0])]
 	_detail_effects.text = UiText.item_effects_text(db, item_id)
 	if _selected.get("where") == "slot":

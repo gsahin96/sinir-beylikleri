@@ -720,6 +720,14 @@ func request_unequip_item(slot: String) -> bool:
 	return true
 
 
+## Çantadaki aynı eşyadan üçünü birleştirir (yanabilir); bildirimi ve hero_changed'i birleştirme ekranı verir.
+func request_combine_items(item_id: String) -> Dictionary:
+	var result := _command("combine_items", {"item_id": item_id})
+	if not result["ok"]:
+		EventBus.notification_posted.emit("Birleştirilemez: çantada yeterli eşya yok", "error")
+	return result
+
+
 ## Turlu savaştan ordunu çeker (kalan askerlerin bir kısmı daha düşer, ganimet yok).
 func request_retreat_battle(battle_id: int) -> bool:
 	var result := _command("retreat_battle", {"battle_id": battle_id})

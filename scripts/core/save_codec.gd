@@ -633,7 +633,7 @@ static func _decode_hero_items(db: GameDb, s: GameStateData, src: Dictionary, wa
 		warnings.append("Kahramanın çantası doluydu, fazla eşyalar atıldı.")
 		bag.resize(rules.bag_size)
 	s.hero_items = bag
-	HeroItems.merge(db, s)   # eski kayıtta birikmiş üçlüler birleşir
+	# 2026-12-15'ten beri birleştirme el ile (HeroItems.combine): okumada birleşme yok.
 
 
 ## Maceralar. Kayıtta yoksa (eski kayıt) ilk macera şimdiden bir aralık sonra çıkar.

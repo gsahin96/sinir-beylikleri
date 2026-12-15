@@ -52,6 +52,7 @@ const SPECS := {
 	"bazaar_list": {"index": TYPE_INT, "price": TYPE_INT, "scroll_tier": TYPE_INT},
 	"bazaar_cancel": {"listing_id": TYPE_INT},
 	"retreat_battle": {"battle_id": TYPE_INT},
+	"combine_items": {"item_id": TYPE_STRING},
 	"bazaar_buy": {"listing_id": TYPE_INT},
 	"appoint_governor": {},
 	"dismiss_governor": {},
@@ -190,6 +191,10 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			var listed := Bazaar.list_good(db, s, a["index"], a["price"], now, a["scroll_tier"])
 			listed["ok"] = listed["code"] == Bazaar.RESULT_OK
 			return listed
+		"combine_items":
+			var combined := HeroItems.combine(db, s, a["item_id"])
+			combined["ok"] = combined["code"] == HeroItems.RESULT_OK
+			return combined
 		"retreat_battle":
 			# Raporlar oyuncuların raporlarına yazılır; sonuçta yalnızca kod döner (ağdan gider).
 			return _code(str(Battles.retreat(db, s, a["battle_id"], now)["code"]))

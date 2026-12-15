@@ -7,9 +7,9 @@ extends RefCounted
 ##   Çanta bag_size; doluyken bulunan eşya kaybolur. Her yuvaya bir eşya takılır; takma/çıkarma kahraman seferde
 ##   değilken (ölüyken de olur). Takılı eşya ölümde kaybolmaz. Çantadaki eşya bozdurulunca derecenin `sell`'i kadar
 ##   her kaynaktan bağlam köyüne.
-## Birleştirme (Görkem'in isteği, 2026-12-08): aynı eşyadan merge_count tane olunca (çanta + takılı) bir üst
-## dereceden aynı yuvanın eşyası olur; birleşenlerden biri takılıysa sonuç takılı kalır; zincirleme sürer (merge).
-## Çanta doluyken bulunan eşya bir birleşmeyi tamamlıyorsa yine alınır.
+## Birleştirme (Görkem'in isteği, 2026-12-08; 2026-12-15'ten beri el ile, combine): çantadaki aynı (artısız) eşyadan
+## merge_count tanesi bir üst dereceden aynı yuvanın eşyasına birleştirilir; merge_burn[derece] olasılıkla yanar ve
+## hepsi yok olur. Otomatik birleşme (merge) artık çağrılmaz.
 ## Etkiler: attack_pct/defense_pct (kahramanın kendi değerinin yüzdesi) ve attack/defense (düz; Hero.attack/
 ## defense), speed (Hero.speed), adventure_damage (Adventures, can kaybı ×
 ## (1 − değer)), regen (Hero.regenerate, × (1 + değer)).
@@ -27,6 +27,7 @@ const FAIL_AWAY := "away"
 const FAIL_BAG_FULL := "bag_full"
 const FAIL_EMPTY_SLOT := "empty_slot"
 const FAIL_NO_SCROLL := "no_scroll"
+const FAIL_NOT_ENOUGH := "not_enough"
 const FAIL_MAX_PLUS := "max_plus"
 const PLUS_SEP := "+"
 
@@ -270,6 +271,52 @@ static func roll_scroll(db: GameDb, s: GameStateData, distance: float = 0.0) -> 
 	return {"tier": tier, "kept": kept}
 
 
+## Çantadaki `item_id` (artısız) sayısı (el ile birleştirme).
+static func bag_count(s: GameStateData, item_id: String) -> int:
+	return s.hero_items.count(item_id)
+
+
+## Birleştirmenin sonucu olacak eşya (bir üst derece, aynı yuva); birleşemezse "".
+static func combine_target(db: GameDb, item_id: String) -> String:
+	var it := item(db, item_id)
+	if it.is_empty() or plus_of(item_id) != 0 or int(it["tier"]) >= db.hero.items.tiers.size() - 1:
+		return ""
+	var targets := db.hero.items.items_for(str(it["slot"]), int(it["tier"]) + 1)
+	return targets[0] if not targets.is_empty() else ""
+
+
+## Birleştirmede yanma olasılığı (birleşen eşyanın derecesine göre).
+static func combine_burn(db: GameDb, item_id: String) -> float:
+	var it := item(db, item_id)
+	var burns := db.hero.items.merge_burn
+	if it.is_empty() or burns.is_empty():
+		return 0.0
+	return burns[clampi(int(it["tier"]), 0, burns.size() - 1)]
+
+
+## Çantadaki aynı eşyadan merge_count tanesini birleştirir (el ile; Görkem 2026-12-15). Yanarsa hepsi yok olur.
+## Dönen: {"code", "item", "success": bool, "result": yeni kimlik ("" = yandı), "chance": başarı olasılığı}.
+static func combine(db: GameDb, s: GameStateData, item_id: String) -> Dictionary:
+	var target := combine_target(db, item_id)
+	var fail := {"code": FAIL_INVALID, "item": item_id, "success": false, "result": "", "chance": 0.0}
+	var need := db.hero.items.merge_count
+	if target.is_empty() or need < 2:
+		return fail
+	if bag_count(s, item_id) < need:
+		fail["code"] = FAIL_NOT_ENOUGH
+		return fail
+	var chance := 1.0 - combine_burn(db, item_id)
+	var rng := SeededRandom.new(s.hero_item_rng)
+	var success := chance >= 1.0 or rng.next_float() < chance
+	s.hero_item_rng = rng.state()
+	for i in need:
+		s.hero_items.erase(item_id)
+	if success:
+		s.hero_items.append(target)
+	return {"code": RESULT_OK, "item": item_id, "success": success, "result": target if success else "",
+			"chance": chance}
+
+
 ## Uzaklığa göre derece ağırlıkları.
 static func tier_weights(db: GameDb, distance: float) -> Array[float]:
 	var rows := db.hero.items.tier_by_distance
@@ -304,12 +351,10 @@ static func roll(db: GameDb, s: GameStateData, distance: float) -> Dictionary:
 	s.hero_item_rng = rng.state()
 	if not found or item_id.is_empty():
 		return {}
-	var kept := not bag_full(db, s) or completes_merge(db, s, item_id)
-	var merged: Array[Dictionary] = []
+	var kept := not bag_full(db, s)
 	if kept:
 		s.hero_items.append(item_id)
-		merged = merge(db, s)
-	return {"item": item_id, "kept": kept, "merged": merged}
+	return {"item": item_id, "kept": kept, "merged": [] as Array[Dictionary]}
 
 
 ## Yuvayı ağırlıklarla seçer (`roll` 0..1; HeroItemsDef.slot_weights).

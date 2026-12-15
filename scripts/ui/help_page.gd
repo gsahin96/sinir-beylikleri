@@ -196,8 +196,8 @@ static func _items_text(db: GameDb) -> String:
 	for tier in rules.tiers:
 		tiers.append(str(tier["name"]))
 	return ("Kahraman sekmesinde kahramanın değerleri, puanları ve teçhizatı var. Sağ dönülen her macerada %%%s "
-			+ "olasılıkla bir eşya bulunur (%s); nadirliği %s, uzak maceralarda daha iyidir. Aynı eşyadan %d tane "
-			+ "olunca birleşip bir üst nadirlikteki eşyaya dönüşür. Silah saldırıyı, kalkan, zırh "
+			+ "olasılıkla bir eşya bulunur (%s); nadirliği %s, uzak maceralarda daha iyidir. Çantadaki aynı eşyadan %d "
+			+ "tanesini Birleştir ile bir üst nadirlikteki eşyaya çevirebilirsin; yanarsa hepsi gider. Silah saldırıyı, kalkan, zırh "
 			+ "ve miğfer savunmayı artırır (zırh macerada can kaybını azaltır, miğfer iyileşmeyi hızlandırır), binek "
 			+ "kahramanı hızlandırır. Her yuvaya bir eşya takılır; kahraman seferdeyken değiştirilemez. Çanta %d eşya "
 			+ "alır, doluyken bulunan eşya kaybolur; fazlasını bozdurup kaynağa çevirebilirsin.") % [

@@ -25,6 +25,9 @@ const SEAM_IDLE := Color(1.0, 0.72, 0.3)
 ## Seçilen eşya: index ≥ 0 çantada, değilse slot yuvasında.
 var _index := -1
 var _slot := ""
+## Birleştirme kipi (Görkem, 2026-12-15): birleştirilen eşya (boş = + basma kipi) ve sonucu (başarıdan sonra).
+var _merge_item := ""
+var _merge_result := ""
 ## Yuvaya konan parşömenin derecesi (-1 = yok). Tıklamak en yüksek dereceyi koyar, sonra bir alt dereceye geçer.
 var _scroll_tier := -1
 var _busy := false
@@ -57,6 +60,7 @@ func is_busy() -> bool:
 
 ## `index` ≥ 0: çantadaki eşya; değilse `slot` yuvasındaki takılı eşya.
 func open(index: int, slot: String) -> void:
+	_set_mode("")
 	_index = index
 	_slot = slot
 	_scroll_tier = -1
@@ -65,6 +69,29 @@ func open(index: int, slot: String) -> void:
 	_item_tile.modulate = Color.WHITE
 	visible = true
 	_refresh()
+
+
+## Birleştirme kipi: çantadaki aynı eşyadan merge_count tanesi bir üst dereceye (HeroItems.combine); aynı kapaklar ve
+## çizgi, yanarsa hepsi gider.
+func open_merge(item_id: String) -> void:
+	_set_mode(item_id)
+	_merge_result = ""
+	_burned = false
+	_burned_label.hide()
+	_item_tile.modulate = Color.WHITE
+	visible = true
+	_refresh()
+
+
+func _set_mode(merge_item: String) -> void:
+	_merge_item = merge_item
+	var merging := not merge_item.is_empty()
+	_title.text = "EŞYA BİRLEŞTİRME" if merging else "EŞYA BASMA"
+	_plus_sign.text = "→" if merging else "+"
+	_upgrade.text = "Birleştir" if merging else "Geliştir"
+	_item_tile.set_caption("Eşyalar" if merging else "Eşya")
+	_scroll_tile.set_caption("Sonuç" if merging else "Parşömen")
+	_scroll_tile.modulate = Color.WHITE
 
 
 func _ready() -> void:
@@ -276,7 +303,7 @@ func _current_item() -> String:
 
 
 func _toggle_scroll() -> void:
-	if _busy or _burned:
+	if _busy or _burned or not _merge_item.is_empty():
 		return
 	var owned := HeroItems.scroll_tiers_owned(GameState.data)
 	if owned.is_empty():
@@ -298,6 +325,9 @@ func _refresh() -> void:
 		return
 	var db := GameState.db
 	var s := GameState.data
+	if not _merge_item.is_empty():
+		_refresh_merge(db, s)
+		return
 	var item_id := "" if _burned else _current_item()
 	if HeroItems.scroll_count(s, _scroll_tier) <= 0:
 		_scroll_tier = -1
@@ -355,8 +385,70 @@ func _refresh() -> void:
 	_close.disabled = _busy
 
 
+## Birleştirme kipinin görünümü: soldaki kutuda eşya ve çantadaki sayısı, sağda sonuç (önizleme soluk).
+func _refresh_merge(db: GameDb, s: GameStateData) -> void:
+	var need := db.hero.items.merge_count
+	var count := HeroItems.bag_count(s, _merge_item)
+	var target := HeroItems.combine_target(db, _merge_item)
+	_item_tile.show_item(db, "" if _burned else _merge_item, "", false)
+	if not _burned:
+		_item_tile.set_badge("×%d" % count)
+	var shown := _merge_result if not _merge_result.is_empty() else target
+	_scroll_tile.show_item(db, shown, "", false)
+	_scroll_tile.modulate = Color.WHITE if not _merge_result.is_empty() else Color(1, 1, 1, 0.45)
+	_scrolls_label.text = "Çantada %d / %d %s" % [count, need, UiText.item_short_name(db, _merge_item)]
+	var lines := PackedStringArray()
+	var reason := ""
+	if _burned:
+		lines.append("[center][color=#%s][b]Eşyalar yandı.[/b][/color][/center]" % SEAM_RED.darkened(0.2).to_html(false))
+		reason = "Eşya yok"
+	elif target.is_empty():
+		lines.append("[center]Bu eşya birleşmez (en üst nadirlik ya da artılı).[/center]")
+		reason = "Birleşmez"
+	else:
+		var burn := HeroItems.combine_burn(db, _merge_item)
+		lines.append("[center]%d × %s  →  %s[/center]" % [need, UiText.item_bbcode(db, _merge_item),
+				UiText.item_bbcode(db, target)])
+		lines.append("[center][color=#2E8B57]%s[/color][/center]" % UiText.item_effects_text(db, target))
+		lines.append("[center]Yanma olasılığı: [b]%%%s[/b]  ·  [color=#B0302A][b]yanarsa %d eşya da yok olur![/b][/color][/center]" % [
+				UiText.percent(burn), need])
+		if count < need:
+			reason = "Çantada %d tane gerekir" % need
+	_info.text = "\n".join(lines)
+	_upgrade.disabled = _busy or not reason.is_empty()
+	_upgrade.tooltip_text = reason
+	_close.disabled = _busy
+
+
+func _on_merge() -> void:
+	var item_id := _merge_item
+	_busy = true
+	var result := GameState.request_combine_items(item_id)
+	if not result.get("ok", false):
+		_busy = false
+		return
+	_upgrade.disabled = true
+	_close.disabled = true
+	await _play(bool(result["success"]), -2)
+	var db := GameState.db
+	var need := db.hero.items.merge_count
+	if result["success"]:
+		_merge_result = str(result["result"])
+		EventBus.notification_posted.emit("%d %s birleşti → %s" % [need, UiText.item_short_name(db, item_id),
+				UiText.item_name(db, _merge_result)], "success")
+	else:
+		_burned = true
+		EventBus.notification_posted.emit("%d %s yandı" % [need, UiText.item_short_name(db, item_id)], "error")
+	_busy = false
+	EventBus.hero_changed.emit()
+	_refresh()
+
+
 func _on_upgrade() -> void:
 	if _busy:
+		return
+	if not _merge_item.is_empty():
+		_on_merge()
 		return
 	var before := _current_item()
 	_busy = true   # sonuç canlandırma bitmeden görünmesin (Kahraman sekmesi de yenilenmez)
@@ -383,7 +475,9 @@ func _on_upgrade() -> void:
 
 ## Kapaklar kapanır, çizgi titrer, sonuç rengiyle parlar, kapaklar açılır.
 func _play(success: bool, used_tier: int) -> void:
-	_scroll_tile.show_scroll(GameState.db, used_tier, 0, true)
+	var merging := used_tier < -1   # birleştirme kipi
+	if not merging:
+		_scroll_tile.show_scroll(GameState.db, used_tier, 0, true)
 	EventBus.sound_requested.emit("build_start")
 	var close := create_tween()
 	close.tween_method(_place_shutters, 0.0, 1.0, CLOSE_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -414,14 +508,20 @@ func _play(success: bool, used_tier: int) -> void:
 		_item_tile.modulate = Color(0.32, 0.27, 0.24)   # kömürleşmiş yuva
 		_burned_label.show()
 		_ash.restart()
+	elif merging:
+		_item_tile.show_item(GameState.db, _merge_item, "", false)
 	else:
 		_item_tile.show_item(GameState.db, _current_item(), "", false)
-	_scroll_tile.show_icon(Icons.texture(GameState.db, "item_scroll", 96), false)
+	if merging and success:
+		_scroll_tile.modulate = Color(2.2, 2.2, 2.0)
+		create_tween().tween_property(_scroll_tile, "modulate", Color.WHITE, 0.8)
+	elif not merging:
+		_scroll_tile.show_icon(Icons.texture(GameState.db, "item_scroll", 96), false)
 	var open := create_tween()
 	open.tween_method(_place_shutters, 1.0, 0.0, OPEN_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	open.parallel().tween_method(func(a: float) -> void: _set_seam(color, a), 1.0, 0.0, OPEN_TIME)
 	await open.finished
-	if success:
+	if success and not merging:
 		_item_tile.modulate = Color(2.2, 2.2, 2.0)
 		create_tween().tween_property(_item_tile, "modulate", Color.WHITE, 0.6)
 

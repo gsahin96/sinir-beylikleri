@@ -92,6 +92,17 @@ func show_item(db: GameDb, item_id: String, slot_id: String, selected: bool) -> 
 			if not it.is_empty() else ""
 
 
+## Alt yazıyı değiştirir (setup'ta verildiyse).
+func set_caption(text: String) -> void:
+	_caption.text = text
+
+
+## Sağ üst köşedeki rozet ("×3"; boşsa gizli; show_item'dan sonra çağrılır).
+func set_badge(text: String) -> void:
+	_plus.text = text
+	_plus.visible = not text.is_empty()
+
+
 ## Parşömen yığını: simge, derece renginde çerçeve, sağ üstte "×N" (count ≤ 0: yazısız).
 func show_scroll(db: GameDb, tier: int, count: int, selected: bool) -> void:
 	var t: Dictionary = db.hero.items.tiers[clampi(tier, 0, db.hero.items.tiers.size() - 1)]
