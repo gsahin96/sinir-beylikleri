@@ -97,6 +97,7 @@ func test_player_attack_with_walled_ruler() -> void:
 	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, target.x, target.y, {"kilic": 30} as Dictionary[String, int],
 			s.last, false, ["fatih"] as Array[String]), Expeditions.RESULT_OK)
 	Simulation.advance(db, s, s.moves[0].end_time + 0.5)
+	finish_battles(s)
 	var report: Dictionary = s.players[0].reports[0]
 	var power: Dictionary = report["power"]
 	_check_side(power["attack"], float(power["attack"]["total"]), [BattlePower.UNITS, BattlePower.RULER], "saldırı")

@@ -35,8 +35,11 @@ func _target(s: GameStateData) -> VillageState:
 	return s.players[1].villages[0]
 
 
+## Varış ve (iki insan oyuncu arasında turlu) savaşın sonu.
 func _arrive(s: GameStateData, move: Expedition) -> Array[Dictionary]:
-	return Simulation.advance(real_db(), s, move.end_time + 0.5)
+	var events := Simulation.advance(real_db(), s, move.end_time + 0.5)
+	events.append_array(finish_battles(s))
+	return events
 
 
 func test_protection_on_join_only_in_multiplayer() -> void:

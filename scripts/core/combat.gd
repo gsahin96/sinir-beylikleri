@@ -11,20 +11,30 @@ extends RefCounted
 ##   Kahraman: saldıran tarafta birliklerin saldırısı × attacker_multiplier, üstüne kahramanın saldırısı
 ##   (piyade); savunan tarafta kahramanın savunması birliklerinkine eklenir (bonus öncesi).
 ##   Sonuçta tarafların kayıp oranları da döner (kahramanın can kaybı için).
+##   Turlu savaş (Battles; rounds_left > 1): güç, savaşın başından beri ölenler de (attacker_dead / defender_dead)
+##   eklenerek hesaplanır (dışarıdan değişiklik yoksa her tur aynı güç); kayıplar o anki askerlerden: turu kaybeden
+##   1 / rounds_left'ini, kazanan 1 − (1 − oran)^(1 / rounds_total)'ini kaybeder (rounds_total savaşın tur sayısı:
+##   değişiklik yoksa kazananın toplam kaybı anlık savaştaki oran). rounds_left 1 iken eskisiyle aynı.
 
 
 ## Sonuç: {attack: float, defense: float, attacker_won: bool,
 ##         attacker_losses: {birim: adet}, defender_losses: {birim: adet},
-##         attacker_ratio: float, defender_ratio: float}   (kayıp oranları, 0..1)
+##         attacker_ratio: float, defender_ratio: float}   (kayıp oranları, 0..1; turlu savaşta bu turun payı)
 static func fight(db: GameDb, attackers: Dictionary[String, int], defenders: Dictionary[String, int],
 		defense_bonus: float = 1.0, flat_defense: float = 0.0,
 		attacker_factors: Dictionary[String, float] = {}, defender_factors: Dictionary[String, float] = {},
 		attacker_multiplier: float = 1.0, attacker_hero_attack: float = 0.0,
-		defender_hero_defense: float = 0.0) -> Dictionary:
+		defender_hero_defense: float = 0.0, rounds_left: int = 1,
+		attacker_dead: Dictionary = {}, defender_dead: Dictionary = {}, rounds_total: int = 0) -> Dictionary:
+	var attack_troops: Dictionary[String, int] = attackers
+	var defense_troops: Dictionary[String, int] = defenders
+	if not attacker_dead.is_empty() or not defender_dead.is_empty():
+		attack_troops = plus(attackers, _as_troops(attacker_dead))
+		defense_troops = plus(defenders, _as_troops(defender_dead))
 	var attack := 0.0
 	var cavalry := 0.0
-	for unit_id: String in attackers:
-		var power: float = db.units[unit_id].attack * attackers[unit_id] * attacker_factors.get(unit_id, 1.0) \
+	for unit_id: String in attack_troops:
+		var power: float = db.units[unit_id].attack * attack_troops[unit_id] * attacker_factors.get(unit_id, 1.0) \
 				* attacker_multiplier
 		attack += power
 		if db.units[unit_id].cavalry:
@@ -32,9 +42,9 @@ static func fight(db: GameDb, attackers: Dictionary[String, int], defenders: Dic
 	attack += attacker_hero_attack
 	var cavalry_share := cavalry / attack if attack > 0.0 else 0.0
 	var defense := flat_defense + defender_hero_defense
-	for unit_id: String in defenders:
+	for unit_id: String in defense_troops:
 		var u := db.units[unit_id]
-		defense += defenders[unit_id] * defender_factors.get(unit_id, 1.0) \
+		defense += defense_troops[unit_id] * defender_factors.get(unit_id, 1.0) \
 				* (u.defense_infantry * (1.0 - cavalry_share) + u.defense_cavalry * cavalry_share)
 	defense *= defense_bonus
 
@@ -45,22 +55,38 @@ static func fight(db: GameDb, attackers: Dictionary[String, int], defenders: Dic
 		ratio = pow(defense / attack, exponent) if attack > 0.0 else 0.0
 	else:
 		ratio = pow(attack / defense, exponent) if defense > 0.0 else 0.0
+	# Bu turda kaybedilen pay (anlık savaşta kaybeden 1, kazanan oran kadar).
+	var loser_fraction := 1.0 / maxf(1.0, rounds_left)
+	var spread := maxi(rounds_left, rounds_total)
+	var winner_fraction := ratio if spread <= 1 else 1.0 - pow(1.0 - minf(ratio, 1.0), 1.0 / spread)
+	var attacker_fraction := winner_fraction if won else loser_fraction
+	var defender_fraction := loser_fraction if won else winner_fraction
 	var attacker_losses: Dictionary[String, int] = {}
 	for unit_id: String in attackers:
-		attacker_losses[unit_id] = roundi(attackers[unit_id] * ratio) if won else attackers[unit_id]
+		attacker_losses[unit_id] = attackers[unit_id] if attacker_fraction >= 1.0 \
+				else roundi(attackers[unit_id] * attacker_fraction)
 	var defender_losses: Dictionary[String, int] = {}
 	for unit_id: String in defenders:
-		defender_losses[unit_id] = defenders[unit_id] if won else roundi(defenders[unit_id] * ratio)
+		defender_losses[unit_id] = defenders[unit_id] if defender_fraction >= 1.0 \
+				else roundi(defenders[unit_id] * defender_fraction)
 	return {
 		"attack": attack,
 		"defense": defense,
 		"attacker_won": won,
 		"attacker_losses": attacker_losses,
 		"defender_losses": defender_losses,
-		"attacker_ratio": ratio if won else 1.0,
-		"defender_ratio": 1.0 if won else ratio,
+		"attacker_ratio": attacker_fraction,
+		"defender_ratio": defender_fraction,
+		"rounds_left": rounds_left,
 		"cavalry_share": cavalry_share,   # savunmanın atlı/piyade karışımı (BattlePower dökümü için)
 	}
+
+
+static func _as_troops(d: Dictionary) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	for unit_id: Variant in d:
+		result[str(unit_id)] = int(d[unit_id])
+	return result
 
 
 ## Oyuncunun kazandığı savaşta düşenlerin iyileşen oranı: Σ heal_per_level × seviye, en fazla 1.

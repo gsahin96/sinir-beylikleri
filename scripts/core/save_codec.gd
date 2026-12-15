@@ -59,12 +59,13 @@ extends RefCounted
 ##   46: Rakip aklı (yerde "scouted", "grudges"; rival_attacks.scouts; sefer türü "rival_scout"); obalar
 ##       büyür ("next_level_at" obada da); eskilerde yok
 ##   47: + basma (kahramanda "scrolls"; eşya kimliğinde "+N" artısı); eskilerde yok
+##   51: Turlu savaşlar (dünyada "battles": süren savaşlar; çevrimiçi, insan oyuncular arası); eskilerde yok
 ##   50: Dereceli parşömenler (kahramanda "scrolls": derece başına sayılar; çarşıda mal "scroll:<derece>"); eski tek
 ##       sayaç Genel, eski "scroll" malı Genel parşömen olur
 ##   49: Çarşı (dünyada "bazaar": {listings, next, rng}; oyuncuda "bazaar_log"); eskilerde yok (tüccarlar hemen gelir)
 ##   48: Altın (oyuncuda "gold"; vaha kaynağı "gold" = altın damarı; yer birikimlerinde ve ganimette "gold"); eski
 ##       dünyalara okurken damarlar tohumdan yerleştirilir
-const CURRENT_VERSION := 50
+const CURRENT_VERSION := 51
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -157,6 +158,7 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	_fix_support(db, s, warnings)
 	_decode_joint_attacks(db, s, d, warnings)
 	_decode_bazaar(db, s, d, now)
+	_decode_battles(db, s, d)
 	_fix_next_id(s, d)
 	Alliances.create_teams(db, s)
 	# v9 öncesi kayıtlarda rakip yok: tohumdan eklenir (obalara, vahalara, maceralara dokunmadan).
@@ -800,6 +802,29 @@ static func _decode_rival_attacks(db: GameDb, s: GameStateData, d: Dictionary, n
 ## Ortak saldırılar (dünya): açanı ve hedef köyü var olmalı; grupların sahibi var olan oyuncu, birimleri bilinen,
 ## çıkış köyü yoksa sahibinin başkenti. Kampa yürüyen katılma seferi olmayan ve grubu kalmayan toplanan kamp da
 ## kalır (açan bekleyebilir); yürüyen ama grubu kalmayan ordu silinir.
+## Turlu savaşlar: savaşılan köy ya da savunan yoksa savaş atılır (saldıranların birlikleri kaybolmasın diye
+## gruplar eve döndürülmez: bozuk kayıt); bilinmeyen birimler ve sahibi olmayan gruplar düşer.
+static func _decode_battles(db: GameDb, s: GameStateData, d: Dictionary) -> void:
+	s.battles.clear()
+	for entry: Variant in (d.get("battles") if d.get("battles") is Array else []):
+		var b: Battle = Battle.from_dict(entry) if entry is Dictionary else null
+		if b == null or s.any_village_by_id(b.village_id) == null or s.player_by_id(b.defender) == null:
+			continue
+		var kept: Array[Dictionary] = []
+		for g in b.groups:
+			if s.player_by_id(int(g["owner"])) == null:
+				continue
+			g["troops"] = _known_units(db, g["troops"])
+			g["sent"] = _known_units(db, g["sent"])
+			g["lost"] = _known_units(db, g["lost"])
+			kept.append(g)
+		b.groups = kept
+		b.attacker_dead = _known_units(db, b.attacker_dead)
+		b.defender_dead = _known_units(db, b.defender_dead)
+		if not b.groups.is_empty():
+			s.battles.append(b)
+
+
 ## Çarşı: geçersiz mal, fiyat veya satıcı atılır (satıcının malı geri verilmez: bozuk kayıt). Kayıtta yoksa (v49
 ## öncesi) ilk tüccarlar hemen gelir.
 static func _decode_bazaar(db: GameDb, s: GameStateData, d: Dictionary, now: float) -> void:
@@ -956,6 +981,8 @@ static func _fix_next_id(s: GameStateData, d: Dictionary) -> void:
 		highest = maxi(highest, alliance.id)
 	for listing in s.bazaar_listings:
 		highest = maxi(highest, int(listing["id"]))
+	for battle in s.battles:
+		highest = maxi(highest, battle.id)
 	var next_id := int(d.get("next_id", 1)) if _is_number(d.get("next_id")) else 1
 	s.next_id = maxi(next_id, highest + 1)
 
@@ -981,6 +1008,8 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		50:
+			pass  # v50 → v51: turlu savaşlar; eskilerde yok.
 		49:
 			pass  # v49 → v50: dereceli parşömenler; okumada çevrilir.
 		48:

@@ -366,18 +366,24 @@ static func _pick_target(db: GameDb, s: GameStateData, roll: float) -> int:
 ## taşıyabildiği kadarı çalınır. Savunma raporu yazılır (`site`: saldıranın yeri, eşkıyada ve oyuncuda null).
 ## `attacker` (oyuncu saldırısı, Pvp): {"factors": birim güç çarpanları, "multiplier": kahraman saldırı bonusu,
 ## "hero_attack": kahramanın saldırısı, "carry": taşıma çarpanı}.
-## Dönen: {"report": Dictionary, "survivors": {birim: adet}, "stolen": {kaynak: adet}, "fight": Combat.fight sonucu}
+## `battle_round` (turlu savaş, Battles): {"rounds_left", "first": ilk tur mu, "attacker_dead", "defender_dead"}:
+## koçbaşı yalnızca ilk turda vurur; kayıplar turun payı (Combat.fight); ganimet ve mancınık yalnızca savaş bitince
+## (bu turda bir taraf tükendi ya da son tur) ve saldıran kazandıysa; rapor yazılmaz (Battles birleştirir).
+## Dönen: {"report": Dictionary, "survivors": {birim: adet}, "stolen": {kaynak: adet}, "fight": Combat.fight sonucu,
+##         "over": savaş bitti mi, "attacker_won": savaşı saldıran mı kazandı}
 static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary[String, int],
-		site: MapSite, attacker: Dictionary = {}) -> Dictionary:
+		site: MapSite, attacker: Dictionary = {}, battle_round: Dictionary = {}) -> Dictionary:
+	var in_battle := not battle_round.is_empty()
 	var home: Dictionary[String, int] = {}
 	for unit_id: String in s.troops:
 		if s.troops[unit_id] > 0:
 			home[unit_id] = s.troops[unit_id]
 	# Kuşatma (Siege): koçbaşılar savaş başlamadan Suru yıkar; savaş düşmüş Surla yapılır.
 	var siege := {}
-	var wall_hit := Siege.wall_strike(db, s, Siege.count(db, attacking, UnitDef.SIEGE_WALL))
-	if not wall_hit.is_empty():
-		siege["wall"] = wall_hit
+	if not in_battle or bool(battle_round.get("first", false)):
+		var wall_hit := Siege.wall_strike(db, s, Siege.count(db, attacking, UnitDef.SIEGE_WALL))
+		if not wall_hit.is_empty():
+			siege["wall"] = wall_hit
 	var defense := village_defense(db, s)
 	var hero_home := Hero.defends_raid(s)
 	var bonus: float = defense["bonus"] + (Hero.defense_bonus(db, s) if hero_home else 0.0)
@@ -401,7 +407,9 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 		all_defenders = Combat.plus(all_defenders, group.troops)
 	var fight := Combat.fight(db, attacking, all_defenders, bonus, defense["flat"], attacker_factors,
 			Support.defender_factors(db, s, own_side, groups), float(attacker.get("multiplier", 1.0)),
-			float(attacker.get("hero_attack", 0.0)), Hero.defense(db, s) if hero_home else 0.0)
+			float(attacker.get("hero_attack", 0.0)), Hero.defense(db, s) if hero_home else 0.0,
+			int(battle_round.get("rounds_left", 1)), battle_round.get("attacker_dead", {}),
+			battle_round.get("defender_dead", {}), int(battle_round.get("rounds_total", 0)))
 	# Gücün dökümü (raporda "power"; BattlePower): savunan köyün kalemleri; saldıran tarafı çağıran verebilir
 	# (attacker["power"]), yoksa yalnızca askerler.
 	var village_lines := BattlePower.village_lines(db, s)
@@ -472,13 +480,23 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 
 	var stolen: Dictionary[String, int] = {}
 	var survivors := Combat.minus(attacking, fight["attacker_losses"])
+	# Savaş bitti mi, kim kazandı: anlık savaşta hep biter; turlu savaşta son turda ya da bir taraf tükenince.
+	var over := true
+	var attacker_won: bool = fight["attacker_won"]
+	if in_battle:
+		var defenders_left := Combat.total(all_defenders) - Combat.total(fight["defender_losses"])
+		over = int(battle_round.get("rounds_left", 1)) <= 1 or Combat.total(survivors) <= 0 or defenders_left <= 0
+		if over and Combat.total(survivors) <= 0:
+			attacker_won = false
+		elif over and defenders_left <= 0:
+			attacker_won = true
 	# Kuşatma: kazanılan saldırıdan sonra sağ kalan mancınıklar bir binayı vurur (hedef attacker["siege_target"]).
-	if fight["attacker_won"]:
+	if over and attacker_won:
 		var building_hit := Siege.building_strike(db, s, Siege.count(db, survivors, UnitDef.SIEGE_BUILDING),
 				str(attacker.get("siege_target", "")))
 		if not building_hit.is_empty():
 			siege["building"] = building_hit
-	if fight["attacker_won"]:
+	if over and attacker_won:
 		var hidden := hidden_per_resource(db, s)
 		var available: Dictionary[String, float] = {}
 		for res_id in db.resource_ids:
@@ -513,8 +531,13 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	# hangi köyün savunulduğu belli olur (rakip saldırısı raporlarında eksikti).
 	report["village"] = s.village.id
 	report["village_name"] = s.village.name
+	if in_battle:
+		report["win"] = not attacker_won
+		return {"report": report, "survivors": survivors, "stolen": stolen, "fight": fight, "over": over,
+				"attacker_won": attacker_won}
 	Expeditions.add_report(db, s, report)
-	return {"report": report, "survivors": survivors, "stolen": stolen, "fight": fight}
+	return {"report": report, "survivors": survivors, "stolen": stolen, "fight": fight, "over": true,
+			"attacker_won": attacker_won}
 
 
 ## Baskınlar kapalıyken zamanlayıcıyı ileri kaydırır (yeniden açılınca hemen baskın olmasın).

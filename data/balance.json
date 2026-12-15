@@ -19,6 +19,12 @@
   "village_name_max_length": 24,
   "auto_train_thresholds": [0, 0.25, 0.5, 0.75],
   "test_tools": false,
+  "battle": {
+    "_aciklama": "Turlu savaş (Görkem'in isteği ve kararları, 2026-12-15; docs/TASARIM_TURLU_SAVAS.md): çevrimiçi oyunda yalnızca insan oyuncuların köy savaşları (yağma, fetih). Süre (oyun dakikası, ÷ hız): base_minutes + per_sqrt_minutes × √(iki tarafın toplam asker sayısı), en çok max_hours; kuşatmada (hedefte Sur ya da saldıranda koçbaşı/mancınık) × siege_factor. Tur sayısı: rounds listesinde toplam askerin sığdığı ilk satır (max_units artan). İlk tur varışta, sonrakiler eşit aralıkla. Her tur o anki ordularla bugünkü savaş formülüyle (güçte savaşın başından beri ölenler de sayılır: dışarıdan değişiklik yoksa sonuç anlık savaşla aynı); turu kaybeden kalan askerinin 1/(kalan tur)'unu, kazanan kayıp oranının kalan turlara yayılmış payını kaybeder. Tur aralarında saldıran geri çekilebilir: kalan askerinin retreat_loss kadarını daha kaybeder, ganimet almaz.",
+    "base_minutes": 8, "per_sqrt_minutes": 1.5, "max_hours": 3, "siege_factor": 1.5,
+    "rounds": [ { "max_units": 50, "rounds": 3 }, { "max_units": 500, "rounds": 4 }, { "max_units": 2000, "rounds": 5 }, { "max_units": 999999999, "rounds": 6 } ],
+    "retreat_loss": 0.2
+  },
   "siege": { "units_base": 2, "units_per_level": 1, "keep_levels": { "konak": 1 }, "rival_repair_hours": 6 },
   "simulation": {
     "tick_interval_sec": 0.25,

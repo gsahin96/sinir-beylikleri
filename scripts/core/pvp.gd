@@ -89,6 +89,9 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 		var report := _scout(db, s, move, target, defender)
 		results.append({"kind": "report", "move": move, "report": report})
 		return results
+	# Çevrimiçinde iki insan oyuncu arasında savaş turludur (Battles; Görkem 2026-12-15).
+	if Battles.applies(s, s.player, defender):
+		return Battles.begin(db, s, move, target)
 
 	var attacker_name := display_name(s.player)
 	var attacker_village := s.village.name

@@ -45,6 +45,9 @@ const EVENT_RULER := "ruler"
 const EVENT_JOINT_ATTACK := "joint_attack"
 ## Çarşı: {"type", "time", "result": Bazaar.tick sonucu, "player": satıcı (0 = herkes: tüccarlar)}.
 const EVENT_BAZAAR := "bazaar"
+## Turlu savaşta bir tur oynandı (savaş sürüyor): {"type", "time", "result": {"kind": "battle_round", "battle_id"}}.
+## Savaşın açılışı ve bitişi EVENT_EXPEDITION sonuçlarıdır (battle_started, report, defended …).
+const EVENT_BATTLE := "battle"
 
 
 ## Durumu `now` anına ilerletir. Olan olayları zaman sırasıyla döndürür:
@@ -225,11 +228,14 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var bazaar_time := Bazaar.next_event_time(db, s)
 		if bazaar_time > now:
 			bazaar_time = INF
+		var battle_time := Battles.next_time(s)
+		if battle_time > now:
+			battle_time = INF
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
 				minf(minf(rival_time, rival_attack_time), minf(minf(vassal_time, round_time), minf(caravan_time,
 				minf(minf(order_time, minf(tree_time, ruler_time)), minf(minf(auto_raid_time, bot_time), blessing_time)))))))
-		first = minf(minf(first, joint_time), bazaar_time)
+		first = minf(minf(minf(first, joint_time), bazaar_time), battle_time)
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -286,7 +292,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		if adventure_time == first or bazaar_time == first:
 			pass   # çarşı yalnızca altını ve çantayı değiştirir; maceranın belirmesi / kaybolması köylerin üretimini, valiyi, köy emrini etkilemez
 		elif touched == null or round_time == first or raid_time == first or rival_time == first \
-				or vassal_time == first or rival_attack_time == first or arrival_time == first or joint_time == first:
+				or vassal_time == first or rival_attack_time == first or arrival_time == first or joint_time == first \
+				or battle_time == first:
 			governor_cache.clear()   # baskın, sefer varışı, rakipler, tur: başka oyuncuları da etkileyebilir
 			order_cache.clear()
 			raid_order_cache.clear()
@@ -306,6 +313,13 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			events.append({"type": EVENT_ROUND_END, "time": event_time, "standings": Victory.finish(db, s)})
 			Victory.end_hostilities(db, s, event_time)
 			break   # oyun bitti: dünya bu anda durur
+		elif battle_time == first:
+			for result in Battles.tick(db, s, event_time):
+				var battle_event := {"type": EVENT_EXPEDITION if result["kind"] != "battle_round" else EVENT_BATTLE,
+						"time": event_time, "result": result}
+				if result.has("player"):
+					battle_event["player"] = int(result["player"])
+				events.append(battle_event)
 		elif bazaar_time == first:
 			for result in Bazaar.tick(db, s, event_time):
 				var bazaar_event := {"type": EVENT_BAZAAR, "time": event_time, "result": result}

@@ -351,6 +351,8 @@ var rival_rng: int = 0
 var rival_scouts: Array[Expedition] = []
 ## Ortak saldırılar (çok oyunculu takımlar; bkz. JointAttacks): toplanan kamplar ve yürüyen ordular.
 var joint_attacks: Array[JointAttack] = []
+## Süren turlu savaşlar (bkz. Battles; çevrimiçi, insan oyuncular arası).
+var battles: Array[Battle] = []
 ## Çarşı (bkz. Bazaar): ilanlar, gezgin tüccarların sıradaki gelişi (0 = kapalı) ve üreteç durumu.
 var bazaar_listings: Array[Dictionary] = []
 var bazaar_next: float = 0.0
@@ -592,6 +594,9 @@ func to_dict() -> Dictionary:
 	var joint_list := []
 	for joint in joint_attacks:
 		joint_list.append(joint.to_dict())
+	var battle_list := []
+	for battle in battles:
+		battle_list.append(battle.to_dict())
 	return {
 		"mode": mode,
 		"map_size": map_size,
@@ -614,4 +619,5 @@ func to_dict() -> Dictionary:
 		"alliances": alliance_list,
 		"joint_attacks": joint_list,
 		"bazaar": {"listings": bazaar_listings.duplicate(true), "next": bazaar_next, "rng": bazaar_rng},
+		"battles": battle_list,
 	}

@@ -124,6 +124,7 @@ func test_attack_on_ally_reports_to_members_once() -> void:
 	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, target.x, target.y, _troops({"kilic": 30}), s.last),
 			Expeditions.RESULT_OK)
 	Simulation.advance(db, s, s.moves[0].end_time + 0.5)
+	finish_battles(s)
 	var p3 := s.players[2]
 	check_eq(p3.reports.size(), 1, "tek kopya")
 	check(p3.reports[0].get("support_copy", false))
@@ -131,6 +132,7 @@ func test_attack_on_ally_reports_to_members_once() -> void:
 	s.troops["kilic"] = 30
 	Expeditions.send(db, s, Expedition.TYPE_ATTACK, target.x, target.y, _troops({"kilic": 30}), s.last)
 	Simulation.advance(db, s, s.moves.back().end_time + 0.5)
+	finish_battles(s)
 	var latest: Dictionary = p3.reports[0]
 	check(latest.get("ally_copy", false), "müttefike kopya")
 	check_eq(latest["host_name"], Pvp.display_name(s.players[1]))

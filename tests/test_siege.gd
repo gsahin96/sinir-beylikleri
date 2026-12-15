@@ -45,6 +45,7 @@ func _attack(s: GameStateData, troops: Dictionary, siege_target: String = "") ->
 			siege_target), Expeditions.RESULT_OK)
 	var move: Expedition = s.moves.back()
 	Simulation.advance(db, s, move.end_time + 0.5)
+	finish_battles(s)   # iki insan oyuncu arasında savaş turlu
 	return move
 
 

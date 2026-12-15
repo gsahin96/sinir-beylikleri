@@ -170,9 +170,9 @@ static func defender_factors(db: GameDb, s: GameStateData, home: Dictionary[Stri
 ## Bir savunan bölümünün kaybı (Combat.fight'ın kuralıyla: savunan yenildiyse hepsi, değilse adet × oran).
 static func part_losses(troops: Dictionary[String, int], fight: Dictionary) -> Dictionary[String, int]:
 	var losses: Dictionary[String, int] = {}
-	var ratio := float(fight["defender_ratio"])
+	var ratio := float(fight["defender_ratio"])   # bu savaşın (turlu savaşta bu turun) payı; 1 = hepsi
 	for unit_id: String in troops:
-		losses[unit_id] = troops[unit_id] if fight["attacker_won"] else roundi(troops[unit_id] * ratio)
+		losses[unit_id] = troops[unit_id] if ratio >= 1.0 else roundi(troops[unit_id] * ratio)
 	return losses
 
 

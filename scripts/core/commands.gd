@@ -51,6 +51,7 @@ const SPECS := {
 	"upgrade_item": {"index": TYPE_INT, "slot": TYPE_STRING, "scroll_tier": TYPE_INT},
 	"bazaar_list": {"index": TYPE_INT, "price": TYPE_INT, "scroll_tier": TYPE_INT},
 	"bazaar_cancel": {"listing_id": TYPE_INT},
+	"retreat_battle": {"battle_id": TYPE_INT},
 	"bazaar_buy": {"listing_id": TYPE_INT},
 	"appoint_governor": {},
 	"dismiss_governor": {},
@@ -189,6 +190,9 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			var listed := Bazaar.list_good(db, s, a["index"], a["price"], now, a["scroll_tier"])
 			listed["ok"] = listed["code"] == Bazaar.RESULT_OK
 			return listed
+		"retreat_battle":
+			# Raporlar oyuncuların raporlarına yazılır; sonuçta yalnızca kod döner (ağdan gider).
+			return _code(str(Battles.retreat(db, s, a["battle_id"], now)["code"]))
 		"bazaar_cancel":
 			return _code(Bazaar.cancel(db, s, a["listing_id"]))
 		"bazaar_buy":

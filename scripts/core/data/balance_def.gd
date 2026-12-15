@@ -34,6 +34,13 @@ var siege_units_base: int = 2
 var siege_units_per_level: int = 1
 var siege_keep_levels: Dictionary[String, int] = {}
 var siege_rival_repair_hours: float = 6.0
+## Turlu savaş (bkz. Battles; balance.json › battle). battle_rounds: [{max_units, rounds}] (max_units artan).
+var battle_base_minutes: float = 8.0
+var battle_per_sqrt_minutes: float = 1.5
+var battle_max_hours: float = 3.0
+var battle_siege_factor: float = 1.5
+var battle_rounds: Array[Dictionary] = []
+var battle_retreat_loss: float = 0.2
 var tick_interval_sec: float = 0.25
 var autosave_interval_sec: float = 3.0
 
@@ -42,7 +49,7 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 		building_ids: Array[String]) -> BalanceDef:
 	check.check_keys(d, "", ["start", "game_speed", "cost_rounding", "population_per_level",
 			"upkeep_resource", "combat_loss_exponent", "starvation_deficit_per_desertion", "village_name_max_length", "test_tools", "auto_train_thresholds",
-			"simulation", "siege"])
+			"simulation", "siege", "battle"])
 	var def := BalanceDef.new()
 
 	var start := check.get_dict(d, "start", "")
@@ -96,6 +103,24 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 		def.siege_keep_levels = check.get_id_int_map(siege, "keep_levels", "siege", building_ids, 0) \
 				if siege.has("keep_levels") else ({} as Dictionary[String, int])
 		def.siege_rival_repair_hours = check.get_number(siege, "rival_repair_hours", "siege", 0.01)
+	if d.has("battle"):
+		var battle := check.get_dict(d, "battle", "")
+		check.check_keys(battle, "battle", ["base_minutes", "per_sqrt_minutes", "max_hours", "siege_factor", "rounds",
+				"retreat_loss"])
+		def.battle_base_minutes = check.get_number(battle, "base_minutes", "battle", 0.0)
+		def.battle_per_sqrt_minutes = check.get_number(battle, "per_sqrt_minutes", "battle", 0.0)
+		def.battle_max_hours = check.get_number(battle, "max_hours", "battle", 0.01)
+		def.battle_siege_factor = check.get_number(battle, "siege_factor", "battle", 1.0)
+		def.battle_retreat_loss = check.get_number(battle, "retreat_loss", "battle", 0.0, 1.0)
+		var last := -1
+		for row: Variant in check.get_array(battle, "rounds", "battle", -1, 1):
+			var r: Dictionary = row if row is Dictionary else {}
+			var max_units := int(r.get("max_units", 0))
+			var rounds := int(r.get("rounds", 0))
+			if max_units <= last or rounds < 1:
+				check.error("battle.rounds", "max_units artan, rounds en az 1 olmalı")
+			last = max_units
+			def.battle_rounds.append({"max_units": max_units, "rounds": maxi(1, rounds)})
 
 	var sim := check.get_dict(d, "simulation", "")
 	check.check_keys(sim, "simulation", ["tick_interval_sec", "autosave_interval_sec"])

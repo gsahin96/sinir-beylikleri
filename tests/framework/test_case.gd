@@ -47,6 +47,16 @@ static func new_state(now: float = 1000.0) -> GameStateData:
 	return s
 
 
+## Süren turlu savaşları (Battles) sonuna kadar oynatır: her turun anına ilerler. Olayları döndürür.
+static func finish_battles(s: GameStateData) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	var guard := 0
+	while not s.battles.is_empty() and guard < 100:
+		guard += 1
+		events.append_array(Simulation.advance(real_db(), s, Battles.next_time(s) + 0.001))
+	return events
+
+
 ## Güncel kaydı v20 öncesi biçime çevirir (ilk oyuncunun alanları üst düzeyde): eski sürüm göç testleri için.
 static func flatten_players(d: Dictionary) -> Dictionary:
 	var players: Array = d.get("players", [])
