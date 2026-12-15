@@ -170,3 +170,9 @@
   ve 14:00 (hamamın sıcak suyu hazır; Klasik Roma'da kilise çanı yoktu), mevcut `sfx/bell.wav`. `Sound._check_calls`
   her adımda oyun saatinin bir vakti geçip geçmediğine bakar (bir oyun saatinden büyük sıçramada çalmaz), hangi
   görünümde olursa olsun. Vikingler ve Japonya'da yok.
+- **Medeniyet müzikleri (Görkem, 2026-12-15: "ana müzik hep aynı; medeniyetlere özgü müzikler, sırayla çalsınlar"):**
+  `audio.json › music.civ` (medeniyet → liste; `AudioDef.civ_music`): tanımlıysa görünümden bağımsız sırayla çalar,
+  parça bitince (`finished`; müzik akışlarının döngüsü kapatılır, `Sound._no_loop`) sıradaki; görünüm değişince
+  kesilmez; başka medeniyetin oyunu açılınca onun listesine geçer. Osmanlı: Hyoshi (Arap tarzı), Desert Loop, Shakkar;
+  Roma: Greek Instruments, The Ancient Legend, Gladiator's Lament; Viking: Viking March + iki orta çağ parçası;
+  Japonya: Jaoan, Oriental Somber, Asianoriental1. Hepsi CC0, OpenGameArt (`assets/audio/KAYNAKLAR.md`), 19,6 MB.

@@ -17,6 +17,8 @@ var volumes: Dictionary[String, float] = {}
 var music_fade_sec: float = 2.0
 ## görünüm → çalma listesi (yollar).
 var music: Dictionary[String, Array] = {}
+## Medeniyet → sırayla çalan liste (Görkem, 2026-12-15); tanımlıysa görünümün listesinin yerine geçer.
+var civ_music: Dictionary[String, Array] = {}
 ## görünüm → {"file": yol, "volume_db": float}
 var ambience: Dictionary[String, Dictionary] = {}
 ## ses kimliği (veya "<medeniyet>:<kimlik>") → {"files": Array[String], "volume_db": float}
@@ -53,7 +55,7 @@ static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 		def.volumes[key] = check.get_number(vol, key, "volumes", 0.0, 1.0)
 
 	var mus := check.get_dict(d, "music", "")
-	var mus_keys: Array[String] = ["fade_sec"]
+	var mus_keys: Array[String] = ["fade_sec", "civ"]
 	mus_keys.append_array(VIEWS)
 	check.check_keys(mus, "music", mus_keys)
 	def.music_fade_sec = check.get_number(mus, "fade_sec", "music", 0.0)
@@ -64,6 +66,17 @@ static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 			var p := DataCheck.join("music", "%s[%d]" % [view, i])
 			paths.append(_path(check, str(list[i]), p))
 		def.music[view] = paths
+	var civ_src: Variant = mus.get("civ", {})
+	if civ_src is Dictionary:
+		for civ in DataCheck.data_keys(civ_src):
+			if civ not in civ_ids:
+				check.error(DataCheck.join("music.civ", civ), "'%s' bilinmeyen medeniyet" % civ)
+				continue
+			var paths: Array[String] = []
+			var list := check.get_array(civ_src, civ, "music.civ", -1, 1)
+			for i in list.size():
+				paths.append(_path(check, str(list[i]), DataCheck.join("music.civ", "%s[%d]" % [civ, i])))
+			def.civ_music[civ] = paths
 
 	var amb := check.get_dict(d, "ambience", "")
 	check.check_keys(amb, "ambience", VIEWS)

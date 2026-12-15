@@ -27,6 +27,9 @@ var _next_track: Dictionary = {}
 var _ambience: AudioStreamPlayer
 var _ambience_path := ""
 var _last_view := ""
+var _last_music_view := "village"
+## Medeniyet listesinde sıradaki parça (medeniyet → sıra).
+var _civ_track: Dictionary = {}
 ## Vakit sesi (ezan, çan; data/audio.json › calls): kendi çalarında; son bakılan oyun saati (−1 = yeni).
 var _call: AudioStreamPlayer
 var _call_tween: Tween
@@ -52,6 +55,10 @@ func _ready() -> void:
 		m.volume_db = SILENT_DB
 		add_child(m)
 		_music.append(m)
+		m.finished.connect(func() -> void:
+			if m == _music[_music_index]:
+				_music_path = ""
+				_switch_music(_last_music_view))
 	_ambience = AudioStreamPlayer.new()
 	_ambience.bus = BUS_NAMES["ambience"]
 	_ambience.volume_db = SILENT_DB
@@ -68,7 +75,13 @@ func _ready() -> void:
 	_call.bus = BUS_NAMES["ambience"]
 	add_child(_call)
 	EventBus.simulation_advanced.connect(func(_now: float) -> void: _check_calls())
-	EventBus.state_loaded.connect(func() -> void: _last_hour = -1.0)
+	EventBus.state_loaded.connect(func() -> void:
+		_last_hour = -1.0
+		# Başka medeniyetin oyunu açıldıysa onun listesine geçilir.
+		var civ_list: Array = GameData.db.audio.civ_music.get(_civ(), [])
+		if not civ_list.is_empty() and _music_path not in civ_list and not _music_path.is_empty():
+			_music_path = ""
+			_switch_music(_last_music_view))
 
 
 ## `sound_id` sesini çalar (data/audio.json › sounds; birden çok dosya varsa biri rastgele). Oyuncunun
@@ -193,18 +206,27 @@ func _on_view_changed(view_id: String) -> void:
 	_last_view = view_id
 
 
-## Görünümün çalma listesinden sıradaki parçaya yumuşak geçiş (aynı listede kalınırsa parça sürer).
+## Görünümün çalma listesinden sıradaki parçaya yumuşak geçiş (aynı listede kalınırsa parça sürer). Oyuncunun
+## medeniyetinin listesi varsa (audio.json › music.civ) o sırayla çalar, görünüme bakmaz; parça bitince sıradaki.
 func _switch_music(view: String) -> void:
+	_last_music_view = view
 	var audio := GameData.db.audio
-	var list: Array = audio.music.get(view, [])
+	var civ_list: Array = audio.civ_music.get(_civ(), [])
+	var list: Array = civ_list if not civ_list.is_empty() else audio.music.get(view, [])
 	if list.is_empty():
 		return
 	if _music_path in list and _music[_music_index].playing:
 		return   # aynı parça bu görünümde de çalabilir: kesme
-	var i: int = _next_track.get(view, randi() % list.size())
-	_next_track[view] = (i + 1) % list.size()
+	var i: int
+	if not civ_list.is_empty():
+		i = int(_civ_track.get(_civ(), 0)) % list.size()
+		_civ_track[_civ()] = (i + 1) % list.size()
+	else:
+		i = _next_track.get(view, randi() % list.size())
+		_next_track[view] = (i + 1) % list.size()
 	var path := str(list[i])
 	var stream := _stream(path)
+	_no_loop(stream)
 	if stream == null:
 		return
 	var old := _music[_music_index]
@@ -240,6 +262,16 @@ func _switch_ambience(view: String) -> void:
 		_ambience.stream = stream
 		_ambience.play())
 	tween.tween_property(_ambience, "volume_db", float(def["volume_db"]), fade * 0.5)
+
+
+## Sırayla çalınsın diye müzik döngüye girmez (biten parça `finished` verir).
+static func _no_loop(stream: AudioStream) -> void:
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = false
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = false
+	elif stream is AudioStreamWAV:
+		(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_DISABLED
 
 
 func _stream(path: String) -> AudioStream:

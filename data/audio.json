@@ -5,7 +5,14 @@
     "fade_sec": 2.5,
     "fields": ["res://assets/audio/music/old_tower_inn.wav", "res://assets/audio/music/market_day.mp3"],
     "village": ["res://assets/audio/music/market_day.mp3", "res://assets/audio/music/old_tower_inn.wav"],
-    "map": ["res://assets/audio/music/exploration.mp3", "res://assets/audio/music/hyoshi.ogg"]
+    "map": ["res://assets/audio/music/exploration.mp3", "res://assets/audio/music/hyoshi.ogg"],
+    "civ": {
+      "_aciklama": "Medeniyete özgü müzik (Görkem 2026-12-15): tanımlıysa görünümden bağımsız, sırayla çalar; parça bitince sıradaki gelir, görünüm değişince kesilmez.",
+      "osmanli": ["res://assets/audio/music/hyoshi.ogg", "res://assets/audio/music/osmanli_desert_loop.mp3", "res://assets/audio/music/osmanli_shakkar.ogg"],
+      "roma": ["res://assets/audio/music/roma_greek_instruments.ogg", "res://assets/audio/music/roma_ancient_legend.mp3", "res://assets/audio/music/roma_gladiator_lament.mp3"],
+      "viking": ["res://assets/audio/music/viking_march.ogg", "res://assets/audio/music/old_tower_inn.wav", "res://assets/audio/music/exploration.mp3"],
+      "japon": ["res://assets/audio/music/japon_jaoan.ogg", "res://assets/audio/music/japon_oriental_somber.ogg", "res://assets/audio/music/japon_asianoriental.ogg"]
+    }
   },
   "ambience": {
     "fields": { "file": "res://assets/audio/ambience/birds.ogg", "volume_db": -4 },

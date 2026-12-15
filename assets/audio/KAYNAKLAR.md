@@ -71,3 +71,17 @@ getirildi, kısa giriş/çıkış sönümü eklendi.
 |---|---|
 | `ambience/osmanli_ezan.ogg` | AugustSandberg — Minaret (Alanya; CC0; freesound yüksek kaliteli önizleme OGG) — https://freesound.org/people/AugustSandberg/sounds/677581/ |
 | Roma hamam ve pazar çanı | mevcut `sfx/bell.wav` |
+
+## Medeniyet müzikleri (Görkem, 2026-12-15; hepsi CC0, OpenGameArt)
+
+| Dosya | Kaynak |
+|---|---|
+| `music/osmanli_desert_loop.mp3` | iamoneabe — Desert Loop — https://opengameart.org/content/desert-loop |
+| `music/osmanli_shakkar.ogg` | zesona — Shakkar — https://opengameart.org/content/shakkar |
+| `music/roma_greek_instruments.ogg` | Spring Spring — Experimenting with Greek instrument samples (greek instruments) — https://opengameart.org/content/experimenting-with-greek-instrument-samples |
+| `music/roma_gladiator_lament.mp3` | Sorth — Gladiator's Lament — https://opengameart.org/content/gladiators-lament-epic-tragic-music |
+| `music/roma_ancient_legend.mp3` | vitalezzz — The Ancient Legend — https://opengameart.org/content/the-ancient-legend |
+| `music/viking_march.ogg` | nightm4re — Viking March — https://opengameart.org/content/viking-march |
+| `music/japon_jaoan.ogg` | Tozan — Jaoan — https://opengameart.org/content/jaoan |
+| `music/japon_oriental_somber.ogg` | Tozan — Oriental Somber — https://opengameart.org/content/oriental-somber |
+| `music/japon_asianoriental.ogg` | Tozan — Asianoriental1 — https://opengameart.org/content/asianoriental1 |
