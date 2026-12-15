@@ -149,3 +149,12 @@
 - **Üst çubuk sadeleşti (Görkem, 2026-12-15: "üst menü çok kalabalık"):** "Durdur" ve hız seçici üst çubuktan kalktı;
   ikisi de Ayarlar'da ("Oyun hızı", "Oyunu durdur": Durdur / Devam et, yalnızca durdurabilen oyuncuya). Durunca
   şeritteki "Devam et" yerinde. Ayarlar'daki not düzeltildi (tek oyunculuda kapalıyken zaman durur).
+- **Hareketli anasayfa (Görkem, 2026-12-15; Gemini Omni videosu `art/gemini/Candid_candles_storm_window_view_45670e84_t0.8-8.mp4`,
+  1280 × 720, 7,2 sn):** `TitleScreen` durağan resmin üstünde `assets/ui/anasayfa.ogv`'yi sessiz ve döngüde oynatır
+  (mumlar titrer, pencerede fırtına ve şimşek); anasayfa gizliyken durur (`visibility_changed`). Video olduğu gibi
+  dönünce ilk ve son kare çok farklıydı (ölçüldü: komşu karelerin ~8 katı); `python tools/video_cevir.py <mp4>
+  anasayfa --loop 1` ilk saniyeyi sona çapraz geçişle karıştırır (6,2 sn, dikişsiz; 1920 × 1080 Theora, 3,6 MB) ve
+  ilk kareyi `assets/ui/anasayfa_video.jpg` olarak çıkarır: video varken durağan resim bu (Gemini'nin
+  `anasayfa.jpg`'si biraz farklı kadrajlı, video başlarken sıçrıyordu; video yoksa yine o). Pencerede kare kare
+  denetlendi.
+

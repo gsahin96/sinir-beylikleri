@@ -21,6 +21,13 @@ const CLIENT_CONFIG := "user://client.cfg"
 const DEFAULT_URL := "ws://127.0.0.1:7777"
 const SAVES_LIST_HEIGHT := 380
 const BACKGROUND := "res://assets/ui/anasayfa.jpg"
+## Hareketli arka plan (Görkem, 2026-12-15; Gemini Omni videosu: mumlar titrer, pencerede fırtına). Sessiz, dikişsiz
+## döngü (tools/video_cevir.py ... anasayfa --loop 1). İlk kare çözülene kadar durağan resim görünür; anasayfa
+## gizliyken durur.
+const BACKGROUND_VIDEO := "res://assets/ui/anasayfa.ogv"
+## Videonun ilk karesi: video varken durağan resim bu (kadraj aynı; Gemini'nin durağan resmi biraz farklı kadrajlı,
+## video başlarken sıçrıyordu).
+const BACKGROUND_VIDEO_STILL := "res://assets/ui/anasayfa_video.jpg"
 ## Sol üst menü: kenar boşluğu, genişlik ve düğme yüksekliği (piksel).
 const MENU_MARGIN := 56
 const MENU_WIDTH := 340
@@ -275,16 +282,44 @@ func _show_main() -> void:
 	_set_card(false)
 
 
+func _add_background_video() -> void:
+	var video := VideoStreamPlayer.new()
+	video.stream = load(BACKGROUND_VIDEO) as VideoStream
+	video.set_anchors_preset(Control.PRESET_FULL_RECT)
+	video.expand = true
+	video.volume = 0.0
+	video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if "loop" in video:
+		video.set("loop", true)
+	video.finished.connect(func() -> void:
+		if is_visible_in_tree():
+			video.play())
+	add_child(video)
+	var update := func() -> void:
+		if is_visible_in_tree():
+			if not video.is_playing():
+				video.play()
+			video.paused = false
+		elif video.is_playing():
+			video.paused = true
+	visibility_changed.connect(update)
+	update.call_deferred()
+
+
 func _build() -> void:
 	color = Color(0.05, 0.07, 0.1, 1.0)   # resim yüklenemezse koyu, saydam değil (oyun arkada görünmesin)
-	if ResourceLoader.exists(BACKGROUND):
+	var still := BACKGROUND_VIDEO_STILL if ResourceLoader.exists(BACKGROUND_VIDEO) \
+			and ResourceLoader.exists(BACKGROUND_VIDEO_STILL) else BACKGROUND
+	if ResourceLoader.exists(still):
 		var background := TextureRect.new()
-		background.texture = load(BACKGROUND)
+		background.texture = load(still)
 		background.set_anchors_preset(Control.PRESET_FULL_RECT)
 		background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(background)
+	if ResourceLoader.exists(BACKGROUND_VIDEO):
+		_add_background_video()
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
