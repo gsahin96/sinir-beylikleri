@@ -128,16 +128,16 @@ func test_attack_on_ally_reports_to_members_once() -> void:
 	var p3 := s.players[2]
 	check_eq(p3.reports.size(), 1, "tek kopya")
 	check(p3.reports[0].get("support_copy", false))
-	# Destek yokken müttefik kopyası gelir.
+	check(TeamReports.collect(s, p3.id).is_empty(), "desteğinin katıldığı savunma Takım'da tekrar etmez")
+	# Destek yokken (Görkem 2026-12-15: tekrar eden kopyalar kalktı) kopya gelmez; savunma Takım raporlarında görünür.
 	s.troops["kilic"] = 30
 	Expeditions.send(db, s, Expedition.TYPE_ATTACK, target.x, target.y, _troops({"kilic": 30}), s.last)
 	Simulation.advance(db, s, s.moves.back().end_time + 0.5)
 	finish_battles(s)
-	var latest: Dictionary = p3.reports[0]
-	check(latest.get("ally_copy", false), "müttefike kopya")
-	check_eq(latest["host_name"], Pvp.display_name(s.players[1]))
-	check_eq(latest["kind"], Expeditions.REPORT_DEFENSE)
-	check(latest.get("points", {}).is_empty(), "müttefike puan yok")
-	check(UiText.report_title(db, latest).contains("takım arkadaşın"))
-	check_eq(s.players[0].reports.filter(func(r: Dictionary) -> bool: return r.get("ally_copy", false)).size(), 0,
-			"saldıran kopya almaz")
+	check_eq(p3.reports.size(), 1, "müttefike kopya yok")
+	var team := TeamReports.collect(s, p3.id)
+	check_eq(team.size(), 1)
+	check_eq(int(team[0]["team_owner"]), s.players[1].id)
+	check_eq(team[0]["kind"], Expeditions.REPORT_DEFENSE)
+	check(TeamReports.collect(s, s.players[0].id).filter(func(r: Dictionary) -> bool:
+			return r["kind"] == Expeditions.REPORT_DEFENSE).is_empty(), "saldıran görmez")

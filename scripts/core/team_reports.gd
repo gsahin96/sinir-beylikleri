@@ -1,7 +1,8 @@
 class_name TeamReports
 extends RefCounted
 ## Takım arkadaşlarının raporları (Görkem'in isteği, 2026-12-15): çevrimiçi oyunda Raporlar › Takım sekmesi. Takım
-## arkadaşlarının saldırı ve savunma raporları (paylaşılan kopyalar hariç), en yenisi başta; her biri raporun
+## arkadaşlarının saldırı ve savunma raporları (paylaşılan kopyalar ve bakanın desteğinin katıldığı savunmalar hariç:
+## onların destek kopyası zaten kendi raporlarında), en yenisi başta; her biri raporun
 ## sahibiyle ("team_owner", "team_owner_name"). Sunucu görüntüye koyar (ViewBuilder); istemci (s.remote)
 ## görüntüdekini gösterir.
 
@@ -17,7 +18,8 @@ static func collect(s: GameStateData, player_id: int) -> Array[Dictionary]:
 		for report in p.reports:
 			var kind := str(report.get("kind", ""))
 			if kind not in [Expeditions.REPORT_ATTACK, Expeditions.REPORT_DEFENSE] \
-					or report.get("support_copy", false) or report.get("ally_copy", false):
+					or report.get("support_copy", false) or report.get("ally_copy", false) \
+					or _has_support_of(report, player_id):
 				continue
 			var copy := report.duplicate(true)
 			copy["team_owner"] = p.id
@@ -27,6 +29,13 @@ static func collect(s: GameStateData, player_id: int) -> Array[Dictionary]:
 	if result.size() > LIMIT:
 		result.resize(LIMIT)
 	return result
+
+
+static func _has_support_of(report: Dictionary, player_id: int) -> bool:
+	for entry: Variant in report.get("support", []):
+		if entry is Dictionary and int((entry as Dictionary).get("owner", 0)) == player_id:
+			return true
+	return false
 
 
 ## Bağlam oyuncusu için: istemcide sunucu görüntüsündeki, yerelde hesaplanan.

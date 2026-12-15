@@ -422,7 +422,6 @@ static func _finish(db: GameDb, s: GameStateData, b: Battle, outcome: Dictionary
 	s.use_village(target if defender.villages.has(target) else defender.village)
 	Expeditions.add_report(db, s, defense_report)
 	Support.share_report(db, s, defense_report)
-	Alliances.share_report(db, s, defense_report)
 	results.append({"kind": "defended", "player": defender.id, "report": defense_report,
 			"move": Expedition.from_dict(b.groups[0]["move"])})
 	s.battles.erase(b)
@@ -445,7 +444,6 @@ static func _end_by_retreat(db: GameDb, s: GameStateData, b: Battle, _t: float) 
 		s.use_village(target if defender.villages.has(target) else defender.village)
 		Expeditions.add_report(db, s, defense_report)
 		Support.share_report(db, s, defense_report)
-		Alliances.share_report(db, s, defense_report)
 		results.append({"kind": "defended", "player": defender.id, "report": defense_report,
 				"move": Expedition.from_dict(b.groups[0]["move"])})
 	s.battles.erase(b)

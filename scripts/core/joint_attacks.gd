@@ -514,7 +514,6 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 	previous_player = s.use_player(defender)
 	previous_target = s.use_village(target)
 	Support.share_report(db, s, defense_report)
-	Alliances.share_report(db, s, defense_report)
 	s.use_village(previous_target)
 	s.use_player(previous_player)
 

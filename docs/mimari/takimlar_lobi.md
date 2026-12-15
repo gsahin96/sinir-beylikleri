@@ -194,3 +194,10 @@
   ortak saldırıda atlanan grup sahibininki, savunma başlığı "X saldırısı: Onur, Söğüt köyü"
   (`UiText.report_title`), fetih notu üçüncü kişiyle (`UiText._team_conquest_note`), ilhak ve tabiiyet satırları
   sahibin adıyla. Test `test_battles.gd › test_team_report_titles_name_the_teammate`.
+- **Tekrar eden kopyalar kalktı (Görkem, 2026-12-15):** takım arkadaşının oyuncu saldırısına karşı savunması hem
+  kendi raporlarına düşen `ally_copy` kopyasıyla hem Takım sekmesinde görünüyordu. `Alliances.share_report`
+  kaldırıldı (Pvp, Battles, JointAttacks artık çağırmıyor); savunma yalnızca Takım sekmesinde. Desteğinin katıldığı
+  savunma da Takım'da gösterilmez (`TeamReports._has_support_of`; destek kopyası zaten kendi raporlarında). "Takım
+  arkadaşın X: Y, Z köyüne saldırdı" bildirimi artık görüntüdeki yeni takım savunma raporundan
+  (`GameState._notify_team_reports`). Eski kayıtlardaki `ally_copy` raporları eskisi gibi gösterilir. Test
+  `test_alliance_victory.gd › test_attack_on_ally_reports_to_members_once`.

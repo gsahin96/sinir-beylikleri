@@ -303,6 +303,7 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 		EventBus.bazaar_changed.emit()
 		EventBus.resources_changed.emit()   # hazine
 	if _changed(old_view.get("team_reports", []), view.get("team_reports", [])):
+		_notify_team_reports(old_view.get("team_reports", []), view.get("team_reports", []))
 		EventBus.reports_changed.emit()
 	if _changed(old_view.get("battles", []), view.get("battles", [])):
 		EventBus.battles_changed.emit()
@@ -390,6 +391,21 @@ func _notify_new_player_reports(old_reports: Array, new_reports: Array) -> void:
 			_notify_ally_report(entry)
 		elif str(entry.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER:
 			_notify_player_report(entry)
+
+
+## Takım arkadaşının köyüne başka bir oyuncunun saldırısı (Takım raporlarına yeni savunma raporu): bildirim.
+func _notify_team_reports(old_reports: Array, new_reports: Array) -> void:
+	var known := {}
+	for entry: Variant in old_reports:
+		if entry is Dictionary:
+			known[int(entry.get("id", 0))] = true
+	for entry: Variant in new_reports:
+		if entry is Dictionary and not known.has(int(entry.get("id", 0))) \
+				and str(entry.get("kind", "")) == Expeditions.REPORT_DEFENSE \
+				and str(entry.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER and not entry.get("scout", false):
+			var copy: Dictionary = (entry as Dictionary).duplicate()
+			copy["host_name"] = entry.get("team_owner_name", "")
+			_notify_ally_report(copy)
 
 
 ## Müttefikin köyüne başka bir oyuncunun saldırısı (rapor kopyası sunucudan gelir).
