@@ -54,3 +54,43 @@
   denetimsiz bağlanır. `GameState.connect_online(url, ad, şifre, civ, team)` (davet parametresi kalktı).
   Testler `test_server.gd › test_new_name_joins_without_invite`, `test_check_tells_what_is_wrong`; ayrı portta
   gerçek sunucuyla `net_smoke` geçti, form üç durumda ekran görüntüsüyle denetlendi.
+
+### 4.59 Turlu savaş (Görkem'in isteği ve kararları, 2026-12-15; tasarım `docs/TASARIM_TURLU_SAVAS.md`)
+- **Kapsam:** çevrimiçi dünyada **iki insan oyuncu** arasındaki köy savaşları (yağma, Reis'le fetih, ortak saldırı
+  ordusu) turludur (`Battles.applies`: dünya çok oyunculu, ikisi de `ai` değil). Keşif, eşkıya, beylik, oba/vaha/altın
+  damarı, yapay zekâ oyuncuyla savaşlar ve tek oyunculu oyun anlık kalır.
+- **Kurallar** (`balance.json › battle` → `BalanceDef.battle_*`): süre 8 dk + 1,5 dk × √(iki tarafın toplam askeri),
+  en çok 3 saat (oyun saati, ÷ hız), kuşatmada (hedefte Sur ya da saldıranda koçbaşı/mancınık) × 1,5; tur sayısı ≤ 50
+  asker 3, ≤ 500 4, ≤ 2.000 5, ötesi 6. İlk tur varışta, sonrakiler eşit aralıkla (`Battles.plan`). Her tur
+  `Raids.defend`'in tur kipiyle (`battle_round`: rounds_left, rounds_total, first, attacker_dead, defender_dead):
+  güç bugünkü formülle ama savaşın başından beri ölenler de sayılır; turu kaybeden kalan askerinin
+  1 / kalan tur'unu, kazanan 1 − (1 − oran)^(1 / toplam tur)'unu kaybeder (`Combat.fight(..., rounds_left,
+  attacker_dead, defender_dead, rounds_total)`; `rounds_left` 1 iken eskisiyle aynı; `Support.part_losses` turun payını
+  kullanır). **Dışarıdan değişiklik yoksa sonuç anlık savaşla aynı** (yuvarlama ve turlar arasında açlıktan kaçan
+  birkaç asker kadar fark; test). Koçbaşı yalnızca ilk turda, mancınık / ganimet / Reis / fetih savaş bitince
+  (son tur ya da bir taraf tükendi).
+- **Savaş sürerken:** köye varan destekler ve yeni eğitilen askerler kendiliğinden savunmaya katılır (her tur köyün o
+  anki hali okunur); aynı köye varan başka bir insan oyuncunun yağması ya da ortak ordu yeni savaş açmaz, saldıran
+  tarafa grup olarak katılır (`Battles.begin_many`; gruplar birleşir: birim çarpanları adet ağırlıklı, ordu çarpanı
+  saldırı ağırlıklı, kahramanlar toplanır, taşıma kapasite ağırlıklı). Saldıran grup tur aralarında **geri çekilir**
+  (komut `retreat_battle {battle_id}`, `Battles.retreat`): kalan askerinin %20'si (`retreat_loss`) daha düşer,
+  ganimetsiz eve döner; hepsi çekilirse savunan kazanır.
+- **Durum:** dünyada `s.battles: Array[Battle]` (`core/Battle`: köy, savunan, tur bilgisi, saldıran gruplar
+  {owner, move (varıştaki sefer), troops, sent, lost, joined, state active/retreated/beaten, hero özeti, points},
+  ölenler, savunanın toplam kayıpları, destek/kasaba kayıpları, kuşatma, tur özeti `log`, ilk turun güç dökümü
+  `power`). Simülasyonda sıradaki tur olay (`Battles.next_time/tick`; istemcide `s.remote` hiç yok); açılış ve bitiş
+  `EVENT_EXPEDITION` sonuçları (`battle_started[_enemy]`, `battle_joined[_enemy]`, `report`, `defended`,
+  `conquered`, `village_lost`), ara turlar `EVENT_BATTLE`. Raporlarda `rounds` (tur tur güçler, kazanan, kayıplar,
+  çekilenler), `battle_rounds`, savunanda `attackers`; çekilende `retreated`, `retreat_lost`. Kayıt **v51**.
+  Sunucu görüntüsünde savaşlar herkese (harita), birlik sayıları ve kayıplar yalnızca taraflara ve takım
+  arkadaşlarına (`ViewBuilder`).
+- **Arayüz:** haritada savaşılan köyde çapraz kılıçlar ve etikette "⚔ Savaş · tur 2 / 5" (`MapTileModel._battle_marker`,
+  `map_view._add_battle`); sağ panelde "SAVAŞLAR" (köy, tur, sıradaki tura geri sayım, ipucunda saldıranlar ve
+  kayıplar `UiText.battle_tooltip`, saldırana "Geri çekil"); savunanın kırmızı şeridinde "X köyünde savaş! Tur 2 / 5 ·
+  sıradaki tur …"; bildirimler (savaş başladı / köyün kuşatıldı / katıldı; savaş davulu); Raporlar'da "Turlu savaş"
+  bölümü. Sinyal `battles_changed`.
+- **Testler** `tests/test_battles.gd` (8) ve `test_joint_attacks.gd › test_joint_army_fights_round_battle_against_human`;
+  eski oyuncu-oyuncu testleri `TestCase.finish_battles(s)` ile savaşı sonuna kadar oynatır (anlık ortak saldırı
+  testleri yapay zekâ savunanla). Ağ denemeleri: `tools/net_pvp_smoke.gd` (hedefte 8 mızrakçı: Ali savaşı görüntüsünde
+  "tur 1 / 3" görür, fetih) ve `tools/net_joint_smoke.gd` (ortak ordu 3 turluk savaş) gerçek sunucuda geçti.
+

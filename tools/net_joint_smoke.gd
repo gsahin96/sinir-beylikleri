@@ -184,15 +184,20 @@ func _steps() -> bool:
 			_send("Onur", "launch_joint_attack", {"joint_id": int(joints[0]["id"])})
 			step = 3
 		3:
+			# İki insan oyuncu arasında ortak ordunun savaşı turludur (2026-12-15): raporlarda "joint" yerine turlar
+			# ("rounds") ve savunanda saldıran gruplar ("attackers").
 			var defense := {}
 			for report: Dictionary in _reports("Veli"):
-				if report.has("joint"):
+				if report.has("joint") or report.has("rounds"):
 					defense = report
-			var mine := _reports("Onur").filter(func(r: Dictionary) -> bool: return r.has("joint"))
-			var ali := _reports("Ali").filter(func(r: Dictionary) -> bool: return r.has("joint"))
+			var mine := _reports("Onur").filter(func(r: Dictionary) -> bool: return r.has("joint") or r.has("rounds"))
+			var ali := _reports("Ali").filter(func(r: Dictionary) -> bool: return r.has("joint") or r.has("rounds"))
 			if defense.is_empty() or mine.is_empty() or ali.is_empty():
 				return false
-			var groups := (defense["joint"]["groups"] as Array).size()
+			var groups := (defense["joint"]["groups"] as Array).size() if defense.has("joint") \
+					else (defense.get("attackers", []) as Array).size()
+			if defense.has("rounds"):
+				print("[ortak] turlu savaş: %d tur" % (defense["rounds"] as Array).size())
 			print("[ortak] savaş: saldıran %s, Veli'nin raporunda %d grup, Onur ganimeti %d, Ali ganimeti %d" % [
 					"kazandı" if mine[0]["win"] else "yenildi", groups,
 					(mine[0]["loot"] as Dictionary).values().reduce(func(a: int, b: Variant) -> int: return a + int(b), 0),

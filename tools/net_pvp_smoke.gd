@@ -8,7 +8,8 @@ extends SceneTree
 ##   2) Sunucuyu o klasörle başlat (--data <klasör>) ve denemeyi çalıştır:
 ##        godot --headless --path . -s res://tools/net_pvp_smoke.gd -- run ws://127.0.0.1:7777
 ##      Onur Sınır'a keşif, sonra Reis'li yağma gönderir. Beklenen: Onur'a keşif raporu ve fetih raporu, köy
-##      sayısı 2; Ali yol boyunca yaklaşan saldırı uyarısını görür, sonra fetih notlu savunma raporu, köy sayısı 1.
+##      sayısı 2; Ali yol boyunca yaklaşan saldırı uyarısını görür, savaş turlu sürer (Ali görüntüsünde savaşı görür,
+##      raporlarda turlar), sonra fetih notlu savunma raporu, köy sayısı 1.
 ##      Başarıda çıkış kodu 0.
 
 const TIMEOUT_SEC := 90.0
@@ -23,6 +24,8 @@ var target := Vector2i.ZERO
 var views: Dictionary = {}
 ## Ali yaklaşan saldırı uyarısını gördü mü (görüntüde "incoming").
 var ali_warned := false
+## Turlu savaş (2026-12-15): Ali savaş sürerken onu görüntüsünde gördü mü (tur sayısıyla).
+var ali_saw_battle := false
 
 
 func _initialize() -> void:
@@ -66,6 +69,7 @@ func _prepare(dir: String) -> int:
 	border.name = "Sınır"
 	border.loyalty = 5.0
 	border.loyalty_time = now
+	border.troops["mizrakci"] = 8   # turlu savaş birkaç tur sürsün (savunansız köy ilk turda düşer)
 	ali.villages.append(border)
 	onur.title_rank = 1
 	home.troops["gozcu"] = 3
@@ -116,6 +120,10 @@ func _process(delta: float) -> bool:
 					if c["name"] == "Ali" and not ali_warned and not (msg["state"].get("incoming", []) as Array).is_empty():
 						ali_warned = true
 						print("[pvp] Ali yaklaşan saldırıyı gördü: %s" % msg["state"]["incoming"][0]["attacker"])
+					if c["name"] == "Ali" and not ali_saw_battle and not (msg["state"].get("battles", []) as Array).is_empty():
+						ali_saw_battle = true
+						var bd: Dictionary = msg["state"]["battles"][0]
+						print("[pvp] Ali köyünde savaşı gördü: tur %d / %d" % [int(bd["done"]), int(bd["rounds"])])
 				"error":
 					print("[pvp] %s ← hata %s" % [c["name"], msg.get("code", "")])
 					quit(1)
@@ -174,7 +182,8 @@ func _steps() -> bool:
 			print("[pvp] Ali: savunma raporu, saldıran %s, fetih %s" % [defenses[0]["site_name"],
 					defenses[0].get("conquest", {})])
 			var ok: bool = attacks[0].get("conquest", {}).get("result", "") == "conquered" \
-					and defenses[0].get("conquest", {}).get("result", "") == "conquered" and ali_warned
+					and defenses[0].get("conquest", {}).get("result", "") == "conquered" and ali_warned and ali_saw_battle \
+					and attacks[0].has("rounds")
 			print("[pvp] köyler: Onur %d, Ali %d · %s" % [onur_villages, ali_villages, "BAŞARILI" if ok else "BAŞARISIZ"])
 			quit(0 if ok else 1)
 			return true
