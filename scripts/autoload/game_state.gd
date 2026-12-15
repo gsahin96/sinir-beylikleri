@@ -502,18 +502,37 @@ static func _site_signature(sites: Variant) -> Dictionary:
 
 
 ## Simülasyonu `now` anına ilerletir (GameClock düzenli çağırır).
+## Son bilinen mevsim (değişince bildirim; -1 = oyun yeni yüklendi, bildirimsiz).
+var _season_index := -1
+
+
 func advance(now: float) -> void:
 	if data == null:
 		return
 	var events := Simulation.advance(db, data, now)
 	for event in events:
 		_handle_event(event)
+	_check_season()
 	# Arayüz yalnızca okur: net üretim ve kapasite köy başına bir kez hesaplanır (üst çubuk, sağ panel, sayfalar
 	# her adımda ayrı ayrı hesaplıyordu).
 	Economy.begin_memo()
 	EventBus.simulation_advanced.emit(now)
 	EventBus.resources_changed.emit()
 	Economy.end_memo()
+
+
+## Mevsim değişince bildirim (etkileriyle) ve sinyal.
+func _check_season() -> void:
+	var season_index := Seasons.index(db, data)
+	if season_index == _season_index:
+		return
+	var first := _season_index < 0
+	_season_index = season_index
+	var season := Seasons.current(db, data)
+	EventBus.season_changed.emit(str(season["id"]))
+	if not first:
+		EventBus.notification_posted.emit("%s geldi%s" % [season["name"], UiText.season_effects_suffix(db, season)],
+				"info")
 
 
 # --- Komutlar ---

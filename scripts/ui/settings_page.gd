@@ -133,7 +133,7 @@ func _build() -> void:
 	display_row.add_child(checks)
 	checks.add_child(effects)
 	var sky := CheckBox.new()
-	sky.text = "Gün ve gece, bulut gölgeleri, kuşlar"
+	sky.text = "Gün ve gece, mevsim renkleri, bulut gölgeleri, kuşlar"
 	sky.theme_type_variation = &"GhostButton"
 	sky.focus_mode = Control.FOCUS_NONE
 	sky.tooltip_text = "Oyun saatine göre sabah, öğle, akşam ve gece tonu; kayan bulut gölgeleri; geçen kuş sürüleri. Yalnızca görünüş."

@@ -57,7 +57,8 @@ static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String,
 	var army := Rulers.begin_army(s, rulers)   # hükümdarın ordu hızı yalnızca katıldığı orduya
 	speed *= 1.0 + march_bonus(db, s)
 	Rulers.end_army(s, army)
-	return World.travel_distance(db, s, s.village.x, s.village.y, x, y) / speed * 3600.0 / s.speed
+	return World.travel_distance(db, s, s.village.x, s.village.y, x, y) / speed * 3600.0 / s.speed \
+			* Seasons.travel_factor(db, s)
 
 
 ## Ordu hızı artışı (oran): Medrese › Yol bilgisi + hükümdar (Yavuz / Caesar / Ragnar; yalnızca katıldığı ordu,

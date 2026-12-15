@@ -1383,8 +1383,8 @@ static func production_tooltip(db: GameDb, s: GameStateData, res_id: String) -> 
 		var name := _production_source_name(db, s, res_id, part)
 		var share := ""
 		if part["source"] not in [Economy.SOURCE_FIELDS, Economy.SOURCE_TRIBUTE] and base > 0.0:
-			share = " [color=%s](+%%%s)[/color]" % [muted, percent(amount / base)]
-		var color := "" if part["source"] == Economy.SOURCE_FIELDS else green
+			share = " [color=%s](%s%%%s)[/color]" % [muted, "−" if amount < 0.0 else "+", percent(absf(amount) / base)]
+		var color := "" if part["source"] == Economy.SOURCE_FIELDS else (green if amount >= 0.0 else "#C0392B")
 		var value := rate(amount)
 		if not color.is_empty():
 			value = "[color=%s]%s[/color]" % [color, value]
@@ -1433,7 +1433,22 @@ static func _production_source_name(db: GameDb, s: GameStateData, res_id: String
 			return "Kahraman: %s" % s.hero_name
 		Economy.SOURCE_TRIBUTE:
 			return "Haraç (%d tabi rakip)" % Rivals.vassal_count(s)
+		Economy.SOURCE_SEASON:
+			return "Mevsim: %s" % Seasons.current(db, s)["name"]
 	return str(part["source"])
+
+
+## Mevsimin etkileri, bildirime eklenecek biçimde (": tahıl −%25, ordular %25 yavaş"; etkisizse "").
+static func season_effects_suffix(db: GameDb, season: Dictionary) -> String:
+	var parts := PackedStringArray()
+	var production: Dictionary = season["production"]
+	for res_id: String in production:
+		var v := float(production[res_id])
+		parts.append("%s %s%%%s" % [db.resources[res_id].name.to_lower(), "+" if v >= 0.0 else "−", percent(absf(v))])
+	var travel := float(season["travel_time"])
+	if not is_equal_approx(travel, 1.0):
+		parts.append("ordular %%%s %s" % [percent(absf(travel - 1.0)), "yavaş" if travel > 1.0 else "hızlı"])
+	return (": " + ", ".join(parts)) if not parts.is_empty() else ""
 
 
 ## "Sen yokken neler oldu?" penceresinin bölümleri (AwaySummary.build sonucundan): [{title, lines: [String]}].

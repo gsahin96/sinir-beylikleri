@@ -23,6 +23,9 @@ var ambience: Dictionary[String, Dictionary] = {}
 var sounds: Dictionary[String, Dictionary] = {}
 ## bina kimliği → seçilince çalan ses kimliği (yoksa "select").
 var building_select: Dictionary[String, String] = {}
+## Vakit sesleri (Görkem, 2026-12-15): medeniyet → {file, volume_db, max_seconds, duck_db, times: [saat (sayı) ya da
+## seasons.json › day anahtarı ("imsak", "ogle", …; mevsime göre kayar)]}.
+var calls: Dictionary[String, Dictionary] = {}
 
 
 ## Medeniyete göre çalınacak anahtar: "<civ>:<sound_id>" tanımlıysa o, değilse `sound_id`.
@@ -42,7 +45,7 @@ func civ_sound_keys() -> Array[String]:
 
 static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 		building_ids: Array[String] = []) -> AudioDef:
-	check.check_keys(d, "", ["volumes", "music", "ambience", "sounds", "building_select"])
+	check.check_keys(d, "", ["volumes", "music", "ambience", "sounds", "building_select", "calls"])
 	var def := AudioDef.new()
 	var vol := check.get_dict(d, "volumes", "")
 	check.check_keys(vol, "volumes", VOLUME_KEYS)
@@ -104,6 +107,28 @@ static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 			check.error(bp, "'%s' bilinmeyen ses kimliği" % sound_id)
 		else:
 			def.building_select[building_id] = sound_id
+
+	var calls: Variant = d.get("calls", {})
+	if calls is Dictionary:
+		for civ in DataCheck.data_keys(calls):
+			var cp := DataCheck.join("calls", civ)
+			if civ not in civ_ids:
+				check.error(cp, "'%s' bilinmeyen medeniyet" % civ)
+				continue
+			var src := check.get_dict(calls, civ, "calls")
+			check.check_keys(src, cp, ["file", "volume_db", "max_seconds", "duck_db", "times"])
+			var times: Array = []
+			for t: Variant in check.get_array(src, "times", cp, -1, 1):
+				if t is float or t is int:
+					times.append(clampf(float(t), 0.0, 24.0))
+				elif str(t) in SeasonsDef.DAY_KEYS:
+					times.append(str(t))
+				else:
+					check.error(cp + ".times", "saat ya da %s olmalı: %s" % [", ".join(SeasonsDef.DAY_KEYS), t])
+			def.calls[civ] = {"file": _path(check, check.get_string(src, "file", cp), DataCheck.join(cp, "file")),
+					"volume_db": check.get_number(src, "volume_db", cp, -60.0, 12.0),
+					"max_seconds": check.get_number(src, "max_seconds", cp, 1.0),
+					"duck_db": check.get_number(src, "duck_db", cp, -60.0, 0.0), "times": times}
 	return def
 
 

@@ -64,3 +64,10 @@ getirildi, kısa giriş/çıkış sönümü eklendi.
 | `sfx/civ/japon_march.ogg` | RoofDog — Conch.wav (ilk 6,5 sn) — https://freesound.org/people/RoofDog/sounds/78974/ |
 | `sfx/civ/japon_civic.ogg` | pflanigan — 052216 thing (sendai) (şamisen; 5 sn'den 4,5 sn) — https://freesound.org/people/pflanigan/sounds/390284/ |
 | `sfx/civ/japon_worship.ogg` | shinephoenixstormcrow — Daitokuji bell (modified) — https://freesound.org/people/shinephoenixstormcrow/sounds/337048/ |
+
+## Ezan ve çan (Görkem, 2026-12-15; §4.55)
+
+| Dosya | Kaynak |
+|---|---|
+| `ambience/osmanli_ezan.ogg` | AugustSandberg — Minaret (Alanya; CC0; freesound yüksek kaliteli önizleme OGG) — https://freesound.org/people/AugustSandberg/sounds/677581/ |
+| Roma hamam ve pazar çanı | mevcut `sfx/bell.wav` |

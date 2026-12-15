@@ -1,0 +1,14 @@
+{
+  "_aciklama": "Mevsimler (Görkem'in isteği ve onayladığı sayılar, 2026-12-15; CLAUDE.md §4.55). Yıl year_days oyun günü sürer ve tur ilkbaharın ilk günü başlar (gün sayısı s.round_elapsed_days; oyun hızıyla akar). seasons: sırayla mevsimler; share yılın payı (toplam 1), production kaynak → üretim bonusu (0.15 = +%15, eksi değer azaltır; tüm köylerde), travel_time ordu, eşkıya, beylik ve kervan yolculuk süresi çarpanı (1.25 = %25 daha yavaş; gönderildiği anki mevsim). day: gün doğumu, batımı ve beş vakit (saat, ondalık; Türkiye saatiyle İstanbul) yaz ve kış gündönümünde; arada yılın içindeki yere göre yumuşakça değişir. Görüntünün gün tonu ve ezan saatleri bundan gelir.",
+  "year_days": 30,
+  "seasons": [
+    { "id": "ilkbahar", "name": "İlkbahar", "share": 0.25, "production": {}, "travel_time": 1.0 },
+    { "id": "yaz", "name": "Yaz", "share": 0.25, "production": { "crop": 0.15 }, "travel_time": 1.0 },
+    { "id": "sonbahar", "name": "Sonbahar", "share": 0.25, "production": { "wood": 0.10 }, "travel_time": 1.0 },
+    { "id": "kis", "name": "Kış", "share": 0.25, "production": { "crop": -0.25 }, "travel_time": 1.25 }
+  ],
+  "day": {
+    "summer": { "sunrise": 5.55, "sunset": 20.65, "imsak": 3.45, "ogle": 13.2, "ikindi": 17.25, "aksam": 20.65, "yatsi": 22.55 },
+    "winter": { "sunrise": 8.3, "sunset": 17.65, "imsak": 6.65, "ogle": 13.0, "ikindi": 15.35, "aksam": 17.65, "yatsi": 19.15 }
+  }
+}

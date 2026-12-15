@@ -100,6 +100,10 @@ static func production_bonus(db: GameDb, s: GameStateData) -> Dictionary[String,
 	if hero_bonus > 0.0:
 		for res_id in db.resource_ids:
 			bonus[res_id] = bonus.get(res_id, 0.0) + hero_bonus
+	# Mevsim (Görkem, 2026-12-15): ör. yaz tahıl +%15, kış −%25.
+	var season: Dictionary = Seasons.production_bonus(db, s)
+	for res_id: String in season:
+		bonus[res_id] = bonus.get(res_id, 0.0) + float(season[res_id])
 	return bonus
 
 
@@ -128,6 +132,7 @@ const SOURCE_TREE := "tree"
 const SOURCE_CIV_BUILDING := "civ_building"
 const SOURCE_RULER := "ruler"
 const SOURCE_HERO := "hero"
+const SOURCE_SEASON := "season"
 const SOURCE_TRIBUTE := "tribute"
 
 
@@ -161,6 +166,9 @@ static func production_breakdown(db: GameDb, s: GameStateData) -> Dictionary[Str
 				[SOURCE_HERO, hero]]:
 			if float(pair[1]) > 0.0:
 				parts.append({"source": pair[0], "amount": b * float(pair[1])})
+		var season := float(Seasons.production_bonus(db, s).get(res_id, 0.0))
+		if season != 0.0:
+			parts.append({"source": SOURCE_SEASON, "amount": b * season})
 		if tribute > 0.0:
 			parts.append({"source": SOURCE_TRIBUTE, "amount": tribute})
 		result[res_id] = parts

@@ -136,6 +136,9 @@ signal resources_gained(gained: Dictionary)
 ## 3B görünümün kamerasıyla ekrana çevrilir) üst çubuktaki Nüfus yazısına uçurur.
 signal population_gained(amount: float, world_position: Vector3)
 
+## Mevsim değişti (Seasons; üretim ve yolculuk etkileri, görüntü).
+signal season_changed(season_id: String)
+
 ## Oyuncunun köyünde bir savunma savaşı sonuçlandı (eşkıya baskını, rakip ya da oyuncu saldırısı): ekran sarsılır,
 ## yenilgide kızıl, zaferde altın bir an parlar (FxLayer).
 signal defense_fought(won: bool)

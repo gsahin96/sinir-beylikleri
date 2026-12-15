@@ -145,3 +145,28 @@
   Dosyalar 24 MB (animasyon glb'si 7,4 MB).
 - **Gizlendi (Görkem, 2026-12-15: "köylüleri tekrar gizle, hiç güzel gözükmüyor"):** `village_life.params.enabled`
   yine false. `CharacterKit`, `_network_roads`, modeller (`assets/characters/quaternius/`) ve `kit` ayarları duruyor.
+
+### 4.55 Mevsimler, ezan ve çan (Görkem'in isteği ve seçimleri, 2026-12-15)
+- **Gün süresi:** zaten hızla orantılı: bir oyun günü 86.400 ÷ hız gerçek saniye (×1 24 saat, ×2 12, ×10 2,4,
+  ×25 ≈ 58 dk); saat `s.round_elapsed_days`'ten (§4.53). Değişiklik gerekmedi.
+- **Mevsimler (oyuna etkili; sayılar Görkem'in onayı):** `data/seasons.json`, `core/Seasons`, `SeasonsDef`. Yıl 30 oyun
+  günü, tur ilkbaharda başlar, her mevsim 7,5 gün. İlkbahar etkisiz; yaz tahıl üretimi +%15; sonbahar kereste +%10; kış
+  tahıl −%25 ve yolculuk süresi ×1,25 (ordu, eşkıya, beylik, gözcü, kervan, ortak saldırı; gönderildiği anki mevsim).
+  Üretim `Economy.production_bonus`'a eklenir (tüm köyler), dökümde "Mevsim: Kış" satırı (eksi kırmızı). Kayıt biçimi
+  değişmedi (mevsim gün sayısından). Mevsim değişince bildirim ("Kış geldi: tahıl −%25, ordular %25 yavaş",
+  `EventBus.season_changed`); üst çubukta saatin önünde mevsim adı, ipucunda etkiler ve kalan gün. Testler
+  `tests/test_seasons.gd`.
+- **Gün saatleri:** `seasons.json › day`: yaz ve kış gündönümünde gün doğumu/batımı ve beş vakit (Türkiye saatiyle
+  İstanbul: yazın imsak 03:27, akşam 20:39, yatsı 22:33; kışın imsak 06:39, akşam 17:39, yatsı 19:09); arası
+  kosinüsle (`Seasons.day_time`). SkyFx gün tonu gün doğumu/batımına göre kayar (`_solar_hour`; tonlar 07:00 doğum,
+  19:30 batım için yazılı).
+- **Mevsim görünüşü:** SkyFx'in tam ekran dörtgeni artık ekranı okur (`hint_screen_texture`, saydamların ilki):
+  yeşiller mevsim rengine döner (`visuals.json › sky.seasons`: ilkbahar taze, yaz sarımsı, sonbahar turuncu ve çimen
+  az, kış soluk), kışın yukarı bakan yüzeylere (normal dokusu) gürültülü kar; geçişler `season_blend` (yılın %3'ü).
+  Etiketler, duman, parçacıklar dörtgenden sonra çizilir (tonlanmaz). Ayar: "Gün ve gece, mevsim renkleri, …".
+- **Ezan ve çan:** `audio.json › calls` (medeniyet → dosya, ses, en uzun süre, müziği kısma, vakitler). Osmanlı'da beş
+  vakit ezan (mevsime göre kayan vakitler); kayıt AugustSandberg "Minaret" (Alanya, CC0, freesound önizleme OGG,
+  1,5 MB; `assets/audio/KAYNAKLAR.md`), 45 sn'den uzunsa söner, çalarken müzik −14 dB. Roma'da el çanı 09:00 (pazar)
+  ve 14:00 (hamamın sıcak suyu hazır; Klasik Roma'da kilise çanı yoktu), mevcut `sfx/bell.wav`. `Sound._check_calls`
+  her adımda oyun saatinin bir vakti geçip geçmediğine bakar (bir oyun saatinden büyük sıçramada çalmaz), hangi
+  görünümde olursa olsun. Vikingler ve Japonya'da yok.

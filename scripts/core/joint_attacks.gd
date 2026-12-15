@@ -809,7 +809,7 @@ static func _travel(db: GameDb, s: GameStateData, group: JointGroup, ax: int, ay
 		var army := Rulers.begin_army(s, group.rulers)
 		speed *= 1.0 + Expeditions.march_bonus(db, s)
 		Rulers.end_army(s, army)
-		result = World.travel_distance(db, s, ax, ay, bx, by) / speed * 3600.0 / s.speed
+		result = World.travel_distance(db, s, ax, ay, bx, by) / speed * 3600.0 / s.speed * Seasons.travel_factor(db, s)
 	s.use_village(previous_village)
 	s.use_player(previous_player)
 	return result

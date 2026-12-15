@@ -27,6 +27,10 @@ var _next_track: Dictionary = {}
 var _ambience: AudioStreamPlayer
 var _ambience_path := ""
 var _last_view := ""
+## Vakit sesi (ezan, çan; data/audio.json › calls): kendi çalarında; son bakılan oyun saati (−1 = yeni).
+var _call: AudioStreamPlayer
+var _call_tween: Tween
+var _last_hour := -1.0
 
 
 func _ready() -> void:
@@ -60,6 +64,11 @@ func _ready() -> void:
 	EventBus.selection_changed.connect(_on_selection_changed)
 	EventBus.view_changed.connect(_on_view_changed)
 	get_tree().node_added.connect(_on_node_added)
+	_call = AudioStreamPlayer.new()
+	_call.bus = BUS_NAMES["ambience"]
+	add_child(_call)
+	EventBus.simulation_advanced.connect(func(_now: float) -> void: _check_calls())
+	EventBus.state_loaded.connect(func() -> void: _last_hour = -1.0)
 
 
 ## `sound_id` sesini çalar (data/audio.json › sounds; birden çok dosya varsa biri rastgele). Oyuncunun
@@ -89,6 +98,54 @@ func play_key(sound_id: String) -> void:
 	voice.stream = stream
 	voice.volume_db = float(def["volume_db"])
 	voice.play()
+
+
+## Oyuncunun medeniyetinin vakit sesi (Görkem, 2026-12-15): oyun saati bir vakti geçince çalar. Tek adımda bir oyun
+## saatinden çok ilerlediyse (açılışta geçen süre, zaman atlaması) çalmaz.
+func _check_calls() -> void:
+	if not GameState.is_running():
+		return
+	var def: Dictionary = GameData.db.audio.calls.get(_civ(), {})
+	var hour := SkyFx.hour_of_day(GameState.data)
+	var last := _last_hour
+	_last_hour = hour
+	if def.is_empty() or last < 0.0:
+		return
+	var step := fposmod(hour - last, 24.0)
+	if step <= 0.0 or step > 1.0:
+		return
+	for t: Variant in def["times"]:
+		var at := float(t) if (t is float or t is int) else Seasons.day_time(GameState.db, GameState.data, str(t))
+		if fposmod(at - last, 24.0) <= step and fposmod(at - last, 24.0) > 0.0:
+			_play_call(def)
+			return
+
+
+func _play_call(def: Dictionary) -> void:
+	var stream := _stream(str(def["file"]))
+	if stream == null:
+		return
+	if _call_tween != null:
+		_call_tween.kill()
+	_call.stream = stream
+	_call.volume_db = float(def["volume_db"])
+	_call.play()
+	var duck := float(def["duck_db"])
+	var length := minf(stream.get_length(), float(def["max_seconds"])) if stream.get_length() > 0.0 \
+			else float(def["max_seconds"])
+	_call_tween = create_tween()
+	_call_tween.tween_method(_duck_music, 0.0, duck, 1.5)
+	_call_tween.tween_interval(maxf(0.0, length - 4.5))
+	_call_tween.tween_property(_call, "volume_db", SILENT_DB, 3.0)
+	_call_tween.parallel().tween_method(_duck_music, duck, 0.0, 3.0)
+	_call_tween.tween_callback(_call.stop)
+
+
+## Müzik çalarlarını `db` kadar kısar (0 = normal).
+func _duck_music(db: float) -> void:
+	for m in _music:
+		if m.playing and m.volume_db > SILENT_DB + 1.0:
+			m.volume_db = db
 
 
 ## Ses seviyesi (0–1) değişti; hemen uygulanır ve kaydedilir.

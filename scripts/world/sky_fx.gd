@@ -8,6 +8,9 @@ extends MeshInstance3D
 ##   Bulut gölgeleri: aynı dörtgen derinlikten dünyadaki noktayı bulur, rüzgâr yönünde kayan iki katman gürültüyle
 ##     zemini, binaları, ağaçları yer yer gölgeler (kamera kaydırılınca gölgeler yerinde kalır).
 ##   Kuşlar: gündüz ara sıra küçük bir kuş sürüsü görünümün üstünden kanat çırparak geçer.
+##   Mevsimler (Görkem, 2026-12-15; Seasons): dörtgen ekranı okur, yeşilleri mevsime göre dönüştürür (ilkbahar taze,
+##     yaz sarımsı, sonbahar turuncu, kış soluk) ve kışın yukarı bakan yüzeylere kar serper; mevsim geçişleri yumuşak.
+##     Gün tonu gün doğumu ve batımına (mevsime göre kayar) uyar.
 ## Sayılar visuals.json › ambience › params.sky'da. Ayarlar › Görüntü › "Gün ve gece, bulutlar, kuşlar" ile kapanır
 ## (user://settings.cfg [display] sky; açık varsayılan).
 
@@ -16,8 +19,15 @@ const SETTINGS_KEY := "sky"
 
 const SHADER := """
 shader_type spatial;
-render_mode unshaded, blend_mul, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform sampler2D normal_tex : hint_normal_roughness_texture, filter_nearest;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform vec3 foliage = vec3(1.0);
+uniform float foliage_amount = 0.0;
+uniform float ground_ratio = 1.0;
+uniform float snow = 0.0;
+uniform vec4 snow_color : source_color = vec4(0.95, 0.96, 1.0, 1.0);
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float strength = 0.25;
@@ -30,18 +40,34 @@ void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
 }
 void fragment() {
+	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
 	float depth = texture(depth_tex, SCREEN_UV).x;
 	float shade = 0.0;
-	if (depth > 0.000001 && strength > 0.0) {
+	if (depth > 0.000001) {
 		vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, depth);
 		vec4 view = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
 		view.xyz /= view.w;
 		vec3 world = (INV_VIEW_MATRIX * vec4(view.xyz, 1.0)).xyz;
-		float n = texture(noise, (world.xz + offset_a) * scale).r * 0.65
-				+ texture(noise, (world.xz + offset_b) * scale * 2.3).r * 0.35;
-		shade = smoothstep(cover, cover + softness, n) * strength;
+		// Mevsim: yeşiller dönüşür; kışın yukarı bakan yüzeylerde kar.
+		float lum = dot(c, vec3(0.3, 0.59, 0.11));
+		float green = clamp((c.g - max(c.r, c.b)) * 5.0, 0.0, 1.0);
+		vec3 n_view = texture(normal_tex, SCREEN_UV).xyz * 2.0 - 1.0;
+		float up = (INV_VIEW_MATRIX * vec4(n_view, 0.0)).y;
+		// Düz zemin (çimen) ağaç taçlarından az dönüşür (ground_ratio): sonbaharda yapraklar turuncu, çimen yeşilimsi.
+		float flat_ground = smoothstep(0.86, 0.97, up);
+		c = mix(c, lum * foliage * 1.7, green * foliage_amount * mix(1.0, ground_ratio, flat_ground));
+		if (snow > 0.0) {
+			float patch = texture(noise, world.xz * 0.09).r;
+			float cover_snow = smoothstep(0.55, 0.85, up) * smoothstep(0.25, 0.55, patch + snow * 0.45) * snow;
+			c = mix(c, snow_color.rgb * (0.85 + 0.15 * lum), cover_snow);
+		}
+		if (strength > 0.0) {
+			float n = texture(noise, (world.xz + offset_a) * scale).r * 0.65
+					+ texture(noise, (world.xz + offset_b) * scale * 2.3).r * 0.35;
+			shade = smoothstep(cover, cover + softness, n) * strength;
+		}
 	}
-	ALBEDO = tint.rgb * (1.0 - shade);
+	ALBEDO = c * tint.rgb * (1.0 - shade);
 }
 """
 
@@ -102,7 +128,8 @@ func _ready() -> void:
 	var shader := Shader.new()
 	shader.code = SHADER
 	_material.shader = shader
-	_material.render_priority = Material.RENDER_PRIORITY_MAX   # her şeyin üstünden: etiketler ve duman da kararır
+	# Ekranı okuyup yeniden yazar: saydamların ilki (etiket, duman, parçacık sonra, üstüne çizilir).
+	_material.render_priority = Material.RENDER_PRIORITY_MIN
 	var clouds: Dictionary = _rules.get("clouds", {})
 	_material.set_shader_parameter("noise", _noise())
 	_material.set_shader_parameter("strength", float(clouds.get("strength", 0.25)))
@@ -136,7 +163,8 @@ func _process(delta: float) -> void:
 		return
 	var running := GameState.is_running()
 	var hour := hour_of_day(GameState.data) if running else 12.0
-	_material.set_shader_parameter("tint", _gradient.sample(hour / 24.0) if running else Color.WHITE)
+	_material.set_shader_parameter("tint", _gradient.sample(_solar_hour(hour) / 24.0) if running else Color.WHITE)
+	_apply_season(running)
 	var clouds: Dictionary = _rules.get("clouds", {})
 	var wind := Ambience.wind()
 	var dir := Vector2(wind.x, wind.z)
@@ -147,6 +175,66 @@ func _process(delta: float) -> void:
 	_material.set_shader_parameter("offset_a", _offset_a)
 	_material.set_shader_parameter("offset_b", _offset_b)
 	_birds(delta, hour, dir)
+
+
+## Gün tonu gün doğumu ve batımına uysun: saat, tonların tanımlandığı düzene (gün doğumu 07:00, batımı 19:30)
+## parça parça doğrusal eşlenir; kışın geç doğan ve erken batan güneş tonu da kaydırır.
+func _solar_hour(hour: float) -> float:
+	var db := GameState.db
+	var s := GameState.data
+	var sunrise := Seasons.day_time(db, s, "sunrise")
+	var sunset := Seasons.day_time(db, s, "sunset")
+	var base_rise := float(_rules.get("base_sunrise", 7.0))
+	var base_set := float(_rules.get("base_sunset", 19.5))
+	if hour < sunrise:
+		return hour / sunrise * base_rise
+	if hour < sunset:
+		return base_rise + (hour - sunrise) / (sunset - sunrise) * (base_set - base_rise)
+	return base_set + (hour - sunset) / (24.0 - sunset) * (24.0 - base_set)
+
+
+## Mevsim görünüşü (visuals.json › sky.seasons[mevsim kimliği]: foliage renk çarpanı, foliage_amount, snow):
+## sınırlarda `season_blend` yıl payı boyunca iki mevsim karışır.
+func _apply_season(running: bool) -> void:
+	var looks: Dictionary = _rules.get("seasons", {})
+	var color := Vector3.ONE
+	var amount := 0.0
+	var snow := 0.0
+	var ground := 1.0
+	if running and not looks.is_empty():
+		var db := GameState.db
+		var f := Seasons.year_fraction(db, GameState.data)
+		var blend := float(_rules.get("season_blend", 0.03))
+		var edge := 0.0
+		var total := 0.0
+		color = Vector3.ZERO
+		ground = 0.0
+		for season: Dictionary in db.seasons.seasons:
+			var share := float(season["share"])
+			var center := edge + share / 2.0
+			edge += share
+			var dist := absf(fposmod(f - center + 0.5, 1.0) - 0.5)
+			var w := clampf((share / 2.0 + blend - dist) / (2.0 * blend), 0.0, 1.0)
+			if w <= 0.0:
+				continue
+			var look: Dictionary = looks.get(str(season["id"]), {})
+			var c := Color.from_string(str(look.get("foliage", "#FFFFFF")), Color.WHITE)
+			color += Vector3(c.r, c.g, c.b) * w
+			amount += float(look.get("foliage_amount", 0.0)) * w
+			snow += float(look.get("snow", 0.0)) * w
+			ground += float(look.get("ground_ratio", 1.0)) * w
+			total += w
+		if total > 0.0:
+			color /= total
+			amount /= total
+			snow /= total
+			ground /= total
+		else:
+			color = Vector3.ONE
+	_material.set_shader_parameter("foliage", color)
+	_material.set_shader_parameter("foliage_amount", amount)
+	_material.set_shader_parameter("snow", snow)
+	_material.set_shader_parameter("ground_ratio", ground)
 
 
 # --- Kuşlar ---

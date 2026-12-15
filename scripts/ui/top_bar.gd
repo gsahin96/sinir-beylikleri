@@ -185,9 +185,12 @@ func _refresh_vp() -> void:
 		return
 	var db := GameState.db
 	var s := GameState.data
-	_clock.visible = SkyFx.is_enabled()
 	var minutes := floori(SkyFx.hour_of_day(s) * 60.0)
-	_clock.text = "%02d:%02d" % [minutes / 60, minutes % 60]
+	var season := Seasons.current(db, s)
+	_clock.text = "%s · %02d:%02d" % [season["name"], minutes / 60, minutes % 60] if SkyFx.is_enabled() \
+			else str(season["name"])
+	_clock.tooltip_text = "%s (%s gün kaldı)%s\nOyun saati: sabah, öğle, akşam ve gece yalnızca görünüştür." % [
+			season["name"], UiText.decimal(Seasons.days_left(db, s)), UiText.season_effects_suffix(db, season)]
 	var vp := floori(Victory.player_vp(s))
 	var title := str(Titles.current(db, s)["name"])
 	if s.round_over:

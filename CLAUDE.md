@@ -81,7 +81,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 project.godot
 CLAUDE.md
 reference/            web prototipi (sadece referans, oyuna dahil değil)
-data/                 JSON veri dosyaları (buildings, fields, units, quests, balance, visuals, world, raids, hero, rivals, victory, titles, audio, teams, bots, research_tree, civilizations, rulers)
+data/                 JSON veri dosyaları (buildings, fields, units, quests, balance, visuals, world, raids, hero, rivals, victory, titles, audio, teams, bots, research_tree, civilizations, rulers, seasons)
 scripts/
   autoload/           EventBus, GameData, GameState, GameClock, SaveSystem
   core/               saf oyun kuralları: economy, construction, training, combat, world, raids, quests, market
@@ -104,7 +104,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
 - Testler: `tests/test_*.gd` dosyaları `TestCase`'ten türer, `test_` ile başlayan her metot bir testtir. Çalıştırma: `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1).
 
-### 4.9–4.54 Ayrıntılı bölümler: `docs/mimari/` (dizin)
+### 4.9–4.55 Ayrıntılı bölümler: `docs/mimari/` (dizin)
 - **Kural:** §4.9–§4.48 (uygulanmış sistemlerin ayrıntısı) 2026-12-13'ten beri `docs/mimari/` altındaki dosyalarda; metin
   aynen taşındı, bölüm numaraları ve karar tarihleri korundu. Bu dosyalar CLAUDE.md'nin parçasıdır, kararların tek
   kaynağı yine bu ikisidir. **Bir konuda çalışmadan önce aşağıdaki dizinden o konunun dosyasını oku** (kod, kayıt biçimi,
@@ -161,6 +161,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.52 | Olay canlandırmaları: uçan ödül simgeleri, akan sayılar, inşaat tozu, üretim sayıları, baskın halesi | `docs/mimari/ortam_ses.md` |
 | 4.53 | Gün ışığı döngüsü, bulut gölgeleri, kuşlar, üst çubukta oyun saati | `docs/mimari/ortam_ses.md` |
 | 4.54 | Hazır CC0 köylüler (Quaternius) ve şehir sokaklarında köy yaşamı | `docs/mimari/ortam_ses.md` |
+| 4.55 | Mevsimler (üretim, yolculuk, görünüş), mevsime göre ezan, Roma çanı | `docs/mimari/ortam_ses.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
@@ -184,6 +185,8 @@ Aşağıdaki sayılar prototiple aynıdır ve `data/` dosyalarına taşınacakt�
   - Demir Madeni: 100 / 80 / 30 / 60
   - Tarla: 70 / 90 / 70 / 20
 - Süre = 180 sn × 1.55^mevcut_seviye × 0.92^(Merkez Konak seviyesi) ÷ hız.
+- **Mevsimler** (Görkem, 2026-12-15; §4.55): yıl 30 oyun günü, tur ilkbaharda başlar; yaz tahıl +%15, sonbahar kereste
+  +%10, kış tahıl −%25 ve tüm yolculuklar ×1,25.
 
 ### 5.3 Nüfus ve tahıl tüketimi
 - Nüfus = tüm alan seviyeleri + tüm bina seviyeleri toplamı.
