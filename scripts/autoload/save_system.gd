@@ -9,12 +9,16 @@ extends Node
 ## ("Yeni oyun" ve oyunlar arası geçiş şu anki oyunu böyle kaldırır). Oynanmayan oyun DONDURULUR: kaldırılırken
 ## dosyaya `archived_at` (gerçek an) yazılır, geri açılınca aradaki süre kaydın saat kaymasından
 ## (`GameStateData.clock_offset` → `GameClock.offset`) düşülür; oyun bırakıldığı andan sürer. (`archived_at`'i
-## olmayan eski yedeklerde dosyanın değiştirilme anı.) Oyun kapalıyken çevrimdışı ilerleme eskisi gibi işler.
+## olmayan eski yedeklerde dosyanın değiştirilme anı.) Oyun kapalıyken de zaman durur (Görkem, 2026-12-15: "dün 14.
+## günde kapatmıştım, bugün oyun bitmiş"): pencere kapanırken kayda `closed_at` yazılır; açılışta kayıtlı oyunlara
+## kaldırılırken dondurma anı o olur, doğrudan yüklenirse aradaki süre düşülür. Anasayfadayken de saat durur
+## (GameClock.freeze).
 
 const SAVE_FILE := "save.json"
 const TEMP_FILE := "save.json.tmp"
 const OLD_PREFIX := "save.old-"
 const ARCHIVED_AT := "archived_at"
+const CLOSED_AT := "closed_at"
 
 ## Kayıtların klasörü (testler ayrı bir alt klasör verir; sonda "/").
 var root := "user://":
@@ -52,9 +56,12 @@ func load_state(db: GameDb) -> GameStateData:
 		return null
 
 	var offset := float(src["clock_offset"]) if _is_number(src.get("clock_offset")) else 0.0
-	if _is_number(src.get(ARCHIVED_AT)):
-		offset -= maxf(0.0, Time.get_unix_time_from_system() - float(src[ARCHIVED_AT]))
-		src.erase(ARCHIVED_AT)
+	for key: String in [ARCHIVED_AT, CLOSED_AT]:
+		if _is_number(src.get(key)):
+			offset -= maxf(0.0, Time.get_unix_time_from_system() - float(src[key]))
+			src.erase(ARCHIVED_AT)
+			src.erase(CLOSED_AT)
+			break
 	GameClock.offset = offset
 	var warnings := PackedStringArray()
 	var state := SaveCodec.decode(db, src, GameClock.now(), warnings)
@@ -68,8 +75,8 @@ func load_state(db: GameDb) -> GameStateData:
 	return state
 
 
-## Durumu diske yazar. Başarılıysa true.
-func save_state(state: GameStateData) -> bool:
+## Durumu diske yazar. Başarılıysa true. `closing`: pencere kapanıyor (kapanış anı yazılır; zaman kapalıyken durur).
+func save_state(state: GameStateData, closing: bool = false) -> bool:
 	if state == null or GameState.online:   # çevrimiçi durum sunucunundur; yerel kayda yazılmaz
 		return false
 	if not _may_write(state):
@@ -79,12 +86,15 @@ func save_state(state: GameStateData) -> bool:
 			EventBus.notification_posted.emit("Oyun başka bir pencerede açılmış: bu pencere artık kaydetmiyor. "
 					+ "Kapatıp tek pencerede oyna.", "warning")
 		return false
-	state.clock_offset = GameClock.offset
+	state.clock_offset = GameClock.saved_offset()
 	var file := FileAccess.open(root + TEMP_FILE, FileAccess.WRITE)
 	if file == null:
 		push_error("[SaveSystem] Kayıt yazılamadı: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	file.store_string(JSON.stringify(SaveCodec.encode(state), "\t", false, true))
+	var encoded := SaveCodec.encode(state)
+	if closing:
+		encoded[CLOSED_AT] = Time.get_unix_time_from_system()
+	file.store_string(JSON.stringify(encoded, "\t", false, true))
 	file.close()
 	var dir := DirAccess.open(root)
 	if dir.file_exists(SAVE_FILE):
@@ -122,7 +132,8 @@ func archive_current(state: GameStateData) -> String:
 	if src.is_empty():
 		_set_aside(root + SAVE_FILE)
 		return ""
-	src[ARCHIVED_AT] = Time.get_unix_time_from_system()
+	src[ARCHIVED_AT] = float(src[CLOSED_AT]) if _is_number(src.get(CLOSED_AT)) else Time.get_unix_time_from_system()
+	src.erase(CLOSED_AT)
 	var name := _unique_old_name()
 	var file := FileAccess.open(root + name, FileAccess.WRITE)
 	if file == null:
@@ -204,7 +215,7 @@ func _autosave() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and GameState.is_running():
 		GameState.advance(GameClock.now())
-		if save_state(GameState.data):
+		if save_state(GameState.data, true):
 			print("[SaveSystem] Kapanışta kaydedildi.")
 
 

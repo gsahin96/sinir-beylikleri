@@ -16,7 +16,7 @@ var _pause := Button.new()
 var _home := Button.new()
 var _pause_banner := PauseBanner.new()
 ## Oyun saati (SkyFx.hour_of_day; gök efektleri kapalıyken gizli).
-var _clock := Label.new()
+var _clock := Button.new()
 ## Nüfus uçan simgeleri (FxLayer, Görkem 2026-12-14): simgeler yoldayken artış bekletilir, vardıkça sayılır.
 const POPULATION_GROUP := &"population_display"
 const PULSE_SCALE := 1.45
@@ -67,7 +67,11 @@ func _ready() -> void:
 	_settings.icon = Icons.texture(GameData.db, "settings", ICON_SIZE)
 	_vp.tooltip_text = "Unvanın ve Zafer Puanı (sıralama sayfasını açar): ZP bölge merkezlerinde birikir; tur bitince en çok ZP'si olan kazanır"
 	_vp.pressed.connect(func() -> void: EventBus.view_requested.emit("standings"))
-	_clock.mouse_filter = Control.MOUSE_FILTER_STOP
+	# ZP düğmesiyle aynı çerçeve: koyu tahtada net okunur (Görkem, 2026-12-15: "ilkbahar ve saat net gözükmüyor").
+	_clock.theme_type_variation = &"GhostButton"
+	_clock.focus_mode = Control.FOCUS_NONE
+	_clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_clock.icon = Icons.texture(GameData.db, "time", ICON_SIZE)
 	_clock.tooltip_text = "Oyun saati: sabah, öğle, akşam ve gece yalnızca görünüştür, kuralları değiştirmez"
 	_speed.add_sibling(_clock)
 	_speed.get_parent().move_child(_clock, _speed.get_index())

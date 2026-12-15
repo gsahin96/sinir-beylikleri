@@ -106,6 +106,7 @@ func _ready() -> void:
 		_show_setup())
 	EventBus.lobby_changed.connect(func(_state: Dictionary) -> void: _open_lobby())
 	EventBus.home_requested.connect(func() -> void:
+		GameClock.freeze()   # anasayfadayken oyunun saati durur (Görkem, 2026-12-15)
 		show()
 		_refresh()
 		_show_main())
@@ -1054,6 +1055,7 @@ func _is_fresh() -> bool:
 
 func _close() -> void:
 	hide()
+	GameClock.unfreeze()
 	if GameState.is_running() and not GameState.data.help_seen:
 		GameState.request_mark_help_seen()
 		EventBus.view_requested.emit("help")

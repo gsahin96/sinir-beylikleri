@@ -59,6 +59,43 @@ func test_archive_freezes_and_resumes() -> void:
 	_end()
 
 
+## Görkem (2026-12-15): "dün 14. günde kapatmıştım, bugün oyun bitmiş" — kapalıyken zaman durur.
+func test_closed_game_does_not_age_while_closed() -> void:
+	_begin()
+	var db := real_db()
+	var s := new_state(1000.0)
+	check(SaveSystem.save_state(s, true))
+	# 5000 sn önce kapatılmış gibi; açılışta kayıtlı oyunlara kaldırılınca dondurma anı kapanış anı olur.
+	_rewrite(SaveSystem.SAVE_FILE, SaveSystem.CLOSED_AT, Time.get_unix_time_from_system() - 5000.0)
+	var name := SaveSystem.archive_current(null)
+	check(SaveSystem.activate(name))
+	var loaded := SaveSystem.load_state(db)
+	check(loaded != null)
+	check_approx(GameClock.offset, -5000.0, 5.0, "kapalı geçen süre işlenmez")
+	_end()
+
+
+func test_closed_save_loaded_directly_skips_closed_time() -> void:
+	_begin()
+	var db := real_db()
+	check(SaveSystem.save_state(new_state(1000.0), true))
+	_rewrite(SaveSystem.SAVE_FILE, SaveSystem.CLOSED_AT, Time.get_unix_time_from_system() - 300.0)
+	check(SaveSystem.load_state(db) != null)
+	check_approx(GameClock.offset, -300.0, 5.0)
+	_end()
+
+
+func test_frozen_clock_saves_frozen_moment() -> void:
+	_begin()
+	GameClock.offset = 0.0
+	GameClock._frozen_at = Time.get_unix_time_from_system() - 200.0
+	check_approx(GameClock.saved_offset(), -200.0, 1.0, "anasayfadayken kayıt donduğu andan sürer")
+	GameClock.unfreeze()
+	check(not GameClock.is_frozen())
+	check_approx(GameClock.offset, -200.0, 1.0, "devam edince saat donduğu andan sürer")
+	_end()
+
+
 func test_list_games_current_first_then_latest() -> void:
 	_begin()
 	var a := new_state(1000.0)

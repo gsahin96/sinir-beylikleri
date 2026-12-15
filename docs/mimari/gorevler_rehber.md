@@ -123,3 +123,13 @@
   (`Pause.host_id`). İstemci görüntüde durma durumu değişince saat kaymasını `server_time`'dan yeniden kurar ve
   `pause_changed` yayınlar. Durdurulmuşken reddedilen komutların hata bildirimleri gizlenir, yerine tek "Oyun
   durduruldu" uyarısı (`GameState._notify_paused`, `ToastArea`). Testler `tests/test_pause.gd`.
+- **Kapalıyken ve anasayfadayken zaman durur (Görkem, 2026-12-15: "dün oyunu 14. günde kapatmıştım, bugün oyun bitmiş.
+  Çarpıya veya anasayfaya basarak oyundan çıktığımda oyun zamanı dursun"):** önceden pencere kapanınca oyun
+  kaydediliyor, sonraki açılışta kayıtlı oyunlara kaldırılırken dondurma anı olarak açılış anı yazılıyordu; aradaki
+  süre işleniyordu. Şimdi kapanışta (`NOTIFICATION_WM_CLOSE_REQUEST`) kayda `closed_at` yazılır
+  (`SaveSystem.save_state(state, true)`); `archive_current` dondurma anını ondan alır, doğrudan yüklenirse aradaki
+  süre de düşülür. Anasayfaya dönünce (`EventBus.home_requested`) `GameClock.freeze()`: `now()` donduğu anı verir,
+  otomatik kayıt donduğu anın saat kaymasını yazar (`saved_offset`); "Devam et" (`TitleScreen._close`) `unfreeze()`.
+  Yeni durum yüklenince donma çözülür. Çevrimiçide dondurulmaz. Testler `test_saved_games.gd`.
+- **Üst çubukta mevsim ve saat** (aynı gün, "ilkbahar ve saat yazısı net gözükmüyor"): ZP düğmesiyle aynı çerçeveli
+  düğme ve saat simgesi.

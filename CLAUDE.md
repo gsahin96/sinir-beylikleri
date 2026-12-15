@@ -68,7 +68,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 ### 4.5 Zaman ve simülasyon
 - Tüm zamanlar **Unix zaman damgası** (saniye, float) olarak tutulur: `Time.get_unix_time_from_system()`.
 - Simülasyon kare hızından bağımsızdır. `GameClock` belirli aralıklarla (ör. 4 kez/sn) `advance(now)` çağırır.
-- **Çevrimdışı ilerleme:** Oyun açıldığında kayıttaki `last` zamanından şimdiye kadar geçen süre hesaplanır (üretim, inşaat, eğitim, seferler, baskınlar).
+- **Çevrimdışı ilerleme:** Oyun açıldığında kayıttaki `last` zamanından şimdiye kadar geçen süre hesaplanır (üretim, inşaat, eğitim, seferler, baskınlar). **Tek oyunculuda oyun kapalıyken ve anasayfadayken zaman durur** (Görkem, 2026-12-15: "dün 14. günde kapatmıştım, bugün oyun bitmiş"): kapanışta kayda `closed_at`, anasayfada `GameClock.freeze`; çevrimiçi sunucuda zaman sürer (`docs/mimari/gorevler_rehber.md` §4.49 sonu).
 - **Oyun hızı** çarpanı (×1, ×2, ×5, ×10, ×25, ×50, ×100, ×200; ×200 Görkem'in test isteği, 2026-12-06, ×5 ve ×50 2026-12-08; varsayılan ×25, çevrimiçi kurarken ×2; yeni oyunda kurulum ekranında seçilir) üretime, inşaat/eğitim/yolculuk sürelerine ve NPC büyümesine uygulanır. Baskın aralığı da oyun saatidir (tempo turu, 2026-12-05; önceden gerçek dakika); en az aralık, uyarı ve aç/kapa süreleri gerçek zamandır.
 
 ### 4.6 Kayıt
