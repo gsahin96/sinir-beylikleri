@@ -38,6 +38,14 @@ var _rival_markers: Dictionary[int, Node3D] = {}
 var _incoming_markers: Dictionary[int, Node3D] = {}
 ## Ortak saldırılar (kimlik → sancak; kampta çadırlarla durur, takımınki yürürken kamptan hedefe ilerler).
 var _joint_markers: Dictionary[int, Node3D] = {}
+## Yürüyen ordu / kahraman işaretine tıklayınca bilgi kartı (Görkem, 2026-12-15). İşaretlerin çarpışma şekli yok:
+## tıklanan noktaya ekranda en yakın işaret (MARKER_PICK_PX içinde) seçilir.
+const MARKER_PICK_PX := 38.0
+const MARKER_INFO_SEC := 8.0
+var _marker_card_layer := CanvasLayer.new()
+var _marker_card := PanelContainer.new()
+var _marker_text := RichTextLabel.new()
+var _marker_card_until := 0.0
 var _tile_size := 4.0
 ## Bölge sınırları (tek mesh; merkezi tutanın renginde).
 var _regions_mesh := MeshInstance3D.new()
@@ -805,6 +813,8 @@ func _rebuild_markers() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _marker_card.visible and Time.get_ticks_msec() / 1000.0 > _marker_card_until:
+		_marker_card.hide()
 	if not _pending_details.is_empty():
 		_build_pending_details()
 	var now := GameClock.now()
@@ -812,6 +822,144 @@ func _process(_delta: float) -> void:
 			or not _joint_markers.is_empty():
 		_update_markers(now)
 	_update_raid_marker(now)
+
+
+## Tıklama yürüyen bir işaretin üstündeyse onun bilgisini gösterir, değilse kareyi seçer.
+func _on_camera_clicked(screen_position: Vector2) -> void:
+	var picked := _marker_at(screen_position)
+	if picked.is_empty():
+		_marker_card.hide()
+		super(screen_position)
+		return
+	_show_marker_card(picked, screen_position)
+
+
+## Ekranda tıklanan noktaya en yakın görünür işaret: {"kind": "move" | "rival" | "incoming" | "joint" | "raid", "id"}.
+func _marker_at(screen_position: Vector2) -> Dictionary:
+	var best := {}
+	var best_d := MARKER_PICK_PX
+	var groups := [["move", _markers], ["rival", _rival_markers], ["incoming", _incoming_markers], ["joint", _joint_markers]]
+	if _raid_marker != null:
+		groups.append(["raid", {0: _raid_marker}])
+	for group: Array in groups:
+		var markers: Dictionary = group[1]
+		for id: Variant in markers:
+			var marker: Node3D = markers[id]
+			if marker == null or not marker.is_visible_in_tree():
+				continue
+			var point: Vector3 = marker.global_position + Vector3(0, 0.6, 0)
+			if camera.is_position_behind(point):
+				continue
+			var d := camera.unproject_position(point).distance_to(screen_position)
+			if d < best_d:
+				best_d = d
+				best = {"kind": group[0], "id": int(id)}
+	return best
+
+
+func _build_marker_card() -> void:
+	_marker_card_layer.layer = 5
+	add_child(_marker_card_layer)
+	_marker_card.theme_type_variation = &"CardPanel"
+	_marker_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_marker_card.hide()
+	_marker_card_layer.add_child(_marker_card)
+	_marker_text.bbcode_enabled = true
+	_marker_text.fit_content = true
+	_marker_text.scroll_active = false
+	_marker_text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_marker_text.add_theme_color_override("default_color", Color("#3A2A1E"))
+	_marker_text.add_theme_font_size_override("normal_font_size", 16)
+	_marker_text.add_theme_font_size_override("bold_font_size", 17)
+	_marker_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_marker_card.add_child(_marker_text)
+
+
+func _show_marker_card(picked: Dictionary, screen_position: Vector2) -> void:
+	if _marker_card.get_parent() == null:
+		_build_marker_card()
+	var text := _marker_info(str(picked["kind"]), int(picked["id"]))
+	if text.is_empty():
+		return
+	_marker_text.text = text
+	_marker_card.reset_size()
+	_marker_card.show()
+	EventBus.sound_requested.emit("select")
+	var size := _marker_card.get_combined_minimum_size()
+	var view := get_viewport().get_visible_rect().size
+	_marker_card.position = Vector2(clampf(screen_position.x + 18.0, 8.0, view.x - size.x - 8.0),
+			clampf(screen_position.y - size.y - 12.0, 8.0, view.y - size.y - 8.0))
+	_marker_card_until = Time.get_ticks_msec() / 1000.0 + MARKER_INFO_SEC
+
+
+## İşaretin bilgisi (BBCode): kim, nereye, birlikler (kendi seferlerinde ve görülebilenlerde), kahraman, varış.
+func _marker_info(kind: String, id: int) -> String:
+	var db := GameState.db
+	var s := GameState.data
+	var now := GameClock.now()
+	var lines := PackedStringArray()
+	match kind:
+		"move":
+			var move: Expedition = null
+			for m in s.moves:
+				if m.id == id:
+					move = m
+			if move == null:
+				return ""
+			var site := s.site_at(move.x, move.y)
+			var place := UiText.site_name(db, site) if site != null else (s.any_village_at(move.x, move.y).name
+					if s.any_village_at(move.x, move.y) != null else "kare")
+			if move.type == Expedition.TYPE_ADVENTURE:
+				place = "Macera"
+			var from := s.village_or_capital(move.from_village)
+			lines.append("[b]%s[/b] %s %s %s" % [UiText.move_type_name(move.type), "←" if move.is_return() else "→",
+					place, UiText.coord(move.x, move.y)])
+			lines.append("%s köyünden" % from.name if not move.is_return() else "%s köyüne dönüyor" % from.name)
+			if Combat.total(move.troops) > 0:
+				lines.append("Birlikler: %s" % UiText.troops_text(db, move.troops))
+			if move.hero:
+				lines.append("Kahraman: %s · seviye %d · can %d / %d · taşıma %s" % [s.hero_name, Hero.level(db, s),
+						roundi(s.hero_health), roundi(db.hero.max_health), UiText.number(Hero.carry(db, s))])
+			if not move.rulers.is_empty():
+				var names := PackedStringArray()
+				for ruler_id in move.rulers:
+					names.append(Rulers.name_of(db, ruler_id))
+				lines.append("Hükümdar: %s" % ", ".join(names))
+			if Combat.total(move.loot) > 0:
+				lines.append("Ganimet: %s" % UiText.resources_text(db, move.loot))
+			lines.append("Varış: %s" % UiText.duration(maxf(0.0, move.end_time - now)))
+		"rival":
+			for army in s.rival_attacks:
+				if army.id == id:
+					var rival := Rivals.site_of(s, army)
+					var target := s.village_or_capital(army.target_id)
+					lines.append("[b]%s ordusu[/b] → %s" % [rival.name if rival != null else "Rakip", target.name])
+					lines.append("Birlikler: %s" % UiText.troops_text(db, army.troops))
+					lines.append("Varış: %s" % UiText.duration(maxf(0.0, army.end_time - now)))
+		"incoming":
+			for attack in Pvp.incoming(s):
+				if int(attack["id"]) == id:
+					lines.append("[b]%s ordusu[/b] → %s" % [attack["attacker"], attack["village_name"]])
+					lines.append("Birlikleri bilinmiyor (keşif gönder)")
+					lines.append("Varış: %s" % UiText.duration(maxf(0.0, float(attack["end_time"]) - now)))
+		"joint":
+			var joint := JointAttacks.by_id(s, id)
+			if joint != null:
+				var opener := s.player_by_id(joint.owner)
+				var target := s.any_village_by_id(joint.target_village)
+				lines.append("[b]Ortak saldırı[/b] · %s" % (Pvp.display_name(opener) if opener != null else ""))
+				if not joint.hidden:
+					lines.append("Hedef: %s" % (target.name if target != null else "?"))
+					lines.append("Birlikler: %s (%d grup)" % [UiText.troops_text(db, joint.troops()), joint.groups.size()])
+				lines.append(("Kamp: dağılmasına %s" % UiText.duration(maxf(0.0, joint.expires_time - now))) if joint.is_gathering()
+						else "Varış: %s" % UiText.duration(maxf(0.0, joint.march_end - now)))
+		"raid":
+			var march := s.raid_march
+			if march != null:
+				lines.append("[b]Eşkıya baskını[/b] → %s" % s.village_or_capital(march.target_id).name)
+				lines.append("Birlikler: %s" % UiText.troops_text(db, march.troops))
+				lines.append("Varış: %s" % UiText.duration(maxf(0.0, march.end_time - now)))
+	return "\n".join(lines)
 
 
 ## Baskın ordusu yoldayken obadan köye yaklaşan eşkıya sancağı.

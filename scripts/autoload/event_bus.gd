@@ -54,6 +54,8 @@ signal moves_changed
 signal joint_attacks_changed
 ## Turlu savaşlar değişti (açıldı, tur oynandı, katılan/çekilen oldu, bitti; Battles).
 signal battles_changed
+## Raporlar sayfasını belirli bir raporla açar (seçim panelindeki "Raporlar" bölümü).
+signal report_requested(report_id: int)
 ## Çarşı ilanları veya satış defteri değişti (Bazaar).
 signal bazaar_changed
 

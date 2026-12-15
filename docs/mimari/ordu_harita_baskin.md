@@ -92,3 +92,14 @@
 - Kayıt v4: `raid` (enabled/next/count/rng), `starvation`, `quests_claimed`. v3'ten göçte baskın zamanlayıcısı şimdiden `first_after_minutes` sonra kurulur.
 - Komutlar: `request_trade`, `request_claim_quest`, `request_rename`, `request_set_raids_enabled`, `request_new_game`. Sinyaller: `raid_changed`, `quests_changed`, `village_renamed`.
 - Testlerde `TestCase.new_state()` baskınları kapalı kurar (uzun ilerletmelerde araya baskın girmesin); baskın testleri açıkça açar.
+
+### Haritada ordu bilgisi ve yerin raporları (Görkem, 2026-12-15)
+
+- **Yürüyen ordu / kahraman işaretine tıklama:** işaretlerin çarpışma şekli yok; `MapView._on_camera_clicked`
+  tıklanan noktaya ekranda en yakın işareti (38 px içinde; kendi seferleri, beylik ordusu, gelen oyuncu saldırısı,
+  ortak saldırı, eşkıya baskını) seçer ve yanında 8 sn kalan bir kart açar: sefer türü, hedef ve koordinat, nereden,
+  birlikler, kahraman (seviye, can, taşıma), hükümdar, ganimet, varışa kalan. Oyuncu saldırısının birlikleri
+  bilinmez. İşaret yoksa tıklama eskisi gibi kareyi seçer.
+- **Yerin son raporları:** oba, vaha, damar veya başka oyuncu köyü seçilince seçim panelinde "Raporlar" satırı ve o
+  kareye ait son 4 rapor (keşif, yağma, savunma; maceralar hariç), zafer yeşil / başarısız kırmızı, ne kadar önce;
+  tıklayınca Raporlar sayfası o raporla açılır (`EventBus.report_requested`). `SelectionPanel._add_tile_reports`.

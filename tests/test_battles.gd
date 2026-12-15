@@ -204,3 +204,26 @@ func test_remote_copy_plays_no_rounds() -> void:
 	check(Battles.next_time(s) < INF)
 	s.remote = true
 	check_eq(Battles.next_time(s), INF, "istemcide tur oynanmaz")
+
+
+## Görkem (2026-12-15): Raporlar › Takım: takım arkadaşlarının saldırı ve savunma raporları (kopyalar hariç).
+func test_team_reports_show_teammates_attacks_and_defenses() -> void:
+	var db := real_db()
+	var s := _world(3)
+	make_team(s, [1, 2])
+	var target: VillageState = s.players[2].villages[0]
+	target.troops["mizrakci"] = 5
+	s.use_player(s.players[1])
+	var move := _send(s, target, {"kilic": 50})
+	s.use_player(s.players[0])
+	Simulation.advance(db, s, move.end_time + 0.5)
+	finish_battles(s)
+	var team := TeamReports.collect(s, s.players[0].id)
+	check(team.size() >= 1, "takım arkadaşının saldırı raporu")
+	check_eq(int(team[0]["team_owner"]), s.players[1].id)
+	check_eq(team[0]["kind"], Expeditions.REPORT_ATTACK)
+	check(TeamReports.collect(s, s.players[2].id).is_empty(), "rakip takımın raporları görünmez")
+	check(TeamReports.has_team(s))
+	check(not TeamReports.has_team(new_state()), "tek oyunculuda sekme yok")
+	var view := ViewBuilder.build(s, s.players[0].id)
+	check(not (view["team_reports"] as Array).is_empty(), "sunucu görüntüsünde")

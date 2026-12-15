@@ -302,6 +302,8 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 		_notify_bazaar_sales(own_old.get("bazaar_log", []), own_new.get("bazaar_log", []))
 		EventBus.bazaar_changed.emit()
 		EventBus.resources_changed.emit()   # hazine
+	if _changed(old_view.get("team_reports", []), view.get("team_reports", [])):
+		EventBus.reports_changed.emit()
 	if _changed(old_view.get("battles", []), view.get("battles", [])):
 		EventBus.battles_changed.emit()
 		EventBus.troops_changed.emit()

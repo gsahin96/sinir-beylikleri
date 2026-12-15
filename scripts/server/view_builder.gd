@@ -73,6 +73,7 @@ static func build(s: GameStateData, player_id: int, encoded: Dictionary = {}) ->
 	if player != null:
 		var previous := s.use_player(player)
 		d["incoming"] = Pvp.incoming(s)
+		d["team_reports"] = TeamReports.collect(s, player_id)   # takım arkadaşlarının saldırı ve savunma raporları
 		s.use_player(previous)
 	return d
 

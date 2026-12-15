@@ -180,3 +180,11 @@
   artık `balance.test_tools` istemez, `bots_allowed` hep true); "Oyun kur"da kayıtlı dünyaya devam ederken yapay zekâ
   satırı da her zaman (`HostPanel._refresh_bots_row`). "Tüm hammaddeleri doldur" yine yalnızca test araçlarıyla.
   Başlamış bir dünyaya yapay zekâ, sunucu "Kayıtlı dünyaya devam" ile yeniden açılırken eklenir.
+
+### Takım raporları (Görkem, 2026-12-15)
+
+- Raporlar › **Takım** sekmesi (yalnızca çevrimiçi ve takım arkadaşı varken): takım arkadaşlarının saldırı ve savunma
+  raporları (paylaşılan kopyalar hariç), en yenisi başta, en çok 40; satırda ve ayrıntıda raporun sahibi.
+  `core/TeamReports.collect(s, player_id)`; sunucu görüntüye `team_reports` koyar (ViewBuilder), istemci
+  `s.team_reports_view`'dan okur (kayda yazılmaz); değişince `reports_changed`. Test `test_battles.gd ›
+  test_team_reports_show_teammates_attacks_and_defenses`.

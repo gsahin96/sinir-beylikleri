@@ -42,6 +42,8 @@ var remote := false
 ## İstemcide: sunucu görüntüsündeki, bağlam oyuncusunun köylerine yürüyen başka oyuncu saldırıları (Pvp.incoming;
 ## kayda yazılmaz, yalnızca görüntüde "incoming").
 var incoming_view: Array[Dictionary] = []
+## İstemcide: sunucu görüntüsündeki takım arkadaşlarının raporları (TeamReports; kayda yazılmaz).
+var team_reports_view: Array[Dictionary] = []
 ## Harita üretimi için tohum (arazi her açılışta bundan yeniden hesaplanır).
 var map_seed: int = 0
 ## Oyun hızı çarpanı.

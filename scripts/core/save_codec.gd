@@ -173,6 +173,10 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	for entry: Variant in incoming:
 		if entry is Dictionary and _is_number(entry.get("end_time")) and _is_number(entry.get("x")):
 			s.incoming_view.append(entry)
+	s.team_reports_view.clear()
+	for entry: Variant in (d.get("team_reports") if d.get("team_reports") is Array else []):
+		if entry is Dictionary and _is_number(entry.get("time")):
+			s.team_reports_view.append(entry)
 	# Unvan: kayıttaki (okundu) ile şu an hak edilenin büyüğü (bölgeler okunduktan sonra).
 	for p in s.players:
 		s.player = p

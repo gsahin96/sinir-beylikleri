@@ -10,12 +10,16 @@ const PAGE_ID := "reports"
 const LIST_WIDTH := 400.0
 ## [kimlik, ad]; kimliğe göre raporlar `categories_of` ile ayrılır.
 const CATEGORIES: Array = [["all", "Tümü"], ["scout", "Keşif"], ["hero", "Kahraman"], ["attack", "Saldırı"],
-		["defense", "Savunma"]]
+		["defense", "Savunma"], ["team", "Takım"]]
+## Takım arkadaşlarının raporları (TeamReports; çevrimiçi, takımdaysan; Görkem 2026-12-15).
+const TEAM := "team"
 
 var _category := "all"
 var _category_buttons: Dictionary[String, Button] = {}
 
 var _selected_id: int = -1
+## Açılışta seçilecek rapor (report_requested; -1 = en yenisi).
+var _focus_id: int = -1
 ## Sayfa açıldığında okunmamış olan raporların kimlikleri.
 var _fresh: Dictionary[int, bool] = {}
 var _list := VBoxContainer.new()
@@ -30,6 +34,9 @@ func _ready() -> void:
 	EventBus.view_changed.connect(_on_view_changed)
 	EventBus.reports_changed.connect(_refresh)
 	EventBus.state_loaded.connect(_refresh)
+	EventBus.report_requested.connect(func(report_id: int) -> void:
+		_focus_id = report_id
+		EventBus.view_requested.emit(PAGE_ID))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -121,6 +128,9 @@ func _on_view_changed(view_id: String) -> void:
 			if not report.get("read", false):
 				_fresh[int(report["id"])] = true
 		_selected_id = int(GameState.data.reports[0]["id"]) if not GameState.data.reports.is_empty() else -1
+		if _focus_id >= 0:
+			_selected_id = _focus_id
+			_focus_id = -1
 		GameState.request_mark_reports_read()
 	_refresh()
 
@@ -130,13 +140,18 @@ func _refresh() -> void:
 		return
 	var db := GameState.db
 	_refresh_tabs(GameState.data.reports)
+	var team := _category == TEAM
+	if team and not TeamReports.has_team(GameState.data):
+		_category = "all"
+		team = false
 	var reports: Array[Dictionary] = []
-	for report in GameState.data.reports:
-		if _category == "all" or _category in categories_of(report):
+	for report in (TeamReports.for_player(GameState.data) if team else GameState.data.reports):
+		if team or _category == "all" or _category in categories_of(report):
 			reports.append(report)
 	_empty.visible = reports.is_empty()
-	_empty.text = "Henüz rapor yok. Keşifçi gönderdiğinde ya da yağmaya çıktığında raporlar burada birikir." \
-			if GameState.data.reports.is_empty() else "Bu kategoride rapor yok."
+	_empty.text = "Takım arkadaşlarının henüz saldırı ya da savunma raporu yok." if team else (
+			"Henüz rapor yok. Keşifçi gönderdiğinde ya da yağmaya çıktığında raporlar burada birikir." \
+			if GameState.data.reports.is_empty() else "Bu kategoride rapor yok.")
 	_body.visible = not reports.is_empty()
 	for child in _list.get_children():
 		_list.remove_child(child)
@@ -153,7 +168,8 @@ func _refresh() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.clip_text = true
-		button.text = "%s%s  ·  %s  ·  %s" % ["● " if _fresh.has(id) else "", _outcome(report),
+		button.text = "%s%s%s  ·  %s  ·  %s" % ["● " if _fresh.has(id) else "",
+				"%s · " % report["team_owner_name"] if report.has("team_owner_name") else "", _outcome(report),
 				UiText.report_title(db, report), UiText.clock(float(report["time"]))]
 		button.tooltip_text = UiText.report_title(db, report)
 		button.pressed.connect(func() -> void:
@@ -190,6 +206,12 @@ func _refresh_tabs(all_reports: Array[Dictionary]) -> void:
 		var id: String = entry[0]
 		var total := 0
 		var fresh := 0
+		if id == TEAM:
+			var shown := TeamReports.has_team(GameState.data)
+			_category_buttons[id].visible = shown
+			_category_buttons[id].text = "%s  %d" % [entry[1], TeamReports.for_player(GameState.data).size() if shown else 0]
+			_category_buttons[id].set_pressed_no_signal(id == _category)
+			continue
 		for report in all_reports:
 			if id == "all" or id in categories_of(report):
 				total += 1
@@ -208,6 +230,8 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 		return
 	var kind := str(report.get("kind", ""))
 	var subject := ReportSide.new()
+	if report.has("team_owner_name"):
+		subject.add_info_text("Takım arkadaşı", "%s'in raporu" % report["team_owner_name"], &"AccentLabel")
 	subject.add_info_text("Konu", UiText.report_title(db, report), &"ValueLabel")
 	subject.add_info_text("Gönderildi", "%s  ·  %s" % [UiText.date_time(float(report["time"])),
 			UiText.ago(float(report["time"]), GameClock.now())], &"MutedLabel")

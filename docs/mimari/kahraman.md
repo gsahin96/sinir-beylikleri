@@ -23,8 +23,9 @@
   `speed` kare/sa, `adventure_damage` oran, `regen` oran; her yuva ve
   derecede en az bir eşya olmalı). Kod `core/HeroItems` (saf): `bonus`, `equip` (çantadan; yuvadaki eşya çantada
   aynı yere), `unequip`, `sell` (bağlam köyüne), `roll` (oyuncunun ayrı eşya üreteci `hero_item_rng`: macera
-  sonuçları değişmez; çanta doluysa `kept: false`, ama bulunan eşya bir birleştirmeyi tamamlıyorsa alınır),
-  **birleştirme** `merge` (aynı eşyadan 3 tane (çanta + takılı) → bir üst nadirlikteki aynı yuva eşyası; önce
+  sonuçları değişmez; çanta doluysa `kept: false`),
+  **birleştirme** (2026-12-15'ten beri el ile, aşağıda "El ile birleştirme"; eski otomatik `merge` duruyor ama
+  çağrılmıyor: aynı eşyadan 3 tane (çanta + takılı) → bir üst nadirlikteki aynı yuva eşyası; önce
   çantadakiler harcanır, takılı olan harcandıysa sonuç takılır; zincirleme; Seçkin birleşmez; `roll` sonucunda
   `merged [{from, to}]`, kayıt okumada da uygulanır), takma/çıkarma kahraman seferde değilken (`FAIL_AWAY`), ölüyken
   olur, takılı eşya ölümde kalır. Etkiler: `Hero.attack/defense` = `base_attack/base_defense` × (1 + yüzde) + düz, yeni `Hero.speed` (seferde ve
@@ -149,3 +150,18 @@
   süzülen ışık, +4..+6 altın ışık ve kenar, +7..+8 turuncu nabız gibi atan kenar ve pırıltılar, +9 mor güçlü kenar ve
   bol pırıltı (`ItemTile.GLOW_LEVELS`). Çantada, teçhizatta, basma ekranında ve Çarşı'da görünür. Pencerede kare kare
   denetlendi.
+
+### El ile birleştirme ve kahramanın taşıması (Görkem, 2026-12-15)
+
+- **Birleştirme otomatik değil:** Kahraman › çantadaki eşya › "Birleştir (n / 3)": + basma ekranının (UpgradeDialog)
+  birleştirme kipi açılır ("EŞYA BİRLEŞTİRME"; solda eşya ×3, sağda sonuç; yanma olasılığı ve "yanarsa 3 eşya da yok
+  olur!"). Yalnızca **çantadaki düz** eşyalar sayılır (`HeroItems.bag_count`; takılı ve artılı olanlar sayılmaz).
+  Yanma `hero.json › items.merge_burn` [0,1, 0,2, 0,35] (Genel→Sıradan, Sıradan→Nadir, Nadir→Seçkin); Görkem'in
+  seçimi "yanarsa üçü gider". Çekirdek `HeroItems.combine_target / combine_burn / combine` (eşya üreteci
+  `hero_item_rng`), komut `combine_items {item_id}`, `GameState.request_combine_items`. `roll` artık birleştirmez ve
+  dolu çantaya eşya almaz; kayıt okuma ve Çarşı da birleştirmez. Testler `test_hero_items.gd ›
+  test_combine_three_items_by_hand`, `test_combine_burns_all_three_and_is_not_automatic`.
+- **Kahramanın yağma kapasitesi:** `hero.json › carry` 50 + `carry_per_level` 15 × (seviye − 1) + binek eşyası
+  (`carry` etkisi: +60 / +120 / +200 / +300, + basmayla büyür). `Hero.carry(db, s)`; kahramanlı seferde ganimet
+  kapasitesine eklenir (Expeditions, Raids, Pvp, Battles, JointAttacks; saldıran sözlüğünde `hero_carry`). Kahraman
+  kartında "Taşıma N". Test `test_hero_carry_grows_with_level_and_mount`.

@@ -596,6 +596,7 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 						+ "burada hayvan kalmazsa ve kahraman sağsa %s köyüne ilhak edilir. Hak %d / %d.") % [
 						s.hero_name, place, World.annexed_count(s), World.annex_slots(db, s)])
 	_add_region_details(s, xy)
+	_add_tile_reports(db, s, xy)
 
 	var lines: PackedStringArray = []
 	for move in Expeditions.moves_at(s, xy.x, xy.y):
@@ -605,6 +606,40 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 
 
 ## Başka bir oyuncunun köyü (çok oyunculu): herkese açık bilgi (oyuncu, nüfus).
+## Bu kareye ait son raporlar (keşif, yağma, savunma; en yenisi üstte, en çok REPORTS_SHOWN): satıra tıklayınca
+## Raporlar sayfası o raporla açılır (Görkem, 2026-12-15: "o yerden aldığımız raporlar güncel olarak gözüksün").
+const REPORTS_SHOWN := 4
+
+
+func _add_tile_reports(db: GameDb, s: GameStateData, xy: Vector2i) -> void:
+	var found: Array[Dictionary] = []
+	for report in s.reports:
+		if report.has("x") and int(report["x"]) == xy.x and int(report.get("y", 0)) == xy.y \
+				and str(report.get("kind", "")) != Expeditions.REPORT_ADVENTURE:
+			found.append(report)
+			if found.size() >= REPORTS_SHOWN:
+				break
+	if found.is_empty():
+		return
+	_add_detail("Raporlar", "%d rapor (en yenisi üstte)" % found.size())
+	for report in found:
+		var button := Button.new()
+		button.theme_type_variation = &"GhostButton"
+		button.focus_mode = Control.FOCUS_NONE
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.clip_text = true
+		var good := bool(report.get("win", false))
+		button.text = "%s · %s · %s" % [UiText.report_title(db, report).get_slice(":", 0),
+				"zafer" if good else ("başarısız" if report.get("kind") != Expeditions.REPORT_DEFENSE else "yenilgi"),
+				UiText.ago(float(report["time"]), GameClock.now())]
+		button.tooltip_text = UiText.report_title(db, report)
+		button.add_theme_color_override("font_color", Color("#2E8B57") if good else Color("#B0302A"))
+		var report_id := int(report["id"])
+		button.pressed.connect(func() -> void: EventBus.report_requested.emit(report_id))
+		_details.add_child(Control.new())   # iki sütunlu tablo: sol hücre boş
+		_details.add_child(button)
+
+
 func _fill_other_village(db: GameDb, s: GameStateData, v: VillageState) -> void:
 	var owner := s.owner_of(v)
 	_title.text = v.name
