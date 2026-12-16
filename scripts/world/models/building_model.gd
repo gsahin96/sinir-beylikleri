@@ -58,6 +58,9 @@ extends Node3D
 	"bronze": "#8C6A3A",
 	"gold": "#C9A227",
 	"lamp": "#E8C27A",
+	"wool": "#ECE5D3",
+	"wool_dark": "#3F3A36",
+	"hide": "#9C6B43",
 }
 
 const LABEL_GAP := 0.9
@@ -662,6 +665,62 @@ func _mound(center: Vector3, radius: float, height: float, material: String = "e
 	mesh.rings = 3
 	var instance := _mesh(_model, mesh, center, _material(material))
 	instance.scale.y = height / radius
+
+
+
+# --- Hayvancılık parçaları (Ağıl, Tabakhane, Aşhane; dört medeniyet, 2026-12-16) ---
+
+## Koyun: yün gövde, koyu baş ve bacaklar (`facing` +1 başı +x'e).
+func _sheep(g: Vector3, facing: float = 1.0) -> void:
+	_box(Vector3(0.36, 0.22, 0.24), g + Vector3(0, 0.14, 0), "wool")
+	for sx: float in [-0.11, 0.11]:
+		for sz: float in [-0.07, 0.07]:
+			_box(Vector3(0.04, 0.14, 0.04), g + Vector3(sx, 0, sz), "wool_dark")
+	_box(Vector3(0.13, 0.12, 0.12), g + Vector3(facing * 0.22, 0.24, 0), "wool_dark")
+
+
+## İnek: kahverengi gövde, beyaz alın, küçük boynuzlar.
+func _cow(g: Vector3, facing: float = 1.0) -> void:
+	_box(Vector3(0.7, 0.34, 0.3), g + Vector3(0, 0.32, 0), "horse")
+	for sx: float in [-0.26, 0.26]:
+		for sz: float in [-0.1, 0.1]:
+			_box(Vector3(0.07, 0.32, 0.07), g + Vector3(sx, 0, sz), "horse")
+	_box(Vector3(0.24, 0.2, 0.2), g + Vector3(facing * 0.43, 0.48, 0), "horse")
+	_box(Vector3(0.02, 0.1, 0.12), g + Vector3(facing * 0.55, 0.52, 0), "wool")
+	for sz: float in [-0.09, 0.09]:
+		_box(Vector3(0.03, 0.09, 0.03), g + Vector3(facing * 0.43, 0.68, sz), "wool")
+	_box(Vector3(0.04, 0.24, 0.04), g + Vector3(-facing * 0.36, 0.22, 0), "timber")   # kuyruk
+
+
+## Su yalağı (x boyunca).
+func _water_trough(g: Vector3) -> void:
+	_box(Vector3(0.8, 0.22, 0.3), g, "timber")
+	_box(Vector3(0.7, 0.03, 0.2), g + Vector3(0, 0.2, 0), "water")
+
+
+## Deri kurutma çerçevesi: iki direk, üst kiriş, gerili deri (z yüzü kameraya bakar).
+func _hide_frame(g: Vector3) -> void:
+	for dz: float in [-0.32, 0.32]:
+		_box(Vector3(0.06, 0.95, 0.06), g + Vector3(0, 0, dz), "timber")
+	_box(Vector3(0.06, 0.06, 0.74), g + Vector3(0, 0.9, 0), "timber")
+	_box(Vector3(0.03, 0.62, 0.56), g + Vector3(0.02, 0.24, 0), "hide")
+
+
+## Tabaklama küpü: alçak geniş fıçı, içinde koyu sıvı.
+func _vat(g: Vector3) -> void:
+	_cylinder(g, 0.28, 0.4, "timber", 10)
+	_cylinder(g + Vector3(0, 0.38, 0), 0.23, 0.03, "earth", 10)
+
+
+## Ocak: taş halka, kor, üç ayak üstünde kazan.
+func _cauldron_hearth(g: Vector3) -> void:
+	_cylinder(g, 0.32, 0.14, "stone_dark", 10)
+	_cylinder(g + Vector3(0, 0.12, 0), 0.2, 0.04, "ember", 8)
+	for k in 3:
+		var a := TAU * k / 3.0
+		_box(Vector3(0.04, 0.55, 0.04), g + Vector3(cos(a) * 0.25, 0, sin(a) * 0.25), "iron")
+	_cylinder(g + Vector3(0, 0.3, 0), 0.22, 0.26, "iron", 10)
+	_smoke(g + Vector3(0, 0.7, 0), 0.6)
 
 
 static func _box_mesh_of(size: Vector3) -> BoxMesh:

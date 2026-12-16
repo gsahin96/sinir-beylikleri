@@ -297,6 +297,51 @@
       { "min_level": 4, "scene": "res://scenes/models/ashane_model.tscn", "params": {"stage": 2} },
       { "min_level": 8, "scene": "res://scenes/models/ashane_model.tscn", "params": {"stage": 3} }
     ],
+    "roma:agil": [
+      { "min_level": 0, "scene": "res://scenes/models/roma_agil_model.tscn", "params": {"stage": 1, "scale": [1.08, 1.2]} },
+      { "min_level": 4, "scene": "res://scenes/models/roma_agil_model.tscn", "params": {"stage": 2, "scale": [1.08, 1.2]} },
+      { "min_level": 8, "scene": "res://scenes/models/roma_agil_model.tscn", "params": {"stage": 3, "scale": [1.08, 1.2]} }
+    ],
+    "roma:tabakhane": [
+      { "min_level": 0, "scene": "res://scenes/models/roma_tabakhane_model.tscn", "params": {"stage": 1, "scale": [1.08, 1.2]} },
+      { "min_level": 4, "scene": "res://scenes/models/roma_tabakhane_model.tscn", "params": {"stage": 2, "scale": [1.08, 1.2]} },
+      { "min_level": 8, "scene": "res://scenes/models/roma_tabakhane_model.tscn", "params": {"stage": 3, "scale": [1.08, 1.2]} }
+    ],
+    "roma:ashane": [
+      { "min_level": 0, "scene": "res://scenes/models/roma_ashane_model.tscn", "params": {"stage": 1, "scale": [1.08, 1.2]} },
+      { "min_level": 4, "scene": "res://scenes/models/roma_ashane_model.tscn", "params": {"stage": 2, "scale": [1.08, 1.2]} },
+      { "min_level": 8, "scene": "res://scenes/models/roma_ashane_model.tscn", "params": {"stage": 3, "scale": [1.08, 1.2]} }
+    ],
+    "viking:agil": [
+      { "min_level": 0, "scene": "res://scenes/models/viking_agil_model.tscn", "params": {"stage": 1} },
+      { "min_level": 4, "scene": "res://scenes/models/viking_agil_model.tscn", "params": {"stage": 2} },
+      { "min_level": 8, "scene": "res://scenes/models/viking_agil_model.tscn", "params": {"stage": 3} }
+    ],
+    "viking:tabakhane": [
+      { "min_level": 0, "scene": "res://scenes/models/viking_tabakhane_model.tscn", "params": {"stage": 1} },
+      { "min_level": 4, "scene": "res://scenes/models/viking_tabakhane_model.tscn", "params": {"stage": 2} },
+      { "min_level": 8, "scene": "res://scenes/models/viking_tabakhane_model.tscn", "params": {"stage": 3} }
+    ],
+    "viking:ashane": [
+      { "min_level": 0, "scene": "res://scenes/models/viking_ashane_model.tscn", "params": {"stage": 1} },
+      { "min_level": 4, "scene": "res://scenes/models/viking_ashane_model.tscn", "params": {"stage": 2} },
+      { "min_level": 8, "scene": "res://scenes/models/viking_ashane_model.tscn", "params": {"stage": 3} }
+    ],
+    "japon:agil": [
+      { "min_level": 0, "scene": "res://scenes/models/japon_agil_model.tscn", "params": {"stage": 1} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_agil_model.tscn", "params": {"stage": 2} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_agil_model.tscn", "params": {"stage": 3} }
+    ],
+    "japon:tabakhane": [
+      { "min_level": 0, "scene": "res://scenes/models/japon_tabakhane_model.tscn", "params": {"stage": 1} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_tabakhane_model.tscn", "params": {"stage": 2} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_tabakhane_model.tscn", "params": {"stage": 3} }
+    ],
+    "japon:ashane": [
+      { "min_level": 0, "scene": "res://scenes/models/japon_ashane_model.tscn", "params": {"stage": 1} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_ashane_model.tscn", "params": {"stage": 2} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_ashane_model.tscn", "params": {"stage": 3} }
+    ],
     "saray": [
       { "min_level": 0, "scene": "res://scenes/models/saray_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/osmanli/saray_1.png"} },
       { "min_level": 4, "scene": "res://scenes/models/saray_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/osmanli/saray_2.png"} },
