@@ -1405,6 +1405,6 @@ ahşap direkler, kalkanlar), Japon *shoin* (shoji, tatami, alçak masa).
 **22.2–22.4 Bölme kutusu** (`bolme_bos.png`, `bolme_az.png`, `bolme_cok.png`): örnekteki oymalı tahta bölme, önden hafif
 yukarıdan; boş / 3 tomarlı / tomarla dolu; önünde **boş** açık renk levha.
 **22.5 Mühürlü tomar** (`tomar_muhurlu.png`): yatay sarılı parşömen, kırmızı kurdele ve mum mühür **sol uçta**, sağı boş.
-**22.6 Açık tomar** (`tomar_acik.png`): aynısı mühürsüz, kurdele çözülmüş.
+**22.6 Okunmuş tomar** (`tomar_okunmus.png`): aynısı mühürsüz, kurdele çözülmüş.
 **22.7 Açılmış tomar** (`tomar_sayfa.png`): örnekteki gibi iki yanında pirinç topuzlu merdane, ortası boş parşömen,
 önden düz bakış.

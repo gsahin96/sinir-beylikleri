@@ -5,7 +5,7 @@ rapor masada açılmış tomar. Gemini'den temiz nesne çizimleri gelene kadar k
 Çıktılar assets/ui/ altında:
   - bolme_bos.png, bolme_az.png, bolme_cok.png: önden bakılan tahta bölme kutusu (boş, birkaç tomar, dolu); altta
     yazı için açık renk levha.
-  - tomar_muhurlu.png, tomar_acik.png: masadaki yatay tomar (okunmamış: kırmızı mum mühürlü kurdele; okunmuş: mühürsüz;
+  - tomar_muhurlu.png, tomar_okunmus.png: masadaki yatay tomar (okunmamış: kırmızı mum mühürlü kurdele; okunmuş: mühürsüz;
     kurdele solda, sağında yazı için yer).
   - tomar_sayfa.png: açılmış tomar (dokuz parça; solda ve sağda tahta merdane, pirinç topuzlar).
 
@@ -167,6 +167,6 @@ if __name__ == "__main__":
     for kind in ("bos", "az", "cok"):
         compartment("bolme_%s.png" % kind, kind)
     scroll_item("tomar_muhurlu.png", True)
-    scroll_item("tomar_acik.png", False)
+    scroll_item("tomar_okunmus.png", False)
     sheet()
     print("divan dokuları yazıldı:", UI)

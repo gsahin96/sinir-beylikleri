@@ -113,7 +113,7 @@
   sağında; seçili olan sıcak ışıkla), okunan rapor **açılmış tomar** (iki yanda merdane; ayrıntı içinde). Bir rapora
   tıklayınca tomar ortadan iki yana açılır (0,35 sn, `_unroll`) ve kitap sesi çalar. Kapalıyken eski görünüm.
 - Dokular `tools/divan_dokulari.py` (PIL) çizer: `assets/ui/bolme_{bos,az,cok}.png`, `tomar_muhurlu.png`,
-  `tomar_acik.png`, `tomar_sayfa.png` (dokuz parça, payları `UiSkin.SHEET_TEXTURE_MARGIN`). Yardımcılar
+  `tomar_okunmus.png`, `tomar_sayfa.png` (dokuz parça, payları `UiSkin.SHEET_TEXTURE_MARGIN`). Yardımcılar
   `UiSkin.texture_box`, `apply_texture_button` (üstüne gelince ve basılıyken sıcak ton).
 - Sıradaki: Gemini'den divan odası ve nesneler (`GEMINI_PROMPTLARI.md` §22) gelince oda arka planı ve gerçek çizimler;
   sonra öteki sayfalar odaya (Görevler fermanlar, Beylik tahrir defteri, İstatistikler defterdar defteri, Çarşı tezgâh).

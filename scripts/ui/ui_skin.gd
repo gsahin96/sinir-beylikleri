@@ -86,7 +86,7 @@ static func book_style() -> StyleBoxTexture:
 const DIVAN_KEY := "reports_divan"
 const COMPARTMENT := {"bos": "res://assets/ui/bolme_bos.png", "az": "res://assets/ui/bolme_az.png",
 		"cok": "res://assets/ui/bolme_cok.png"}
-const SCROLL_ITEM := {"sealed": "res://assets/ui/tomar_muhurlu.png", "open": "res://assets/ui/tomar_acik.png"}
+const SCROLL_ITEM := {"sealed": "res://assets/ui/tomar_muhurlu.png", "open": "res://assets/ui/tomar_okunmus.png"}
 const SHEET := "res://assets/ui/tomar_sayfa.png"
 const SHEET_TEXTURE_MARGIN := [74, 34, 74, 34]
 const SHEET_CONTENT_MARGIN := [78, 34, 78, 34]
