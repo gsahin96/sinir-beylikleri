@@ -39,6 +39,27 @@ var _home_player := AudioStreamPlayer.new()
 var _at_home := false
 var _home_tween: Tween
 var _last_hour := -1.0
+## Hava ve gün sesleri (Görkem, 2026-12-16): yağmur ve kalabalık mırıltısı döngüde (audio.json › loops), şimşekten
+## sonra gök gürültüsü, gün doğarken horoz, gündüz köyde ara sıra kahkaha; gece kuşlar kısılır. Anasayfada
+## (videonun sesi yerine) yağmur döngüsü ve seyrek gök gürültüsü.
+const AMBIENT_STEP := 0.25
+const FADE_DB_PER_SEC := 18.0
+## Gece ortam sesi (kuşlar, sabah) bu kadar kısılır (dB); harita rüzgârı değişmez.
+const NIGHT_DB := -16.0
+## Kalabalık mırıltısı bu saatler arasında (oyun saati), kenarlarda birer saatte söner.
+const MURMUR_HOURS := Vector2(9.0, 18.0)
+const LAUGH_INTERVAL := Vector2(25.0, 60.0)
+const HOME_THUNDER_INTERVAL := Vector2(35.0, 90.0)
+const HOME_RAIN_DB := -8.0
+var _rain_player := AudioStreamPlayer.new()
+var _murmur_player := AudioStreamPlayer.new()
+var _ambient_clock := 0.0
+var _flash_wait := 10.0
+var _laugh_wait := 30.0
+var _home_thunder_wait := 20.0
+var _rooster_hour := -1.0
+var _night_db := 0.0
+var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -81,6 +102,11 @@ func _ready() -> void:
 	add_child(_call)
 	EventBus.simulation_advanced.connect(func(_now: float) -> void: _check_calls())
 	# Anasayfadayken oyunun müziği, ortam ve vakit sesleri durur; dönünce kaldığı yerden (Görkem, 2026-12-15).
+	for loop_player: AudioStreamPlayer in [_rain_player, _murmur_player]:
+		loop_player.bus = BUS_NAMES["ambience"]
+		loop_player.volume_db = SILENT_DB
+		add_child(loop_player)
+	_rng.randomize()
 	EventBus.home_requested.connect(_enter_home)
 	EventBus.home_closed.connect(_leave_home)
 	_home_player.bus = BUS_NAMES["music"]
@@ -92,6 +118,95 @@ func _ready() -> void:
 		if not civ_list.is_empty() and _music_path not in civ_list and not _music_path.is_empty():
 			_music_path = ""
 			_switch_music(_last_music_view))
+
+
+func _process(delta: float) -> void:
+	if not enabled:
+		return
+	_ambient_clock += delta
+	if _ambient_clock < AMBIENT_STEP:
+		return
+	var step := _ambient_clock
+	_ambient_clock = 0.0
+	if _at_home:
+		_fade_loop(_rain_player, "rain", HOME_RAIN_DB, step)
+		_fade_loop(_murmur_player, "murmur", SILENT_DB, step)
+		_home_thunder_wait -= step
+		if _home_thunder_wait <= 0.0:
+			_home_thunder_wait = _rng.randf_range(HOME_THUNDER_INTERVAL.x, HOME_THUNDER_INTERVAL.y)
+			play("thunder")
+		return
+	if not GameState.is_running():
+		_fade_loop(_rain_player, "rain", SILENT_DB, step)
+		_fade_loop(_murmur_player, "murmur", SILENT_DB, step)
+		return
+	var db := GameState.db
+	var s := GameState.data
+	var weather := Weather.state(db, s)
+	var intensity := float(weather["intensity"])
+	var rain_db := linear_to_db(intensity) if intensity > 0.01 and not weather["snow"] else SILENT_DB
+	_fade_loop(_rain_player, "rain", rain_db, step)
+	# Fırtına: şimşek, kısa süre sonra gök gürültüsü.
+	if weather["storm"] and intensity > 0.4:
+		_flash_wait -= step
+		if _flash_wait <= 0.0:
+			var p := Weather.params()
+			var interval: Array = p["flash_interval"]
+			var delay: Array = p["thunder_delay"]
+			_flash_wait = _rng.randf_range(float(interval[0]), float(interval[1]))
+			Weather.strike()
+			get_tree().create_timer(_rng.randf_range(float(delay[0]), float(delay[1]))).timeout.connect(
+					func() -> void: play("thunder"))
+	# Gün: gece kuşlar kısılır; gündüz köyde kalabalık ve ara sıra kahkaha; gün doğarken horoz.
+	var hour := SkyFx.hour_of_day(s)
+	var sunrise := Seasons.day_time(db, s, "sunrise")
+	var sunset := Seasons.day_time(db, s, "sunset")
+	var daylight := clampf(minf(hour - (sunrise - 0.5), (sunset + 0.5) - hour), 0.0, 1.0)
+	var target_night := lerpf(NIGHT_DB, 0.0, daylight) if _last_view in ["fields", "village"] else 0.0
+	_night_db = move_toward(_night_db, target_night, FADE_DB_PER_SEC * step * 0.5)
+	var amb: Dictionary = GameData.db.audio.ambience.get(_last_view, {})
+	if not amb.is_empty() and _ambience.playing and _ambience.volume_db > SILENT_DB + 1.0:
+		_ambience.volume_db = float(amb["volume_db"]) + _night_db
+	var town := clampf(minf(hour - MURMUR_HOURS.x, MURMUR_HOURS.y - hour), 0.0, 1.0)
+	town *= 1.0 - clampf(intensity * 1.5, 0.0, 1.0)   # yağmurda sokaklar boşalır
+	var murmur_db := linear_to_db(town) if _last_view == "village" and town > 0.01 else SILENT_DB
+	_fade_loop(_murmur_player, "murmur", murmur_db, step)
+	if murmur_db > SILENT_DB + 1.0:
+		_laugh_wait -= step
+		if _laugh_wait <= 0.0:
+			_laugh_wait = _rng.randf_range(LAUGH_INTERVAL.x, LAUGH_INTERVAL.y)
+			play("laugh")
+	var crow_at := sunrise + 0.15
+	if _rooster_hour >= 0.0 and _last_view in ["fields", "village"] and intensity < 0.6:
+		var moved := fposmod(hour - _rooster_hour, 24.0)
+		if moved > 0.0 and moved <= 1.0 and fposmod(crow_at - _rooster_hour, 24.0) <= moved:
+			play("rooster")
+			get_tree().create_timer(_rng.randf_range(1.5, 4.0)).timeout.connect(func() -> void: play("rooster"))
+	_rooster_hour = hour
+
+
+## Döngüdeki katmanı hedef sese doğru yumuşakça götürür; sessize inince durur, gerekince bir dosya seçip başlar.
+func _fade_loop(player: AudioStreamPlayer, loop_id: String, target_db: float, step: float) -> void:
+	var def: Dictionary = GameData.db.audio.loops.get(loop_id, {})
+	if def.is_empty() or (def["files"] as Array).is_empty():
+		return
+	var goal := target_db + float(def["volume_db"]) if target_db > SILENT_DB + 1.0 else SILENT_DB
+	if not player.playing:
+		if goal <= SILENT_DB + 1.0:
+			return
+		var files: Array = def["files"]
+		var stream := _stream(str(files[_rng.randi() % files.size()]))
+		if stream == null:
+			return
+		stream = stream.duplicate()
+		if stream is AudioStreamOggVorbis:
+			(stream as AudioStreamOggVorbis).loop = true
+		player.stream = stream
+		player.volume_db = SILENT_DB
+		player.play()
+	player.volume_db = move_toward(player.volume_db, goal, FADE_DB_PER_SEC * step)
+	if player.volume_db <= SILENT_DB + 0.5 and goal <= SILENT_DB + 1.0:
+		player.stop()
 
 
 ## `sound_id` sesini çalar (data/audio.json › sounds; birden çok dosya varsa biri rastgele). Oyuncunun
@@ -217,7 +332,7 @@ func _leave_home() -> void:
 
 
 func _set_game_paused(paused: bool) -> void:
-	for player: AudioStreamPlayer in _music + [_ambience, _call]:
+	for player: AudioStreamPlayer in _music + [_ambience, _call, _murmur_player]:
 		player.stream_paused = paused
 	if paused:
 		for v in _voices:

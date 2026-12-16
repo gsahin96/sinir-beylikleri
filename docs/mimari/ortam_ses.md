@@ -201,3 +201,24 @@
 
 - **Haritada seçim sessiz** (Görkem, 2026-12-15: "haritaya tıkladığımda çıkan sesler çok kötü"): `Sound._on_selection_changed`
   "tile" seçiminde çalmaz; yürüyen ordu kartı da ses çalmaz. Düğme tıklamaları ve bina sesleri değişmedi.
+
+### Hava, kış, gece-gündüz sesleri ve yeni arayüz sesleri (Görkem, 2026-12-16)
+
+- **Hava** (`scripts/world/weather.gd`, `Weather`; sayılar `visuals.json › ambience.params.sky.weather`): her oyun günü
+  tohumdan (map_seed + gün) mevsime göre `chance` olasılıkla bir yağış penceresi (2–7 oyun saati, başı ve sonu
+  yumuşar). Kışın kar, öteki mevsimlerde yağmur; yağmurun %45'i fırtına. `Weather.state(db, s)` her görünüme, sese ve
+  makineye aynı havayı verir; oyun durumuna dokunmaz. SkyFx: yağarken ton `rain_tint`/`snow_tint` ile kararır,
+  bulut gölgesi koyulaşır, kameranın önünde dünya uzayında düşen yağmur çizgileri (GPUParticles3D, dikey ilan
+  tahtası) ya da kar taneleri (yuvarlak, türbülanslı); gece tonuyla boyanır. Şimşek: Sound fırtınada 7–22 gerçek sn
+  arayla `Weather.strike()`, SkyFx `Weather.flash()` ile ekranı kısa iki çakışla aydınlatır, gök gürültüsü 0,3–1,6 sn
+  sonra.
+- **Kış:** kar örtüsü yukarı bakan yüzeyleri tamamen kaplar, yanlarda yer yer kar, her şey biraz ağarır (`sky.seasons.kis.snow`
+  1,0). **Gece** biraz daha karanlık ve mavi (`sky.day`).
+- **Sesler** (`audio.json › loops` yeni bölüm: rain, murmur; `sounds`: thunder, rooster, laugh; `AudioDef.LOOP_IDS`):
+  yağmur döngüsü yağmurun şiddetiyle; köy görünümünde 09–18 arası uzaktan kalabalık mırıltısı (yağmurda söner),
+  arada 25–60 sn'de bir kahkaha; gün doğarken (gün doğumu + 0,15 saat) köyde ve arazilerde horoz (iki kez); gece
+  kuş ve sabah ortam sesleri 16 dB kısılır (harita rüzgârı değişmez). Anasayfada videonun sesi kapalı
+  (`video.volume = 0`), yerine yağmur döngüsü ve 35–90 sn arayla gök gürültüsü (Görkem: "yıldırım sesi çok sık
+  tekrar ediyor").
+- **Arayüz sesleri yenilendi** (Görkem: "çoğu ses berbat"): sayfa açıldı/kapandı kitap, onay kilit, hata tahta vuruşu,
+  inşaat başladı tahta çekiç (iki ses); hepsi CC0 (rubberduck). Kaynaklar `assets/audio/KAYNAKLAR.md`.

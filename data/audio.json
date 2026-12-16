@@ -28,11 +28,11 @@
   "sounds": {
     "click": { "_aciklama": "Her düğme tıklaması", "files": ["res://assets/audio/sfx/click.ogg"], "volume_db": -8 },
     "select": { "_aciklama": "Haritada/köyde bir şey seçildi", "files": ["res://assets/audio/sfx/select.ogg"], "volume_db": -8 },
-    "page_open": { "_aciklama": "(Görkem 2026-12-15: kötü, yenisi gelene kadar sessiz; eskisi open.ogg) Sayfa açıldı (Ordu, Raporlar…)", "files": [], "volume_db": -8 },
-    "page_close": { "_aciklama": "(Görkem 2026-12-15: kötü, yenisi gelene kadar sessiz; eskisi close.ogg) Sayfa kapandı", "files": [], "volume_db": -8 },
-    "error": { "_aciklama": "(Görkem 2026-12-15: kötü, yenisi gelene kadar sessiz; eskisi error.ogg) Yapılamayan işlem, hata bildirimi", "files": [], "volume_db": -6 },
-    "confirm": { "_aciklama": "(Görkem 2026-12-15: kötü, yenisi gelene kadar sessiz; eskisi confirm.ogg) Eğitim/araştırma sıraya alındı, vali", "files": [], "volume_db": -6 },
-    "build_start": { "_aciklama": "(Görkem 2026-12-15: kötü, yenisi gelene kadar sessiz; eskisi build_start.ogg) İnşaat başladı", "files": [], "volume_db": -4 },
+    "page_open": { "_aciklama": "(2026-12-16: kitap açılır, CC0 rubberduck; eskisi open.ogg beğenilmedi) Sayfa açıldı (Ordu, Raporlar…)", "files": ["res://assets/audio/sfx/page_open.ogg"], "volume_db": -8 },
+    "page_close": { "_aciklama": "(2026-12-16: kitap kapanır, CC0 rubberduck; eskisi close.ogg beğenilmedi) Sayfa kapandı", "files": ["res://assets/audio/sfx/page_close.ogg"], "volume_db": -8 },
+    "error": { "_aciklama": "(2026-12-16: tahta vuruşu, CC0 rubberduck; eskisi error.ogg beğenilmedi) Yapılamayan işlem, hata bildirimi", "files": ["res://assets/audio/sfx/error_wood.ogg"], "volume_db": -6 },
+    "confirm": { "_aciklama": "(2026-12-16: kilit, CC0 rubberduck; eskisi confirm.ogg beğenilmedi) Eğitim/araştırma sıraya alındı, vali", "files": ["res://assets/audio/sfx/confirm_lock.ogg"], "volume_db": -6 },
+    "build_start": { "_aciklama": "(2026-12-16: tahta çekiç, CC0 rubberduck; eskisi build_start.ogg beğenilmedi) İnşaat başladı", "files": ["res://assets/audio/sfx/build_hammer_1.ogg", "res://assets/audio/sfx/build_hammer_2.ogg"], "volume_db": -4 },
     "build_done": { "_aciklama": "İnşaat veya araştırma bitti: örse çekiç (Görkem 2026-12-15; eski jingle build_done.ogg beğenilmedi)", "files": ["res://assets/audio/sfx/anvil.ogg"], "volume_db": -4 },
     "unit_trained": { "_aciklama": "Eğitim siparişi bitti", "files": ["res://assets/audio/sfx/unit_trained.ogg", "res://assets/audio/sfx/sword.ogg"], "volume_db": -4 },
     "march": { "_aciklama": "Sefer gönderildi", "files": ["res://assets/audio/sfx/march.ogg"], "volume_db": -2 },
@@ -43,6 +43,9 @@
     "war_drums": { "_aciklama": "Köyüne ordu yürüyor (beylik veya oyuncu): savaş boruları (Görkem 2026-12-15; eski war_drums.wav beğenilmedi)", "files": ["res://assets/audio/sfx/war_horns.ogg"], "volume_db": -6 },
     "coins": { "_aciklama": "Takas, görev ödülü alındı", "files": ["res://assets/audio/sfx/coins.ogg", "res://assets/audio/sfx/gold.wav"], "volume_db": -4 },
     "quest_done": { "_aciklama": "Rehberdeki görev tamamlandı (ödül alınabilir)", "files": ["res://assets/audio/sfx/bell.wav"], "volume_db": -6 },
+    "thunder": { "_aciklama": "Gök gürültüsü: fırtınada şimşekten kısa süre sonra; anasayfada ara sıra (Görkem 2026-12-16)", "files": ["res://assets/audio/ambience/thunder_1.ogg", "res://assets/audio/ambience/thunder_2.ogg"], "volume_db": -4 },
+    "rooster": { "_aciklama": "Horoz: gün doğarken köyde ve arazilerde", "files": ["res://assets/audio/ambience/rooster_1.ogg", "res://assets/audio/ambience/rooster_2.ogg"], "volume_db": -8 },
+    "laugh": { "_aciklama": "Kahkaha: gündüz köyde, kalabalık mırıltısının arasında ara sıra", "files": ["res://assets/audio/ambience/laugh_1.ogg"], "volume_db": -12 },
     "fanfare": { "_aciklama": "Yeni unvan, kahraman seviye atladı, tur bitti", "files": ["res://assets/audio/sfx/fanfare.ogg"], "volume_db": -3 },
     "select_military": { "_aciklama": "Kışla, Ahır, Saray seçildi (medeniyetin asker narası)", "files": ["res://assets/audio/sfx/select.ogg"], "volume_db": -8 },
     "select_civic": { "_aciklama": "Merkez Konak, Pazar seçildi (medeniyetin çalgısı)", "files": ["res://assets/audio/sfx/select.ogg"], "volume_db": -8 },
@@ -68,6 +71,11 @@
     "japon:march": { "_aciklama": "Japon sefer", "files": ["res://assets/audio/sfx/civ/japon_march.ogg"], "volume_db": -4 },
     "japon:select_civic": { "_aciklama": "Japon Konak/Pazar çalgısı", "files": ["res://assets/audio/sfx/civ/japon_civic.ogg"], "volume_db": -8 },
     "japon:select_worship": { "_aciklama": "Japon İbadethane", "files": ["res://assets/audio/sfx/civ/japon_worship.ogg"], "volume_db": -6 }
+  },
+  "loops": {
+    "_aciklama": "Döngüdeki katmanlar (Görkem, 2026-12-16): rain yağarken (sesi yağmurun şiddetiyle; Weather), murmur köy görünümünde gündüz (09–18 arası, sabah ve akşam söner) uzaktan kalabalık mırıltısı. Biri rastgele seçilir. Kaynaklar KAYNAKLAR.md.",
+    "rain": { "files": ["res://assets/audio/ambience/rain_1.ogg", "res://assets/audio/ambience/rain_2.ogg"], "volume_db": -6 },
+    "murmur": { "files": ["res://assets/audio/ambience/murmur_1.ogg", "res://assets/audio/ambience/murmur_2.ogg"], "volume_db": -10 }
   },
   "building_select": {
     "kisla": "select_military"

@@ -288,8 +288,10 @@ func _add_background_video() -> void:
 	video.stream = load(BACKGROUND_VIDEO) as VideoStream
 	video.set_anchors_preset(Control.PRESET_FULL_RECT)
 	video.expand = true
-	# Fırtına ve mum sesi (Görkem, 2026-12-15: "sesi de çalsın"); Ayarlar'daki "Ortam sesleri" ile ayarlanır.
+	# Videonun sesi kapalı (Görkem, 2026-12-16: "yıldırım sesi çok sık tekrar ediyor"): yağmur döngüsü ve seyrek gök
+	# gürültüsü Sound'dan, videodan ayrı (anasayfadayken).
 	video.bus = Sound.BUS_NAMES["ambience"]
+	video.volume = 0.0
 	video.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if "loop" in video:
 		video.set("loop", true)

@@ -11,6 +11,8 @@ extends MeshInstance3D
 ##   Mevsimler (Görkem, 2026-12-15; Seasons): dörtgen ekranı okur, yeşilleri mevsime göre dönüştürür (ilkbahar taze,
 ##     yaz sarımsı, sonbahar turuncu, kış soluk) ve kışın yukarı bakan yüzeylere kar serper; mevsim geçişleri yumuşak.
 ##     Gün tonu gün doğumu ve batımına (mevsime göre kayar) uyar.
+##   Hava (Görkem, 2026-12-16; Weather): yağış sürerken görüntü kararır, bulutlar koyulaşır, kameranın önünde yağmur
+##     çizgileri (kışın kar taneleri) düşer; fırtınada şimşek ekranı aydınlatır. Kışın kar örtüsü zemini tamamen kaplar.
 ## Sayılar visuals.json › ambience › params.sky'da. Ayarlar › Görüntü › "Gün ve gece, bulutlar, kuşlar" ile kapanır
 ## (user://settings.cfg [display] sky; açık varsayılan).
 
@@ -57,9 +59,13 @@ void fragment() {
 		float flat_ground = smoothstep(0.86, 0.97, up);
 		c = mix(c, lum * foliage * 1.7, green * foliage_amount * mix(1.0, ground_ratio, flat_ground));
 		if (snow > 0.0) {
+			// Kış (Görkem, 2026-12-16: "her yer karla kaplansın"): yukarı bakan yüzeyler tamamen, yanlar yer yer;
+			// her şey biraz ağarır (ayaz).
 			float patch = texture(noise, world.xz * 0.09).r;
-			float cover_snow = smoothstep(0.55, 0.85, up) * smoothstep(0.25, 0.55, patch + snow * 0.45) * snow;
-			c = mix(c, snow_color.rgb * (0.85 + 0.15 * lum), cover_snow);
+			float cover_snow = smoothstep(0.35, 0.7, up) * smoothstep(0.15, 0.45, patch + snow * 0.6) * snow;
+			float side_snow = smoothstep(0.62, 0.8, patch) * (1.0 - smoothstep(0.35, 0.7, up)) * snow * 0.35;
+			c = mix(c, vec3(lum) * 1.05 + 0.06, snow * 0.22);
+			c = mix(c, snow_color.rgb * (0.86 + 0.14 * lum), clamp(cover_snow + side_snow, 0.0, 1.0));
 		}
 		if (strength > 0.0) {
 			float n = texture(noise, (world.xz + offset_a) * scale).r * 0.65
@@ -85,6 +91,11 @@ var _offset_b := Vector2.ZERO
 var _rng := RandomNumberGenerator.new()
 var _bird_wait := 0.0
 var _flocks: Array[Dictionary] = []
+## Yağış parçacıkları (kameranın önünde, dünya uzayında düşer) ve malzemeleri (gece tonuyla boyanır).
+var _rain: GPUParticles3D
+var _snow: GPUParticles3D
+var _rain_mat := StandardMaterial3D.new()
+var _snow_mat := StandardMaterial3D.new()
 
 
 static func is_enabled() -> bool:
@@ -147,6 +158,7 @@ func _ready() -> void:
 		_gradient.offsets = offsets
 		_gradient.colors = colors
 	_bird_wait = _rng.randf_range(4.0, 12.0)
+	_build_precipitation()
 	_apply_enabled()
 
 
@@ -163,9 +175,19 @@ func _process(delta: float) -> void:
 		return
 	var running := GameState.is_running()
 	var hour := hour_of_day(GameState.data) if running else 12.0
-	_material.set_shader_parameter("tint", _gradient.sample(_solar_hour(hour) / 24.0) if running else Color.WHITE)
+	var tint := _gradient.sample(_solar_hour(hour) / 24.0) if running else Color.WHITE
+	var weather := Weather.state(GameState.db, GameState.data) if running else {"intensity": 0.0, "storm": false, "snow": false}
+	var wp := Weather.params()
+	var intensity := float(weather["intensity"])
+	var dim := Color.from_string(str(wp["snow_tint"] if weather["snow"] else wp["rain_tint"]), Color.WHITE)
+	tint = tint * Color.WHITE.lerp(dim, intensity)
+	if weather["storm"]:
+		tint = tint.lerp(Color(1.45, 1.45, 1.6), Weather.flash() * 0.5)
+	_material.set_shader_parameter("tint", tint)
 	_apply_season(running)
 	var clouds: Dictionary = _rules.get("clouds", {})
+	_material.set_shader_parameter("strength", float(clouds.get("strength", 0.25)) + float(wp["cloud_boost"]) * intensity)
+	_update_precipitation(weather, wp, tint)
 	var wind := Ambience.wind()
 	var dir := Vector2(wind.x, wind.z)
 	dir = dir.normalized() if dir.length() > 0.001 else Vector2(1.0, 0.3).normalized()
@@ -223,6 +245,105 @@ func _apply_season(running: bool) -> void:
 	_material.set_shader_parameter("foliage_amount", look.get("amount", 0.0))
 	_material.set_shader_parameter("snow", look.get("snow", 0.0))
 	_material.set_shader_parameter("ground_ratio", look.get("ground", 1.0))
+
+
+# --- Yağış ---
+
+func _build_precipitation() -> void:
+	var p := Weather.params()
+	var rain: Dictionary = p["rain"]
+	var snow: Dictionary = p["snow"]
+	_rain = _particles(int(rain["amount"]), 1.1, _rain_mat, Vector2(float(rain["width"]), float(rain["length"])),
+			BaseMaterial3D.BILLBOARD_FIXED_Y)
+	_rain_mat.albedo_color = Color.from_string(str(rain["color"]), Color.WHITE)
+	_rain_mat.albedo_color.a = float(rain["alpha"])
+	_snow = _particles(int(snow["amount"]), 9.0, _snow_mat, Vector2.ONE * float(snow["size"]),
+			BaseMaterial3D.BILLBOARD_ENABLED)
+	_snow_mat.albedo_color = Color.from_string(str(snow["color"]), Color.WHITE)
+	_snow_mat.albedo_color.a = float(snow["alpha"])
+	var dot := GradientTexture2D.new()
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(1.0, 0.5)
+	dot.width = 32
+	dot.height = 32
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	dot.gradient = g
+	_snow_mat.albedo_texture = dot
+
+
+func _particles(amount: int, lifetime: float, material: StandardMaterial3D, size: Vector2,
+		billboard: BaseMaterial3D.BillboardMode) -> GPUParticles3D:
+	var particles := GPUParticles3D.new()
+	particles.amount = maxi(amount, 1)
+	particles.lifetime = lifetime
+	particles.local_coords = false
+	particles.preprocess = lifetime
+	particles.emitting = false
+	particles.visibility_aabb = AABB(Vector3(-1.0e4, -1.0e4, -1.0e4), Vector3(2.0e4, 2.0e4, 2.0e4))
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var process := ParticleProcessMaterial.new()
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.initial_velocity_min = 0.0
+	process.initial_velocity_max = 0.0
+	particles.process_material = process
+	var quad := QuadMesh.new()
+	quad.size = size
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = billboard
+	material.billboard_keep_scale = true
+	material.no_depth_test = false
+	quad.material = material
+	particles.draw_pass_1 = quad
+	add_child(particles)
+	return particles
+
+
+## Yağışı havaya göre açar, kameranın görüş kutusunu kaplatır, rüzgârla eğer ve gece tonuyla boyar.
+func _update_precipitation(weather: Dictionary, wp: Dictionary, tint: Color) -> void:
+	if _rain == null or _camera == null:
+		return
+	var intensity := float(weather["intensity"])
+	var snowing := bool(weather["snow"])
+	var view := get_viewport().get_visible_rect().size
+	var half_h := _camera.size * 0.5 if _camera.projection == Camera3D.PROJECTION_ORTHOGONAL else 20.0
+	var half_w := half_h * view.x / maxf(view.y, 1.0)
+	var wind := Ambience.wind()
+	for pair: Array in [[_rain, not snowing], [_snow, snowing]]:
+		var particles: GPUParticles3D = pair[0]
+		var on: bool = pair[1] and intensity > 0.02
+		particles.emitting = on
+		particles.visible = on
+		if not on:
+			continue
+		particles.amount_ratio = intensity
+		particles.position = Vector3(0, 0, -40.0)
+		var process := particles.process_material as ParticleProcessMaterial
+		process.emission_box_extents = Vector3(half_w + 2.0, half_h + 8.0, 25.0)
+		var def: Dictionary = wp["snow" if snowing else "rain"]
+		var fall := float(def["speed"])
+		if snowing:
+			process.gravity = Vector3(wind.x * 0.6, -fall * 0.4, wind.y * 0.6)
+			process.initial_velocity_min = fall * 0.6
+			process.initial_velocity_max = fall
+			process.direction = Vector3(0, -1, 0)
+			process.spread = 25.0
+			process.turbulence_enabled = true
+			process.turbulence_noise_strength = 0.6
+			process.turbulence_influence_min = 0.05
+			process.turbulence_influence_max = 0.15
+		else:
+			process.gravity = Vector3(wind.x * 2.0, -fall * 3.0, wind.y * 2.0)
+			process.initial_velocity_min = fall * 0.8
+			process.initial_velocity_max = fall
+			process.direction = _camera.global_transform.basis.inverse() * Vector3(0, -1, 0)
+			process.spread = 2.0
+		var mat := _snow_mat if snowing else _rain_mat
+		var base := Color.from_string(str(def["color"]), Color.WHITE)
+		var shaded := base * Color(tint.r, tint.g, tint.b, 1.0)
+		mat.albedo_color = Color(shaded.r, shaded.g, shaded.b, float(def["alpha"]))
 
 
 # --- Kuşlar ---

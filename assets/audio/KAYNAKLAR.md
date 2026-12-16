@@ -87,3 +87,11 @@ getirildi, kısa giriş/çıkış sönümü eklendi.
 | `music/japon_jaoan.ogg` | Tozan — Jaoan — https://opengameart.org/content/jaoan |
 | `music/japon_oriental_somber.ogg` | Tozan — Oriental Somber — https://opengameart.org/content/oriental-somber |
 | `music/japon_asianoriental.ogg` | Tozan — Asianoriental1 — https://opengameart.org/content/asianoriental1 |
+| `sfx/page_open.ogg`, `sfx/page_close.ogg` | rubberduck — 80 CC0 RPG SFX (book_01, book_02; CC0) — https://opengameart.org/content/80-cc0-rpg-sfx |
+| `sfx/confirm_lock.ogg` | rubberduck — 80 CC0 RPG SFX (lock_01; CC0) |
+| `sfx/error_wood.ogg`, `sfx/build_hammer_1.ogg`, `sfx/build_hammer_2.ogg` | rubberduck — 100 CC0 metal and wood SFX (wood_hit_02, wood_hammer_01/02; CC0) — https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| `ambience/rain_1.ogg`, `ambience/rain_2.ogg` | Ylmir — Rain (loopable) (1.ogg, 3.ogg; CC0) — https://opengameart.org/content/rain-loopable |
+| `ambience/thunder_1.ogg`, `ambience/thunder_2.ogg` | WuxiaScrub — Rain + Long Thunder (20. saniyeden kesildi, ikincisi pesleştirildi; CC0) — https://opengameart.org/content/rain-long-thunder |
+| `ambience/rooster_1.ogg`, `ambience/rooster_2.ogg` | alys — Medium / Small rooster crowing (kamu malı; kesildi) — https://commons.wikimedia.org/wiki/File:Medium_rooster_crowing.ogg |
+| `ambience/murmur_1.ogg`, `ambience/murmur_2.ogg` | ezwa — Group discussion 1 / 3 (kamu malı; alçak geçiren süzgeç ve yankıyla uzaktan mırıltıya çevrildi) — https://commons.wikimedia.org/wiki/File:Group_discussion_1.ogg |
+| `ambience/laugh_1.ogg` | Nocturnal_Vanguard — Group giggling (CC0) — https://opengameart.org/content/group-giggling |

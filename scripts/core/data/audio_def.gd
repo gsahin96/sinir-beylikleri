@@ -8,7 +8,9 @@ extends RefCounted
 ## Kodun çaldığı ses kimlikleri; veride hepsi olmalı (yazım hatası ve eksik yakalanır).
 const SOUND_IDS: Array[String] = ["click", "select", "page_open", "page_close", "error", "confirm", "build_start",
 		"build_done", "unit_trained", "march", "scout", "victory", "defeat", "horn", "war_drums", "coins", "quest_done",
-		"fanfare", "select_military", "select_civic", "select_worship"]
+		"fanfare", "select_military", "select_civic", "select_worship", "thunder", "rooster", "laugh"]
+## Döngüdeki katmanlar (Görkem, 2026-12-16): yağmur (hava) ve gündüz kalabalık mırıltısı (köyde).
+const LOOP_IDS: Array[String] = ["rain", "murmur"]
 ## Müzik ve ortam sesi olan görünümler.
 const VIEWS: Array[String] = ["fields", "village", "map"]
 const VOLUME_KEYS: Array[String] = ["master", "music", "effects", "ambience"]
@@ -32,6 +34,8 @@ var building_select: Dictionary[String, String] = {}
 ## Vakit sesleri (Görkem, 2026-12-15): medeniyet → {file, volume_db, min_seconds, duck_db, times: [saat (sayı) ya da
 ## seasons.json › day anahtarı ("imsak", "ogle", …; mevsime göre kayar)]}.
 var calls: Dictionary[String, Dictionary] = {}
+## Döngüdeki katmanlar: kimlik (LOOP_IDS) → {"files": Array[String] (biri seçilir), "volume_db": float}.
+var loops: Dictionary[String, Dictionary] = {}
 
 
 ## Medeniyete göre çalınacak anahtar: "<civ>:<sound_id>" tanımlıysa o, değilse `sound_id`.
@@ -51,7 +55,7 @@ func civ_sound_keys() -> Array[String]:
 
 static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 		building_ids: Array[String] = []) -> AudioDef:
-	check.check_keys(d, "", ["volumes", "music", "ambience", "sounds", "building_select", "calls"])
+	check.check_keys(d, "", ["volumes", "music", "ambience", "sounds", "building_select", "calls", "loops"])
 	var def := AudioDef.new()
 	var vol := check.get_dict(d, "volumes", "")
 	check.check_keys(vol, "volumes", VOLUME_KEYS)
@@ -148,6 +152,20 @@ static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 					"volume_db": check.get_number(src, "volume_db", cp, -60.0, 12.0),
 					"min_seconds": check.get_number(src, "min_seconds", cp, 0.0),
 					"duck_db": check.get_number(src, "duck_db", cp, -60.0, 0.0), "times": times}
+	var loops: Variant = d.get("loops", {})
+	if loops is Dictionary:
+		for id in DataCheck.data_keys(loops):
+			var lp := DataCheck.join("loops", id)
+			if id not in LOOP_IDS:
+				check.error(lp, "'%s' bilinmeyen katman. Geçerli: %s" % [id, ", ".join(LOOP_IDS)])
+				continue
+			var src := check.get_dict(loops, id, "loops")
+			check.check_keys(src, lp, ["files", "volume_db"])
+			var files: Array[String] = []
+			var list := check.get_array(src, "files", lp)
+			for i in list.size():
+				files.append(_path(check, str(list[i]), DataCheck.join(lp, "files[%d]" % i)))
+			def.loops[id] = {"files": files, "volume_db": check.get_number(src, "volume_db", lp, -60.0, 12.0)}
 	return def
 
 
