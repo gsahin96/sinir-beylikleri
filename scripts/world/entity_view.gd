@@ -10,6 +10,7 @@ extends Node3D
 ##   _selection_kind() -> String            EventBus.selection_changed'deki tür ("building", "field")
 ##   _entity_ids() -> Array[String]
 ##   _entity_position(id) -> Vector3
+##   _entity_rotation(id) -> float          y ekseni etrafında dönüş (radyan; isteğe bağlı, varsayılan 0)
 ##   _visual_entity(id) -> String           visuals.json'daki varlık kimliği
 ##   _entity_level(id) -> int
 ##   _entity_info(id) -> Dictionary         apply_visual'a eklenecek alanlar (name, max_level, ...)
@@ -122,6 +123,11 @@ func _entity_position(_id: String) -> Vector3:
 	return Vector3.ZERO
 
 
+## Varlığın y ekseni etrafındaki dönüşü (radyan; köyde binalar sokağa döner).
+func _entity_rotation(_id: String) -> float:
+	return 0.0
+
+
 func _visual_entity(id: String) -> String:
 	return id
 
@@ -176,6 +182,7 @@ func _rebuild() -> void:
 		slot.name = id
 		slot.set_meta(META_ENTITY_ID, id)
 		slot.position = _entity_position(id)
+		slot.rotation.y = _entity_rotation(id)
 		_entities_root.add_child(slot)
 		_slots[id] = slot
 		_refresh(id)

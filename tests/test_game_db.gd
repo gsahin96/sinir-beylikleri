@@ -202,7 +202,7 @@ func test_missing_file_is_reported() -> void:
 func test_village_layout_loaded() -> void:
 	var db := GameDb.load_from_dir(DATA_DIR)
 	check_eq(db.village_layout.ground_size, Vector2(56, 42))
-	check_eq(db.village_layout.plots["depo"], Vector2(9, 0))
+	check_eq(db.village_layout.plots["depo"], Vector2(8.8, 0))
 	check_eq(db.village_layout.plots.size(), db.building_ids.size(), "her binanın arsası var")
 	check(db.village_layout.roads.size() > 0, "yollar okunmalı")
 

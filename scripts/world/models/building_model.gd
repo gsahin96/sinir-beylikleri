@@ -58,6 +58,9 @@ extends Node3D
 	"bronze": "#8C6A3A",
 	"gold": "#C9A227",
 	"lamp": "#E8C27A",
+	"wool": "#ECE5D3",
+	"wool_dark": "#3F3A36",
+	"hide": "#9C6B43",
 }
 
 const LABEL_GAP := 0.9
@@ -94,6 +97,10 @@ var _bake_static := true
 ## Kiremit damlarda sıralar (`_roof` / `_gable`, malzemesi "roof" ile başlayan çatılar); araziler ve harita kareleri kapatır.
 var _roof_detail := true
 var _baked_static_material: StandardMaterial3D = null
+## Köyde binanın döndüğü yön (derece; info.facing). 0 değilse kameranın göreceği arka ve sol yüzler de süslenir.
+var _facing := 0
+## Ön (+z) ve sağ (+x) yüzdeki ince parçalar (pencere, kapı, kepenk, dikme) karşı yüzlere aynalansın mı (araziler kapatır).
+var _mirror_facades := true
 
 @onready var _plot: MeshInstance3D = $Plot
 @onready var _model: Node3D = $Model
@@ -148,6 +155,12 @@ func apply_visual(info: Dictionary) -> void:
 	var selected: bool = info.get("selected", false)
 	var constructing := bool(info.get("under_construction", false))
 	_apply_palette(params.get("colors", {}))
+	# Arsa binaya göre (köy görünümü; village_layout.json › plot_sizes): taban ve tıklama kutusu arsayla.
+	var plot_param := float(info.get("plot_size", plot_size))
+	if not is_equal_approx(plot_param, plot_size):
+		plot_size = plot_param
+		_rebuild_plot()
+	_facing = int(info.get("facing", 0))
 
 	var stage := int(params.get("stage", 1)) if level > 0 or _builds_at_level_zero() else 0
 	if stage != _built_stage:
@@ -162,6 +175,8 @@ func apply_visual(info: Dictionary) -> void:
 				_swap_water()
 			if _night_light and stage > 0:
 				_add_night_light()
+			if _mirror_facades and posmod(_facing, 360) != 0:
+				_mirror_facade_parts()
 			if _bake_static:
 				_bake_static_parts()
 
@@ -184,17 +199,19 @@ func apply_visual(info: Dictionary) -> void:
 		_water_material.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
 	_plot_material.albedo_color = selected_color if selected else _plot_color(level)
 
-	_scaffold.visible = constructing
-	if constructing:
-		_build_scaffold(maxf(_top, MIN_SCAFFOLD_HEIGHT))
-	set_process(constructing or not _spinners.is_empty())
-
-	# Ölçek (visuals.json › params.scale: sayı ya da [genel, dikey çarpan]): medeniyetler arası boy dengesi.
+	# Ölçek (visuals.json › params.scale: sayı ya da [genel, dikey çarpan]): medeniyetler arası boy dengesi; köyde
+	# ayrıca arsaya uyma (info.plot_fit [taban, yükseklik]: modeller 4 m'lik arsaya göre kurulu).
 	var scale_param: Variant = params.get("scale", 1.0)
 	var uniform := float(scale_param[0]) if scale_param is Array else float(scale_param)
 	var vertical := float(scale_param[1]) if scale_param is Array and (scale_param as Array).size() > 1 else 1.0
-	_model.scale = Vector3(uniform, uniform * vertical, uniform)
+	var fit: Array = info.get("plot_fit", [1.0, 1.0])
+	_model.scale = Vector3(uniform * float(fit[0]), uniform * vertical * float(fit[1]), uniform * float(fit[0]))
 	_model.position.y = ground_height * (1.0 - _model.scale.y)   # taban arsanın üstünde kalsın
+
+	_scaffold.visible = constructing
+	if constructing:
+		_build_scaffold(maxf(_top * _model.scale.y, MIN_SCAFFOLD_HEIGHT))
+	set_process(constructing or not _spinners.is_empty())
 	var top := maxf(_top * _model.scale.y, MIN_SCAFFOLD_HEIGHT if constructing else 0.0)
 	_fit_shape(ground_height + top)
 	_label.text = _label_text(info, level, constructing)
@@ -211,6 +228,97 @@ func _process(delta: float) -> void:
 		var node: Node3D = spinner[0]
 		if is_instance_valid(node):
 			node.rotate(spinner[1], float(spinner[2]) * delta)
+
+
+## Dönen binada kameraya dönen çıplak yüzler (Görkem, 2026-12-16): +x ve +z yüzlerindeki ince parçalar (pencere
+## çerçevesi ve camı, kapı, kemer, kepenk, dikme, tabela) aynı duvarın −x / −z yüzüne aynalanır. Duvar: eksenlere hizalı,
+## her kenarı en az WALL_MIN olan kutu; parça: o eksende en çok FACADE_THICK kalınlıkta, duvarın yüzüne yapışık ve yüzün
+## içinde kalan. Aynası başka bir duvarın içine düşerse (bitişik kanat) konmaz.
+const FACADE_THICK := 0.14
+const WALL_MIN := 0.45
+
+
+func _mirror_facade_parts() -> void:
+	var walls: Array[AABB] = []
+	var parts: Array[Array] = []   # [MeshInstance3D, model uzayında dönüşüm, AABB]
+	for child in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi.mesh == null or mi.get_child_count() > 0 or mi.is_queued_for_deletion() or not mi.visible:
+			continue
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		var moving := false
+		while n != null and n != _model:
+			xf = (n as Node3D).transform * xf
+			for spinner in _spinners:
+				moving = moving or spinner[0] == n
+			n = n.get_parent()
+		if moving:
+			continue
+		var box := xf * mi.mesh.get_aabb()
+		parts.append([mi, xf, box])
+		var axis_aligned := xf.basis.orthonormalized().is_equal_approx(Basis.IDENTITY)
+		if mi.mesh is BoxMesh and axis_aligned and box.size.x >= WALL_MIN and box.size.y >= WALL_MIN \
+				and box.size.z >= WALL_MIN:
+			walls.append(box)
+	for entry in parts:
+		var box: AABB = entry[2]
+		for axis in [0, 2]:
+			if box.size[axis] > FACADE_THICK:
+				continue
+			var wall_index := _facade_wall(walls, box, axis)
+			if wall_index < 0:
+				continue
+			var wall := walls[wall_index]
+			var face := wall.end[axis]
+			var offset := box.get_center()[axis] - face          # yüzün dışına taşma
+			var target := wall.position[axis] - offset           # karşı yüzde aynı taşma
+			var moved := box
+			moved.position[axis] = target - box.size[axis] / 2.0
+			var probe := moved.get_center()
+			probe[axis] = wall.position[axis] - 0.08              # aynanın hemen dışı
+			var blocked := false
+			for k in walls.size():
+				if k != wall_index and walls[k].grow(-0.01).has_point(probe):
+					blocked = true
+					break
+			if blocked:
+				continue
+			var mi: MeshInstance3D = entry[0]
+			var xf: Transform3D = entry[1]
+			var copy := MeshInstance3D.new()
+			copy.mesh = mi.mesh
+			copy.material_override = mi.material_override
+			var mirrored := xf
+			mirrored.origin[axis] = target + (xf.origin[axis] - box.get_center()[axis])
+			copy.transform = mirrored
+			if mi.has_meta(&"keep"):
+				copy.set_meta(&"keep", true)
+			_model.add_child(copy)
+			break
+
+
+## `box` parçasının yapıştığı duvar (`axis` yönündeki + yüzüne; parça yüzün içinde): duvar listesindeki sırası, yoksa −1.
+static func _facade_wall(walls: Array[AABB], box: AABB, axis: int) -> int:
+	var other := 2 - axis
+	var best := -1
+	var best_size := 0.0
+	for k in walls.size():
+		var wall := walls[k]
+		var face := wall.end[axis]
+		if box.position[axis] < face - FACADE_THICK or box.position[axis] > face + 0.06:
+			continue
+		if box.end[axis] < face - 0.005:
+			continue   # tümüyle duvarın içinde
+		if box.position.y < wall.position.y - 0.05 or box.end.y > wall.end.y + 0.05:
+			continue
+		if box.position[other] < wall.position[other] - 0.05 or box.end[other] > wall.end[other] + 0.05:
+			continue
+		var area := wall.size.y * wall.size[other]
+		if area > best_size:
+			best_size = area
+			best = k
+	return best
 
 
 ## Durağan parçaları (StandardMaterial3D'li, çocuksuz MeshInstance3D'ler; iç içe düğümlerdekiler dahil) tek köşe renkli
@@ -557,6 +665,250 @@ func _mound(center: Vector3, radius: float, height: float, material: String = "e
 	mesh.rings = 3
 	var instance := _mesh(_model, mesh, center, _material(material))
 	instance.scale.y = height / radius
+
+
+
+# --- Köy dekorları (Görkem'in isteği, 2026-12-16; visuals.json › village_town.params.decor) ---
+# Meydana ve sokaklara yalnızca görsel küçük parçalar: kuyu/çeşme, tezgâh, araba, fıçı, sandık, saman, odun, yalak,
+# fener, sedir, çitli bostan. Medeniyetin dekor modeli (`<medeniyet>_decor_model`) bunlardan bazılarını kendi
+# parçalarıyla yeniden yazar (_decor_<tür>). Her öğe kendi pivotunda (konum, yön, ölçek) kurulur, sonunda durağan
+# parçalar tek meshte birleşir; fenerler gece yanar.
+
+## Dekor öğelerini kurar: `items` [{type, at: [x, z], rot: derece, r: yarıçap, scale?}], `y` zemin üstü.
+## Plot, etiket ve tıklama kutusu kullanılmaz.
+func build_decor(items: Array, y: float, scale_all: float = 1.0) -> void:
+	_plot.visible = false
+	_label.visible = false
+	_shape.disabled = true
+	_spinners.clear()
+	var root := _model
+	for item: Dictionary in items:
+		var kind := str(item.get("type", ""))
+		var method := "_decor_" + kind
+		if not has_method(method):
+			push_warning("[Dekor] Bilinmeyen dekor türü: %s" % kind)
+			continue
+		var at: Array = item.get("at", [0, 0])
+		var pivot := Node3D.new()
+		pivot.position = Vector3(float(at[0]), y, float(at[1]))
+		pivot.rotation.y = deg_to_rad(float(item.get("rot", 0.0)))
+		pivot.scale = Vector3.ONE * scale_all * float(item.get("scale", 1.0))
+		root.add_child(pivot)
+		_model = pivot
+		call(method, item)
+	_model = root
+	if _bake_static:
+		_bake_static_parts()
+
+
+## Fener öğesi için gece yanan küçük nokta ışığı (`_model` pivotunda, `at` yüksekliğinde).
+func _decor_light(at: Vector3, light_range: float = 2.6) -> void:
+	var light := OmniLight3D.new()
+	light.position = at
+	light.omni_range = light_range
+	light.shadow_enabled = false
+	_model.add_child(light)
+	NightLights.register_light(light)
+
+
+func _decor_well(_item: Dictionary) -> void:
+	_fountain(Vector3.ZERO, 0.45)
+
+
+func _decor_stall(_item: Dictionary) -> void:
+	_stall(Vector3.ZERO, 0.9, 0.6)
+	_crates([Vector3(0.65, 0, -0.1)], 0.24, "plank")
+
+
+func _decor_cart(item: Dictionary) -> void:
+	_cart(Vector3.ZERO, str(item.get("load", "sack")))
+
+
+func _decor_haycart(_item: Dictionary) -> void:
+	_cart(Vector3.ZERO, "hay")
+	_mound(Vector3(0, 0.34, 0), 0.25, 0.18, "hay")
+
+
+func _decor_barrels(_item: Dictionary) -> void:
+	for p: Vector3 in [Vector3(-0.15, 0, 0), Vector3(0.15, 0, 0.05), Vector3(0, 0, -0.22)]:
+		_barrel(p)
+	_barrel(Vector3(0.0, 0.3, -0.02))
+
+
+func _decor_crates(_item: Dictionary) -> void:
+	_crates([Vector3(-0.16, 0, 0), Vector3(0.16, 0, 0.04), Vector3(0, 0, -0.26)], 0.28, "plank")
+	_crates([Vector3(0.0, 0.22, -0.02)], 0.24, "timber")
+	_sacks(Vector3(0.3, 0, 0.28), 2)
+
+
+func _decor_hay(_item: Dictionary) -> void:
+	_hay_pile(Vector3(-0.15, 0, 0), 0.38)
+	_hay_pile(Vector3(0.3, 0, 0.2), 0.26)
+
+
+func _decor_woodpile(_item: Dictionary) -> void:
+	_log_pile(Vector3.ZERO, 0.8, 2)
+	_box(Vector3(0.22, 0.2, 0.22), Vector3(0.6, 0, 0.1), "timber")   # balta kütüğü
+
+
+func _decor_trough(_item: Dictionary) -> void:
+	_water_trough(Vector3.ZERO)
+
+
+func _decor_lamp(_item: Dictionary) -> void:
+	_box(Vector3(0.07, 1.0, 0.07), Vector3.ZERO, "iron")
+	_box(Vector3(0.16, 0.18, 0.16), Vector3(0, 1.0, 0), "lamp")
+	_pyramid(0.22, 0.1, 1.18, Vector3.ZERO, "iron")
+	_decor_light(Vector3(0, 1.05, 0))
+
+
+func _decor_bench(_item: Dictionary) -> void:
+	_box(Vector3(0.7, 0.06, 0.2), Vector3(0, 0.2, 0), "timber")
+	for sx: float in [-0.28, 0.28]:
+		_box(Vector3(0.06, 0.2, 0.16), Vector3(sx, 0, 0), "timber")
+
+
+## Çitli bostan: toprak sıralar, filizler, çevresinde çit (önde aralık).
+func _decor_garden(item: Dictionary) -> void:
+	var size: Array = item.get("size", [1.4, 1.0])
+	var hx := float(size[0]) / 2.0
+	var hz := float(size[1]) / 2.0
+	_box(Vector3(hx * 2.0 - 0.1, 0.04, hz * 2.0 - 0.1), Vector3.ZERO, "soil")
+	var rows := maxi(2, floori(hz * 2.0 / 0.28))
+	for i in rows:
+		var z := -hz + 0.18 + i * (hz * 2.0 - 0.36) / maxf(rows - 1, 1)
+		_box(Vector3(hx * 2.0 - 0.3, 0.06, 0.1), Vector3(0, 0.04, z), "soil_dark")
+		for k in floori(hx * 2.0 / 0.25):
+			_box(Vector3(0.08, 0.12, 0.08), Vector3(-hx + 0.25 + k * 0.25, 0.08, z), "sprout")
+	_decor_fence_run(Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz))
+	_decor_fence_run(Vector3(-hx, 0, -hz), Vector3(-hx, 0, hz))
+	_decor_fence_run(Vector3(hx, 0, -hz), Vector3(hx, 0, hz))
+	_decor_fence_run(Vector3(-hx, 0, hz), Vector3(-0.2, 0, hz))
+	_decor_fence_run(Vector3(0.2, 0, hz), Vector3(hx, 0, hz))
+
+
+## Dekor çiti (medeniyetin dekor modeli kendi çitini verir).
+func _decor_fence_run(a: Vector3, b: Vector3) -> void:
+	_fence(a, b, 0.36)
+
+
+# --- Hayvancılık parçaları (Ağıl, Tabakhane, Aşhane; dört medeniyet, 2026-12-16) ---
+
+## Koyun: yün gövde, koyu baş ve bacaklar (`facing` +1 başı +x'e).
+func _sheep(g: Vector3, facing: float = 1.0) -> void:
+	_box(Vector3(0.36, 0.22, 0.24), g + Vector3(0, 0.14, 0), "wool")
+	for sx: float in [-0.11, 0.11]:
+		for sz: float in [-0.07, 0.07]:
+			_box(Vector3(0.04, 0.14, 0.04), g + Vector3(sx, 0, sz), "wool_dark")
+	_box(Vector3(0.13, 0.12, 0.12), g + Vector3(facing * 0.22, 0.24, 0), "wool_dark")
+
+
+## İnek: kahverengi gövde, beyaz alın, küçük boynuzlar.
+func _cow(g: Vector3, facing: float = 1.0) -> void:
+	_box(Vector3(0.7, 0.34, 0.3), g + Vector3(0, 0.32, 0), "horse")
+	for sx: float in [-0.26, 0.26]:
+		for sz: float in [-0.1, 0.1]:
+			_box(Vector3(0.07, 0.32, 0.07), g + Vector3(sx, 0, sz), "horse")
+	_box(Vector3(0.24, 0.2, 0.2), g + Vector3(facing * 0.43, 0.48, 0), "horse")
+	_box(Vector3(0.02, 0.1, 0.12), g + Vector3(facing * 0.55, 0.52, 0), "wool")
+	for sz: float in [-0.09, 0.09]:
+		_box(Vector3(0.03, 0.09, 0.03), g + Vector3(facing * 0.43, 0.68, sz), "wool")
+	_box(Vector3(0.04, 0.24, 0.04), g + Vector3(-facing * 0.36, 0.22, 0), "timber")   # kuyruk
+
+
+## Su yalağı (x boyunca).
+func _water_trough(g: Vector3) -> void:
+	_box(Vector3(0.8, 0.22, 0.3), g, "timber")
+	_box(Vector3(0.7, 0.03, 0.2), g + Vector3(0, 0.2, 0), "water")
+
+
+## Deri kurutma çerçevesi: iki direk, üst kiriş, gerili deri (z yüzü kameraya bakar).
+func _hide_frame(g: Vector3) -> void:
+	for dz: float in [-0.32, 0.32]:
+		_box(Vector3(0.06, 0.95, 0.06), g + Vector3(0, 0, dz), "timber")
+	_box(Vector3(0.06, 0.06, 0.74), g + Vector3(0, 0.9, 0), "timber")
+	_box(Vector3(0.03, 0.62, 0.56), g + Vector3(0.02, 0.24, 0), "hide")
+
+
+## Tabaklama küpü: alçak geniş fıçı, içinde koyu sıvı.
+func _vat(g: Vector3) -> void:
+	_cylinder(g, 0.28, 0.4, "timber", 10)
+	_cylinder(g + Vector3(0, 0.38, 0), 0.23, 0.03, "earth", 10)
+
+
+## Ocak: taş halka, kor, üç ayak üstünde kazan.
+func _cauldron_hearth(g: Vector3) -> void:
+	_cylinder(g, 0.32, 0.14, "stone_dark", 10)
+	_cylinder(g + Vector3(0, 0.12, 0), 0.2, 0.04, "ember", 8)
+	for k in 3:
+		var a := TAU * k / 3.0
+		_box(Vector3(0.04, 0.55, 0.04), g + Vector3(cos(a) * 0.25, 0, sin(a) * 0.25), "iron")
+	_cylinder(g + Vector3(0, 0.3, 0), 0.22, 0.26, "iron", 10)
+	_smoke(g + Vector3(0, 0.7, 0), 0.6)
+
+
+# --- Kuşatma makineleri (Kuşatma Atölyesi; dört medeniyet) ---
+
+## Koçbaşı: dört tekerlek, x boyunca kütük ve demir başı (+x), isteğe bağlı çatı.
+func _ram(g: Vector3, roofed: bool) -> void:
+	for x: float in [-0.42, 0.42]:
+		for z: float in [-0.33, 0.33]:
+			_wheel(g + Vector3(x, 0, z), Vector3.BACK, 0.17)
+	_box(Vector3(1.1, 0.08, 0.6), g + Vector3(0, 0.17, 0), "plank")
+	var log := CylinderMesh.new()
+	log.top_radius = 0.11
+	log.bottom_radius = 0.11
+	log.height = 1.35
+	log.radial_segments = 6
+	var beam := _mesh(_model, log, g + Vector3(0.1, 0.42, 0), _material("timber"))
+	beam.rotation.z = PI / 2.0
+	_box(Vector3(0.2, 0.24, 0.24), g + Vector3(0.82, 0.3, 0), "iron")
+	if roofed:
+		for x: float in [-0.5, 0.5]:
+			for z: float in [-0.32, 0.32]:
+				_box(Vector3(0.07, 0.65, 0.07), g + Vector3(x, 0.25, z), "timber")
+		_roof(1.25, 0.85, 0.35, g.y + 0.9, Vector3(g.x, 0, g.z), "roof_dark")
+
+
+## Kollu mancınık: kızaklı taban, iki dikme, eğik kol (uzun ucu −x yukarıda, kısa ucunda karşı ağırlık), taş.
+func _catapult(g: Vector3) -> void:
+	for z: float in [-0.32, 0.32]:
+		_box(Vector3(1.5, 0.12, 0.12), g + Vector3(0, 0, z), "timber")
+		_box(Vector3(0.1, 1.15, 0.1), g + Vector3(0, 0.12, z), "timber")
+		var brace := BoxMesh.new()
+		brace.size = Vector3(0.07, 0.95, 0.07)
+		var b := _mesh(_model, brace, g + Vector3(0.28, 0.55, z), _material("timber"))
+		b.rotation.z = 0.5
+	_box(Vector3(0.12, 0.12, 0.78), g + Vector3(0, 0.06, 0), "timber")
+	var axle := CylinderMesh.new()
+	axle.top_radius = 0.05
+	axle.bottom_radius = 0.05
+	axle.height = 0.8
+	axle.radial_segments = 6
+	var pin := _mesh(_model, axle, g + Vector3(0, 1.25, 0), _material("iron"))
+	pin.rotation.x = PI / 2.0
+	var arm := BoxMesh.new()
+	arm.size = Vector3(2.0, 0.09, 0.09)
+	# Mil kolun 0,35 m sağında: kolun ortası milden kol yönünün tersine 0,35 m.
+	var a := _mesh(_model, arm, g + Vector3(-0.35 * cos(0.45), 1.25 + 0.35 * sin(0.45), 0), _material("plank"))
+	a.rotation.z = -0.45
+	# Kısa uçta (+x, aşağıda) karşı ağırlık sandığı; uzun uçta sapan taşı.
+	_box(Vector3(0.36, 0.34, 0.36), g + Vector3(0.58, 0.55, 0), "iron")
+	_box(Vector3(0.16, 0.14, 0.16), g + Vector3(-1.25, 1.55, 0), "stone_dark")
+
+
+## Tekerlek: `axis` yönünde dingilli silindir.
+func _wheel(center_ground: Vector3, axis: Vector3, r: float) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = r
+	mesh.bottom_radius = r
+	mesh.height = 0.07
+	mesh.radial_segments = 8
+	var wheel := _mesh(_model, mesh, center_ground + Vector3(0, r, 0), _material("timber"))
+	if axis == Vector3.RIGHT:
+		wheel.rotation.z = PI / 2.0
+	else:
+		wheel.rotation.x = PI / 2.0
 
 
 static func _box_mesh_of(size: Vector3) -> BoxMesh:

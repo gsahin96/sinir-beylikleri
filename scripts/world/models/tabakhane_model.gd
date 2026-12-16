@@ -36,17 +36,3 @@ func _build_stage(stage: int, y: float) -> void:
 				_vat(p)
 			_crates([Vector3(-1.5, y, 0.2)], 0.35, "horse")
 			_top = y + 2.8
-
-
-## Deri kurutma çerçevesi: iki direk, üst kiriş, gerili deri (z yüzü kameraya bakar).
-func _hide_frame(g: Vector3) -> void:
-	for dz: float in [-0.32, 0.32]:
-		_box(Vector3(0.06, 0.95, 0.06), g + Vector3(0, 0, dz), "timber")
-	_box(Vector3(0.06, 0.06, 0.74), g + Vector3(0, 0.9, 0), "timber")
-	_box(Vector3(0.03, 0.62, 0.56), g + Vector3(0.02, 0.24, 0), "horse")
-
-
-## Tabaklama küpü: alçak geniş fıçı, içinde koyu sıvı.
-func _vat(g: Vector3) -> void:
-	_cylinder(g, 0.28, 0.4, "timber", 10)
-	_cylinder(g + Vector3(0, 0.38, 0), 0.23, 0.03, "earth", 10)

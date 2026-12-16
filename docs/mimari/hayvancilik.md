@@ -48,7 +48,8 @@
   koyun indirimi; Nasıl Oynanır'da "HAYVANCILIK" (`help_page._livestock_text`, sayılar veriden). Simgeler
   `assets/icons/koyun|sigir|at|herd.svg` (Claude'un SVG'si, `visuals.json › icons`).
 - **Görsel:** geçici low-poly `agil_model` (`OttomanModel`; 1 çitli ağıl, saman, koyunlar; 2 ahşap barınak, yalak,
-  inek; 3 taş ağıl-ahır, iki inek), her medeniyette aynı (`visuals.json › agil`, 0/4/8). Gemini istemleri
+  inek; 3 taş ağıl-ahır, iki inek), her medeniyette aynı (`visuals.json › agil`, 0/4/8; 2026-12-16'dan beri Roma,
+  Viking ve Japon'da kendi modelleri, Ağıl, Tabakhane ve Aşhane surun dışındaki dış yolun kenarında: `gorseller.md` §4.63). Gemini istemleri
   `docs/GEMINI_PROMPTLARI.md` §21. Dış manzaranın ağaçları ve tarlaları surun dışındaki arsalardan kaçar
   (`village_view._build_scenery`).
 - **Testler** `tests/test_livestock.gd` (13); `TestCase.new_state()` sürüyü sıfırlar (eski testlerin tahıl ve yağma

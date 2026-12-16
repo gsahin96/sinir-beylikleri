@@ -45,6 +45,28 @@ func _entity_level(id: String) -> int:
 	return GameState.data.building_level(id)
 
 
+## Binalar sokağa ya da meydana döner (VillagePlan.facing; Görkem, 2026-12-16). Sur dönmez.
+func _entity_rotation(id: String) -> float:
+	return 0.0 if id == _wall_id() else VillagePlan.facing(GameData.db.village_layout, id)
+
+
+## Savunma etkili binanın (Sur) kimliği; yoksa "".
+func _wall_id() -> String:
+	var walls := GameData.db.buildings_with_effect("defense")
+	return walls[0].id if not walls.is_empty() else ""
+
+
+## Binaların arsa kenarı (döndürme dahil kapladığı kare; Sur hariç): şehir görünümü ve çevre ağaçları kaçınsın.
+func _plot_extents() -> Dictionary:
+	var layout := GameData.db.village_layout
+	var extents := {}
+	var wall := _wall_id()
+	for id: String in layout.plots:
+		if id != wall:
+			extents[id] = VillagePlan.half_extent(layout, id) * 2.0
+	return extents
+
+
 ## Oyuncunun medeniyetine özgü model varsa o (visuals.json › "roma:konak").
 func _visual_entity(id: String) -> String:
 	return GameData.db.visuals.entity_for(GameState.data.civilization, id) if GameState.is_running() else id
@@ -57,6 +79,13 @@ func _entity_info(id: String) -> Dictionary:
 	var info := {"name": building.name, "max_level": building.max_level, "under_construction": constructing}
 	if constructing:
 		info["target_level"] = job.to_level
+	if id != _wall_id():
+		# Arsa binaya göre (village_layout.json › plot_sizes); model ölçeği arsaya uyar, dönünce arka yüzler de süslenir.
+		var layout := GameData.db.village_layout
+		var fit := layout.fit_of(id)
+		info["plot_size"] = layout.size_of(id)
+		info["plot_fit"] = [fit.x, fit.y]
+		info["facing"] = roundi(rad_to_deg(_entity_rotation(id)))
 	return info
 
 
@@ -76,18 +105,60 @@ func _build_town() -> bool:
 	if scene.is_empty() or not bool(params.get("enabled", true)):
 		return false
 	var plots := {}
-	var walls := db.buildings_with_effect("defense")
-	for id: String in db.village_layout.plots:
-		if walls.is_empty() or id != walls[0].id:
-			plots[id] = db.village_layout.plots[id]
+	var extents := _plot_extents()
+	for id: String in extents:
+		plots[id] = db.village_layout.plots[id]
 	var town := (load(scene) as PackedScene).instantiate() as TownStreets
 	_static_root.add_child(town)
+	var decor := _decor_rules(civ)
 	town.build(params, db.village_layout.roads, db.village_layout.road_width, _wall_radii(), plots,
-			db.village_layout.plot_size, GROUND_TOP)
+			db.village_layout.plot_size, GROUND_TOP, extents, _decor_circles(decor))
 	_town = town
 	_town_params = params
+	_build_decor(decor, town)
 	_refresh_houses()
 	return true
+
+
+## Meydan ve sokak dekorları (Görkem'in isteği, 2026-12-16; yalnızca görsel): medeniyetin şehir görünümündeki
+## `decor` {enabled, scene, scale, items}; öğe listesi yazılmamışsa varsayılan `village_town`'ınki (yerler bütün
+## medeniyetlerde aynı, parçalar medeniyetin dekor modelinden). Kapalıysa ya da sahne yoksa {}.
+func _decor_rules(civ: String) -> Dictionary:
+	var visuals := GameData.db.visuals
+	var own: Dictionary = visuals.params_for(visuals.entity_for(civ, TOWN_ID), 0).get("decor", {})
+	var base: Dictionary = visuals.params_for(TOWN_ID, 0).get("decor", {})
+	if own.is_empty() and base.is_empty():
+		return {}
+	var rules := base.duplicate()
+	rules.merge(own, true)
+	if not bool(rules.get("enabled", true)) or str(rules.get("scene", "")).is_empty():
+		return {}
+	return rules
+
+
+## Dekor öğelerinin kapladığı daireler (x, z, yarıçap × ölçek): ağaçlar ve tarlalar kaçınsın.
+func _decor_circles(rules: Dictionary) -> Array[Vector3]:
+	var circles: Array[Vector3] = []
+	var scale_all := float(rules.get("scale", 1.0))
+	for item: Dictionary in rules.get("items", []):
+		var at: Array = item.get("at", [0, 0])
+		circles.append(Vector3(float(at[0]), float(at[1]),
+				float(item.get("r", 0.5)) * scale_all * float(item.get("scale", 1.0))))
+	return circles
+
+
+func _build_decor(rules: Dictionary, parent: Node3D) -> void:
+	if rules.is_empty():
+		return
+	var packed := load(str(rules["scene"])) as PackedScene
+	if packed == null:
+		push_error("[VillageView] Dekor sahnesi yüklenemedi: %s" % rules["scene"])
+		return
+	var decor := packed.instantiate()
+	decor.name = "Decor"
+	parent.add_child(decor)
+	decor.call("build_decor", rules.get("items", []), GROUND_TOP + TownStreets.EARTH_LIFT,
+			float(rules.get("scale", 1.0)))
 
 
 ## Durum yüklenince binalar yeniden kurulur (EntityView); medeniyet değiştiyse (görünüm ilk kurulduğunda kayıt
@@ -142,13 +213,14 @@ func _build_scenery(outer: Vector2) -> void:
 	var road_half := db.village_layout.road_width / 2.0
 	var wall_margin := float(params.get("wall_margin", 1.0))
 	# Surun dışındaki arsalar (Ağıl, 2026-12-16): ağaçlar ve tarlalar arsanın üstüne düşmesin.
-	var outer_plots: Array[Vector2] = []
-	for building_id: String in db.village_layout.plots:
+	var outer_plots: Array[Vector3] = []   # x, z, yarı kenar (döndürme dahil)
+	var extents := _plot_extents()
+	for building_id: String in extents:
 		var at := db.village_layout.plots[building_id]
-		if db.buildings.has(building_id) and not db.buildings[building_id].has_effect("defense") \
+		if db.buildings.has(building_id) \
 				and (radii.x <= 0.0 or Vector2(at.x / radii.x, at.y / radii.y).length() > 1.0):
-			outer_plots.append(at)
-	var plot_half := db.village_layout.plot_size / 2.0
+			outer_plots.append(Vector3(at.x, at.y, float(extents[building_id]) / 2.0))
+	var decor_circles := _decor_circles(_decor_rules(GameState.data.civilization if GameState.is_running() else ""))
 	var occupied := func(p: Vector2) -> float:
 		var best := INF
 		if radii.x > 0.0 and radii.y > 0.0:
@@ -156,9 +228,11 @@ func _build_scenery(outer: Vector2) -> void:
 			best = (k - 1.0) * p.length() / maxf(k, 0.001) - wall_margin   # elipse ışın boyunca uzaklık
 		for points: Array[Vector2] in roads:
 			best = minf(best, Scenery.distance_to_polyline(p, points) - road_half)
-		for at: Vector2 in outer_plots:
-			var d := Vector2(maxf(absf(p.x - at.x) - plot_half, 0.0), maxf(absf(p.y - at.y) - plot_half, 0.0))
+		for at: Vector3 in outer_plots:
+			var d := Vector2(maxf(absf(p.x - at.x) - at.z, 0.0), maxf(absf(p.y - at.y) - at.z, 0.0))
 			best = minf(best, d.length() - wall_margin)
+		for c: Vector3 in decor_circles:
+			best = minf(best, p.distance_to(Vector2(c.x, c.y)) - c.z)
 		return best
 	var scenery := (load(scene) as PackedScene).instantiate() as Scenery
 	_static_root.add_child(scenery)

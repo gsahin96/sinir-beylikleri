@@ -13,7 +13,10 @@
   sokakta −9,0), geliştirme arkada (Saray, Medrese, Cami; Elçilik'in arsası 2026-12-12'den beri boş), ekonomi sağda ve kapının sağında (Değirmen,
   Kiremithane, Hızarhane, Dökümhane, Ambar, Sığınak, Pazar; Depo iç sokakta 9,0). Yollar: kapı yolu, meydanı çevreleyen
   orta halka (12,6 × 8,2), meydandan halkaya üç çapraz sokak, iç binalara doğu-batı caddesi, halkadan her binaya kısa
-  sokak (önceden tüm yollar Konak'tan çıkıyordu). Kapalı köy yaşamı (`village_life`, §4.20) yolları Konak'tan çıkan
+  sokak (önceden tüm yollar Konak'tan çıkıyordu).
+  **2026-12-16'dan beri** (`gorseller.md` §4.63): arsalar binaya göre, binalar sokağa dönük (`VillagePlan`,
+  `EntityView._entity_rotation`), Konak meydanın arkasında, Silahhane ve Depo meydanın iki yanında, 14 bina halka yolun
+  dışında, hayvancılık binaları dış yolda; meydanda ve sokaklarda dekorlar. Kapalı köy yaşamı (`village_life`, §4.20) yolları Konak'tan çıkan
   diye varsayıyordu; yeniden açılırsa elden geçirilmeli.
 - **Harita** (`map_view.gd/tscn`): (boyut)² kare (§4.34; düz kareler MultiMesh, yer kareleri düğüm), kimlik `"x,y"`, dünyada `(x × kare, 0, y × kare)`. Tüm kareler tek görsel varlık `map_tile` (visuals.json; low-poly `map_tile_model`, §4.19; eski yer tutucu `placeholders/map_tile.tscn`). Yoldaki seferler ilerleyen sancaklar (kodda çizilir, seçilemez); sancağın arkasında gittiği yöne bakıp yürüyen low-poly bölük (Görkem'in isteği, 2026-12-06; `map_view._add_army`, asker sayısı = sınırla(yuvarla(log2(birlik + 1)), 1, 9), gövde sancak renginin koyusu; zemine `terrain_heights`'e göre oturur, yürürken sallanır). `GameDb.VIEW_ENTITY_IDS` visuals.json'daki bina/arazi dışı varlıkları listeler.
 - **Görsel sözleşme:** Her bina sahnesi `apply_visual(info: Dictionary)` uygular. `info`: `id, name, level, max_level, params, selected, under_construction, target_level`. Seçilebilmek için sahnede bir `CollisionObject3D` bulunur. `params` `visuals.json`'dan gelir (ör. `color`, sur için `radius_x/radius_z/segments/towers`). Seviye farklı bir sahne gerektirirse görünüm sahneyi kendisi değiştirir.

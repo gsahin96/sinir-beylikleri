@@ -17,8 +17,11 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
   artık bilgi ve keşif ailece (`rakipler.md` sonu; keşif yaklaşık yarıya indi). 770 test.
 - **Görkem'e öneri bekleyen:** `rivals.json › attacks.intel_max_age_hours` 12 → 36 (keşif bir saldırı aralığı boyunca
   geçerli kalsın); yalnızca ana beyliğin saldırması.
-- **Ayrı oturumda:** köy görünümü (`koy-gorunumu`, kendi dalı): Ağıl/Tabakhane/Aşhane medeniyete göre 3B, binalar
-  sokağa bakar, meydanda dekor, bina başına arsa boyutu. Bitince Görkem'in onayıyla birleşir.
+- **Köy görünümü (birleşti, `gorseller.md` §4.63):** Ağıl/Tabakhane/Aşhane ve Kuşatma Atölyesi medeniyete göre 3B,
+  binalar sokağa ya da meydana bakar (arka yüzler aynalanır), meydan ve sokak dekorları (`decor.enabled`), bina başına
+  arsa boyutu (Sığınak 2,8 … Konak/Saray 6,5) ve yeni yerleşim (Konak meydanın arkasında). Görkem'in onayıyla main'e
+  birleşti, 777 test. **Görkem'e sorulacak:** Konak/Saray çok baskın mı (`plot_fit.height_exponent`), Ağıl'ın biraz
+  kayan yeri; önde ve sağda arkasını gösteren binaların avlu süsleri görünmüyor; köy yaşamı yolları eski yerleşime göre.
 
 ### ▶ 2026-12-16 gece: hayvancılık 2. sürüm, düzeltmeler, PNG→3B dalı (YENİ SOHBET BURADAN BAŞLASIN)
 
