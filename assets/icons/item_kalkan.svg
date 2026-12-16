@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Kalkan: ahşap tahta, demir kasnak ve göbek, perçinli (Sıradan) (tools/esya_simgeleri.py) -->
+<g stroke-linejoin="round" stroke-linecap="round">
+<defs><radialGradient id="g1" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#C48A52"/><stop offset="0.5" stop-color="#94602F"/><stop offset="1" stop-color="#5C3818"/></radialGradient><radialGradient id="g2" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stop-color="#B9BEC4"/><stop offset="0.5" stop-color="#7C838C"/><stop offset="1" stop-color="#3C4249"/></radialGradient><radialGradient id="g3" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#B9BEC4"/><stop offset="0.5" stop-color="#7C838C"/><stop offset="1" stop-color="#3C4249"/></radialGradient></defs>
+<circle cx="32" cy="32" r="26" fill="url(#g1)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M20 11.2154 L20 52.7846" fill="none" stroke="#4A2C12" stroke-width="0.9"/>
+<path d="M26 8.7621 L26 55.2379" fill="none" stroke="#4A2C12" stroke-width="0.9"/>
+<path d="M32 8 L32 56" fill="none" stroke="#4A2C12" stroke-width="0.9"/>
+<path d="M38 8.7621 L38 55.2379" fill="none" stroke="#4A2C12" stroke-width="0.9"/>
+<path d="M44 11.2154 L44 52.7846" fill="none" stroke="#4A2C12" stroke-width="0.9"/>
+<circle cx="32" cy="32" r="25" fill="none" stroke="url(#g2)" stroke-width="4"/>
+<circle cx="32" cy="32" r="26.6" fill="none" stroke="#150E09" stroke-width="1.5"/>
+<circle cx="32" cy="32" r="23.2" fill="none" stroke="#150E09" stroke-width="0.9"/>
+<circle cx="57" cy="32" r="1.1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="52.2254" cy="46.6946" r="1.1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="39.7254" cy="55.7764" r="1.1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="24.2746" cy="55.7764" r="1.1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="11.7746" cy="46.6946" r="1.1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="7" cy="32" r="1.1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="11.7746" cy="17.3054" r="1.1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="24.2746" cy="8.22359" r="1.1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="39.7254" cy="8.22359" r="1.1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="52.2254" cy="17.3054" r="1.1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="32" cy="32" r="8" fill="url(#g3)" stroke="#150E09" stroke-width="1.5"/>
+<ellipse cx="29.5" cy="29.3" rx="2.6" ry="1.8" fill="#FFFFFF" fill-opacity="0.6"/>
+</g></svg>

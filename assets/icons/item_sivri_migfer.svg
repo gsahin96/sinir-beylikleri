@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Sivri miğfer: konik çelik, burunluk, perçinli kenar, arkada zincir (Nadir) (tools/esya_simgeleri.py) -->
+<g stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E3E6EA"/><stop offset="0.45" stop-color="#AEB4BC"/><stop offset="0.5" stop-color="#858C96"/><stop offset="1" stop-color="#4B525C"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.42" stop-color="#D8DEE7"/><stop offset="0.5" stop-color="#97A2B2"/><stop offset="1" stop-color="#55606F"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9BEC4"/><stop offset="0.5" stop-color="#7C838C"/><stop offset="1" stop-color="#3C4249"/></linearGradient><linearGradient id="g4" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.42" stop-color="#D8DEE7"/><stop offset="0.5" stop-color="#97A2B2"/><stop offset="1" stop-color="#55606F"/></linearGradient></defs>
+<path d="M13 38 C12 47 14 55 20 58 L44 58 C50 55 52 47 51 38 Z" fill="url(#g1)" stroke="#150E09" stroke-width="1.5"/>
+<g fill="none" stroke="#4C545E" stroke-width="0.6">
+<path d="M13.0 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M15.8 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M18.6 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M21.4 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M24.2 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M27.0 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M29.8 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M32.6 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M35.4 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M38.2 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M41.0 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M43.8 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M46.6 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M49.4 41.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M14.4 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M17.2 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M20.0 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M22.8 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M25.6 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M28.4 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M31.2 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M34.0 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M36.8 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M39.6 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M42.4 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M45.2 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M48.0 43.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M13.0 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M15.8 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M18.6 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M21.4 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M24.2 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M27.0 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M29.8 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M32.6 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M35.4 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M38.2 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M41.0 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M43.8 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M46.6 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M49.4 45.8 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M14.4 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M17.2 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M20.0 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M22.8 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M25.6 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M28.4 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M31.2 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M34.0 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M36.8 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M39.6 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M42.4 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M45.2 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M48.0 48.2 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M13.0 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M15.8 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M18.6 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M21.4 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M24.2 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M27.0 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M29.8 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M32.6 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M35.4 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M38.2 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M41.0 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M43.8 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M46.6 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M49.4 50.6 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M14.4 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M17.2 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M20.0 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M22.8 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M25.6 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M28.4 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M31.2 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M34.0 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M36.8 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M39.6 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M42.4 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M45.2 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M48.0 53.0 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M13.0 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M15.8 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M18.6 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M21.4 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M24.2 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M27.0 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M29.8 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M32.6 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M35.4 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M38.2 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M41.0 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M43.8 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M46.6 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+<path d="M49.4 55.4 a1.4 1.2 0 0 0 2.8 0"/>
+</g>
+<path d="M13 38 C12 47 14 55 20 58 L44 58 C50 55 52 47 51 38 Z" fill="none" stroke="#150E09" stroke-width="1.5"/>
+<path d="M12.5 40 C12.5 28 20 15 32 3 C44 15 51.5 28 51.5 40 Z" fill="url(#g2)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M32 4 V39" fill="none" stroke="#6E7888" stroke-width="0.9"/>
+<path d="M27 12 C22 20 19 28 18.5 38" fill="none" stroke="#FFFFFF" stroke-width="1.1" stroke-opacity="0.8"/>
+<path d="M11.5 37 H52.5 V42.5 H11.5 Z" fill="url(#g3)" stroke="#150E09" stroke-width="1.5"/>
+<circle cx="15" cy="39.8" r="1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="21" cy="39.8" r="1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="27" cy="39.8" r="1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="37" cy="39.8" r="1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="43" cy="39.8" r="1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="49" cy="39.8" r="1" fill="#E6E9EE" stroke="#150E09" stroke-width="0.8"/>
+<path d="M29.8 37 H34.2 L33.6 55 L32 57 L30.4 55 Z" fill="url(#g4)" stroke="#150E09" stroke-width="1.5"/>
+</g></svg>

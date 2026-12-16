@@ -270,3 +270,18 @@
   Önde ve sağda arkasını gösteren binaların +x/+z'deki avlu süsleri (tezgâh, saman, hayvan) arkada kalıp görünmez.
   Kapalı köy yaşamı (`village_life`) yolları eski yerleşime göre; yeniden açılırsa elden geçirilmeli. Mahalle evleri
   (`houses.max` 0) eski 4 m'lik arsa varsayımını kullanmıyor, yeni `plot_sizes`'tan kaçar.
+
+### Eşya ve hayvan simgeleri yeniden (Görkem, 2026-12-16)
+- Görkem: "eşyaların simgeleri hiç güzel değil, özellikle kılıçlar; at simgeleri de güzel değil". Referans tarz
+  `art/referans/simgeler/` (yalnızca tarz): koyu zeminde çapraz, parlak metal ağızlı, ince konturlu ve gölgeli silahlar;
+  profilden, yularlı, farklı renkte at başları.
+- Her eşyanın kendi simgesi: `assets/icons/item_<eşya kimliği>.svg` (artısız kimlik). `Icons.item_texture` önce onu,
+  yoksa yuva simgesini (`item_<yuva>`) verir; `Icons.texture` visuals.json'da yazmayan kimliği `assets/icons/<kimlik>.svg`'de
+  arar (visuals.json'a satır gerekmez). `ItemTile` eşyayı ve parşömeni koyu bir zeminde (`_well`) gösterir; boş yuva açık
+  zeminde soluk kalır. Derece arttıkça eşya görkemlenir (Genel demir/deri/keçe → Seçkin altın, mücevher, ışıltı).
+- Çizimler `tools/esya_simgeleri.py` ile üretilir (ortak degradeler: çelik, altın, tunç, deri; silahlar dik çizilip 45°
+  döner); dosyalar elle düzenlenmez, betik değişip yeniden çalıştırılır. İçinde: 20 eşya, yuvalar (silah, kalkan, zırh,
+  miğfer, binek, çanta `item_bag`, ayakkabı `item_boots`), çanta ve ayakkabı eşyaları (`bez_torba`, `deri_canta`,
+  `sirma_heybe`, `ganimet_heybesi`; `carik`, `mest`, `cizme`, `akinci_cizmesi`; veride henüz yoklar), `item_scroll`,
+  `item_revive_scroll`, sürü simgeleri `at`, `sigir`, `koyun` (at profilden baş, sığır ve koyun önden).
+- Yeni SVG'nin `.import`'u `importer="keep"` olmalı (test_svgs_are_kept_as_files).

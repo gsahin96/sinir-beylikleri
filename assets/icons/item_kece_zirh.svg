@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Keçe zırh: kapitone, kalın keçe; kumaş yaka (Sıradan) (tools/esya_simgeleri.py) -->
+<g stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E6DCC4"/><stop offset="0.5" stop-color="#BFAE88"/><stop offset="1" stop-color="#7C6C4E"/></linearGradient><clipPath id="torso"><path d="M20 8 C23 10 27 12 32 12 C37 12 41 10 44 8 L54 13 C56 18 56 24 54 28 L49 27 L48 56 C40 59 24 59 16 56 L15 27 L10 28 C8 24 8 18 10 13 Z"/></clipPath><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E77B5"/><stop offset="1" stop-color="#22406E"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E77B5"/><stop offset="1" stop-color="#22406E"/></linearGradient></defs>
+<path d="M20 8 C23 10 27 12 32 12 C37 12 41 10 44 8 L54 13 C56 18 56 24 54 28 L49 27 L48 56 C40 59 24 59 16 56 L15 27 L10 28 C8 24 8 18 10 13 Z" fill="url(#g1)" stroke="#150E09" stroke-width="1.5"/>
+<g clip-path="url(#torso)">
+<g fill="none" stroke="#6E5E40" stroke-width="0.8">
+<path d="M-20 14 L6 58"/>
+<path d="M6 14 L-20 58"/>
+<path d="M-14 14 L12 58"/>
+<path d="M12 14 L-14 58"/>
+<path d="M-8 14 L18 58"/>
+<path d="M18 14 L-8 58"/>
+<path d="M-2 14 L24 58"/>
+<path d="M24 14 L-2 58"/>
+<path d="M4 14 L30 58"/>
+<path d="M30 14 L4 58"/>
+<path d="M10 14 L36 58"/>
+<path d="M36 14 L10 58"/>
+<path d="M16 14 L42 58"/>
+<path d="M42 14 L16 58"/>
+<path d="M22 14 L48 58"/>
+<path d="M48 14 L22 58"/>
+<path d="M28 14 L54 58"/>
+<path d="M54 14 L28 58"/>
+<path d="M34 14 L60 58"/>
+<path d="M60 14 L34 58"/>
+<path d="M40 14 L66 58"/>
+<path d="M66 14 L40 58"/>
+<path d="M46 14 L72 58"/>
+<path d="M72 14 L46 58"/>
+<path d="M52 14 L78 58"/>
+<path d="M78 14 L52 58"/>
+<path d="M58 14 L84 58"/>
+<path d="M84 14 L58 58"/>
+</g>
+</g>
+<path d="M20 8 C23 10 27 12 32 12 C37 12 41 10 44 8 L54 13 C56 18 56 24 54 28 L49 27 L48 56 C40 59 24 59 16 56 L15 27 L10 28 C8 24 8 18 10 13 Z" fill="none" stroke="#150E09" stroke-width="1.5"/>
+<path d="M24 9.5 C26 16 38 16 40 9.5" fill="url(#g2)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M15.4 50 C24 52.5 40 52.5 48.6 50 L48.5 55.5 C40 58.5 24 58.5 15.5 55.5 Z" fill="url(#g3)" stroke="#150E09" stroke-width="1.5"/>
+</g></svg>

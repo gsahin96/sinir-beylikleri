@@ -2,6 +2,10 @@ class_name Icons
 extends RefCounted
 ## Arayüz simgeleri (visuals.json › icons; kaynak kimlikleri, nüfus, süre, ZP, ayarlar, inşaat, sekmeler): SVG
 ## istenen piksel boyutunda keskin çizilir ve önbelleğe alınır (Portraits ile aynı yol). Simgesi olmayan için null.
+## visuals.json'da yazmayan kimlik `assets/icons/<kimlik>.svg`'de aranır (eşyaların kendi simgeleri `item_<eşya>`,
+## Görkem 2026-12-16; yoksa ItemTile yuva simgesine düşer).
+
+const FALLBACK_PATH := "res://assets/icons/%s.svg"
 
 static var _cache: Dictionary = {}
 
@@ -10,9 +14,20 @@ static func texture(db: GameDb, id: String, size: int) -> Texture2D:
 	var key := "%s@%d" % [id, size]
 	if _cache.has(key):
 		return _cache[key]
-	var result := Portraits.load_texture(str(db.visuals.icons.get(id, "")), size)
+	var path := str(db.visuals.icons.get(id, ""))
+	if path.is_empty() and not id.is_empty() and FileAccess.file_exists(FALLBACK_PATH % id):
+		path = FALLBACK_PATH % id
+	var result := Portraits.load_texture(path, size)
 	_cache[key] = result
 	return result
+
+
+## Kahraman eşyasının simgesi: kendi simgesi (`item_<eşya>`, artısız kimlik) varsa o, yoksa yuvasınınki (`item_<yuva>`).
+static func item_texture(db: GameDb, item_id: String, slot: String, size: int) -> Texture2D:
+	var own := texture(db, "item_" + HeroItems.base_id(item_id), size) if not item_id.is_empty() else null
+	if own != null:
+		return own
+	return texture(db, "item_" + slot, size) if not slot.is_empty() else null
 
 
 ## Simge düğümü (boyut × boyut, dikeyde ortalı, tıklamayı geçirir). Simge yoksa `fallback` renginde kare.

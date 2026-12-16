@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Çarık: ham deri, çapraz sırımlı, yün dolaklı (Genel) (tools/esya_simgeleri.py) -->
+<g stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F7F2E6"/><stop offset="0.5" stop-color="#DDD3BE"/><stop offset="1" stop-color="#A99D86"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D9A878"/><stop offset="0.5" stop-color="#A67442"/><stop offset="1" stop-color="#5E3A1A"/></linearGradient></defs>
+<path d="M18 8 H34 L35 40 H17 Z" fill="url(#g1)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M17.5 13 L34.5 9" fill="none" stroke="#5C3818" stroke-width="1.6"/>
+<path d="M17.5 19 L34.5 15" fill="none" stroke="#5C3818" stroke-width="1.6"/>
+<path d="M17.5 25 L34.5 21" fill="none" stroke="#5C3818" stroke-width="1.6"/>
+<path d="M17.5 31 L34.5 27" fill="none" stroke="#5C3818" stroke-width="1.6"/>
+<path d="M17.5 37 L34.5 33" fill="none" stroke="#5C3818" stroke-width="1.6"/>
+<path d="M14 40 C14 36 36 36 38 40 C46 41 54 44 57 48 C58.5 51 57 54 54 54 H14 C12 54 12 50 14 40 Z" fill="url(#g2)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M12.5 53.5 H55 C57 53.5 58 55 57 57 H13 C12 57 11.6 55 12.5 53.5 Z" fill="#3A2410" stroke="#150E09" stroke-width="1"/>
+<path d="M22 40.5 L27 50" fill="none" stroke="#3A2410" stroke-width="1.1"/>
+<path d="M27 40.5 L22 50" fill="none" stroke="#3A2410" stroke-width="1.1"/>
+<path d="M28 40.5 L33 50" fill="none" stroke="#3A2410" stroke-width="1.1"/>
+<path d="M33 40.5 L28 50" fill="none" stroke="#3A2410" stroke-width="1.1"/>
+<path d="M34 40.5 L39 50" fill="none" stroke="#3A2410" stroke-width="1.1"/>
+<path d="M39 40.5 L34 50" fill="none" stroke="#3A2410" stroke-width="1.1"/>
+<path d="M40 40.5 L45 50" fill="none" stroke="#3A2410" stroke-width="1.1"/>
+<path d="M45 40.5 L40 50" fill="none" stroke="#3A2410" stroke-width="1.1"/>
+</g></svg>

@@ -1,13 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
-<!-- Sığır: kahverengi gövde, beyaz alın, boynuzlar (sola bakar) -->
-<path d="M22 44 V57 M28 45 V57 M46 45 V57 M52 44 V57" fill="none" stroke-width="5"/>
-<path d="M58 30 C61 36 60 42 57 46" fill="none" stroke-width="3"/>
-<rect x="18" y="24" width="40" height="23" rx="9" fill="#8A5A34"/>
-<path d="M34 25 C38 31 44 31 47 25 Z" fill="#F0E9D8" stroke-width="2.5"/>
-<path d="M20 22 C11 20 5 26 6 33 C7 39 13 41 19 39 C23 35 24 27 20 22 Z" fill="#8A5A34"/>
-<path d="M9 28 C8 32 9 35 11 37 C13 33 13 29 9 28 Z" fill="#F0E9D8" stroke-width="2.5"/>
-<path d="M12 22 C10 16 13 12 17 11 M20 22 C22 16 26 14 29 15" fill="none" stroke="#F0E9D8" stroke-width="3"/>
-<path d="M12 22 C10 16 13 12 17 11 M20 22 C22 16 26 14 29 15" fill="none" stroke="#2A1B12" stroke-width="1.2"/>
-</g>
-</svg>
+<!-- Sığır (sürü): önden baş, kahverengi-beyaz, boynuzlu (tools/esya_simgeleri.py) -->
+<g stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9876A"/><stop offset="1" stop-color="#6E4A34"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9876A"/><stop offset="1" stop-color="#6E4A34"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFBEF"/><stop offset="0.5" stop-color="#E6D9BC"/><stop offset="1" stop-color="#A8977A"/></linearGradient><linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFBEF"/><stop offset="0.5" stop-color="#E6D9BC"/><stop offset="1" stop-color="#A8977A"/></linearGradient><linearGradient id="g5" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B07040"/><stop offset="0.5" stop-color="#8A5230"/><stop offset="1" stop-color="#4E2A14"/></linearGradient><linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2C2B0"/><stop offset="1" stop-color="#C08470"/></linearGradient></defs>
+<path d="M14 20 C10 16 6 16 3 18 C5 23 10 25 16 25 Z" fill="url(#g1)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M50 20 C54 16 58 16 61 18 C59 23 54 25 48 25 Z" fill="url(#g2)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M19 14 C15 10 13 5 15 2 C17 6 20 9 24 11 Z" fill="url(#g3)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M45 14 C49 10 51 5 49 2 C47 6 44 9 40 11 Z" fill="url(#g4)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M16 16 C18 10 25 8 32 8 C39 8 46 10 48 16 C49 26 46 36 44 44 L20 44 C18 36 15 26 16 16 Z" fill="url(#g5)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M27 10 C30 15 31 22 32 30 C33 22 34 15 37 10 C35 9 29 9 27 10 Z" fill="#F7F2E6" stroke="none"/>
+<path d="M16 16 C18 10 25 8 32 8 C39 8 46 10 48 16 C49 26 46 36 44 44 L20 44 C18 36 15 26 16 16 Z" fill="none" stroke="#150E09" stroke-width="1.5"/>
+<path d="M19 40 C19 34 25 32 32 32 C39 32 45 34 45 40 C45 50 40 56 32 56 C24 56 19 50 19 40 Z" fill="url(#g6)" stroke="#150E09" stroke-width="1.5"/>
+<ellipse cx="26.5" cy="44" rx="2.3" ry="3" fill="#5A2A20" stroke="#150E09" stroke-width="0.8"/>
+<ellipse cx="37.5" cy="44" rx="2.3" ry="3" fill="#5A2A20" stroke="#150E09" stroke-width="0.8"/>
+<path d="M26 51 C30 53 34 53 38 51" fill="none" stroke="#150E09" stroke-width="1"/>
+<ellipse cx="23.5" cy="24" rx="2.2" ry="2.6" fill="#1A0F08" stroke="#150E09" stroke-width="0.8"/>
+<ellipse cx="40.5" cy="24" rx="2.2" ry="2.6" fill="#1A0F08" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="22.9" cy="23.2" r="0.7" fill="#FFFFFF"/>
+<circle cx="39.9" cy="23.2" r="0.7" fill="#FFFFFF"/>
+</g></svg>
