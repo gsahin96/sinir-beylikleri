@@ -193,6 +193,9 @@ static func count(db: GameDb, s: GameStateData, unit_id: String = "") -> int:
 		# Kayan nokta payı: kaynağın yeteceği hesaplanan anda miktar bedelin hemen altında kalabilir.
 		var free: float = s.resources.get(res_id, 0.0) - kept.get(res_id, 0) + Governor.AFFORD_EPSILON
 		n = mini(n, floori(free / cost[res_id]))
+	var by_animals := Livestock.max_units(s, db, unit_id)   # atlı at, kuşatma makinesi sığır ister
+	if by_animals >= 0:
+		n = mini(n, by_animals)
 	return maxi(n, 0)
 
 
@@ -218,7 +221,7 @@ static func _next_time_for(db: GameDb, s: GameStateData, unit_id: String) -> flo
 	var need: Dictionary[String, int] = reserve(db, s, _is_focus_order(s))
 	for res_id: String in db.units[unit_id].cost:
 		need[res_id] = need.get(res_id, 0) + db.units[unit_id].cost[res_id]
-	var wait := Governor.seconds_until_affordable(db, s, need)
+	var wait := maxf(Governor.seconds_until_affordable(db, s, need), Livestock.seconds_until(db, s, unit_id))
 	return s.last + maxf(wait, Governor.MIN_WAIT_SEC) if wait < INF else INF
 
 

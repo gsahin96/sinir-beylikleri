@@ -1,7 +1,7 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-16 · Durum: **main yayınlanmadı (origin'den 59 commit önde), kayıt v53, `test_tools` false,
-744 test geçiyor.** Yayında olan hâlâ v0.8.2 (kayıt v43). Ayrıntılı özet CLAUDE.md §8.
+Son güncelleme: 2026-12-16 akşam · Durum: **main yayınlanmadı (origin'den ~65 commit önde), kayıt v54, `test_tools`
+false, 757 test geçiyor.** Yayında olan hâlâ v0.8.2 (kayıt v43). Ayrıntılı özet CLAUDE.md §8.
 
 **Bu dosya kısa tutulur** (~10 KB): yalnızca son 2–3 oturum, açık konular ve tuzaklar. Yeni oturum notu en üste eklenir;
 eskiyen notlar `docs/handoff_arsiv.md`'ye taşınır (orada ayrıca eski oturum günlükleri, mimari özeti, autoload/çekirdek
@@ -9,6 +9,21 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 `docs/mimari/<konu>.md` (dizin CLAUDE.md §4.9) → ilgili `scripts/core/` dosyası. Komutlar CLAUDE.md §4.8.
 
 ## Son oturumlar
+
+### ▶ 2026-12-16 akşam: hayvancılık (YENİ SOHBET BURADAN BAŞLASIN)
+
+- Ağ denemelerinin beşi turlu savaştan sonra ve hayvancılıktan sonra kaynak koddan açılan sunucuda geçti (aşağıda).
+- **Hayvancılık uygulandı** (Görkem kapsamı seçti, sayıları onayladı; `docs/mimari/hayvancilik.md` §4.60, tasarım
+  `docs/TASARIM_HAYVANCILIK.md`): Ağıl (surun dışında, sol köşe; geçici low-poly model), köy başına koyun/sığır/at sürüsü,
+  mevsimli doğum, kış yemi ve açlıkta önce hayvanlar, koyun tüketimi azaltır / sığır tahılı artırır, atlılar at,
+  koçbaşı 2 / mancınık 4 sığır ister, Çarşı'da "Sürü sat", kazanan saldıran %15'ini götürür, üst çubukta Sürü, kayıt v54,
+  Ağıl görevleri q213–q217. Commit'ler fc40397, 6313921 ve belge commit'i.
+- **Görkem'in denemesi gereken:** yeni oyunda Ağıl kurup sürünün büyümesi, kışın tahıl dengesi (kış yemi ×25 hızda
+  hissedilir), Akıncı eğitirken at beklemek (Ahır 1'de saatte 0,6 × hız), Çarşı'da satış, bir saldırıda sürü
+  kaybı/kazancı. Ekran görüntüleriyle bakıldı, elle oynanmadı.
+- **Açık:** Ağıl'ın Gemini çizimleri (`GEMINI_PROMPTLARI.md` §21); ikinci aşama (mera, yayla göçü, sürü baskınları,
+  gezgin tüccardan hayvan, beylik sürüsü) oynandıktan sonra; denge (at doğumu, satış fiyatları, kış yemi) Görkem
+  oynadıkça.
 
 ### ▶ 2026-12-14 akşam – 2026-12-16: YENİ SOHBET BURADAN BAŞLASIN (uzun sohbetin özeti; bağlam iki kez sıfırlandı)
 
@@ -47,16 +62,14 @@ denedikçe geri bildirim verdi; Claude ekran görüntüleri ve headless ölçüm
   fetih), `net_team_smoke`, `net_joint_smoke` (3 turluk ortak savaş), `net_lobby_smoke`. Lobi denemesi takım modlu
   sunucu ister: sunucu `--lobby --teams 2v2`, deneme `... A B --no-bots` (`test_tools` false iken YZ eklenemez);
   "Herkes tek" sunucuda `lobby_bad_command` verir. Dışa aktarılmış exe ile denenmedi (sürüm akışının adımı).
-- **Hayvancılık:** Görkem kapsamı seçti (2026-12-16: çekirdek; atlıya at zorunlu; koyun/sığır satış + üretim bonusu +
-  kuşatmaya öküz; üst çubukta "Sürü" simgesi). Sayılı tasarım `docs/TASARIM_HAYVANCILIK.md`, **sayıların onayı
-  bekleniyor**; kod yok.
+- **Hayvancılık:** uygulandı (yukarıdaki not).
 - Japon B grubu çizimleri, dekor (§18) ve zemin dokuları (§19) Gemini'den bekleniyor (notları `docs/handoff_arsiv.md` en üstte).
 - Sonraki sürüm (v0.8.3 ya da v0.9): kayıt v53, v0.8.2 ile uyumsuz; akış "Açık konular"da.
 
 ## Açık konular (2026-12-16)
 
 - **Görkem'de:** son sohbetteki değişikliklerin oyunda denenmesi (özellikle çevrimiçi: turlu savaş, beylik gelişmesi,
-  takım raporları); hayvancılık kararı; Japon B grubu, dekor ve zemin çizimleri.
+  takım raporları, hayvancılık); Ağıl, Japon B grubu, dekor ve zemin çizimleri.
 - **Denge izlenecek:** beyliklerin sabrı tükenince neredeyse eşit güçle saldırması (iki taraf ağır kayıp), beylik
   köyleri 15×15 haritada kalabalık olabilir (`rivals.json › growth`), vahaların büyümesi.
 - **Feodal Japonya, Roma ölçeği, köy yaşamı, nehir** notları değişmedi (arşivdeki 2026-12-13 açık konuları).

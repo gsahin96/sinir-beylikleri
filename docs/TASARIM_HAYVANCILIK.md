@@ -1,9 +1,10 @@
-# Hayvancılık — Tasarım (öneri, Görkem'in onayı bekliyor)
+# Hayvancılık — Tasarım (uygulandı, 2026-12-16; ayrıntı `docs/mimari/hayvancilik.md` §4.60)
 
 2026-12-16. Görkem'in kararları: **çekirdek kapsam** (mera, yayla göçü ve sürü baskınları ikinci aşamada),
 **atlı birlik at ister**, koyun ve sığır **Çarşı'da altına satılır + üretim bonusu verir + kuşatma makineleri öküz
-ister**, sayılar **üst çubukta tek "Sürü" simgesi** (ipucunda döküm). Aşağıdaki **sayıların hepsi öneri**; Görkem
-onaylayınca `data/livestock.json`'a girer, değiştirmek için kod gerekmez.
+ister**, sayılar **üst çubukta tek "Sürü" simgesi** (ipucunda döküm). Görkem sayıları onayladı ("sayılar uygun");
+hepsi `data/livestock.json`'da, değiştirmek için kod gerekmez. Uygulamada değişen: Ağıl'ın arsası surun dışında (§2),
+açlıkta önce hayvanlar ölür (§5, öneri olduğu gibi).
 
 ## 1. Neden bu biçim
 

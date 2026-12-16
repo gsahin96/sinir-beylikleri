@@ -217,6 +217,22 @@ static func max_units(s: GameStateData, db: GameDb, unit_id: String) -> int:
 	return best
 
 
+## `n` birliğin hayvanları doğana kadar kalan saniye (yetiyorsa 0; doğum yoksa ya da kapasite yetmiyorsa INF).
+## Doğum hızı şu anki mevsimle (vali ve köy emri için yaklaşık bekleme).
+static func seconds_until(db: GameDb, s: GameStateData, unit_id: String, n: int = 1) -> float:
+	var wait := 0.0
+	for id: String in db.units[unit_id].animals:
+		var need: int = db.units[unit_id].animals[id] * n
+		var have: float = s.village.herd.get(id, 0.0)
+		if have + 1e-6 >= need:
+			continue
+		var rate := births_per_hour(db, s, id)
+		if rate <= 0.0 or need > capacity(db, s, id):
+			return INF
+		wait = maxf(wait, (need - have) / rate * 3600.0)
+	return wait
+
+
 ## Satış için gereken bina oyuncunun bir köyünde var mı.
 static func can_sell_anywhere(db: GameDb, s: GameStateData) -> bool:
 	for v in s.player.villages:

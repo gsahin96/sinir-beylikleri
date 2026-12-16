@@ -1376,3 +1376,24 @@ bağlarım.
 | ⏳ `portre_viking_valslongva` / ⏳ `figur_viking_valslongva` | `SUBJECT: Viking traction stone-thrower (valslöngva): a tall wooden frame, a long arm with many pulling ropes and a sling with a stone; warriors in mail pulling the ropes.` |
 | ⏳ `portre_japon_hajotsui` / ⏳ `figur_japon_hajotsui` | `SUBJECT: Japanese battering ram (hajōtsui): a heavy log hanging from ropes inside a wooden frame covered with wet straw mats on wheels; ashigaru pushing it.` |
 | ⏳ `portre_japon_tosekiki` / ⏳ `figur_japon_tosekiki` | `SUBJECT: Japanese traction stone-thrower (tōsekiki): a wooden frame with a long throwing arm, many pulling ropes and a sling with a stone; ashigaru in conical jingasa hats pulling the ropes.` |
+
+## 21. Ağıl (hayvancılık; Görkem, 2026-12-16; 6 bina resmi)
+
+Yeni bina **Ağıl** (kimlik `agil`; özel adları Roma **Ovile**, Viking **Fjós**, Japon **Bokujō**) koyunları ve sığırları
+barındırır. Köyde **surun dışında, sol köşede** durur (tarlaların yanında). Oyunda şimdilik her medeniyette kodla kurulan
+geçici low-poly ağıl (`agil_model`: çitli ağıl, saman, koyunlar, inekler) görünüyor; çizimler gelince köyde 2B olur.
+
+**Nasıl:** §20 ile aynı: Osmanlı, Roma ve Viking **üç aşama tek resimde**, o medeniyetin bina sohbetinde, ekte o
+medeniyetin temiz bir bina çizimi (`bina_osm_ahir` ya da `bina_<roma|viking>_ahir` iyi gider) ve başında
+`Match the style, camera, plot and light grey background of the attached image exactly.` İnsan yok, bayrak yok, yazı
+yok; hayvanlar çizilir. Japon binası §15.4 kurallarıyla her aşama ayrı resim, insan ölçeğinde. Dosyaları
+`art/gemini/`'nin köküne tablodaki adlarla kaydet.
+
+| Dosya adı | Prompt |
+|---|---|
+| ⏳ `bina_osm_agil` | `BUILDING: Ağıl, a sheepfold and cattle pen outside the town walls. No people, no flags or banners, no text. STAGE 1: a square pen of rough wooden fencing with a gate, a haystack, a wooden water trough, four white sheep with dark faces. STAGE 2: a low open timber shelter with a terracotta tile roof along one side of a larger fenced pen, a haystack, a trough, a flock of six sheep and one brown cow. STAGE 3: a long cut-stone barn with a tiled roof and an arched door, a wide fenced yard with a gate, two haystacks, a long stone trough, a flock of sheep and two brown cows with small horns.` |
+| ⏳ `bina_roma_agil` | `BUILDING: Ovile, a Roman sheepfold and cattle pen outside the walls. No people, no flags or banners, no text. STAGE 1: a square pen of wooden fencing with a gate, a haystack, a wooden trough, four white sheep. STAGE 2: an open shelter on brick pillars with a terracotta tile roof beside a larger fenced pen, a haystack, a stone trough, sheep and one cow. STAGE 3: an ochre-plastered stone stable with a tile roof and an arched door, a walled yard with a gate, haystacks, a long stone trough, a flock of sheep and two cows.` |
+| ⏳ `bina_viking_agil` | `BUILDING: Fjós, a Viking cowshed and sheep pen. No people, no flags or banners, no text. STAGE 1: a round pen of woven wattle fencing, a haystack, a wooden trough, four shaggy sheep. STAGE 2: a small plank shelter with a turf roof beside a larger wattle pen, a haystack, a trough, sheep and one shaggy brown cow. STAGE 3: a long plank-and-stone cowshed with a turf roof and carved gable ends, a fenced yard, haystacks on drying racks, a flock of sheep and two cows.` |
+| ⏳ `bina_japon_agil_1` | `BUILDING: Bokujō, the stock pen. Draw STAGE 1 (at the real human scale of the rules): a small pen of bamboo and wooden fencing with a gate, a rice-straw stack and a wooden trough, two black oxen and a few goats.` |
+| ⏳ `bina_japon_agil_2` | `BUILDING: Bokujō, the stock pen. Draw STAGE 2 (at the real human scale of the rules): one open timber shelter with a thatched roof beside a fenced pen, straw stacks, a trough, three black oxen.` |
+| ⏳ `bina_japon_agil_3` | `BUILDING: Bokujō, the stock farm. Draw STAGE 3 (at the real human scale of the rules): one long white-plastered stable with a dark tile roof and wide wooden doors on a stone base, a fenced yard, straw stacks, black oxen and horses.` |

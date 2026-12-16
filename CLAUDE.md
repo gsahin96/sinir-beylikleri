@@ -81,7 +81,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 project.godot
 CLAUDE.md
 reference/            web prototipi (sadece referans, oyuna dahil değil)
-data/                 JSON veri dosyaları (buildings, fields, units, quests, balance, visuals, world, raids, hero, rivals, victory, titles, audio, teams, bots, research_tree, civilizations, rulers, seasons, gold, bazaar)
+data/                 JSON veri dosyaları (buildings, fields, units, quests, balance, visuals, world, raids, hero, rivals, victory, titles, audio, teams, bots, research_tree, civilizations, rulers, seasons, gold, bazaar, livestock)
 scripts/
   autoload/           EventBus, GameData, GameState, GameClock, SaveSystem
   core/               saf oyun kuralları: economy, construction, training, combat, world, raids, quests, market
@@ -166,6 +166,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.57 | Altın: hazine, altın damarları, ganimet, haraç, kese; seçkin birlik ve hükümdar bedeli | `docs/mimari/altin_pazar.md` |
 | 4.58 | Çarşı: eşya ve parşömen alım satımı (altınla), vergi, gezgin tüccarlar | `docs/mimari/altin_pazar.md` |
 | 4.59 | Turlu savaş: çevrimiçinde insan oyuncular arası savaşlar tur tur, destekler katılır, geri çekilme | `docs/mimari/cok_oyunculu.md` |
+| 4.60 | Hayvancılık: Ağıl, koyun/sığır/at sürüsü, mevsimli doğum, kış yemi, atlıya at, öküz, satış, yağma | `docs/mimari/hayvancilik.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
@@ -174,6 +175,9 @@ Aşağıdaki sayılar prototiple aynıdır ve `data/` dosyalarına taşınacakt�
 ### 5.1 Kaynaklar
 - Dört kaynak: **Kereste (wood), Kil (clay), Demir (iron), Tahıl (crop)**.
 - Başlangıç: her kaynaktan 750.
+- **Hayvanlar** (Görkem, 2026-12-16; §4.60): her köyün sürüsü (koyun, sığır, at; Ağıl ve Ahır'da doğar, mevsime bağlı,
+  kışın tahıl yer). Koyun nüfus tüketimini, sığır tahılı artırır; atlılar at, kuşatma makineleri sığır ister; Çarşı'da
+  satılır, kazanan saldıran %15'ini götürür.
 - **Altın** (Görkem, 2026-12-15; §4.57): beşinci, nadir kaynak; köyde değil oyuncunun hazinesinde (sınırsız, yağmalanmaz). Altın damarı ilhakı, oba/beylik ganimeti, haraç ve macera kesesiyle gelir; seçkin birlikler ve hükümdarlar ister.
 - **Depo** kereste/kil/demir kapasitesini, **Tahıl Ambarı** tahıl kapasitesini belirler. Kapasite tablosu (seviye 0–10):
   `[800, 1200, 1700, 2300, 3100, 4000, 5000, 6300, 7800, 12000, 16000]` (tempo turu: son iki seviye 9.600 / 11.800'den; Hamam, Ahır ve Silahhane en üste çıkabilsin diye)
@@ -224,9 +228,10 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 | medrese | Medrese | 260/240/180/120 | 450 sn | Konak 4, Kışla 1 | Araştırma ağacı (§4.33): kademeler seviye 1 / 4 / 7'de açılır, araştırma süresi −%4·seviye |
 | saray | Topkapı Sarayı (Roma'da Palatium) | 400/400/380/300 | 900 sn | Konak 10, yalnızca başkent | Yeniçeri / Praetorianus eğitir; 5. seviyeden hükümdar (§4.39) |
 | atolye | Kuşatma Atölyesi (Tophane / Ballistarium / Vígsmiðja / Kōjō-sho) | 400/320/410/180 | 600 sn | Konak 5, Silahhane 3 | Koçbaşı (1) ve Mancınık (5) eğitir; eğitim × 0.9^(seviye−1) (§4.51) |
+| agil | Ağıl (Roma Ovile, Viking Fjós, Japon Bokujō; surun dışında) | 120/150/60/80 | 240 sn | Konak 2 | Koyun ve sığır barınağı: doğum ve kapasite seviyeye göre (`livestock.json`, §4.60) |
 | cami | Cami (Roma'da Templum) | 300/320/220/180 | 500 sn | Konak 5 | Medeniyete göre (§4.38): Osmanlı bu köyden saldırı +%1, nüfus tüketimi −%2, piyade eğitimi −%2, sadakat toparlanması +%10 ve düşüşü −%3; Roma köy savunması +%1, iyileşme +%1, kahraman diriltme −%3 ve iyileşme +%3, üretim +%0,5 (hepsi seviye başına) |
 
-Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; Elçilik (2026-12-06) 2026-12-12'de kaldırıldı; Medrese Görkem'in, 2026-12-07; Cami Görkem'in, 2026-12-11; Kuşatma Atölyesi Görkem'in, 2026-12-14).
+Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; Elçilik (2026-12-06) 2026-12-12'de kaldırıldı; Medrese Görkem'in, 2026-12-07; Cami Görkem'in, 2026-12-11; Kuşatma Atölyesi Görkem'in, 2026-12-14; Ağıl Görkem'in, 2026-12-16).
 
 - **İnşaat kuyruğu:** Aynı anda 1 arazi + 1 köy inşaatı (paralel). İptal edilince kaynakların tamamı iade edilir.
 
@@ -243,6 +248,7 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
 | kocbasi | Koçbaşı (savaştan önce Suru yıkar, §4.51) | 50 | 25 | 60 | 4 | 0 | 3 | 800/400/350/90 | 3600 sn | — (Atölye 1) |
 | mancinik | Mancınık (zaferden sonra bina vurur, §4.51) | 60 | 50 | 15 | 3 | 0 | 5 | 750/1000/600/90 | 7200 sn | — (Atölye 5) |
 
+- **Hayvan bedeli** (§4.60): atlılar (Akıncı ve karşılıkları) 1 at, koçbaşı 2, mancınık 4 sığır (`units.json › animals`).
 - Eğitim süresi (birim başına) = süre × 0.9^(eğitim binası seviyesi−1) ÷ hız. Her eğitim binasının kuyruğu sıralı işler, Kışla ve Ahır paralel; birlikler tek tek teslim edilir.
 - Ordu tüketimi köydeki ve seferdeki tüm birlikleri kapsar.
 
@@ -346,13 +352,14 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
   ad/şifre denetimi, tahta-parşömen köşeli arayüz, bey ekranında Omni videosu, dalgalanan bayraklar, Japon binaları üç
   aşamalı (A grubu + Sığınak/Değirmen/Hızarhane insan ölçeğinde). `balance.test_tools` false (YZ oyuncu ve "Tüm
   hammaddeleri doldur" yalnızca test araçlarıyla; denemek için geçici true).
-- **main'de yayınlanmamış (2026-12-14 – 2026-12-16; kayıt v53, v0.8.2 ile uyumsuz):** ortak saldırı (§4.50), savaş gücü
+- **main'de yayınlanmamış (2026-12-14 – 2026-12-16; kayıt v54, v0.8.2 ile uyumsuz):** ortak saldırı (§4.50), savaş gücü
   dökümü, Kuşatma Atölyesi (§4.51), beyliklerin aklı ve gelişmesi (köy, vaha, bölge merkezi; §4.21 sonu), büyüyen obalar
   ve vahalar, mevsimler (§4.55), altın ve Çarşı (§4.57–4.58), + basma ve el ile birleştirme (§4.56), turlu savaş
   (§4.59), takım raporları, Beylik sekmesi, hava ve gün düzeni sesleri (§4.53, `ortam_ses.md` sonu), yeni yürüyen
-  ordular. Kitap tasarımı denendi, geri alındı. Son sohbetin özeti `docs/HANDOFF.md` en üstte.
-- **Sıradaki:** Görkem'in son değişiklikleri (özellikle çevrimiçi) denemesi; hayvancılık kararı (öneriler HANDOFF'ta);
-  sonraki sürüm; Japon B grubunun kalan çizimleri (Gemini §15.4); dekor (§18) ve zemin dokuları (§19) Gemini'den.
+  ordular, hayvancılık (Ağıl, sürü, atlıya at; §4.60). Kitap tasarımı denendi, geri alındı. Son sohbetin özeti
+  `docs/HANDOFF.md` en üstte.
+- **Sıradaki:** Görkem'in son değişiklikleri (özellikle çevrimiçi ve hayvancılık) denemesi; Ağıl'ın Gemini çizimleri
+  (§21); hayvancılığın ikinci aşaması (mera, yayla göçü, sürü baskınları) oynandıktan sonra; sonraki sürüm; Japon B grubunun kalan çizimleri (Gemini §15.4); dekor (§18) ve zemin dokuları (§19) Gemini'den.
 - Mobil uyarlama şimdilik planda yok.
 - Açık notlar:
   - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.
