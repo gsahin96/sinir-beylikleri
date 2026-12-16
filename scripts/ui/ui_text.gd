@@ -176,7 +176,24 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 		var production: Dictionary = fx["production_bonus"]
 		lines.append("%s üretimi +%%%d" % [db.resources[production["resource"]].name,
 				roundi(production["per_level"] * level * 100.0)])
+	if fx.has("herd"):
+		for animal: String in fx["herd"]:
+			var table: Array = db.livestock.animals[animal]["capacity"]
+			var births: Array = db.livestock.animals[animal]["births"]
+			var i := clampi(level, 0, table.size() - 1)
+			lines.append("%s: en çok %s, saatte %s doğar" % [db.livestock.name_of(animal), number(int(table[i])),
+					decimal(float(births[i]))])
 	return lines
+
+
+## Ağıl/Ahır panelindeki "Sürü" satırları: köydeki adet / kapasite ve şu anki doğum (hız ve mevsim dahil).
+static func herd_lines(db: GameDb, s: GameStateData, building: BuildingDef) -> String:
+	var lines := PackedStringArray()
+	for animal: String in building.effects.get("herd", []):
+		lines.append("%s %s / %s · %s" % [db.livestock.name_of(animal), number(Livestock.count(s, animal)),
+				number(Livestock.capacity(db, s, animal)), herd_growth_text(db, s, animal)])
+	lines.append("%s: doğum ×%s" % [Seasons.current(db, s)["name"], decimal(Livestock.season_birth_factor(db, s))])
+	return "\n".join(lines)
 
 
 ## Rapordaki iyileşenler için bildirim eki: " · 3 asker iyileşti"; iyileşen yoksa "".
@@ -399,6 +416,15 @@ static func training_failure(db: GameDb, s: GameStateData, unit_id: String, code
 		Training.FAIL_GOLD:
 			return "Hazinede yeterli altın yok (%s); en fazla %d %s" % [UiText.number(Gold.amount(s)),
 					Training.max_affordable(db, s, unit_id), db.units[unit_id].name]
+		Training.FAIL_ANIMALS:
+			var needs := PackedStringArray()
+			for animal: String in db.units[unit_id].animals:
+				var home := Livestock.housing(db, animal)
+				needs.append("%s %s (köyde %d%s)" % [UiText.number(db.units[unit_id].animals[animal]),
+						db.livestock.name_of(animal).to_lower(), Livestock.count(s, animal),
+						"; %s'da yetişir" % db.buildings[home].name if not home.is_empty() else ""])
+			return "Birlik başına %s gerekir; en fazla %d %s" % [", ".join(needs),
+					Training.max_affordable(db, s, unit_id), db.units[unit_id].name]
 		_:
 			return "Bu birlik eğitilemez"
 
@@ -591,6 +617,20 @@ static func scroll_report(value: Variant) -> Dictionary:
 static func scroll_found_text(db: GameDb, value: Variant) -> String:
 	var r := scroll_report(value)
 	return ("Bulunan: %s" if r["kept"] else "Çanta dolu: %s bırakıldı") % scroll_name(db, int(r["tier"]))
+
+
+## Sürü satışı yapılamıyorsa nedeni (Livestock.check_sell kodu).
+static func herd_sell_failure(db: GameDb, code: String) -> String:
+	match code:
+		Livestock.FAIL_LOCKED:
+			var parts := PackedStringArray()
+			for building_id: String in db.livestock.sell_requires:
+				parts.append("%s %d" % [db.buildings[building_id].name, db.livestock.sell_requires[building_id]])
+			return "Satmak için bir köyünde %s gerekir" % ", ".join(parts)
+		Livestock.FAIL_COUNT:
+			return "Yeterli hayvan yok: %d hayvanlık partilerle satılır" % db.livestock.sell_batch
+		_:
+			return "Bu hayvan satılamaz"
 
 
 static func bazaar_failure(db: GameDb, code: String) -> String:
@@ -1551,7 +1591,11 @@ static func production_tooltip(db: GameDb, s: GameStateData, res_id: String) -> 
 	if res_id == db.balance.upkeep_resource:
 		var army := Economy.army_upkeep(db, s)
 		var upkeep := Economy.upkeep_per_hour(db, s)
-		var who := "nüfus %d%s" % [Economy.population(db, s), ", ordu %s" % decimal(army) if army > 0.0 else ""]
+		var feed := Livestock.feed_per_hour(db, s)
+		var sheep := Livestock.upkeep_reduction(db, s)
+		var who := "nüfus %d%s%s%s" % [Economy.population(db, s), ", ordu %s" % decimal(army) if army > 0.0 else "",
+				", kış yemi %s" % decimal(feed) if feed > 0.0 else "",
+				", koyunlar −%%%s" % percent(sheep) if sheep > 0.0 else ""]
 		lines.append(("[table=2][cell]Tüketim [color=%s](%s)[/color][/cell][cell padding=18,0,0,0][right][color=#C0392B]%s[/color]" \
 				+ "[/right][/cell][cell][b]Net[/b][/cell][cell padding=18,0,0,0][right][b]%s[/b][/right][/cell][/table]") \
 				% [muted, who, rate(-upkeep), rate(total - upkeep)])
@@ -1590,7 +1634,54 @@ static func _production_source_name(db: GameDb, s: GameStateData, res_id: String
 			return "Haraç (%d tabi rakip)" % Rivals.vassal_count(s)
 		Economy.SOURCE_SEASON:
 			return "Mevsim: %s" % Seasons.current(db, s)["name"]
+		Economy.SOURCE_HERD:
+			return "Sürü (%s)" % herd_bonus_names(db, s, res_id)
 	return str(part["source"])
+
+
+## Sürünün ipucu (üst çubuk; düz metin): tür başına adet / kapasite ve saatlik doğum, mevsim, faydalar, kış yemi.
+static func herd_tooltip(db: GameDb, s: GameStateData) -> String:
+	var lines := PackedStringArray(["Sürü · %s" % s.village_name])
+	for animal in db.livestock.ids:
+		var home := Livestock.housing(db, animal)
+		var cap := Livestock.capacity(db, s, animal)
+		if cap <= 0 and Livestock.count(s, animal) <= 0:
+			lines.append("  %s: yok (%s kurunca yetişir)" % [db.livestock.name_of(animal), db.buildings[home].name])
+			continue
+		lines.append("  %s: %s / %s · %s" % [db.livestock.name_of(animal), number(Livestock.count(s, animal)),
+				number(cap), herd_growth_text(db, s, animal)])
+	var season := Seasons.current(db, s)
+	lines.append("Mevsim: %s (doğum ×%s)" % [season["name"], decimal(Livestock.season_birth_factor(db, s))])
+	var sheep := Livestock.upkeep_reduction(db, s)
+	if sheep > 0.0:
+		lines.append("Koyunlar: nüfusun tahıl tüketimi −%%%s" % percent(sheep))
+	var crop: float = Livestock.production_bonus(db, s).get("crop", 0.0)
+	if crop > 0.0:
+		lines.append("Sığırlar: tahıl üretimi +%%%s" % percent(crop))
+	var feed := Livestock.feed_per_hour(db, s)
+	if feed > 0.0:
+		lines.append("Kış yemi: saatte %s tahıl" % decimal(feed))
+	else:
+		lines.append("Kışın hayvanlar tahıl yer; tahıl biterse önce hayvanlar ölür.")
+	lines.append("Atlılar at, kuşatma makineleri sığır ister; Çarşı'da satılır.")
+	return "\n".join(lines)
+
+
+## "saatte +1,5" ya da barınak doluysa "dolu" (kapasiteyi aşan doğum kaybolur).
+static func herd_growth_text(db: GameDb, s: GameStateData, animal: String) -> String:
+	if Livestock.count(s, animal) >= Livestock.capacity(db, s, animal):
+		return "dolu"
+	return "saatte +%s" % decimal(Livestock.births_per_hour(db, s, animal))
+
+
+## Üretim bonusu veren hayvanlar ("40 sığır").
+static func herd_bonus_names(db: GameDb, s: GameStateData, res_id: String) -> String:
+	var parts := PackedStringArray()
+	for animal in db.livestock.ids:
+		var bonus: Dictionary = db.livestock.animals[animal]["bonus"]
+		if not bonus.is_empty() and bonus["type"] == LivestockDef.BONUS_PRODUCTION and bonus["resource"] == res_id:
+			parts.append("%s %s" % [number(Livestock.count(s, animal)), db.livestock.name_of(animal).to_lower()])
+	return ", ".join(parts)
 
 
 ## Mevsimin etkileri, bildirime eklenecek biçimde (": tahıl −%25, ordular %25 yavaş"; etkisizse "").

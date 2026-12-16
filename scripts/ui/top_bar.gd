@@ -19,6 +19,8 @@ var _pause_banner := PauseBanner.new()
 var _clock := Button.new()
 ## Hazine (altın; Görkem 2026-12-15): simge ve miktar, ipucunda saatlik gelir.
 var _gold := Button.new()
+## Sürü (Görkem 2026-12-16; Livestock): köyün toplam hayvanı, ipucunda koyun/sığır/at dökümü; tıklayınca Ağıl.
+var _herd := Button.new()
 ## Nüfus uçan simgeleri (FxLayer, Görkem 2026-12-14): simgeler yoldayken artış bekletilir, vardıkça sayılır.
 const POPULATION_GROUP := &"population_display"
 const PULSE_SCALE := 1.45
@@ -87,6 +89,17 @@ func _ready() -> void:
 	_gold.icon = Icons.texture(GameData.db, Gold.ID, ICON_SIZE)
 	_population.get_parent().add_child(_gold)
 	_population.get_parent().move_child(_gold, _vp.get_index())
+	_herd.theme_type_variation = &"GhostButton"
+	_herd.focus_mode = Control.FOCUS_NONE
+	_herd.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_herd.icon = Icons.texture(GameData.db, "herd", ICON_SIZE)
+	_herd.pressed.connect(func() -> void:
+		var homes := GameData.db.buildings_with_effect("herd")
+		if not homes.is_empty():
+			EventBus.view_requested.emit("village")
+			EventBus.selection_requested.emit("building", homes[homes.size() - 1].id))
+	_population.get_parent().add_child(_herd)
+	_population.get_parent().move_child(_herd, _gold.get_index())
 	# Nüfus simgesi yazının hemen solunda (ZP düğmesi yerleştikten sonra).
 	var population_icon := Icons.rect(GameData.db, "population", ICON_SIZE)
 	_population_icon = population_icon
@@ -186,6 +199,13 @@ func _refresh_gold() -> void:
 	lines.append("Altın damarlarını ilhak et, obaları ve beylikleri yağmala, maceralarda kese bul.")
 	lines.append("Seçkin birlikler ve hükümdarlar altın da ister.")
 	_gold.tooltip_text = "\n".join(lines)
+	_refresh_herd(db, s)
+
+
+## Sürü düğmesi: köyün toplam hayvanı; ipucunda tür başına adet / kapasite, saatlik doğum, faydalar, kış yemi.
+func _refresh_herd(db: GameDb, s: GameStateData) -> void:
+	_herd.text = UiText.number(Livestock.total(db, s))
+	_herd.tooltip_text = UiText.herd_tooltip(db, s)
 
 
 ## Uçan nüfus simgelerinin hedefi: nüfus simgesinin ortası.

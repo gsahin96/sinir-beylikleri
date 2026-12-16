@@ -141,6 +141,14 @@ func _build_scenery(outer: Vector2) -> void:
 		roads.append(points)
 	var road_half := db.village_layout.road_width / 2.0
 	var wall_margin := float(params.get("wall_margin", 1.0))
+	# Surun dışındaki arsalar (Ağıl, 2026-12-16): ağaçlar ve tarlalar arsanın üstüne düşmesin.
+	var outer_plots: Array[Vector2] = []
+	for building_id: String in db.village_layout.plots:
+		var at := db.village_layout.plots[building_id]
+		if db.buildings.has(building_id) and not db.buildings[building_id].has_effect("defense") \
+				and (radii.x <= 0.0 or Vector2(at.x / radii.x, at.y / radii.y).length() > 1.0):
+			outer_plots.append(at)
+	var plot_half := db.village_layout.plot_size / 2.0
 	var occupied := func(p: Vector2) -> float:
 		var best := INF
 		if radii.x > 0.0 and radii.y > 0.0:
@@ -148,6 +156,9 @@ func _build_scenery(outer: Vector2) -> void:
 			best = (k - 1.0) * p.length() / maxf(k, 0.001) - wall_margin   # elipse ışın boyunca uzaklık
 		for points: Array[Vector2] in roads:
 			best = minf(best, Scenery.distance_to_polyline(p, points) - road_half)
+		for at: Vector2 in outer_plots:
+			var d := Vector2(maxf(absf(p.x - at.x) - plot_half, 0.0), maxf(absf(p.y - at.y) - plot_half, 0.0))
+			best = minf(best, d.length() - wall_margin)
 		return best
 	var scenery := (load(scene) as PackedScene).instantiate() as Scenery
 	_static_root.add_child(scenery)

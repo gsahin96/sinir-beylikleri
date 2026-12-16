@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Koyun: yün gövde, koyu baş ve bacaklar (sola bakar) -->
+<path d="M24 44 V56 M30 45 V56 M42 45 V56 M48 44 V56" fill="none" stroke-width="5"/>
+<path d="M20 38 C14 36 14 26 21 25 C21 17 31 15 34 20 C38 14 48 16 48 23 C55 22 58 31 53 35 C56 41 50 47 44 45 C40 50 32 50 29 46 C23 49 17 44 20 38 Z" fill="#F0E9D8"/>
+<path d="M18 26 C10 26 6 32 8 38 C10 42 16 42 19 39 C21 35 22 29 18 26 Z" fill="#3A2C22"/>
+<path d="M14 27 C11 24 8 25 7 27" fill="none" stroke-width="3"/>
+<circle cx="12" cy="32" r="1.4" fill="#F0E9D8" stroke="none"/>
+</g>
+</svg>

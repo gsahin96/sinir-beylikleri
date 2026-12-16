@@ -150,6 +150,10 @@ func refresh_live(db: GameDb, s: GameStateData) -> void:
 	if db.units[unit_id].gold > 0:   # seçkin birlik: altın çipi (hazineden)
 		cost[Gold.ID] = db.units[unit_id].gold * maxi(count, 1)
 		available[Gold.ID] = s.gold
+	var animals := Livestock.unit_cost(db, unit_id, maxi(count, 1))   # atlı at, kuşatma makinesi sığır ister
+	for animal: String in animals:
+		cost[animal] = animals[animal]
+		available[animal] = float(Livestock.count(s, animal))
 	_chips.show_cost(db, cost, available)
 	_max_button.text = "En fazla (%d)" % Training.max_affordable(db, s, unit_id)
 	var result := Training.check_train(db, s, unit_id, count)

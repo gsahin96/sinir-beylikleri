@@ -28,6 +28,9 @@ var _price := SpinBox.new()
 var _sell_button := Button.new()
 var _log := VBoxContainer.new()
 var _mine_title := Label.new()
+## "SÜRÜ SAT" (Livestock): hayvan → {"count": Label, "spin": SpinBox, "button": Button}; seçili köyün sürüsünden.
+var _herd_rows: Dictionary[String, Dictionary] = {}
+var _herd_title := Label.new()
 
 
 func _ready() -> void:
@@ -69,7 +72,8 @@ func _build() -> void:
 	subtitle.theme_type_variation = &"MutedLabel"
 	if GameData.is_valid():
 		subtitle.text = ("Kahraman eşyaları ve parşömenler altınla alınıp satılır. İlan ücretsiz ve süresiz; satıştan "
-				+ "%%%s vergi kesilir. Gezgin tüccarlar mal getirir ve ucuz ilanları alır.") % UiText.percent(GameData.db.bazaar.tax)
+				+ "%%%s vergi kesilir. Gezgin tüccarlar mal getirir ve ucuz ilanları alır. Köyün sürüsü de partilerle "
+				+ "vergisiz satılır.") % UiText.percent(GameData.db.bazaar.tax)
 	titles.add_child(title)
 	titles.add_child(subtitle)
 	header.add_child(titles)
@@ -191,6 +195,8 @@ func _build() -> void:
 	_sell_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	_sell_button.pressed.connect(_on_sell)
 	box.add_child(_sell_button)
+	if GameData.is_valid():
+		_build_herd(GameData.db, right)
 	_mine_title.theme_type_variation = &"EyebrowLabel"
 	right.add_child(_mine_title)
 	var log_title := Label.new()
@@ -245,10 +251,72 @@ func _on_sell() -> void:
 		_selected = -2
 
 
+## Sürü satışı: her hayvan için köydeki adet, parti sayısı ve "Sat" düğmesi (piyasaya; vergi yok).
+func _build_herd(db: GameDb, parent: Control) -> void:
+	_herd_title.theme_type_variation = &"EyebrowLabel"
+	parent.add_child(_herd_title)
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"CardPanel"
+	parent.add_child(card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(box)
+	for animal in db.livestock.ids:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(Icons.rect(db, animal, 24, db.livestock.color_of(animal)))
+		var count := Label.new()
+		count.custom_minimum_size = Vector2(150, 0)
+		count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(count)
+		var spin := SpinBox.new()
+		NumberInput.setup(spin, 1)
+		spin.min_value = 1
+		spin.max_value = 1
+		spin.custom_minimum_size = Vector2(110, 0)
+		spin.tooltip_text = "Parti sayısı (her parti %d hayvan)" % db.livestock.sell_batch
+		row.add_child(spin)
+		var button := Button.new()
+		button.focus_mode = Control.FOCUS_NONE
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(func() -> void:
+			GameState.request_sell_animals(animal, NumberInput.read(spin)))
+		spin.value_changed.connect(func(_v: float) -> void: _refresh_herd_row(GameState.db, GameState.data, animal))
+		row.add_child(button)
+		box.add_child(row)
+		_herd_rows[animal] = {"count": count, "spin": spin, "button": button}
+
+
+func _refresh_herd(db: GameDb, s: GameStateData) -> void:
+	_herd_title.text = "SÜRÜ SAT · %s" % s.village_name.to_upper()
+	for animal: String in _herd_rows:
+		_refresh_herd_row(db, s, animal)
+
+
+func _refresh_herd_row(db: GameDb, s: GameStateData, animal: String) -> void:
+	if not GameState.is_running() or not _herd_rows.has(animal):
+		return
+	var row: Dictionary = _herd_rows[animal]
+	var have := Livestock.count(s, animal)
+	var batches := floori(have / float(db.livestock.sell_batch))
+	(row["count"] as Label).text = "%s · köyde %s" % [db.livestock.name_of(animal), UiText.number(have)]
+	var spin: SpinBox = row["spin"]
+	spin.max_value = maxi(1, batches)
+	var n := clampi(int(spin.value), 1, maxi(1, batches))
+	var button: Button = row["button"]
+	button.text = "%d sat · +%s altın" % [n * db.livestock.sell_batch, UiText.number(Livestock.sale_gold(db, animal, n))]
+	var code := Livestock.check_sell(db, s, animal, n)
+	button.disabled = code != Livestock.RESULT_OK
+	button.tooltip_text = "" if code == Livestock.RESULT_OK else UiText.herd_sell_failure(db, code)
+
+
 func _refresh_gold() -> void:
 	if visible and GameState.is_running():
 		_gold.text = UiText.number(Gold.amount(GameState.data))
 		_refresh_sell_button()
+		_refresh_herd(GameState.db, GameState.data)
 
 
 func _refresh() -> void:
@@ -262,6 +330,7 @@ func _refresh() -> void:
 	_closed.text = UiText.bazaar_failure(db, Bazaar.FAIL_CLOSED) + ". Satılık mallara bakabilirsin."
 	_refresh_listings(db, s, open)
 	_refresh_sell(db, s, open)
+	_refresh_herd(db, s)
 	_refresh_log(db, s)
 
 

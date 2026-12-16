@@ -798,6 +798,20 @@ func request_bazaar_buy(listing_id: int) -> bool:
 	return true
 
 
+## Seçili köyün sürüsünden `batches` parti hayvanı Çarşı'da satar (Livestock.sell; altın hazineye).
+func request_sell_animals(animal: String, batches: int) -> bool:
+	var result := _command("sell_animals", {"animal": animal, "batches": batches})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.herd_sell_failure(db, str(result.get("code", ""))), "error")
+		return false
+	EventBus.resources_changed.emit()
+	EventBus.bazaar_changed.emit()
+	EventBus.notification_posted.emit("%d %s satıldı: +%s altın" % [batches * db.livestock.sell_batch,
+			db.livestock.name_of(animal).to_lower(), UiText.number(int(result.get("gold", 0)))], "success")
+	EventBus.sound_requested.emit("coins")
+	return true
+
+
 ## Bir parşömenle eşyayı basar (`index` ≥ 0 çantadaki, değilse `slot` yuvasındaki). Sonucu döndürür
 ## (HeroItems.upgrade + "ok"); bildirimi, sesi ve hero_changed'i geliştirme ekranı canlandırmanın sonunda verir.
 func request_upgrade_item(index: int, slot: String, scroll_tier: int = 0) -> Dictionary:
@@ -1656,6 +1670,15 @@ func _handle_event(event: Dictionary) -> void:
 		Simulation.EVENT_DESERTION:
 			EventBus.troops_changed.emit()
 			EventBus.notification_posted.emit("Açlık! Bir %s köyü terk etti." % db.units[event["unit_id"]].name, "error")
+		Simulation.EVENT_HERD_STARVED:
+			EventBus.resources_changed.emit()
+			var dead := PackedStringArray()
+			var animals: Dictionary = event["animals"]
+			for animal: String in animals:
+				dead.append("%d %s" % [int(animals[animal]), db.livestock.name_of(animal).to_lower()])
+			var where := data.village_by_id(int(event.get("village", 0)))
+			EventBus.notification_posted.emit("Açlık! %s%s öldü: tahıl bitti, kışın hayvanlar tahıl yer." % [
+					"%s köyünde " % where.name if where != null else "", ", ".join(dead)], "error")
 
 
 ## Raporda kahraman varsa: seviye atladıysa veya öldüyse bildirim.

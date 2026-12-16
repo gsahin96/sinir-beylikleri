@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Sığır: kahverengi gövde, beyaz alın, boynuzlar (sola bakar) -->
+<path d="M22 44 V57 M28 45 V57 M46 45 V57 M52 44 V57" fill="none" stroke-width="5"/>
+<path d="M58 30 C61 36 60 42 57 46" fill="none" stroke-width="3"/>
+<rect x="18" y="24" width="40" height="23" rx="9" fill="#8A5A34"/>
+<path d="M34 25 C38 31 44 31 47 25 Z" fill="#F0E9D8" stroke-width="2.5"/>
+<path d="M20 22 C11 20 5 26 6 33 C7 39 13 41 19 39 C23 35 24 27 20 22 Z" fill="#8A5A34"/>
+<path d="M9 28 C8 32 9 35 11 37 C13 33 13 29 9 28 Z" fill="#F0E9D8" stroke-width="2.5"/>
+<path d="M12 22 C10 16 13 12 17 11 M20 22 C22 16 26 14 29 15" fill="none" stroke="#F0E9D8" stroke-width="3"/>
+<path d="M12 22 C10 16 13 12 17 11 M20 22 C22 16 26 14 29 15" fill="none" stroke="#2A1B12" stroke-width="1.2"/>
+</g>
+</svg>

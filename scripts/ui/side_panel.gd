@@ -799,8 +799,10 @@ func _refresh_production() -> void:
 	_tribute_label.text = "Haraç · %d tabi rakip" % Rivals.vassal_count(s)
 	_tribute_value.text = "%s her kaynak" % UiText.rate(tribute)
 	var army := Economy.army_upkeep(db, s)
-	_upkeep_label.text = "Tüketim (nüfus %d%s)" % [Economy.population(db, s),
-			", ordu %s" % UiText.decimal(army) if army > 0.0 else ""]
+	var feed := Livestock.feed_per_hour(db, s)
+	_upkeep_label.text = "Tüketim (nüfus %d%s%s)" % [Economy.population(db, s),
+			", ordu %s" % UiText.decimal(army) if army > 0.0 else "",
+			", kış yemi %s" % UiText.decimal(feed) if feed > 0.0 else ""]
 	var upkeep := Economy.upkeep_per_hour(db, s)
 	_upkeep_value.text = UiText.rate(-upkeep)
 	var upkeep_name := db.resources[db.balance.upkeep_resource].name

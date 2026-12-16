@@ -12,6 +12,9 @@ var _population_label: Label
 ## Altın çipi (maliyette Gold.ID varsa; seçkin birlikler, hükümdarlar, ganimet).
 var _gold_chip: PanelContainer
 var _gold_label: Label
+## Hayvan çipleri (maliyette ya da ganimette hayvan varsa; atlılar at, kuşatma makineleri sığır; Livestock).
+var _animal_chips: Dictionary[String, PanelContainer] = {}
+var _animal_labels: Dictionary[String, Label] = {}
 
 
 func _init() -> void:
@@ -32,6 +35,12 @@ func show_cost(db: GameDb, cost: Dictionary[String, int], available: Dictionary[
 	_gold_chip.visible = gold > 0
 	_gold_label.text = UiText.number(gold)
 	_gold_label.theme_type_variation = &"DangerLabel" if available.has(Gold.ID) and available[Gold.ID] < gold else &""
+	for animal: String in _animal_chips:
+		var n: int = cost.get(animal, 0)
+		_animal_chips[animal].visible = n > 0
+		_animal_labels[animal].text = UiText.number(n)
+		_animal_labels[animal].theme_type_variation = &"DangerLabel" \
+				if available.has(animal) and available[animal] < n else &""
 	for res_id: String in _labels:
 		var label := _labels[res_id]
 		var amount: int = cost.get(res_id, 0)
@@ -66,6 +75,21 @@ func _build(db: GameDb) -> void:
 	_gold_chip.add_child(gold_row)
 	_gold_chip.hide()
 	add_child(_gold_chip)
+	for animal in db.livestock.ids:
+		var animal_chip := PanelContainer.new()
+		animal_chip.theme_type_variation = &"ChipPanel"
+		animal_chip.tooltip_text = db.livestock.name_of(animal)
+		var animal_row := HBoxContainer.new()
+		animal_row.add_theme_constant_override("separation", 6)
+		animal_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var animal_label := Label.new()
+		animal_row.add_child(Icons.rect(db, animal, ICON_SIZE, db.livestock.color_of(animal)))
+		animal_row.add_child(animal_label)
+		animal_chip.add_child(animal_row)
+		animal_chip.hide()
+		add_child(animal_chip)
+		_animal_chips[animal] = animal_chip
+		_animal_labels[animal] = animal_label
 	_population_chip = PanelContainer.new()
 	_population_chip.theme_type_variation = &"ChipPanel"
 	_population_chip.tooltip_text = "Bu geliştirme nüfusu bu kadar artırır (nüfus tahıl tüketir)"

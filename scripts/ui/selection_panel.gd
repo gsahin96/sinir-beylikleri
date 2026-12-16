@@ -446,7 +446,16 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 		_add_detail("Nasıl çalışır", "Kazandığın savaşlarda (yağma veya köy savunması) düşen askerlerin bu oranı "
 				+ "kendiliğinden iyileşir: seferde orduyla döner, savunmada köyde kalır. Raporda \"İyileşen\" satırında görünür.")
 		_add_detail("Şimdiye kadar", "%s asker iyileşti" % UiText.number(int(s.counters.get(Quests.COUNTER_HEALED, 0))))
+	if building.has_effect("herd"):
+		_add_detail("Sürü", UiText.herd_lines(db, s, building))
+		_add_detail("Kurallar", "Kışın hayvan başına tahıl yerler; tahıl biterse önce hayvanlar ölür. Saldırıyı kazanan "
+				+ "sürünün %%%s'ini götürür (Sığınak hayvan saklamaz)." % UiText.percent(db.livestock.loot_share))
+		_bazaar_button.visible = true
+		_bazaar_button.text = "Çarşı'da sat (%d hayvanlık partiler)" % db.livestock.sell_batch
+		_bazaar_button.disabled = not Livestock.can_sell_anywhere(db, s)
+		_bazaar_button.tooltip_text = "" if not _bazaar_button.disabled else UiText.herd_sell_failure(db, Livestock.FAIL_LOCKED)
 	if building.has_effect("trade_rate"):
+		_bazaar_button.text = "Çarşı'yı aç: eşya ve parşömen al, sat"
 		_bazaar_button.visible = true
 		_bazaar_button.disabled = not Bazaar.is_open(db, s)
 		_bazaar_button.tooltip_text = "" if Bazaar.is_open(db, s) else UiText.bazaar_failure(db, Bazaar.FAIL_CLOSED)

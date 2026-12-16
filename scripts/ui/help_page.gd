@@ -141,6 +141,7 @@ func _fill() -> void:
 	_section("SARAY VE HÜKÜMDAR", _palace_text(db))
 	_section("ALTIN", _gold_text(db))
 	_section("KUŞATMA", _siege_text(db))
+	_section("HAYVANCILIK", _livestock_text(db))
 	_section("KERVANLAR VE OTOMATİK GELİŞTİRME", "Konak'ta vali atayıp \"Otomatik geliştir\"i açarsan vali, sıran "
 			+ "boşken köyü kendisi kurar. Odağını seç: Ekonomi (önce araziler ve üretim binaları), Savunma (Sur, Sığınak, "
 			+ "Mızrakçı), Saldırı (Kışla, Ahır, Kılıç Ustası ve Akıncı; yakındaki obaları ve vahaları kendisi yağmalar) "
@@ -289,6 +290,56 @@ static func _siege_text(db: GameDb) -> String:
 			+ "Merkez Konak 1'in altına inmez; yıkılan binada süren inşaat yeni seviyeden devam eder. Kuşatma birimleri "
 			+ "yavaştır, ganimet taşımaz; obalarda ve vahalarda sur olmadığı için yalnızca askerdir.") % [
 			b.siege_units_base, b.siege_units_per_level, UiText.decimal(b.siege_rival_repair_hours)]
+
+
+## Hayvancılık (Livestock): sayılar livestock.json'dan.
+static func _livestock_text(db: GameDb) -> String:
+	var l := db.livestock
+	var homes := PackedStringArray()
+	for b in db.buildings_with_effect("herd"):
+		homes.append("%s (%s)" % [b.name, ", ".join(Array(b.effects["herd"]).map(func(a: String) -> String:
+				return l.name_of(a).to_lower()))])
+	var births := PackedStringArray()
+	for season in db.seasons.seasons:
+		births.append("%s ×%s" % [str(season["name"]).to_lower(), UiText.decimal(float(l.season_births.get(str(season["id"]), 1.0)))])
+	var prices := PackedStringArray()
+	for a in l.ids:
+		prices.append("%d %s %d" % [l.sell_batch, l.name_of(a).to_lower(), int(l.animals[a]["sell_gold"])])
+	var feeds := PackedStringArray()
+	for a in l.ids:
+		feeds.append("%s %s" % [l.name_of(a).to_lower(), UiText.decimal(float(l.animals[a]["winter_feed"]))])
+	var start := PackedStringArray()
+	for a in l.ids:
+		if int(l.animals[a]["start"]) > 0:
+			start.append("%d %s" % [int(l.animals[a]["start"]), l.name_of(a).to_lower()])
+	var bonuses := PackedStringArray()
+	for a in l.ids:
+		var bonus: Dictionary = l.animals[a]["bonus"]
+		if bonus.is_empty():
+			continue
+		var per := int(bonus["per_animals"])
+		var value := UiText.percent(float(bonus["value"]))
+		var most := UiText.percent(float(bonus["max"]))
+		if bonus["type"] == LivestockDef.BONUS_POPULATION_UPKEEP:
+			bonuses.append("her %d %s nüfusun tahıl tüketimini %%%s azaltır (en çok %%%s)" % [per, l.name_of(a).to_lower(),
+					value, most])
+		else:
+			bonuses.append("her %d %s %s üretimini %%%s artırır (en çok %%%s)" % [per, l.name_of(a).to_lower(),
+					db.resources[str(bonus["resource"])].name.to_lower(), value, most])
+	var bonus_text := ", ".join(bonuses)
+	bonus_text = UiText.upper_tr(bonus_text.left(1)) + bonus_text.substr(1)
+	var users := PackedStringArray()
+	for unit_id in db.units_of(db.display_civ):
+		var cost := db.units[unit_id].animals
+		for animal: String in cost:
+			users.append("%s %d %s" % [db.units[unit_id].name, cost[animal], l.name_of(animal).to_lower()])
+	return ("Her köyün kendi sürüsü vardır; yeni köy %s ile başlar. Barınaklar: %s. Hayvanlar saatte barınağın seviyesine "
+			+ "göre doğar, kapasiteye kadar (barınak yokken küçük bir köy otlağı); doğum mevsime bağlıdır: %s. ") % [
+			", ".join(start), ", ".join(homes), ", ".join(births)] + bonus_text + (". Eğitimde birim başına: %s. "
+			+ "Kışın hayvanlar saatte tahıl yer (%s); tahıl biterse önce hayvanlar ölür, sonra birlikler köyü terk eder. "
+			+ "Saldırıyı kazanan sürünün %%%s'ini sürüp götürür (Sığınak hayvan saklamaz). Çarşı'da %d hayvanlık "
+			+ "partilerle altına satılır: %s altın.") % [", ".join(users), ", ".join(feeds),
+			UiText.percent(l.loot_share), l.sell_batch, ", ".join(prices)]
 
 
 func _section(title: String, text: String) -> void:

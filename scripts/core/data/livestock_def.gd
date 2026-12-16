@@ -7,7 +7,7 @@ const BONUS_PRODUCTION := "production"
 
 ## Hayvan kimlikleri (verideki sırayla).
 var ids: Array[String] = []
-## Hayvan kimliği → {name, description, births (Array[float]), capacity (Array[int]), winter_feed, sell_gold, start,
+## Hayvan kimliği → {name, color, description, births (Array[float]), capacity (Array[int]), winter_feed, sell_gold, start,
 ## bonus ({} ya da {type, resource, per_animals, value, max})}.
 var animals: Dictionary[String, Dictionary] = {}
 ## Mevsim kimliği → doğum çarpanı (olmayan 1) ve kış yemi çarpanı (olmayan 0).
@@ -32,7 +32,7 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String], 
 			continue
 		var p := DataCheck.join("animals", id)
 		var a := check.as_dict(src[key], p)
-		check.check_keys(a, p, ["name", "description", "births_per_hour", "capacity", "winter_feed",
+		check.check_keys(a, p, ["name", "color", "description", "births_per_hour", "capacity", "winter_feed",
 				"sell_gold_per_batch", "start", "bonus"])
 		var births: Array[float] = []
 		for n in check.get_number_list(a, "births_per_hour", p, -1, 0.0):
@@ -59,6 +59,7 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String], 
 		def.ids.append(id)
 		def.animals[id] = {
 			"name": check.get_string(a, "name", p),
+			"color": check.get_color(a, "color", p) if a.has("color") else Color.WHITE,
 			"description": check.get_string(a, "description", p, true),
 			"births": births,
 			"capacity": capacity,
@@ -96,3 +97,7 @@ func has(id: String) -> bool:
 
 func name_of(id: String) -> String:
 	return str(animals[id]["name"]) if animals.has(id) else id
+
+
+func color_of(id: String) -> Color:
+	return animals[id]["color"] if animals.has(id) else Color.WHITE

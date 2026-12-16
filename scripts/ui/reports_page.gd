@@ -493,7 +493,12 @@ func _add_loot(db: GameDb, side: ReportSide, label: String, amounts: Dictionary,
 	if int(amounts.get(Gold.ID, 0)) > 0:   # altın (hazineye; taşıma kapasitesinden yer)
 		clean[Gold.ID] = int(amounts[Gold.ID])
 		total += clean[Gold.ID]
-	if total <= 0:
+	var herd := 0   # sürülen hayvanlar (Livestock): taşıma kapasitesi harcamaz, toplama girmez
+	for animal in db.livestock.ids:
+		if int(amounts.get(animal, 0)) > 0:
+			clean[animal] = int(amounts[animal])
+			herd += clean[animal]
+	if total <= 0 and herd <= 0:
 		return
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
