@@ -150,3 +150,29 @@ func _front_zone(layout: VillageLayoutDef, id: String) -> Rect2:
 static func _circle_hits_rect(c: Vector2, r: float, rect: Rect2) -> bool:
 	var q := Vector2(clampf(c.x, rect.position.x, rect.end.x), clampf(c.y, rect.position.y, rect.end.y))
 	return q.distance_to(c) < r
+
+
+## Görkem (2026-12-16): bütün binalar surun içinde; hiçbir arsa ve dekor sur duvarının altında kalmaz (surun 1 m
+## içinde); dört medeniyetin suru aynı ölçüde ve köy alanı suru içine alır.
+func test_everything_inside_wall() -> void:
+	var db := _db()
+	var radii := _wall_radii(db)
+	var wall_id := db.buildings_with_effect("defense")[0].id
+	for civ: String in db.civilizations.ids:
+		var params := db.visuals.params_for(db.visuals.entity_for(civ, wall_id), 1)
+		check_eq(Vector2(float(params["radius_x"]), float(params["radius_z"])), radii, "%s suru aynı ölçüde" % civ)
+	var inner := radii - Vector2.ONE
+	for id in _ids(db):
+		var rect := VillagePlan.plot_rect(db.village_layout, id)
+		for c: Vector2 in [rect.position, rect.end, Vector2(rect.position.x, rect.end.y), Vector2(rect.end.x, rect.position.y)]:
+			check(Vector2(c.x / inner.x, c.y / inner.y).length() < 1.0, "%s surun içinde değil ya da duvarın altında" % id)
+	var town := db.visuals.params_for("village_town", 0)
+	var decor: Dictionary = town.get("decor", {})
+	var scale_all := float(decor.get("scale", 1.0))
+	for item: Dictionary in decor.get("items", []):
+		var at := Vector2(float(item["at"][0]), float(item["at"][1]))
+		var r := float(item["r"]) * scale_all * float(item.get("scale", 1.0))
+		var reach := at + at.normalized() * r
+		check(Vector2(reach.x / inner.x, reach.y / inner.y).length() < 1.0, "%s dekoru duvarın altında" % item["type"])
+	var ground := db.village_layout.ground_size / 2.0
+	check(ground.x > radii.x + 2.0 and ground.y > radii.y + 2.0, "köy alanı suru içine alır")
