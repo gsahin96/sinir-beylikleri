@@ -198,6 +198,11 @@ var hero_foods: Dictionary[String, int]:
 		return player.hero_foods
 	set(value):
 		player.hero_foods = value
+var hero_revives: int:
+	get:
+		return player.hero_revives
+	set(value):
+		player.hero_revives = value
 var hero_village: int:
 	get:
 		return player.hero_village

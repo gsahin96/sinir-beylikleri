@@ -55,7 +55,7 @@ static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String,
 	if speed == INF or speed <= 0.0:
 		return 0.0
 	var army := Rulers.begin_army(s, rulers)   # hükümdarın ordu hızı yalnızca katıldığı orduya
-	speed *= 1.0 + march_bonus(db, s)
+	speed *= 1.0 + march_bonus(db, s) + (hero_march_bonus(db, s) if with_hero else 0.0)
 	Rulers.end_army(s, army)
 	return World.travel_distance(db, s, s.village.x, s.village.y, x, y) / speed * 3600.0 / s.speed \
 			* Seasons.travel_factor(db, s)
@@ -66,6 +66,12 @@ static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String,
 static func march_bonus(db: GameDb, s: GameStateData) -> float:
 	return ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED) + Rulers.bonus(db, s, RulersDef.MARCH_SPEED) \
 			+ Civilizations.bonus(db, s, "march_speed")
+
+
+## Kahramanın ayakkabısının ordu hızı artışı (army_speed_pct; Görkem, 2026-12-16): kahraman orduya katılınca ya da tek
+## başına giderken.
+static func hero_march_bonus(db: GameDb, s: GameStateData) -> float:
+	return HeroItems.bonus(db, s, "army_speed_pct") if Hero.is_alive(s) else 0.0
 
 
 static func only_scouts(db: GameDb, troops: Dictionary[String, int]) -> bool:
@@ -406,7 +412,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	var loot: Dictionary[String, int] = {}
 	var healed: Dictionary[String, int] = {}
 	if fight["attacker_won"]:
-		loot = Combat.take_loot(db, site.stash, Combat.carry_capacity(db, survivors, Combat.carry_factor(db, s),
+		loot = Combat.take_loot(db, site.stash, Combat.carry_capacity(db, survivors, Combat.carry_factor(db, s, move.hero),
 				Hero.carry(db, s) if move.hero else 0))
 		healed = Combat.healed(fight["attacker_losses"], Combat.heal_ratio(db, s))
 		Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
@@ -444,8 +450,8 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	report["defenders"] = defenders
 	report["defender_losses"] = fight["defender_losses"]
 	report["loot"] = loot
-	if Combat.carry_factor(db, s) != 1.0:
-		report["carry_factor"] = Combat.carry_factor(db, s)
+	if Combat.carry_factor(db, s, move.hero) != 1.0:
+		report["carry_factor"] = Combat.carry_factor(db, s, move.hero)
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
 	report["power"] = power

@@ -298,7 +298,7 @@ static func _combined_attacker(db: GameDb, s: GameStateData, active: Array[Dicti
 		parts.append({"troops": troops, "factors": Research.factors(db, s, troops, true),
 				"multiplier": 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0)
 						+ Rulers.bonus(db, s, RulersDef.WALLED_ATTACK),
-				"hero_attack": Hero.attack(db, s) if move.hero else 0.0, "carry": Combat.carry_factor(db, s),
+				"hero_attack": Hero.attack(db, s) if move.hero else 0.0, "carry": Combat.carry_factor(db, s, move.hero),
 				"hero_carry": Hero.carry(db, s) if move.hero else 0,
 				"siege_target": move.siege_target, "power": BattlePower.attack_side(db, s, troops, move.hero, true)})
 		Rulers.end_army(s, army)
@@ -491,8 +491,8 @@ static func _attacker_report(db: GameDb, s: GameStateData, b: Battle, g: Diction
 	report["defenders"] = b.defenders_start.duplicate()
 	report["defender_losses"] = b.defender_lost.duplicate()
 	report["loot"] = loot
-	if Combat.carry_factor(db, s) != 1.0:
-		report["carry_factor"] = Combat.carry_factor(db, s)
+	if Combat.carry_factor(db, s, move.hero) != 1.0:
+		report["carry_factor"] = Combat.carry_factor(db, s, move.hero)
 	if not b.log.is_empty():
 		report["attack"] = int(b.log[b.log.size() - 1]["attack"])
 		report["defense"] = int(b.log[b.log.size() - 1]["defense"])

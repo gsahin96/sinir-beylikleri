@@ -71,8 +71,9 @@ extends RefCounted
 ##   55: Hayvancılık 2. sürüm (köyde "products" ve "workshop": {craft, cook}; kahramanda "foods"); eskilerde boş
 ##   56: Bölgeyi nüfus tutar (Görkem, 2026-12-16): ZP köyde ("vp") ve beylik yerinde ("vp"), bölgede "holder"; eski
 ##       kayıtta bölgenin "vp"si merkezdeki köye ya da beyliğe aktarılır
+##   57: Kahramanda "revives" (canlandırma parşömeni), köy atölyesinde "scribe" (Medrese yazımı); eskilerde yok
 ##   52: Kahramanın ölüm sayısı (kahramanda "deaths"; diriltme her ölümde pahalanır); eskilerde ölüyse 1, değilse 0
-const CURRENT_VERSION := 56
+const CURRENT_VERSION := 57
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -478,19 +479,22 @@ static func _decode_herd(db: GameDb, s: GameStateData, d: Dictionary) -> void:
 			if _is_number(products.get(id)):
 				s.village.products[id] = maxf(0.0, float(products[id]))
 	var shop: Dictionary = d.get("workshop") if d.get("workshop") is Dictionary else {}
-	for kind: String in [WorkshopJob.KIND_CRAFT, WorkshopJob.KIND_COOK]:
+	for kind: String in WorkshopJob.KINDS:
 		var job: WorkshopJob = WorkshopJob.from_dict(shop[kind]) if shop.get(kind) is Dictionary else null
 		if job == null:
 			continue
-		var valid := job.kind == kind and (HeroItems.item(db, job.target).size() > 0 if kind == WorkshopJob.KIND_CRAFT
-				else db.livestock.foods.has(job.target))
+		var valid := job.kind == kind
+		match kind:
+			WorkshopJob.KIND_CRAFT:
+				valid = valid and HeroItems.item(db, job.target).size() > 0
+			WorkshopJob.KIND_COOK:
+				valid = valid and db.livestock.foods.has(job.target)
+			_:
+				valid = valid and job.target == Workshop.SCRIBE_TARGET and HeroItems.revive_enabled(db)
 		if not valid:
 			Workshop.refund(db, s, _known_amounts(db, job.cost))
 			continue
-		if kind == WorkshopJob.KIND_CRAFT:
-			s.village.craft_job = job
-		else:
-			s.village.cook_job = job
+		Workshop._set_job(s, kind, job)
 
 
 ## İbadethane güçlendirmeleri (v41): bilinmeyen kimlik atılır, seviye ibadethaneyle sınırlı; geçersiz araştırmanın
@@ -681,6 +685,7 @@ static func _decode_hero_items(db: GameDb, s: GameStateData, src: Dictionary, wa
 		for tier in mini(list.size(), db.hero.items.scroll_tiers()):
 			if _is_number(list[tier]) and int(list[tier]) > 0:
 				HeroItems.add_scrolls(s, tier, int(list[tier]))
+	s.hero_revives = maxi(0, int(src["revives"])) if _is_number(src.get("revives")) else 0   # v57: canlandırma parşömeni
 	if src.get("foods") is Dictionary:   # v55: Aşhane yemekleri; bilinmeyen yemek atılır
 		var foods: Dictionary = src["foods"]
 		for food_id: Variant in foods:
@@ -1091,6 +1096,8 @@ static func _revive_dead_camps(_db: GameDb, s: GameStateData, now: float) -> voi
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		56:
+			pass  # v56 → v57: çanta/ayakkabı yuvaları, canlandırma parşömeni, Medrese yazımı; okumada boş.
 		55:
 			pass  # v55 → v56: ZP köyde; bölgenin eski "vp"si okumada merkezdekine aktarılır (_decode_victory).
 		54:

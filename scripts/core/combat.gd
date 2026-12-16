@@ -147,8 +147,10 @@ static func carry_capacity(db: GameDb, troops: Dictionary[String, int], factor: 
 
 
 ## Bağlam oyuncusunun taşıma çarpanı (Medrese › Heybe).
-static func carry_factor(db: GameDb, s: GameStateData) -> float:
-	return ResearchTree.factor(db, s, ResearchTree.CARRY) + Civilizations.bonus(db, s, "raid_carry")
+## `with_hero`: kahraman ordudaysa çantasının etkisi de (army_carry_pct; Görkem, 2026-12-16).
+static func carry_factor(db: GameDb, s: GameStateData, with_hero: bool = false) -> float:
+	return ResearchTree.factor(db, s, ResearchTree.CARRY) + Civilizations.bonus(db, s, "raid_carry") \
+			+ (HeroItems.bonus(db, s, "army_carry_pct") if with_hero and Hero.is_alive(s) else 0.0)
 
 
 ## Ganimeti kaynaklardan orantılı alır (stash'ten düşer). Alınan miktarları döndürür.

@@ -169,6 +169,21 @@ Kahraman yiyince +%d can" % [str(f.get("name", food_id)), count, roundi(float(f.
 	_tooltip_bbcode = tooltip_text
 
 
+## Canlandırma parşömeni yığını (Görkem, 2026-12-16): simge, altın çerçeve, sağ üstte "×N".
+func show_revive(db: GameDb, count: int, selected: bool) -> void:
+	var tex := Icons.texture(db, "item_revive_scroll", 96)
+	_icon.texture = tex if tex != null else Icons.texture(db, "item_scroll", 96)
+	_icon.modulate = Color.WHITE
+	_plus.text = "×%d" % count
+	_plus.visible = count > 0
+	_set_glow(0)
+	var border := Color("#D4A017")
+	_style.border_color = border if not selected else border.darkened(0.25)
+	_style.set_border_width_all(SELECTED_BORDER if selected else BORDER)
+	tooltip_text = "%s × %d\nKahraman ölüyken anında, bedelsiz diriltir" % [db.hero.items.revive_name, count]
+	_tooltip_bbcode = tooltip_text
+
+
 ## Eşya dışı bir simge (+ basma ekranındaki parşömen yuvası): konmuşsa tam renk ve altın çerçeve, değilse soluk.
 func show_icon(texture: Texture2D, placed: bool) -> void:
 	_icon.texture = texture

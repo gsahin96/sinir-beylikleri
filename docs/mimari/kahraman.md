@@ -197,3 +197,28 @@
   `Adventures.tick` süresi dolan macerayı kahraman yoldayken de siliyordu; kahraman varınca bulamayıp geri dönüyordu.
   Artık hedeflenen macera (`_targeted`) süresi dolsa da bekler (sıradaki olay anından da çıkar, sonsuz döngü olmasın).
   Test `test_adventures.gd › test_adventure_waits_for_hero_on_the_way`.
+
+### 4.65 Çanta, ayakkabı ve canlandırma parşömeni (Görkem'in isteği ve sayıları, 2026-12-16; uygulandı)
+- **İstek:** "Kahraman envanterini arttıralım. Çanta ekle taşıma kapasitesini arttırsın, ayakkabı ekle hızını arttırsın,
+  canlandırma parşömeni ekle kahramanı öldüğünde canlandırsın." Görkem'in seçimleri: çanta ordunun taşımasını, ayakkabı
+  kahramanlı ordunun hızını artırır; parşömen elle, anında; kaynakları macera + Çarşı + Medrese; sayılar onaylandı.
+- **Yuvalar** (`hero.json › items.slots`): `bag` (Çanta) ve `boots` (Ayakkabı), ağırlık 1 (silah 3 / 9 → bulunanların
+  %33'ü silah). Eşyalar: Bez torba / Deri çanta / Sırma heybe / Ganimet heybesi (`army_carry_pct` 0,05/0,1/0,2/0,3),
+  Çarık / Mest / Çizme / Akıncı çizmesi (`army_speed_pct` 0,05/0,1/0,15/0,25); + basma ve birleştirme diğerleri gibi.
+- **Etkiler:** `Combat.carry_factor(db, s, with_hero)` kahraman ordudaysa (ve yaşıyorsa) çantayı ekler (yağma, PvP, turlu
+  savaş, ortak saldırı ve raporun `carry_factor`'ü `move.hero` / `group.hero` ile); `Expeditions.hero_march_bonus` ayakkabıyı
+  `travel_time(with_hero)` ve ortak saldırının `_travel`'ına ekler (Yol bilgisi, hükümdar ve medeniyetle toplanır).
+- **Canlandırma parşömeni** (`hero.json › items.revive`): `PlayerState.hero_revives` sayaç, çantada tek yığın
+  (`HeroItems.bag_used`). `Hero.scroll_revive` (komut `scroll_revive_hero`): ölüyken, bedelli diriltme sürmüyorken; bedelsiz,
+  anında, tam can, bağlam köyünde; ölüm sayısı ölümde artmıştı (sonraki bedelli diriltme yine pahalanır). Kaynaklar:
+  maceradan sağ dönüşte %3 (`HeroItems.roll_revive`, eşya ve + basma parşömeninden sonra, kese çekildikten sonra; rapor
+  `revive: {kept}`); Çarşı malı `"revive"` (`Bazaar.GOOD_REVIVE`, ilana koyarken `REVIVE_INDEX` −2, değer 80 altın, tüccar
+  malının %10'u: aynı zarla önce revive_share, sonra scroll_share); Medrese 5'te yazım (`Workshop` üçüncü iş türü
+  `WorkshopJob.KIND_SCRIBE`, `VillageState.scribe_job`, komut `scribe_revive`; her kaynaktan 1.500 + 25 altın, 8 oyun saati
+  × (1 − 0,04 × Medrese seviyesi) ÷ hız; iptal ve "Çantaya al" diğer işler gibi).
+- **Kayıt v57:** kahramanda `revives`, köy atölyesinde `scribe`.
+- **Arayüz:** Kahraman sayfasında teçhizat iki sıra (4 sütun), kart: "Parşömenle dirilt: anında, bedelsiz (çantada N)";
+  çantada parşömen yığını (yemeklerden sonra; ayrıntısı), teçhizat satırında ordunun taşıması/hızı; Çarşı'da al-sat
+  (parşömen süzgecinde); Medrese panelinde "YAZIM" bölümü. Simgeler (`item_bag`, `item_boots`, eşya başına
+  `item_<kimlik>`, `item_revive_scroll`) simge oturumunda çiziliyor; yoksa yuva simgesine / parşömen simgesine düşer.
+- **Testler:** `tests/test_hero_gear.gd`. 792 test.

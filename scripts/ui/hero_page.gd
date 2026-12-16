@@ -8,6 +8,8 @@ const PAGE_ID := "hero"
 const SLOT_SIZE := 84
 const BAG_SIZE_PX := 64
 const BAG_COLUMNS := 6
+## Teçhizat yuvaları bu kadar sütunda dizilir.
+const SLOT_COLUMNS := 4
 ## Tam boy çizimin yüksekliği: kahraman kartı ve teçhizat satırının toplamı kadar (solda uzun sütun).
 const FIGURE_HEIGHT := 620
 ## Binek kutusundaki resmin yüksekliği.
@@ -136,8 +138,11 @@ func _build() -> void:
 	gear_title.text = "TEÇHİZAT"
 	gear_title.theme_type_variation = &"EyebrowLabel"
 	left.add_child(gear_title)
-	var slots_row := HBoxContainer.new()
-	slots_row.add_theme_constant_override("separation", 10)
+	# Yedi yuva (2026-12-16'dan beri çanta ve ayakkabı da): iki sıra, çanta ızgarasından geniş olmasın.
+	var slots_row := GridContainer.new()
+	slots_row.columns = SLOT_COLUMNS
+	slots_row.add_theme_constant_override("h_separation", 10)
+	slots_row.add_theme_constant_override("v_separation", 10)
 	slots_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(slots_row)
 	if GameData.is_valid():
@@ -352,6 +357,8 @@ func _select(selection: Dictionary) -> void:
 				selection = {"where": "scroll", "tier": tiers[j]}
 			elif j - tiers.size() < foods.size():
 				selection = {"where": "food", "food": foods[j - tiers.size()]}
+			elif j - tiers.size() == foods.size() and s.hero_revives > 0:
+				selection = {"where": "revive"}
 			else:
 				selection = {}
 	_selected = selection
@@ -396,6 +403,8 @@ func _refresh() -> void:
 			var food: String = foods[j - scroll_tiers.size()]
 			_bag_tiles[i].show_food(db, food, Workshop.food_count(s, food),
 					_selected.get("where") == "food" and str(_selected.get("food", "")) == food)
+		elif j >= 0 and j - scroll_tiers.size() == foods.size() and s.hero_revives > 0:
+			_bag_tiles[i].show_revive(db, s.hero_revives, _selected.get("where") == "revive")
 		else:
 			_bag_tiles[i].show_item(db, s.hero_items[i] if i < s.hero_items.size() else "", "",
 					_selected.get("where") == "bag" and int(_selected.get("index", -1)) == i)
@@ -441,6 +450,9 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 		return
 	if where == "food":
 		_show_food_detail(db, s, str(_selected["food"]))
+		return
+	if where == "revive":
+		_show_revive_detail(db, s)
 		return
 	if it.is_empty():
 		_detail_title.text = "Eşya seç"
@@ -496,6 +508,17 @@ func _show_food_detail(db: GameDb, s: GameStateData, food_id: String) -> void:
 	var code := Workshop.check_eat(db, s, food_id)
 	_eat.disabled = code != Workshop.RESULT_OK
 	_eat.tooltip_text = "" if code == Workshop.RESULT_OK else UiText.workshop_failure(db, code)
+
+
+## Seçili canlandırma parşömeni yığını (Görkem, 2026-12-16): ad, adet, kullanım.
+func _show_revive_detail(db: GameDb, s: GameStateData) -> void:
+	_detail_title.text = db.hero.items.revive_name
+	_detail_title.add_theme_color_override("font_color", Color("#D4A017"))
+	_detail_title.add_theme_constant_override("outline_size", 6)
+	_detail_title.add_theme_color_override("font_outline_color", Color("#2A1B12"))
+	_detail_tier.text = "Parşömen  ·  Adet: %d" % s.hero_revives
+	_detail_effects.text = "Kahraman ölünce kahraman kartındaki \"Parşömenle dirilt\" ile anında, bedelsiz ve tam canla dirilir."
+	_detail_compare.text = "Maceralardan nadiren çıkar, Çarşı'da alınıp satılır, Medrese %d'de yazılır." % Workshop.scribe_level(db)
 
 
 ## Seçili parşömen yığını: adı derece renginde, adet, başarı olasılıkları.
