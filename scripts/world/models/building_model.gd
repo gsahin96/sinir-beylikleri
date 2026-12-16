@@ -57,6 +57,7 @@ extends Node3D
 	"cypress": "#3E5B3A",
 	"bronze": "#8C6A3A",
 	"gold": "#C9A227",
+	"lamp": "#E8C27A",
 }
 
 const LABEL_GAP := 0.9
@@ -82,6 +83,17 @@ var _top := 0.0
 var _pulse_time := 0.0
 ## Dönen parçalar (değirmen kanadı, su çarkı): [Node3D, eksen, rad/sn].
 var _spinners: Array[Array] = []
+## Gece ışığı (NightLights yakar): binanın görünen önünde sıcak nokta ışığı. Araziler ve harita kareleri kapatır.
+var _night_light := true
+## Işığın arsadaki yeri (m; y zeminden) ve erimi; alt sınıf büyük binada değiştirebilir.
+var _night_light_at := Vector3(1.25, 1.0, 1.25)
+var _night_light_range := 3.2
+## Durağan parçalar kurulumdan sonra tek meshte birleşsin mi (köşe rengi; çizim çağrısı bina başına yüzlerce → birkaç).
+## Işıyan cam ve fener, su, dalgalanan bez, duman ve dönen parçalar ayrı kalır. Araziler kendi birleştirmesini yapar.
+var _bake_static := true
+## Kiremit damlarda sıralar (`_roof` / `_gable`, malzemesi "roof" ile başlayan çatılar); araziler ve harita kareleri kapatır.
+var _roof_detail := true
+var _baked_static_material: StandardMaterial3D = null
 
 @onready var _plot: MeshInstance3D = $Plot
 @onready var _model: Node3D = $Model
@@ -148,11 +160,22 @@ func apply_visual(info: Dictionary) -> void:
 			_build_stage(stage, ground_height)
 			if _animated_water:
 				_swap_water()
+			if _night_light and stage > 0:
+				_add_night_light()
+			if _bake_static:
+				_bake_static_parts()
 
-	for mat: StandardMaterial3D in _materials.values():
+	for key: String in _materials:
+		if key in NightLights.GLOW_KEYS:
+			continue   # gece ışığı NightLights'ta
+		var mat := _materials[key]
 		mat.emission_enabled = selected
 		mat.emission = selected_color
 		mat.emission_energy_multiplier = EMISSION_ENERGY
+	if _baked_static_material != null:
+		_baked_static_material.emission_enabled = selected
+		_baked_static_material.emission = selected_color
+		_baked_static_material.emission_energy_multiplier = EMISSION_ENERGY
 	for wave: ShaderMaterial in _wave_materials.values():
 		wave.set_shader_parameter("highlight", selected_color)
 		wave.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
@@ -166,7 +189,13 @@ func apply_visual(info: Dictionary) -> void:
 		_build_scaffold(maxf(_top, MIN_SCAFFOLD_HEIGHT))
 	set_process(constructing or not _spinners.is_empty())
 
-	var top := maxf(_top, MIN_SCAFFOLD_HEIGHT if constructing else 0.0)
+	# Ölçek (visuals.json › params.scale: sayı ya da [genel, dikey çarpan]): medeniyetler arası boy dengesi.
+	var scale_param: Variant = params.get("scale", 1.0)
+	var uniform := float(scale_param[0]) if scale_param is Array else float(scale_param)
+	var vertical := float(scale_param[1]) if scale_param is Array and (scale_param as Array).size() > 1 else 1.0
+	_model.scale = Vector3(uniform, uniform * vertical, uniform)
+	_model.position.y = ground_height * (1.0 - _model.scale.y)   # taban arsanın üstünde kalsın
+	var top := maxf(_top * _model.scale.y, MIN_SCAFFOLD_HEIGHT if constructing else 0.0)
 	_fit_shape(ground_height + top)
 	_label.text = _label_text(info, level, constructing)
 	_label.position.y = ground_height + top + LABEL_GAP
@@ -182,6 +211,122 @@ func _process(delta: float) -> void:
 		var node: Node3D = spinner[0]
 		if is_instance_valid(node):
 			node.rotate(spinner[1], float(spinner[2]) * delta)
+
+
+## Durağan parçaları (StandardMaterial3D'li, çocuksuz MeshInstance3D'ler; iç içe düğümlerdekiler dahil) tek köşe renkli
+## meshte birleştirir. Işıyan malzemeler (NightLights.GLOW_KEYS), su ve dönen parçaların altı olduğu gibi kalır.
+func _bake_static_parts() -> void:
+	var keep: Array[Material] = [_materials.get("water")]
+	for key: String in NightLights.GLOW_KEYS:
+		keep.append(_materials.get(key))
+	var spinning: Array[Node] = []
+	for spinner in _spinners:
+		spinning.append(spinner[0])
+	var parts: Array[Node] = []
+	for child in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi.mesh == null or mi.get_child_count() > 0 or mi.is_queued_for_deletion() or mi.has_meta(&"keep") \
+				or not (mi.material_override is StandardMaterial3D) or mi.material_override in keep \
+				or not mi.visible:
+			continue
+		var moving := false
+		var n: Node = mi.get_parent()
+		while n != null and n != _model:
+			if n in spinning:
+				moving = true
+				break
+			n = n.get_parent()
+		if not moving:
+			parts.append(mi)
+	if parts.size() < 2:
+		return
+	var mesh := _bake_meshes(parts, _model)
+	for part in parts:
+		part.get_parent().remove_child(part)
+		part.queue_free()
+	if _baked_static_material == null:
+		_baked_static_material = _vertex_color_material()
+	var baked := MeshInstance3D.new()
+	baked.name = "BakedStatic"
+	baked.mesh = mesh
+	baked.material_override = _baked_static_material
+	_model.add_child(baked)
+
+
+func _vertex_color_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 0.9
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat
+
+
+## Meshleri köşe renkli tek ArrayMesh'te toplar; dönüşümler `root`'a göre, renk her parçanın malzemesinden.
+static func _bake_meshes(nodes: Array, root: Node3D) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var cols := PackedColorArray()
+	var indices := PackedInt32Array()
+	for node: Node in nodes:
+		var mi := node as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != null and n != root:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var normal_xf := Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO)
+		var color := (mi.material_override as StandardMaterial3D).albedo_color
+		for surface in mi.mesh.get_surface_count():
+			var arrays := mi.mesh.surface_get_arrays(surface)
+			var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var nm: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null \
+					else PackedVector3Array()
+			if nm.size() != v.size():
+				nm.resize(v.size())
+				nm.fill(Vector3.UP)
+			var base := verts.size()
+			verts.append_array(xf * v)
+			var nt := normal_xf * nm
+			for i in nt.size():
+				nt[i] = nt[i].normalized()
+			normals.append_array(nt)
+			var c := PackedColorArray()
+			c.resize(v.size())
+			c.fill(color)
+			cols.append_array(c)
+			var idx: Variant = arrays[Mesh.ARRAY_INDEX]
+			if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
+				for i: int in idx:
+					indices.append(base + i)
+			else:
+				for i in v.size():
+					indices.append(base + i)
+	var mesh := ArrayMesh.new()
+	if verts.is_empty():
+		return mesh
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_INDEX] = indices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+
+## Gece yanan sıcak nokta ışığı (gölgesiz; NightLights gündüz söndürür). Modelle birlikte yeniden kurulur.
+func _add_night_light() -> void:
+	var light := OmniLight3D.new()
+	light.name = "NightLight"
+	light.position = _night_light_at + Vector3(0, ground_height, 0)
+	light.omni_range = _night_light_range
+	light.shadow_enabled = false
+	_model.add_child(light)
+	NightLights.register_light(light)
 
 
 ## Alt sınıf uygular: `stage` aşamasının modelini `y` yüksekliğinden başlayarak kurar, _top'u ayarlar.
@@ -425,6 +570,35 @@ func _roof(w: float, d: float, rise: float, y: float, offset: Vector3 = Vector3.
 	_mesh(_model, _hip_roof_mesh(w, d, rise), offset + Vector3(0, y, 0), _material(material))
 	# Saçak alnı: çatının altında ince koyu şerit.
 	_box(Vector3(w, 0.08, d), offset + Vector3(0, y - 0.08, 0), "roof_dark")
+	if _roof_detail and material.begins_with("roof"):
+		var ridge := absf(w - d)
+		var faces: Array[Vector3] = [Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT]
+		for face in faces:
+			var along_eave_x := face.z != 0.0
+			var eave := w if along_eave_x else d
+			var top_len := ridge if along_eave_x == (w >= d) else 0.0
+			_roof_courses(face, (d if along_eave_x else w) / 2.0, rise, eave, top_len, y, offset)
+
+
+## Dam yüzünde saçağa paralel koyu sıralar (kiremit dizileri): `face` yamacın baktığı yatay yön, `span` saçaktan mahyaya
+## yatay uzaklık, şerit boyu saçakta `eave_len`, mahyada `top_len` (kırma çatının uçlarında 0).
+func _roof_courses(face: Vector3, span: float, rise: float, eave_len: float, top_len: float, y: float,
+		offset: Vector3) -> void:
+	var count := clampi(roundi(span / 0.24), 2, 7)
+	var tilt := atan2(rise, span)
+	var normal := (face * sin(tilt) + Vector3.UP * cos(tilt)) * 0.02
+	for k in count:
+		var t := (k + 0.5) / (count + 0.25)
+		var length := (eave_len - t * (eave_len - top_len)) * 0.97 - 0.05
+		if length < 0.15:
+			continue
+		var center := offset + face * span * (1.0 - t) + Vector3(0, y + rise * t, 0) + normal
+		var size := Vector3(length, 0.03, 0.07) if face.z != 0.0 else Vector3(0.07, 0.03, length)
+		var strip := _part(_model, size, center - Vector3(0, 0.015, 0), _material("roof_dark"))
+		if face.z != 0.0:
+			strip.rotation.x = face.z * tilt
+		else:
+			strip.rotation.z = -face.x * tilt
 
 
 static func _hip_roof_mesh(w: float, d: float, rise: float) -> ArrayMesh:
@@ -514,6 +688,12 @@ func _gable(w: float, d: float, rise: float, y: float, offset: Vector3 = Vector3
 	_mesh(_model, _tri_mesh(slopes, center, true), offset + Vector3(0, y, 0), _material(material))
 	_mesh(_model, _tri_mesh(ends, center, false), offset + Vector3(0, y, 0), _material(gable_material))
 	_box(Vector3(w, 0.08, d), offset + Vector3(0, y - 0.08, 0), "roof_dark")
+	if _roof_detail and material.begins_with("roof"):
+		for sgn: float in [-1.0, 1.0]:
+			if ridge_along_z:
+				_roof_courses(Vector3(sgn, 0, 0), hw, rise, d, d, y, offset)
+			else:
+				_roof_courses(Vector3(0, 0, sgn), hd, rise, w, w, y, offset)
 
 
 static func _tri_mesh(tris: Array[PackedVector3Array], center: Vector3, with_bottom: bool) -> ArrayMesh:
@@ -871,6 +1051,8 @@ func _material(key: String) -> StandardMaterial3D:
 		if key.begins_with("roof"):
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_materials[key] = mat
+		if key in NightLights.GLOW_KEYS:
+			NightLights.register(mat)
 	return _materials[key]
 
 

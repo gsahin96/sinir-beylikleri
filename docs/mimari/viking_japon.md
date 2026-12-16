@@ -28,6 +28,8 @@
 - **Rakipler:** `rivals.json › civ_pattern` [osmanli, roma, viking] (üçte biri Viking yurdu; yalnızca yeni dünyalar),
   `civ_names.viking` 12 gerçek Viking yerleşimi (Hedeby, Birka, Jorvik, Dyflin, Holmgard…). Viking yurdu Karl /
   Berserker / Hirdman ile savunur ve saldırır.
+- **(2026-12-16: Viking ve Japon binaları köyde artık kodla low-poly 3B, `viking_<bina>_model` / `japon_<bina>_model`;
+  aşağıdaki 2B bina kuralları ve ölçek ayarları tarihçe; §4.62.)**
 - **Görseller:** portreler, tam boy çizimler, Bey'in portresi (`hero_viking`), teçhizat katmanları
   (`assets/figures/hero_viking/`) ve amblem (`civ_viking.png`) Gemini'den (2026-12-11; §13, §13.1; `figur_viking_mizrakci`
   ham resminde magenta zeminin çevresinde beyaz çerçeve vardı, kesmeden önce kırpıldı). **Binalar** (Gemini §13.2,

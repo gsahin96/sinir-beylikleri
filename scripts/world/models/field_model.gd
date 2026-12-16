@@ -37,6 +37,9 @@ var _block: Node3D = null
 
 func _init() -> void:
 	ground_height = BLOCK_HEIGHT
+	_night_light = false   # arazilerde ve harita karelerinde gece nokta ışığı yok (pencereler yine ışır)
+	_bake_static = false   # kendi birleştirmesi var (_bake_model; harita kareleri _merge_model)
+	_roof_detail = false
 
 
 ## Paletin yanında blok ve arazi ayrıntılarının renkleri (BLOCK_COLORS; alt sınıf colors'ta geçersiz kılar).
@@ -206,15 +209,6 @@ static func _hex_mesh(radius: float, height: float) -> CylinderMesh:
 
 # --- Tek mesh ---
 
-func _vertex_color_material() -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 0.9
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return mat
-
-
 ## Modelin düz parçalarını (StandardMaterial3D'li, çocuksuz MeshInstance3D'ler) tek meshte birleştirir; hareketli
 ## parçalar (dalgalanan bez, su, duman, dönen parçalar) olduğu gibi kalır.
 func _bake_model() -> void:
@@ -238,61 +232,6 @@ func _bake_model() -> void:
 	baked.mesh = mesh
 	baked.material_override = _baked_material
 	_model.add_child(baked)
-
-
-## Meshleri köşe renkli tek ArrayMesh'te toplar; dönüşümler `root`'a göre, renk her parçanın malzemesinden.
-static func _bake_meshes(nodes: Array, root: Node3D) -> ArrayMesh:
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var cols := PackedColorArray()
-	var indices := PackedInt32Array()
-	for node: Node in nodes:
-		var mi := node as MeshInstance3D
-		if mi == null or mi.mesh == null:
-			continue
-		var xf := Transform3D.IDENTITY
-		var n: Node = mi
-		while n != null and n != root:
-			xf = (n as Node3D).transform * xf
-			n = n.get_parent()
-		var normal_xf := Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO)
-		var color := (mi.material_override as StandardMaterial3D).albedo_color
-		for surface in mi.mesh.get_surface_count():
-			var arrays := mi.mesh.surface_get_arrays(surface)
-			var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			var nm: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null \
-					else PackedVector3Array()
-			if nm.size() != v.size():
-				nm.resize(v.size())
-				nm.fill(Vector3.UP)
-			var base := verts.size()
-			verts.append_array(xf * v)
-			var nt := normal_xf * nm
-			for i in nt.size():
-				nt[i] = nt[i].normalized()
-			normals.append_array(nt)
-			var c := PackedColorArray()
-			c.resize(v.size())
-			c.fill(color)
-			cols.append_array(c)
-			var idx: Variant = arrays[Mesh.ARRAY_INDEX]
-			if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
-				for i: int in idx:
-					indices.append(base + i)
-			else:
-				for i in v.size():
-					indices.append(base + i)
-	var mesh := ArrayMesh.new()
-	if verts.is_empty():
-		return mesh
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = cols
-	arrays[Mesh.ARRAY_INDEX] = indices
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
 
 
 # --- Tohumlu yerleşim ---

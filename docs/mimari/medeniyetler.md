@@ -86,6 +86,7 @@
   parçalar `RomanModel`'de (`_house`, `_shed`, `_stall`, `_kiln`, `_chimney`, `_anvil`, `_spear_rack`, `_scutum`,
   `_fountain`, `_fence`, `_hay_pile`, `_planks`, `_portico`, `_ring_wings`, `_water_wheel_z` (+z yüzüne paralel
   çark), `_channel`, `_barrel`). Böylece 16 Roma binasının hepsi kendi 3B modelini kullanır.
+- **(2026-12-16: geri alındı, Roma binaları köyde yine aşağıdaki 3B modeller, `params.scale` ile büyütülmüş; §4.62.)**
 - **Roma binaları da köyde 2B (Görkem'in geri bildirimi, 2026-12-13: "tüm medeniyetlerde PNG binalara geçtim ama Roma
   binaları PNG görselleri kullanmıyor"):** Sur dışındaki 16 Roma binası (`roma:<bina>` kuralları) Osmanlı/Viking/Japon
   gibi `sprite_building_model`; `assets/buildings/roma/` arayüz (420 px), `roma_hd/` köy (mipmap'li). Yeni çizim

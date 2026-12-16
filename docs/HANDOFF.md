@@ -19,9 +19,11 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 - **Düzeltmeler (aynı gece):** inşaat süresi yeşil + ipucunda normal süre; kayıtlı oyun son kaydından sürer (editörden
   durdurulan oyunda tur bitiyordu, `gorevler_rehber.md` sonu); çevrimiçine geçişte anasayfa yağmuru susar; kahraman
   menüsü eşya takıp çıkarırken kaymaz.
-- **Ayrı oturumda:** PNG bina çizimlerini kodla 3B modellere çevirme (kendi worktree'si ve dalı `png-3b-binalar`;
-  Görkem'in isteği). Bitince dal ana oturumda Görkem'in onayıyla birleşir; `visuals.json`'da Ağıl/Tabakhane/Aşhane
-  girdileriyle küçük çakışma beklenir.
+- **PNG binalar yeniden 3B (birleşti):** ayrı oturum `claude/png-3b-binalar-6c89cb` dalında dört medeniyetin bütün köy
+  binalarını kodla low-poly 3B yaptı (gece pencere ve bina önü ışıkları, `params.scale`, parça birleştirme;
+  `docs/mimari/gorseller.md` §4.62, dalda §4.61 yazıyordu, birleştirirken numaralandı). Görkem'in onayıyla main'e
+  birleşti, 769 test geçiyor. Açık: Japon aşama 3'leri birbirine benziyor; Atölye/Ağıl/Tabakhane/Aşhane her medeniyette
+  aynı geçici model; mahalle evleri 2B; üç Japon binasında saçak arsadan ~0,1 m taşıyor.
 - **Görkem'in denemesi gereken:** yeni oyunda tarla için öküz bekleme (başlangıç 4 öküz; köy otlağında saatte 0,2 ×
   mevsim × hız), koyunların tahılı (×25'te belirgin), kesim, Tabakhane ve Aşhane, yemekle can, süt satışı.
 
