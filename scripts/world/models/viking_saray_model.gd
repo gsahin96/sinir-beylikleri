@@ -41,12 +41,12 @@ func _build_stage(stage: int, y: float) -> void:
 			var c := Vector3(-0.3, y, -1.0)
 			_box(Vector3(3.4, 0.3, 1.9), c, "stone")
 			_plank_walls(c + Vector3(0, 0.3, 0), 3.3, 1.8, 1.55)
-			var top := _v_roof(3.3, 1.8, 1.75, y + 1.85, Vector3(c.x, 0, c.z), false, "shingle", true)
+			var top := _v_roof(3.3, 1.8, 2.05, y + 1.85, Vector3(c.x, 0, c.z), false, "shingle", true)
 			# Altın alınlık ve mahya süsleri.
 			_box(Vector3(3.5, 0.08, 0.06), c + Vector3(0, 1.85, 0.97), "gold")
 			_box(Vector3(0.06, 0.08, 2.0), c + Vector3(1.72, 1.85, 0), "gold")
-			_hall(Vector3(c.x - 0.4, y + 2.4, c.z), 1.0, 0.9, 0.5, true, "shingle", 0.75, 0.0, true)
-			_window(Vector3(c.x - 0.4, y + 2.75, c.z + 0.46), Vector3.BACK, 0.2, 0.16)
+			_hall(Vector3(c.x - 0.4, y + 2.55, c.z), 1.0, 0.9, 0.55, true, "shingle", 0.8, 0.0, true)
+			_window(Vector3(c.x - 0.4, y + 2.95, c.z + 0.46), Vector3.BACK, 0.2, 0.16)
 			# Revak (+z yüzünde).
 			for x: float in [-1.4, -0.7, 0.0, 0.7, 1.4]:
 				_box(Vector3(0.11, 1.15, 0.11), c + Vector3(x, 0.3, 1.25), "rune")

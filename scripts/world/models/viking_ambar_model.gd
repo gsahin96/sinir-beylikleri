@@ -36,7 +36,7 @@ func _build_stage(stage: int, y: float) -> void:
 					_box(Vector3(0.16, 0.5, 0.16), p + Vector3(0, 0.12, 0), "wood_dark")
 			_plank_walls(c + Vector3(0, 0.62, 0), 2.0, 1.9, 1.0)
 			_box(Vector3(2.4, 0.12, 2.3), c + Vector3(0.1, 1.62, 0.1), "wood_dark")
-			var top := _hall(c + Vector3(0.1, 1.74, 0.1), 2.4, 2.3, 1.0, true, "shingle", 1.4, 0.0)
+			var top := _hall(c + Vector3(0.1, 1.74, 0.1), 2.4, 2.3, 0.9, true, "shingle", 1.1, 0.0)
 			_brackets_v(c, 1.62)
 			_v_door(c + Vector3(0.3, 0.62, 0.95), 0.5, 0.85, Vector3.BACK)
 			_window(c + Vector3(-0.3, 2.55, 1.25), Vector3.BACK, 0.3, 0.16)

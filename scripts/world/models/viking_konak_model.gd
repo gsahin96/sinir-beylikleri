@@ -36,15 +36,15 @@ func _build_stage(stage: int, y: float) -> void:
 		3:
 			# Mahya z boyunca: işlemeli kapı +z alınlığında, kalkan sırası +x uzun duvarında.
 			var c := Vector3(0.0, y, -0.4)
-			var top := _hall(c, 2.6, 3.0, 1.65, true, "shingle", 2.0, 0.3, true)
+			var top := _hall(c, 2.7, 3.1, 1.85, true, "shingle", 2.35, 0.3, true)
 			var wall := c + Vector3(0, 0.3, 0)
-			_v_door(wall + Vector3(0, 0, 1.5), 0.7, 1.2, Vector3.BACK)
-			_box(Vector3(1.1, 0.14, 0.08), wall + Vector3(0, 1.3, 1.55), "gold")
+			_v_door(wall + Vector3(0, 0, 1.55), 0.75, 1.25, Vector3.BACK)
+			_box(Vector3(1.15, 0.14, 0.08), wall + Vector3(0, 1.38, 1.6), "gold")
 			for x: float in [-0.55, 0.55]:
-				_box(Vector3(0.14, 1.45, 0.12), wall + Vector3(x, 0, 1.56), "wood_dark")
-			_shield_row(wall + Vector3(1.32, 1.3, -1.15), wall + Vector3(1.32, 1.3, 1.15), 5, Vector3.RIGHT, 0.15)
-			_window(wall + Vector3(1.3, 0.8, -0.6), Vector3.RIGHT)
-			_window(wall + Vector3(1.3, 0.8, 0.6), Vector3.RIGHT)
+				_box(Vector3(0.14, 1.5, 0.12), wall + Vector3(x, 0, 1.61), "wood_dark")
+			_shield_row(wall + Vector3(1.37, 1.4, -1.2), wall + Vector3(1.37, 1.4, 1.2), 5, Vector3.RIGHT, 0.15)
+			_window(wall + Vector3(1.35, 0.85, -0.6), Vector3.RIGHT)
+			_window(wall + Vector3(1.35, 0.85, 0.6), Vector3.RIGHT)
 			# Sol yanda giriş kanadı (alınlığı +z'de).
 			var wing := Vector3(-1.4, y, 0.55)
 			_hall(wing, 0.9, 1.3, 1.0, true, "shingle", 0.8, 0.2)
