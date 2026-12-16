@@ -411,7 +411,7 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 	if level < building.max_level:
 		_add_detail("Seviye %d" % (level + 1), "\n".join(UiText.building_effects(db, building, level + 1)))
 		if from_level < building.max_level:
-			_add_detail("İnşaat süresi", UiText.duration(Construction.building_time_at(db, s, _id, from_level)))
+			_add_build_time(db, s, Construction.building_time_at(db, s, _id, from_level))
 	_add_plan_detail(db, s, level, from_level)
 	var requirements := UiText.building_requirement_lines(db, s, _id)
 	if not requirements.is_empty() and not Construction.requirements_met(db, s, _id):
@@ -495,7 +495,7 @@ func _fill_field(db: GameDb, s: GameStateData) -> void:
 				UiText.rate(Economy.field_production_per_hour(db, s, index, level + 1))])
 		var from_level := _from_level(db, s)
 		if from_level < db.fields.max_level:
-			_add_detail("İnşaat süresi", UiText.duration(Construction.field_time_at(db, s, from_level)))
+			_add_build_time(db, s, Construction.field_time_at(db, s, from_level))
 	_add_plan_detail(db, s, level, _from_level(db, s))
 	_set_upgrade_button(level, level < db.fields.max_level, false)
 
@@ -1130,6 +1130,14 @@ static func _raid_text(s: GameStateData) -> String:
 		return "Yolda: %s sonra varır (oba %s)" % [UiText.duration(maxf(0.0, s.raid_march.end_time - GameClock.now())),
 				UiText.coord(s.raid_march.x, s.raid_march.y)]
 	return "%s sonra" % UiText.duration(maxf(0.0, s.raid_next - GameClock.now()))
+
+
+## İnşaat süresi satırı: yeşil (geliştirmelerle kısalmış süre); üstüne gelince normal süre ve kısaltanlar.
+func _add_build_time(db: GameDb, s: GameStateData, seconds: float) -> void:
+	var value := _add_detail("İnşaat süresi", UiText.duration(seconds))
+	value.theme_type_variation = &"SuccessLabel"
+	value.tooltip_text = UiText.build_time_tooltip(db, s, seconds)
+	value.mouse_filter = Control.MOUSE_FILTER_PASS
 
 
 func _add_detail(label_text: String, value_text: String) -> Label:

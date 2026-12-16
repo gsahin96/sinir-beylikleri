@@ -12,6 +12,8 @@ const BAG_COLUMNS := 6
 const FIGURE_HEIGHT := 620
 ## Binek kutusundaki resmin yüksekliği.
 const MOUNT_IMAGE_HEIGHT := 120
+## Seçili eşyanın ayrıntı sütununun genişliği (sabit: sayfa eşya takıp çıkarırken kaymasın).
+const SIDE_WIDTH := 520.0
 
 var _card := HeroCard.new()
 var _figure := HeroFigure.new()
@@ -183,8 +185,11 @@ func _build() -> void:
 	left.add_child(_note)
 
 	# Sağda seçili eşyanın ayrıntısı, altında bineğin resmi (binek yoksa gizli).
+	# Sabit genişlik (Görkem, 2026-12-16: eşya takıp çıkarırken menü kayıyordu): sayfanın genişliği seçili eşyanın
+	# adına ve düğmelerine göre değişiyordu; başlık sarar, düğmeler alt satıra geçer.
 	var side := VBoxContainer.new()
 	side.add_theme_constant_override("separation", 10)
+	side.custom_minimum_size = Vector2(SIDE_WIDTH, 0)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lower.add_child(side)
@@ -200,15 +205,18 @@ func _build() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail.add_child(box)
 	_detail_title.theme_type_variation = &"TitleLabel"
+	_detail_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_detail_title)
+	_detail_tier.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_detail_tier)
 	_detail_effects.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_detail_effects)
 	_detail_compare.theme_type_variation = &"MutedLabel"
 	_detail_compare.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_detail_compare)
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 8)
+	var buttons := HFlowContainer.new()
+	buttons.add_theme_constant_override("h_separation", 8)
+	buttons.add_theme_constant_override("v_separation", 8)
 	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(buttons)
 	for b: Button in [_equip, _unequip, _upgrade, _merge, _sell]:

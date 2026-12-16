@@ -55,3 +55,5 @@
   sayıları değişmesin), sürü açlığa ve tüketime giren eski testler kendi köylerinin sürüsünü sıfırlar. Ayrı APPDATA'yla
   köy (üç aşama), Ağıl ve Ahır paneli ve Çarşı ekran görüntüsüyle denetlendi. Çevrimiçi ağ denemeleri hayvancılıktan
   sonra çalıştırılmadı; tempo ölçümü (`tempo_sim`) ordu kurmadığı için at kısıtını ölçmez.
+- **Görkem onayladı (2026-12-16):** Ağıl'ın surun dışındaki arsası, Ağıl görevlerinin ödülleri (150 / 300 / 500 / 1.000 /
+  2.400) ve valinin Ekonomi odağının Ağıl'ı kurması.

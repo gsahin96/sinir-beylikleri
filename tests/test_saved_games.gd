@@ -37,7 +37,7 @@ func _rewrite(file: String, key: String, value: Variant) -> void:
 func test_archive_freezes_and_resumes() -> void:
 	_begin()
 	var db := real_db()
-	var s := new_state(1000.0)
+	var s := new_state(Time.get_unix_time_from_system() - 1000.0)   # son anı 1000 sn önce
 	s.village.name = "Dondurulmuş"
 	check(SaveSystem.save_state(s))
 	var name := SaveSystem.archive_current(null)
@@ -89,7 +89,7 @@ func test_saved_game_opened_from_home_keeps_its_day() -> void:
 func test_closed_game_does_not_age_while_closed() -> void:
 	_begin()
 	var db := real_db()
-	var s := new_state(1000.0)
+	var s := new_state(Time.get_unix_time_from_system() - 5000.0)
 	check(SaveSystem.save_state(s, true))
 	# 5000 sn önce kapatılmış gibi; açılışta kayıtlı oyunlara kaldırılınca dondurma anı kapanış anı olur.
 	_rewrite(SaveSystem.SAVE_FILE, SaveSystem.CLOSED_AT, Time.get_unix_time_from_system() - 5000.0)
@@ -104,10 +104,31 @@ func test_closed_game_does_not_age_while_closed() -> void:
 func test_closed_save_loaded_directly_skips_closed_time() -> void:
 	_begin()
 	var db := real_db()
-	check(SaveSystem.save_state(new_state(1000.0), true))
+	check(SaveSystem.save_state(new_state(Time.get_unix_time_from_system() - 300.0), true))
 	_rewrite(SaveSystem.SAVE_FILE, SaveSystem.CLOSED_AT, Time.get_unix_time_from_system() - 300.0)
 	check(SaveSystem.load_state(db) != null)
 	check_approx(GameClock.offset, -300.0, 5.0)
+	_end()
+
+
+## Görkem (2026-12-16): "15. günde olan bir oyuna tıklayınca yine tur bitti": editörden durdurulan oyun closed_at
+## yazmıyordu; açılışta kaldırılırken dondurma anı o an sayılıyor, kapalı geçen iki saat oyuna ekleniyordu.
+func test_game_stopped_without_close_does_not_age() -> void:
+	_begin()
+	var db := real_db()
+	var real := Time.get_unix_time_from_system()
+	var s := new_state(real - 7200.0)   # son otomatik kayıt iki saat önce, kapanış bildirimi yok
+	s.speed = 25
+	s.round_over = false
+	s.round_elapsed_days = 14.5
+	check(SaveSystem.save_state(s))
+	var name := SaveSystem.archive_current(null)   # açılış: kayıtlı oyunlara kaldırılır (archived_at = şimdi)
+	check(SaveSystem.activate(name))
+	var loaded := SaveSystem.load_state(db)
+	check(loaded != null)
+	check_approx(GameClock.now(), real - 7200.0, 5.0, "oyun son kaydından sürer")
+	check(not loaded.round_over, "tur bitmedi")
+	check_approx(loaded.round_elapsed_days, 14.5, 0.01)
 	_end()
 
 

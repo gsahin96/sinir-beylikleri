@@ -108,6 +108,28 @@ static func vassal_slot_hint(db: GameDb) -> String:
 	return ", ".join(parts)
 
 
+## İnşaat süresinin ipucu: geliştirmeler olmadan ne kadar süreceği, şimdiki süre ve kısaltanlar (Görkem, 2026-12-16).
+## `seconds`: şimdiki süre (Construction.*_time_at); normal süre = seconds / build_time_factor.
+static func build_time_tooltip(db: GameDb, s: GameStateData, seconds: float) -> String:
+	var factor := Construction.build_time_factor(db, s)
+	var lines := PackedStringArray()
+	lines.append("Normalde: %s" % duration(seconds / factor if factor > 0.0 else seconds))
+	lines.append("Geliştirmelerle: %s (−%%%s)" % [duration(seconds), percent(1.0 - factor)])
+	for part in Construction.build_time_parts(db, s):
+		var name := ""
+		match str(part["kind"]):
+			"building":
+				name = "%s %d" % [db.buildings[str(part["id"])].name, s.building_level(str(part["id"]))]
+			"tree":
+				name = "Araştırma ağacı"
+			"civ":
+				name = "Medeniyet: %s" % db.civilizations.names.get(db.civilizations.valid_or_default(s.civilization), "")
+			"ruler":
+				name = "Hükümdar"
+		lines.append("  %s: −%%%s" % [name, percent(1.0 - float(part["factor"]))])
+	return "\n".join(lines)
+
+
 ## Bir binanın verilen seviyedeki etkileri, her biri bir satır ("İnşaat süresi −%8").
 static func building_effects(db: GameDb, building: BuildingDef, level: int) -> PackedStringArray:
 	var lines: PackedStringArray = []

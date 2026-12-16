@@ -1051,7 +1051,9 @@ func _on_net_status(state: String, detail: String) -> void:
 			_password.text = ""
 			_online_box.hide()
 			_set_card(false)
-			hide()
+			# Anasayfa yalnızca gizlenmemeli, kapanmalı (home_closed): Görkem, 2026-12-16, lobiden çevrimiçi oyuna
+			# geçince anasayfanın yağmur sesi sürüyordu (Sound anasayfada sanıyordu).
+			_close()
 			EventBus.notification_posted.emit("Çevrimiçi: %s" % GameState.data.capital().name, "success")
 		"error":
 			if not _connect.visible:

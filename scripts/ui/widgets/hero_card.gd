@@ -273,8 +273,10 @@ func _refresh_stats(db: GameDb, s: GameStateData) -> void:
 		extras.append("macerada can kaybı −%%%s" % UiText.percent(HeroItems.bonus(db, s, "adventure_damage")))
 	if HeroItems.bonus(db, s, "regen") > 0.0:
 		extras.append("iyileşme +%%%s" % UiText.percent(HeroItems.bonus(db, s, "regen")))
-	_gear_line.visible = not extras.is_empty()
-	_gear_line.text = "[color=#%s]Teçhizat: %s[/color]" % [green, ", ".join(extras)]
+	# Satır hep görünür (Görkem, 2026-12-16: eşya takıp çıkarırken menü kayıyordu; satır belirip kaybolunca kart uzayıp
+	# kısalıyordu).
+	_gear_line.text = "[color=#%s]Teçhizat: %s[/color]" % [green, ", ".join(extras)] if not extras.is_empty() \
+			else "[color=#%s]Teçhizat: ek etki yok[/color]" % muted
 
 
 func release_input_focus() -> void:

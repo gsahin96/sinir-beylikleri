@@ -27,6 +27,22 @@ static func build_time_factor(db: GameDb, s: GameStateData) -> float:
 	return factor
 
 
+## İnşaat süresini kısaltanlar tek tek (arayüzün ipucu için; çarpımları build_time_factor): [{"kind", "id"?, "factor"}].
+## kind: "building" (id: bina), "tree" (Medrese › Mimarlık), "civ" (medeniyet bonusu), "ruler". Etkisizler yazılmaz.
+static func build_time_parts(db: GameDb, s: GameStateData) -> Array[Dictionary]:
+	var parts: Array[Dictionary] = []
+	for b in db.buildings_with_effect("construction_time_factor"):
+		var f := pow(float(b.effects["construction_time_factor"]), s.building_level(b.id))
+		if f < 1.0:
+			parts.append({"kind": "building", "id": b.id, "factor": f})
+	for pair: Array in [["tree", ResearchTree.reduction(db, s, ResearchTree.CONSTRUCTION_TIME)],
+			["civ", 1.0 - Civilizations.bonus(db, s, "construction_time")],
+			["ruler", Rulers.reduction(db, s, RulersDef.CONSTRUCTION_TIME)]]:
+		if float(pair[1]) < 1.0:
+			parts.append({"kind": pair[0], "factor": float(pair[1])})
+	return parts
+
+
 static func round_cost(value: float, rounding: int) -> int:
 	return roundi(value / rounding) * rounding
 

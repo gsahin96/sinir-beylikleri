@@ -160,4 +160,10 @@
   `.ogv`'nin içinde (döngüde aynı çapraz geçişle, `acrossfade`), `VideoStreamPlayer.bus` "Ambience": Ayarlar'daki
   "Ortam sesleri" ve "Genel ses" ayarlar; anasayfa gizlenince sesiyle durur (oyunun müziği anasayfada zaten duraklıyor).
   Dosya 3,7 MB. Kanala ses aktığı ölçüldü (Dummy ses sürücüsüyle tepe −14,7 dB).
-
+- **Kapalıyken zaman durur, editörden durdurmada da (Görkem, 2026-12-16: "15. günde olan bir oyuna tıklayınca yine tur
+  bitti"):** oyun Godot editöründen durdurulunca (ya da çökünce) kapanış bildirimi gelmiyor, kayda `closed_at`
+  yazılmıyordu; açılışta kayıtlı oyunlara kaldırılırken dondurma anı o an sayılıyor, kapalı geçen süre oyuna
+  ekleniyordu. `SaveSystem.load_state` artık saat kaymasını kaydın son anından kurar (`offset = last − şimdi`; son
+  otomatik kayıt en çok 3 sn eski); `archived_at` / `closed_at` yalnızca `last`'ı olmayan çok eski kayıtlarda. Test
+  `test_saved_games.gd › test_game_stopped_without_close_does_not_age`. Çevrimiçine lobiden geçişte anasayfa artık
+  kapanıyor (`TitleScreen._close`, `home_closed`): yağmur sesi sürüyordu.

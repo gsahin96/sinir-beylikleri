@@ -12,7 +12,8 @@ extends Node
 ## olmayan eski yedeklerde dosyanın değiştirilme anı.) Oyun kapalıyken de zaman durur (Görkem, 2026-12-15: "dün 14.
 ## günde kapatmıştım, bugün oyun bitmiş"): pencere kapanırken kayda `closed_at` yazılır; açılışta kayıtlı oyunlara
 ## kaldırılırken dondurma anı o olur, doğrudan yüklenirse aradaki süre düşülür. Anasayfadayken de saat durur
-## (GameClock.freeze).
+## (GameClock.freeze). 2026-12-16'dan beri yüklenen oyun her zaman kaydın son anından (`last`) sürer: closed_at
+## yazılmadan kapanan oyun (editörden durdurma, çökme) da kapalıyken ilerlemez.
 
 const SAVE_FILE := "save.json"
 const TEMP_FILE := "save.json.tmp"
@@ -60,12 +61,19 @@ func load_state(db: GameDb) -> GameStateData:
 		return null
 
 	var offset := float(src["clock_offset"]) if _is_number(src.get("clock_offset")) else 0.0
-	for key: String in [ARCHIVED_AT, CLOSED_AT]:
-		if _is_number(src.get(key)):
-			offset -= maxf(0.0, Time.get_unix_time_from_system() - float(src[key]))
-			src.erase(ARCHIVED_AT)
-			src.erase(CLOSED_AT)
-			break
+	if _is_number(src.get("last")) and float(src["last"]) > 0.0:
+		# Tek oyunculuda kapalıyken zaman durur: oyun kaydın son anından (`last`, oyun saati) sürer. Görkem, 2026-12-16:
+		# "15. günde olan bir oyuna tıklayınca yine tur bitti": oyun editörden durdurulunca (ya da çökünce) kapanış
+		# bildirimi gelmiyor, `closed_at` yazılmıyordu; açılışta kayıtlı oyunlara kaldırılırken dondurma anı o an
+		# sayılıyor, kapalı geçen süre oyuna ekleniyordu. Son kayıt en çok 3 sn eskidir.
+		offset = float(src["last"]) - Time.get_unix_time_from_system()
+	else:
+		for key: String in [ARCHIVED_AT, CLOSED_AT]:
+			if _is_number(src.get(key)):
+				offset -= maxf(0.0, Time.get_unix_time_from_system() - float(src[key]))
+				break
+	src.erase(ARCHIVED_AT)
+	src.erase(CLOSED_AT)
 	GameClock.offset = offset
 	var warnings := PackedStringArray()
 	var state := SaveCodec.decode(db, src, GameClock.now(), warnings)
