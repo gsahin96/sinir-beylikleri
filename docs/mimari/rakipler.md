@@ -76,3 +76,35 @@
 - Görkem'in çevrimiçi dünyasında (ölçüldü): beyliklerin saldırı gücü 7.450–8.725, köyün beklenen savunması (Sur dahil)
   7.883; ayak uydurma şimdilik devrede değil (zaten %80'in üstünde), sabrı tükenen beylik neredeyse eşit güçle saldırır
   (Travian formülünde iki taraf da ağır kayıp verir). Test `test_rival_keeps_pace_and_loses_patience`.
+
+### Beylikler gelişir: köy, vaha, bölge merkezi (Görkem'in isteği ve seçimleri, 2026-12-16: "beylikler hiç gelişmiyor")
+
+- **`core/RivalGrowth`** (sayılar `rivals.json › growth`, `RivalsDef.growth`; boşsa kapalı). Ana (bağımsız) beylik
+  (`MapSite.parent == ""`) her `check_days` (2) oyun gününde bir (`next_expand_at`, `Rivals.update` içinde
+  `ensure_timers`) sırayla dener; ilk başaranı olur:
+  1. **Bölge merkezi** (`try_conquer`, seviye 6+): 8 kare içindeki, bölge merkezi olan ana beyliği, ordusunun %80'i onun
+     (askerleri + Sur) savunmasının 1,5 katını aşarsa anında alır: yenilen beyliğe `parent`, ad "Alan · Ad", bayrak ve
+     medeniyet alanın; askerleri dağılır (toparlanır), yoldaki ordusu ve gözcüleri çekilir, vahaları alanın olur.
+     **Oyuncunun tuttuğu merkez** (başkent değil, korumada değil, 8 kare içinde) beyliğin saldırı hedefi olur
+     (`RivalMind.target_for` önce `center_target`); saldırı kazanılınca `strike_center` köyün sadakatini
+     (`conquest.loyalty_drop`) düşürür, raporda fetih notu; sıfırda `take_village`: köy oyuncudan çıkar (seferler,
+     kahraman, baskın hedefi, etkin köy başkente; destekler evine; köye bağlı ilhaklar başkente), aynı karede
+     beyliğe bağlı yer kurulur (seviye köyün Konak'ı, askerleri saldırıdan sağ kalanlar, ganimeti köyün kaynakları).
+  2. **Vaha** (`try_annex`, seviye 3+, her 3 seviyede bir vaha): 6 kare içindeki sahipsiz vahaya ordusunun %60'ı
+     (hayvanların savunmasının 1,3 katı yetiyorsa) anında savaşır; kalanların %25'i bekçi (`troops`/`base_troops`;
+     temizlenen vaha 6 saat ÷ hızda bekçileriyle dolar), vahada `rival_owner`. Her vaha beyliğin ordusunu +%10 büyütür
+     (`update_pace` çarpanı). Vaha büyümez. Oyuncu bekçileri yenip kahramanıyla ilhak edince `World.annex`
+     `rival_owner`'ı siler; beylik tabi olunca ya da fethedilince vahaları hayvanlarla serbest kalır (`release_oases`).
+  3. **Köy** (`try_found`, seviye 4+, `next_found_at`: 4 oyun gününde bir, en çok 3): 3–5 kare ötede (oyuncu köylerine en
+     az 3, başka yerlere en az 2 kare; nehirsiz, geçilebilir, macera yok) 1. seviyeden "Beylik · Köy" (ad
+     `village_names` medeniyete göre). Köy büyür, saldırır, keşfeder; ilk saldırısı ana beyliğinkinden önce değil
+     (çevrimdışı en çok bir saldırı kuralı).
+- Bağlı yerler (`parent`) bölge kurmaz (`Victory.ensure_regions`); sıralamada yalnızca ana beyliğin satırı, köylerinin
+  nüfusu ve puanları ona eklenir, tuttuğu merkezlerin ZP'si ona (`Victory.standings`, `RivalGrowth.root_of`). Ana
+  beylik fethedilirse köyleri bağımsız beylik olur. Olay `Simulation.EVENT_RIVAL` + `news`/`text` (bildirim: "X yeni bir
+  köy kurdu", "X, Y Vahası ele geçirdi", "X, Y beyliğini ele geçirdi; bölgesi artık onun").
+- Arayüz: haritada beyliğin köyü "Köy / Beylik · Sv N", beyliğin vahası "X Vahası / Beylik · Sv N" (vaha rengi
+  beyliğin); beylik panelinde "Toprakları: n köy · m vaha" ya da "Bağlı: X"; vaha panelinde "Sahibi". Fethedilen
+  beylik köyünün adı köyün kendi adı.
+- Kayıt **v53** (yerlerde `parent`, `next_expand_at`, `next_found_at`, vahada `rival_owner`). Testler
+  `tests/test_rival_growth.gd`.

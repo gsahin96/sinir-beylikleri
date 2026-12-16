@@ -65,8 +65,9 @@ extends RefCounted
 ##   49: Çarşı (dünyada "bazaar": {listings, next, rng}; oyuncuda "bazaar_log"); eskilerde yok (tüccarlar hemen gelir)
 ##   48: Altın (oyuncuda "gold"; vaha kaynağı "gold" = altın damarı; yer birikimlerinde ve ganimette "gold"); eski
 ##       dünyalara okurken damarlar tohumdan yerleştirilir
+##   53: Beyliklerin gelişmesi (yerlerde "parent", "next_expand_at", "next_found_at", vahada "rival_owner"); eskilerde yok
 ##   52: Kahramanın ölüm sayısı (kahramanda "deaths"; diriltme her ölümde pahalanır); eskilerde ölüyse 1, değilse 0
-const CURRENT_VERSION := 52
+const CURRENT_VERSION := 53
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -1031,6 +1032,8 @@ static func _revive_dead_camps(_db: GameDb, s: GameStateData, now: float) -> voi
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		52:
+			pass  # v52 → v53: beyliklerin gelişmesi; okumada varsayılan.
 		51:
 			pass  # v51 → v52: kahramanın ölüm sayısı; okumada varsayılan.
 		50:

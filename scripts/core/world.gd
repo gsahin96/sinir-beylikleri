@@ -327,7 +327,7 @@ static func update_site(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 	if site.annexed:
 		return
 	var rules := rules_for(db, site)
-	if rules.growth_days_per_level > 0.0:   # obalar, vahalar ve altın damarları zamanla güçlenir
+	if rules.growth_days_per_level > 0.0 and site.rival_owner.is_empty():   # obalar, vahalar, damarlar güçlenir (beyliğin vahası değil)
 		_grow_site(db, s, site, rules, t)
 	var cap := rules.loot_cap_per_level * site.level
 	var growth := site.level * rules.loot_growth_per_level_hour * s.speed * hours
@@ -420,6 +420,7 @@ static func annex(db: GameDb, s: GameStateData, site_key: String, now: float) ->
 		return result
 	site.annexed = true
 	site.owner_village = s.village.id
+	site.rival_owner = ""   # beylikten geri alındı (RivalGrowth)
 	site.troops.clear()
 	site.respawn_at = 0.0
 	return RESULT_OK

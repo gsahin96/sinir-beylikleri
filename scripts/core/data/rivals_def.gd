@@ -64,6 +64,8 @@ var village_field_ratio: float = 1.0
 var village_buildings: Dictionary[String, float] = {}
 ## Bina kimliği → fetihte düşen seviye.
 var level_loss: Dictionary[String, int] = {}
+## Beyliklerin gelişmesi (RivalGrowth; rivals.json › growth; boş = kapalı). Doğrulanmış sözlük.
+var growth: Dictionary = {}
 
 
 static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String],
@@ -72,11 +74,13 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 			"defense_flat_per_level", "defense_bonus_per_level", "loot_start_per_level",
 			"loot_growth_per_level_hour", "loot_cap_per_level"]
 	var keys: Array[String] = ["seed_offset", "max_attempts", "names", "colors", "level", "max_level", "troops",
-			"attacks", "vassals", "conquest", "civ_pattern", "civ_names"]
+			"attacks", "vassals", "conquest", "civ_pattern", "civ_names", "growth"]
 	keys.append_array(numbers)
 	check.check_keys(d, "", keys)
 	var def := RivalsDef.new()
 	def.seed_offset = check.get_int(d, "seed_offset", "")
+	if d.has("growth"):
+		def.growth = _parse_growth(check.get_dict(d, "growth", ""), check)
 	def.max_attempts = check.get_int(d, "max_attempts", "", 1)
 	for key in numbers:
 		def.set(key, check.get_number(d, key, "", 0.0))
@@ -189,3 +193,32 @@ static func parse(d: Dictionary, check: DataCheck, player_unit_ids: Array[String
 		def.village_buildings[id] = check.get_number(ratios, id, "conquest.village_buildings", 0.0)
 	def.level_loss = check.get_id_int_map(conquest, "level_loss", "conquest", building_ids, 0)
 	return def
+
+## rivals.json › growth: sayıları denetler, eksikte hata yazar.
+static func _parse_growth(src: Dictionary, check: DataCheck) -> Dictionary:
+	check.check_keys(src, "growth", ["check_days", "conquer", "annex", "found", "village_names"])
+	var result := {"check_days": check.get_number(src, "check_days", "growth", 0.01)}
+	var parts := {"conquer": ["min_level", "max_distance", "army_share", "power_ratio"],
+			"annex": ["min_level", "levels_per_oasis", "max_distance", "army_share", "power_ratio", "garrison_share", "bonus"],
+			"found": ["min_level", "every_days", "max_villages", "distance", "level", "player_distance", "site_distance"]}
+	for part: String in parts:
+		var p := DataCheck.join("growth", part)
+		var d := check.get_dict(src, part, "growth")
+		var wanted: Array[String] = []
+		wanted.assign(parts[part])
+		check.check_keys(d, p, wanted)
+		var values := {}
+		for key: String in wanted:
+			if key == "distance":
+				var pair := check.get_array(d, key, p, 2, 2)
+				values[key] = [float(pair[0]), float(pair[1])] if pair.size() == 2 else [3.0, 5.0]
+			else:
+				values[key] = check.get_number(d, key, p, 0.0)
+		result[part] = values
+	var names := check.get_dict(src, "village_names", "growth")
+	var lists := {}
+	for civ: String in DataCheck.data_keys(names):
+		lists[civ] = check.get_array(names, civ, "growth.village_names")
+	result["village_names"] = lists
+	return result
+

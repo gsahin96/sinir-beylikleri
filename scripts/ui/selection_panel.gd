@@ -590,6 +590,10 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 			_send.set_target(xy.x, xy.y)
 			_send.refresh(db, s)
 			# Vaha ilhakı kahramanla (Görkem'in kararı, 2026-12-11): savunanı kalmamış vahaya kahramanı gönder.
+			if site.is_oasis() and not site.rival_owner.is_empty():
+				var holder: MapSite = s.sites.get(site.rival_owner, null)
+				_add_detail("Sahibi", "%s (bekçilerini yenip kahramanını gönderirsen senin olur)" % [
+						holder.name if holder != null else "bir beylik"])
 			if site.is_oasis():
 				var place := "damar" if Gold.is_vein(site) else "vaha"
 				_add_detail("İlhak", ("Kahramanı (%s) buraya gönder (tek başına ya da askerlerle): savaştan sonra "
@@ -766,6 +770,14 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	_description.text = "Komşu bir %s." % UiText.rival_kind(db, site.civ) + " Zamanla güçlenir; yağmalayınca ganimet kazanırsın, kayıpları yavaş yavaş toparlanır. Savunmasını kırarsan (boş hakkın varsa) sana tabi olur. Ordunda Reis varsa tabi etmek yerine sadakatini düşürür; sadakat 0'a inince köyün olur."
 	_add_detail("Medeniyet", "%s (%s birlikleriyle savunur)" % [Civilizations.name_of(db, site.civ),
 			Civilizations.name_of(db, site.civ)])
+	var root := RivalGrowth.root_of(s, site)
+	if root != site:
+		_add_detail("Bağlı", "%s (onun köyü)" % root.name)
+	else:
+		var domain := RivalGrowth.domain(s, site).size() - 1
+		var oases := RivalGrowth.oases_of(s, site).size()
+		if domain > 0 or oases > 0:
+			_add_detail("Toprakları", "%d köy · %d vaha" % [domain, oases])
 	_add_detail("Güç", "Seviye %d / %d" % [site.level, db.rivals.max_level])
 	var wall_level := Siege.rival_wall_level(db, s, site, GameClock.now())
 	var wall := Rivals.defense(db, site, wall_level)

@@ -167,6 +167,7 @@ static func defense(db: GameDb, site: MapSite, wall_level: int = -1) -> Vector2:
 static func update(db: GameDb, s: GameStateData, site: MapSite, t: float) -> void:
 	var r := db.rivals
 	update_pace(db, s, site)
+	RivalGrowth.ensure_timers(db, s, site, t)
 	while site.last < t:
 		var level_due := not site.vassal and site.next_level_at > 0.0 and site.level < r.max_level \
 				and site.next_level_at <= t
@@ -234,7 +235,7 @@ static func update_pace(db: GameDb, s: GameStateData, site: MapSite) -> void:
 		if db.units[unit_id].cavalry:
 			cavalry += db.units[unit_id].attack * paced[unit_id]
 	var wanted := r.pace_army_ratio * nearest_human_defense(db, s, site, cavalry / own)
-	site.pace = clampf(wanted / own, 1.0, maxf(1.0, r.pace_max_factor))
+	site.pace = clampf(wanted / own, 1.0, maxf(1.0, r.pace_max_factor)) * RivalGrowth.oasis_factor(db, s, site)
 
 
 ## Beyliğin dolacağı askerler: seviye tablosu, ayak uydurulan birimler (gözcü ve kuşatma dışı) × pace.
@@ -306,7 +307,7 @@ static func next_event_time(db: GameDb, s: GameStateData) -> float:
 		var site: MapSite = s.sites[k]
 		if site.is_rival() and not site.vassal and site.next_level_at > 0.0 and site.level < db.rivals.max_level:
 			best = minf(best, site.next_level_at)
-	return best
+	return minf(best, RivalGrowth.next_time(db, s))
 
 
 ## `t` anında seviye atlaması gelen rakipleri günceller. Dönen: [{"site": MapSite, "level": int}]
@@ -319,6 +320,7 @@ static func tick(db: GameDb, s: GameStateData, t: float) -> Array[Dictionary]:
 			update(db, s, site, t)
 			if site.level > before:
 				results.append({"site": site, "level": site.level})
+	results.append_array(RivalGrowth.tick(db, s, t))
 	return results
 
 
@@ -502,10 +504,17 @@ static func _arrive(db: GameDb, s: GameStateData, army: Expedition, t: float, no
 	var previous_player := s.use_player(owner)
 	var previous := s.use_village(target if target != null else s.capital())
 	var result := Raids.defend(db, s, t, army.troops, site)
+	# Bölge merkezi (RivalGrowth; Görkem 2026-12-16): zaferde köyün sadakati düşer, sıfırda köy beyliğin olur.
+	var taken := false
+	if site != null and target != null and result.get("attacker_won", false):
+		var conquest := RivalGrowth.strike_center(db, s, site, target, result["survivors"], t)
+		if not conquest.is_empty():
+			(result["report"] as Dictionary)["conquest"] = conquest
+			taken = conquest["result"] == "conquered"
 	Support.share_report(db, s, result["report"])
 	s.use_village(previous)
 	s.use_player(previous_player)
-	if site != null:
+	if site != null and not taken:
 		# Sağ kalanlar döner (tam gücü aşmadan); çalınan ganimete eklenir (üst sınıra kadar).
 		var survivors: Dictionary[String, int] = result["survivors"]
 		for unit_id: String in survivors:
@@ -575,6 +584,7 @@ static func vassal_total(s: GameStateData) -> int:
 static func subjugate(db: GameDb, s: GameStateData, site: MapSite, t: float) -> bool:
 	if site.vassal or vassal_count(s) >= vassal_slots(db, s):
 		return false
+	RivalGrowth.release_oases(db, s, site)   # tuttuğu vahalar serbest kalır
 	for army in s.rival_attacks.duplicate():
 		if site_of(s, army) == site:
 			site.troops = Combat.plus(site.troops, army.troops)
@@ -789,13 +799,14 @@ static func template_population(db: GameDb, level: int) -> int:
 ## (şablon: arazi tavan(village_field_ratio × S), village_buildings tavan(oran × S); sonra level_loss), ad
 ## beyliğin adı, kaynaklar kalan ganimet (depoya sığdığı kadar), birlik yok.
 static func conquer(db: GameDb, s: GameStateData, site: MapSite) -> VillageState:
+	RivalGrowth.release_oases(db, s, site)
 	for army in s.rival_attacks.duplicate():
 		if site_of(s, army) == site:
 			s.rival_attacks.erase(army)
 	s.sites.erase(site.key())
 	var village := Villages.add_village(db, s, site.x, site.y)
 	village.conquered = true   # köy hakkını kullanmaz
-	village.name = site.name
+	village.name = site.name.get_slice(" · ", 1) if " · " in site.name else site.name   # beyliğin köyüyse kendi adı
 	var tpl := template_levels(db, site.level)
 	for i in village.field_levels.size():
 		village.field_levels[i] = maxi(village.field_levels[i], int(tpl["field"]))

@@ -33,6 +33,10 @@ static func grudge_players(site: MapSite, t: float) -> Array[int]:
 
 ## Saldırının hedefi: kin tutulan oyuncunun en yakın köyü, yoksa en yakın köy (korumadakiler hariç). Yoksa null.
 static func target_for(db: GameDb, s: GameStateData, site: MapSite, t: float) -> VillageState:
+	# Bölge merkezi (RivalGrowth; Görkem 2026-12-16): oyuncunun tuttuğu menzildeki merkez önce gelir.
+	var center := RivalGrowth.center_target(db, s, site, t)
+	if center != null:
+		return center
 	var grudges := grudge_players(site, t)
 	var best: VillageState = null
 	var best_d := INF

@@ -129,12 +129,12 @@ func test_offline_growth_levels_in_order_up_to_max() -> void:
 	var events := Simulation.advance(db, s, 1000.0 + 5000.0 * 3600.0)
 	var levels: Array[int] = []
 	for e in events:
-		if e["type"] == Simulation.EVENT_RIVAL:
+		if e["type"] == Simulation.EVENT_RIVAL and e["site"] == site and not e.has("news"):
 			levels.append(e["level"])
-	check_eq(levels, [2, 3, 4, 5, 6, 7, 8, 9, 10] as Array[int], "seviyeler sırayla")
+	check_eq(levels, [2, 3, 4, 5, 6, 7, 8, 9, 10] as Array[int], "seviyeler sırayla (kurduğu köylerinki ayrı)")
 	check_eq(site.level, db.rivals.max_level)
 	check_eq(site.next_level_at, 0.0, "en yüksek seviyede zamanlayıcı yok")
-	check_eq(site.troops, Rivals.base_troops(db, 10))
+	check_eq(site.troops, Rivals.full_troops(db, site))
 
 
 func test_regen_is_linear_and_step_independent() -> void:

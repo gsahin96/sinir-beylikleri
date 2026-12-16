@@ -52,6 +52,19 @@
     "patience": 3,
     "pace": { "_aciklama": "Beylikler oyuncuya ayak uydurur (Görkem, 2026-12-15: 'oyun çok kolay, beylikler sadece gözcü yolluyor'): beyliğin dolacağı asker sayısı (seviye tablosu × çarpan; gözcü ve kuşatma hariç), kendisine en yakın insan oyuncunun bütün ordusuna göre büyür: beyliğin saldırı gücü (adet × saldırı) en yakın insan oyuncu köyünün beklenen savunmasının (köydeki askerler, destekler, Sur; beyliğin keşifte gördüğü gibi) army_ratio katına ulaşana kadar, çarpan en çok max_factor. Eksikler regen_hours'ta toparlanır. Tabi beylik büyümez. patience (attacks): savunma güçlü diye üst üste bu kadar kez bekleyen beylik bir sonrakinde bütün ordusuyla saldırır (power_ratio 1,3'ten 1,1'e indi).", "army_ratio": 0.8, "max_factor": 6 }
   },
+  "growth": {
+    "_aciklama": "Beyliklerin gelişmesi (Görkem, 2026-12-16: 'hiç gelişmiyorlar'; RivalGrowth). Ana beylik her check_days oyun gününde bir sırayla dener: conquer (seviye min_level'dan; max_distance karedeki ana beyliğin merkezini, ordusunun army_share'i onun savunmasının power_ratio katını aşarsa alır; o beylik ve köyleri onun olur, ZP'si de. Oyuncunun tuttuğu menzildeki merkez saldırı hedefi olur, zaferde köyün sadakati düşer, sıfırda köy beyliğin olur), annex (seviye min_level'dan, her levels_per_oasis seviyede bir vaha; max_distance karedeki sahipsiz vahaya ordusunun army_share'ini yollar, hayvanların savunmasının power_ratio katıysa alır, sağ kalanların garrison_share'i bekçi kalır; her vaha ordusunu bonus kadar büyütür), found (seviye min_level'dan, every_days oyun gününde bir, distance [en az, en çok] kare ötede level seviyeden kendi adıyla köy; en çok max_villages; oyuncu köylerine en az player_distance, başka yerlere en az site_distance kare). village_names: medeniyete göre köy adları (default varsayılan).",
+    "check_days": 2,
+    "conquer": { "min_level": 6, "max_distance": 8, "army_share": 0.8, "power_ratio": 1.5 },
+    "annex": { "min_level": 3, "levels_per_oasis": 3, "max_distance": 6, "army_share": 0.6, "power_ratio": 1.3, "garrison_share": 0.25, "bonus": 0.1 },
+    "found": { "min_level": 4, "every_days": 4, "max_villages": 3, "distance": [3, 5], "level": 1, "player_distance": 3, "site_distance": 2 },
+    "village_names": {
+      "default": ["Hanımköy", "Akpınar", "Karaağaç", "Yeniköy", "Çamlıca", "Saraycık", "Kocaköy", "Bademli", "Gökçeören", "Kızılca", "Ortaköy", "Söğütlü"],
+      "roma": ["Vicus Novus", "Castellum", "Villa Rustica", "Pagus", "Mansio", "Forum Parvum", "Statio", "Vicus Altus"],
+      "viking": ["Nyby", "Austrvik", "Holtr", "Skógr", "Bergby", "Strand", "Lund", "Vestby"],
+      "japon": ["Shinmura", "Kawabe", "Yamashita", "Matsuno", "Higashi", "Takamura", "Minato", "Kitano"]
+    }
+  },
   "vassals": {
     "_aciklama": "Tabi etme (Adım 3). Rakibe yağma seferi kazanılınca (savunanların tamamı düşer) ve boş tabiiyet hakkı varsa (buildings.json › vassal_levels_per_slot; Konak her 3 seviyede 1) beylik kendiliğinden tabi olur: seviyesi donar, büyümez, saldırmaz, yağmalanamaz; her kaynaktan saatte tribute_per_level_hour × seviye (× hız) haraç üretime eklenir. İsyan: her rebellion_check_hours oyun saatinde bir kontrol; oyuncu ordusunun toplam saldırı gücü (köyde + seferde, donanım dahil) tabi beyliğin ordusunun saldırı gücünün rebellion_power_ratio katından azsa beylik isyan eder (yeniden rakip olur). Kontrolden rebellion_warning_hours oyun saati önce, o an zayıfsa 'huzursuz' uyarısı verilir.",
     "tribute_per_level_hour": 8,

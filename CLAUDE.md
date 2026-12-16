@@ -275,6 +275,10 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
   kurulmaz.
 - **Yağma:** Savaş sonrası hayatta kalanların taşıma kapasitesi kadar ganimet, hedefteki kaynaklardan orantılı alınır.
 - **Vaha ilhakı:** Vahanın savunanları sıfırsa, kahraman (Bey) oraya gidince ilhak edilir (Görkem'in kararı, 2026-12-11; tıklamayla ilhak kaldırıldı). İlhak hakkı = taban(Konak seviyesi / 3). İlhak edilen vaha kendi kaynağının üretimine +%25 verir ve bir daha dolmaz. **Vahalar ve altın damarları da zamanla güçlenir** (Görkem, 2026-12-15): her 3 oyun gününde bir seviye, en çok 6 (6. seviyede 15 domuz, 9–10 ayı); ilhaklı vaha büyümez (`docs/mimari/rakipler.md` sonu).
+- **Beylikler gelişir** (Görkem, 2026-12-16; `RivalGrowth`, `rivals.json › growth`): 4. seviyeden her 4 oyun gününde
+  bir yakında köy kurar (en çok 3), 3. seviyeden yakındaki sahipsiz vahaları alır (bekçi bırakır, ordusu her vahayla
+  +%10), 6. seviyeden zayıf bir beyliğin merkezini alır ya da oyuncunun tuttuğu merkezin sadakatini düşürüp köyü alır;
+  köyleri ve aldıkları ana beyliğe sayılır (`docs/mimari/rakipler.md` sonu).
 
 ### 5.8 Eşkıya baskınları (oyuncu köyüne)
 - Ayarlardan açılıp kapatılabilir. İlk baskın 5 oyun saati sonra; sonrakiler 3,2–5,6 oyun saati arayla (÷ hız; ×25'te prototipteki 12 dk ve 8–14 dk), en az 3 gerçek dakika sonra.

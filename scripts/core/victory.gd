@@ -28,8 +28,8 @@ static func ensure_regions(db: GameDb, s: GameStateData) -> void:
 		next_id = maxi(next_id, region.id + 1)
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		if not site.is_rival() or used.has(site.key()):
-			continue
+		if not site.is_rival() or used.has(site.key()) or not site.parent.is_empty():
+			continue   # beyliklerin kurduğu ve aldığı yerler bölge kurmaz (RivalGrowth)
 		var region := Region.new()
 		region.id = next_id
 		next_id += 1
@@ -163,17 +163,30 @@ static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> 
 	var rows := {}
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		if site.is_rival():
+		if RivalGrowth.is_root(site):
 			var row := {"kind": HOLDER_RIVAL, "player_id": 0, "name": site.name, "color": site.color, "civ": site.civ,
 					"vp": 0.0, "vp_per_day": 0.0,
-					"regions": 0, "population": Rivals.template_population(db, site.level),
-					"attack": site.attack_points, "defense": site.defense_points}
+					"regions": 0, "population": 0,
+					"attack": 0.0, "defense": 0.0}
 			rows[site.key()] = row
 			result.append(row)
+	# Beyliğin köyleri ve aldığı beylikler ana beyliğin satırına (RivalGrowth).
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival():
+			var row: Dictionary = rows.get(RivalGrowth.root_of(s, site).key(), {})
+			if not row.is_empty():
+				row["population"] += Rivals.template_population(db, site.level)
+				row["attack"] += site.attack_points
+				row["defense"] += site.defense_points
 	for region in s.regions:
 		var h := holder(s, region)
 		var owner := s.owner_of(h as VillageState) if h is VillageState else null
-		var row: Dictionary = player_rows.get(owner.id, {}) if owner != null else rows.get(region.key(), {})
+		var row: Dictionary = {}
+		if owner != null:
+			row = player_rows.get(owner.id, {})
+		elif h is MapSite:
+			row = rows.get(RivalGrowth.root_of(s, h as MapSite).key(), {})
 		if row.is_empty():
 			continue
 		row["vp"] += region.vp

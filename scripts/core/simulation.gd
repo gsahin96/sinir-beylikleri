@@ -369,7 +369,12 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 				events.append({"type": EVENT_ADVENTURE, "time": event_time, "result": result, "player": adventure_player.id})
 		elif rival_time == first:
 			for result in Rivals.tick(db, s, event_time):
-				events.append({"type": EVENT_RIVAL, "time": event_time, "site": result["site"], "level": result["level"]})
+				var rival_event := {"type": EVENT_RIVAL, "time": event_time, "site": result["site"],
+						"level": int(result.get("level", (result["site"] as MapSite).level))}
+				if result.has("news"):   # beyliğin gelişmesi (RivalGrowth): köy, vaha, bölge
+					rival_event["news"] = result["news"]
+					rival_event["text"] = result["text"]
+				events.append(rival_event)
 		elif vassal_time == first:
 			for result in Rivals.vassal_tick(db, s, event_time):
 				events.append({"type": EVENT_VASSAL, "time": event_time, "result": result, "player": result["player"]})

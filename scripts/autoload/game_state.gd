@@ -1594,7 +1594,10 @@ func _handle_event(event: Dictionary) -> void:
 		Simulation.EVENT_RIVAL:
 			var rival: MapSite = event["site"]
 			EventBus.sites_changed.emit()
-			EventBus.notification_posted.emit("%s güçlendi: seviye %d" % [rival.name, int(event["level"])], "warning")
+			if event.has("text"):
+				EventBus.notification_posted.emit(str(event["text"]), "warning")
+			else:
+				EventBus.notification_posted.emit("%s güçlendi: seviye %d" % [rival.name, int(event["level"])], "warning")
 		Simulation.EVENT_BATTLE:
 			EventBus.battles_changed.emit()
 			EventBus.troops_changed.emit()

@@ -59,6 +59,12 @@ var grudges: Dictionary = {}
 ## "savunma güçlü, bekle" kararı sayısı (attacks.patience'ta bütün orduyla saldırır).
 var pace: float = 1.0
 var holds: int = 0
+## Beyliklerin gelişmesi (RivalGrowth; 2026-12-16): bağlı olduğu ana beyliğin kare anahtarı ("" = bağımsız), sıradaki
+## gelişme denemesi ve köy kurma anı; vahada onu tutan beyliğin anahtarı ("" = sahipsiz).
+var parent: String = ""
+var next_expand_at: float = 0.0
+var next_found_at: float = 0.0
+var rival_owner: String = ""
 
 
 func key() -> String:
@@ -99,6 +105,7 @@ func to_dict() -> Dictionary:
 		"attack_points": attack_points, "defense_points": defense_points,
 		"wall_damage": {"levels": wall_damage, "time": wall_damage_time},
 		"scouted": scouted.duplicate(true), "grudges": grudges.duplicate(), "pace": pace, "holds": holds,
+		"parent": parent, "next_expand_at": next_expand_at, "next_found_at": next_found_at, "rival_owner": rival_owner,
 	}
 
 
@@ -132,6 +139,10 @@ static func from_dict(d: Dictionary) -> MapSite:
 	site.next_attack_at = float(d.get("next_attack_at", 0.0))
 	site.pace = maxf(1.0, float(d["pace"])) if typeof(d.get("pace")) in [TYPE_INT, TYPE_FLOAT] else 1.0
 	site.holds = maxi(0, int(d["holds"])) if typeof(d.get("holds")) in [TYPE_INT, TYPE_FLOAT] else 0
+	site.parent = str(d.get("parent", "")) if d.get("parent") is String else ""
+	site.next_expand_at = float(d.get("next_expand_at", 0.0)) if typeof(d.get("next_expand_at")) in [TYPE_INT, TYPE_FLOAT] else 0.0
+	site.next_found_at = float(d.get("next_found_at", 0.0)) if typeof(d.get("next_found_at")) in [TYPE_INT, TYPE_FLOAT] else 0.0
+	site.rival_owner = str(d.get("rival_owner", "")) if d.get("rival_owner") is String else ""
 	site.vassal = d.get("vassal") is bool and d["vassal"]
 	site.rebellion_check_at = float(d.get("rebellion_check_at", 0.0))
 	site.rebellion_warned = d.get("rebellion_warned") is bool and d["rebellion_warned"]
