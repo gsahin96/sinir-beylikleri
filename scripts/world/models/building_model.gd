@@ -847,6 +847,70 @@ func _cauldron_hearth(g: Vector3) -> void:
 	_smoke(g + Vector3(0, 0.7, 0), 0.6)
 
 
+# --- Kuşatma makineleri (Kuşatma Atölyesi; dört medeniyet) ---
+
+## Koçbaşı: dört tekerlek, x boyunca kütük ve demir başı (+x), isteğe bağlı çatı.
+func _ram(g: Vector3, roofed: bool) -> void:
+	for x: float in [-0.42, 0.42]:
+		for z: float in [-0.33, 0.33]:
+			_wheel(g + Vector3(x, 0, z), Vector3.BACK, 0.17)
+	_box(Vector3(1.1, 0.08, 0.6), g + Vector3(0, 0.17, 0), "plank")
+	var log := CylinderMesh.new()
+	log.top_radius = 0.11
+	log.bottom_radius = 0.11
+	log.height = 1.35
+	log.radial_segments = 6
+	var beam := _mesh(_model, log, g + Vector3(0.1, 0.42, 0), _material("timber"))
+	beam.rotation.z = PI / 2.0
+	_box(Vector3(0.2, 0.24, 0.24), g + Vector3(0.82, 0.3, 0), "iron")
+	if roofed:
+		for x: float in [-0.5, 0.5]:
+			for z: float in [-0.32, 0.32]:
+				_box(Vector3(0.07, 0.65, 0.07), g + Vector3(x, 0.25, z), "timber")
+		_roof(1.25, 0.85, 0.35, g.y + 0.9, Vector3(g.x, 0, g.z), "roof_dark")
+
+
+## Kollu mancınık: kızaklı taban, iki dikme, eğik kol (uzun ucu −x yukarıda, kısa ucunda karşı ağırlık), taş.
+func _catapult(g: Vector3) -> void:
+	for z: float in [-0.32, 0.32]:
+		_box(Vector3(1.5, 0.12, 0.12), g + Vector3(0, 0, z), "timber")
+		_box(Vector3(0.1, 1.15, 0.1), g + Vector3(0, 0.12, z), "timber")
+		var brace := BoxMesh.new()
+		brace.size = Vector3(0.07, 0.95, 0.07)
+		var b := _mesh(_model, brace, g + Vector3(0.28, 0.55, z), _material("timber"))
+		b.rotation.z = 0.5
+	_box(Vector3(0.12, 0.12, 0.78), g + Vector3(0, 0.06, 0), "timber")
+	var axle := CylinderMesh.new()
+	axle.top_radius = 0.05
+	axle.bottom_radius = 0.05
+	axle.height = 0.8
+	axle.radial_segments = 6
+	var pin := _mesh(_model, axle, g + Vector3(0, 1.25, 0), _material("iron"))
+	pin.rotation.x = PI / 2.0
+	var arm := BoxMesh.new()
+	arm.size = Vector3(2.0, 0.09, 0.09)
+	# Mil kolun 0,35 m sağında: kolun ortası milden kol yönünün tersine 0,35 m.
+	var a := _mesh(_model, arm, g + Vector3(-0.35 * cos(0.45), 1.25 + 0.35 * sin(0.45), 0), _material("plank"))
+	a.rotation.z = -0.45
+	# Kısa uçta (+x, aşağıda) karşı ağırlık sandığı; uzun uçta sapan taşı.
+	_box(Vector3(0.36, 0.34, 0.36), g + Vector3(0.58, 0.55, 0), "iron")
+	_box(Vector3(0.16, 0.14, 0.16), g + Vector3(-1.25, 1.55, 0), "stone_dark")
+
+
+## Tekerlek: `axis` yönünde dingilli silindir.
+func _wheel(center_ground: Vector3, axis: Vector3, r: float) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = r
+	mesh.bottom_radius = r
+	mesh.height = 0.07
+	mesh.radial_segments = 8
+	var wheel := _mesh(_model, mesh, center_ground + Vector3(0, r, 0), _material("timber"))
+	if axis == Vector3.RIGHT:
+		wheel.rotation.z = PI / 2.0
+	else:
+		wheel.rotation.x = PI / 2.0
+
+
 static func _box_mesh_of(size: Vector3) -> BoxMesh:
 	var mesh := BoxMesh.new()
 	mesh.size = size
