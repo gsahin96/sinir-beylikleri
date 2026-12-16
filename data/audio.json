@@ -18,7 +18,7 @@
   "ambience": {
     "fields": { "file": "res://assets/audio/ambience/birds.ogg", "volume_db": -4 },
     "village": { "file": "res://assets/audio/ambience/morning.ogg", "volume_db": -6 },
-    "map": { "file": "res://assets/audio/ambience/wind.ogg", "volume_db": -10 }
+    "map": { "_aciklama": "Görkem 2026-12-16: rüzgâr kaydı korku müziği gibiydi; harita sessiz (eskisi wind.ogg)", "file": "", "volume_db": -10 }
   },
   "calls": {
     "_aciklama": "Vakit sesleri (Görkem 2026-12-15): oyuncunun medeniyetine göre günün belli saatlerinde çalar, hangi görünümde olursa olsun. times: saat (ondalık) ya da seasons.json › day anahtarı (imsak, ogle, ikindi, aksam, yatsi; mevsime göre kayar). Çalma süresi oyun hızına göre kısalır (Görkem, 2026-12-15): dosyanın uzunluğu ÷ oyun hızı (×1'de tamamı, ×10'da onda biri; ses hızlanmaz, sönerek kesilir), en az min_seconds (çok hızlı oyunda duyulsun), duck_db çalarken müziğin kısılması. Osmanlı: beş vakit ezan; Roma: el çanı, 09:00 pazar ve 14:00 hamamın sıcak suyu hazır (Klasik Roma'da kilise çanı yoktu).",

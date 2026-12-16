@@ -222,3 +222,7 @@
   tekrar ediyor").
 - **Arayüz sesleri yenilendi** (Görkem: "çoğu ses berbat"): sayfa açıldı/kapandı kitap, onay kilit, hata tahta vuruşu,
   inşaat başladı tahta çekiç (iki ses); hepsi CC0 (rubberduck). Kaynaklar `assets/audio/KAYNAKLAR.md`.
+- **Harita sessiz, yağmurda kuşlar susar** (Görkem, 2026-12-16: "haritada garip bir korku müziği gibi ses var"; "yağmurda
+  kuş sesleri gelmesin"): haritanın ortam sesi (rüzgâr kaydı `wind.ogg`) kaldırıldı (`audio.json › ambience.map.file`
+  "" = sessiz; `AudioDef` boş dosyayı kabul eder, `Sound._switch_ambience` söndürür). Yağarken (yağmur ya da kar)
+  araziler ve köydeki kuş/sabah sesi yağışın şiddetiyle −60 dB'e iner (`Sound.RAIN_BIRDS_DB`), yağış bitince geri gelir.

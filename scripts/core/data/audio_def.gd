@@ -95,7 +95,8 @@ static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 		var ap := DataCheck.join("ambience", view)
 		var src := check.get_dict(amb, view, "ambience")
 		check.check_keys(src, ap, ["file", "volume_db"])
-		def.ambience[view] = {"file": _path(check, check.get_string(src, "file", ap), DataCheck.join(ap, "file")),
+		var amb_file := str(src.get("file", ""))   # "" = o görünümde ortam sesi yok
+		def.ambience[view] = {"file": _path(check, amb_file, DataCheck.join(ap, "file")) if not amb_file.is_empty() else "",
 				"volume_db": check.get_number(src, "volume_db", ap, -60.0, 12.0)}
 
 	var snd := check.get_dict(d, "sounds", "")

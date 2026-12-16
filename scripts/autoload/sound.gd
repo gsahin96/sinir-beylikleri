@@ -46,6 +46,8 @@ const AMBIENT_STEP := 0.25
 const FADE_DB_PER_SEC := 18.0
 ## Gece ortam sesi (kuşlar, sabah) bu kadar kısılır (dB); harita rüzgârı değişmez.
 const NIGHT_DB := -16.0
+## Yağmur ve karda kuş/sabah ortam sesi bu kadar kısılır (dB; −60 ≈ sessiz).
+const RAIN_BIRDS_DB := -60.0
 ## Kalabalık mırıltısı bu saatler arasında (oyun saati), kenarlarda birer saatte söner.
 const MURMUR_HOURS := Vector2(9.0, 18.0)
 const LAUGH_INTERVAL := Vector2(25.0, 60.0)
@@ -163,10 +165,13 @@ func _process(delta: float) -> void:
 	var sunset := Seasons.day_time(db, s, "sunset")
 	var daylight := clampf(minf(hour - (sunrise - 0.5), (sunset + 0.5) - hour), 0.0, 1.0)
 	var target_night := lerpf(NIGHT_DB, 0.0, daylight) if _last_view in ["fields", "village"] else 0.0
+	# Yağarken kuşlar susar (Görkem, 2026-12-16): şiddet arttıkça kuş ve sabah sesleri söner.
+	if _last_view in ["fields", "village"] and intensity > 0.0:
+		target_night = minf(target_night, lerpf(0.0, RAIN_BIRDS_DB, clampf(intensity * 1.5, 0.0, 1.0)))
 	_night_db = move_toward(_night_db, target_night, FADE_DB_PER_SEC * step * 0.5)
 	var amb: Dictionary = GameData.db.audio.ambience.get(_last_view, {})
-	if not amb.is_empty() and _ambience.playing and _ambience.volume_db > SILENT_DB + 1.0:
-		_ambience.volume_db = float(amb["volume_db"]) + _night_db
+	if not amb.is_empty() and _ambience.playing and not _ambience_path.is_empty():
+		_ambience.volume_db = maxf(SILENT_DB, float(amb["volume_db"]) + _night_db)
 	var town := clampf(minf(hour - MURMUR_HOURS.x, MURMUR_HOURS.y - hour), 0.0, 1.0)
 	town *= 1.0 - clampf(intensity * 1.5, 0.0, 1.0)   # yağmurda sokaklar boşalır
 	var murmur_db := linear_to_db(town) if _last_view == "village" and town > 0.01 else SILENT_DB
@@ -438,6 +443,13 @@ func _switch_music(view: String) -> void:
 
 func _switch_ambience(view: String) -> void:
 	var def: Dictionary = GameData.db.audio.ambience.get(view, {})
+	if not def.is_empty() and str(def["file"]).is_empty():   # bu görünümde ortam sesi yok: söner
+		_ambience_path = ""
+		if _ambience.playing:
+			var out := create_tween()
+			out.tween_property(_ambience, "volume_db", SILENT_DB, 1.0)
+			out.tween_callback(_ambience.stop)
+		return
 	if def.is_empty() or str(def["file"]) == _ambience_path:
 		if not def.is_empty():
 			create_tween().tween_property(_ambience, "volume_db", float(def["volume_db"]), 1.0)
