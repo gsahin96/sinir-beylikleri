@@ -33,7 +33,7 @@
     "error": { "_aciklama": "(2026-12-16: tahta vuruşu, CC0 rubberduck; eskisi error.ogg beğenilmedi) Yapılamayan işlem, hata bildirimi", "files": ["res://assets/audio/sfx/error_wood.ogg"], "volume_db": -6 },
     "confirm": { "_aciklama": "(2026-12-16: kilit, CC0 rubberduck; eskisi confirm.ogg beğenilmedi) Eğitim/araştırma sıraya alındı, vali", "files": ["res://assets/audio/sfx/confirm_lock.ogg"], "volume_db": -6 },
     "build_start": { "_aciklama": "(2026-12-16: tahta çekiç, CC0 rubberduck; eskisi build_start.ogg beğenilmedi) İnşaat başladı", "files": ["res://assets/audio/sfx/build_hammer_1.ogg", "res://assets/audio/sfx/build_hammer_2.ogg"], "volume_db": -4 },
-    "build_done": { "_aciklama": "İnşaat veya araştırma bitti: örse çekiç (Görkem 2026-12-15; eski jingle build_done.ogg beğenilmedi)", "files": ["res://assets/audio/sfx/anvil.ogg"], "volume_db": -4 },
+    "build_done": { "_aciklama": "İnşaat veya araştırma bitti. Görkem 2026-12-16: şimdilik kapalı (files boş); geri açmak için files: [\"res://assets/audio/sfx/anvil.ogg\"] (örse çekiç, 2026-12-15).", "files": [], "volume_db": -4 },
     "unit_trained": { "_aciklama": "Eğitim siparişi bitti", "files": ["res://assets/audio/sfx/unit_trained.ogg", "res://assets/audio/sfx/sword.ogg"], "volume_db": -4 },
     "march": { "_aciklama": "Sefer gönderildi", "files": ["res://assets/audio/sfx/march.ogg"], "volume_db": -2 },
     "scout": { "_aciklama": "Keşif raporu geldi", "files": ["res://assets/audio/sfx/scout.ogg"], "volume_db": -4 },
