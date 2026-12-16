@@ -51,6 +51,8 @@ var bazaar_log: Array[Dictionary] = []
 var hero_scrolls: Array[int] = []
 ## Çantadaki yemekler (Aşhane; Workshop): yemek kimliği → adet (her tür bir yer tutar).
 var hero_foods: Dictionary[String, int] = {}
+## Canlandırma parşömenleri (Görkem, 2026-12-16; HeroItems.revive_*): çantada tek yığın.
+var hero_revives: int = 0
 ## Oyuncunun maceraları, bir sonrakinin çıkış anı (0: kapalı) ve üreteç durumu.
 var adventures: Array[Adventure] = []
 var adventure_next: float = 0.0
@@ -117,7 +119,7 @@ func to_dict() -> Dictionary:
 			"dead": hero_dead, "deaths": hero_deaths, "revive_start": hero_revive_start, "revive_end": hero_revive_end,
 			"revive_cost": hero_revive_cost.duplicate(), "defends": hero_defends, "village": hero_village,
 			"items": hero_items.duplicate(), "equipped": hero_equipped.duplicate(), "item_rng": hero_item_rng,
-			"scrolls": hero_scrolls.duplicate(), "foods": hero_foods.duplicate(),
+			"scrolls": hero_scrolls.duplicate(), "foods": hero_foods.duplicate(), "revives": hero_revives,
 		},
 		"adventures": {"list": adventure_list, "next": adventure_next, "rng": adventure_rng, "queue": adventure_queue.duplicate()},
 		"moves": moves_list,

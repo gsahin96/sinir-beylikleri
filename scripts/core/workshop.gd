@@ -7,7 +7,9 @@ extends RefCounted
 ##     kaynaktan miktar, altın; süre oyun saati × (1 − indirim × seviye) ÷ hız.
 ##   - Aşhane (etkisi cooking olan bina): yemek et + tahıldan pişer, çantada derece gibi yığılır (PlayerState.hero_foods);
 ##     kahraman canlıyken yer (eat), canı heal kadar artar.
-##   - Her köyde Tabakhane'de bir, Aşhane'de bir iş (VillageState.craft_job, cook_job). Başlarken çantada yer olmalı;
+##   - Medrese (etkisi research_tree olan bina; Görkem, 2026-12-16): hero.json › items.revive.scribe seviyesinde
+##     canlandırma parşömeni yazılır (her kaynaktan cost_each + altın, saat × araştırma süresi indirimi ÷ hız).
+##   - Her köyde Tabakhane'de bir, Aşhane'de bir, Medrese'de bir iş (VillageState.craft_job, cook_job, scribe_job). Başlarken çantada yer olmalı;
 ##     bitince çanta doluysa iş "done" olarak bekler, yer açılınca collect ile alınır. İptal bedeli tamamen geri verir.
 
 const RESULT_OK := ""
@@ -25,11 +27,18 @@ const FAIL_PRODUCTS := "products"
 const FAIL_HERO_DEAD := "hero_dead"
 const FAIL_FULL_HEALTH := "full_health"
 const FAIL_NO_FOOD := "no_food"
+## Medrese yazımının ürettiği malın kimliği (WorkshopJob.target).
+const SCRIBE_TARGET := "revive"
 
 
 ## İşin binası (etkisi crafting ya da cooking olan; yoksa null).
 static func building(db: GameDb, kind: String) -> BuildingDef:
-	var list := db.buildings_with_effect("crafting" if kind == WorkshopJob.KIND_CRAFT else "cooking")
+	var effect := "cooking"
+	if kind == WorkshopJob.KIND_CRAFT:
+		effect = "crafting"
+	elif kind == WorkshopJob.KIND_SCRIBE:
+		effect = "research_tree"
+	var list := db.buildings_with_effect(effect)
 	return list[0] if not list.is_empty() else null
 
 
@@ -39,14 +48,66 @@ static func level(db: GameDb, s: GameStateData, kind: String) -> int:
 
 
 static func job_of(s: GameStateData, kind: String) -> WorkshopJob:
-	return s.village.craft_job if kind == WorkshopJob.KIND_CRAFT else s.village.cook_job
+	match kind:
+		WorkshopJob.KIND_CRAFT:
+			return s.village.craft_job
+		WorkshopJob.KIND_SCRIBE:
+			return s.village.scribe_job
+	return s.village.cook_job
 
 
 static func _set_job(s: GameStateData, kind: String, job: WorkshopJob) -> void:
-	if kind == WorkshopJob.KIND_CRAFT:
-		s.village.craft_job = job
-	else:
-		s.village.cook_job = job
+	match kind:
+		WorkshopJob.KIND_CRAFT:
+			s.village.craft_job = job
+		WorkshopJob.KIND_SCRIBE:
+			s.village.scribe_job = job
+		_:
+			s.village.cook_job = job
+
+
+# --- Medrese: canlandırma parşömeni ---
+
+static func scribe_level(db: GameDb) -> int:
+	return int(db.hero.items.revive_scribe.get("level", 1 << 30))
+
+
+static func scribe_cost(db: GameDb) -> Dictionary[String, int]:
+	var rules := db.hero.items.revive_scribe
+	var cost: Dictionary[String, int] = {}
+	for res_id in db.resource_ids:
+		cost[res_id] = int(rules.get("cost_each", 0))
+	if int(rules.get("gold", 0)) > 0:
+		cost[Gold.ID] = int(rules["gold"])
+	return cost
+
+
+## Süre (gerçek sn): saat × (1 − Medrese'nin araştırma indirimi × seviye) ÷ hız.
+static func scribe_time(db: GameDb, s: GameStateData) -> float:
+	var b := building(db, WorkshopJob.KIND_SCRIBE)
+	var per_level := float(b.effects["research_tree"].get("time_reduction_per_level", 0.0)) if b != null else 0.0
+	var factor := maxf(0.1, 1.0 - per_level * level(db, s, WorkshopJob.KIND_SCRIBE))
+	return float(db.hero.items.revive_scribe.get("hours", 0.0)) * 3600.0 * factor / maxf(s.speed, 0.001)
+
+
+static func check_scribe(db: GameDb, s: GameStateData) -> String:
+	if not HeroItems.revive_enabled(db) or db.hero.items.revive_scribe.is_empty():
+		return FAIL_INVALID
+	if level(db, s, WorkshopJob.KIND_SCRIBE) < scribe_level(db):
+		return FAIL_LOCKED
+	if job_of(s, WorkshopJob.KIND_SCRIBE) != null:
+		return FAIL_BUSY
+	if not HeroItems.revive_fits(db, s):
+		return FAIL_BAG_FULL
+	return _check_cost(db, s, scribe_cost(db))
+
+
+static func start_scribe(db: GameDb, s: GameStateData, now: float) -> String:
+	var code := check_scribe(db, s)
+	if code != RESULT_OK:
+		return code
+	_start(db, s, WorkshopJob.KIND_SCRIBE, SCRIBE_TARGET, scribe_cost(db), scribe_time(db, s), now)
+	return RESULT_OK
 
 
 # --- Tabakhane ---
@@ -269,7 +330,7 @@ static func refund(db: GameDb, s: GameStateData, cost: Dictionary[String, int]) 
 ## Köyün işlerinden en erken biteni (bekleyen "done" işler sayılmaz; yoksa INF).
 static func next_time(v: VillageState) -> float:
 	var best := INF
-	for job: WorkshopJob in [v.craft_job, v.cook_job]:
+	for job: WorkshopJob in [v.craft_job, v.cook_job, v.scribe_job]:
 		if job != null and not job.done:
 			best = minf(best, job.end_time)
 	return best
@@ -278,7 +339,7 @@ static func next_time(v: VillageState) -> float:
 ## `now` anına kadar biten işleri teslim eder (bağlam köyü). Dönen: [{"kind", "target", "delivered": bool}].
 static func complete(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
-	for kind: String in [WorkshopJob.KIND_CRAFT, WorkshopJob.KIND_COOK]:
+	for kind: String in WorkshopJob.KINDS:
 		var job := job_of(s, kind)
 		if job == null or job.done or job.end_time > now:
 			continue
@@ -303,6 +364,11 @@ static func collect(db: GameDb, s: GameStateData, kind: String) -> String:
 
 
 static func _deliver(db: GameDb, s: GameStateData, job: WorkshopJob) -> bool:
+	if job.kind == WorkshopJob.KIND_SCRIBE:
+		if not HeroItems.revive_fits(db, s):
+			return false
+		HeroItems.add_revives(s, 1)
+		return true
 	if job.kind == WorkshopJob.KIND_CRAFT:
 		if HeroItems.bag_full(db, s):
 			return false

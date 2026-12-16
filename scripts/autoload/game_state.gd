@@ -674,6 +674,30 @@ func request_revive_hero() -> bool:
 	return true
 
 
+## Canlandırma parşömeniyle anında diriltme (Görkem, 2026-12-16).
+func request_scroll_revive_hero() -> bool:
+	var result := _command("scroll_revive_hero")
+	if not result["ok"]:
+		if data != null:
+			EventBus.notification_posted.emit(UiText.hero_failure(result["code"]), "error")
+		return false
+	EventBus.hero_changed.emit()
+	EventBus.notification_posted.emit("%s canlandırma parşömeniyle dirildi" % data.hero_name, "success")
+	return true
+
+
+## Medrese'de canlandırma parşömeni yazımı (Workshop.start_scribe).
+func request_scribe_revive() -> bool:
+	var result := _command("scribe_revive")
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.workshop_failure(db, str(result.get("code", ""))), "error")
+		return false
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("Medrese yazıyor: %s" % db.hero.items.revive_name, "info")
+	EventBus.sound_requested.emit("confirm")
+	return true
+
+
 ## Kahraman baskınlarda köyü savunsun mu.
 func request_set_hero_defends(enabled: bool) -> void:
 	if not _command("set_hero_defends", {"enabled": enabled})["ok"]:
@@ -1743,6 +1767,9 @@ func _handle_event(event: Dictionary) -> void:
 				var what := UiText.item_name(db, str(r["target"])) if r["kind"] == WorkshopJob.KIND_CRAFT \
 						else str(db.livestock.foods.get(str(r["target"]), {}).get("name", r["target"]))
 				var place := "Tabakhane" if r["kind"] == WorkshopJob.KIND_CRAFT else "Aşhane"
+				if r["kind"] == WorkshopJob.KIND_SCRIBE:
+					what = db.hero.items.revive_name
+					place = "Medrese"
 				if r["delivered"]:
 					EventBus.notification_posted.emit("%s hazır: %s çantada" % [place, what], "success")
 				else:
@@ -1882,6 +1909,10 @@ func _handle_expedition(result: Dictionary) -> void:
 					EventBus.hero_changed.emit()
 					EventBus.notification_posted.emit(UiText.scroll_found_text(db, report["scroll"]),
 							"success" if UiText.scroll_report(report["scroll"])["kept"] else "warning")
+				if report.has("revive"):
+					EventBus.hero_changed.emit()
+					EventBus.notification_posted.emit(UiText.revive_found_text(db, report["revive"]),
+							"success" if bool(report["revive"].get("kept", false)) else "warning")
 			elif report["kind"] == Expeditions.REPORT_SCOUT:
 				EventBus.notification_posted.emit("Keşif raporu geldi: %s" % name, "info")
 				EventBus.sound_requested.emit("scout")

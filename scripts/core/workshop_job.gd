@@ -1,9 +1,13 @@
 class_name WorkshopJob
 extends RefCounted
-## Bir köyün Tabakhane'sinde ya da Aşhane'sinde süren tek iş (bkz. Workshop): bir eşya yapımı ya da bir yemek.
+## Bir köyün Tabakhane'sinde, Aşhane'sinde ya da Medrese'sinde süren tek iş (bkz. Workshop): bir eşya yapımı, bir yemek
+## ya da bir canlandırma parşömeni yazımı.
 
 const KIND_CRAFT := "craft"
 const KIND_COOK := "cook"
+## Medrese'de canlandırma parşömeni yazımı (Görkem, 2026-12-16); target "revive".
+const KIND_SCRIBE := "scribe"
+const KINDS: Array[String] = [KIND_CRAFT, KIND_COOK, KIND_SCRIBE]
 
 var kind: String = KIND_CRAFT
 ## Yapılan eşyanın kimliği (zanaat) ya da yemeğin kimliği (aşçılık).
@@ -36,7 +40,7 @@ static func from_dict(d: Dictionary) -> WorkshopJob:
 	for key: String in ["kind", "target", "start_time", "end_time", "cost"]:
 		if not d.has(key):
 			return null
-	if not (d["cost"] is Dictionary) or str(d["kind"]) not in [KIND_CRAFT, KIND_COOK]:
+	if not (d["cost"] is Dictionary) or str(d["kind"]) not in KINDS:
 		return null
 	var job := WorkshopJob.new()
 	job.kind = str(d["kind"])

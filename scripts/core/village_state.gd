@@ -58,6 +58,8 @@ var products: Dictionary[String, float] = {}
 ## Tabakhane ve Aşhane işleri (bkz. Workshop; yoksa null).
 var craft_job: WorkshopJob = null
 var cook_job: WorkshopJob = null
+## Medrese'de canlandırma parşömeni yazımı (Görkem, 2026-12-16).
+var scribe_job: WorkshopJob = null
 ## Sadakat (çok oyunculu fetih; Pvp): `loyalty_time` anındaki değer, sonra saatte loyalty_regen_per_hour × hız
 ## toparlanır (rivals.json › conquest; hesap Pvp.loyalty_at).
 var loyalty: float = 100.0
@@ -119,7 +121,8 @@ func to_dict() -> Dictionary:
 		"herd": herd.duplicate(),
 		"products": products.duplicate(),
 		"workshop": {"craft": craft_job.to_dict() if craft_job != null else null,
-				"cook": cook_job.to_dict() if cook_job != null else null},
+				"cook": cook_job.to_dict() if cook_job != null else null,
+				"scribe": scribe_job.to_dict() if scribe_job != null else null},
 		"loyalty": {"value": loyalty, "time": loyalty_time},
 		"vp": vp,
 		"support": support_list,

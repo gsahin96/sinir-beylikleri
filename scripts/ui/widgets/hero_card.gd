@@ -27,6 +27,8 @@ var _revive_box := VBoxContainer.new()
 var _revive_chips := CostChips.new()
 var _revive_info := Label.new()
 var _revive_button := Button.new()
+## Canlandırma parşömeniyle anında diriltme (Görkem, 2026-12-16).
+var _scroll_revive_button := Button.new()
 ## Kahraman portresi (oyuncunun medeniyetine göre; refresh'te seçilir).
 var _portrait: TextureRect = null
 var _portrait_id := ""
@@ -128,6 +130,10 @@ func _init() -> void:
 	_revive_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	_revive_button.pressed.connect(func() -> void: GameState.request_revive_hero())
 	_revive_box.add_child(_revive_button)
+	_scroll_revive_button.focus_mode = Control.FOCUS_NONE
+	_scroll_revive_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	_scroll_revive_button.pressed.connect(func() -> void: GameState.request_scroll_revive_hero())
+	_revive_box.add_child(_scroll_revive_button)
 	left.add_child(_revive_box)
 
 	# Sağ: puanlar.
@@ -199,6 +205,9 @@ func refresh(db: GameDb, s: GameStateData, now: float) -> void:
 		_point_buttons[key].disabled = free <= 0
 
 	_revive_box.visible = s.hero_dead
+	_scroll_revive_button.visible = s.hero_dead and s.hero_revives > 0 and not Hero.is_reviving(s)
+	if _scroll_revive_button.visible:
+		_scroll_revive_button.text = "Parşömenle dirilt: anında, bedelsiz (çantada %d)" % s.hero_revives
 	if s.hero_dead:
 		if Hero.is_reviving(s):
 			_revive_chips.visible = false
@@ -273,6 +282,10 @@ func _refresh_stats(db: GameDb, s: GameStateData) -> void:
 		extras.append("macerada can kaybı −%%%s" % UiText.percent(HeroItems.bonus(db, s, "adventure_damage")))
 	if HeroItems.bonus(db, s, "regen") > 0.0:
 		extras.append("iyileşme +%%%s" % UiText.percent(HeroItems.bonus(db, s, "regen")))
+	if HeroItems.bonus(db, s, "army_carry_pct") > 0.0:   # çanta (Görkem, 2026-12-16)
+		extras.append("ordunun taşıması +%%%s" % UiText.percent(HeroItems.bonus(db, s, "army_carry_pct")))
+	if HeroItems.bonus(db, s, "army_speed_pct") > 0.0:   # ayakkabı
+		extras.append("ordunun hızı +%%%s" % UiText.percent(HeroItems.bonus(db, s, "army_speed_pct")))
 	# Satır hep görünür (Görkem, 2026-12-16: eşya takıp çıkarırken menü kayıyordu; satır belirip kaybolunca kart uzayıp
 	# kısalıyordu).
 	_gear_line.text = "[color=#%s]Teçhizat: %s[/color]" % [green, ", ".join(extras)] if not extras.is_empty() \
