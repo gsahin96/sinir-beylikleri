@@ -91,6 +91,8 @@ var _night_light_range := 3.2
 ## Durağan parçalar kurulumdan sonra tek meshte birleşsin mi (köşe rengi; çizim çağrısı bina başına yüzlerce → birkaç).
 ## Işıyan cam ve fener, su, dalgalanan bez, duman ve dönen parçalar ayrı kalır. Araziler kendi birleştirmesini yapar.
 var _bake_static := true
+## Kiremit damlarda sıralar (`_roof` / `_gable`, malzemesi "roof" ile başlayan çatılar); araziler ve harita kareleri kapatır.
+var _roof_detail := true
 var _baked_static_material: StandardMaterial3D = null
 
 @onready var _plot: MeshInstance3D = $Plot
@@ -568,6 +570,35 @@ func _roof(w: float, d: float, rise: float, y: float, offset: Vector3 = Vector3.
 	_mesh(_model, _hip_roof_mesh(w, d, rise), offset + Vector3(0, y, 0), _material(material))
 	# Saçak alnı: çatının altında ince koyu şerit.
 	_box(Vector3(w, 0.08, d), offset + Vector3(0, y - 0.08, 0), "roof_dark")
+	if _roof_detail and material.begins_with("roof"):
+		var ridge := absf(w - d)
+		var faces: Array[Vector3] = [Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT]
+		for face in faces:
+			var along_eave_x := face.z != 0.0
+			var eave := w if along_eave_x else d
+			var top_len := ridge if along_eave_x == (w >= d) else 0.0
+			_roof_courses(face, (d if along_eave_x else w) / 2.0, rise, eave, top_len, y, offset)
+
+
+## Dam yüzünde saçağa paralel koyu sıralar (kiremit dizileri): `face` yamacın baktığı yatay yön, `span` saçaktan mahyaya
+## yatay uzaklık, şerit boyu saçakta `eave_len`, mahyada `top_len` (kırma çatının uçlarında 0).
+func _roof_courses(face: Vector3, span: float, rise: float, eave_len: float, top_len: float, y: float,
+		offset: Vector3) -> void:
+	var count := clampi(roundi(span / 0.24), 2, 7)
+	var tilt := atan2(rise, span)
+	var normal := (face * sin(tilt) + Vector3.UP * cos(tilt)) * 0.02
+	for k in count:
+		var t := (k + 0.5) / (count + 0.25)
+		var length := (eave_len - t * (eave_len - top_len)) * 0.97 - 0.05
+		if length < 0.15:
+			continue
+		var center := offset + face * span * (1.0 - t) + Vector3(0, y + rise * t, 0) + normal
+		var size := Vector3(length, 0.03, 0.07) if face.z != 0.0 else Vector3(0.07, 0.03, length)
+		var strip := _part(_model, size, center - Vector3(0, 0.015, 0), _material("roof_dark"))
+		if face.z != 0.0:
+			strip.rotation.x = face.z * tilt
+		else:
+			strip.rotation.z = -face.x * tilt
 
 
 static func _hip_roof_mesh(w: float, d: float, rise: float) -> ArrayMesh:
@@ -657,6 +688,12 @@ func _gable(w: float, d: float, rise: float, y: float, offset: Vector3 = Vector3
 	_mesh(_model, _tri_mesh(slopes, center, true), offset + Vector3(0, y, 0), _material(material))
 	_mesh(_model, _tri_mesh(ends, center, false), offset + Vector3(0, y, 0), _material(gable_material))
 	_box(Vector3(w, 0.08, d), offset + Vector3(0, y - 0.08, 0), "roof_dark")
+	if _roof_detail and material.begins_with("roof"):
+		for sgn: float in [-1.0, 1.0]:
+			if ridge_along_z:
+				_roof_courses(Vector3(sgn, 0, 0), hw, rise, d, d, y, offset)
+			else:
+				_roof_courses(Vector3(0, 0, sgn), hd, rise, w, w, y, offset)
 
 
 static func _tri_mesh(tris: Array[PackedVector3Array], center: Vector3, with_bottom: bool) -> ArrayMesh:
