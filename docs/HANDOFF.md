@@ -42,7 +42,11 @@ denedikçe geri bildirim verdi; Claude ekran görüntüleri ve headless ölçüm
 
 **Sıradaki / açık:**
 - Görkem'in elle denemesi gereken çok şey var: turlu savaş ve beylik gelişmesi gerçek çevrimiçi oyunda hiç
-  oynanmadı (ağ denemeleri turlu savaştan sonra çalıştırılmadı); çevrimiçi sunucu yeni kurallar için yeniden açılmalı.
+  oynanmadı; çevrimiçi sunucu yeni kurallar için yeniden açılmalı. **Ağ denemelerinin beşi de main'de, kaynak koddan
+  açılan sunucuda geçti (2026-12-16 öğleden sonra):** `net_smoke`, `net_pvp_smoke` (Ali savaşı "tur 1 / 3" görür,
+  fetih), `net_team_smoke`, `net_joint_smoke` (3 turluk ortak savaş), `net_lobby_smoke`. Lobi denemesi takım modlu
+  sunucu ister: sunucu `--lobby --teams 2v2`, deneme `... A B --no-bots` (`test_tools` false iken YZ eklenemez);
+  "Herkes tek" sunucuda `lobby_bad_command` verir. Dışa aktarılmış exe ile denenmedi (sürüm akışının adımı).
 - **Hayvancılık** fikri konuşuldu, karar bekliyor (Görkem'e öneriler: Ağıl, koyun/sığır/at, mevsimde doğum ve kış yemi,
   atlıya at gerekmesi, mera ilhakı, yayla göçü, sürü baskınları). Kod yok.
 - Japon B grubu çizimleri, dekor (§18) ve zemin dokuları (§19) Gemini'den bekleniyor (notları `docs/handoff_arsiv.md` en üstte).
@@ -56,7 +60,7 @@ denedikçe geri bildirim verdi; Claude ekran görüntüleri ve headless ölçüm
   köyleri 15×15 haritada kalabalık olabilir (`rivals.json › growth`), vahaların büyümesi.
 - **Feodal Japonya, Roma ölçeği, köy yaşamı, nehir** notları değişmedi (arşivdeki 2026-12-13 açık konuları).
 - Yeni sürüm akışı: `test_tools` false → dışa aktar → `python tools/paketle.py <sürüm>` → zip'ten çıkan exe ile sunucu +
-  istemci denemesi (`net_smoke`, `net_pvp_smoke`, `net_joint_smoke`) → push → GitHub Release (push ve sürüm kararı
+  istemci denemesi (`net_smoke`, `net_pvp_smoke`, `net_team_smoke`, `net_joint_smoke`, `net_lobby_smoke`) → push → GitHub Release (push ve sürüm kararı
   Görkem'in).
 
 ### 6.2 Diğer küçük açık konular
