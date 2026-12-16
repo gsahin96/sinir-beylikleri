@@ -40,6 +40,8 @@ const SCROLL_BOTTOM_MARGIN := 40.0
 var _upgrade := Button.new()
 ## El ile birleştirme (Görkem, 2026-12-15): aynı eşyadan üç tane → bir üst nadirlik (yanabilir).
 var _merge := Button.new()
+## Seçili yemeği yer (Workshop.eat).
+var _eat := Button.new()
 var _upgrade_dialog := UpgradeDialog.new()
 
 
@@ -219,13 +221,22 @@ func _build() -> void:
 	buttons.add_theme_constant_override("v_separation", 8)
 	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(buttons)
-	for b: Button in [_equip, _unequip, _upgrade, _merge, _sell]:
+	for b: Button in [_eat, _equip, _unequip, _upgrade, _merge, _sell]:
 		b.focus_mode = Control.FOCUS_NONE
 		# Basınca tetiklenir: sayfa kaynaklar her değiştiğinde yenilenir; basma ile bırakma arasında yenilenince
 		# tıklama kayboluyordu (Görkem, 2026-12-11: "Tak'a birkaç kez basmak gerekiyor").
 		b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 		buttons.add_child(b)
 	_equip.text = "Tak"
+	_eat.text = "Ye"
+	_eat.theme_type_variation = &"AccentButton"
+	_eat.pressed.connect(func() -> void:
+		if _selected.get("where") == "food":
+			var food := str(_selected["food"])
+			GameState.request_eat(food)
+			if Workshop.food_count(GameState.data, food) <= 0:
+				_selected = {}
+			_refresh())
 	_upgrade.text = "Geliştir (+)"
 	_upgrade.pressed.connect(_open_upgrade)
 	_merge.text = "Birleştir"
@@ -335,8 +346,14 @@ func _select(selection: Dictionary) -> void:
 		var s := GameState.data
 		var j := int(selection["index"]) - s.hero_items.size()
 		var tiers := HeroItems.scroll_tiers_owned(s)
+		var foods := Workshop.foods_owned(GameState.db, s)
 		if j >= 0:
-			selection = {"where": "scroll", "tier": tiers[j]} if j < tiers.size() else {}
+			if j < tiers.size():
+				selection = {"where": "scroll", "tier": tiers[j]}
+			elif j - tiers.size() < foods.size():
+				selection = {"where": "food", "food": foods[j - tiers.size()]}
+			else:
+				selection = {}
 	_selected = selection
 	_refresh()
 
@@ -369,11 +386,16 @@ func _refresh() -> void:
 		_slots[slot_id].show_item(db, HeroItems.equipped(s, slot_id), slot_id,
 				_selected.get("where") == "slot" and _selected.get("slot") == slot_id)
 	var scroll_tiers := HeroItems.scroll_tiers_owned(s)
+	var foods := Workshop.foods_owned(db, s)
 	for i in _bag_tiles.size():
 		var j := i - s.hero_items.size()
 		if j >= 0 and j < scroll_tiers.size():
 			_bag_tiles[i].show_scroll(db, scroll_tiers[j], HeroItems.scroll_count(s, scroll_tiers[j]),
 					_selected.get("where") == "scroll" and int(_selected.get("tier", -1)) == scroll_tiers[j])
+		elif j >= scroll_tiers.size() and j - scroll_tiers.size() < foods.size():
+			var food: String = foods[j - scroll_tiers.size()]
+			_bag_tiles[i].show_food(db, food, Workshop.food_count(s, food),
+					_selected.get("where") == "food" and str(_selected.get("food", "")) == food)
 		else:
 			_bag_tiles[i].show_item(db, s.hero_items[i] if i < s.hero_items.size() else "", "",
 					_selected.get("where") == "bag" and int(_selected.get("index", -1)) == i)
@@ -413,8 +435,12 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 		_upgrade.tooltip_text = UiText.item_failure(HeroItems.FAIL_MAX_PLUS) if at_max else \
 				"Parşömenle bas: +%d → +%d, başarı %%%s" % [HeroItems.plus_of(item_id), HeroItems.plus_of(item_id) + 1,
 				UiText.percent(HeroItems.upgrade_chance(db, item_id))]
+	_set_shown(_eat, where == "food")
 	if where == "scroll":
 		_show_scroll_detail(db, s, int(_selected["tier"]))
+		return
+	if where == "food":
+		_show_food_detail(db, s, str(_selected["food"]))
 		return
 	if it.is_empty():
 		_detail_title.text = "Eşya seç"
@@ -454,6 +480,22 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 	_equip.disabled = away
 	_equip.tooltip_text = UiText.item_failure(HeroItems.FAIL_AWAY) if away else ""
 	_sell.text = "Bozdur (+%s her kaynak)" % UiText.number(HeroItems.sell_value(db, item_id))
+
+
+## Seçili yemek yığını: ad, adet, can; "Ye" düğmesi (Workshop.eat).
+func _show_food_detail(db: GameDb, s: GameStateData, food_id: String) -> void:
+	var f: Dictionary = db.livestock.foods.get(food_id, {})
+	_detail_title.text = str(f.get("name", food_id))
+	_detail_title.add_theme_color_override("font_color", Color("#C8783C"))
+	_detail_title.add_theme_constant_override("outline_size", 6)
+	_detail_title.add_theme_color_override("font_outline_color", Color("#2A1B12"))
+	_detail_tier.text = "Yemek  ·  Adet: %d" % Workshop.food_count(s, food_id)
+	_detail_effects.text = "Kahraman yiyince +%d can (en çok %d). Şu an %d / %d." % [roundi(float(f.get("heal", 0))),
+			roundi(db.hero.max_health), roundi(s.hero_health), roundi(db.hero.max_health)]
+	_detail_compare.text = "Aşhane'de etten pişer; macerada, yolda ya da köyde yenebilir."
+	var code := Workshop.check_eat(db, s, food_id)
+	_eat.disabled = code != Workshop.RESULT_OK
+	_eat.tooltip_text = "" if code == Workshop.RESULT_OK else UiText.workshop_failure(db, code)
 
 
 ## Seçili parşömen yığını: adı derece renginde, adet, başarı olasılıkları.

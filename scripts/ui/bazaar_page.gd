@@ -262,11 +262,16 @@ func _build_herd(db: GameDb, parent: Control) -> void:
 	box.add_theme_constant_override("separation", 6)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(box)
-	for animal in db.livestock.ids:
+	var goods: Array[String] = db.livestock.ids.duplicate()
+	for id in db.livestock.product_ids:   # süt (satış fiyatı olan ürünler)
+		if Livestock.is_sellable(db, id):
+			goods.append(id)
+	for animal in goods:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(Icons.rect(db, animal, 24, db.livestock.color_of(animal)))
+		row.add_child(Icons.rect(db, animal, 24, db.livestock.color_of(animal) if Livestock.is_animal(db, animal)
+				else db.livestock.product_color(animal)))
 		var count := Label.new()
 		count.custom_minimum_size = Vector2(150, 0)
 		count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -299,9 +304,10 @@ func _refresh_herd_row(db: GameDb, s: GameStateData, animal: String) -> void:
 	if not GameState.is_running() or not _herd_rows.has(animal):
 		return
 	var row: Dictionary = _herd_rows[animal]
-	var have := Livestock.count(s, animal)
+	var have := Livestock.stock(s, db, animal)
 	var batches := floori(have / float(db.livestock.sell_batch))
-	(row["count"] as Label).text = "%s · köyde %s" % [db.livestock.name_of(animal), UiText.number(have)]
+	var good_name := db.livestock.name_of(animal) if Livestock.is_animal(db, animal) else db.livestock.product_name(animal)
+	(row["count"] as Label).text = "%s · köyde %s" % [good_name, UiText.number(have)]
 	var spin: SpinBox = row["spin"]
 	spin.max_value = maxi(1, batches)
 	var n := clampi(int(spin.value), 1, maxi(1, batches))

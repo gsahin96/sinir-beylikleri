@@ -798,6 +798,80 @@ func request_bazaar_buy(listing_id: int) -> bool:
 	return true
 
 
+## Seçili köyde `count` koyun keser: deri ve et (Livestock.slaughter).
+func request_slaughter(count: int) -> bool:
+	var result := _command("slaughter", {"count": count})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.slaughter_failure(db, str(result.get("code", ""))), "error")
+		return false
+	EventBus.resources_changed.emit()
+	var gained: Dictionary = result.get("gained", {})
+	var parts := PackedStringArray()
+	for id: String in gained:
+		parts.append("+%d %s" % [int(gained[id]), db.livestock.product_name(id).to_lower()])
+	var lost: Dictionary = result.get("lost", {})
+	EventBus.notification_posted.emit("%d %s kesildi: %s%s" % [count, db.livestock.name_of(db.livestock.slaughter_animal).to_lower(),
+			", ".join(parts), " (kapasite doldu, bir kısmı kayboldu)" if not lost.is_empty() else ""],
+			"warning" if not lost.is_empty() else "success")
+	return true
+
+
+## Tabakhane'de `slot` yuvasının `tier` dereceli eşyasını yaptırır (Workshop).
+func request_craft(slot: String, tier: int) -> bool:
+	var result := _command("craft_item", {"slot": slot, "tier": tier})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.workshop_failure(db, str(result.get("code", ""))), "error")
+		return false
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("Tabakhane işe başladı: %s" % UiText.item_name(db, Workshop.craft_item(db, slot,
+			tier)), "info")
+	EventBus.sound_requested.emit("confirm")
+	return true
+
+
+## Aşhane'de yemek pişirtir (Workshop).
+func request_cook(food: String) -> bool:
+	var result := _command("cook_food", {"food": food})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.workshop_failure(db, str(result.get("code", ""))), "error")
+		return false
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("Aşhane pişiriyor: %s" % str(db.livestock.foods[food]["name"]), "info")
+	EventBus.sound_requested.emit("confirm")
+	return true
+
+
+func request_cancel_workshop(kind: String) -> bool:
+	if not _command("cancel_workshop", {"kind": kind})["ok"]:
+		return false
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("İş iptal edildi, bedel iade edildi", "info")
+	return true
+
+
+## Bitmiş ama çanta dolu olduğu için bekleyen işi çantaya alır.
+func request_collect_workshop(kind: String) -> bool:
+	var result := _command("collect_workshop", {"kind": kind})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.workshop_failure(db, str(result.get("code", ""))), "error")
+		return false
+	EventBus.hero_changed.emit()
+	EventBus.resources_changed.emit()
+	return true
+
+
+## Kahraman çantadaki bir yemeği yer (Workshop.eat).
+func request_eat(food: String) -> bool:
+	var result := _command("eat_food", {"food": food})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.workshop_failure(db, str(result.get("code", ""))), "error")
+		return false
+	EventBus.hero_changed.emit()
+	EventBus.notification_posted.emit("%s yedi: +%d can" % [data.hero_name, roundi(float(result.get("healed", 0.0)))],
+			"success")
+	return true
+
+
 ## Seçili köyün sürüsünden `batches` parti hayvanı Çarşı'da satar (Livestock.sell; altın hazineye).
 func request_sell_animals(animal: String, batches: int) -> bool:
 	var result := _command("sell_animals", {"animal": animal, "batches": batches})
@@ -806,8 +880,9 @@ func request_sell_animals(animal: String, batches: int) -> bool:
 		return false
 	EventBus.resources_changed.emit()
 	EventBus.bazaar_changed.emit()
+	var good_name := db.livestock.name_of(animal) if Livestock.is_animal(db, animal) else db.livestock.product_name(animal)
 	EventBus.notification_posted.emit("%d %s satıldı: +%s altın" % [batches * db.livestock.sell_batch,
-			db.livestock.name_of(animal).to_lower(), UiText.number(int(result.get("gold", 0)))], "success")
+			good_name.to_lower(), UiText.number(int(result.get("gold", 0)))], "success")
 	EventBus.sound_requested.emit("coins")
 	return true
 
@@ -1670,6 +1745,18 @@ func _handle_event(event: Dictionary) -> void:
 		Simulation.EVENT_DESERTION:
 			EventBus.troops_changed.emit()
 			EventBus.notification_posted.emit("Açlık! Bir %s köyü terk etti." % db.units[event["unit_id"]].name, "error")
+		Simulation.EVENT_WORKSHOP:
+			EventBus.hero_changed.emit()
+			EventBus.resources_changed.emit()
+			for r: Dictionary in event["results"]:
+				var what := UiText.item_name(db, str(r["target"])) if r["kind"] == WorkshopJob.KIND_CRAFT \
+						else str(db.livestock.foods.get(str(r["target"]), {}).get("name", r["target"]))
+				var place := "Tabakhane" if r["kind"] == WorkshopJob.KIND_CRAFT else "Aşhane"
+				if r["delivered"]:
+					EventBus.notification_posted.emit("%s hazır: %s çantada" % [place, what], "success")
+				else:
+					EventBus.notification_posted.emit("%s hazır: %s, ama çanta dolu. Yer açıp panelden al." % [place,
+							what], "warning")
 		Simulation.EVENT_HERD_STARVED:
 			EventBus.resources_changed.emit()
 			var dead := PackedStringArray()

@@ -12,7 +12,8 @@ var _population_label: Label
 ## Altın çipi (maliyette Gold.ID varsa; seçkin birlikler, hükümdarlar, ganimet).
 var _gold_chip: PanelContainer
 var _gold_label: Label
-## Hayvan çipleri (maliyette ya da ganimette hayvan varsa; atlılar at, kuşatma makineleri sığır; Livestock).
+## Hayvan ve hayvan ürünü çipleri (maliyette ya da ganimette varsa; atlılar at, tarla ve kuşatma öküz, Tabakhane deri,
+## Aşhane et; Livestock, Workshop).
 var _animal_chips: Dictionary[String, PanelContainer] = {}
 var _animal_labels: Dictionary[String, Label] = {}
 
@@ -75,15 +76,19 @@ func _build(db: GameDb) -> void:
 	_gold_chip.add_child(gold_row)
 	_gold_chip.hide()
 	add_child(_gold_chip)
-	for animal in db.livestock.ids:
+	var extra_ids: Array[String] = db.livestock.ids.duplicate()
+	extra_ids.append_array(db.livestock.product_ids)   # deri, et (Tabakhane, Aşhane), süt
+	for animal in extra_ids:
+		var is_product := db.livestock.products.has(animal)
 		var animal_chip := PanelContainer.new()
 		animal_chip.theme_type_variation = &"ChipPanel"
-		animal_chip.tooltip_text = db.livestock.name_of(animal)
+		animal_chip.tooltip_text = db.livestock.product_name(animal) if is_product else db.livestock.name_of(animal)
 		var animal_row := HBoxContainer.new()
 		animal_row.add_theme_constant_override("separation", 6)
 		animal_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var animal_label := Label.new()
-		animal_row.add_child(Icons.rect(db, animal, ICON_SIZE, db.livestock.color_of(animal)))
+		animal_row.add_child(Icons.rect(db, animal, ICON_SIZE,
+				db.livestock.product_color(animal) if is_product else db.livestock.color_of(animal)))
 		animal_row.add_child(animal_label)
 		animal_chip.add_child(animal_row)
 		animal_chip.hide()

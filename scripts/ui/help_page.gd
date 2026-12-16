@@ -292,54 +292,50 @@ static func _siege_text(db: GameDb) -> String:
 			b.siege_units_base, b.siege_units_per_level, UiText.decimal(b.siege_rival_repair_hours)]
 
 
-## Hayvancılık (Livestock): sayılar livestock.json'dan.
+## Hayvancılık (Livestock, Workshop): sayılar livestock.json'dan.
 static func _livestock_text(db: GameDb) -> String:
 	var l := db.livestock
 	var homes := PackedStringArray()
 	for b in db.buildings_with_effect("herd"):
 		homes.append("%s (%s)" % [b.name, ", ".join(Array(b.effects["herd"]).map(func(a: String) -> String:
 				return l.name_of(a).to_lower()))])
-	var births := PackedStringArray()
-	for season in db.seasons.seasons:
-		births.append("%s ×%s" % [str(season["name"]).to_lower(), UiText.decimal(float(l.season_births.get(str(season["id"]), 1.0)))])
-	var prices := PackedStringArray()
-	for a in l.ids:
-		prices.append("%d %s %d" % [l.sell_batch, l.name_of(a).to_lower(), int(l.animals[a]["sell_gold"])])
-	var feeds := PackedStringArray()
-	for a in l.ids:
-		feeds.append("%s %s" % [l.name_of(a).to_lower(), UiText.decimal(float(l.animals[a]["winter_feed"]))])
 	var start := PackedStringArray()
 	for a in l.ids:
 		if int(l.animals[a]["start"]) > 0:
 			start.append("%d %s" % [int(l.animals[a]["start"]), l.name_of(a).to_lower()])
-	var bonuses := PackedStringArray()
-	for a in l.ids:
-		var bonus: Dictionary = l.animals[a]["bonus"]
-		if bonus.is_empty():
-			continue
-		var per := int(bonus["per_animals"])
-		var value := UiText.percent(float(bonus["value"]))
-		var most := UiText.percent(float(bonus["max"]))
-		if bonus["type"] == LivestockDef.BONUS_POPULATION_UPKEEP:
-			bonuses.append("her %d %s nüfusun tahıl tüketimini %%%s azaltır (en çok %%%s)" % [per, l.name_of(a).to_lower(),
-					value, most])
-		else:
-			bonuses.append("her %d %s %s üretimini %%%s artırır (en çok %%%s)" % [per, l.name_of(a).to_lower(),
-					db.resources[str(bonus["resource"])].name.to_lower(), value, most])
-	var bonus_text := ", ".join(bonuses)
-	bonus_text = UiText.upper_tr(bonus_text.left(1)) + bonus_text.substr(1)
+	var births := PackedStringArray()
+	var products := PackedStringArray()
+	for season in db.seasons.seasons:
+		births.append("%s ×%s" % [str(season["name"]).to_lower(), UiText.decimal(float(l.season_births.get(str(season["id"]), 1.0)))])
+		products.append("%s ×%s" % [str(season["name"]).to_lower(), UiText.decimal(float(l.season_products.get(str(season["id"]), 1.0)))])
 	var users := PackedStringArray()
 	for unit_id in db.units_of(db.display_civ):
 		var cost := db.units[unit_id].animals
 		for animal: String in cost:
 			users.append("%s %d %s" % [db.units[unit_id].name, cost[animal], l.name_of(animal).to_lower()])
+	var oxen := PackedStringArray()
+	for k in l.field_oxen_by_level.size():
+		oxen.append(str(l.field_oxen_by_level[k]))
+	var sheep: Dictionary = l.animals[l.slaughter_animal]
+	var yields := PackedStringArray()
+	for id: String in l.slaughter_yield:
+		yields.append("%d %s" % [l.slaughter_yield[id], l.product_name(id).to_lower()])
+	var foods := PackedStringArray()
+	for food_id in l.food_ids:
+		var f: Dictionary = l.foods[food_id]
+		foods.append("%s (%d et + %d tahıl, +%d can)" % [str(f["name"]), int(f["et"]), int(f["crop"]), roundi(float(f["heal"]))])
+	var milk_price := int(l.products.get("sut", {}).get("sell_gold", 0))
 	return ("Her köyün kendi sürüsü vardır; yeni köy %s ile başlar. Barınaklar: %s. Hayvanlar saatte barınağın seviyesine "
-			+ "göre doğar, kapasiteye kadar (barınak yokken küçük bir köy otlağı); doğum mevsime bağlıdır: %s. ") % [
-			", ".join(start), ", ".join(homes), ", ".join(births)] + bonus_text + (". Eğitimde birim başına: %s. "
-			+ "Kışın hayvanlar saatte tahıl yer (%s); tahıl biterse önce hayvanlar ölür, sonra birlikler köyü terk eder. "
-			+ "Saldırıyı kazanan sürünün %%%s'ini sürüp götürür (Sığınak hayvan saklamaz). Çarşı'da %d hayvanlık "
-			+ "partilerle altına satılır: %s altın.") % [", ".join(users), ", ".join(feeds),
-			UiText.percent(l.loot_share), l.sell_batch, ", ".join(prices)]
+			+ "göre doğar, kapasiteye kadar; doğum mevsime bağlıdır (%s). Koyunlar yıl boyu saatte %s tahıl yer ve %s süt "
+			+ "verir (ürünler mevsime göre: %s); öküz ve at kışın tahıl yer. Tahıl biterse önce hayvanlar ölür. ") % [
+			", ".join(start), ", ".join(homes), ", ".join(births), UiText.decimal(float(sheep["upkeep"])),
+			UiText.decimal(float((sheep["products"] as Dictionary).get("sut", 0.0))), ", ".join(products)] \
+			+ ("Ağıl'da koyun kesilir: her biri %s verir; süt, deri ve et Ağıl'ın seviyesine göre birikir. Tarla "
+			+ "yükseltmesi öküz harcar (seviye 1–10: %s). Eğitimde birim başına: %s. Tabakhane deriden kahramana zırh, "
+			+ "miğfer ve kalkan yapar (Genel, Sıradan, Nadir, Seçkin dereceler binanın 1, 4, 7, 10. seviyesinde). Aşhane "
+			+ "etten yemek pişirir: %s; yemek çantaya gelir, kahraman yer. Çarşı'da %d'luk partilerle süt (%d altın) ve "
+			+ "hayvanlar satılır. Saldırıyı kazanan sürünün %%%s'ini sürüp götürür.") % [", ".join(yields),
+			" / ".join(oxen), ", ".join(users), ", ".join(foods), l.sell_batch, milk_price, UiText.percent(l.loot_share)]
 
 
 func _section(title: String, text: String) -> void:

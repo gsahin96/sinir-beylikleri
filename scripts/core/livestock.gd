@@ -196,12 +196,19 @@ static func slaughter(db: GameDb, s: GameStateData, n: int) -> Dictionary:
 
 ## Arazinin bir sonraki yükseltmesinin hayvan bedeli (field_oxen; türü uymuyorsa ya da en yüksek seviyedeyse boş).
 static func field_oxen(db: GameDb, s: GameStateData, index: int) -> Dictionary[String, int]:
+	if index < 0 or index >= s.field_levels.size():
+		return {} as Dictionary[String, int]
+	return field_oxen_at(db, index, s.field_levels[index])
+
+
+## `from_level`'dan bir üste yükseltmenin hayvan bedeli.
+static func field_oxen_at(db: GameDb, index: int, from_level: int) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
 	var l := db.livestock
-	if l.field_oxen_animal.is_empty() or index < 0 or index >= s.field_levels.size() \
+	if l.field_oxen_animal.is_empty() or index < 0 or index >= db.fields.layout.size() \
 			or db.fields.layout[index] != l.field_oxen_type:
 		return result
-	var target := s.field_levels[index] + 1
+	var target := from_level + 1
 	if target < 1 or target > l.field_oxen_by_level.size():
 		return result
 	var n := l.field_oxen_by_level[target - 1]

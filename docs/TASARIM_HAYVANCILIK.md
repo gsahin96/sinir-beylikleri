@@ -1,4 +1,4 @@
-# Hayvancılık — Tasarım (1. sürüm uygulandı, 2026-12-16, `docs/mimari/hayvancilik.md` §4.60; 2. sürüm önerisi §0)
+# Hayvancılık — Tasarım (1. sürüm §4.60, 2. sürüm §0 / §4.61; ikisi de uygulandı, 2026-12-16)
 
 2026-12-16. Görkem'in kararları: **çekirdek kapsam** (mera, yayla göçü ve sürü baskınları ikinci aşamada),
 **atlı birlik at ister**, koyun ve sığır **Çarşı'da altına satılır + üretim bonusu verir + kuşatma makineleri öküz
@@ -6,7 +6,7 @@ ister**, sayılar **üst çubukta tek "Sürü" simgesi** (ipucunda döküm). Gö
 hepsi `data/livestock.json`'da, değiştirmek için kod gerekmez. Uygulamada değişen: Ağıl'ın arsası surun dışında (§2),
 açlıkta önce hayvanlar ölür (§5, öneri olduğu gibi).
 
-## 0. İkinci sürüm: süt, kesim, Tabakhane, Aşhane, öküzle tarla (öneri, 2026-12-16 gece; Görkem'in onayı bekliyor)
+## 0. İkinci sürüm: süt, kesim, Tabakhane, Aşhane, öküzle tarla (Görkem onayladı ve uygulandı, 2026-12-16 gece; `docs/mimari/hayvancilik.md` §4.61)
 
 Görkem'in yeni isteği: koyun tahıl tüketsin, süt üretsin (süt altına satılır); derisinden zırh, miğfer, kalkan
 yapılsın; etinden yemek yapılsın, yemek kahramanın canını iyileştirsin; öküzler koçbaşı, mancınık ve tarla

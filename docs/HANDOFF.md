@@ -1,7 +1,7 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-16 akşam · Durum: **main yayınlanmadı (origin'den ~65 commit önde), kayıt v54, `test_tools`
-false, 757 test geçiyor.** Yayında olan hâlâ v0.8.2 (kayıt v43). Ayrıntılı özet CLAUDE.md §8.
+Son güncelleme: 2026-12-16 gece · Durum: **main yayınlanmadı (origin'den ~70 commit önde), kayıt v55, `test_tools`
+false, 769 test geçiyor.** Yayında olan hâlâ v0.8.2 (kayıt v43). Ayrıntılı özet CLAUDE.md §8.
 
 **Bu dosya kısa tutulur** (~10 KB): yalnızca son 2–3 oturum, açık konular ve tuzaklar. Yeni oturum notu en üste eklenir;
 eskiyen notlar `docs/handoff_arsiv.md`'ye taşınır (orada ayrıca eski oturum günlükleri, mimari özeti, autoload/çekirdek
@@ -9,6 +9,21 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 `docs/mimari/<konu>.md` (dizin CLAUDE.md §4.9) → ilgili `scripts/core/` dosyası. Komutlar CLAUDE.md §4.8.
 
 ## Son oturumlar
+
+### ▶ 2026-12-16 gece: hayvancılık 2. sürüm, düzeltmeler, PNG→3B dalı (YENİ SOHBET BURADAN BAŞLASIN)
+
+- **Hayvancılık 2. sürüm uygulandı** (`docs/mimari/hayvancilik.md` §4.61): koyun yıl boyu tahıl yer ve süt verir (Çarşı'da
+  10 süt = 1 altın), Ağıl'da kesim (1 deri + 2 et), Tarla yükseltmesi öküz harcar (vali bekler), Tabakhane (deriden
+  zırh/miğfer/kalkan), Aşhane (Çorba/Kebap/Ziyafet, çantada, kahraman yer), kışın ürün ×0,4, "Sığır" → "Öküz", kayıt
+  v55, 12 görev. 1. sürümün koyun indirimi ve sığır bonusu kalktı.
+- **Düzeltmeler (aynı gece):** inşaat süresi yeşil + ipucunda normal süre; kayıtlı oyun son kaydından sürer (editörden
+  durdurulan oyunda tur bitiyordu, `gorevler_rehber.md` sonu); çevrimiçine geçişte anasayfa yağmuru susar; kahraman
+  menüsü eşya takıp çıkarırken kaymaz.
+- **Ayrı oturumda:** PNG bina çizimlerini kodla 3B modellere çevirme (kendi worktree'si ve dalı `png-3b-binalar`;
+  Görkem'in isteği). Bitince dal ana oturumda Görkem'in onayıyla birleşir; `visuals.json`'da Ağıl/Tabakhane/Aşhane
+  girdileriyle küçük çakışma beklenir.
+- **Görkem'in denemesi gereken:** yeni oyunda tarla için öküz bekleme (başlangıç 4 öküz; köy otlağında saatte 0,2 ×
+  mevsim × hız), koyunların tahılı (×25'te belirgin), kesim, Tabakhane ve Aşhane, yemekle can, süt satışı.
 
 ### ▶ 2026-12-16 akşam: hayvancılık (YENİ SOHBET BURADAN BAŞLASIN)
 

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Süt: toprak güğüm, ağzında süt -->
+<path d="M22 14 H42 L40 22 C50 26 54 36 52 46 C50 56 40 59 32 59 C24 59 14 56 12 46 C10 36 14 26 24 22 Z" fill="#B4643C"/>
+<path d="M22 14 C22 10 42 10 42 14 C42 18 22 18 22 14 Z" fill="#F4F0E4"/>
+<path d="M18 38 C26 42 38 42 46 38" fill="none" stroke="#8A4A2A" stroke-width="2.5"/>
+<path d="M44 26 C52 24 56 30 52 36" fill="none" stroke-width="4"/>
+</g>
+</svg>

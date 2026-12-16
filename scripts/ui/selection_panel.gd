@@ -61,6 +61,9 @@ var _bazaar_button := Button.new()
 var _caravan_send := CaravanSendBox.new()
 var _ruler_box := RulerBox.new()
 var _blessing_box := BlessingBox.new()
+## Tabakhane / Aşhane (Workshop) ve Ağıl'daki ürünler ve kesim (Livestock).
+var _workshop_box := WorkshopBox.new()
+var _slaughter_box := SlaughterBox.new()
 ## Sur panelindeki "Sonraki baskın" değeri (her adımda güncellenir; yoksa null).
 var _raid_value: Label = null
 ## Rakip panelindeki saldırı durumu (canlı; yoksa null) ve o rakip.
@@ -217,6 +220,8 @@ func _build() -> void:
 	column.add_child(_caravan_send)
 	column.add_child(_ruler_box)
 	column.add_child(_blessing_box)
+	column.add_child(_slaughter_box)
+	column.add_child(_workshop_box)
 
 
 func _show(kind: String, id: String) -> void:
@@ -383,6 +388,8 @@ func _refresh() -> void:
 	_caravan_send.visible = false
 	_ruler_box.visible = false
 	_blessing_box.visible = false
+	_workshop_box.visible = false
+	_slaughter_box.visible = false
 	_governor_box.visible = false
 	match _kind:
 		KIND_BUILDING:
@@ -448,8 +455,11 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 		_add_detail("Şimdiye kadar", "%s asker iyileşti" % UiText.number(int(s.counters.get(Quests.COUNTER_HEALED, 0))))
 	if building.has_effect("herd"):
 		_add_detail("Sürü", UiText.herd_lines(db, s, building))
-		_add_detail("Kurallar", "Kışın hayvan başına tahıl yerler; tahıl biterse önce hayvanlar ölür. Saldırıyı kazanan "
-				+ "sürünün %%%s'ini götürür (Sığınak hayvan saklamaz)." % UiText.percent(db.livestock.loot_share))
+		_add_detail("Kurallar", "Koyunlar yıl boyu, öküz ve at kışın tahıl yer; tahıl biterse önce hayvanlar ölür. "
+				+ "Saldırıyı kazanan sürünün %%%s'ini götürür (Sığınak hayvan saklamaz)." % UiText.percent(db.livestock.loot_share))
+		if db.livestock.slaughter_animal in (building.effects["herd"] as Array):
+			_slaughter_box.visible = true
+			_slaughter_box.refresh(db, s)
 		_bazaar_button.visible = true
 		_bazaar_button.text = "Çarşı'da sat (%d hayvanlık partiler)" % db.livestock.sell_batch
 		_bazaar_button.disabled = not Livestock.can_sell_anywhere(db, s)
@@ -469,6 +479,9 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 	if building.has_effect("blessings") and level > 0:
 		_blessing_box.visible = true
 		_blessing_box.refresh(db, s)
+	if building.has_effect("crafting") or building.has_effect("cooking"):
+		_workshop_box.visible = true
+		_workshop_box.refresh(db, s, WorkshopJob.KIND_CRAFT if building.has_effect("crafting") else WorkshopJob.KIND_COOK)
 
 
 ## Binanın şu anki aşamasının resmi (inşa edilmediyse ilk aşaması); resim yoksa gizli.
@@ -1054,6 +1067,9 @@ func _refresh_live() -> void:
 			if from_level < db.fields.max_level:
 				cost = Construction.field_cost_at(db, index, from_level)
 				population_gain = db.balance.population_gain(from_level + 1)
+				var oxen := Livestock.field_oxen_at(db, index, from_level)   # tarla öküz ister
+				for animal: String in oxen:
+					cost[animal] = oxen[animal]
 		KIND_TILE:
 			var xy := _tile_xy()
 			var site := s.site_at(xy.x, xy.y)
@@ -1081,7 +1097,10 @@ func _refresh_live() -> void:
 				var result := World.check_annex(db, s, site)
 				reason = "" if result == World.RESULT_OK else UiText.annex_failure(db, s, result)
 	if not cost.is_empty():
-		_chips.show_cost(db, cost, s.resources, population_gain)
+		var available := s.resources.duplicate()
+		for animal in db.livestock.ids:
+			available[animal] = float(Livestock.count(s, animal))
+		_chips.show_cost(db, cost, available, population_gain)
 	_button.disabled = not reason.is_empty()
 	_button.text = _button_default_text if _kind != KIND_TILE else _button.text
 	_reason.theme_type_variation = &"DangerLabel"
@@ -1112,6 +1131,10 @@ func _refresh_live() -> void:
 		_ruler_box.refresh(db, s)
 	if _blessing_box.visible:
 		_blessing_box.refresh(db, s)
+	if _workshop_box.visible:
+		_workshop_box.refresh(db, s, _workshop_box.kind)
+	if _slaughter_box.visible:
+		_slaughter_box.refresh(db, s)
 	if _raid_value != null:
 		_raid_value.text = _raid_text(s)
 	if _rival_attack_value != null and _rival_site != null:

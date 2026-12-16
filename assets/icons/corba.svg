@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Çorba: buharı tüten kâse -->
+<path d="M24 16 C20 12 28 8 24 4 M34 18 C30 14 38 10 34 6 M44 16 C40 12 48 8 44 4" fill="none" stroke="#8A8F98" stroke-width="2.5"/>
+<path d="M8 30 H56 C56 46 46 56 32 56 C18 56 8 46 8 30 Z" fill="#2F6FB3"/>
+<ellipse cx="32" cy="30" rx="24" ry="6" fill="#D9A23A"/>
+<path d="M18 46 C26 50 38 50 46 46" fill="none" stroke="#F0E7D3" stroke-width="2.5"/>
+</g>
+</svg>

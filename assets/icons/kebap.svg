@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Kebap: şişte et ve sebze -->
+<path d="M8 56 L56 8" fill="none" stroke="#2A1B12" stroke-width="6"/>
+<path d="M8 56 L56 8" fill="none" stroke="#B8BEC8" stroke-width="2.5"/>
+<rect x="12" y="36" width="14" height="14" rx="4" fill="#9A3B2E" transform="rotate(-45 19 43)"/>
+<rect x="22" y="26" width="14" height="14" rx="4" fill="#3F7D4E" transform="rotate(-45 29 33)"/>
+<rect x="32" y="16" width="14" height="14" rx="4" fill="#9A3B2E" transform="rotate(-45 39 23)"/>
+<circle cx="49" cy="15" r="5" fill="#D9452E"/>
+</g>
+</svg>

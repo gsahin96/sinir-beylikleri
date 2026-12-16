@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<g stroke="#2A1B12" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<!-- Deri: gerilmiş post -->
+<path d="M20 8 C26 14 38 14 44 8 L48 16 C46 22 50 24 56 24 L54 34 C48 34 46 38 48 44 L44 56 C38 52 26 52 20 56 L16 44 C18 38 16 34 10 34 L8 24 C14 24 18 22 16 16 Z" fill="#B07A47"/>
+<path d="M22 22 C28 26 36 26 42 22 M22 42 C28 38 36 38 42 42" fill="none" stroke="#7C5230" stroke-width="2.5"/>
+</g>
+</svg>

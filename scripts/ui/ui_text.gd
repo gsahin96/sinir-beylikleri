@@ -59,6 +59,8 @@ static func construction_failure(code: String, slot: String = "") -> String:
 			return "Depo kapasitesi yetersiz"
 		Construction.FAIL_RESOURCES:
 			return "Yeterli kaynak yok"
+		Construction.FAIL_ANIMALS:
+			return "Yeterli öküz yok: tarla yükseltmesi öküz ister (Ağıl'da yetişir)"
 		_:
 			return "Bu işlem yapılamaz"
 
@@ -639,6 +641,45 @@ static func scroll_report(value: Variant) -> Dictionary:
 static func scroll_found_text(db: GameDb, value: Variant) -> String:
 	var r := scroll_report(value)
 	return ("Bulunan: %s" if r["kept"] else "Çanta dolu: %s bırakıldı") % scroll_name(db, int(r["tier"]))
+
+
+## Kesim yapılamıyorsa nedeni (Livestock.check_slaughter kodu).
+static func slaughter_failure(db: GameDb, code: String) -> String:
+	match code:
+		Livestock.FAIL_LOCKED:
+			var parts := PackedStringArray()
+			for building_id: String in db.livestock.slaughter_requires:
+				parts.append("%s %d" % [db.buildings[building_id].name, db.livestock.slaughter_requires[building_id]])
+			return "Kesim için %s gerekir" % ", ".join(parts)
+		Livestock.FAIL_COUNT:
+			return "O kadar %s yok" % db.livestock.name_of(db.livestock.slaughter_animal).to_lower()
+	return "Kesim yapılamaz"
+
+
+## Tabakhane / Aşhane / yemek işleminin nedeni (Workshop kodu).
+static func workshop_failure(db: GameDb, code: String) -> String:
+	match code:
+		Workshop.FAIL_LOCKED:
+			return "Binanın seviyesi yetmiyor"
+		Workshop.FAIL_BUSY:
+			return "Bu binada zaten bir iş sürüyor"
+		Workshop.FAIL_BAG_FULL:
+			return "Kahramanın çantası dolu: önce bir eşya boşalt"
+		Workshop.FAIL_RESOURCES:
+			return "Yeterli kaynak yok"
+		Workshop.FAIL_CAPACITY:
+			return "Depo kapasitesi yetersiz"
+		Workshop.FAIL_GOLD:
+			return "Hazinede yeterli altın yok"
+		Workshop.FAIL_PRODUCTS:
+			return "Yeterli deri ya da et yok: Ağıl'da koyun kes"
+		Workshop.FAIL_HERO_DEAD:
+			return "Kahraman ölü"
+		Workshop.FAIL_FULL_HEALTH:
+			return "Kahramanın canı zaten dolu"
+		Workshop.FAIL_NO_FOOD:
+			return "Bu yemekten kalmadı"
+	return "Yapılamaz"
 
 
 ## Sürü satışı yapılamıyorsa nedeni (Livestock.check_sell kodu).
@@ -1614,10 +1655,8 @@ static func production_tooltip(db: GameDb, s: GameStateData, res_id: String) -> 
 		var army := Economy.army_upkeep(db, s)
 		var upkeep := Economy.upkeep_per_hour(db, s)
 		var feed := Livestock.feed_per_hour(db, s)
-		var sheep := Livestock.upkeep_reduction(db, s)
-		var who := "nüfus %d%s%s%s" % [Economy.population(db, s), ", ordu %s" % decimal(army) if army > 0.0 else "",
-				", kış yemi %s" % decimal(feed) if feed > 0.0 else "",
-				", koyunlar −%%%s" % percent(sheep) if sheep > 0.0 else ""]
+		var who := "nüfus %d%s%s" % [Economy.population(db, s), ", ordu %s" % decimal(army) if army > 0.0 else "",
+				", hayvanlar %s" % decimal(feed) if feed > 0.0 else ""]
 		lines.append(("[table=2][cell]Tüketim [color=%s](%s)[/color][/cell][cell padding=18,0,0,0][right][color=#C0392B]%s[/color]" \
 				+ "[/right][/cell][cell][b]Net[/b][/cell][cell padding=18,0,0,0][right][b]%s[/b][/right][/cell][/table]") \
 				% [muted, who, rate(-upkeep), rate(total - upkeep)])
@@ -1674,18 +1713,13 @@ static func herd_tooltip(db: GameDb, s: GameStateData) -> String:
 				number(cap), herd_growth_text(db, s, animal)])
 	var season := Seasons.current(db, s)
 	lines.append("Mevsim: %s (doğum ×%s)" % [season["name"], decimal(Livestock.season_birth_factor(db, s))])
-	var sheep := Livestock.upkeep_reduction(db, s)
-	if sheep > 0.0:
-		lines.append("Koyunlar: nüfusun tahıl tüketimi −%%%s" % percent(sheep))
-	var crop: float = Livestock.production_bonus(db, s).get("crop", 0.0)
-	if crop > 0.0:
-		lines.append("Sığırlar: tahıl üretimi +%%%s" % percent(crop))
-	var feed := Livestock.feed_per_hour(db, s)
-	if feed > 0.0:
-		lines.append("Kış yemi: saatte %s tahıl" % decimal(feed))
-	else:
-		lines.append("Kışın hayvanlar tahıl yer; tahıl biterse önce hayvanlar ölür.")
-	lines.append("Atlılar at, kuşatma makineleri sığır ister; Çarşı'da satılır.")
+	var cap := Livestock.product_capacity(db, s)
+	for id in db.livestock.product_ids:
+		var rate := Livestock.product_per_hour(db, s, id)
+		lines.append("  %s: %s / %s%s" % [db.livestock.product_name(id), number(Livestock.product(s, id)), number(cap),
+				" · saatte +%s" % decimal(rate) if rate > 0.0 else ""])
+	lines.append("Hayvanlar saatte %s tahıl yer (koyun yıl boyu, öküz ve at kışın)." % decimal(Livestock.feed_per_hour(db, s)))
+	lines.append("Tarla yükseltmesi ve kuşatma öküz, atlılar at ister. Ağıl'da koyun kes: deri (Tabakhane), et (Aşhane).")
 	return "\n".join(lines)
 
 

@@ -246,7 +246,7 @@
     },
     "agil": {
       "name": "Ağıl",
-      "description": "Koyunların ve sığırların barındığı ağıl. Seviye arttıkça daha çok kuzu ve buzağı doğar, sürü büyür. Koyunlar köyün tahıl tüketimini azaltır, sığırlar tahıl üretimini artırır; kuşatma makinelerini öküzler çeker. Kışın hayvanlar tahıl yer.",
+      "description": "Koyunların ve öküzlerin barındığı ağıl. Seviye arttıkça daha çok kuzu ve buzağı doğar, sürü büyür, süt, deri ve et için yer açılır. Koyunlar süt verir, kesilince deri ve et; öküzler tarla yükseltmek ve kuşatma makinelerini çekmek için gerekir. Koyunlar yıl boyu, öküzler kışın tahıl yer.",
       "max_level": 10,
       "base_cost": { "wood": 120, "clay": 150, "iron": 60, "crop": 80 },
       "base_time_sec": 240,

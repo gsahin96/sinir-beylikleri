@@ -802,7 +802,7 @@ func _refresh_production() -> void:
 	var feed := Livestock.feed_per_hour(db, s)
 	_upkeep_label.text = "Tüketim (nüfus %d%s%s)" % [Economy.population(db, s),
 			", ordu %s" % UiText.decimal(army) if army > 0.0 else "",
-			", kış yemi %s" % UiText.decimal(feed) if feed > 0.0 else ""]
+			", hayvanlar %s" % UiText.decimal(feed) if feed > 0.0 else ""]
 	var upkeep := Economy.upkeep_per_hour(db, s)
 	_upkeep_value.text = UiText.rate(-upkeep)
 	var upkeep_name := db.resources[db.balance.upkeep_resource].name

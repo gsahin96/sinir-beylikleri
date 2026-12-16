@@ -138,6 +138,22 @@ func show_scroll(db: GameDb, tier: int, count: int, selected: bool) -> void:
 	_tooltip_bbcode = "%s × %d\n%s" % [UiText.scroll_bbcode(db, tier), count, UiText.scroll_odds_text(db, tier)]
 
 
+## Yemek yığını (Aşhane; Workshop): simge, sıcak çerçeve, sağ üstte "×N".
+func show_food(db: GameDb, food_id: String, count: int, selected: bool) -> void:
+	var f: Dictionary = db.livestock.foods.get(food_id, {})
+	_icon.texture = Icons.texture(db, "food_" + food_id, 96)
+	_icon.modulate = Color.WHITE
+	_plus.text = "×%d" % count
+	_plus.visible = count > 0
+	_set_glow(0)
+	var border := Color("#C8783C")
+	_style.border_color = border if not selected else border.darkened(0.25)
+	_style.set_border_width_all(SELECTED_BORDER if selected else BORDER)
+	tooltip_text = "%s × %d
+Kahraman yiyince +%d can" % [str(f.get("name", food_id)), count, roundi(float(f.get("heal", 0)))]
+	_tooltip_bbcode = tooltip_text
+
+
 ## Eşya dışı bir simge (+ basma ekranındaki parşömen yuvası): konmuşsa tam renk ve altın çerçeve, değilse soluk.
 func show_icon(texture: Texture2D, placed: bool) -> void:
 	_icon.texture = texture
