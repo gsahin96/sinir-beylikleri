@@ -31,6 +31,13 @@ func _find_pages() -> void:
 		var constants := script.get_script_constant_map()
 		if constants.has("PAGE_ID") and str(constants["PAGE_ID"]) in Main.PAGE_TABS:
 			_pages.append(node as PanelContainer)
+	# Defter görünümünde sekmeler defterin kenarında yer imi (BookmarkStrip).
+	for node in get_parent().find_children("*", "HBoxContainer", true, false):
+		if node.get_script() != null and str(node.get_script().resource_path).ends_with("tab_strip.gd"):
+			var marks := BookmarkStrip.new()
+			get_parent().add_child(marks)
+			marks.setup(node, _pages)
+			break
 	_apply()
 
 
