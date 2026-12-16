@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Çizme: dize kadar kara deri, kalın taban ve topuk (Nadir) (tools/esya_simgeleri.py) -->
+<g stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7A5236"/><stop offset="0.5" stop-color="#553521"/><stop offset="1" stop-color="#2C1A0E"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A67442"/><stop offset="1" stop-color="#5C3818"/></linearGradient></defs>
+<path d="M18 6 C24 5 32 5 37 6 L37 38 C45 39 53 42 57 47 C59 51 57 55 52 55 H24 L22 58 H15 L15 52 C15 40 16 22 18 6 Z" fill="url(#g1)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M17 4 H38 V12 C32 10.6 23 10.6 17 12 Z" fill="url(#g2)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M21.5 14 C20.5 26 20 40 20 50" fill="none" stroke="#C9A070" stroke-width="1.2" stroke-opacity="0.6"/>
+<path d="M24 52.6 H54 C57 52.6 58 54 57.2 56 C57 57 55 57.6 53 57.6 H24 Z" fill="#1A100A" stroke="#150E09" stroke-width="1"/>
+<path d="M14.6 51 H24.6 V60 H14.6 Z" fill="#1A100A" stroke="#150E09" stroke-width="1"/>
+<path d="M37 34 C34 36 34 41 37 42" fill="none" stroke="#1A100A" stroke-width="0.9"/>
+</g></svg>

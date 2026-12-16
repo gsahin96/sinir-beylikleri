@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Pala: geniş, eğri ağız, uca doğru yelmanlı; pirinç balçak, kemik sap, kuş başı kabza (Sıradan) (tools/esya_simgeleri.py) -->
+<g stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.35" stop-color="#D9DFE8"/><stop offset="0.55" stop-color="#A0AABA"/><stop offset="1" stop-color="#56606F"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6DE9A"/><stop offset="0.5" stop-color="#C99A45"/><stop offset="1" stop-color="#6E4A1C"/></linearGradient><radialGradient id="g3" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stop-color="#F6DE9A"/><stop offset="0.5" stop-color="#C99A45"/><stop offset="1" stop-color="#6E4A1C"/></radialGradient><radialGradient id="g4" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stop-color="#F6DE9A"/><stop offset="0.5" stop-color="#C99A45"/><stop offset="1" stop-color="#6E4A1C"/></radialGradient><linearGradient id="g5" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFBEF"/><stop offset="0.5" stop-color="#E6D9BC"/><stop offset="1" stop-color="#A8977A"/></linearGradient><linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6DE9A"/><stop offset="0.5" stop-color="#C99A45"/><stop offset="1" stop-color="#6E4A1C"/></linearGradient></defs>
+<g transform="rotate(45 32 32) translate(32 32) scale(1.1) translate(-32 -32)">
+<path d="M29 46 C27.5 34 28 20 33.5 4 C38.5 9 41.5 15 41.8 21 L38.6 25.5 C37 33 35.6 40 35.4 46 Z" fill="url(#g1)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M31 44 C30 34 30.5 22 34.5 9" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.75"/>
+<path d="M34.4 40 C34.8 33 36 27 38.4 23" fill="none" stroke="#5A6474" stroke-width="0.9"/>
+<path d="M19 46.5 C24 44.5 40 44.5 45 46.5 C45.5 48.5 44.5 49.5 43 49.5 C38 48.4 26 48.4 21 49.5 C19.5 49.5 18.5 48.5 19 46.5 Z" fill="url(#g2)" stroke="#150E09" stroke-width="1.5"/>
+<circle cx="18.6" cy="50.3" r="2.3" fill="url(#g3)" stroke="#150E09" stroke-width="1.5"/>
+<circle cx="45.4" cy="50.3" r="2.3" fill="url(#g4)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M29.3 49.6 H34.7 L35 58 C35.2 61 33.5 63.5 30 64.5 C27.6 65 26.4 63.5 27.6 62.2 C29.2 60.8 29.4 59.5 29.3 57 Z" fill="url(#g5)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M29.4 53 H34.8 M29.4 56.5 H34.9" fill="none" stroke="#8C7A5C" stroke-width="0.9"/>
+<path d="M28.6 49.4 H35.4 V51.6 H28.6 Z" fill="url(#g6)" stroke="#150E09" stroke-width="1"/>
+</g>
+</g></svg>

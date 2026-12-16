@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Canlandırma parşömeni: altın ışıltılı parşömen, kızıl anka tüyü ve yeşil mühür (tools/esya_simgeleri.py) -->
+<g stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF4D6"/><stop offset="0.5" stop-color="#EBD5A2"/><stop offset="1" stop-color="#B69660"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF4D6"/><stop offset="1" stop-color="#B08A50"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C48A52"/><stop offset="0.5" stop-color="#94602F"/><stop offset="1" stop-color="#5C3818"/></linearGradient><linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C48A52"/><stop offset="0.5" stop-color="#94602F"/><stop offset="1" stop-color="#5C3818"/></linearGradient><linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF4D6"/><stop offset="1" stop-color="#B08A50"/></linearGradient><linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C48A52"/><stop offset="0.5" stop-color="#94602F"/><stop offset="1" stop-color="#5C3818"/></linearGradient><linearGradient id="g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C48A52"/><stop offset="0.5" stop-color="#94602F"/><stop offset="1" stop-color="#5C3818"/></linearGradient><linearGradient id="g8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD36A"/><stop offset="0.45" stop-color="#F07A2A"/><stop offset="1" stop-color="#A3200F"/></linearGradient><radialGradient id="g9" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#9CF5C0"/><stop offset="0.55" stop-color="#2A9D5C"/><stop offset="1" stop-color="#0C3A20"/></radialGradient></defs>
+<circle cx="32" cy="32" r="30" fill="#FFE27A" fill-opacity="0.22"/>
+<circle cx="32" cy="32" r="24" fill="#FFF0B0" fill-opacity="0.25"/>
+<path d="M14 12 H48 C48 20 48 44 48 52 H18 C18 44 18 20 14 12 Z" fill="url(#g1)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M23 22 H43" fill="none" stroke="#9C7A48" stroke-width="1" stroke-opacity="0.8"/>
+<path d="M23 28 H43" fill="none" stroke="#9C7A48" stroke-width="1" stroke-opacity="0.8"/>
+<path d="M23 34 H43" fill="none" stroke="#9C7A48" stroke-width="1" stroke-opacity="0.8"/>
+<path d="M23 40 H43" fill="none" stroke="#9C7A48" stroke-width="1" stroke-opacity="0.8"/>
+<path d="M12 8 C8 8 8 16 12 16 H50 C54 16 54 8 50 8 Z" fill="url(#g2)" stroke="#150E09" stroke-width="1.5"/>
+<ellipse cx="12" cy="12" rx="2.6" ry="4" fill="url(#g3)" stroke="#150E09" stroke-width="1"/>
+<ellipse cx="50" cy="12" rx="2.6" ry="4" fill="url(#g4)" stroke="#150E09" stroke-width="1"/>
+<path d="M16 48 C12 48 12 56 16 56 H52 C56 56 56 48 52 48 Z" fill="url(#g5)" stroke="#150E09" stroke-width="1.5"/>
+<ellipse cx="16" cy="52" rx="2.6" ry="4" fill="url(#g6)" stroke="#150E09" stroke-width="1"/>
+<ellipse cx="52" cy="52" rx="2.6" ry="4" fill="url(#g7)" stroke="#150E09" stroke-width="1"/>
+<path d="M24 50 C26 38 34 24 47 16 C46 26 40 38 28 47 Z" fill="url(#g8)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M24.5 50 C30 40 38 28 46 17" fill="none" stroke="#6E1A08" stroke-width="1"/>
+<path d="M30.95 40.1 l-4 -1.4 M30.95 40.1 l3 3.4" fill="none" stroke="#FFE7A0" stroke-width="0.7"/>
+<path d="M35.25 33.5 l-4 -1.4 M35.25 33.5 l3 3.4" fill="none" stroke="#FFE7A0" stroke-width="0.7"/>
+<path d="M39.55 26.9 l-4 -1.4 M39.55 26.9 l3 3.4" fill="none" stroke="#FFE7A0" stroke-width="0.7"/>
+<path d="M22 53 L24.5 50" fill="none" stroke="#150E09" stroke-width="1.6"/>
+<circle cx="41" cy="43" r="4.6" fill="url(#g9)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M41 40.2 V45.8 M38.2 43 H43.8" fill="none" stroke="#E8FFE8" stroke-width="1.2"/>
+</g></svg>

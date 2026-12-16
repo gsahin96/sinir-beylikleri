@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Bez torba: keten çuval, ip bağlı, yamalı (Genel) (tools/esya_simgeleri.py) -->
+<g stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1E6CC"/><stop offset="0.5" stop-color="#D6C49C"/><stop offset="1" stop-color="#9C8660"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F1E6CC"/><stop offset="0.5" stop-color="#D6C49C"/><stop offset="1" stop-color="#9C8660"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4DB8E"/><stop offset="0.5" stop-color="#D2AE55"/><stop offset="1" stop-color="#8C6A2A"/></linearGradient><linearGradient id="g4" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8A47A"/><stop offset="1" stop-color="#7E6C48"/></linearGradient></defs>
+<path d="M24 14 C21 10 22 6 26 7 C28 4 36 4 38 7 C42 6 43 10 40 14 Z" fill="url(#g1)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M24 16 C14 22 9 34 10 46 C11 56 20 60 32 60 C44 60 53 56 54 46 C55 34 50 22 40 16 Z" fill="url(#g2)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M20 26 C17 34 16 42 18 50" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-opacity="0.5"/>
+<path d="M30 20 C28 30 28 42 31 56 M38 22 C41 32 42 44 40 54" fill="none" stroke="#9C8660" stroke-width="0.8"/>
+<path d="M23 14.5 C28 17.5 36 17.5 41 14.5 L41.6 18 C36 21 28 21 22.4 18 Z" fill="url(#g3)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M30 18.5 C27 22 25 26 26 29" fill="none" stroke="#8C6A2A" stroke-width="1.4"/>
+<path d="M37 36 H47 V46 H37 Z" fill="url(#g4)" stroke="#150E09" stroke-width="1"/>
+<path d="M36.5 35.5 H47.5 V46.5 H36.5 Z" fill="none" stroke="#3A2A12" stroke-width="0.6" stroke-dasharray="1.2 1.2"/>
+</g></svg>

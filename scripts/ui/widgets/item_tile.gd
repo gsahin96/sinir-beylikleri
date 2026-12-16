@@ -1,6 +1,7 @@
 class_name ItemTile
 extends PanelContainer
-## Kahraman eşyası kutusu: eşyanın yuva simgesi, derece renginde çerçeve; boş yuvada soluk yuva simgesi.
+## Kahraman eşyası kutusu: eşyanın kendi simgesi (yoksa yuvasınınki; Icons.item_texture) koyu zeminde, derece renginde
+## çerçeve; boş yuvada açık zeminde soluk yuva simgesi.
 ## Tıklanınca `pressed`. Seçili kutu kalın çerçeveli.
 ## Sürükle-bırak (Görkem, 2026-12-15): `drag_source` () -> Dictionary sürüklenen şeyi verir (boş = sürüklenmez);
 ## `drop_check` (data) -> bool ve `drop_action` (data) bırakılanı karşılar. Veri sözlüğü sayfanındır
@@ -19,6 +20,8 @@ var _press_armed := false
 const BORDER := 3
 const SELECTED_BORDER := 5
 const PLUS_COLOR := Color("#F4D27A")
+const WELL_COLOR := Color("#221B16")
+const WELL_EDGE := Color("#4A3B2E")
 const GLOW_SHADER := "res://assets/shaders/plus_glow.gdshader"
 ## Artıya göre parıltı (Görkem 2026-12-15: "eşyalar + aldıkça parıltı"; aynı gün: "+4 ve üstü parlasın"): [en az artı,
 ## süzülen ışık, kenar, pırıltı, hız, renk]. +4..+6 altın ışık ve kenar, +7..+8 turuncu-altın atan kenar ve pırıltı,
@@ -38,6 +41,9 @@ static func glow_level(plus: int) -> Array:
 	return []
 
 var _icon := TextureRect.new()
+## Simgenin koyu zemini (Görkem'in beğendiği simge tarzı, 2026-12-16: metal silahlar koyu zeminde parlar); alt yazı dışında.
+var _well := PanelContainer.new()
+var _well_style := StyleBoxFlat.new()
 var _caption := Label.new()
 var _plus := Label.new()
 var _glow := ColorRect.new()
@@ -58,9 +64,15 @@ func setup(tile_size: int, caption: String = "") -> void:
 	add_child(column)
 	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_icon.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_icon)
+	_well.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_well.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_well_style.set_corner_radius_all(3)
+	_well_style.set_content_margin_all(1)
+	_well.add_theme_stylebox_override("panel", _well_style)
+	_set_well(false)
+	_well.add_child(_icon)
+	column.add_child(_well)
 	# Artı rozeti (+ basma): sağ üst köşede altın renkli "+N".
 	_plus.add_theme_font_size_override("font_size", maxi(14, tile_size / 4))
 	_plus.add_theme_color_override("font_color", PLUS_COLOR)
@@ -93,8 +105,9 @@ func setup(tile_size: int, caption: String = "") -> void:
 func show_item(db: GameDb, item_id: String, slot_id: String, selected: bool) -> void:
 	var it := HeroItems.item(db, item_id)
 	var slot := str(it["slot"]) if not it.is_empty() else slot_id
-	_icon.texture = Icons.texture(db, "item_" + slot, 96) if not slot.is_empty() else null
+	_icon.texture = Icons.item_texture(db, item_id if not it.is_empty() else "", slot, 96)
 	_icon.modulate = Color(1, 1, 1, 1) if not it.is_empty() else Color(0.4, 0.4, 0.45, 0.35)
+	_set_well(not it.is_empty())
 	var plus := HeroItems.plus_of(item_id) if not it.is_empty() else 0
 	_plus.text = "+%d" % plus
 	_plus.visible = plus > 0
@@ -126,6 +139,7 @@ func show_scroll(db: GameDb, tier: int, count: int, selected: bool) -> void:
 	var t: Dictionary = db.hero.items.tiers[clampi(tier, 0, db.hero.items.tiers.size() - 1)]
 	_icon.texture = Icons.texture(db, "item_scroll", 96)
 	_icon.modulate = Color.WHITE
+	_set_well(true)
 	_plus.text = "×%d" % count
 	_plus.visible = count > 0
 	_set_glow(0)
@@ -143,6 +157,7 @@ func show_food(db: GameDb, food_id: String, count: int, selected: bool) -> void:
 	var f: Dictionary = db.livestock.foods.get(food_id, {})
 	_icon.texture = Icons.texture(db, "food_" + food_id, 96)
 	_icon.modulate = Color.WHITE
+	_set_well(false)
 	_plus.text = "×%d" % count
 	_plus.visible = count > 0
 	_set_glow(0)
@@ -158,12 +173,20 @@ Kahraman yiyince +%d can" % [str(f.get("name", food_id)), count, roundi(float(f.
 func show_icon(texture: Texture2D, placed: bool) -> void:
 	_icon.texture = texture
 	_icon.modulate = Color.WHITE if placed else Color(0.55, 0.5, 0.45, 0.45)
+	_set_well(placed)
 	_plus.visible = false
 	_set_glow(0)
 	_style.border_color = PLUS_COLOR if placed else Color(0.6, 0.6, 0.65, 0.5)
 	_style.set_border_width_all(SELECTED_BORDER if placed else BORDER)
 	tooltip_text = ""
 	_tooltip_bbcode = ""
+
+
+## Simgenin zemini: eşya/parşömen varken koyu (ortası hafif aydınlık), boşken saydam.
+func _set_well(dark: bool) -> void:
+	_well_style.bg_color = WELL_COLOR if dark else Color(0, 0, 0, 0)
+	_well_style.border_color = WELL_EDGE
+	_well_style.set_border_width_all(1 if dark else 0)
 
 
 ## Artıya göre parıltıyı kurar (0 = yok).

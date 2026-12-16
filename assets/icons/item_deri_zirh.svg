@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Deri zırh: dikişli deri yelek, omuz kayışları, kemer (Genel) (tools/esya_simgeleri.py) -->
+<g stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B57846"/><stop offset="0.5" stop-color="#875128"/><stop offset="1" stop-color="#4E2C12"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A5236"/><stop offset="0.5" stop-color="#553521"/><stop offset="1" stop-color="#2C1A0E"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A5236"/><stop offset="0.5" stop-color="#553521"/><stop offset="1" stop-color="#2C1A0E"/></linearGradient></defs>
+<path d="M20 8 C23 10 27 12 32 12 C37 12 41 10 44 8 L54 13 C56 18 56 24 54 28 L49 27 L48 56 C40 59 24 59 16 56 L15 27 L10 28 C8 24 8 18 10 13 Z" fill="url(#g1)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M17 27 C24 29 40 29 47 27" fill="none" stroke="#3A1F0A" stroke-width="1"/>
+<path d="M32 16 V56" fill="none" stroke="#3A1F0A" stroke-width="1"/>
+<path d="M22 18 C21 30 21 44 22 54 M42 18 C43 30 43 44 42 54" fill="none" stroke="#E8C79A" stroke-width="0.8" stroke-dasharray="1.6 1.6"/>
+<path d="M24 9.5 C26 16 38 16 40 9.5" fill="url(#g2)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M15.5 44 H48.5 V49 H15.5 Z" fill="url(#g3)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M29 43.5 H35 V49.5 H29 Z" fill="none" stroke="#C9A060" stroke-width="1.4"/>
+</g></svg>

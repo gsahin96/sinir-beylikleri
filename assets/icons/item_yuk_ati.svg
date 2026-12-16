@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Yük atı: koyu doru, kara yele, deri yular, keçe boyunluk (Sıradan) (tools/esya_simgeleri.py) -->
+<g stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="g1" x1="0.2" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#8A5A36"/><stop offset="0.55" stop-color="#5E3A22"/><stop offset="1" stop-color="#341E10"/></linearGradient></defs>
+<g transform="translate(1.6 3.2) scale(0.95)">
+<path d="M25.4 16.5 L24.6 7.8 L29.4 13.6 Z" fill="#26150A" stroke="#150E09" stroke-width="1.5"/>
+<path d="M27.5 15.5 C23.5 18 19 26 16 34 C14 40 12.5 48 11.6 56 L9.8 63 L15 63 C14 47 17 29 27.5 15.5 Z" fill="#1C120C" stroke="#150E09" stroke-width="1.5"/>
+<path d="M15 63 C14 47 17 29 27.5 15.5 L28.6 6.5 L33.4 13 C40 14.6 46.5 20.5 50.5 27.5 C53.5 32.5 57.5 37 57.4 41.6 C57.3 45.6 53.4 47.6 49.4 46.4 C45.6 45.6 42.6 44.4 40.4 42.6 C37.4 41 35.4 43 34.6 47 C33.8 52.5 35.6 58.5 38.4 63 Z" fill="url(#g1)" stroke="#150E09" stroke-width="1.5"/>
+<path d="M34.6 47 C33.8 52.5 35.6 58.5 38.4 63 L30 63 C29 56 30 49 33 44 Z" fill="#26150A" stroke="none" fill-opacity="0.35"/>
+<path d="M35.4 25 C32.6 31 33 38 38.6 41.8" fill="none" stroke="#26150A" stroke-width="1.4"/>
+<path d="M51.5 33.4 C54 36 57.5 38 57.4 41.6 C57.3 45.6 53.4 47.6 49.4 46.4 C46.2 45.8 46 41 47.4 38 Z" fill="#4A3020" stroke="none"/>
+<path d="M15 63 C14 47 17 29 27.5 15.5 L28.6 6.5 L33.4 13 C40 14.6 46.5 20.5 50.5 27.5 C53.5 32.5 57.5 37 57.4 41.6 C57.3 45.6 53.4 47.6 49.4 46.4 C45.6 45.6 42.6 44.4 40.4 42.6 C37.4 41 35.4 43 34.6 47 C33.8 52.5 35.6 58.5 38.4 63 Z" fill="none" stroke="#150E09" stroke-width="1.5"/>
+<path d="M29 12.8 C32.5 13.4 35 15.6 36.6 19.2 C33.6 18 31 17.6 28.6 17.4 Z" fill="#1C120C" stroke="#150E09" stroke-width="1"/>
+<ellipse cx="40.2" cy="23.6" rx="2.2" ry="1.7" fill="#1A0F08" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="39.5" cy="23" r="0.7" fill="#FFFFFF"/>
+<path d="M37.8 21.6 C39.4 20.6 41.6 20.6 42.8 22" fill="none" stroke="#26150A" stroke-width="0.8"/>
+<path d="M53.4 37.4 C55 37.4 55.8 38.6 55.2 39.8" fill="none" stroke="#150E09" stroke-width="1.2"/>
+<path d="M56.6 44 C54.6 44.6 52 44.4 50.2 43.6" fill="none" stroke="#150E09" stroke-width="0.9"/>
+<path d="M33.6 14.6 C35 22 37.4 30 41 36.6 L50.4 34.4 C51.8 37.6 52.6 41.4 52 44.2 L45.4 44.8" fill="none" stroke="#150E09" stroke-width="3.2"/>
+<path d="M33.6 14.6 C35 22 37.4 30 41 36.6 L50.4 34.4 C51.8 37.6 52.6 41.4 52 44.2 L45.4 44.8" fill="none" stroke="#3A2414" stroke-width="2"/>
+<path d="M30.2 14.4 C32.6 15.8 35.8 16.6 38.6 16.4" fill="none" stroke="#150E09" stroke-width="3"/>
+<path d="M30.2 14.4 C32.6 15.8 35.8 16.6 38.6 16.4" fill="none" stroke="#3A2414" stroke-width="1.8"/>
+<circle cx="41" cy="36.6" r="1.6" fill="#B9BEC4" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="47.4" cy="44.6" r="1.4" fill="#B9BEC4" stroke="#150E09" stroke-width="0.8"/>
+<circle cx="34.6" cy="16.2" r="1.1" fill="#B9BEC4" stroke="#150E09" stroke-width="0.7"/>
+<path d="M14.6 56 C21 52.6 31 51.6 35.8 55 L37.6 61.4 C31 58.6 21 59.2 15.2 62.6 Z" fill="#6E7A4A" stroke="#150E09" stroke-width="1.5"/>
+</g>
+</g></svg>
