@@ -47,8 +47,9 @@ denedikçe geri bildirim verdi; Claude ekran görüntüleri ve headless ölçüm
   fetih), `net_team_smoke`, `net_joint_smoke` (3 turluk ortak savaş), `net_lobby_smoke`. Lobi denemesi takım modlu
   sunucu ister: sunucu `--lobby --teams 2v2`, deneme `... A B --no-bots` (`test_tools` false iken YZ eklenemez);
   "Herkes tek" sunucuda `lobby_bad_command` verir. Dışa aktarılmış exe ile denenmedi (sürüm akışının adımı).
-- **Hayvancılık** fikri konuşuldu, karar bekliyor (Görkem'e öneriler: Ağıl, koyun/sığır/at, mevsimde doğum ve kış yemi,
-  atlıya at gerekmesi, mera ilhakı, yayla göçü, sürü baskınları). Kod yok.
+- **Hayvancılık:** Görkem kapsamı seçti (2026-12-16: çekirdek; atlıya at zorunlu; koyun/sığır satış + üretim bonusu +
+  kuşatmaya öküz; üst çubukta "Sürü" simgesi). Sayılı tasarım `docs/TASARIM_HAYVANCILIK.md`, **sayıların onayı
+  bekleniyor**; kod yok.
 - Japon B grubu çizimleri, dekor (§18) ve zemin dokuları (§19) Gemini'den bekleniyor (notları `docs/handoff_arsiv.md` en üstte).
 - Sonraki sürüm (v0.8.3 ya da v0.9): kayıt v53, v0.8.2 ile uyumsuz; akış "Açık konular"da.
 
