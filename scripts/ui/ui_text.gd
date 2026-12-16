@@ -571,8 +571,16 @@ static func hero_failure(code: String) -> String:
 			return "Diriltmek için yeterli kaynak yok"
 		Gold.FAIL_GOLD:
 			return "Diriltmek için hazinede yeterli altın yok"
+		Hero.FAIL_NO_REVIVE_SCROLL:
+			return "Çantada canlandırma parşömeni yok"
 		_:
 			return "Bu işlem yapılamaz"
+
+
+## Maceradan çıkan canlandırma parşömeni ({"kept"}).
+static func revive_found_text(db: GameDb, found: Dictionary) -> String:
+	return ("%s buldun (çantada)" if bool(found.get("kept", false)) else "%s buldun ama çanta dolu, bırakıldı") \
+			% db.hero.items.revive_name
 
 
 ## Research.FAIL_* kodunun oyuncuya gösterilecek açıklaması.
@@ -598,11 +606,15 @@ static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code
 
 ## Çarşı malının adı: eşya "Pala +3 (Sıradan)" ya da parşömen.
 static func bazaar_good_name(db: GameDb, good: String) -> String:
+	if good == Bazaar.GOOD_REVIVE:
+		return db.hero.items.revive_name
 	return scroll_name(db, Bazaar.scroll_tier_of(good)) if Bazaar.is_scroll(good) else item_name(db, good)
 
 
 ## Çarşı malının renkli adı (BBCode).
 static func bazaar_good_bbcode(db: GameDb, good: String) -> String:
+	if good == Bazaar.GOOD_REVIVE:
+		return "[color=#B8860B]%s[/color]" % db.hero.items.revive_name
 	return scroll_bbcode(db, Bazaar.scroll_tier_of(good)) if Bazaar.is_scroll(good) else item_bbcode(db, good)
 
 
@@ -821,6 +833,10 @@ static func item_effects_text(db: GameDb, item_id: String) -> String:
 				parts.append("İyileşme +%%%s" % percent(v))
 			"carry":
 				parts.append("Taşıma +%s" % number(roundi(v)))
+			"army_carry_pct":
+				parts.append("Ordunun taşıması +%%%s" % percent(v))
+			"army_speed_pct":
+				parts.append("Ordunun hızı +%%%s" % percent(v))
 	return " · ".join(parts)
 
 

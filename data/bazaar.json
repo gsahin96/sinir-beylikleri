@@ -1,12 +1,12 @@
 {
-  "_aciklama": "Çarşı (Görkem'in isteği ve kararları, 2026-12-15; Albion Online'daki pazar gibi): kahraman eşyaları (+ artısıyla) ve Yükseltme Parşömenleri altınla alınıp satılır. Oyuncunun herhangi bir köyünde requires binaları (Pazar 1) olmalı. İlan ücretsiz ve süresiz; satıcı istediği an geri çeker (eşya çantaya döner). Satışta fiyatın tax kadarı vergi olarak oyundan çıkar, kalanı satıcının hazinesine. Bir oyuncunun en çok max_listings ilanı olur; fiyat min_price..max_price. values: malın değeri (altın; tüccar fiyatları ve satış önerisi): eşya tiers[derece] × plus_factor^artı, parşömen scroll[derece] (Genel / Sıradan / Nadir / Seçkin; 2026-12-15'ten beri dereceli, Görkem onayladı). Tüccarın getirdiği parşömenin derecesi tier_weights ile. merchants: gezgin tüccarlar (tek ve çok oyunculuda): her interval_hours oyun saatinde count_min..count_max ilan getirir (fiyat değer × markup, lifetime_hours oyun saati kalır; çarşıda en çok max_listings tüccar ilanı). Mal: scroll_share olasılıkla parşömen, değilse eşya (derece tier_weights, artı plus_weights ağırlığıyla; yuva eşya bulmadaki ağırlıklarla). Oyuncunun ilanının fiyatı değerin en çok buy_max_ratio katıysa bir tüccar buy_wait_min_hours..buy_wait_max_hours oyun saati içinde satın alır (vergi yine kesilir). Bütün saatler oyun saatidir (÷ hız).",
+  "_aciklama": "Çarşı (Görkem'in isteği ve kararları, 2026-12-15; Albion Online'daki pazar gibi): kahraman eşyaları (+ artısıyla) ve Yükseltme Parşömenleri altınla alınıp satılır. Oyuncunun herhangi bir köyünde requires binaları (Pazar 1) olmalı. İlan ücretsiz ve süresiz; satıcı istediği an geri çeker (eşya çantaya döner). Satışta fiyatın tax kadarı vergi olarak oyundan çıkar, kalanı satıcının hazinesine. Bir oyuncunun en çok max_listings ilanı olur; fiyat min_price..max_price. values: malın değeri (altın; tüccar fiyatları ve satış önerisi): eşya tiers[derece] × plus_factor^artı, parşömen scroll[derece] (Genel / Sıradan / Nadir / Seçkin; 2026-12-15'ten beri dereceli, Görkem onayladı). Tüccarın getirdiği parşömenin derecesi tier_weights ile. merchants: gezgin tüccarlar (tek ve çok oyunculuda): her interval_hours oyun saatinde count_min..count_max ilan getirir (fiyat değer × markup, lifetime_hours oyun saati kalır; çarşıda en çok max_listings tüccar ilanı). Mal: revive_share olasılıkla Canlandırma parşömeni (değeri values.revive; Görkem 2026-12-16), sonra scroll_share olasılıkla parşömen, değilse eşya (derece tier_weights, artı plus_weights ağırlığıyla; yuva eşya bulmadaki ağırlıklarla). Oyuncunun ilanının fiyatı değerin en çok buy_max_ratio katıysa bir tüccar buy_wait_min_hours..buy_wait_max_hours oyun saati içinde satın alır (vergi yine kesilir). Bütün saatler oyun saatidir (÷ hız).",
   "name": "Çarşı",
   "requires": { "pazar": 1 },
   "tax": 0.05,
   "max_listings": 10,
   "min_price": 1,
   "max_price": 100000,
-  "values": { "tiers": [8, 20, 60, 180], "plus_factor": 1.35, "scroll": [12, 25, 60, 150] },
+  "values": { "tiers": [8, 20, 60, 180], "plus_factor": 1.35, "scroll": [12, 25, 60, 150], "revive": 80 },
   "merchants": {
     "interval_hours": 6,
     "count_min": 2,
@@ -15,6 +15,7 @@
     "lifetime_hours": 48,
     "max_listings": 12,
     "scroll_share": 0.3,
+    "revive_share": 0.1,
     "tier_weights": [40, 35, 20, 5],
     "plus_weights": [55, 20, 12, 7, 4, 2],
     "buy_max_ratio": 1.2,

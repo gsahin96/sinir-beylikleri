@@ -1,7 +1,7 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-16 gece · Durum: **main yayınlanmadı (origin'den ~75 commit önde), kayıt v56, `test_tools`
-false, 783 test geçiyor.** Yayında olan hâlâ v0.8.2 (kayıt v43). Ayrıntılı özet CLAUDE.md §8.
+Son güncelleme: 2026-12-16 gece · Durum: **main yayınlanmadı (origin'den ~75 commit önde), kayıt v57, `test_tools`
+false, 792 test geçiyor.** Yayında olan hâlâ v0.8.2 (kayıt v43). Ayrıntılı özet CLAUDE.md §8.
 
 **Bu dosya kısa tutulur** (~10 KB): yalnızca son 2–3 oturum, açık konular ve tuzaklar. Yeni oturum notu en üste eklenir;
 eskiyen notlar `docs/handoff_arsiv.md`'ye taşınır (orada ayrıca eski oturum günlükleri, mimari özeti, autoload/çekirdek
@@ -9,6 +9,17 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 `docs/mimari/<konu>.md` (dizin CLAUDE.md §4.9) → ilgili `scripts/core/` dosyası. Komutlar CLAUDE.md §4.8.
 
 ## Son oturumlar
+
+### ▶ 2026-12-16 gece (4): kahraman çanta/ayakkabı/parşömen; alt oturumlarda simgeler ve sur
+
+- **Kahraman (`kahraman.md` §4.65):** çanta (ordunun taşıması +%5…30), ayakkabı (kahramanlı ordunun hızı +%5…25),
+  canlandırma parşömeni (elle, anında, bedelsiz; macera %3, Çarşı 80 altın, Medrese 5'te yazım). Kayıt v57. 792 test,
+  5 ağ denemesi.
+- **İnşaat bitme sesi kapalı** (`ortam_ses.md` sonu).
+- **Alt oturumlar (kendi dallarında, birleşmedi):** [PNG→3B oturumu](#local_b3ae1358-c76d-4df9-b0d9-df2eb150d38f)
+  eşya ve at simgelerini yeniden çiziyor (referanslar `art/referans/simgeler/`, takip edilmiyor; eşya başına
+  `item_<kimlik>`, yeni çanta/ayakkabı/parşömen simgeleri); [köy görünümü oturumu](#local_f8d071d6-e08a-4bf7-831d-e18872484ee9)
+  Ağıl ve sur dışındaki binaları içeri alıp suru genişletiyor. Bitince diff kontrol edilip Görkem'in onayıyla birleşir.
 
 ### ▶ 2026-12-16 gece (3): bölgeyi nüfus tutar, zafer/yenilgi sesleri kaldırıldı
 

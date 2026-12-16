@@ -382,7 +382,7 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 		var multiplier := 1.0 + (Hero.attack_bonus(db, s) if group.hero else 0.0) \
 				+ Rulers.bonus(db, s, RulersDef.WALLED_ATTACK)
 		var own_hero_attack := Hero.attack(db, s) if group.hero else 0.0
-		var carry := Combat.carry_factor(db, s)
+		var carry := Combat.carry_factor(db, s, group.hero)
 		var heal := Combat.heal_ratio(db, s)
 		Rulers.end_army(s, army)
 		s.use_village(previous_village)
@@ -835,7 +835,7 @@ static func _travel(db: GameDb, s: GameStateData, group: JointGroup, ax: int, ay
 	var result := 0.0
 	if speed != INF and speed > 0.0:
 		var army := Rulers.begin_army(s, group.rulers)
-		speed *= 1.0 + Expeditions.march_bonus(db, s)
+		speed *= 1.0 + Expeditions.march_bonus(db, s) + (Expeditions.hero_march_bonus(db, s) if group.hero else 0.0)
 		Rulers.end_army(s, army)
 		result = World.travel_distance(db, s, ax, ay, bx, by) / speed * 3600.0 / s.speed * Seasons.travel_factor(db, s)
 	s.use_village(previous_village)

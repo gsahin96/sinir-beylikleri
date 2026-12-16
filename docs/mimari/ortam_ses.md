@@ -247,3 +247,5 @@
   kimlikleri `audio.json`'dan, `AudioDef.SOUND_IDS`'ten, `assets/audio/sfx/`'ten (Kenney ezgileri) silindi; yağma, fetih,
   ilhak, savunma, kahraman/hükümdar ölümü ve + basmada yanma artık sessiz. Yenilgi bildirimleri `error` türünde olduğu
   için hata sesi de çalmasın diye `Sound.skip_error_sound` kurulur; + basmada başarı yine `fanfare`.
+- **İnşaat bitme sesi şimdilik kapalı** (Görkem, 2026-12-16): `audio.json › build_done.files` boş (Sound "ses kapalı"
+  sayar); geri açmak için `["res://assets/audio/sfx/anvil.ogg"]`.

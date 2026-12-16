@@ -10,9 +10,9 @@ func _state() -> GameStateData:
 func test_data() -> void:
 	var db := real_db()
 	var items := db.hero.items
-	check_eq(items.slot_ids, ["weapon", "shield", "armor", "helmet", "mount"] as Array[String])
+	check_eq(items.slot_ids, ["weapon", "shield", "armor", "helmet", "mount", "bag", "boots"] as Array[String])
 	check_eq(items.tiers.size(), 4, "Genel / Sıradan / Nadir / Seçkin")
-	check_eq(items.item_ids.size(), 20)
+	check_eq(items.item_ids.size(), 28)
 	check_eq(items.merge_count, 3)
 	check_eq(HeroItems.item(db, "kece_zirh")["name"], "Demir zırh")
 	check_eq(items.bag_size, 12)
@@ -257,10 +257,10 @@ func test_combine_burns_all_three_and_is_not_automatic() -> void:
 func test_weapon_slot_is_weighted() -> void:
 	var db := real_db()
 	var weapons := 0
-	for i in 700:
-		if HeroItems._pick_slot(db.hero.items, (i + 0.5) / 700.0) == "weapon":
+	for i in 900:
+		if HeroItems._pick_slot(db.hero.items, (i + 0.5) / 900.0) == "weapon":
 			weapons += 1
-	check_eq(weapons, 300, "ağırlık 3 / toplam 7")
+	check_eq(weapons, 300, "ağırlık 3 / toplam 9 (2026-12-16'dan beri çanta ve ayakkabı da)")
 
 
 # --- + basma (2026-12-15) ---

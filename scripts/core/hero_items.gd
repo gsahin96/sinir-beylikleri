@@ -94,9 +94,43 @@ static func bag_full(db: GameDb, s: GameStateData) -> bool:
 	return bag_used(s) >= db.hero.items.bag_size
 
 
-## Çantada dolu yer: eşyalar + parşömen yığınları (derece başına bir) + yemek yığınları (tür başına bir; Workshop).
+## Çantada dolu yer: eşyalar + parşömen yığınları (derece başına bir) + yemek yığınları (tür başına bir; Workshop)
+## + canlandırma parşömeni yığını (varsa bir).
 static func bag_used(s: GameStateData) -> int:
-	return s.hero_items.size() + scroll_stacks(s) + Workshop.food_stacks(s)
+	return s.hero_items.size() + scroll_stacks(s) + Workshop.food_stacks(s) + (1 if s.hero_revives > 0 else 0)
+
+
+# --- Canlandırma parşömeni (Görkem, 2026-12-16; hero.json › items.revive) ---
+
+## Oyunda canlandırma parşömeni var mı (veride tanımlı).
+static func revive_enabled(db: GameDb) -> bool:
+	return not db.hero.items.revive_name.is_empty()
+
+
+## Parşömen ekler/çıkarır (eksiye inmez).
+static func add_revives(s: GameStateData, n: int) -> void:
+	s.hero_revives = maxi(0, s.hero_revives + n)
+
+
+## Bir canlandırma parşömeni çantaya sığar mı (yığını varsa her zaman).
+static func revive_fits(db: GameDb, s: GameStateData) -> bool:
+	return s.hero_revives > 0 or not bag_full(db, s)
+
+
+## Maceradan sağ dönüşte canlandırma parşömeni bulma (oyuncunun eşya üretecinden). Dönen: {} ya da {"kept": bool}.
+static func roll_revive(db: GameDb, s: GameStateData) -> Dictionary:
+	var chance := db.hero.items.revive_find_chance
+	if not revive_enabled(db) or chance <= 0.0:
+		return {}
+	var rng := SeededRandom.new(s.hero_item_rng)
+	var found := rng.next_float() < chance
+	s.hero_item_rng = rng.state()
+	if not found:
+		return {}
+	var kept := revive_fits(db, s)
+	if kept:
+		add_revives(s, 1)
+	return {"kept": kept}
 
 
 ## `tier` dereceli parşömen sayısı.

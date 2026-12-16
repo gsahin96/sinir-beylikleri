@@ -256,6 +256,7 @@ static func resolve(db: GameDb, s: GameStateData, a: Adventure, t: float) -> Dic
 	var purse := Gold.roll_purse(db, s, distance) if not died else 0
 	if purse > 0:
 		loot[Gold.ID] = purse   # kese: ganimetle dönüşte hazineye (Economy.gain)
+	var revive := HeroItems.roll_revive(db, s) if not died else {}
 
 	s.flags["adventure_done"] = true
 	var report := Expeditions.make_report(Expeditions.REPORT_ADVENTURE, t, null)
@@ -269,4 +270,6 @@ static func resolve(db: GameDb, s: GameStateData, a: Adventure, t: float) -> Dic
 		report["item"] = found   # {"item": kimlik, "kept": çantaya girdi mi}
 	if not scroll.is_empty():
 		report["scroll"] = scroll   # {"tier", "kept"}
+	if not revive.is_empty():
+		report["revive"] = revive   # {"kept"}: canlandırma parşömeni
 	return report

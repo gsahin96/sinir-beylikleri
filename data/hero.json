@@ -35,7 +35,7 @@
     "reward_per_distance": 40
   },
   "items": {
-    "_aciklama": "Kahramanın eşyaları (docs/TASARIM_ENVANTER.md). Sağ dönülen macerada find_chance olasılıkla bir eşya bulunur: yuva rastgele, derece maceranın uzaklığına göre (tier_by_distance: uzaklık max_distance'a kadar olan ilk satırın weights'i, derece sırasıyla göreli ağırlık). Çanta bag_size eşya alır; doluyken bulunan eşya kaybolur. Birleştirme (Görkem'in isteği, 2026-12-08; 2026-12-15'ten beri el ile): çantadaki aynı eşyadan merge_count tanesi birleştirme ekranına konup birleştirilir, bir üst dereceden aynı yuvanın eşyası olur; merge_burn[derece] olasılıkla yanar ve hepsi yok olur (Genel→Sıradan %10, Sıradan→Nadir %20, Nadir→Seçkin %35); en üst derece ve artılı eşyalar birleşmez. Takma/çıkarma kahraman seferde değilken; takılı eşya ölümde kaybolmaz. Eşya bozdurulunca derecenin sell kadar her kaynaktan bozduran köye. tiers: dereceler = nadirlik (sırayla: Genel beyaz, Sıradan yeşil, Nadir mavi, Seçkin mor; color ad ve çerçeve rengi). slots: yuvalar (sırayla); weight: bulunan eşyanın bu yuvadan olma ağırlığı (yoksa 1; Görkem'in isteği 2026-12-11: silah 3, kılıç çok az çıkıyordu). list: eşyalar; effects: attack_pct ve defense_pct (kahramanın kendi saldırısı/savunması — taban + güç puanları — bu oranda artar; Görkem'in kararı 2026-12-07, önceden düz attack/defense), attack ve defense (düz ek, şu an kullanılmıyor), speed (kare/sa, kahramanın hızına eklenir), adventure_damage (macerada can kaybı × (1 − değer)), regen (iyileşme × (1 + değer)).",
+    "_aciklama": "Kahramanın eşyaları (docs/TASARIM_ENVANTER.md). Sağ dönülen macerada find_chance olasılıkla bir eşya bulunur: yuva rastgele, derece maceranın uzaklığına göre (tier_by_distance: uzaklık max_distance'a kadar olan ilk satırın weights'i, derece sırasıyla göreli ağırlık). Çanta bag_size eşya alır; doluyken bulunan eşya kaybolur. Birleştirme (Görkem'in isteği, 2026-12-08; 2026-12-15'ten beri el ile): çantadaki aynı eşyadan merge_count tanesi birleştirme ekranına konup birleştirilir, bir üst dereceden aynı yuvanın eşyası olur; merge_burn[derece] olasılıkla yanar ve hepsi yok olur (Genel→Sıradan %10, Sıradan→Nadir %20, Nadir→Seçkin %35); en üst derece ve artılı eşyalar birleşmez. Takma/çıkarma kahraman seferde değilken; takılı eşya ölümde kaybolmaz. Eşya bozdurulunca derecenin sell kadar her kaynaktan bozduran köye. tiers: dereceler = nadirlik (sırayla: Genel beyaz, Sıradan yeşil, Nadir mavi, Seçkin mor; color ad ve çerçeve rengi). slots: yuvalar (sırayla); weight: bulunan eşyanın bu yuvadan olma ağırlığı (yoksa 1; Görkem'in isteği 2026-12-11: silah 3, kılıç çok az çıkıyordu). list: eşyalar; effects: attack_pct ve defense_pct (kahramanın kendi saldırısı/savunması — taban + güç puanları — bu oranda artar; Görkem'in kararı 2026-12-07, önceden düz attack/defense), attack ve defense (düz ek, şu an kullanılmıyor), speed (kare/sa, kahramanın hızına eklenir), adventure_damage (macerada can kaybı × (1 − değer)), regen (iyileşme × (1 + değer)), army_carry_pct (Görkem 2026-12-16, çanta: kahraman seferdeyken ordunun yağma kapasitesi bu oranda artar), army_speed_pct (ayakkabı: kahramanın katıldığı ordu, tek başına kahraman dahil, bu oranda hızlı yürür). revive: canlandırma parşömeni (açıklaması orada).",
     "find_chance": 0.3,
     "bag_size": 12,
     "tiers": [
@@ -73,7 +73,9 @@
       { "id": "shield", "name": "Kalkan" },
       { "id": "armor", "name": "Zırh" },
       { "id": "helmet", "name": "Miğfer" },
-      { "id": "mount", "name": "Binek" }
+      { "id": "mount", "name": "Binek" },
+      { "id": "bag", "name": "Çanta" },
+      { "id": "boots", "name": "Ayakkabı" }
     ],
     "list": {
       "kama": { "name": "Kama", "slot": "weapon", "tier": 0, "effects": { "attack_pct": 0.05 } },
@@ -95,7 +97,21 @@
       "katir": { "name": "Katır", "slot": "mount", "tier": 0, "effects": { "speed": 2, "carry": 60 } },
       "yuk_ati": { "name": "Yük atı", "slot": "mount", "tier": 1, "effects": { "speed": 3, "carry": 120 } },
       "akinci_ati": { "name": "Akıncı atı", "slot": "mount", "tier": 2, "effects": { "speed": 6, "carry": 200 } },
-      "kuheylan": { "name": "Küheylan", "slot": "mount", "tier": 3, "effects": { "speed": 10, "carry": 300 } }
+      "kuheylan": { "name": "Küheylan", "slot": "mount", "tier": 3, "effects": { "speed": 10, "carry": 300 } },
+      "bez_torba": { "name": "Bez torba", "slot": "bag", "tier": 0, "effects": { "army_carry_pct": 0.05 } },
+      "deri_canta": { "name": "Deri çanta", "slot": "bag", "tier": 1, "effects": { "army_carry_pct": 0.1 } },
+      "sirma_heybe": { "name": "Sırma heybe", "slot": "bag", "tier": 2, "effects": { "army_carry_pct": 0.2 } },
+      "ganimet_heybesi": { "name": "Ganimet heybesi", "slot": "bag", "tier": 3, "effects": { "army_carry_pct": 0.3 } },
+      "carik": { "name": "Çarık", "slot": "boots", "tier": 0, "effects": { "army_speed_pct": 0.05 } },
+      "mest": { "name": "Mest", "slot": "boots", "tier": 1, "effects": { "army_speed_pct": 0.1 } },
+      "cizme": { "name": "Çizme", "slot": "boots", "tier": 2, "effects": { "army_speed_pct": 0.15 } },
+      "akinci_cizmesi": { "name": "Akıncı çizmesi", "slot": "boots", "tier": 3, "effects": { "army_speed_pct": 0.25 } }
+    },
+    "revive": {
+      "_aciklama": "Canlandırma parşömeni (Görkem'in isteği ve sayıları, 2026-12-16): çantada tek yığın (bir eşya yeri). Kahraman ölüyken Kahraman sayfasındaki \"Parşömenle dirilt\" düğmesi bir parşömen harcar: bedelsiz (kaynak, altın yok), anında, tam canla, düğmeye basılan köyde; ölüm sayısı ölümde zaten artmıştır. Bedelli diriltme sürerken kullanılamaz. Kaynakları: sağ dönülen macerada find_chance olasılıkla (eşya ve + basma parşömeninden ayrı); Çarşı (bazaar.json › values.revive, merchants.revive_share); Medrese'de yazım (scribe): Medrese level seviyesinde, her kaynaktan cost_each + gold altın, hours oyun saati (Medrese'nin araştırma süresi indirimi uygulanır, ÷ hız), köy başına aynı anda bir iş.",
+      "name": "Canlandırma parşömeni",
+      "find_chance": 0.03,
+      "scribe": { "level": 5, "cost_each": 1500, "gold": 25, "hours": 8 }
     }
   }
 }

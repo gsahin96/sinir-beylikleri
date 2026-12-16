@@ -15,6 +15,8 @@ const FAIL_NOT_DEAD := "not_dead"
 const FAIL_BUSY := "busy"
 const FAIL_CAPACITY := "capacity"
 const FAIL_RESOURCES := "resources"
+## Çantada canlandırma parşömeni yok.
+const FAIL_NO_REVIVE_SCROLL := "no_revive_scroll"
 
 ## Can bunun altına inerse kahraman ölmüş sayılır (kayan nokta payı).
 const DEATH_EPSILON := 0.0001
@@ -275,6 +277,30 @@ static func start_revive(db: GameDb, s: GameStateData, now: float) -> String:
 ## Süren diriltmenin bitiş anı; yoksa INF.
 static func revive_due_time(s: GameStateData) -> float:
 	return s.hero_revive_end if is_reviving(s) else INF
+
+
+## Canlandırma parşömeniyle diriltme (Görkem, 2026-12-16) yapılabilir mi: kahraman ölü, bedelli diriltme sürmüyor,
+## çantada parşömen var.
+static func check_scroll_revive(_db: GameDb, s: GameStateData) -> String:
+	if not s.hero_dead:
+		return FAIL_NOT_DEAD
+	if is_reviving(s):
+		return FAIL_BUSY
+	if s.hero_revives <= 0:
+		return FAIL_NO_REVIVE_SCROLL
+	return RESULT_OK
+
+
+## Bir canlandırma parşömeni harcar: kahraman bedelsiz, anında, tam canla bağlam köyünde dirilir (ölüm sayısı ölümde
+## artmıştır).
+static func scroll_revive(db: GameDb, s: GameStateData) -> String:
+	var result := check_scroll_revive(db, s)
+	if result != RESULT_OK:
+		return result
+	HeroItems.add_revives(s, -1)
+	s.hero_village = s.village.id
+	complete_revive(db, s)
+	return RESULT_OK
 
 
 ## Diriltmeyi tamamlar: kahraman tam canla köyde.

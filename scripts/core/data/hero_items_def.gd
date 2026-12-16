@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Eşya etkileri (kod bunları okur).
 const EFFECT_KEYS: Array[String] = ["attack", "defense", "attack_pct", "defense_pct", "speed", "adventure_damage",
-		"regen", "carry"]
+		"regen", "carry", "army_carry_pct", "army_speed_pct"]
 
 var find_chance: float = 0.0
 var bag_size: int = 0
@@ -32,11 +32,16 @@ var scroll_tier_by_distance: Array[Dictionary] = []
 ## Eşyalar (verideki sırayla): kimlik → {"id", "name", "slot", "tier": int, "effects": {etki: değer}}.
 var item_ids: Array[String] = []
 var items: Dictionary[String, Dictionary] = {}
+## Canlandırma parşömeni (Görkem, 2026-12-16; HeroItems.revive_*): adı, maceradan bulma olasılığı ve Medrese'de yazımı
+## {"level": Medrese seviyesi, "cost_each": her kaynaktan, "gold", "hours": oyun saati}. Adı boşsa parşömen yok.
+var revive_name: String = ""
+var revive_find_chance: float = 0.0
+var revive_scribe: Dictionary = {}
 
 
 static func parse(d: Dictionary, path: String, check: DataCheck) -> HeroItemsDef:
 	check.check_keys(d, path, ["find_chance", "bag_size", "merge_count", "merge_burn", "upgrade", "tiers", "tier_by_distance",
-			"slots", "list"])
+			"slots", "list", "revive"])
 	var def := HeroItemsDef.new()
 	def.find_chance = check.get_number(d, "find_chance", path, 0.0, 1.0)
 	def.bag_size = check.get_int(d, "bag_size", path, 1)
@@ -71,6 +76,18 @@ static func parse(d: Dictionary, path: String, check: DataCheck) -> HeroItemsDef
 					weights.append(float(w) if (w is float or w is int) else 0.0)
 				def.scroll_tier_by_distance.append({"max_distance": float(row_dict.get("max_distance", 999)),
 						"weights": weights})
+	if d.has("revive"):
+		var rv := check.get_dict(d, "revive", path)
+		var rp := DataCheck.join(path, "revive")
+		check.check_keys(rv, rp, ["name", "find_chance", "scribe"])
+		def.revive_name = check.get_string(rv, "name", rp)
+		def.revive_find_chance = check.get_number(rv, "find_chance", rp, 0.0, 1.0)
+		if rv.has("scribe"):
+			var sc := check.get_dict(rv, "scribe", rp)
+			var sp := DataCheck.join(rp, "scribe")
+			check.check_keys(sc, sp, ["level", "cost_each", "gold", "hours"])
+			def.revive_scribe = {"level": check.get_int(sc, "level", sp, 1), "cost_each": check.get_int(sc, "cost_each", sp, 0),
+					"gold": check.get_int(sc, "gold", sp, 0), "hours": check.get_number(sc, "hours", sp, 0.0)}
 	var tier_list := check.get_array(d, "tiers", path, -1, 1)
 	for i in tier_list.size():
 		var p := "%s.tiers[%d]" % [path, i]

@@ -482,6 +482,9 @@ func _fill_building(db: GameDb, s: GameStateData) -> void:
 	if building.has_effect("crafting") or building.has_effect("cooking"):
 		_workshop_box.visible = true
 		_workshop_box.refresh(db, s, WorkshopJob.KIND_CRAFT if building.has_effect("crafting") else WorkshopJob.KIND_COOK)
+	elif building.has_effect("research_tree") and level > 0 and HeroItems.revive_enabled(db):
+		_workshop_box.visible = true   # Medrese: canlandırma parşömeni yazımı (Görkem, 2026-12-16)
+		_workshop_box.refresh(db, s, WorkshopJob.KIND_SCRIBE)
 
 
 ## Binanın şu anki aşamasının resmi (inşa edilmediyse ilk aşaması); resim yoksa gizli.

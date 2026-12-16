@@ -98,7 +98,7 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	var attacker := {"factors": Research.factors(db, s, move.troops, true),
 			"multiplier": 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0)
 					+ Rulers.bonus(db, s, RulersDef.WALLED_ATTACK),   # Fatih / Traianus: oyuncu köyü surlu sayılır
-			"hero_attack": Hero.attack(db, s) if move.hero else 0.0, "carry": Combat.carry_factor(db, s),
+			"hero_attack": Hero.attack(db, s) if move.hero else 0.0, "carry": Combat.carry_factor(db, s, move.hero),
 			"hero_carry": Hero.carry(db, s) if move.hero else 0, "siege_target": move.siege_target}
 	# Saldıranın gücünün dökümü saldıranın bağlamında (ordu ve hükümdarlar açık; BattlePower).
 	attacker["power"] = BattlePower.attack_side(db, s, move.troops, move.hero, true)
@@ -141,8 +141,8 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 	report["defenders"] = defense_report["defenders"]
 	report["defender_losses"] = defender_losses
 	report["loot"] = loot
-	if Combat.carry_factor(db, s) != 1.0:
-		report["carry_factor"] = Combat.carry_factor(db, s)
+	if Combat.carry_factor(db, s, move.hero) != 1.0:
+		report["carry_factor"] = Combat.carry_factor(db, s, move.hero)
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
 	report["power"] = (defense_report["power"] as Dictionary).duplicate(true)
