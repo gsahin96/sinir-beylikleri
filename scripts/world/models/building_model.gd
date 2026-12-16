@@ -94,6 +94,10 @@ var _bake_static := true
 ## Kiremit damlarda sıralar (`_roof` / `_gable`, malzemesi "roof" ile başlayan çatılar); araziler ve harita kareleri kapatır.
 var _roof_detail := true
 var _baked_static_material: StandardMaterial3D = null
+## Köyde binanın döndüğü yön (derece; info.facing). 0 değilse kameranın göreceği arka ve sol yüzler de süslenir.
+var _facing := 0
+## Ön (+z) ve sağ (+x) yüzdeki ince parçalar (pencere, kapı, kepenk, dikme) karşı yüzlere aynalansın mı (araziler kapatır).
+var _mirror_facades := true
 
 @onready var _plot: MeshInstance3D = $Plot
 @onready var _model: Node3D = $Model
@@ -148,6 +152,12 @@ func apply_visual(info: Dictionary) -> void:
 	var selected: bool = info.get("selected", false)
 	var constructing := bool(info.get("under_construction", false))
 	_apply_palette(params.get("colors", {}))
+	# Arsa binaya göre (köy görünümü; village_layout.json › plot_sizes): taban ve tıklama kutusu arsayla.
+	var plot_param := float(info.get("plot_size", plot_size))
+	if not is_equal_approx(plot_param, plot_size):
+		plot_size = plot_param
+		_rebuild_plot()
+	_facing = int(info.get("facing", 0))
 
 	var stage := int(params.get("stage", 1)) if level > 0 or _builds_at_level_zero() else 0
 	if stage != _built_stage:
@@ -162,6 +172,8 @@ func apply_visual(info: Dictionary) -> void:
 				_swap_water()
 			if _night_light and stage > 0:
 				_add_night_light()
+			if _mirror_facades and posmod(_facing, 360) != 0:
+				_mirror_facade_parts()
 			if _bake_static:
 				_bake_static_parts()
 
@@ -184,17 +196,19 @@ func apply_visual(info: Dictionary) -> void:
 		_water_material.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
 	_plot_material.albedo_color = selected_color if selected else _plot_color(level)
 
-	_scaffold.visible = constructing
-	if constructing:
-		_build_scaffold(maxf(_top, MIN_SCAFFOLD_HEIGHT))
-	set_process(constructing or not _spinners.is_empty())
-
-	# Ölçek (visuals.json › params.scale: sayı ya da [genel, dikey çarpan]): medeniyetler arası boy dengesi.
+	# Ölçek (visuals.json › params.scale: sayı ya da [genel, dikey çarpan]): medeniyetler arası boy dengesi; köyde
+	# ayrıca arsaya uyma (info.plot_fit [taban, yükseklik]: modeller 4 m'lik arsaya göre kurulu).
 	var scale_param: Variant = params.get("scale", 1.0)
 	var uniform := float(scale_param[0]) if scale_param is Array else float(scale_param)
 	var vertical := float(scale_param[1]) if scale_param is Array and (scale_param as Array).size() > 1 else 1.0
-	_model.scale = Vector3(uniform, uniform * vertical, uniform)
+	var fit: Array = info.get("plot_fit", [1.0, 1.0])
+	_model.scale = Vector3(uniform * float(fit[0]), uniform * vertical * float(fit[1]), uniform * float(fit[0]))
 	_model.position.y = ground_height * (1.0 - _model.scale.y)   # taban arsanın üstünde kalsın
+
+	_scaffold.visible = constructing
+	if constructing:
+		_build_scaffold(maxf(_top * _model.scale.y, MIN_SCAFFOLD_HEIGHT))
+	set_process(constructing or not _spinners.is_empty())
 	var top := maxf(_top * _model.scale.y, MIN_SCAFFOLD_HEIGHT if constructing else 0.0)
 	_fit_shape(ground_height + top)
 	_label.text = _label_text(info, level, constructing)
@@ -211,6 +225,97 @@ func _process(delta: float) -> void:
 		var node: Node3D = spinner[0]
 		if is_instance_valid(node):
 			node.rotate(spinner[1], float(spinner[2]) * delta)
+
+
+## Dönen binada kameraya dönen çıplak yüzler (Görkem, 2026-12-16): +x ve +z yüzlerindeki ince parçalar (pencere
+## çerçevesi ve camı, kapı, kemer, kepenk, dikme, tabela) aynı duvarın −x / −z yüzüne aynalanır. Duvar: eksenlere hizalı,
+## her kenarı en az WALL_MIN olan kutu; parça: o eksende en çok FACADE_THICK kalınlıkta, duvarın yüzüne yapışık ve yüzün
+## içinde kalan. Aynası başka bir duvarın içine düşerse (bitişik kanat) konmaz.
+const FACADE_THICK := 0.14
+const WALL_MIN := 0.45
+
+
+func _mirror_facade_parts() -> void:
+	var walls: Array[AABB] = []
+	var parts: Array[Array] = []   # [MeshInstance3D, model uzayında dönüşüm, AABB]
+	for child in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi.mesh == null or mi.get_child_count() > 0 or mi.is_queued_for_deletion() or not mi.visible:
+			continue
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		var moving := false
+		while n != null and n != _model:
+			xf = (n as Node3D).transform * xf
+			for spinner in _spinners:
+				moving = moving or spinner[0] == n
+			n = n.get_parent()
+		if moving:
+			continue
+		var box := xf * mi.mesh.get_aabb()
+		parts.append([mi, xf, box])
+		var axis_aligned := xf.basis.orthonormalized().is_equal_approx(Basis.IDENTITY)
+		if mi.mesh is BoxMesh and axis_aligned and box.size.x >= WALL_MIN and box.size.y >= WALL_MIN \
+				and box.size.z >= WALL_MIN:
+			walls.append(box)
+	for entry in parts:
+		var box: AABB = entry[2]
+		for axis in [0, 2]:
+			if box.size[axis] > FACADE_THICK:
+				continue
+			var wall_index := _facade_wall(walls, box, axis)
+			if wall_index < 0:
+				continue
+			var wall := walls[wall_index]
+			var face := wall.end[axis]
+			var offset := box.get_center()[axis] - face          # yüzün dışına taşma
+			var target := wall.position[axis] - offset           # karşı yüzde aynı taşma
+			var moved := box
+			moved.position[axis] = target - box.size[axis] / 2.0
+			var probe := moved.get_center()
+			probe[axis] = wall.position[axis] - 0.08              # aynanın hemen dışı
+			var blocked := false
+			for k in walls.size():
+				if k != wall_index and walls[k].grow(-0.01).has_point(probe):
+					blocked = true
+					break
+			if blocked:
+				continue
+			var mi: MeshInstance3D = entry[0]
+			var xf: Transform3D = entry[1]
+			var copy := MeshInstance3D.new()
+			copy.mesh = mi.mesh
+			copy.material_override = mi.material_override
+			var mirrored := xf
+			mirrored.origin[axis] = target + (xf.origin[axis] - box.get_center()[axis])
+			copy.transform = mirrored
+			if mi.has_meta(&"keep"):
+				copy.set_meta(&"keep", true)
+			_model.add_child(copy)
+			break
+
+
+## `box` parçasının yapıştığı duvar (`axis` yönündeki + yüzüne; parça yüzün içinde): duvar listesindeki sırası, yoksa −1.
+static func _facade_wall(walls: Array[AABB], box: AABB, axis: int) -> int:
+	var other := 2 - axis
+	var best := -1
+	var best_size := 0.0
+	for k in walls.size():
+		var wall := walls[k]
+		var face := wall.end[axis]
+		if box.position[axis] < face - FACADE_THICK or box.position[axis] > face + 0.06:
+			continue
+		if box.end[axis] < face - 0.005:
+			continue   # tümüyle duvarın içinde
+		if box.position.y < wall.position.y - 0.05 or box.end.y > wall.end.y + 0.05:
+			continue
+		if box.position[other] < wall.position[other] - 0.05 or box.end[other] > wall.end[other] + 0.05:
+			continue
+		var area := wall.size.y * wall.size[other]
+		if area > best_size:
+			best_size = area
+			best = k
+	return best
 
 
 ## Durağan parçaları (StandardMaterial3D'li, çocuksuz MeshInstance3D'ler; iç içe düğümlerdekiler dahil) tek köşe renkli

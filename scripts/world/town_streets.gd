@@ -25,12 +25,15 @@ const HOUSE_LIFT := 0.15
 ## Mahalle evleri (params.houses): merkezden dışa sıralı yerler ve her birinin levhası; set_house_count ilk N'i gösterir.
 var _houses: Array[Sprite3D] = []
 var _house_rules: Dictionary = {}
+var _plot_sizes: Dictionary = {}
 
 
 ## `roads`: Array[Array[Vector2]] (köy yolları); `radii`: sur elipsi (0 ise sur içi zemin ve ağaçlar yok);
-## `plots`: bina kimliği → arsa merkezi (Vector2); `ground_y`: görünümün zemin üstü.
+## `plots`: bina kimliği → arsa merkezi (Vector2); `ground_y`: görünümün zemin üstü; `plot_sizes`: bina kimliği →
+## arsanın kapladığı kare kenarı (yoksa `plot_size`; arsalar binaya göre, 2026-12-16).
 func build(params: Dictionary, roads: Array, road_width: float, radii: Vector2, plots: Dictionary,
-		plot_size: float, ground_y: float) -> void:
+		plot_size: float, ground_y: float, plot_sizes: Dictionary = {}) -> void:
+	_plot_sizes = plot_sizes
 	for child in get_children():
 		child.queue_free()
 	if not bool(params.get("enabled", true)):
@@ -153,8 +156,9 @@ func _house_spots(rules: Dictionary, streets: Array, half: float, circles: Array
 			var clear := true
 			for id: String in plots:
 				var c: Vector2 = plots[id]
-				var lo := c - Vector2.ONE * (plot_size / 2.0 + margin)
-				var hi := c + Vector2.ONE * (plot_size / 2.0 + margin + front)
+				var ps := float(_plot_sizes.get(id, plot_size))
+				var lo := c - Vector2.ONE * (ps / 2.0 + margin)
+				var hi := c + Vector2.ONE * (ps / 2.0 + margin + front)
 				if p.x > lo.x and p.x < hi.x and p.y > lo.y and p.y < hi.y:
 					clear = false
 					break
@@ -221,8 +225,9 @@ func _build_trees(trees: Dictionary, streets: Array, half: float, circles: Array
 		var best := INF
 		for id: String in plots:
 			var c: Vector2 = plots[id]
-			var lo := c - Vector2.ONE * (plot_size / 2.0 + margin)
-			var hi := c + Vector2.ONE * (plot_size / 2.0 + margin + front)
+			var ps := float(_plot_sizes.get(id, plot_size))
+			var lo := c - Vector2.ONE * (ps / 2.0 + margin)
+			var hi := c + Vector2.ONE * (ps / 2.0 + margin + front)
 			var q := Vector2(maxf(lo.x - p.x, p.x - hi.x), maxf(lo.y - p.y, p.y - hi.y))
 			best = minf(best, Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0))
 		for points: Array[Vector2] in streets:

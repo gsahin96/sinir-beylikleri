@@ -45,6 +45,28 @@ func _entity_level(id: String) -> int:
 	return GameState.data.building_level(id)
 
 
+## Binalar sokağa ya da meydana döner (VillagePlan.facing; Görkem, 2026-12-16). Sur dönmez.
+func _entity_rotation(id: String) -> float:
+	return 0.0 if id == _wall_id() else VillagePlan.facing(GameData.db.village_layout, id)
+
+
+## Savunma etkili binanın (Sur) kimliği; yoksa "".
+func _wall_id() -> String:
+	var walls := GameData.db.buildings_with_effect("defense")
+	return walls[0].id if not walls.is_empty() else ""
+
+
+## Binaların arsa kenarı (döndürme dahil kapladığı kare; Sur hariç): şehir görünümü ve çevre ağaçları kaçınsın.
+func _plot_extents() -> Dictionary:
+	var layout := GameData.db.village_layout
+	var extents := {}
+	var wall := _wall_id()
+	for id: String in layout.plots:
+		if id != wall:
+			extents[id] = VillagePlan.half_extent(layout, id) * 2.0
+	return extents
+
+
 ## Oyuncunun medeniyetine özgü model varsa o (visuals.json › "roma:konak").
 func _visual_entity(id: String) -> String:
 	return GameData.db.visuals.entity_for(GameState.data.civilization, id) if GameState.is_running() else id
@@ -57,6 +79,13 @@ func _entity_info(id: String) -> Dictionary:
 	var info := {"name": building.name, "max_level": building.max_level, "under_construction": constructing}
 	if constructing:
 		info["target_level"] = job.to_level
+	if id != _wall_id():
+		# Arsa binaya göre (village_layout.json › plot_sizes); model ölçeği arsaya uyar, dönünce arka yüzler de süslenir.
+		var layout := GameData.db.village_layout
+		var fit := layout.fit_of(id)
+		info["plot_size"] = layout.size_of(id)
+		info["plot_fit"] = [fit.x, fit.y]
+		info["facing"] = roundi(rad_to_deg(_entity_rotation(id)))
 	return info
 
 
@@ -76,14 +105,13 @@ func _build_town() -> bool:
 	if scene.is_empty() or not bool(params.get("enabled", true)):
 		return false
 	var plots := {}
-	var walls := db.buildings_with_effect("defense")
-	for id: String in db.village_layout.plots:
-		if walls.is_empty() or id != walls[0].id:
-			plots[id] = db.village_layout.plots[id]
+	var extents := _plot_extents()
+	for id: String in extents:
+		plots[id] = db.village_layout.plots[id]
 	var town := (load(scene) as PackedScene).instantiate() as TownStreets
 	_static_root.add_child(town)
 	town.build(params, db.village_layout.roads, db.village_layout.road_width, _wall_radii(), plots,
-			db.village_layout.plot_size, GROUND_TOP)
+			db.village_layout.plot_size, GROUND_TOP, extents)
 	_town = town
 	_town_params = params
 	_refresh_houses()
@@ -142,13 +170,13 @@ func _build_scenery(outer: Vector2) -> void:
 	var road_half := db.village_layout.road_width / 2.0
 	var wall_margin := float(params.get("wall_margin", 1.0))
 	# Surun dışındaki arsalar (Ağıl, 2026-12-16): ağaçlar ve tarlalar arsanın üstüne düşmesin.
-	var outer_plots: Array[Vector2] = []
-	for building_id: String in db.village_layout.plots:
+	var outer_plots: Array[Vector3] = []   # x, z, yarı kenar (döndürme dahil)
+	var extents := _plot_extents()
+	for building_id: String in extents:
 		var at := db.village_layout.plots[building_id]
-		if db.buildings.has(building_id) and not db.buildings[building_id].has_effect("defense") \
+		if db.buildings.has(building_id) \
 				and (radii.x <= 0.0 or Vector2(at.x / radii.x, at.y / radii.y).length() > 1.0):
-			outer_plots.append(at)
-	var plot_half := db.village_layout.plot_size / 2.0
+			outer_plots.append(Vector3(at.x, at.y, float(extents[building_id]) / 2.0))
 	var occupied := func(p: Vector2) -> float:
 		var best := INF
 		if radii.x > 0.0 and radii.y > 0.0:
@@ -156,8 +184,8 @@ func _build_scenery(outer: Vector2) -> void:
 			best = (k - 1.0) * p.length() / maxf(k, 0.001) - wall_margin   # elipse ışın boyunca uzaklık
 		for points: Array[Vector2] in roads:
 			best = minf(best, Scenery.distance_to_polyline(p, points) - road_half)
-		for at: Vector2 in outer_plots:
-			var d := Vector2(maxf(absf(p.x - at.x) - plot_half, 0.0), maxf(absf(p.y - at.y) - plot_half, 0.0))
+		for at: Vector3 in outer_plots:
+			var d := Vector2(maxf(absf(p.x - at.x) - at.z, 0.0), maxf(absf(p.y - at.y) - at.z, 0.0))
 			best = minf(best, d.length() - wall_margin)
 		return best
 	var scenery := (load(scene) as PackedScene).instantiate() as Scenery
