@@ -56,8 +56,6 @@ signal joint_attacks_changed
 signal battles_changed
 ## Raporlar sayfasını belirli bir raporla açar (seçim panelindeki "Raporlar" bölümü).
 signal report_requested(report_id: int)
-## Görüntü ayarı değişti (defter görünümü, haritada parşömen; UiSkin).
-signal display_changed
 ## Çarşı ilanları veya satış defteri değişti (Bazaar).
 signal bazaar_changed
 

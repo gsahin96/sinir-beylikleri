@@ -83,35 +83,12 @@
   geliri, seviye, ölüm sayısı ve sonraki diriltme çarpanı, eşyalar), Medrese araştırmaları (seviye ve etkileri),
   Silahhane donanımı, hükümdarlar. Yalnızca okur; açıkken saniyede bir yenilenir.
 
-### Defter görünümü ve parşömen harita (Görkem, 2026-12-16: "askerlere defterden, haritaya parşömenden bakıyoruz gibi; bi dene")
+### Kitap tasarımı denendi, geri alındı (Görkem, 2026-12-16)
 
-- Örnek `art/gemini/kitap_tasarim_fikri.jpeg` (masada açık defter, yer imi sekmeler). Deneme: sayfa (PAGE_TABS) açıkken
-  `PageBackdrop` arkada ahşap masa (`assets/ui/masa.jpg`) gösterir ve HUD'daki sayfalara (PAGE_ID'si PAGE_TABS'ta olan
-  PanelContainer'lar) açık defter kutusu verir (`UiSkin.book_style`: `assets/ui/defter.png`, dokuz parça, deri
-  kapak, pirinç köşeler, sayfa kenarları, ortada sırt gölgesi; içerik payları `BOOK_CONTENT_MARGIN`). Dokular
-  `tools/defter_dokusu.py` (numpy + PIL) çizer; Gemini'den temiz defter ve masa gelirse değiştirilir
-  (`GEMINI_PROMPTLARI.md` §21).
-- Harita parşömen gibi: SkyFx'in tam ekran gölgelendiricisi harita kamerasında (`_on_map`) sepya ton, iki ölçekte kâğıt
-  dokusu ve gürültülü yanık kenar uygular (`parchment`). Etiketler ve bayraklar etkilenmez. Gök efektleri kapalıysa
-  parşömen de yok.
-- Ayarlar › Görüntü: "Sayfalar defter gibi", "Harita parşömen gibi" (user://settings.cfg [display] book,
-  map_parchment; açık varsayılan; `UiSkin.display_option`, değişince `EventBus.display_changed`).
-- **Yer imi sekmeler denendi, geri alındı** (Görkem, aynı gün: "yana gelen sekmeler hoşuma gitmedi, yine üstte
-  dursun"): sayfa açıkken sekmeler defterin sağ kenarında yer imiydi (`BookmarkStrip`, commit 856c2a7); kaldırıldı,
-  sekmeler her zaman üstte.
-- Henüz yok: masada pusula/mühür gibi süsler (Gemini çizimiyle gelebilir).
-
-### Divan masası: Raporlar (Görkem'in isteği, 2026-12-16; örnek `art/gemini/kitap_tasarim_fikri_raporlar.jpeg`)
-
-- Fikir: bey raporları sarayında (divan) okur. Ayarlar › Görüntü "Raporlar divan masasında" (`UiSkin.DIVAN_KEY`, açık
-  varsayılan). Açıkken Raporlar sayfası defter almaz (`ReportsPage.own_backdrop` → `PageBackdrop` saydam kutu verir;
-  arkada masa), başlık açık renkte; rapor türleri (Tümü, Keşif, Kahraman, Saldırı, Savunma, Takım) **tahta bölmeler**
-  (196 × 154; doku rapor sayısına göre boş / birkaç (1–5) / dolu (6+), yazı alttaki levhada: ad, sayı, yeni sayısı),
-  raporlar masada **tomarlar** (okunmamış: kırmızı mum mühürlü kurdele; okunmuş: mühürsüz; kurdele solda, yazı
-  sağında; seçili olan sıcak ışıkla), okunan rapor **açılmış tomar** (iki yanda merdane; ayrıntı içinde). Bir rapora
-  tıklayınca tomar ortadan iki yana açılır (0,35 sn, `_unroll`) ve kitap sesi çalar. Kapalıyken eski görünüm.
-- Dokular `tools/divan_dokulari.py` (PIL) çizer: `assets/ui/bolme_{bos,az,cok}.png`, `tomar_muhurlu.png`,
-  `tomar_okunmus.png`, `tomar_sayfa.png` (dokuz parça, payları `UiSkin.SHEET_TEXTURE_MARGIN`). Yardımcılar
-  `UiSkin.texture_box`, `apply_texture_button` (üstüne gelince ve basılıyken sıcak ton).
-- Sıradaki: Gemini'den divan odası ve nesneler (`GEMINI_PROMPTLARI.md` §22) gelince oda arka planı ve gerçek çizimler;
-  sonra öteki sayfalar odaya (Görevler fermanlar, Beylik tahrir defteri, İstatistikler defterdar defteri, Çarşı tezgâh).
+- Görkem'in Gemini örnekleri (`art/gemini/kitap_tasarim_fikri_ordu.jpeg`, `kitap_tasarim_fikri_raporlar.jpeg`) üzerine
+  denendi: sayfa açıkken ahşap masa ve sayfalar açık defter, harita parşömen gibi (sepya, kâğıt dokusu, yanık kenar),
+  sekmeler defterin kenarında yer imi, Raporlar divan masasında (türler tahta bölme, raporlar mühürlü tomar, okunan
+  rapor açılan tomar). Commit'ler 29eb41f, 856c2a7, 18275c7, 0b73bcc, 874110d. Görkem: "kitap tasarımı fikirlerini
+  beğenmedim, şimdilik eski haline döndür" → hepsi geri alındı (arayüz e11b74a'daki gibi). İleride dönülürse kod ve
+  dokular bu commit'lerde (`tools/defter_dokusu.py`, `tools/divan_dokulari.py`, `UiSkin.book_style`,
+  `ReportsPage._apply_divan`).
