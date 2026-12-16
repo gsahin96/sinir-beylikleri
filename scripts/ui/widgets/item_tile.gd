@@ -174,6 +174,7 @@ func show_revive(db: GameDb, count: int, selected: bool) -> void:
 	var tex := Icons.texture(db, "item_revive_scroll", 96)
 	_icon.texture = tex if tex != null else Icons.texture(db, "item_scroll", 96)
 	_icon.modulate = Color.WHITE
+	_set_well(true)
 	_plus.text = "×%d" % count
 	_plus.visible = count > 0
 	_set_glow(0)
