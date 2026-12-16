@@ -1,7 +1,7 @@
 class_name Titles
 extends RefCounted
 ## Unvanlar (oyun planı adım 3; kurallar data/titles.json). Saf fonksiyonlar.
-##   Oyuncunun unvanı, şartlarını (tüm köylerin toplam nüfusu, tutulan bölge merkezi sayısı) karşıladığı en
+##   Oyuncunun unvanı, şartlarını (tüm köylerin toplam nüfusu, tutulan bölge sayısı: bölgede en yüksek nüfus) karşıladığı en
 ##   yüksek unvandır; kazanılan unvan düşmez (s.title_rank yalnızca artar). Unvan köy hakkını belirler
 ##   (village_slots) ve requires_title taşıyan binaların/birimlerin kilidini açar. Terfi Simulation olayıdır
 ##   (EVENT_TITLE): her olaydan sonra update ile denetlenir.
@@ -18,7 +18,7 @@ static func total_population(db: GameDb, s: GameStateData) -> int:
 	return total
 
 
-## Oyuncunun köylerinin tuttuğu bölge merkezi sayısı.
+## Oyuncunun (kendisi ya da takımıyla) tuttuğu ve köyü olan bölge sayısı.
 static func regions_held(s: GameStateData) -> int:
 	var n := 0
 	for region in s.regions:

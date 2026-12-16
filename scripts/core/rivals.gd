@@ -806,6 +806,7 @@ static func conquer(db: GameDb, s: GameStateData, site: MapSite) -> VillageState
 	s.sites.erase(site.key())
 	var village := Villages.add_village(db, s, site.x, site.y)
 	village.conquered = true   # köy hakkını kullanmaz
+	village.vp = site.vp   # biriken ZP fethedene geçer (Görkem, 2026-12-16)
 	village.name = site.name.get_slice(" · ", 1) if " · " in site.name else site.name   # beyliğin köyüyse kendi adı
 	var tpl := template_levels(db, site.level)
 	for i in village.field_levels.size():

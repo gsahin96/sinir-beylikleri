@@ -70,6 +70,7 @@ func test_late_game_quest_conditions() -> void:
 	s.sites[site.key()] = site
 	Victory.ensure_regions(db, s)
 	Rivals.conquer(db, s, site)
+	Victory.refresh(db, s)
 	check(Quests.is_complete(db, s, region), "bölge koşulu")
 
 

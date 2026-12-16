@@ -48,7 +48,7 @@ func test_standings_have_all_categories() -> void:
 	_rival(s, 5, 0, 1, "Doğu Beyliği")
 	_rival(s, -5, 0, 3, "Batı Beyliği")
 	Victory.ensure_regions(db, s)
-	Victory.region_with_center(s, -5, 0).vp = 9.0
+	s.sites["-5,0"].vp = 9.0
 	s.sites["5,0"].attack_points = 4.0
 	s.attack_points = 7.0
 	s.defense_points = 2.0

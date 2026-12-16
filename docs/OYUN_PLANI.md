@@ -14,7 +14,8 @@ Kalıcı kurallar CLAUDE.md'de; bu belge hedefi ve sırayı anlatır. Denge say�
 Travian'ın fetih sunucularındaki yapıya benzer.
 
 - Harita **bölgelere** ayrılır. Her bölgenin bir **bölge merkezi** (sancak köyü) vardır.
-- **Bölgeyi, bölge merkezinin sahibi tutar.** Bölge her gün (oyun günü) ZP verir; ZP **o köyde birikir**.
+- **Bölgeyi, bölgede en yüksek nüfusa sahip olan tutar** (Görkem, 2026-12-16; önceden bölge merkezinin sahibi; ayrıntı
+  `docs/mimari/zafer_unvan_tempo.md` §4.64). Bölge her gün (oyun günü) ZP verir; ZP **tutanın o bölgedeki köylerinde birikir**.
   Merkeze yakın bölgeler daha değerli olabilir (ör. günde 3 / 2 / 1 ZP; sayılar önerilecek).
 - **Köyü alan, içinde biriken tüm ZP'yi de alır.**
 - **Tur sonunda en çok ZP'yi toplayan kazanır.** Oyuncunun ZP'si = sahip olduğu köylerde biriken ZP toplamı.

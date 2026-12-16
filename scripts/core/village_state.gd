@@ -62,6 +62,9 @@ var cook_job: WorkshopJob = null
 ## toparlanır (rivals.json › conquest; hesap Pvp.loyalty_at).
 var loyalty: float = 100.0
 var loyalty_time: float = 0.0
+## Köyde biriken Zafer Puanı (Görkem, 2026-12-16; Victory): köyün bölgesini tutan tarafın günlük ZP'sinden nüfus payı.
+## Köy fethedilince yeni sahibine geçer; mancınık Konak'ı 0'a indirirse silinir.
+var vp: float = 0.0
 ## Müttefiklerin bu köyde duran destek birlikleri (bkz. Support).
 var support: Array[SupportGroup] = []
 ## İbadethane güçlendirmelerinin seviyeleri (güçlendirme kimliği → seviye) ve süren araştırma (bkz. Blessings).
@@ -118,6 +121,7 @@ func to_dict() -> Dictionary:
 		"workshop": {"craft": craft_job.to_dict() if craft_job != null else null,
 				"cook": cook_job.to_dict() if cook_job != null else null},
 		"loyalty": {"value": loyalty, "time": loyalty_time},
+		"vp": vp,
 		"support": support_list,
 		"auto_supply": auto_supply,
 		"supply_reserve": supply_reserve,

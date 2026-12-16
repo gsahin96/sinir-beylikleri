@@ -10,14 +10,19 @@ extends RefCounted
 ##     (MapSite.wall_damage). Oba ve vahada sur yok, etkisiz.
 ##   Mancınık (UnitDef.SIEGE_BUILDING): kazanılan saldırıdan sonra sağ kalanlar oyuncu köyünde bir binayı vurur:
 ##     gönderirken seçilen (Expedition.siege_target) ya da (seçilmediyse veya köyde o bina kurulu değilse) rastgele
-##     kurulu bir bina. Sur hedef olamaz (koçbaşının işi); keep_levels'in altına inilmez (Merkez Konak 1).
+##     kurulu bir bina. Sur hedef olamaz (koçbaşının işi); keep_levels'in (başkentte capital_keep_levels: Konak 1)
+##     altına inilmez. Konak'ı 0'a inen köy yıkılmış sayılır: biriken ZP silinir (Görkem, 2026-12-16).
 ##   Yıkılan binada süren inşaat yeni seviyeden devam eder (iş bir sonraki seviyeye iner; ödenen bedel değişmez).
 
 ## Rapordaki "siege" alanı: {"wall": {...}, "building": {...}} (yalnızca olanlar). Satırlar:
 ##   wall: {"id": bina (rakipte ""), "before", "after", "units": koçbaşı sayısı, "rival": bool, "village": köy kimliği
 ##     (kasabada Surunu sağlayan başka köyse)}
 ##   building: {"id", "before", "after", "units": sağ kalan mancınık, "target": seçilen hedef ("" = rastgele),
-##     "random": hedef rastgele mi seçildi}
+##     "random": hedef rastgele mi seçildi, "razed": Konak 0'a indi (köy yıkıldı), "vp_lost": silinen ZP}
+
+
+## Bu bina 0'a inince köy yıkılmış sayılır (ZP silinir).
+const RAZE_BUILDING := "konak"
 
 
 ## Birliklerde bu türden (SIEGE_WALL / SIEGE_BUILDING) kaç kuşatma birimi var.
@@ -105,24 +110,32 @@ static func building_strike(db: GameDb, s: GameStateData, catapults: int, target
 	var v := s.village
 	var chosen := target
 	var random := false
-	if not targetable(db, chosen) or int(v.building_levels.get(chosen, 0)) <= _floor(db, chosen):
+	if not targetable(db, chosen) or int(v.building_levels.get(chosen, 0)) <= _floor(db, v, chosen):
 		var built: Array[String] = []
 		for building_id in target_ids(db):
-			if int(v.building_levels.get(building_id, 0)) > _floor(db, building_id):
+			if int(v.building_levels.get(building_id, 0)) > _floor(db, v, building_id):
 				built.append(building_id)
 		if built.is_empty():
 			return {}
 		chosen = built[mini(floori(Rivals._roll(s) * built.size()), built.size() - 1)]
 		random = true
 	var level := int(v.building_levels.get(chosen, 0))
-	var lost := levels_destroyed(db, catapults, level, _floor(db, chosen))
+	var lost := levels_destroyed(db, catapults, level, _floor(db, v, chosen))
 	if lost > 0:
 		set_level(v, chosen, level - lost)
-	return {"id": chosen, "before": level, "after": level - lost, "units": catapults, "target": target,
+	var result := {"id": chosen, "before": level, "after": level - lost, "units": catapults, "target": target,
 			"random": random}
+	# Konak'ı 0'a inen köy yıkılmış sayılır: biriken ZP silinir (Görkem, 2026-12-16; başkentte Konak 1'de kalır).
+	if chosen == RAZE_BUILDING and level - lost <= 0 and lost > 0:
+		result["razed"] = true
+		result["vp_lost"] = v.vp
+		v.vp = 0.0
+	return result
 
 
-static func _floor(db: GameDb, building_id: String) -> int:
+static func _floor(db: GameDb, v: VillageState, building_id: String) -> int:
+	if v.capital and db.balance.siege_capital_keep_levels.has(building_id):
+		return db.balance.siege_capital_keep_levels[building_id]
 	return int(db.balance.siege_keep_levels.get(building_id, 0))
 
 

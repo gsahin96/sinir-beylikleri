@@ -550,7 +550,8 @@ func _play(success: bool, used_tier: int) -> void:
 	_suspense.kill()
 	# Sonuç: kızıl (yandı) veya parıltılı beyaz (yükseldi).
 	var color := SEAM_WHITE if success else SEAM_RED
-	EventBus.sound_requested.emit("fanfare" if success else "defeat")
+	if success:
+		EventBus.sound_requested.emit("fanfare")
 	var flash := create_tween()
 	flash.tween_method(func(a: float) -> void: _set_seam(color, a), 0.0, 1.4, 0.12)
 	flash.tween_method(func(a: float) -> void: _set_seam(color, a), 1.4, 1.0, REVEAL_TIME - 0.12)

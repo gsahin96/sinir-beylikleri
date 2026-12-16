@@ -1,12 +1,14 @@
 class_name Victory
 extends RefCounted
 ## Bölgeler, Zafer Puanı (ZP) ve tur (oyun planı adım 2; kurallar data/victory.json). Saf fonksiyonlar.
-##   Bölge merkezleri rakip beyliklerin kareleridir (beylik ortaya çıkınca bölgesi kurulur: ensure_regions);
-##   her kare en yakın merkezin bölgesidir (region_at; eşitlikte bölge sırası). Merkezi tutan (beylik — tabi
-##   olsa da — veya onu fetheden oyuncunun köyü) günde vp_per_day ZP biriktirir; ZP bölgede (merkezde) durur,
-##   böylece fetihte kendiliğinden el değiştirir. Oyuncunun ZP'si = köylerinin tuttuğu merkezlerin toplamı.
-##   Tur round_days oyun günü sürer (s.round_elapsed_days; hız değişse de oyun günüyle sayılır). Bitişi
-##   Simulation olayıdır (EVENT_ROUND_END): ZP donar, sonuç (sıralama) s.round_result'ta saklanır.
+##   Bölge merkezleri rakip beyliklerin başlangıç kareleridir (ensure_regions); her kare en yakın merkezin bölgesidir
+##   (region_at). Bölgeyi bölgedeki nüfusu en yüksek taraf tutar (Görkem, 2026-12-16; refresh): oyuncu, takım
+##   (ittifak üyelerinin toplamı) ya da beylik ailesi (merkez, kurduğu köyler, aldığı beylikler; köy şablonunun nüfusu).
+##   Eşitlikte tutan bırakmaz. Tutan tarafın günlük ZP'si (vp_per_day) o bölgedeki köylerine ve yerlerine nüfusları
+##   oranında yazılır; ZP köyde (VillageState.vp) ya da beylik yerinde (MapSite.vp) birikir, fetihle (Reis) yeni
+##   sahibine geçer, mancınık köyün Konak'ını 0'a indirirse silinir (Siege.building_strike). Oyuncunun ZP'si =
+##   köylerinin ZP'si. Tur round_days oyun günü sürer (s.round_elapsed_days). Bitişi Simulation olayıdır
+##   (EVENT_ROUND_END): ZP donar, sonuç (sıralama) s.round_result'ta saklanır.
 ##   Sıralama (standings): oyuncu + rakip beylikler; ZP, nüfus (beylikte köy şablonu), saldırı ve savunma puanı
 ##   (battle_points; puanları Expeditions.arrive ve Raids.defend biriktirir).
 
@@ -65,45 +67,172 @@ static func region_at(s: GameStateData, x: int, y: int) -> Region:
 	return best
 
 
-## Merkezi tutan: bir oyuncunun köyü (VillageState; hangi oyuncu olursa olsun), beylik (MapSite) veya kimse (null).
+# --- Bölgeyi nüfus tutar (Görkem, 2026-12-16) ---
+
+const SIDE_PLAYER := "p"
+const SIDE_ALLIANCE := "a"
+const SIDE_RIVAL := "r"
+
+
+## Köyün bölgede yarıştığı taraf: ittifaktaysa ittifak ("a<id>"; takımın nüfusu toplanır), değilse oyuncu ("p<id>").
+static func side_of_village(s: GameStateData, village: VillageState) -> String:
+	var owner := s.owner_of(village)
+	if owner == null:
+		return ""
+	return side_of_player(s, owner)
+
+
+## Oyuncunun tarafı (ittifak ya da kendisi).
+static func side_of_player(s: GameStateData, player: PlayerState) -> String:
+	var alliance := Alliances.of(s, player.id)
+	return "%s%d" % [SIDE_ALLIANCE, alliance.id] if alliance != null else "%s%d" % [SIDE_PLAYER, player.id]
+
+
+## Beylik yerinin tarafı: ana beyliği ("r<kare>"; kurduğu köyler ve aldığı beylikler onunla yarışır).
+static func side_of_site(s: GameStateData, site: MapSite) -> String:
+	return SIDE_RIVAL + RivalGrowth.root_of(s, site).key()
+
+
+## Payların üye anahtarları.
+static func member_key_village(village: VillageState) -> String:
+	return "v%d" % village.id
+
+
+static func member_key_site(site: MapSite) -> String:
+	return "s" + site.key()
+
+
+## Üye anahtarının nesnesi (köy ya da beylik yeri; yoksa null).
+static func member(s: GameStateData, key: String) -> Object:
+	if key.begins_with("v"):
+		return s.any_village_by_id(int(key.substr(1)))
+	if key.begins_with("s"):
+		return s.sites.get(key.substr(1), null)
+	return null
+
+
+## Bölgelerdeki yarış: bölge kimliği → taraf → {"population": int, "members": [[köy ya da beylik yeri, nüfus], ...]}.
+## Oyuncuların bütün köyleri (başkent dahil) nüfuslarıyla, beyliklerin bütün yerleri (merkez, kurduğu köyler, aldığı
+## beylikler; tabi olanlar dahil) köy şablonunun nüfusuyla (Rivals.template_population) sayılır.
+static func tally(db: GameDb, s: GameStateData) -> Dictionary:
+	var result := {}
+	if s.regions.is_empty():
+		return result
+	for p in s.players:
+		var side := side_of_player(s, p)
+		for v in p.villages:
+			_count(result, region_at(s, v.x, v.y), side, v, Economy.village_population(db, v))
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival():
+			_count(result, region_at(s, site.x, site.y), side_of_site(s, site), site,
+					Rivals.template_population(db, site.level))
+	return result
+
+
+static func _count(result: Dictionary, region: Region, side: String, who: Object, population: int) -> void:
+	if region == null or side.is_empty() or population <= 0:
+		return
+	var sides: Dictionary = result.get_or_add(region.id, {})
+	var entry: Dictionary = sides.get_or_add(side, {"population": 0, "members": []})
+	entry["population"] = int(entry["population"]) + population
+	(entry["members"] as Array).append([who, population])
+
+
+## Bölgelerin tutanlarını yeniler: bölgedeki nüfusu en yüksek taraf tutar (eşitlikte tutan bırakmaz; nüfusu olmayan
+## bölgeyi kimse tutmaz). Payları ve en kalabalık üyeyi de yazar. Dönen: tally.
+static func refresh(db: GameDb, s: GameStateData) -> Dictionary:
+	var counts := tally(db, s)
+	for region in s.regions:
+		var sides: Dictionary = counts.get(region.id, {})
+		var best := ""
+		var best_pop := 0
+		for side: String in sides:
+			var pop := int(sides[side]["population"])
+			if pop > best_pop:
+				best = side
+				best_pop = pop
+		if region.holder in sides and int(sides[region.holder]["population"]) == best_pop:
+			best = region.holder
+		region.holder = best
+		region.population = best_pop
+		region.lead = ""
+		region.shares.clear()
+		if best.is_empty():
+			continue
+		var lead_pop := 0
+		for pair: Array in sides[best]["members"]:
+			var key := member_key_village(pair[0]) if pair[0] is VillageState else member_key_site(pair[0])
+			region.shares[key] = region.shares.get(key, 0.0) + float(pair[1]) / float(best_pop)
+			if int(pair[1]) > lead_pop:
+				lead_pop = int(pair[1])
+				region.lead = key
+	return counts
+
+
+## Bölgeyi tutan tarafın en kalabalık üyesi (köy ya da beylik yeri; kimse tutmuyorsa null). Harita rengi ve ad için.
 static func holder(s: GameStateData, region: Region) -> Object:
-	var village := s.any_village_at(region.x, region.y)
-	if village != null:
-		return village
-	var site := s.site_at(region.x, region.y)
-	return site if site != null and site.is_rival() else null
+	return member(s, region.lead) if not region.lead.is_empty() else null
 
 
-## Merkezi bağlam oyuncusunun bir köyü mü tutuyor.
+## Tarafın oyuncuya görünen adı (oyuncu adı, "ittifak [etiket]", beylik adı).
+static func side_name(s: GameStateData, side: String) -> String:
+	if side.begins_with(SIDE_PLAYER):
+		var p := s.player_by_id(int(side.substr(1)))
+		return (p.name if not p.name.is_empty() else "Oyuncu %d" % p.id) if p != null else "?"
+	if side.begins_with(SIDE_ALLIANCE):
+		var alliance := Alliances.by_id(s, int(side.substr(1)))
+		return "%s [%s]" % [alliance.name, alliance.tag] if alliance != null else "?"
+	if side.begins_with(SIDE_RIVAL):
+		var site: MapSite = s.sites.get(side.substr(1), null)
+		return site.name if site != null else "?"
+	return ""
+
+
+## Oyuncunun bölgedeki köylerinin günlük ZP payı (0..1; bölgeyi tutan tarafta değilse 0).
+static func player_share(s: GameStateData, region: Region, player: PlayerState) -> float:
+	var total := 0.0
+	for v in player.villages:
+		total += region.shares.get(member_key_village(v), 0.0)
+	return total
+
+
+## Bölge bağlam oyuncusunun köylerince (kendisi ya da ittifakıyla) tutuluyor mu.
 static func is_player_held(s: GameStateData, region: Region) -> bool:
-	var h := holder(s, region)
-	return h is VillageState and s.owner_of(h as VillageState) == s.player
+	return player_share(s, region, s.player) > 0.0
 
 
-## Oyuncunun ZP'si (tüm köyleri).
+## Oyuncunun ZP'si (köylerinde biriken).
 static func player_vp(s: GameStateData) -> float:
 	var total := 0.0
-	for region in s.regions:
-		if is_player_held(s, region):
-			total += region.vp
+	for v in s.villages:
+		total += v.vp
 	return total
 
 
-## Köyün tuttuğu merkezlerin ZP'si.
-static func village_vp(s: GameStateData, village: VillageState) -> float:
-	var total := 0.0
-	for region in s.regions:
-		if region.x == village.x and region.y == village.y:
-			total += region.vp
-	return total
+## Köyde biriken ZP.
+static func village_vp(_s: GameStateData, village: VillageState) -> float:
+	return village.vp
+
+
+## Köyün ya da beylik yerinin günlük ZP kazancı (bölgedeki payı).
+static func member_vp_per_day(s: GameStateData, who: Object) -> float:
+	if who is VillageState:
+		var v := who as VillageState
+		var region := region_at(s, v.x, v.y)
+		return region.vp_per_day * region.shares.get(member_key_village(v), 0.0) if region != null else 0.0
+	if who is MapSite:
+		var site := who as MapSite
+		var region := region_at(s, site.x, site.y)
+		return region.vp_per_day * region.shares.get(member_key_site(site), 0.0) if region != null else 0.0
+	return 0.0
 
 
 ## Oyuncunun günlük ZP kazancı (oyun günü).
 static func player_vp_per_day(s: GameStateData) -> float:
 	var total := 0.0
 	for region in s.regions:
-		if is_player_held(s, region):
-			total += region.vp_per_day
+		total += region.vp_per_day * player_share(s, region, s.player)
 	return total
 
 
@@ -119,15 +248,25 @@ static func end_time(db: GameDb, s: GameStateData) -> float:
 	return s.last + days_left(db, s) * SECONDS_PER_DAY / maxf(s.speed, 0.001)
 
 
-## `dt` gerçek saniye ilerler: tur süresi ve merkezlerin ZP'si (tur bitimini aşmadan).
+## `dt` gerçek saniye ilerler: tur süresi ve ZP (tur bitimini aşmadan). Tutanlar adımın başındaki nüfusla belirlenir
+## (nüfus yalnızca olaylarda değişir); her bölgenin günlük ZP'si tutan tarafın o bölgedeki köylerine ve beylik
+## yerlerine nüfusları oranında yazılır.
 static func accumulate(db: GameDb, s: GameStateData, dt: float) -> void:
 	if s.round_over or dt <= 0.0:
 		return
 	var days := minf(dt * s.speed / SECONDS_PER_DAY, days_left(db, s))
 	s.round_elapsed_days += days
+	var counts := refresh(db, s)
 	for region in s.regions:
-		if holder(s, region) != null:
-			region.vp += region.vp_per_day * days
+		if region.holder.is_empty() or region.population <= 0:
+			continue
+		var gain := region.vp_per_day * days
+		for pair: Array in counts[region.id][region.holder]["members"]:
+			var share := float(pair[1]) / float(region.population)
+			if pair[0] is VillageState:
+				(pair[0] as VillageState).vp += gain * share
+			else:
+				(pair[0] as MapSite).vp += gain * share
 
 
 ## Sıralama ölçütleri (standings satırlarındaki anahtarlar).
@@ -149,6 +288,7 @@ static func battle_points(db: GameDb, killed: Dictionary[String, int]) -> float:
 ## {"kind": HOLDER_PLAYER | HOLDER_RIVAL, "player_id": int (beylikte 0), "name": String, "color": String,
 ##  "vp": float, "vp_per_day": float, "regions": int, "population": int, "attack": float, "defense": float}
 static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> Array[Dictionary]:
+	refresh(db, s)   # tutanlar ve paylar güncel nüfusla
 	var result: Array[Dictionary] = []
 	var player_rows := {}
 	var context := s.player
@@ -179,19 +319,36 @@ static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> 
 				row["population"] += Rivals.template_population(db, site.level)
 				row["attack"] += site.attack_points
 				row["defense"] += site.defense_points
+	# ZP köylerde ve beylik yerlerinde birikir; günlük kazanç ve bölge sayısı tutulan bölgelerdeki paylardan.
+	for p in s.players:
+		var row: Dictionary = player_rows[p.id]
+		for v in p.villages:
+			row["vp"] += v.vp
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival():
+			var row: Dictionary = rows.get(RivalGrowth.root_of(s, site).key(), {})
+			if not row.is_empty():
+				row["vp"] += site.vp
 	for region in s.regions:
-		var h := holder(s, region)
-		var owner := s.owner_of(h as VillageState) if h is VillageState else null
-		var row: Dictionary = {}
-		if owner != null:
-			row = player_rows.get(owner.id, {})
-		elif h is MapSite:
-			row = rows.get(RivalGrowth.root_of(s, h as MapSite).key(), {})
-		if row.is_empty():
-			continue
-		row["vp"] += region.vp
-		row["vp_per_day"] += region.vp_per_day
-		row["regions"] += 1
+		var counted := {}
+		for key: String in region.shares:
+			var who := member(s, key)
+			var row: Dictionary = {}
+			var row_id := ""
+			if who is VillageState:
+				var owner := s.owner_of(who as VillageState)
+				row = player_rows.get(owner.id, {}) if owner != null else {}
+				row_id = "p%d" % owner.id if owner != null else ""
+			elif who is MapSite:
+				row_id = RivalGrowth.root_of(s, who as MapSite).key()
+				row = rows.get(row_id, {})
+			if row.is_empty():
+				continue
+			row["vp_per_day"] += region.vp_per_day * region.shares[key]
+			if not counted.has(row_id):
+				counted[row_id] = true
+				row["regions"] += 1
 	sort_standings(result, sort_key)
 	return result
 

@@ -227,7 +227,7 @@ static func strike_center(db: GameDb, s: GameStateData, site: MapSite, village: 
 
 ## Oyuncunun köyünü beyliğe çevirir: köy oyuncudan çıkar (seferleri, kahramanı, hedefleri başkente döner; destekler
 ## evine), aynı karede ana beyliğe bağlı bir beylik yeri kurulur (seviye köyün Konak'ından, askerleri saldırıdan
-## sağ kalanlar, ganimeti köyün kaynakları). Bölge merkeziyse ZP'si artık beyliğin.
+## sağ kalanlar, ganimeti köyün kaynakları). Köyde biriken ZP beyliğe geçer.
 static func take_village(db: GameDb, s: GameStateData, root: MapSite, village: VillageState, owner: PlayerState,
 		survivors: Dictionary[String, int], t: float) -> MapSite:
 	var capital: VillageState = null
@@ -280,6 +280,7 @@ static func take_village(db: GameDb, s: GameStateData, root: MapSite, village: V
 	site.next_level_at = t + Rivals.level_up_seconds(db, level, s.speed) if level < db.rivals.max_level else 0.0
 	site.next_attack_at = maxf(t + Rivals.attack_interval_seconds(db, s), root.next_attack_at)
 	site.loyalty = db.rivals.loyalty_max
+	site.vp = village.vp   # köyde biriken ZP beyliğe geçer
 	s.sites[site.key()] = site
 	return site
 

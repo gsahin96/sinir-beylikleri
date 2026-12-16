@@ -109,8 +109,7 @@ func test_strong_rival_takes_weak_rival_center() -> void:
 	check_eq(weak.parent, strong.key())
 	check_eq(weak.color, strong.color)
 	check(RivalGrowth.root_of(s, weak) == strong)
-	var region := Victory.region_with_center(s, weak.x, weak.y)
-	region.vp = 10.0
+	weak.vp = 10.0
 	var rows := Victory.standings(db, s)
 	var row: Dictionary = rows.filter(func(r: Dictionary) -> bool: return r["name"] == strong.name)[0]
 	check_eq(int(row["regions"]), 2, "iki bölge")
@@ -124,6 +123,8 @@ func test_rival_takes_player_held_center() -> void:
 	# Oyuncunun fethettiği bir merkez: bölge ve köy aynı karede.
 	var center := _rival(s, 4, 4, 2)
 	var village := Rivals.conquer(db, s, center)
+	village.vp = 4.0
+	Victory.refresh(db, s)
 	check(Victory.is_player_held(s, Victory.region_with_center(s, 4, 4)))
 	check(RivalGrowth.center_target(db, s, root, 1000.0) == village, "önce oyuncunun tuttuğu merkez hedef")
 	village.loyalty = 10.0
@@ -136,6 +137,8 @@ func test_rival_takes_player_held_center() -> void:
 	check(site != null and site.is_rival())
 	check_eq(site.parent, root.key())
 	check_eq(site.troops, survivors)
+	check_approx(site.vp, 4.0, 0.001, "köyde biriken ZP beyliğe geçer")
+	Victory.refresh(db, s)
 	check(not Victory.is_player_held(s, Victory.region_with_center(s, 4, 4)))
 	check(s.village == s.capital(), "oyuncu başkentine döner")
 

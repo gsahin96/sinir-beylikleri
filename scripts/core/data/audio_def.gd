@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Kodun çaldığı ses kimlikleri; veride hepsi olmalı (yazım hatası ve eksik yakalanır).
 const SOUND_IDS: Array[String] = ["click", "select", "page_open", "page_close", "error", "confirm", "build_start",
-		"build_done", "unit_trained", "march", "scout", "victory", "defeat", "horn", "war_drums", "coins", "quest_done",
+		"build_done", "unit_trained", "march", "scout", "horn", "war_drums", "coins", "quest_done",
 		"fanfare", "select_military", "select_civic", "select_worship", "thunder", "rooster", "laugh",
 		"chop", "smith", "sheep", "cow", "dog", "wolf"]
 ## Döngüdeki katmanlar (Görkem, 2026-12-16): yağmur (hava), gündüz kalabalık mırıltısı, gece cırcır böcekleri.

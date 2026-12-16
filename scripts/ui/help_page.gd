@@ -162,8 +162,11 @@ func _fill() -> void:
 	_section("KÖYLER VE UNVANLAR", "Köylerinin toplam nüfusu arttıkça unvan alırsın: %s. Her unvan daha fazla köy hakkı "
 			% " → ".join(titles) + "verir; köy hakkı yalnızca Göçmenle kurulan köyleri sınırlar. Göçmen (%s) haritada boş bir kareye yeni köy kurar; Reis (%s) rakipleri fetheder (fetih köy hakkı istemez, fethedilen köy hakkı kullanmaz). "
 			% [settler, conqueror] + "Köyler arasında üst çubuktaki seçiciyle veya PageUp / PageDown ile geçilir.")
-	_section("ZAFER PUANI VE TUR", "Her rakip bir bölgenin merkezidir ve her gün Zafer Puanı (ZP) biriktirir. Bir "
-			+ "merkezi fethedersen birikmiş ZP'si de senin olur ve oradan sonra sen biriktirirsin. Tur %d oyun günü sürer; "
+	_section("ZAFER PUANI VE TUR", "Harita, rakip beyliklerin çevresinde bölgelere ayrılır. Bölgeyi, bölgedeki köylerinin "
+			+ "nüfusu en yüksek olan tutar (rakip beylikler de yarışır; takımda üyelerin nüfusu toplanır) ve her gün Zafer "
+			+ "Puanı (ZP) kazanır. ZP, bölgedeki köylerinde nüfuslarına göre paylaşılıp birikir; haritada bir köye "
+			+ "tıklayınca biriken ZP'sini görürsün. Bir köyü Reis'le fethedersen ZP'si de seninle gelir; Mancınıkla bir "
+			+ "köyün Merkez Konak'ını 0'a indirirsen (başkentte inmez) o köyün ZP'si silinir. Tur %d oyun günü sürer; "
 			% roundi(db.victory.round_days) + "sonunda en çok ZP'si olan kazanır. Sıralamayı üst çubuktaki unvan düğmesinden izle.")
 	_section("ÇOK OYUNCULU", "Açılış ekranındaki \"Çevrimiçi oyna\" ile arkadaşlarının sunucusuna bağlanırsın (ilk girişte "
 			+ "adını ve şifreni sen seçersin) veya \"Oyun kur\" ile kendin sunucu olursun. Harita %s; başkentler ortadan uzakta bir halkadadır, "

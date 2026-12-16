@@ -267,6 +267,8 @@ static func siege_lines(db: GameDb, report: Dictionary) -> Array:
 		if after < before:
 			text = ("%s vuruldu %d → %d%s (%d %s)" % [name, before, after, note, int(b.get("units", 0)), unit]) \
 					if not defending else ("%s vurdu: %s %d → %d" % [unit, name, before, after])
+			if bool(b.get("razed", false)):   # Konak 0'a indi: köy yıkıldı, ZP silindi (Görkem, 2026-12-16)
+				text += " · köy yıkıldı, %s Zafer Puanı silindi" % number(floori(float(b.get("vp_lost", 0.0))))
 		else:
 			text = "%s vurdu ama yıkamadı (%d %s; %d → %d için %d gerekir)%s." % [name, int(b.get("units", 0)), unit,
 					before, before - 1, Siege.units_for_level(db, before), note] if not defending \
@@ -1594,7 +1596,7 @@ static func sound_name(sound_id: String) -> String:
 	const NAMES := {"click": "Düğme tıklaması", "select": "Seçim", "page_open": "Sayfa açıldı",
 			"page_close": "Sayfa kapandı", "error": "Hata", "confirm": "Onay (sıraya alındı)",
 			"build_start": "İnşaat başladı", "build_done": "İnşaat bitti", "unit_trained": "Birlik eğitildi",
-			"march": "Sefer yola çıktı", "scout": "Keşif raporu", "victory": "Zafer", "defeat": "Yenilgi",
+			"march": "Sefer yola çıktı", "scout": "Keşif raporu",
 			"horn": "Baskın uyarısı (borazan)", "war_drums": "Yaklaşan ordu (davul)", "coins": "Altın / takas",
 			"quest_done": "Görev tamamlandı", "fanfare": "Unvan / seviye",
 			"select_military": "Askerî bina seçildi (nara)", "select_civic": "Konak / Pazar seçildi",

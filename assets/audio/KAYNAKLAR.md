@@ -23,8 +23,6 @@ zorunlu değil. Lisans her dosyanın kaynak sayfasında doğrulandı (2026-12-06
 | `sfx/unit_trained.ogg` | Kenney — RPG Audio — https://kenney.nl/assets/rpg-audio |
 | `sfx/march.ogg` | Kenney — Impact Sounds |
 | `sfx/coins.ogg` | Kenney — RPG Audio |
-| `sfx/victory.ogg` | Kenney — Music Jingles |
-| `sfx/defeat.ogg` | Kenney — Music Jingles |
 | `sfx/fanfare.ogg` | Kenney — Music Jingles |
 | `sfx/scout.ogg` | Kenney — RPG Audio |
 | `sfx/sword.ogg` | StarNinjas — 20 Sword Sound Effects — https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes |

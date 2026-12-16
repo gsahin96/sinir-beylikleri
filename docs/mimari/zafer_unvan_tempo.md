@@ -4,6 +4,7 @@
 > Bu konudaki kararlar burada güncellenir; CLAUDE.md'deki dizin satırı gerekirse düzeltilir.
 
 ### 4.23 Bölgeler ve Zafer Puanı (oyun planı adım 2; uygulandı)
+- **2026-12-16'dan beri bölgeyi merkezin sahibi değil, bölgedeki nüfusu en yüksek taraf tutar ve ZP köylerde birikir: §4.64.** Aşağısı tarihçedir.
 - **Kararlar (Onur, 2026-12-04):** bölge merkezleri rakip beylikler; her kare en yakın merkezin bölgesi; rakip sayısı **6** (`rivals.json › count`); bölgenin günlük ZP'si = beyliğin **başlangıç seviyesi** (1–3; uzaktaki güçlü beylik daha değerli); ZP merkezde birikir, fethedince birikmiş ZP de geçer; **tabi beylik kendi adına biriktirmeye devam eder** (oyuncuya ZP vermez); başkent ve Göçer köyleri ZP vermez; rakipler birbirinin bölgesini almaz; tur **30 oyun günü**, bitince ZP donar, en çok ZP kazanır; **oyun biter, dünya durur** (Görkem'in kararı, 2026-12-13; önceden "oyun serbest devam eder"di: `Victory.is_finished` = tur bitti ve sonucu var; `Simulation.advance` bitiş anından sonrasını işlemez, yalnızca saat ilerler; komutlar `Commands.FAIL_ROUND_OVER`; testlerin "tur kapalı" durumu (sonuçsuz `round_over`) bitmiş sayılmaz, kayıt okunurken sonuçsuz bitmiş tura sonuç doldurulmaz).
 - Veri `data/victory.json` → `VictoryDef` (`round_days`, `vp_per_day_per_level`). Kod `core/Region` (id, merkez x/y, ad, `vp_per_day`, `vp`) + `core/Victory`: `ensure_regions` (bölgesi olmayan beyliğe bölge; eski kayıtta o anki seviye başlangıç aralığına sınırlanır), `region_at` (en yakın merkez), `region_with_center`, `holder` (merkezdeki oyuncu köyü / beylik / null), `player_vp`, `village_vp`, `player_vp_per_day`, `days_left`, `end_time`, `accumulate` (tur bitimini aşmaz), `standings`, `finish`, `player_won`. ZP bölgede durduğu için fetihte ayrıca devir kodu yok.
 - Tur oyun günüyle sayılır (`s.round_elapsed_days`; hız değişse de doğru). Bitiş `Simulation.EVENT_ROUND_END` (`standings`); `s.round_over`, `s.round_result`. Birikim `Simulation._accumulate` içinde.
@@ -47,3 +48,40 @@
   100→135 (5,2. gün), 200→330 (11,7), 350→600 (16,2), 600→1130 (23,6); nüfus görevleri 50→55, 150→245, 250→425,
   400→690, 500→890, 800→1600 (görev metinleri dahil); eşkıya baskınının bölen 12→18; şehir görünümünde ev başına nüfus
   10→17. Görev sırası yeniden yazıldı. Tahıl tüketimi nüfusla arttığı için bilerek ölçeklenmedi (daha çok tahıl).
+
+### 4.64 Bölgeyi nüfus tutar, ZP köyde birikir (Görkem'in isteği ve kararları, 2026-12-16; uygulandı)
+- **İstek:** "Bölge sahibi olmanın yolu, o bölgedeki en yüksek nüfus yoğunluğuna sahip olmak olsun. Bölgeyi ele geçiren
+  günlük zafer puanlarını toplamaya başlar. Zafer puanları her köyün kendisinde birikir. Köylere tıkladığımızda kaç
+  zafer puanı biriktirdiğini görelim. Mancınık ile o köyü tamamen yıkarsak zafer puanları silinir. Reis ile o köyü
+  alırsak, zafer puanları ile bize geçer." Görkem'in seçimleri: beylikler de yarışır; ZP nüfusa göre paylaşılır; "tamamen
+  yıkmak" = Konak 0; takımlarda takımın toplamı.
+- **Kural (`core/Victory`):** bölgeler ve günlük ZP'leri aynı (merkez = beyliğin başlangıç karesi, kare en yakın merkezin
+  bölgesi; tek oyunculuda `vp_per_day_per_level` × başlangıç seviyesi, çok oyunculuda bantlar). Bölgeyi bölgedeki nüfusu
+  en yüksek **taraf** tutar: oyuncu (`"p<id>"`; bütün köyleri, başkent ve Göçmen köyleri dahil — eskiden ZP vermezlerdi),
+  takım (`"a<id>"`; ittifak üyelerinin toplamı) ya da beylik ailesi (`"r<kare>"`; ana beylik, kurduğu köyler, aldığı
+  beylikler, tabi olsa da; her yer `Rivals.template_population(level)` ile). Eşitlikte tutan bırakmaz (`Region.holder`
+  kayıtta); nüfusu olmayan bölgeyi kimse tutmaz. Günlük ZP tutan tarafın o bölgedeki köylerine/yerlerine nüfusları
+  oranında yazılır: `VillageState.vp`, `MapSite.vp`.
+- **Kod:** `Victory.tally` (bölge → taraf → nüfus ve üyeler), `refresh` (tutan, `Region.population`, `lead` = en kalabalık
+  üye, `shares` = üye anahtarı `"v<köy>"`/`"s<kare>"` → pay; kayıtta değil), `accumulate` her simülasyon adımında
+  refresh eder (tutanlar adımın başındaki nüfusla), `holder(s, region)` artık en kalabalık üyeyi döndürür (harita rengi),
+  `side_of_village/site/player`, `side_name`, `player_share`, `member_vp_per_day`; `player_vp` = köylerin ZP'si;
+  `standings` başında refresh eder. `Titles.regions_held` = payı olan bölge sayısı.
+- **Fetih:** `Rivals.conquer` beyliğin ZP'sini köye, `RivalGrowth.take_village` köyün ZP'sini beyliğe aktarır; PvP fethinde
+  köy nesnesi el değiştirir, ZP onunla gider. Beyliğin başka beyliği alması (`_annex_rival`) ZP'yi yerinde bırakır.
+- **Mancınık:** `balance.json › siege.keep_levels` artık boş, `capital_keep_levels: {konak: 1}` (başkentte). Konak'ı 0'a
+  inen köy yıkılmış sayılır (`Siege.RAZE_BUILDING`): `building_strike` sonucunda `razed`, `vp_lost`; köyün ZP'si silinir,
+  köy sahibinde kalır, Konak yeniden kurulur. Raporda "· köy yıkıldı, N Zafer Puanı silindi". Mancınık beyliklere karşı
+  yine etkisiz.
+- **Kayıt v56:** bölgede `holder` (eski `vp` yok), köyde ve beylik yerinde `vp`; eski kayıtta bölgenin `vp`'si merkezdeki
+  köye ya da beyliğe aktarılır (`Region.legacy_vp`, `SaveCodec._decode_victory`), okununca `Victory.refresh`.
+- **Arayüz:** harita karesi panelinde köy ya da beylik varsa "Zafer Puanı: N biriken · günde +M" (ya da "bölgeyi
+  tutmuyor"), her karede "Bölge: X bölgesi · günde N ZP · tutan: Y · nüfus P (seninki Q)". Kural metinleri (Nasıl Oynanır,
+  yardım, sıralama sayfası, kurulum formu, üst çubuk ipucu, görev ve unvan açıklamaları, `victory.json`) yenilendi.
+- **Testler:** `test_victory.gd` (nüfus tutar, eşitlik, nüfusa göre pay, takım toplamı, Konak yıkımı ZP siler, eski kayıt
+  göçü), `test_rival_growth` (köyün ZP'si beyliğe geçer). 783 test.
+- **Ölçüm (`tools/tempo_sim.gd -- 30 25 42`, geçici satırla; savaşmayan yapay oyuncu):** oyuncu kendi bölgesini yalnızca
+  ilk ~2 gün tuttu (2,2 ZP), sonra beylikler hızla büyüyüp (5. günde seviye 6, 10. günde 8) bölgeye köy kurunca bölgedeki
+  nüfusları (seviye 10 şablonu 491, köyleriyle 1.000'i aşar) geçilemedi; 30. günde nüfus 1.537, 0 bölge. Bölgeyi almak
+  için beylik yerlerini fethetmek gerekiyor (fetih hem rakibin nüfusunu siler hem oyuncununkini ekler). Denge önerisi
+  Görkem'e soruldu (ör. beylik nüfusuna çarpan); sayı değişmedi.

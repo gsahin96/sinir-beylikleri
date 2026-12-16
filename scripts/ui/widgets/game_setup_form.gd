@@ -63,7 +63,7 @@ func setup(db: GameDb, mode: String, fixed_civ: String = "") -> void:
 	vp.set_pressed_no_signal(true)
 	vp.tooltip_text = "Şimdilik tek mod; başka modlar sonra eklenecek."
 	vp.pressed.connect(func() -> void: vp.set_pressed_no_signal(true))
-	_info("Haritadaki her rakip (%s) bir bölgenin merkezidir. %d oyun gününde en çok Zafer Puanı (ZP) toplayan kazanır."
+	_info("Harita, rakiplerin (%s) çevresinde bölgelere ayrılır; bölgede en yüksek nüfusa sahip olan her gün Zafer Puanı (ZP) kazanır. %d oyun gününde en çok ZP toplayan kazanır."
 			% [Civilizations.rival_kinds_text(db), roundi(db.victory.round_days)])
 
 	if multiplayer_mode:

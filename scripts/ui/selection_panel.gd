@@ -759,23 +759,35 @@ func _fill_player_intel(db: GameDb, s: GameStateData, v: VillageState) -> void:
 	_intel_chips.show_cost(db, stash)
 
 
-## Karenin bölgesi; merkezse biriken ZP ve günlük kazancı.
+## Karenin bölgesi ve tutanı (bölgeyi nüfusu en yüksek taraf tutar; Görkem, 2026-12-16); karede köy ya da beylik
+## varsa orada biriken ZP ve günlük kazancı.
 func _add_region_details(s: GameStateData, xy: Vector2i) -> void:
 	var region := Victory.region_at(s, xy.x, xy.y)
 	if region == null:
 		return
-	var holder := Victory.holder(s, region)
-	var holder_name := ""
-	if holder is VillageState:
-		holder_name = "senin (%s)" % (holder as VillageState).name
-	elif holder is MapSite:
-		holder_name = (holder as MapSite).name
-	if region.x == xy.x and region.y == xy.y:
-		_add_detail("Zafer Puanı", "%s biriken · günde +%s%s" % [UiText.number(floori(region.vp)),
-				UiText.decimal(region.vp_per_day), " (tur bitti)" if s.round_over else ""])
-	else:
-		_add_detail("Bölge", "%s bölgesi · merkezi %s %s" % [region.name, holder_name if not holder_name.is_empty()
-				else "boş", UiText.coord(region.x, region.y)])
+	var who: Object = s.any_village_at(xy.x, xy.y)
+	var site := s.site_at(xy.x, xy.y)
+	if who == null and site != null and site.is_rival():
+		who = site
+	if who != null:
+		var vp := (who as VillageState).vp if who is VillageState else (who as MapSite).vp
+		var per_day := Victory.member_vp_per_day(s, who)
+		_add_detail("Zafer Puanı", "%s biriken · %s%s" % [UiText.number(floori(vp)),
+				"günde +%s" % UiText.decimal(per_day) if per_day > 0.0 else "bölgeyi tutmuyor",
+				" (tur bitti)" if s.round_over else ""])
+	var mine := Victory.side_of_player(s, s.player)
+	var holder_text := "kimse (bölgede köy yok)"
+	if not region.holder.is_empty():
+		var holder_name := Victory.side_name(s, region.holder)
+		if region.holder == mine:
+			holder_name = "takımın" if mine.begins_with(Victory.SIDE_ALLIANCE) else "sen"
+		holder_text = "%s · nüfus %s" % [holder_name, UiText.number(region.population)]
+	if region.holder != mine:   # geride kalan oyuncu farkı görsün
+		var sides: Dictionary = Victory.tally(GameState.db, s).get(region.id, {})
+		if sides.has(mine):
+			holder_text += " (seninki %s)" % UiText.number(int(sides[mine]["population"]))
+	_add_detail("Bölge", "%s bölgesi · günde %s ZP · tutan: %s" % [region.name, UiText.decimal(region.vp_per_day),
+			holder_text])
 
 
 ## Rakip beylik: güç, sur, büyüme, saldırı durumu, tabiiyet; tabi beylikte haraç ve isyan durumu.

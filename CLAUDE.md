@@ -104,7 +104,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
 - Testler: `tests/test_*.gd` dosyaları `TestCase`'ten türer, `test_` ile başlayan her metot bir testtir. Çalıştırma: `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1).
 
-### 4.9–4.63 Ayrıntılı bölümler: `docs/mimari/` (dizin)
+### 4.9–4.64 Ayrıntılı bölümler: `docs/mimari/` (dizin)
 - **Kural:** §4.9–§4.48 (uygulanmış sistemlerin ayrıntısı) 2026-12-13'ten beri `docs/mimari/` altındaki dosyalarda; metin
   aynen taşındı, bölüm numaraları ve karar tarihleri korundu. Bu dosyalar CLAUDE.md'nin parçasıdır, kararların tek
   kaynağı yine bu ikisidir. **Bir konuda çalışmadan önce aşağıdaki dizinden o konunun dosyasını oku** (kod, kayıt biçimi,
@@ -170,6 +170,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.61 | Hayvancılık 2. sürüm: süt, kesim (deri, et), öküzle tarla, Tabakhane (deri eşya), Aşhane (yemek, can) | `docs/mimari/hayvancilik.md` |
 | 4.62 | Binalar yeniden low-poly 3B (dört medeniyet), gece ışıkları, `params.scale`, parça birleştirme | `docs/mimari/gorseller.md` |
 | 4.63 | Köy: binalar sokağa dönük (arka yüzler aynalanır), binaya göre arsa boyutu ve yeni yerleşim, meydan ve sokak dekorları, Ağıl/Tabakhane/Aşhane ve Atölye medeniyete göre | `docs/mimari/gorseller.md` |
+| 4.64 | Bölgeyi nüfus tutar (beylikler ve takımlar dahil), ZP köyde birikir, Reis'le geçer, mancınık Konak'ı yıkınca silinir | `docs/mimari/zafer_unvan_tempo.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
@@ -341,7 +342,7 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
 
 ## 7.1 Oyun planı (Onur, 2026-09-30)
 
-**`docs/OYUN_PLANI.md`** (yeni oturumda HANDOFF'tan sonra okunur): oyun modu **Zafer Puanı** (bölgeler, bölge merkezinin sahibi günlük ZP toplar, ZP köyde birikir, köyü alan ZP'yi alır, tur sonunda en çok ZP kazanır); tur ×1'de ~1 ay, arkadaşlarla ×2 sunucuda ~2 hafta; zevk unsurları unvanlar + kilitler ve sıralama; önce tek oyunculu oyun biter, sonra sürekli açık sunucuda çok oyunculu deneme. Sıra: (1) birden çok köy + fetih → (2) bölgeler + ZP → (3) unvanlar → (4) sıralama → (5) tempo/denge → (6) bitmiş oyun hissi → (7) çok oyunculu sunucu.
+**`docs/OYUN_PLANI.md`** (yeni oturumda HANDOFF'tan sonra okunur): oyun modu **Zafer Puanı** (bölgeler, bölgede en yüksek nüfusa sahip olan günlük ZP toplar (2026-12-16, §4.64), ZP köyde birikir, köyü alan ZP'yi alır, tur sonunda en çok ZP kazanır); tur ×1'de ~1 ay, arkadaşlarla ×2 sunucuda ~2 hafta; zevk unsurları unvanlar + kilitler ve sıralama; önce tek oyunculu oyun biter, sonra sürekli açık sunucuda çok oyunculu deneme. Sıra: (1) birden çok köy + fetih → (2) bölgeler + ZP → (3) unvanlar → (4) sıralama → (5) tempo/denge → (6) bitmiş oyun hissi → (7) çok oyunculu sunucu.
 
 ## 8. Şu anki durum
 
@@ -359,11 +360,11 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
   ad/şifre denetimi, tahta-parşömen köşeli arayüz, bey ekranında Omni videosu, dalgalanan bayraklar, Japon binaları üç
   aşamalı (A grubu + Sığınak/Değirmen/Hızarhane insan ölçeğinde). `balance.test_tools` false (YZ oyuncu ve "Tüm
   hammaddeleri doldur" yalnızca test araçlarıyla; denemek için geçici true).
-- **main'de yayınlanmamış (2026-12-14 – 2026-12-16; kayıt v55, v0.8.2 ile uyumsuz):** ortak saldırı (§4.50), savaş gücü
+- **main'de yayınlanmamış (2026-12-14 – 2026-12-16; kayıt v56, v0.8.2 ile uyumsuz):** ortak saldırı (§4.50), savaş gücü
   dökümü, Kuşatma Atölyesi (§4.51), beyliklerin aklı ve gelişmesi (köy, vaha, bölge merkezi; §4.21 sonu), büyüyen obalar
   ve vahalar, mevsimler (§4.55), altın ve Çarşı (§4.57–4.58), + basma ve el ile birleştirme (§4.56), turlu savaş
   (§4.59), takım raporları, Beylik sekmesi, hava ve gün düzeni sesleri (§4.53, `ortam_ses.md` sonu), yeni yürüyen
-  ordular, hayvancılık (Ağıl, sürü, atlıya at, süt, kesim, Tabakhane, Aşhane, öküzle tarla; §4.60–4.61). Kitap tasarımı denendi, geri alındı. Son sohbetin özeti
+  ordular, hayvancılık (Ağıl, sürü, atlıya at, süt, kesim, Tabakhane, Aşhane, öküzle tarla; §4.60–4.61), bölgeyi nüfus tutar ve ZP köyde (§4.64), zafer/yenilgi sesleri kaldırıldı. Kitap tasarımı denendi, geri alındı. Son sohbetin özeti
   `docs/HANDOFF.md` en üstte.
 - **Sıradaki:** Görkem'in son değişiklikleri (özellikle çevrimiçi ve hayvancılık) denemesi; Ağıl'ın Gemini çizimleri
   (§21); hayvancılığın ikinci aşaması (mera, yayla göçü, sürü baskınları) oynandıktan sonra; sonraki sürüm; Japon B grubunun kalan çizimleri (Gemini §15.4); dekor (§18) ve zemin dokuları (§19) Gemini'den.

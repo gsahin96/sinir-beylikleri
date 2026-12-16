@@ -1,7 +1,7 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-16 gece · Durum: **main yayınlanmadı (origin'den ~70 commit önde), kayıt v55, `test_tools`
-false, 769 test geçiyor.** Yayında olan hâlâ v0.8.2 (kayıt v43). Ayrıntılı özet CLAUDE.md §8.
+Son güncelleme: 2026-12-16 gece · Durum: **main yayınlanmadı (origin'den ~75 commit önde), kayıt v56, `test_tools`
+false, 783 test geçiyor.** Yayında olan hâlâ v0.8.2 (kayıt v43). Ayrıntılı özet CLAUDE.md §8.
 
 **Bu dosya kısa tutulur** (~10 KB): yalnızca son 2–3 oturum, açık konular ve tuzaklar. Yeni oturum notu en üste eklenir;
 eskiyen notlar `docs/handoff_arsiv.md`'ye taşınır (orada ayrıca eski oturum günlükleri, mimari özeti, autoload/çekirdek
@@ -9,6 +9,17 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 `docs/mimari/<konu>.md` (dizin CLAUDE.md §4.9) → ilgili `scripts/core/` dosyası. Komutlar CLAUDE.md §4.8.
 
 ## Son oturumlar
+
+### ▶ 2026-12-16 gece (3): bölgeyi nüfus tutar, zafer/yenilgi sesleri kaldırıldı
+
+- **Bölge ve ZP (`zafer_unvan_tempo.md` §4.64):** bölgeyi bölgedeki nüfusu en yüksek taraf tutar (beylikler de yarışır,
+  takımda toplam), ZP tutanın o bölgedeki köylerinde nüfusa göre birikir (`VillageState.vp`, `MapSite.vp`), Reis'le
+  fetihte geçer, mancınık başkent olmayan köyün Konak'ını 0'a indirirse silinir. Harita karesi panelinde biriken ZP ve
+  bölgenin tutanı. Kayıt v56 (eski bölge ZP'si merkezdekine aktarılır). 783 test.
+- **Görkem'e sorulacak (denge):** tempo ölçümünde savaşmayan oyuncu bölgesini yalnızca ilk 2 gün tutuyor; beylikler
+  büyüyüp köy kurunca bölgedeki nüfusları geçilemiyor. Öneri: beylik nüfusuna çarpan (ör. ×0,5) ya da beyliğin kurduğu
+  köylerin sayılmaması. Sayı değişmedi.
+- **Sesler:** zafer ve yenilgi sesleri silindi (`ortam_ses.md` sonu); yenilgi bildirimleri sessiz.
 
 ### ▶ 2026-12-16 gece (2): harita, macera, gözcü düzeltmeleri; köy görünümü dalı
 

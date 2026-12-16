@@ -1,5 +1,6 @@
 extends TestCase
-## Oyun planı adım 2: bölgeler, Zafer Puanı birikimi, fetihte devir, tur sonu, kayıt v16.
+## Oyun planı adım 2: bölgeler, Zafer Puanı birikimi, fetihte devir, tur sonu, kayıt v16; bölgeyi nüfus tutar, ZP köyde
+## birikir, mancınık Konak'ı yıkınca silinir (Görkem, 2026-12-16).
 
 const DAY := 86400.0
 
@@ -31,7 +32,17 @@ func _rival(s: GameStateData, x: int, y: int, level: int, rival_name: String) ->
 	return site
 
 
-## İki beylik (5,0) seviye 1 ve (-5,0) seviye 3, bölgeleri kurulu, tur açık.
+## Karedeki köyün ya da beylik yerinin biriken ZP'si.
+func _vp(s: GameStateData, x: int, y: int) -> float:
+	var v := s.any_village_at(x, y)
+	if v != null:
+		return v.vp
+	var site := s.site_at(x, y)
+	return site.vp if site != null else 0.0
+
+
+## İki beylik (5,0) seviye 1 ve (-5,0) seviye 3, bölgeleri kurulu, tur açık. Başkent (0,0) iki merkeze eşit uzaklıkta:
+## Doğu bölgesinde (ilk bölge); nüfusu beylikten az.
 func _state() -> GameStateData:
 	var s := new_state(1000.0)
 	s.sites.clear()
@@ -72,8 +83,8 @@ func test_rivals_accumulate_vp_per_game_day() -> void:
 	var s := _state()
 	s.speed = 10
 	Simulation.advance(db, s, 1000.0 + DAY)   # 10 oyun günü
-	check_approx(Victory.region_with_center(s, 5, 0).vp, 10.0, 0.001)
-	check_approx(Victory.region_with_center(s, -5, 0).vp, 30.0, 0.001)
+	check_approx(_vp(s, 5, 0), 10.0, 0.001)
+	check_approx(_vp(s, -5, 0), 30.0, 0.001)
 	check_approx(Victory.player_vp(s), 0.0)
 	check_approx(s.round_elapsed_days, 10.0, 0.001)
 	var standings := Victory.standings(db, s)
@@ -86,7 +97,7 @@ func test_vassal_keeps_accumulating_for_itself() -> void:
 	var s := _state()
 	s.sites["5,0"].vassal = true
 	Simulation.advance(db, s, 1000.0 + DAY)
-	check_approx(Victory.region_with_center(s, 5, 0).vp, 1.0, 0.001)
+	check_approx(_vp(s, 5, 0), 1.0, 0.001)
 	check_approx(Victory.player_vp(s), 0.0, 0.0001, "tabi beylik ZP vermez")
 
 
@@ -95,16 +106,138 @@ func test_conquest_takes_accumulated_vp() -> void:
 	var s := _state()
 	Simulation.advance(db, s, 1000.0 + 5.0 * DAY)
 	var region := Victory.region_with_center(s, 5, 0)
-	check_approx(region.vp, 5.0, 0.001)
+	check_approx(_vp(s, 5, 0), 5.0, 0.001)
 	s.building_levels["konak"] = 10
 	var village := Rivals.conquer(db, s, s.sites["5,0"])
-	check(Victory.is_player_held(s, region))
 	check_approx(Victory.player_vp(s), 5.0, 0.001, "birikmiş ZP fethedene geçer")
 	check_approx(Victory.village_vp(s, village), 5.0, 0.001)
+	Victory.refresh(db, s)
+	check(Victory.is_player_held(s, region), "bölgede artık en kalabalık oyuncu")
 	Simulation.advance(db, s, 1000.0 + 7.0 * DAY)
-	check_approx(Victory.player_vp(s), 7.0, 0.001, "sonra köyde birikir")
+	check_approx(Victory.player_vp(s), 7.0, 0.001, "sonra köylerinde birikir")
 	check_approx(Victory.player_vp_per_day(s), 1.0)
-	check_approx(Victory.village_vp(s, s.capital()), 0.0, 0.0001, "başkent ZP vermez")
+	# Başkent de aynı bölgede: 2 günün ZP'si nüfuslara göre paylaşılır.
+	var capital_pop := Economy.village_population(db, s.capital())
+	var village_pop := Economy.village_population(db, village)
+	check_approx(Victory.village_vp(s, s.capital()), 2.0 * capital_pop / (capital_pop + village_pop), 0.001,
+			"başkent de nüfusu oranında pay alır")
+
+
+func test_population_decides_holder() -> void:
+	var db := real_db()
+	var s := _state()
+	var region := Victory.region_at(s, 0, 0)
+	Victory.refresh(db, s)
+	check_eq(region.holder, Victory.side_of_site(s, s.sites["5,0"]), "beylik daha kalabalık")
+	check(not Victory.is_player_held(s, region))
+	for i in s.field_levels.size():
+		s.field_levels[i] = 5
+	Simulation.advance(db, s, 1000.0 + DAY)
+	check(Victory.is_player_held(s, region), "köyü daha kalabalık olan bölgeyi alır")
+	check_eq(region.population, Economy.village_population(db, s.capital()))
+	check_approx(_vp(s, 0, 0), 1.0, 0.01, "Doğu'nun günlük ZP'si köyde birikir")
+	check_approx(_vp(s, 5, 0), 0.0, 0.01, "bölgeyi tutmayan beylik biriktirmez")
+
+
+func test_tie_keeps_holder() -> void:
+	var db := real_db()
+	var s := _state()
+	var region := Victory.region_at(s, 0, 0)
+	var target := Rivals.template_population(db, 1)
+	var i := 0
+	while Economy.village_population(db, s.capital()) < target:
+		s.field_levels[i] += 1
+		i = (i + 1) % s.field_levels.size()
+	check_eq(Economy.village_population(db, s.capital()), target, "nüfuslar eşit")
+	region.holder = Victory.side_of_site(s, s.sites["5,0"])
+	Victory.refresh(db, s)
+	check_eq(region.holder, Victory.side_of_site(s, s.sites["5,0"]), "eşitlikte beylik bırakmaz")
+	region.holder = Victory.side_of_player(s, s.player)
+	Victory.refresh(db, s)
+	check(Victory.is_player_held(s, region), "eşitlikte oyuncu da bırakmaz")
+
+
+func test_vp_split_by_population_between_villages() -> void:
+	var db := real_db()
+	var s := _state()
+	s.sites.erase("5,0")   # Doğu bölgesinde yalnızca oyuncu
+	var second := Villages.add_village(db, s, 3, 0)
+	second.field_levels[0] = 3   # nüfus 3 (+ başlangıç binaları)
+	Simulation.advance(db, s, 1000.0 + DAY)
+	var a := float(Economy.village_population(db, s.capital()))
+	var b := float(Economy.village_population(db, second))
+	check_approx(s.capital().vp, a / (a + b), 0.001)
+	check_approx(second.vp, b / (a + b), 0.001)
+	check_approx(Victory.member_vp_per_day(s, second), b / (a + b), 0.001)
+
+
+func test_team_population_is_summed() -> void:
+	var db := real_db()
+	var s := _state()
+	s.speed = 1
+	var other := GameStateData.add_player(db, s, 3, 1, 1000.0)
+	other.raid_enabled = false
+	other.adventure_next = 0.0
+	other.hero_dead = true
+	var region := Victory.region_at(s, 0, 0)
+	check(Victory.region_at(s, 3, 1) == region, "iki başkent de Doğu bölgesinde")
+	var rival_pop := Rivals.template_population(db, 1)
+	# İkisi tek başına beylikten az, birlikte çok.
+	for j in 6:
+		other.villages[0].field_levels[j] = 1
+	var i := 0
+	while Economy.village_population(db, s.capital()) + Economy.village_population(db, other.villages[0]) <= rival_pop:
+		s.field_levels[i] += 1
+		i = (i + 1) % s.field_levels.size()
+	check(Economy.village_population(db, s.capital()) < rival_pop)
+	Victory.refresh(db, s)
+	check_eq(region.holder, Victory.side_of_site(s, s.sites["5,0"]), "takımsız: beylik tutar")
+	var team := make_team(s, [s.players[0].id, other.id] as Array[int])
+	Victory.refresh(db, s)
+	check_eq(region.holder, "%s%d" % [Victory.SIDE_ALLIANCE, team.id], "takımın nüfusu toplanır")
+	check(Victory.is_player_held(s, region))
+	Simulation.advance(db, s, 1000.0 + DAY)
+	check_approx(s.capital().vp + other.villages[0].vp, 1.0, 0.001, "ZP üyelerin köylerine paylaşılır")
+	check(other.villages[0].vp > 0.0)
+
+
+func test_catapults_razing_konak_erase_vp() -> void:
+	var db := real_db()
+	var s := _state()
+	var second := Villages.add_village(db, s, 3, 0)
+	second.vp = 12.0
+	second.building_levels["konak"] = 1
+	var previous := s.use_village(second)
+	var hit := Siege.building_strike(db, s, Siege.units_for_level(db, 1), "konak")
+	s.use_village(previous)
+	check_eq(int(hit["after"]), 0)
+	check(bool(hit.get("razed", false)), "Konak 0: köy yıkıldı")
+	check_approx(float(hit["vp_lost"]), 12.0)
+	check_approx(second.vp, 0.0, 0.0001, "ZP silindi")
+	# Başkentin Konak'ı 1'in altına inmez, ZP'si kalır.
+	s.capital().vp = 7.0
+	for building_id: String in s.building_levels:
+		if building_id != "konak":
+			s.building_levels[building_id] = 0
+	s.building_levels["konak"] = 1
+	var capital_hit := Siege.building_strike(db, s, 50, "konak")
+	check(capital_hit.is_empty(), "başkentte vurulacak bina yok")
+	check_eq(int(s.building_levels["konak"]), 1)
+	check_approx(s.capital().vp, 7.0)
+
+
+func test_old_save_moves_region_vp_to_center() -> void:
+	var db := real_db()
+	var s := _state()
+	var d: Dictionary = JSON.parse_string(JSON.stringify(SaveCodec.encode(s)))
+	d["version"] = 55
+	for entry: Dictionary in d["regions"]:
+		entry.erase("holder")
+		entry["vp"] = 4.0 if int(entry["x"]) == 5 else 9.0
+	var warnings := PackedStringArray()
+	var loaded := SaveCodec.decode(db, d, s.last, warnings)
+	check_approx(loaded.sites["5,0"].vp, 4.0, 0.001)
+	check_approx(loaded.sites["-5,0"].vp, 9.0, 0.001)
 
 
 func test_round_ends_exactly_and_freezes() -> void:
@@ -118,12 +251,12 @@ func test_round_ends_exactly_and_freezes() -> void:
 	check_eq(ends.size(), 1)
 	check_approx(float(ends[0]["time"]), end_at, 0.001)
 	check(s.round_over)
-	check_approx(Victory.region_with_center(s, -5, 0).vp, 3.0 * db.victory.round_days, 0.01, "tur sonunda donar")
+	check_approx(_vp(s, -5, 0), 3.0 * db.victory.round_days, 0.01, "tur sonunda donar")
 	check_eq(s.round_result[0]["name"], "Batı Beyliği")
 	check(not Victory.player_won(s))
 	check_eq(Victory.end_time(db, s), INF)
 	Simulation.advance(db, s, end_at + 50000.0)
-	check_approx(Victory.region_with_center(s, -5, 0).vp, 3.0 * db.victory.round_days, 0.01)
+	check_approx(_vp(s, -5, 0), 3.0 * db.victory.round_days, 0.01)
 
 
 func test_speed_change_keeps_game_days() -> void:
@@ -144,7 +277,9 @@ func test_save_round_trip() -> void:
 	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), s.last, warnings)
 	check_eq(warnings.size(), 0, str(warnings))
 	check_eq(loaded.regions.size(), 2)
-	check_approx(loaded.regions[1].vp, 6.0, 0.001)
+	check_approx(_vp(loaded, -5, 0), 6.0, 0.001)
+	check_eq(loaded.regions[1].holder, s.regions[1].holder, "tutan kayıtta")
+	check(not loaded.regions[1].shares.is_empty(), "paylar okununca hesaplanır")
 	check_approx(loaded.round_elapsed_days, 2.0, 0.001)
 	check(not loaded.round_over)
 	Victory.finish(db, s)

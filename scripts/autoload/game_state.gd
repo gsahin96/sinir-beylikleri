@@ -439,19 +439,17 @@ func _notify_player_report(report: Dictionary) -> void:
 	if str(conquest.get("result", "")) == "conquered":
 		if report.get("kind") == Expeditions.REPORT_DEFENSE:
 			EventBus.defense_fought.emit(false)
+			Sound.skip_error_sound = true   # yenilgi sessiz (Görkem, 2026-12-16)
 			EventBus.notification_posted.emit("%s köyünü %s fethetti!" % [report.get("village_name", ""),
 					report.get("site_name", "")], "error")
-			EventBus.sound_requested.emit("defeat")
 		else:
 			EventBus.notification_posted.emit("Fetih! %s artık senin köyün" % report.get("village_name", ""), "success")
-			EventBus.sound_requested.emit("victory")
 		return
 	if not conquest.is_empty() and str(conquest.get("result", "")) != "no_conqueror" \
 			and report.get("kind") == Expeditions.REPORT_ATTACK and report.get("win", false):
 		EventBus.notification_posted.emit("Zafer! %s: sadakat %d → %d" % [UiText.report_site_name(db, report),
 				int(conquest["before"]), int(conquest["after"])],
 				"warning" if conquest["result"] == "no_slot" else "success")
-		EventBus.sound_requested.emit("victory")
 		return
 	match str(report.get("kind", "")):
 		Expeditions.REPORT_SCOUT:
@@ -461,11 +459,10 @@ func _notify_player_report(report: Dictionary) -> void:
 			if report.get("win", false):
 				EventBus.notification_posted.emit("Zafer! %s yağmalandı: +%s kaynak%s" % [
 						UiText.report_site_name(db, report), loot, UiText.healed_suffix(report)], "success")
-				EventBus.sound_requested.emit("victory")
 			else:
+				Sound.skip_error_sound = true   # yenilgi sessiz (Görkem, 2026-12-16)
 				EventBus.notification_posted.emit("Yenilgi: %s savunmayı tuttu" % UiText.report_site_name(db, report),
 						"error")
-				EventBus.sound_requested.emit("defeat")
 		Expeditions.REPORT_DEFENSE:
 			var attacker := str(report.get("site_name", ""))
 			if not report.get("scout", false):
@@ -473,11 +470,10 @@ func _notify_player_report(report: Dictionary) -> void:
 			if report.get("win", false):
 				EventBus.notification_posted.emit("%s saldırısı püskürtüldü! (%s)%s" % [UiText.with_genitive(attacker),
 						report.get("village_name", ""), UiText.healed_suffix(report)], "success")
-				EventBus.sound_requested.emit("victory")
 			else:
+				Sound.skip_error_sound = true   # yenilgi sessiz (Görkem, 2026-12-16)
 				EventBus.notification_posted.emit("%s %s köyünü yağmaladı: −%s kaynak" % [attacker,
 						report.get("village_name", ""), loot], "error")
-				EventBus.sound_requested.emit("defeat")
 
 
 static func _changed(a: Variant, b: Variant) -> bool:
@@ -1239,7 +1235,6 @@ func request_annex(x: int, y: int) -> bool:
 	EventBus.resources_changed.emit()
 	EventBus.notification_posted.emit("%s ilhak edildi: %s" % [UiText.site_name(db, site),
 			UiText.oasis_gain_text(db, site, data.speed)], "success")
-	EventBus.sound_requested.emit("victory")
 	return true
 
 
@@ -1553,7 +1548,6 @@ func _handle_event(event: Dictionary) -> void:
 			EventBus.defense_fought.emit(bool(report["win"]))
 			if report["win"]:
 				EventBus.notification_posted.emit("Eşkıya baskını püskürtüldü!%s" % UiText.healed_suffix(report), "success")
-				EventBus.sound_requested.emit("victory")
 			else:
 				Sound.skip_error_sound = true   # sessiz (Görkem, 2026-12-16: yağma sesi kötüydü)
 				EventBus.notification_posted.emit("Eşkıyalar köyü yağmaladı: −%s kaynak" % UiText.number(
@@ -1571,10 +1565,9 @@ func _handle_event(event: Dictionary) -> void:
 			if march_result["over"]:
 				EventBus.notification_posted.emit("Eşkıyalar yolda yok edildi, baskın köye ulaşmayacak!%s" %
 						UiText.healed_suffix(clash), "success")
-				EventBus.sound_requested.emit("victory")
 			else:
+				Sound.skip_error_sound = true   # yenilgi sessiz (Görkem, 2026-12-16)
 				EventBus.notification_posted.emit("Ordun yolda eşkıyalara yenildi; kalanlar köye yürüyor", "error")
-				EventBus.sound_requested.emit("defeat")
 		Simulation.EVENT_RESEARCH_FINISHED:
 			var job: ResearchJob = event["job"]
 			EventBus.research_changed.emit()
@@ -1635,7 +1628,6 @@ func _handle_event(event: Dictionary) -> void:
 				EventBus.sound_requested.emit("fanfare")
 			elif not winner.is_empty():
 				EventBus.notification_posted.emit("Tur bitti: %s kazandı" % str(winner["name"]), "warning")
-				EventBus.sound_requested.emit("defeat")
 		Simulation.EVENT_VASSAL:
 			var vassal_result: Dictionary = event["result"]
 			var vassal: MapSite = vassal_result["site"]
@@ -1675,11 +1667,10 @@ func _handle_event(event: Dictionary) -> void:
 				if report["win"]:
 					EventBus.notification_posted.emit("%s saldırısı püskürtüldü!%s" % [attacker_name,
 							UiText.healed_suffix(report)], "success")
-					EventBus.sound_requested.emit("victory")
 				else:
+					Sound.skip_error_sound = true   # yenilgi sessiz (Görkem, 2026-12-16)
 					EventBus.notification_posted.emit("%s köyü yağmaladı: −%s kaynak" % [attacker_name,
 							UiText.number(Combat.total(report["loot"]))], "error")
-					EventBus.sound_requested.emit("defeat")
 		Simulation.EVENT_RIVAL:
 			var rival: MapSite = event["site"]
 			EventBus.sites_changed.emit()
@@ -1776,8 +1767,8 @@ func _notify_hero(report: Dictionary) -> void:
 		return
 	EventBus.hero_changed.emit()
 	if hero.get("died", false):
+		Sound.skip_error_sound = true   # yenilgi sessiz (Görkem, 2026-12-16)
 		EventBus.notification_posted.emit("%s öldü. Ordu sayfasından diriltebilirsin." % data.hero_name, "error")
-		EventBus.sound_requested.emit("defeat")
 	elif int(hero.get("levels", 0)) > 0:
 		EventBus.notification_posted.emit("%s seviye %d oldu (+%d puan)" % [data.hero_name, int(hero["level"]),
 				int(hero["levels"]) * db.hero.points_per_level], "success")
@@ -1791,9 +1782,9 @@ func _notify_rulers(report: Dictionary) -> void:
 		return
 	EventBus.ruler_changed.emit()
 	for ruler_id: Variant in rulers.get("fallen", []):
+		Sound.skip_error_sound = true   # yenilgi sessiz (Görkem, 2026-12-16)
 		EventBus.notification_posted.emit("%s savaşta düştü. Sarayda yeniden yetiştirebilirsin." % Rulers.name_of(
 				db, str(ruler_id)), "error")
-		EventBus.sound_requested.emit("defeat")
 
 
 func _handle_expedition(result: Dictionary) -> void:
@@ -1910,5 +1901,5 @@ func _handle_expedition(result: Dictionary) -> void:
 				EventBus.notification_posted.emit("Zafer! %s yağmalandı%s%s" % [name, UiText.healed_suffix(report), no_slot],
 						"success")
 			else:
+				Sound.skip_error_sound = true   # yenilgi sessiz (Görkem, 2026-12-16)
 				EventBus.notification_posted.emit("Yenilgi: %s savunmayı tuttu" % name, "error")
-				EventBus.sound_requested.emit("defeat")

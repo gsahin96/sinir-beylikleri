@@ -166,9 +166,10 @@ func test_regions_and_standings_per_player() -> void:
 	s.sites[site.key()] = site
 	Victory.ensure_regions(db, s)
 	var region := Victory.region_with_center(s, tile.x, tile.y)
-	region.vp = 12.0
+	site.vp = 12.0
 	var previous := s.use_player(p2)
 	Rivals.conquer(db, s, site)
+	Victory.refresh(db, s)
 	check(Victory.is_player_held(s, region), "oyuncu 2 için tutuluyor")
 	check_approx(Victory.player_vp(s), 12.0)
 	s.use_player(previous)

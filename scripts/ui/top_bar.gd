@@ -71,7 +71,7 @@ func _ready() -> void:
 	_vp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_vp.icon = Icons.texture(GameData.db, "vp", ICON_SIZE)
 	_settings.icon = Icons.texture(GameData.db, "settings", ICON_SIZE)
-	_vp.tooltip_text = "Unvanın ve Zafer Puanı (sıralama sayfasını açar): ZP bölge merkezlerinde birikir; tur bitince en çok ZP'si olan kazanır"
+	_vp.tooltip_text = "Unvanın ve Zafer Puanı (sıralama sayfasını açar): bölgesinde en yüksek nüfusa sahip olan her gün ZP kazanır, ZP köylerde birikir; tur bitince en çok ZP'si olan kazanır"
 	_vp.pressed.connect(func() -> void: EventBus.view_requested.emit("standings"))
 	# ZP düğmesiyle aynı çerçeve: koyu tahtada net okunur (Görkem, 2026-12-15: "ilkbahar ve saat net gözükmüyor").
 	_clock.theme_type_variation = &"GhostButton"

@@ -33,6 +33,8 @@ var test_tools: bool = false
 var siege_units_base: int = 2
 var siege_units_per_level: int = 1
 var siege_keep_levels: Dictionary[String, int] = {}
+## Başkentte mancınığın inemeyeceği seviyeler (Görkem, 2026-12-16: başkentin Konak'ı 1'de kalır).
+var siege_capital_keep_levels: Dictionary[String, int] = {}
 var siege_rival_repair_hours: float = 6.0
 ## Turlu savaş (bkz. Battles; balance.json › battle). battle_rounds: [{max_units, rounds}] (max_units artan).
 var battle_base_minutes: float = 8.0
@@ -97,11 +99,13 @@ static func parse(d: Dictionary, check: DataCheck, resource_ids: Array[String],
 	def.test_tools = check.get_bool(d, "test_tools", "")
 	if d.has("siege"):
 		var siege := check.get_dict(d, "siege", "")
-		check.check_keys(siege, "siege", ["units_base", "units_per_level", "keep_levels", "rival_repair_hours"])
+		check.check_keys(siege, "siege", ["units_base", "units_per_level", "keep_levels", "capital_keep_levels", "rival_repair_hours"])
 		def.siege_units_base = check.get_int(siege, "units_base", "siege", 1)
 		def.siege_units_per_level = check.get_int(siege, "units_per_level", "siege", 0)
 		def.siege_keep_levels = check.get_id_int_map(siege, "keep_levels", "siege", building_ids, 0) \
 				if siege.has("keep_levels") else ({} as Dictionary[String, int])
+		def.siege_capital_keep_levels = check.get_id_int_map(siege, "capital_keep_levels", "siege", building_ids, 0) \
+				if siege.has("capital_keep_levels") else ({} as Dictionary[String, int])
 		def.siege_rival_repair_hours = check.get_number(siege, "rival_repair_hours", "siege", 0.01)
 	if d.has("battle"):
 		var battle := check.get_dict(d, "battle", "")

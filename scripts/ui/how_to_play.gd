@@ -138,9 +138,10 @@ func _slides() -> Array[Dictionary]:
 					+ "Puanı (ZP) biriktiren kazanır. Köyünü büyüt, ordunu kur, komşularını alt et: hepsi ZP içindir.") % days,
 			"images": [CITY]},
 		{"section": "GİRİŞ", "title": "Zafer Puanı nereden gelir?",
-			"text": ("Haritadaki her rakip beylik bir bölgenin merkezidir. Merkezi tutan her gün ZP biriktirir; uzaktaki "
-					+ "güçlü beylikler daha değerlidir. Bir beyliği Reis'le fethedersen orası senin köyün olur, "
-					+ "birikmiş ZP'si de seninle gelir. Köyünü kaybedersen içindeki ZP de gider."),
+			"text": ("Harita rakip beyliklerin çevresinde bölgelere ayrılır. Bölgede nüfusu en yüksek olan bölgeyi "
+					+ "tutar ve her gün ZP kazanır; ZP o bölgedeki köylerinde birikir. Bir köyü Reis'le fethedersen "
+					+ "birikmiş ZP'si de seninle gelir; köyünü kaybedersen içindeki ZP de gider. Mancınık bir köyün "
+					+ "Konak'ını yıkarsa ZP'si silinir."),
 			"images": [BUILDING % "saray_3", FIGURE % "subasi"]},
 		{"section": "GELİŞME", "title": "Ekonomi: kaynak, depo, bina",
 			"text": ("Dört kaynak var: kereste, kil, demir ve tahıl. Araziler sekmesindeki alanları yükselterek üretimi "
@@ -149,8 +150,8 @@ func _slides() -> Array[Dictionary]:
 			"images": [BUILDING % "konak_3", BUILDING % "depo_3", BUILDING % "ambar_3"]},
 		{"section": "GELİŞME", "title": "Askerî güç: ordu ve fetih",
 			"text": ("Kışla ve Ahır'da asker eğit. Eşkıya obalarını yağmala, vahaları kahramanınla ilhak et. Sur ve Sığınak "
-					+ "köyünü korur. Güçlenince Reis'li ordularla rakip beylikleri fethet: ZP veren bölge merkezleri "
-					+ "böyle ele geçer."),
+					+ "köyünü korur. Güçlenince Reis'li ordularla rakip beylikleri fethet: bölgede nüfusun artar, "
+					+ "biriken ZP'leri de senin olur."),
 			"images": [FIGURE % "mizrakci", FIGURE % "kilic", FIGURE % "akinci"]},
 		{"section": "GELİŞME", "title": "Diplomasi: tabiiyet ve takım",
 			"text": ("Her rakibi fethetmen gerekmez: yendiğin beyliği tabi edip haraç alabilirsin. Çevrimiçi oyunda takım "

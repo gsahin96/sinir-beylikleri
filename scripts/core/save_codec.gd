@@ -69,8 +69,10 @@ extends RefCounted
 ##   54: Hayvancılık (köyde "herd": hayvan → adet; seferlerin ganimetinde ve raporlarda hayvan anahtarları); eskilerde
 ##       yok: köyler başlangıç sürüsüyle (livestock.json › start)
 ##   55: Hayvancılık 2. sürüm (köyde "products" ve "workshop": {craft, cook}; kahramanda "foods"); eskilerde boş
+##   56: Bölgeyi nüfus tutar (Görkem, 2026-12-16): ZP köyde ("vp") ve beylik yerinde ("vp"), bölgede "holder"; eski
+##       kayıtta bölgenin "vp"si merkezdeki köye ya da beyliğe aktarılır
 ##   52: Kahramanın ölüm sayısı (kahramanda "deaths"; diriltme her ölümde pahalanır); eskilerde ölüyse 1, değilse 0
-const CURRENT_VERSION := 55
+const CURRENT_VERSION := 56
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -270,17 +272,26 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 
 
 ## Bölgeler ve tur. Merkezinde ne beylik ne oyuncu köyü olan bölge atılır; bölgesi olmayan beyliklere bölge kurulur.
+## Tutanların payları okununca hesaplanır (Victory.refresh).
 static func _decode_victory(db: GameDb, s: GameStateData, d: Dictionary, warnings: PackedStringArray) -> void:
 	s.regions.clear()
 	var used := {}
 	var list: Array = d.get("regions") if d.get("regions") is Array else []
 	for entry: Variant in list:
 		var region: Region = Region.from_dict(entry) if entry is Dictionary else null
-		if region == null or used.has(region.key()) or used.has(region.id) or Victory.holder(s, region) == null:
+		if region == null or used.has(region.key()) or used.has(region.id) or not _center_occupied(s, region):
 			warnings.append("Kayıttaki bir bölge geçersizdi, kaldırıldı.")
 			continue
 		used[region.key()] = true
 		used[region.id] = true
+		if region.legacy_vp > 0.0:   # v56 öncesi: ZP merkezde birikirdi; merkezdeki köye ya da beyliğe geçer
+			var village := s.any_village_at(region.x, region.y)
+			var site := s.site_at(region.x, region.y)
+			if village != null:
+				village.vp += region.legacy_vp
+			elif site != null and site.is_rival():
+				site.vp += region.legacy_vp
+			region.legacy_vp = 0.0
 		s.regions.append(region)
 	Victory.ensure_regions(db, s)
 	# Bölge merkezindeki (başkent olmayan) köy ancak fethedilmiş bir beylik olabilir (Göçmen oraya köy kuramaz):
@@ -306,6 +317,14 @@ static func _decode_victory(db: GameDb, s: GameStateData, d: Dictionary, warning
 	for entry: Variant in teams:
 		if entry is Dictionary and _is_number(entry.get("vp")) and entry.get("kind") is String:
 			s.round_teams.append(entry)
+	Victory.refresh(db, s)   # tutanların payları (kayıtta yok)
+
+
+## Bölge merkezinde bir köy ya da beylik var mı (merkezler beyliklerin başlangıç kareleridir; fetihle köy ve beylik
+## yer değiştirir, kare hiç boşalmaz). Boşsa bölge bozuk kayıttır.
+static func _center_occupied(s: GameStateData, region: Region) -> bool:
+	var site := s.site_at(region.x, region.y)
+	return s.any_village_at(region.x, region.y) != null or (site != null and site.is_rival())
 
 
 ## Köyler. Her köy yeni köy varsayılanlarıyla kurulur, kayıttakiyle doldurulur (bağlam o köy). Hiç geçerli köy
@@ -358,6 +377,7 @@ static func _decode_village(db: GameDb, s: GameStateData, d: Dictionary, warning
 	s.village.loyalty = clampf(float(loyalty["value"]), 0.0, db.rivals.loyalty_max) \
 			if _is_number(loyalty.get("value")) else db.rivals.loyalty_max
 	s.village.loyalty_time = float(loyalty["time"]) if _is_number(loyalty.get("time")) else 0.0
+	s.village.vp = maxf(0.0, float(d["vp"])) if _is_number(d.get("vp")) else 0.0
 	s.village.auto_supply = d.get("auto_supply") is bool and d["auto_supply"]
 	var reserve := float(d["supply_reserve"]) if _is_number(d.get("supply_reserve")) else -1.0
 	s.village.supply_reserve = reserve if reserve in Caravans.reserve_options(db) else -1.0
@@ -1071,6 +1091,8 @@ static func _revive_dead_camps(_db: GameDb, s: GameStateData, now: float) -> voi
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		55:
+			pass  # v55 → v56: ZP köyde; bölgenin eski "vp"si okumada merkezdekine aktarılır (_decode_victory).
 		54:
 			pass  # v54 → v55: hayvancılık 2. sürüm (ürünler, Tabakhane/Aşhane işleri, yemekler); okumada boş.
 		53:

@@ -47,6 +47,8 @@ var loyalty: float = 0.0
 ## Rakibin savaş puanları (sıralama; yalnızca oyuncuyla savaşlardan, bkz. Victory.battle_points).
 var attack_points: float = 0.0
 var defense_points: float = 0.0
+## Beylik yerinde biriken Zafer Puanı (Görkem, 2026-12-16; Victory). Fethedilince köye geçer.
+var vp: float = 0.0
 ## Rakibin koçbaşıyla yıkılan sur seviyeleri ve yıkım anı (onarım bu andan sayılır; bkz. Siege.rival_damage_at).
 var wall_damage: int = 0
 var wall_damage_time: float = 0.0
@@ -102,7 +104,7 @@ func to_dict() -> Dictionary:
 		"name": name, "color": color, "civ": civ, "next_level_at": next_level_at, "regen": regen.duplicate(),
 		"next_attack_at": next_attack_at, "vassal": vassal, "rebellion_check_at": rebellion_check_at,
 		"rebellion_warned": rebellion_warned, "owner": owner_village, "loyalty": loyalty,
-		"attack_points": attack_points, "defense_points": defense_points,
+		"attack_points": attack_points, "defense_points": defense_points, "vp": vp,
 		"wall_damage": {"levels": wall_damage, "time": wall_damage_time},
 		"scouted": scouted.duplicate(true), "grudges": grudges.duplicate(), "pace": pace, "holds": holds,
 		"parent": parent, "next_expand_at": next_expand_at, "next_found_at": next_found_at, "rival_owner": rival_owner,
@@ -149,6 +151,7 @@ static func from_dict(d: Dictionary) -> MapSite:
 	site.loyalty = float(d["loyalty"]) if typeof(d.get("loyalty")) in [TYPE_INT, TYPE_FLOAT] else -1.0
 	site.attack_points = maxf(0.0, float(d["attack_points"])) if typeof(d.get("attack_points")) in [TYPE_INT, TYPE_FLOAT] else 0.0
 	site.defense_points = maxf(0.0, float(d["defense_points"])) if typeof(d.get("defense_points")) in [TYPE_INT, TYPE_FLOAT] else 0.0
+	site.vp = maxf(0.0, float(d["vp"])) if typeof(d.get("vp")) in [TYPE_INT, TYPE_FLOAT] else 0.0
 	var wall_src: Dictionary = d.get("wall_damage") if d.get("wall_damage") is Dictionary else {}
 	if typeof(wall_src.get("levels")) in [TYPE_INT, TYPE_FLOAT] and typeof(wall_src.get("time")) in [TYPE_INT, TYPE_FLOAT]:
 		site.wall_damage = clampi(int(wall_src["levels"]), 0, maxi(0, site.level))

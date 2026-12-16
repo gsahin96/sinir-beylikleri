@@ -108,6 +108,7 @@ func test_high_titles_need_regions() -> void:
 	s.sites[site.key()] = site
 	Victory.ensure_regions(db, s)
 	Rivals.conquer(db, s, site)
+	Victory.refresh(db, s)
 	check_eq(Titles.regions_held(s), 1)
 	check_eq(Titles.earned_rank(db, s), 3, "Sancakbeyi")
 

@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Turun uzunluğu (oyun günü).
 var round_days: float = 30.0
-## Bölge merkezinin günlük ZP'si = bu değer × merkezdeki beyliğin başlangıç seviyesi.
+## Bölgenin günlük ZP'si = bu değer × merkezindeki beyliğin başlangıç seviyesi (tek oyunculu).
 var vp_per_day_per_level: float = 1.0
 ## Savaş puanı = Σ öldürülen × (saldırı + piyade savunması) / bu değer.
 var battle_points_divisor: float = 10.0
