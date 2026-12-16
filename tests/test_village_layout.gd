@@ -97,3 +97,56 @@ func test_unknown_plot_size_is_reported() -> void:
 	var db := GameDb.from_dicts(files)
 	check_error_contains(db.errors, ["village_layout.json", "yok_boyle_bina"])
 	check_error_contains(db.errors, ["village_layout.json", "sayı olmalı"])
+
+
+## Meydan ve sokak dekorları (visuals.json › village_town.params.decor): öğeler yollara (meydanın döşeli dairesi
+## dışında), arsalara, binaların önüne ve birbirine taşmaz.
+func test_decor_stays_clear() -> void:
+	var db := _db()
+	var layout := db.village_layout
+	var town := db.visuals.params_for("village_town", 0)
+	var decor: Dictionary = town.get("decor", {})
+	check(not decor.is_empty() and bool(decor.get("enabled", true)), "dekor açık")
+	var plaza: Dictionary = town.get("plaza", {})
+	var plaza_r := float(plaza.get("radius", 0.0))
+	var scale_all := float(decor.get("scale", 1.0))
+	var circles: Array[Vector3] = []
+	for item: Dictionary in decor.get("items", []):
+		var at: Array = item["at"]
+		circles.append(Vector3(float(at[0]), float(at[1]), float(item["r"]) * scale_all * float(item.get("scale", 1.0))))
+	check(circles.size() >= 15, "meydanda ve sokaklarda yeterince dekor")
+	for i in circles.size():
+		var c := Vector2(circles[i].x, circles[i].y)
+		var r := circles[i].z
+		var name := "%d. dekor (%s)" % [i, decor["items"][i]["type"]]
+		for id in _ids(db):
+			var rect := VillagePlan.plot_rect(layout, id)
+			check(not _circle_hits_rect(c, r, rect.grow(0.1)), "%s %s arsasına taşıyor" % [name, id])
+			check(not _circle_hits_rect(c, r, _front_zone(layout, id)), "%s %s binasının önünü kapatıyor" % [name, id])
+		for index in layout.roads.size():
+			var road := layout.roads[index]
+			for k in road.size() - 1:
+				var n := maxi(1, ceili(road[k].distance_to(road[k + 1]) / 0.1))
+				for s in n + 1:
+					var q := road[k].lerp(road[k + 1], float(s) / n)
+					if q.length() < plaza_r:
+						continue   # meydan döşeli
+					check(q.distance_to(c) >= r + layout.road_width / 2.0 - 0.01, "%s %d. yolun üstünde" % [name, index])
+		for j in range(i + 1, circles.size()):
+			check(c.distance_to(Vector2(circles[j].x, circles[j].y)) >= r + circles[j].z - 0.05,
+					"%s ile %d. dekor üst üste" % [name, j])
+
+
+## Binanın önü: baktığı kenarın ortasında arsa genişliğinin %40'ı, 1,2 m derinliğinde şerit.
+func _front_zone(layout: VillageLayoutDef, id: String) -> Rect2:
+	var angle := VillagePlan.facing(layout, id)
+	var dir := Vector2(sin(angle), cos(angle))
+	var half := layout.size_of(id) / 2.0
+	var c: Vector2 = layout.plots[id] + dir * (half + 0.6)
+	var along := Vector2(absf(dir.y), absf(dir.x)) * half * 0.4 + Vector2(absf(dir.x), absf(dir.y)) * 0.6
+	return Rect2(c - along, along * 2.0)
+
+
+static func _circle_hits_rect(c: Vector2, r: float, rect: Rect2) -> bool:
+	var q := Vector2(clampf(c.x, rect.position.x, rect.end.x), clampf(c.y, rect.position.y, rect.end.y))
+	return q.distance_to(c) < r

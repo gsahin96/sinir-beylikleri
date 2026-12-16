@@ -668,6 +668,130 @@ func _mound(center: Vector3, radius: float, height: float, material: String = "e
 
 
 
+# --- Köy dekorları (Görkem'in isteği, 2026-12-16; visuals.json › village_town.params.decor) ---
+# Meydana ve sokaklara yalnızca görsel küçük parçalar: kuyu/çeşme, tezgâh, araba, fıçı, sandık, saman, odun, yalak,
+# fener, sedir, çitli bostan. Medeniyetin dekor modeli (`<medeniyet>_decor_model`) bunlardan bazılarını kendi
+# parçalarıyla yeniden yazar (_decor_<tür>). Her öğe kendi pivotunda (konum, yön, ölçek) kurulur, sonunda durağan
+# parçalar tek meshte birleşir; fenerler gece yanar.
+
+## Dekor öğelerini kurar: `items` [{type, at: [x, z], rot: derece, r: yarıçap, scale?}], `y` zemin üstü.
+## Plot, etiket ve tıklama kutusu kullanılmaz.
+func build_decor(items: Array, y: float, scale_all: float = 1.0) -> void:
+	_plot.visible = false
+	_label.visible = false
+	_shape.disabled = true
+	_spinners.clear()
+	var root := _model
+	for item: Dictionary in items:
+		var kind := str(item.get("type", ""))
+		var method := "_decor_" + kind
+		if not has_method(method):
+			push_warning("[Dekor] Bilinmeyen dekor türü: %s" % kind)
+			continue
+		var at: Array = item.get("at", [0, 0])
+		var pivot := Node3D.new()
+		pivot.position = Vector3(float(at[0]), y, float(at[1]))
+		pivot.rotation.y = deg_to_rad(float(item.get("rot", 0.0)))
+		pivot.scale = Vector3.ONE * scale_all * float(item.get("scale", 1.0))
+		root.add_child(pivot)
+		_model = pivot
+		call(method, item)
+	_model = root
+	if _bake_static:
+		_bake_static_parts()
+
+
+## Fener öğesi için gece yanan küçük nokta ışığı (`_model` pivotunda, `at` yüksekliğinde).
+func _decor_light(at: Vector3, light_range: float = 2.6) -> void:
+	var light := OmniLight3D.new()
+	light.position = at
+	light.omni_range = light_range
+	light.shadow_enabled = false
+	_model.add_child(light)
+	NightLights.register_light(light)
+
+
+func _decor_well(_item: Dictionary) -> void:
+	_fountain(Vector3.ZERO, 0.45)
+
+
+func _decor_stall(_item: Dictionary) -> void:
+	_stall(Vector3.ZERO, 0.9, 0.6)
+	_crates([Vector3(0.65, 0, -0.1)], 0.24, "plank")
+
+
+func _decor_cart(item: Dictionary) -> void:
+	_cart(Vector3.ZERO, str(item.get("load", "sack")))
+
+
+func _decor_haycart(_item: Dictionary) -> void:
+	_cart(Vector3.ZERO, "hay")
+	_mound(Vector3(0, 0.34, 0), 0.25, 0.18, "hay")
+
+
+func _decor_barrels(_item: Dictionary) -> void:
+	for p: Vector3 in [Vector3(-0.15, 0, 0), Vector3(0.15, 0, 0.05), Vector3(0, 0, -0.22)]:
+		_barrel(p)
+	_barrel(Vector3(0.0, 0.3, -0.02))
+
+
+func _decor_crates(_item: Dictionary) -> void:
+	_crates([Vector3(-0.16, 0, 0), Vector3(0.16, 0, 0.04), Vector3(0, 0, -0.26)], 0.28, "plank")
+	_crates([Vector3(0.0, 0.22, -0.02)], 0.24, "timber")
+	_sacks(Vector3(0.3, 0, 0.28), 2)
+
+
+func _decor_hay(_item: Dictionary) -> void:
+	_hay_pile(Vector3(-0.15, 0, 0), 0.38)
+	_hay_pile(Vector3(0.3, 0, 0.2), 0.26)
+
+
+func _decor_woodpile(_item: Dictionary) -> void:
+	_log_pile(Vector3.ZERO, 0.8, 2)
+	_box(Vector3(0.22, 0.2, 0.22), Vector3(0.6, 0, 0.1), "timber")   # balta kütüğü
+
+
+func _decor_trough(_item: Dictionary) -> void:
+	_water_trough(Vector3.ZERO)
+
+
+func _decor_lamp(_item: Dictionary) -> void:
+	_box(Vector3(0.07, 1.0, 0.07), Vector3.ZERO, "iron")
+	_box(Vector3(0.16, 0.18, 0.16), Vector3(0, 1.0, 0), "lamp")
+	_pyramid(0.22, 0.1, 1.18, Vector3.ZERO, "iron")
+	_decor_light(Vector3(0, 1.05, 0))
+
+
+func _decor_bench(_item: Dictionary) -> void:
+	_box(Vector3(0.7, 0.06, 0.2), Vector3(0, 0.2, 0), "timber")
+	for sx: float in [-0.28, 0.28]:
+		_box(Vector3(0.06, 0.2, 0.16), Vector3(sx, 0, 0), "timber")
+
+
+## Çitli bostan: toprak sıralar, filizler, çevresinde çit (önde aralık).
+func _decor_garden(item: Dictionary) -> void:
+	var size: Array = item.get("size", [1.4, 1.0])
+	var hx := float(size[0]) / 2.0
+	var hz := float(size[1]) / 2.0
+	_box(Vector3(hx * 2.0 - 0.1, 0.04, hz * 2.0 - 0.1), Vector3.ZERO, "soil")
+	var rows := maxi(2, floori(hz * 2.0 / 0.28))
+	for i in rows:
+		var z := -hz + 0.18 + i * (hz * 2.0 - 0.36) / maxf(rows - 1, 1)
+		_box(Vector3(hx * 2.0 - 0.3, 0.06, 0.1), Vector3(0, 0.04, z), "soil_dark")
+		for k in floori(hx * 2.0 / 0.25):
+			_box(Vector3(0.08, 0.12, 0.08), Vector3(-hx + 0.25 + k * 0.25, 0.08, z), "sprout")
+	_decor_fence_run(Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz))
+	_decor_fence_run(Vector3(-hx, 0, -hz), Vector3(-hx, 0, hz))
+	_decor_fence_run(Vector3(hx, 0, -hz), Vector3(hx, 0, hz))
+	_decor_fence_run(Vector3(-hx, 0, hz), Vector3(-0.2, 0, hz))
+	_decor_fence_run(Vector3(0.2, 0, hz), Vector3(hx, 0, hz))
+
+
+## Dekor çiti (medeniyetin dekor modeli kendi çitini verir).
+func _decor_fence_run(a: Vector3, b: Vector3) -> void:
+	_fence(a, b, 0.36)
+
+
 # --- Hayvancılık parçaları (Ağıl, Tabakhane, Aşhane; dört medeniyet, 2026-12-16) ---
 
 ## Koyun: yün gövde, koyu baş ve bacaklar (`facing` +1 başı +x'e).

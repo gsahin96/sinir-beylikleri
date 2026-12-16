@@ -26,14 +26,17 @@ const HOUSE_LIFT := 0.15
 var _houses: Array[Sprite3D] = []
 var _house_rules: Dictionary = {}
 var _plot_sizes: Dictionary = {}
+## Ağaç ve evlerin kaçındığı daireler (x, z, yarıçap): meydan ve sokak dekorları (VillageView).
+var _keep_clear: Array[Vector3] = []
 
 
 ## `roads`: Array[Array[Vector2]] (köy yolları); `radii`: sur elipsi (0 ise sur içi zemin ve ağaçlar yok);
 ## `plots`: bina kimliği → arsa merkezi (Vector2); `ground_y`: görünümün zemin üstü; `plot_sizes`: bina kimliği →
 ## arsanın kapladığı kare kenarı (yoksa `plot_size`; arsalar binaya göre, 2026-12-16).
 func build(params: Dictionary, roads: Array, road_width: float, radii: Vector2, plots: Dictionary,
-		plot_size: float, ground_y: float, plot_sizes: Dictionary = {}) -> void:
+		plot_size: float, ground_y: float, plot_sizes: Dictionary = {}, keep_clear: Array[Vector3] = []) -> void:
 	_plot_sizes = plot_sizes
+	_keep_clear = keep_clear
 	for child in get_children():
 		child.queue_free()
 	if not bool(params.get("enabled", true)):
@@ -232,7 +235,7 @@ func _build_trees(trees: Dictionary, streets: Array, half: float, circles: Array
 			best = minf(best, Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0))
 		for points: Array[Vector2] in streets:
 			best = minf(best, Scenery.distance_to_polyline(p, points) - half)
-		for circle in circles:
+		for circle in circles + _keep_clear:
 			best = minf(best, p.distance_to(Vector2(circle.x, circle.y)) - circle.z)
 		for h in houses:
 			best = minf(best, p.distance_to(h) - house_size * 0.8)

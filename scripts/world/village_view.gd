@@ -110,12 +110,55 @@ func _build_town() -> bool:
 		plots[id] = db.village_layout.plots[id]
 	var town := (load(scene) as PackedScene).instantiate() as TownStreets
 	_static_root.add_child(town)
+	var decor := _decor_rules(civ)
 	town.build(params, db.village_layout.roads, db.village_layout.road_width, _wall_radii(), plots,
-			db.village_layout.plot_size, GROUND_TOP, extents)
+			db.village_layout.plot_size, GROUND_TOP, extents, _decor_circles(decor))
 	_town = town
 	_town_params = params
+	_build_decor(decor, town)
 	_refresh_houses()
 	return true
+
+
+## Meydan ve sokak dekorları (Görkem'in isteği, 2026-12-16; yalnızca görsel): medeniyetin şehir görünümündeki
+## `decor` {enabled, scene, scale, items}; öğe listesi yazılmamışsa varsayılan `village_town`'ınki (yerler bütün
+## medeniyetlerde aynı, parçalar medeniyetin dekor modelinden). Kapalıysa ya da sahne yoksa {}.
+func _decor_rules(civ: String) -> Dictionary:
+	var visuals := GameData.db.visuals
+	var own: Dictionary = visuals.params_for(visuals.entity_for(civ, TOWN_ID), 0).get("decor", {})
+	var base: Dictionary = visuals.params_for(TOWN_ID, 0).get("decor", {})
+	if own.is_empty() and base.is_empty():
+		return {}
+	var rules := base.duplicate()
+	rules.merge(own, true)
+	if not bool(rules.get("enabled", true)) or str(rules.get("scene", "")).is_empty():
+		return {}
+	return rules
+
+
+## Dekor öğelerinin kapladığı daireler (x, z, yarıçap × ölçek): ağaçlar ve tarlalar kaçınsın.
+func _decor_circles(rules: Dictionary) -> Array[Vector3]:
+	var circles: Array[Vector3] = []
+	var scale_all := float(rules.get("scale", 1.0))
+	for item: Dictionary in rules.get("items", []):
+		var at: Array = item.get("at", [0, 0])
+		circles.append(Vector3(float(at[0]), float(at[1]),
+				float(item.get("r", 0.5)) * scale_all * float(item.get("scale", 1.0))))
+	return circles
+
+
+func _build_decor(rules: Dictionary, parent: Node3D) -> void:
+	if rules.is_empty():
+		return
+	var packed := load(str(rules["scene"])) as PackedScene
+	if packed == null:
+		push_error("[VillageView] Dekor sahnesi yüklenemedi: %s" % rules["scene"])
+		return
+	var decor := packed.instantiate()
+	decor.name = "Decor"
+	parent.add_child(decor)
+	decor.call("build_decor", rules.get("items", []), GROUND_TOP + TownStreets.EARTH_LIFT,
+			float(rules.get("scale", 1.0)))
 
 
 ## Durum yüklenince binalar yeniden kurulur (EntityView); medeniyet değiştiyse (görünüm ilk kurulduğunda kayıt
@@ -177,6 +220,7 @@ func _build_scenery(outer: Vector2) -> void:
 		if db.buildings.has(building_id) \
 				and (radii.x <= 0.0 or Vector2(at.x / radii.x, at.y / radii.y).length() > 1.0):
 			outer_plots.append(Vector3(at.x, at.y, float(extents[building_id]) / 2.0))
+	var decor_circles := _decor_circles(_decor_rules(GameState.data.civilization if GameState.is_running() else ""))
 	var occupied := func(p: Vector2) -> float:
 		var best := INF
 		if radii.x > 0.0 and radii.y > 0.0:
@@ -187,6 +231,8 @@ func _build_scenery(outer: Vector2) -> void:
 		for at: Vector3 in outer_plots:
 			var d := Vector2(maxf(absf(p.x - at.x) - at.z, 0.0), maxf(absf(p.y - at.y) - at.z, 0.0))
 			best = minf(best, d.length() - wall_margin)
+		for c: Vector3 in decor_circles:
+			best = minf(best, p.distance_to(Vector2(c.x, c.y)) - c.z)
 		return best
 	var scenery := (load(scene) as PackedScene).instantiate() as Scenery
 	_static_root.add_child(scenery)
