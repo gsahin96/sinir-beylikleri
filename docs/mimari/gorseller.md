@@ -184,5 +184,84 @@
 - **Denetim:** karşılaştırma aracı (scratchpad, geçici): her satır bir bina, sütunlar [PNG aşama n, model n], oyunun
   kamerası ve ölçeği, önde 1,75 m ölçü insanı, `night=1` gece. Köy görüntüleri `main.gd`'ye geçici satırlarla (yeni oyun,
   bütün binalar seviye 2 / 5 / 10, saat 12 ve 22; `APPDATA` geçici klasöre yönlendirilerek, kayda dokunmadan).
-- **Bilinen:** Kuşatma Atölyesi ve Ağıl her medeniyette Osmanlı modeli (önceden de öyleydi); şehrin mahalle evleri hâlâ
-  2B çizim (`TownStreets`, bu işin dışında).
+- **Bilinen:** Kuşatma Atölyesi ve Ağıl her medeniyette Osmanlı modeli (önceden de öyleydi; 2026-12-16'da medeniyete
+  göre yapıldı, §4.63); şehrin mahalle evleri hâlâ 2B çizim (`TownStreets`, bu işin dışında).
+
+### 4.63 Köy: binalar sokağa dönük, binaya göre arsa, meydan dekorları, hayvancılık binaları ve atölye medeniyete göre (Görkem'in isteği, 2026-12-16; ayrı dalda uygulandı)
+- **İstek (Görkem):** modeller artık 3B, döndürülebilir; binalar birbirine ve sokağa baksın (örnek: stok bir izometrik
+  liman köyü tanıtım resmi, yalnızca düzen ve hava için: evler sokaklara ve meydana dönük, sıkışık, aralarında fıçı,
+  sandık); meydanda ve sokaklarda dekor; binalar aynı büyüklükte olmasın; Ağıl, Tabakhane, Aşhane medeniyete göre.
+- **Arsa boyutu** (`village_layout.json › plot_sizes`, varsayılan `plot_size` 4): Konak ve Saray 6,5; İbadethane 5,5;
+  Medrese, Kışla, Pazar, Ağıl 5; Ahır, Hamam, Atölye 4,5; Aşhane 3,5; Sığınak 2,8; ötekiler 4 m. `VillageLayoutDef`
+  (`scripts/core/data/`; yalnızca yerleşim verisi) `plot_sizes`, `facing`, `facing_snap`, `plot_fit` alanlarını okur
+  (isteğe bağlı; bilinmeyen bina ya da sayı olmayan değer hata); `size_of(id)`, `fit_of(id)`.
+  **Modelin arsaya uyması** (`plot_fit`): modeller 4 m'lik arsaya göre kurulu; köyde taban arsa/4 kadar, yükseklik
+  (arsa/4)^0,5 kadar (en az 0,85: küçük binaların kapısı insan boyundan çok inmesin) ölçeklenir, `params.scale`'le
+  çarpılır. Konak ve Saray ~1,6 kat geniş, ~1,27 kat yüksek; Sığınak 0,7 geniş, 0,85 yüksek. Japon binalarının insan
+  ölçeği öbür medeniyetlerle aynı kuralla korunur (kapılar Osmanlı'nınki kadar; büyük binalarda en çok ~%27 yüksek).
+- **Yeni yerleşim** (arsalar büyüyünce çakışıyordu): Konak meydanın arkasında `[0, −1,2]` (önünde kapı yoluna açılan
+  meydan), meydanın yarıçapı 6,2 (dört medeniyette); Silahhane ve Depo meydanın iki yanında (`[±8,8, 0]`, meydandan
+  kısa sokak); halka yolun dışında 14 bina (kapının solundan: Ahır, Kışla, Hamam, Saray, Atölye, Medrese, İbadethane,
+  Değirmen, Kiremithane, Hızarhane, Dökümhane, Ambar, Sığınak, Pazar), her birine halkadan kısa sokak; Ağıl,
+  Tabakhane, Aşhane surun dışında kapının solunda, kapı yolundan ayrılan **dış yolun** kenarında (Ağıl `[−21,5, 16,6]`;
+  Görkem'in onayladığı "surun dışında, sol köşede" yerine yakın). Yerleşim bir Python betiğiyle (scratchpad, geçici:
+  halka boyunca açıya göre arsaları sırayla yerleştiren çözücü ve kuşbakışı çizim) bulundu.
+- **Yön** (`VillagePlan`, `scripts/world/village_plan.gd`): modellerin ön yüzü +z (kapılar orada). Bina, arsasının
+  dışındaki en yakın yol noktasına döner (kendi kısa sokağı halkaya ya da meydana çıktığı için binalar halka yola ve
+  meydana bakar), açı `facing_snap` (90°) katına yuvarlanır; `facing` {bina: derece} elle (Konak 0, Depo 270, Silahhane
+  90: üstünden yol geçen iç binalar). `EntityView._entity_rotation` (yeni; varsayılan 0) slotu y ekseninde döndürür;
+  Sur dönmez. Etiket kameraya dönük kalır, tıklama kutusu ve gece ışığı (modelin +x/+z köşesinde) binayla döner, ışık
+  böylece binanın önüne düşer. Sonuç: sol ve arka binalar ön yüzünü kameraya, sağ ve önde (kapı tarafındaki) binalar
+  arkasını gösterir.
+- **Arka yüzler çıplak kalmasın** (`BuildingModel._mirror_facade_parts`; `info.facing` 0 değilse, birleştirmeden
+  önce): +x ve +z yüzündeki ince parçalar (o eksende ≤ 0,14 m: pencere çerçevesi ve camı, kapı, kemer, kepenk, dikme,
+  derz, kalkan) yapıştıkları duvarın (eksenlere hizalı, her kenarı ≥ 0,45 m kutu; parça yüzün içinde) −x / −z yüzüne
+  aynalanır; aynası bitişik başka bir duvarın içine düşüyorsa konmaz. Cam ve fener malzemesi aynı kaldığı için arka
+  pencereler de gece yanar. Dört medeniyetin bütün modellerinde elle değişiklik gerekmedi.
+- **Görünüm:** `VillageView._entity_info` modele `plot_size`, `plot_fit`, `facing` verir (Sur hariç);
+  `BuildingModel.apply_visual` arsayı ve tıklama kutusunu yeniden kurar, ölçeği uygular; iskele ölçekli tepeden.
+  Şehir görünümünün ağaçları (`TownStreets`, yeni `plot_sizes` ve `keep_clear`) ve dış manzaranın ağaç ve tarlaları
+  (`_build_scenery`) arsaların döndürülmüş gerçek boyutundan ve dekorlardan kaçar.
+- **Meydan ve sokak dekorları** (`visuals.json › village_town.params.decor` {enabled, scene, scale 1,4, items};
+  medeniyete özgü `village_town`'da yalnızca `decor.scene`, öğe listesi ortak): 24 öğe (kuyu/çeşme, üç tezgâh,
+  fıçılar, araba, sedir, altı fener, çitli bostan, kapı yolunda yalak, fıçı, sandık; binaların arasında fıçı, sandık,
+  odun, saman; dış yolda iki saman arabası ve saman). Öğe: `type`, `at` [x, z], `rot` derece, `r` kapladığı yarıçap
+  (ölçeksiz), isteğe bağlı `scale`, bostanda `size`. `BuildingModel.build_decor` her öğeyi kendi pivotunda kurar
+  (`_decor_<tür>`; ortak biçimler `BuildingModel`'de), sonunda tek meshte birleştirir; fenerler gece yanar (`lamp` +
+  küçük nokta ışığı). Medeniyetin dekor modeli kendi biçimlerini yazar: `osmanli_decor_model` (taş döşemeli çıkrıklı
+  kuyu, çizgili İznik mavisi tenteli tezgâh, sedir, demir fener), `roma_decor_model` (heykelli mermer çeşme, amforalı
+  keten tenteli tezgâh, amfora yığını, tunç mangal, mermer sıra, alçak taş duvarlı bostan), `viking_decor_model`
+  (çimen damlı taş kuyu ve run taşı, deri ve kalkan tezgâhı, meşale, kütük sıra, örgü çit), `japon_decor_model` (damlı
+  ido, kova ve taş fener, noren'li tezgâh, sake fıçıları ve pirinç balyaları, taş fener, kırmızı örtülü sıra, bambu çit).
+  Kapatmak için `decor.enabled: false`.
+- **Ağıl, Tabakhane, Aşhane medeniyete göre** (`visuals.json › roma:agil` … `japon:ashane`, 0/4/8; Roma ölçeği
+  [1,08, 1,2]): Roma Ovile (kuru taş duvarlı ağıl → sıvalı ahır → iki kanatlı villa rustica, revak, servi), Coriaria
+  (keten tente → sıvalı atölye ve taş tabaklama havuzları → sütunlu revaklı atölye), Culina (tuğla fırın → sokağa bakan
+  mermer tezgâhlı thermopolium → revaklı sofralı büyük mutfak); Viking Fjós (örgü çitli ağıl → çimen damlı ahır → saman
+  damlı uzun ahır, samanlık, run taşı), Sútarahús (çimen damlı sundurma → atölye → padavra damlı atölye ve kurutma
+  iskelesi), Eldhús (açık ocak ve rüzgârlık → damdan tüten mutfak → kil fırın, çevirme şişi, uzun sofra); Japon Bokujō
+  (bambu çitli ağıl → saman damlı tahta ahır → irimoya damlı çiftlik evi, saman sundurması), Kawaya (sundurma → noren'li
+  tahta atölye → engawalı sıvalı atölye, taş fener), Daidokoro (kamado → dumanlıklı mutfak → engawalı büyük mutfak, iki
+  kamado, sake fıçıları, asılı fenerler). Ortak parçalar `BuildingModel`'e taşındı: `_sheep`, `_cow`, `_water_trough`,
+  `_hide_frame`, `_vat`, `_cauldron_hearth` (renkler `wool`, `wool_dark`, `hide`). Osmanlı'nınkiler (`agil_model` …)
+  değişmedi.
+- **Kuşatma Atölyesi medeniyete göre** (`roma:atolye`, `viking:atolye`, `japon:atolye`): Ballistarium (tente →
+  kızıl kuşaklı sıvalı atölye, sancak → kızıl kuşaklı taş avlu, iki atölye, scutum), Vígsmiðja (çimen damlı sundurma →
+  ocaklı tahta atölye → kazık çitli avlu, ejderli padavra damlı atölye, kalkanlar, meşaleler), Kōjō-sho (sundurma →
+  noren'li tahta atölye, nobori → sıvalı alçak duvarlı avlu, irimoya, taş fener); koçbaşı ve mancınık `BuildingModel`'de
+  (`_ram`, `_catapult`, `_wheel`).
+- **Testler** `tests/test_village_layout.gd` (7): arsa boyutları ve uyma ölçeği; arsalar birbirine (0,3 m), yollara
+  (kendi sokağı dışında, yol kenarından 0,15 m) ve sura (içtekiler surun 1 m içinde, dıştakiler 1 m dışında) taşmaz;
+  yönler (İbadethane +z, Kışla −z, Hamam +x, Depo elle 270); dekorlar yollara (meydanın döşeli dairesi dışında),
+  arsalara, binaların önüne (baktığı kenarın ortasında arsanın %40'ı genişliğinde, 1,2 m derinliğinde şerit) ve
+  birbirine taşmaz; bilinmeyen arsa boyutu hata verir.
+- **Denetim:** `tools/koy_onizle.tscn` (yeni geliştirme aracı): ana sahneyi kurar, verilen medeniyetle yeni oyun açar,
+  bütün binaları verilen seviyeye çıkarır, saati ayarlar, arayüzü gizler, ekran görüntüsünü PNG yazar ve çıkar
+  (`APPDATA` geçici klasöre yönlendirilerek, kayda dokunmadan; `main.gd`'ye geçici satır gerekmez). Dört medeniyet
+  seviye 2 / 5 / 10'da yakından (dış binalar, atölye, meydan) ve seviye 10'da gündüz (12:00) ve gece (22:00) tam köy
+  çekildi.
+- **Bilinen / açık:** Konak ve Saray büyüyünce bazı medeniyetlerde çok baskın (Roma Forum'u `scale` [1,12, 1,45] ×
+  uyma 1,27 ile ~7 m; Japon Tenshu ~8 m); istenirse `plot_fit.height_exponent` ya da kuralın `scale`'i düşürülür.
+  Önde ve sağda arkasını gösteren binaların +x/+z'deki avlu süsleri (tezgâh, saman, hayvan) arkada kalıp görünmez.
+  Kapalı köy yaşamı (`village_life`) yolları eski yerleşime göre; yeniden açılırsa elden geçirilmeli. Mahalle evleri
+  (`houses.max` 0) eski 4 m'lik arsa varsayımını kullanmıyor, yeni `plot_sizes`'tan kaçar.

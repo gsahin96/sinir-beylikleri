@@ -61,7 +61,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 ### 4.4 Sabit ölçek ve kamera (ileride gerçek modeller buna oturacak)
 - 1 Godot birimi = 1 metre.
 - **Kamera:** Ortografik, izometrik: X ekseni etrafında −30°, Y ekseni etrafında 45°. Yakınlaştırma = ortografik `size` değişimi. Kamera döndürme şimdilik yok.
-- Köy içi bina arsası: 4 × 4 m. Köy alanı 56 × 42 m, sur elipsi 24 × 17 m (Görkem'in kararı, 2026-12-11: 21 × 14,5'lik sur önündeki Ahır, Hamam ve Dökümhane'nin 2B çizimlerini örtüyordu; ölçüldü, büyüyünce hiçbir duvar arsa örtmüyor; önceden 48 × 36, ondan önce 40 × 30).
+- Köy içi bina arsası: 4 × 4 m (2026-12-16'dan beri binaya göre: Sığınak 2,8 … Konak ve Saray 6,5; §4.63). Köy alanı 56 × 42 m, sur elipsi 24 × 17 m (Görkem'in kararı, 2026-12-11: 21 × 14,5'lik sur önündeki Ahır, Hamam ve Dökümhane'nin 2B çizimlerini örtüyordu; ölçüldü, büyüyünce hiçbir duvar arsa örtmüyor; önceden 48 × 36, ondan önce 40 × 30).
 - Kaynak alanları: altıgen, köşeden köşeye 4 m (pointy-top), iki halka (6 + 12 = 18 alan), merkezde köy altıgeni.
 - Dünya haritası: her kare 4 × 4 m; boyut yeni oyunda seçilir (tek oyunculu 15×15 / 25×25 / 51×51, çevrimiçi 25×25 / 51×51; §4.34); tek oyunculuda oyuncu köyü (0,0) merkezde, 15×15'te koordinatlar −7..7.
 
@@ -95,7 +95,7 @@ scenes/
   models/             low-poly bina ve arazi modelleri (<id>_model, <tür>_field_model, wall_model)
   placeholders/       yer tutucular (building_block/field_hex/wall_ring/map_tile; yalnızca geri dönüş)
 tests/                basit mantık testleri (headless çalıştırılabilir)
-tools/                geliştirme araçları (oyuna dahil değil): gemini_yol.py (art/gemini'deki klasörlü ham resimleri adıyla bulur; resim araçlarının ortak yardımcısı), anasayfa_resmi.py (anasayfanın taş salon arka planı, §4.49), arazi_sablonu.gd (Gemini arazi resimleri için altıgen şablon, GEMINI_PROMPTLARI §14), arazi_resimleri.py (Gemini arazi çizimlerini keser ve ölçer, §4.44), bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), su_maskesi.py (çizimlerdeki suyun maskesi, §4.36), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd, net_team_smoke.gd ve net_joint_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), secim_resimleri.py (Gemini medeniyet seçim ekranı resimlerini arka plana çevirir, §4.41), oyun_ici_arayuz.py (oyun içi tahta/parşömen arayüz dokuları, §4.12), kahraman_video.py ve video_cevir.py (Gemini Omni videolarını Godot'nun .ogv'sine çevirir; ffmpeg ister, §4.18 sonu), koylu_hazirla.py (hazır CC0 köylüleri art/hazir'deki zip'lerden assets/characters'a alır, §4.54), paketle.py (dağıtım zip'i)
+tools/                geliştirme araçları (oyuna dahil değil): gemini_yol.py (art/gemini'deki klasörlü ham resimleri adıyla bulur; resim araçlarının ortak yardımcısı), anasayfa_resmi.py (anasayfanın taş salon arka planı, §4.49), arazi_sablonu.gd (Gemini arazi resimleri için altıgen şablon, GEMINI_PROMPTLARI §14), arazi_resimleri.py (Gemini arazi çizimlerini keser ve ölçer, §4.44), bina_resimleri.py ve parca_resimleri.py (Gemini bina çizimleri ve dönen parçalar, §4.37), su_maskesi.py (çizimlerdeki suyun maskesi, §4.36), tempo_sim.gd (tempo ölçümü, §4.26), net_smoke.gd, net_pvp_smoke.gd, net_team_smoke.gd ve net_joint_smoke.gd (ağ denemeleri), svg_onizle.gd (portre önizleme), kahraman_katman.py (kahramanın teçhizat katmanları, Gemini'den), quest_difficulty.gd + quest_order.gd (rehber sırası, §4.27), figur_uret.py (Genel Bakış'ın tam boy birlik çizimlerini üretir), secim_resimleri.py (Gemini medeniyet seçim ekranı resimlerini arka plana çevirir, §4.41), oyun_ici_arayuz.py (oyun içi tahta/parşömen arayüz dokuları, §4.12), kahraman_video.py ve video_cevir.py (Gemini Omni videolarını Godot'nun .ogv'sine çevirir; ffmpeg ister, §4.18 sonu), koylu_hazirla.py (hazır CC0 köylüleri art/hazir'deki zip'lerden assets/characters'a alır, §4.54), koy_onizle.tscn (köyün ekran görüntüsü: medeniyet, seviye, saat; §4.63), paketle.py (dağıtım zip'i)
 ```
 Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `GameState` (tek durum nesnesi + komutlar), `GameClock` (zaman ve advance), `SaveSystem`, `Sound` (ses, §4.29).
 
@@ -104,7 +104,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
 - Testler: `tests/test_*.gd` dosyaları `TestCase`'ten türer, `test_` ile başlayan her metot bir testtir. Çalıştırma: `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1).
 
-### 4.9–4.59 Ayrıntılı bölümler: `docs/mimari/` (dizin)
+### 4.9–4.63 Ayrıntılı bölümler: `docs/mimari/` (dizin)
 - **Kural:** §4.9–§4.48 (uygulanmış sistemlerin ayrıntısı) 2026-12-13'ten beri `docs/mimari/` altındaki dosyalarda; metin
   aynen taşındı, bölüm numaraları ve karar tarihleri korundu. Bu dosyalar CLAUDE.md'nin parçasıdır, kararların tek
   kaynağı yine bu ikisidir. **Bir konuda çalışmadan önce aşağıdaki dizinden o konunun dosyasını oku** (kod, kayıt biçimi,
@@ -169,6 +169,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.60 | Hayvancılık: Ağıl, koyun/sığır/at sürüsü, mevsimli doğum, kış yemi, atlıya at, öküz, satış, yağma | `docs/mimari/hayvancilik.md` |
 | 4.61 | Hayvancılık 2. sürüm: süt, kesim (deri, et), öküzle tarla, Tabakhane (deri eşya), Aşhane (yemek, can) | `docs/mimari/hayvancilik.md` |
 | 4.62 | Binalar yeniden low-poly 3B (dört medeniyet), gece ışıkları, `params.scale`, parça birleştirme | `docs/mimari/gorseller.md` |
+| 4.63 | Köy: binalar sokağa dönük (arka yüzler aynalanır), binaya göre arsa boyutu ve yeni yerleşim, meydan ve sokak dekorları, Ağıl/Tabakhane/Aşhane ve Atölye medeniyete göre | `docs/mimari/gorseller.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
