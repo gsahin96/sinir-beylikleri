@@ -57,6 +57,8 @@
 - `visuals.json`: tüm binalar model kullanır; seviye 0/4/8 → stage 1/2/3, en fazla seviye 5 olan üretim binalarında 0/2/4. Yer tutucular (`building_block.tscn`, `wall_ring.tscn`) yalnızca `default` kuralı ve geri dönüş için duruyor.
 
 ### 4.37 2B bina resimleri denemesi (Görkem'in isteği, 2026-12-10; Merkez Konak ve Depo)
+- **Geri alındı (Görkem, 2026-12-16): köy binaları yeniden kodla low-poly 3B (§4.61).** Aşağıdaki 2B kod
+  (`SpriteBuildingModel`, `assets/buildings/<medeniyet>_hd/`, araçlar) duruyor ama hiçbir bina kuralı kullanmıyor.
 - **Soru (Görkem):** Gemini PNG çizimleri doğrudan kullanılsa çok durağan mı görünür? 3B modelleri Gemini'ye
   yaptırma denemesi ayrıca: `docs/GEMINI_3B_DENEME.md` (glTF `.glb` şartnamesi; oyundaki modeller dosya değil, kodla
   kurulur).
@@ -122,3 +124,65 @@
   Yürürken bacaklar sallanır, gövdeler zıplar, tekerlekler döner (`ArmyModel.animate`, `MapView._place_marker`);
   altında yumuşak yuvarlak gölge. Beylik orduları beyliğin medeniyetinde (beylikler varsayılan medeniyetin kılığında).
   Pencerede dört medeniyet yan yana ve haritada denetlendi.
+
+### 4.61 Binalar yeniden low-poly 3B; gece ışıkları (Görkem'in kararı, 2026-12-16; ayrı dalda uygulandı)
+- **Karar (Görkem):** Gemini PNG bina çizimleri (§4.37) gece güzel görünmüyor, gün ışığı döngüsünde (§4.53) ışıkla
+  uyuşmuyor, boyutları birbirini tutmuyor. Dört medeniyetin bütün köy binaları kodla kurulan low-poly, düz renkli 3B
+  modellere döndü; PNG'ler yalnızca referans. **Seçim panelinin ve Genel Bakış'ın bina resmi (`params.image`) kalır**;
+  `visuals.json`'daki `sprite`, `anchor`, `smoke`, `spin`, `water_mask` alanları silindi. Sur zaten 3B (`wall_model`).
+  Test `test_game_db.gd › test_visual_lookup`: hiçbir kural `sprite_building_model` kullanmaz, her sahne var.
+- **Osmanlı ve Roma:** eski modeller (2026-12-09/10, Gemini çizimlerine göre yazılmıştı: `konak_model` …,
+  `forum_model` …) yeniden kullanılıyor; PNG'lerle yan yana çizilip karşılaştırıldı, biçim ve aşamalar tutuyor.
+  Roma arsası kum rengi (`RomanModel` `plot`, Osmanlı ve Viking'le aynı).
+- **Viking (17 bina, yeni):** `VikingModel` (`scripts/world/models/viking_model.gd`, `BuildingModel`'den yolla türer,
+  class_name yok): palet çizimlerden (kum arsa, kahverengi tahta, koyu dikme, gri taş, çimen / saman / padavra dam,
+  kırmızı-mavi-beyaz kalkan). Parçalar: `_hall` (taş temel + tahta duvar + derzler + köşe dikmeleri + dik beşik çatı),
+  `_v_roof` (taşan saçak, kalın dam kenarı, alınlık derzleri, padavra/saman sıraları, mahya, samanda çapraz çubuklar,
+  mahyanın üstünde çaprazlanan alınlık tahtaları, isteğe bağlı ejder başları), `_buttresses`, `_v_door`, `_window`
+  (kepenkli), `_torch`, `_wall_lamp`, `_shield` / `_shield_row`, `_palisade`, `_wattle`, `_rune_stone`, `_longship`
+  (`ribs_only`: yapımı süren iskelet), `_watch_tower`, `_clay_kiln`, `_forge`, `_tub`, `_stone_run`, `_weapon_rack`,
+  `_lawn`. Binalar `viking_<bina>_model.gd` / `.tscn` (Langhus: çimen damlı ev → saman damlı uzun ev, payandalar,
+  ejder başları → padavra damlı büyük salon, kalkan sırası, giriş kanadı, run taşı; Hof: kutsal alan → tapınak evi →
+  kat kat damlı stave tapınak; ötekiler çizimlerin üç aşaması).
+- **Feodal Japonya (16 bina, yeni; bir alt ajan yazdı, ana oturum denetledi):** `JapanModel`
+  (`scripts/world/models/japan_model.gd`, yolla türer, class_name yok; `BuildingModel`'deki `_jp_*` harita/minyatür
+  parçalarından ayrı): palet (kum arsa, gri ishigaki, beyaz sıva, koyu ahşap, mavi-gri kiremit, kırmızı, altın), parçalar
+  `_irimoya` (kalkık köşeli kırma-beşik çatı, alınlık +z'de, kiremit sıraları), `_hip`, `_kirizuma`, `_walls` ("plaster"
+  sıva + alt ahşap kuşak, "white" kale katı, "wood"), `_ishigaki`, `_window` (kafesli, "glass"), `_shoji` (kâğıdı "lamp":
+  gece ışır), `_jdoor`, `_engawa`, `_toro` (taş fener), `_lantern` (asılı fener), `_noren`, `_bamboo_fence`,
+  `_plaster_wall`, `_pine`, `_cherry`, `_rocks`, `_bales`, `_tub`, `_nobori`, `_rail`, `_jshed`, `_beam`. Binalar
+  `japon_<bina>_model.gd` / `.tscn` (Tenshu: konut → iki katlı kule → ishigaki üstünde üç katlı kale; Jinja: torii'li
+  türbe → büyük tapınak; ötekiler çizimlerin üç aşaması). İlk denemede kale dışı binaların üst katları da "white"
+  (kale katı) biçimindeydi ve seviye 10'da köy bir Tenshu ormanına dönüyordu: Ahır, Değirmen, Dökümhane, Hamam,
+  Hızarhane, Kiremithane ve Pazar'ın üst katları ahşap çatkılı sıva ("plaster" + dikmeler) yapıldı, Tenshu aşama 3
+  `scale` [1,05, 1,05]. Bilinen: Kiremithane 3, Ahır 3, Saray 2'nin saçağı arsadan ~0,1 m taşar; Tenshu'nun karahafu
+  ve Jinja'nın kōhai kıvrık çatıları düz beşik; Ahır'daki atlar tek renk; Japon binaları kat kat etek damı yüzünden
+  birbirine benziyor (çizimlerde de öyle), istenirse aşama 3'ler çeşitlendirilir.
+- **Ölçek:** 1 birim = 1 m, arsa 4 × 4 m, Osmanlı modellerinin "küçültülmüş" ölçeği (kat ~1,3–1,6 m, kapı ~1 m;
+  köylüler 0,95 m). Yeni `params.scale` (`BuildingModel.apply_visual`; sayı ya da [genel, dikey çarpan]; model düğümü
+  ölçeklenir, taban arsada kalır, etiket ve tıklama kutusu ölçekli tepeden): Roma modelleri öbürlerinden ~%35 alçaktı,
+  bütün Roma kuralları [1,08, 1,2], Forum aşama 2 [1,1, 1,35], aşama 3 [1,12, 1,45], Palatium 3 [1,1, 1,4], Templum 3
+  [1,05, 1,35]. Aşama 3 tepe yükseklikleri (m, etiket tepesi): Osmanlı Konak 5,6 / Saray 5,4 / Cami 5,0; Viking Langhus
+  ~5,2 / Konungshöll ~4,6 / Hof 5,5; Japon Tenshu ~6,2 / Gosho 4,6 / Jinja 4,7 (Roma'nınkiler ölçekle Konak ~5,0, Saray ~4,5, Templum ~3,8); sıradan binalar 3–4,5, Sığınak 1,7–2,7.
+  Ölçüm aracı (geçici, scratchpad): her kuralın modelini kurup `_top` ve taban genişliğini yazan SceneTree betiği.
+- **Kiremit sıraları:** `BuildingModel._roof` ve `_gable` "roof" ile başlayan malzemeli damlarda saçağa paralel koyu
+  sıralar (`_roof_courses`; Osmanlı ve Roma çizimlerindeki kiremit dizileri); `_roof_detail` (araziler ve harita
+  kareleri kapatır). Viking damları kendi sıralarını çizer (`_v_roof`), Japon damları `_irimoya`'da.
+- **Gece ışıkları:** `NightLights` (`scripts/world/models/night_lights.gd`; düğüm ilk kayıtta köke eklenir): "glass"
+  (pencere camı) ve "lamp" (fener, meşale) malzemeleri gün batımından 0,75 saat önce yanmaya başlar, doğumdan sonra söner
+  (`Seasons.day_time` sunrise/sunset, `SkyFx.hour_of_day`; gün döngüsü kapalıysa ya da anasayfadayken söner), ışıma
+  `#FFB04A` × 5. Her bina modelinin görünen önünde (+x, +z köşesi, 1 m yukarıda) gölgesiz sıcak `OmniLight3D` (erim
+  3,2 m, güç 5; gündüz görünmez) yollara ve önündeki zemine ışık havuzu düşürür (`BuildingModel._add_night_light`;
+  araziler ve harita kareleri kapatır, `_night_light`). SkyFx görüntüyü gece mavisiyle çarptığı için güçler yüksek.
+  Seçim ışıması ışıyan malzemelere uygulanmaz. GameState ve SkyFx'e adla erişilir (önizleme betiklerinde autoload yok);
+  araçlar `NightLights.force = 1.0` ile geceyi zorlar.
+- **Performans:** bina modelleri yüzlerce parçadan oluşuyordu (köyün tamamı seviye 10'da çizim çağrısı Osmanlı ~5.500,
+  Viking ~9.000; 2B çizimlerle ~3.200). `BuildingModel._bake_static_parts`: kurulumdan sonra durağan parçalar (iç içe
+  düğümlerdekiler dahil) tek köşe renkli meshte birleşir (FieldModel'in `_bake_meshes` ve `_vertex_color_material`'i
+  `BuildingModel`'e taşındı); ışıyan cam ve fener, su, dalgalanan bez, duman ve dönen parçalar ayrı kalır. Sonuç: köy
+  seviye 10'da Osmanlı ~2.100, Viking ~3.000 çizim çağrısı (Sur ve ağaçlar dahil). Seçim ışıması birleşik malzemede.
+- **Denetim:** karşılaştırma aracı (scratchpad, geçici): her satır bir bina, sütunlar [PNG aşama n, model n], oyunun
+  kamerası ve ölçeği, önde 1,75 m ölçü insanı, `night=1` gece. Köy görüntüleri `main.gd`'ye geçici satırlarla (yeni oyun,
+  bütün binalar seviye 2 / 5 / 10, saat 12 ve 22; `APPDATA` geçici klasöre yönlendirilerek, kayda dokunmadan).
+- **Bilinen:** Kuşatma Atölyesi ve Ağıl her medeniyette Osmanlı modeli (önceden de öyleydi); şehrin mahalle evleri hâlâ
+  2B çizim (`TownStreets`, bu işin dışında).

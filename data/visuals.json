@@ -518,84 +518,84 @@
     ],
     "viking:sur": [{"min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 1, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "viking", "colors": {"stone": "#8A8378", "stone_dark": "#5E574D", "timber": "#5A3E28", "roof": "#6B5444", "door": "#4A3222", "flag": "#A8322B", "earth": "#7E6A4C", "turf": "#6F8F45", "shield": "#2F5E9E"}}}, {"min_level": 4, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 2, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "viking", "colors": {"stone": "#8A8378", "stone_dark": "#5E574D", "timber": "#5A3E28", "roof": "#6B5444", "door": "#4A3222", "flag": "#A8322B", "earth": "#7E6A4C", "turf": "#6F8F45", "shield": "#2F5E9E"}}}, {"min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 3, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "viking", "colors": {"stone": "#8A8378", "stone_dark": "#5E574D", "timber": "#5A3E28", "roof": "#6B5444", "door": "#4A3222", "flag": "#A8322B", "earth": "#7E6A4C", "turf": "#6F8F45", "shield": "#2F5E9E"}}}],
     "japon:konak": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/konak_1.png", "sprite": "res://assets/buildings/japon_hd/konak_1.png", "anchor": [549.5, 520, 955.7] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/konak_2.png", "sprite": "res://assets/buildings/japon_hd/konak_2.png", "anchor": [549.5, 759, 955.7] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/konak_3.png", "sprite": "res://assets/buildings/japon_hd/konak_3.png", "anchor": [533.5, 815, 927.8] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_konak_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/konak_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_konak_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/konak_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_konak_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/konak_3.png", "scale": [1.05, 1.05]} }
     ],
     "japon:depo": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/depo_1.png", "sprite": "res://assets/buildings/japon_hd/depo_1.png", "anchor": [549.0, 600, 1098.0] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/depo_2.png", "sprite": "res://assets/buildings/japon_hd/depo_2.png", "anchor": [549.5, 715, 1099.0] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/depo_3.png", "sprite": "res://assets/buildings/japon_hd/depo_3.png", "anchor": [549.5, 779, 1099.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_depo_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/depo_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_depo_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/depo_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_depo_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/depo_3.png"} }
     ],
     "japon:ambar": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/ambar_1.png", "sprite": "res://assets/buildings/japon_hd/ambar_1.png", "anchor": [549.5, 604, 1099.0] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/ambar_2.png", "sprite": "res://assets/buildings/japon_hd/ambar_2.png", "anchor": [549.5, 710, 1099.0] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/ambar_3.png", "sprite": "res://assets/buildings/japon_hd/ambar_3.png", "anchor": [549.0, 710, 1098.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_ambar_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/ambar_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_ambar_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/ambar_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_ambar_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/ambar_3.png"} }
     ],
     "japon:kisla": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/kisla_1.png", "sprite": "res://assets/buildings/japon_hd/kisla_1.png", "anchor": [549.5, 536, 1099.0] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/kisla_2.png", "sprite": "res://assets/buildings/japon_hd/kisla_2.png", "anchor": [549.0, 589, 1098.0] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/kisla_3.png", "sprite": "res://assets/buildings/japon_hd/kisla_3.png", "anchor": [549.5, 704, 1099.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_kisla_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/kisla_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_kisla_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/kisla_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_kisla_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/kisla_3.png"} }
     ],
     "japon:pazar": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/pazar_1.png", "sprite": "res://assets/buildings/japon_hd/pazar_1.png", "anchor": [549.5, 330, 1099.0] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/pazar_2.png", "sprite": "res://assets/buildings/japon_hd/pazar_2.png", "anchor": [550.0, 682, 1100.0] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/pazar_3.png", "sprite": "res://assets/buildings/japon_hd/pazar_3.png", "anchor": [549.0, 614, 1098.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_pazar_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/pazar_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_pazar_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/pazar_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_pazar_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/pazar_3.png"} }
     ],
     "japon:siginak": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/siginak_1.png", "sprite": "res://assets/buildings/japon_hd/siginak_1.png", "anchor": [549.5, 345, 1099.0] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/siginak_2.png", "sprite": "res://assets/buildings/japon_hd/siginak_2.png", "anchor": [549.0, 430, 1098.0] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/siginak_3.png", "sprite": "res://assets/buildings/japon_hd/siginak_3.png", "anchor": [549.0, 682, 1098.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_siginak_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/siginak_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_siginak_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/siginak_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_siginak_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/siginak_3.png"} }
     ],
     "japon:degirmen": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/degirmen_1.png", "sprite": "res://assets/buildings/japon_hd/degirmen_1.png", "anchor": [549.0, 606, 1098.0] } },
-      { "min_level": 2, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/degirmen_2.png", "sprite": "res://assets/buildings/japon_hd/degirmen_2.png", "anchor": [549.5, 633, 1099.0] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/degirmen_3.png", "sprite": "res://assets/buildings/japon_hd/degirmen_3.png", "anchor": [550.0, 739, 1100.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_degirmen_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/degirmen_1.png"} },
+      { "min_level": 2, "scene": "res://scenes/models/japon_degirmen_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/degirmen_2.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_degirmen_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/degirmen_3.png"} }
     ],
     "japon:hizarhane": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/hizarhane_1.png", "sprite": "res://assets/buildings/japon_hd/hizarhane_1.png", "anchor": [549.5, 587, 1099.0] } },
-      { "min_level": 2, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/hizarhane_2.png", "sprite": "res://assets/buildings/japon_hd/hizarhane_2.png", "anchor": [549.5, 589, 1099.0] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/hizarhane_3.png", "sprite": "res://assets/buildings/japon_hd/hizarhane_3.png", "anchor": [550.0, 679, 1100.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_hizarhane_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/hizarhane_1.png"} },
+      { "min_level": 2, "scene": "res://scenes/models/japon_hizarhane_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/hizarhane_2.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_hizarhane_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/hizarhane_3.png"} }
     ],
     "japon:kiremithane": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/kiremithane_1.png", "sprite": "res://assets/buildings/japon_hd/kiremithane_1.png", "anchor": [550.5, 408, 786.4] } },
-      { "min_level": 2, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/kiremithane_2.png", "sprite": "res://assets/buildings/japon_hd/kiremithane_2.png", "anchor": [549.5, 387, 953.9] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/kiremithane_3.png", "sprite": "res://assets/buildings/japon_hd/kiremithane_3.png", "anchor": [549.5, 404, 785.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_kiremithane_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/kiremithane_1.png"} },
+      { "min_level": 2, "scene": "res://scenes/models/japon_kiremithane_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/kiremithane_2.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_kiremithane_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/kiremithane_3.png"} }
     ],
     "japon:dokumhane": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/dokumhane_1.png", "sprite": "res://assets/buildings/japon_hd/dokumhane_1.png", "anchor": [549.5, 333, 785.0] } },
-      { "min_level": 2, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/dokumhane_2.png", "sprite": "res://assets/buildings/japon_hd/dokumhane_2.png", "anchor": [549.5, 444, 953.9] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/dokumhane_3.png", "sprite": "res://assets/buildings/japon_hd/dokumhane_3.png", "anchor": [549.5, 444, 785.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_dokumhane_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/dokumhane_1.png"} },
+      { "min_level": 2, "scene": "res://scenes/models/japon_dokumhane_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/dokumhane_2.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_dokumhane_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/dokumhane_3.png"} }
     ],
     "japon:hamam": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/hamam_1.png", "sprite": "res://assets/buildings/japon_hd/hamam_1.png", "anchor": [549.5, 412, 785.0] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/hamam_2.png", "sprite": "res://assets/buildings/japon_hd/hamam_2.png", "anchor": [549.5, 526, 953.9] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/hamam_3.png", "sprite": "res://assets/buildings/japon_hd/hamam_3.png", "anchor": [549.5, 477, 785.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_hamam_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/hamam_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_hamam_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/hamam_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_hamam_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/hamam_3.png"} }
     ],
     "japon:ahir": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/ahir_1.png", "sprite": "res://assets/buildings/japon_hd/ahir_1.png", "anchor": [549.5, 502, 785.0] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/ahir_2.png", "sprite": "res://assets/buildings/japon_hd/ahir_2.png", "anchor": [549.5, 414, 953.9] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/ahir_3.png", "sprite": "res://assets/buildings/japon_hd/ahir_3.png", "anchor": [549.5, 428, 785.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_ahir_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/ahir_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_ahir_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/ahir_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_ahir_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/ahir_3.png"} }
     ],
     "japon:silahhane": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/silahhane_1.png", "sprite": "res://assets/buildings/japon_hd/silahhane_1.png", "anchor": [550.0, 305, 785.7] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/silahhane_2.png", "sprite": "res://assets/buildings/japon_hd/silahhane_2.png", "anchor": [549.0, 560, 953.0] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/silahhane_3.png", "sprite": "res://assets/buildings/japon_hd/silahhane_3.png", "anchor": [549.0, 490, 784.3] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_silahhane_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/silahhane_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_silahhane_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/silahhane_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_silahhane_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/silahhane_3.png"} }
     ],
     "japon:medrese": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/medrese_1.png", "sprite": "res://assets/buildings/japon_hd/medrese_1.png", "anchor": [549.5, 526, 1099.0] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/medrese_2.png", "sprite": "res://assets/buildings/japon_hd/medrese_2.png", "anchor": [549.5, 579, 1099.0] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/medrese_3.png", "sprite": "res://assets/buildings/japon_hd/medrese_3.png", "anchor": [549.5, 672, 1099.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_medrese_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/medrese_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_medrese_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/medrese_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_medrese_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/medrese_3.png"} }
     ],
     "japon:cami": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/cami_1.png", "sprite": "res://assets/buildings/japon_hd/cami_1.png", "anchor": [549.5, 536, 1099.0] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/cami_2.png", "sprite": "res://assets/buildings/japon_hd/cami_2.png", "anchor": [549.5, 615, 1099.0] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/cami_3.png", "sprite": "res://assets/buildings/japon_hd/cami_3.png", "anchor": [549.0, 584, 1098.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_cami_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/cami_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_cami_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/cami_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_cami_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/cami_3.png"} }
     ],
     "japon:saray": [
-      { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 1, "image": "res://assets/buildings/japon/saray_1.png", "sprite": "res://assets/buildings/japon_hd/saray_1.png", "anchor": [549.0, 517, 1098.0] } },
-      { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 2, "image": "res://assets/buildings/japon/saray_2.png", "sprite": "res://assets/buildings/japon_hd/saray_2.png", "anchor": [549.5, 536, 1099.0] } },
-      { "min_level": 8, "scene": "res://scenes/models/sprite_building_model.tscn", "params": { "stage": 3, "image": "res://assets/buildings/japon/saray_3.png", "sprite": "res://assets/buildings/japon_hd/saray_3.png", "anchor": [549.5, 660, 1099.0] } }
+      { "min_level": 0, "scene": "res://scenes/models/japon_saray_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/japon/saray_1.png"} },
+      { "min_level": 4, "scene": "res://scenes/models/japon_saray_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/japon/saray_2.png"} },
+      { "min_level": 8, "scene": "res://scenes/models/japon_saray_model.tscn", "params": {"stage": 3, "image": "res://assets/buildings/japon/saray_3.png"} }
     ],
     "japon:sur": [{"min_level": 0, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 1, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "japon", "colors": {"stone": "#8C8579", "stone_dark": "#6E685E", "plaster": "#EFEBE2", "timber": "#3A2E28", "roof": "#4A525C", "door": "#2E2622", "flag": "#8E2424", "earth": "#8E7B57"}}}, {"min_level": 4, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 2, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "japon", "colors": {"stone": "#8C8579", "stone_dark": "#6E685E", "plaster": "#EFEBE2", "timber": "#3A2E28", "roof": "#4A525C", "door": "#2E2622", "flag": "#8E2424", "earth": "#8E7B57"}}}, {"min_level": 8, "scene": "res://scenes/models/wall_model.tscn", "params": {"stage": 3, "radius_x": 24, "radius_z": 17, "segments": 40, "towers": 10, "style": "japon", "colors": {"stone": "#8C8579", "stone_dark": "#6E685E", "plaster": "#EFEBE2", "timber": "#3A2E28", "roof": "#4A525C", "door": "#2E2622", "flag": "#8E2424", "earth": "#8E7B57"}}}],
     "roma:sur": [
