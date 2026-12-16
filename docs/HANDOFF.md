@@ -10,6 +10,16 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-16 gece (2): harita, macera, gözcü düzeltmeleri; köy görünümü dalı
+
+- **Düzeltmeler:** harita bembeyazdı (3B dalından: `MapTileModel._init` `super()` çağırmıyordu, `gorseller.md` sonu);
+  kahramanın gittiği macera yoldayken kayboluyordu (`kahraman.md` sonu); beylik aileleri ayrı ayrı keşif yapıyordu,
+  artık bilgi ve keşif ailece (`rakipler.md` sonu; keşif yaklaşık yarıya indi). 770 test.
+- **Görkem'e öneri bekleyen:** `rivals.json › attacks.intel_max_age_hours` 12 → 36 (keşif bir saldırı aralığı boyunca
+  geçerli kalsın); yalnızca ana beyliğin saldırması.
+- **Ayrı oturumda:** köy görünümü (`koy-gorunumu`, kendi dalı): Ağıl/Tabakhane/Aşhane medeniyete göre 3B, binalar
+  sokağa bakar, meydanda dekor, bina başına arsa boyutu. Bitince Görkem'in onayıyla birleşir.
+
 ### ▶ 2026-12-16 gece: hayvancılık 2. sürüm, düzeltmeler, PNG→3B dalı (YENİ SOHBET BURADAN BAŞLASIN)
 
 - **Hayvancılık 2. sürüm uygulandı** (`docs/mimari/hayvancilik.md` §4.61): koyun yıl boyu tahıl yer ve süt verir (Çarşı'da

@@ -38,6 +38,9 @@ static var _flow_material: ShaderMaterial = null
 
 
 func _init() -> void:
+	# FieldModel._init: bina birleştirmesi, gece ışığı ve kiremit sıraları kapalı. Görkem 2026-12-16: super() yokken
+	# BuildingModel parçaları beyaz malzemeli tek meshe birleştiriyor, _merge_model o beyazı alıyordu (harita bembeyaz).
+	super()
 	ground_height = 0.3
 	_bake_parts = false   # kendi birleştirmesi var (_merge_model)
 	_label_low = false

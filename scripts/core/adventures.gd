@@ -81,7 +81,8 @@ static func free_tiles(db: GameDb, s: GameStateData) -> Array[Vector2i]:
 static func next_event_time(db: GameDb, s: GameStateData) -> float:
 	var best := s.adventure_next if s.adventure_next > 0.0 else INF
 	for a in s.adventures:
-		best = minf(best, a.expires_at)
+		if not _targeted(s, a.id):   # kahramanın gittiği macera kaybolmaz (tick)
+			best = minf(best, a.expires_at)
 	return minf(best, queue_dispatch_time(db, s))
 
 
@@ -167,7 +168,9 @@ static func queue_dispatch_time(db: GameDb, s: GameStateData) -> float:
 static func tick(db: GameDb, s: GameStateData, t: float) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
 	for a in s.adventures.duplicate():
-		if a.expires_at <= t:
+		# Kahraman yoldayken süresi dolan macera onu bekler (Görkem, 2026-12-16: "kahraman maceraya giderken macera
+		# bitiyor": varınca macerayı bulamayıp geri dönüyordu).
+		if a.expires_at <= t and not _targeted(s, a.id):
 			s.adventures.erase(a)
 			s.adventure_queue.erase(a.id)
 			results.append({"kind": "expired", "adventure": a})

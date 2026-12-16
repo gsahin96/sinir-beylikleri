@@ -151,3 +151,27 @@ func test_growth_tick_schedules_and_reports() -> void:
 	var news := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_RIVAL and e.has("news"))
 	check_eq(news.size(), 1, "bir gelişme haberi")
 	check(str(news[0]["text"]).contains("yeni bir köy kurdu"), str(news[0]["text"]))
+
+
+## Görkem (2026-12-16): "bütün beyler bana çok fazla gözcü yolluyor": beylik ailesi (ana beylik, köyleri, aldığı
+## merkezler) keşif bilgisini paylaşır ve aynı hedefe aynı anda tek keşif yollar.
+func test_family_shares_scouting() -> void:
+	var db := real_db()
+	var s := with_rivals(new_state())
+	var root: MapSite = null
+	var child: MapSite = null
+	for k: String in s.sites:
+		var site: MapSite = s.sites[k]
+		if site.is_rival():
+			if root == null:
+				root = site
+			elif child == null:
+				child = site
+	child.parent = root.key()
+	for site: MapSite in [root, child]:
+		site.troops["gozcu"] = 6
+	var target := s.capital()
+	check(RivalMind.send_scouts(db, s, root, target, s.last) != null, "ana beylik keşfe çıkar")
+	check(RivalMind.send_scouts(db, s, child, target, s.last) == null, "köyü aynı hedefe ikinci keşif yollamaz")
+	root.scouted[str(target.id)] = {"time": s.last}
+	check(not RivalMind.fresh_intel(db, s, child, target, s.last).is_empty(), "köy ailenin bilgisini kullanır")

@@ -193,3 +193,7 @@
   doku pikseli), eşyanın dolu yerlerinde aşağıdan yukarı süzülen ışık ve pırıltılar; renk ve güç kutularla aynı
   tablodan (+4..+6 altın, +7..+8 turuncu, +9 mor), hale gücü en az 0,75. Zırhın boşluklarındaki gövde (kuşak) haleden
   hafif renk alır. Pencerede kare kare denetlendi.
+- **Kahramanın gittiği macera kaybolmaz (Görkem, 2026-12-16 gece: "kahraman maceraya giderken macera bitiyor"):**
+  `Adventures.tick` süresi dolan macerayı kahraman yoldayken de siliyordu; kahraman varınca bulamayıp geri dönüyordu.
+  Artık hedeflenen macera (`_targeted`) süresi dolsa da bekler (sıradaki olay anından da çıkar, sonsuz döngü olmasın).
+  Test `test_adventures.gd › test_adventure_waits_for_hero_on_the_way`.

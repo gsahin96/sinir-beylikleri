@@ -186,3 +186,7 @@
   bütün binalar seviye 2 / 5 / 10, saat 12 ve 22; `APPDATA` geçici klasöre yönlendirilerek, kayda dokunmadan).
 - **Bilinen:** Kuşatma Atölyesi ve Ağıl her medeniyette Osmanlı modeli (önceden de öyleydi); şehrin mahalle evleri hâlâ
   2B çizim (`TownStreets`, bu işin dışında).
+- **Düzeltme (Görkem, 2026-12-16 gece: "haritalar bembeyaz"):** `MapTileModel._init` `super()` çağırmıyordu;
+  FieldModel'in kapattığı bina birleştirmesi (`_bake_static`) harita karelerinde de çalışıyor, süsler beyaz malzemeli tek
+  meshe dönüyor, karenin kendi `_merge_model`'i o beyazı alıyordu (ağaçlar, tepeler, otlar beyaz; yazın kar gibi).
+  `super()` eklendi; `tools/model_onizle.gd -- map_tile … info.terrain=forest|meadow|hill` ile önce / sonra denetlendi.

@@ -51,9 +51,27 @@ static func target_for(db: GameDb, s: GameStateData, site: MapSite, t: float) ->
 	return best if best != null else Rivals.target_village(s, site, t)
 
 
-## Hedef hakkında taze bilgi (yoksa boş).
+## Beylik ailesi: ana beylik ve ona bağlı köyler ve alınan merkezler (RivalGrowth.root_of). Keşif bilgisi ve keşif
+## ailece paylaşılır (Görkem, 2026-12-16: "bütün beyler bana çok fazla gözcü yolluyor": her köy ayrı keşif yapıyordu).
+static func family(s: GameStateData, site: MapSite) -> Array[MapSite]:
+	var root := RivalGrowth.root_of(s, site)
+	var result: Array[MapSite] = []
+	for k: String in s.sites:
+		var other: MapSite = s.sites[k]
+		if other.is_rival() and RivalGrowth.root_of(s, other) == root:
+			result.append(other)
+	if site not in result:
+		result.append(site)
+	return result
+
+
+## Hedef hakkında taze bilgi (yoksa boş): ailenin en yeni bilgisi.
 static func fresh_intel(db: GameDb, s: GameStateData, site: MapSite, target: VillageState, t: float) -> Dictionary:
-	var intel: Dictionary = site.scouted.get(str(target.id), {})
+	var intel: Dictionary = {}
+	for member in family(s, site):
+		var known: Dictionary = member.scouted.get(str(target.id), {})
+		if not known.is_empty() and (intel.is_empty() or float(known["time"]) > float(intel["time"])):
+			intel = known
 	if intel.is_empty():
 		return {}
 	var age := (t - float(intel["time"])) * maxf(s.speed, 0.001) / 3600.0
@@ -68,9 +86,22 @@ static func scouting(s: GameStateData, site: MapSite) -> bool:
 	return false
 
 
-## Gözcüleri keşfe yollar (yolda zaten gözcüsü varsa ya da hiç gözcüsü yoksa null).
+## Ailenin bu hedefe giden gözcüsü yolda mı.
+static func family_scouting(s: GameStateData, site: MapSite, target: VillageState) -> bool:
+	var members := family(s, site)
+	for scout in s.rival_scouts:
+		if scout.target_id != target.id:
+			continue
+		for member in members:
+			if scout.x == member.x and scout.y == member.y:
+				return true
+	return false
+
+
+## Gözcüleri keşfe yollar (yolda zaten gözcüsü varsa, ailesinden biri bu hedefi zaten keşfediyorsa ya da hiç gözcüsü
+## yoksa null).
 static func send_scouts(db: GameDb, s: GameStateData, site: MapSite, target: VillageState, t: float) -> Expedition:
-	if scouting(s, site):
+	if scouting(s, site) or family_scouting(s, site, target):
 		return null
 	var party: Dictionary[String, int] = {}
 	for unit_id: String in Scouting.scouts_of(db, site.troops):

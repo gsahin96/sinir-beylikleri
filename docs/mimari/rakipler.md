@@ -108,3 +108,9 @@
   beylik köyünün adı köyün kendi adı.
 - Kayıt **v53** (yerlerde `parent`, `next_expand_at`, `next_found_at`, vahada `rival_owner`). Testler
   `tests/test_rival_growth.gd`.
+- **Keşif ailece (Görkem, 2026-12-16 gece: "bütün beyler bana çok fazla gözcü yolluyor"):** beyliklerin kurduğu köyler
+  ve aldıkları merkezler (RivalGrowth) ayrı ayrı keşif yapıyor, bilgiyi paylaşmıyordu. `RivalMind.family` (ana beylik +
+  bağlıları): `fresh_intel` ailenin en yeni bilgisini kullanır, `send_scouts` ailesinden biri aynı hedefe yoldaysa
+  yollamaz. Ölçüm (tek oyunculu, ×25, 21 rakip yer, 20 oyun günü): keşif 197 → 103, saldırı 119 → 125. Kalanların
+  çoğu bilginin 12 oyun saatinde eskimesinden (`attacks.intel_max_age_hours` 12 < saldırı aralığı 24–36): Görkem'e
+  öneri olarak sunuldu. Test `test_rival_growth.gd › test_family_shares_scouting`.

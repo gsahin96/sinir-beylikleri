@@ -146,15 +146,20 @@ func test_hero_can_die_on_adventure() -> void:
 	check(s.moves.is_empty())
 
 
-func test_adventure_gone_before_arrival() -> void:
+## Görkem (2026-12-16): "kahraman maceraya giderken macera bitiyor": süresi kahraman yoldayken dolan macera artık onu
+## bekler (önceden kaybolur, kahraman varınca geri dönerdi).
+func test_adventure_waits_for_hero_on_the_way() -> void:
 	var db := real_db()
 	var s := _state()
-	var a := _place(s, 1000.0 + 60.0)  # varıştan önce kaybolur
+	var a := _place(s, 1000.0 + 60.0)  # varıştan önce süresi dolar
+	var other := _place(s, 1000.0 + 60.0)   # kimsenin gitmediği macera
 	Expeditions.send(db, s, Expedition.TYPE_ADVENTURE, a.x, a.y, {} as Dictionary[String, int], 1000.0, true)
-	var events := Simulation.advance(db, s, s.moves[0].end_time + 0.001)
-	check(events.any(func(e: Dictionary) -> bool:
-		return e["type"] == Simulation.EVENT_EXPEDITION and e["result"]["kind"] == "bounced"), "geri döner")
-	check(s.reports.is_empty(), "rapor yok")
+	Simulation.advance(db, s, 1000.0 + 120.0)
+	check(Adventures.by_id(s, a.id) != null, "kahramanın gittiği macera durur")
+	check(Adventures.by_id(s, other.id) == null, "öbürü kaybolur")
+	Simulation.advance(db, s, s.moves[0].end_time + 0.001)
+	check_eq(s.reports.size(), 1, "macera raporu")
+	check(Adventures.by_id(s, a.id) == null, "macera bitti")
 	check(s.moves[0].is_return() and s.moves[0].hero)
 
 
