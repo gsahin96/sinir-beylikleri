@@ -226,3 +226,20 @@
   kuş sesleri gelmesin"): haritanın ortam sesi (rüzgâr kaydı `wind.ogg`) kaldırıldı (`audio.json › ambience.map.file`
   "" = sessiz; `AudioDef` boş dosyayı kabul eder, `Sound._switch_ambience` söndürür). Yağarken (yağmur ya da kar)
   araziler ve köydeki kuş/sabah sesi yağışın şiddetiyle −60 dB'e iner (`Sound.RAIN_BIRDS_DB`), yağış bitince geri gelir.
+
+### Gün düzeni: gece, şafak, gündüz sesleri (Görkem, 2026-12-16: "gece kuşlar ötmesin; sesleri incele, mantığını kullan; her oyun hızında")
+
+- Veri `audio.json › scape` (`AudioDef.scape`, `AudioDef.scape_window`), çalan `Sound._run_scape`. Her satır görünümleri,
+  oyun saati penceresini ([sunrise | sunset | clock, saat]; mevsimle kayar, gece yarısını aşabilir), kenar sönmesini
+  (`fade_hours`), yağışta susmayı (`dry`) ve kapalı mevsimleri (`seasons_off`) taşır; türü `ambience` (görünümün kuş
+  sesi bu pencerede, dışında susar), `loop` (döngü) ya da `sound` (+ `interval` ara sıra, + `at` o saat geçerken).
+- Düzen: kuşlar gün doğumundan 0,6 saat önce açılır, batımdan 0,4 saat sonra susar (gece kuş yok); gece cırcır
+  böcekleri (kışın yok), akşam ve gece köyde uzaktan köpek, gece uzaktan kurt (haritada da); gün doğarken horoz (iki
+  kez); 08:30–18:30 köyde kalabalık mırıltısı, 10–19 kahkaha; gündüz köyde ve arazilerde balta, köyde demir dövme (örs
+  ve çekiç, yağmurda da: çatı altında), arazilerde koyun ve inek (kışın yok). Yağmur ve karda dry sesler susar.
+- **Her hızda:** iş sesleri (balta, demir, kahkaha) gerçek saniye aralığıyla (her hızda aynı yoğunluk); seyrek sesler
+  (kurt, köpek, koyun, inek) `every_hours` ile oyun saatine bağlı, gerçek saniye sınırı içinde. Ölçüldü (ilkbahar, bir
+  oyun günü): ×1'de kurt 15 dk'da bir, köpek 10 dk'da bir, koyun 5 dk'da bir; ×25'te kurt ~4 dk, köpek ~2,5 dk; ×200'de
+  kurt 40 sn, köpek 25 sn, koyun 15 sn'de bir. Pencereler oyun saatiyle aktığı için ×200'de bir gün 7,2 dk sürer.
+- Önceki sabit kod (gece −16 dB, horoz, kalabalık, kahkaha) bu veriye taşındı. **Eşkıya yağması sessiz** (Görkem:
+  "yağmalama sesi çok kötü"): yenilgi ezgisi ve hata sesi çalmaz (`Sound.skip_error_sound`).

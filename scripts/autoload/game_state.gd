@@ -1466,9 +1466,9 @@ func _handle_event(event: Dictionary) -> void:
 				EventBus.notification_posted.emit("Eşkıya baskını püskürtüldü!%s" % UiText.healed_suffix(report), "success")
 				EventBus.sound_requested.emit("victory")
 			else:
+				Sound.skip_error_sound = true   # sessiz (Görkem, 2026-12-16: yağma sesi kötüydü)
 				EventBus.notification_posted.emit("Eşkıyalar köyü yağmaladı: −%s kaynak" % UiText.number(
 						Combat.total(report["loot"])), "error")
-				EventBus.sound_requested.emit("defeat")
 		Simulation.EVENT_RAID_MARCH:
 			var march_result: Dictionary = event["result"]
 			EventBus.raid_changed.emit()

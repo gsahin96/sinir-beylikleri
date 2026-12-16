@@ -46,6 +46,12 @@
     "thunder": { "_aciklama": "Gök gürültüsü: fırtınada şimşekten kısa süre sonra; anasayfada ara sıra (Görkem 2026-12-16)", "files": ["res://assets/audio/ambience/thunder_1.ogg", "res://assets/audio/ambience/thunder_2.ogg"], "volume_db": -4 },
     "rooster": { "_aciklama": "Horoz: gün doğarken köyde ve arazilerde", "files": ["res://assets/audio/ambience/rooster_1.ogg", "res://assets/audio/ambience/rooster_2.ogg"], "volume_db": -8 },
     "laugh": { "_aciklama": "Kahkaha: gündüz köyde, kalabalık mırıltısının arasında ara sıra", "files": ["res://assets/audio/ambience/laugh_1.ogg"], "volume_db": -12 },
+    "chop": { "_aciklama": "Uzaktan balta: gündüz köyde ve arazilerde (scape)", "files": ["res://assets/audio/ambience/chop_1.ogg", "res://assets/audio/ambience/chop_2.ogg"], "volume_db": -12 },
+    "smith": { "_aciklama": "Uzaktan demir dövme: gündüz köyde (scape)", "files": ["res://assets/audio/ambience/smith_1.ogg", "res://assets/audio/ambience/smith_2.ogg", "res://assets/audio/sfx/anvil.ogg"], "volume_db": -16 },
+    "sheep": { "_aciklama": "Koyun: gündüz arazilerde (scape)", "files": ["res://assets/audio/ambience/sheep_1.ogg", "res://assets/audio/ambience/sheep_2.ogg"], "volume_db": -14 },
+    "cow": { "_aciklama": "İnek: gündüz arazilerde ve köyde (scape)", "files": ["res://assets/audio/ambience/cow_1.ogg"], "volume_db": -16 },
+    "dog": { "_aciklama": "Uzaktan köpek: akşam ve gece köyde (scape)", "files": ["res://assets/audio/ambience/dog_1.ogg", "res://assets/audio/ambience/dog_2.ogg"], "volume_db": -14 },
+    "wolf": { "_aciklama": "Uzaktan kurt uluması: gece (scape)", "files": ["res://assets/audio/ambience/wolf_1.ogg", "res://assets/audio/ambience/wolf_2.ogg"], "volume_db": -12 },
     "fanfare": { "_aciklama": "Yeni unvan, kahraman seviye atladı, tur bitti", "files": ["res://assets/audio/sfx/fanfare.ogg"], "volume_db": -3 },
     "select_military": { "_aciklama": "Kışla, Ahır, Saray seçildi (medeniyetin asker narası)", "files": ["res://assets/audio/sfx/select.ogg"], "volume_db": -8 },
     "select_civic": { "_aciklama": "Merkez Konak, Pazar seçildi (medeniyetin çalgısı)", "files": ["res://assets/audio/sfx/select.ogg"], "volume_db": -8 },
@@ -75,7 +81,22 @@
   "loops": {
     "_aciklama": "Döngüdeki katmanlar (Görkem, 2026-12-16): rain yağarken (sesi yağmurun şiddetiyle; Weather), murmur köy görünümünde gündüz (09–18 arası, sabah ve akşam söner) uzaktan kalabalık mırıltısı. Biri rastgele seçilir. Kaynaklar KAYNAKLAR.md.",
     "rain": { "files": ["res://assets/audio/ambience/rain_1.ogg", "res://assets/audio/ambience/rain_2.ogg"], "volume_db": -6 },
-    "murmur": { "files": ["res://assets/audio/ambience/murmur_1.ogg", "res://assets/audio/ambience/murmur_2.ogg"], "volume_db": -10 }
+    "murmur": { "files": ["res://assets/audio/ambience/murmur_1.ogg", "res://assets/audio/ambience/murmur_2.ogg"], "volume_db": -10 },
+    "crickets": { "files": ["res://assets/audio/ambience/crickets.ogg"], "volume_db": -8 }
+  },
+  "scape": {
+    "_aciklama": "Gün düzeni (Görkem, 2026-12-16; Sound): her satır hangi görünümlerde (views), hangi oyun saatleri arasında (from/to: [sunrise | sunset | clock, saat]; dayanak gün doğumu/batımıysa saat ona eklenir, mevsimle kayar; from > to gece yarısını aşar) çalar. ambience: görünümün ortam sesi (kuşlar) bu pencerede, dışında susar; loop: döngü (audio.json › loops) pencerede sesi açılır; sound + interval [en az, en çok gerçek sn]: pencerede ara sıra (every_hours [en az, en çok oyun saati] varsa aralık oyun saatiyle, interval sınırları içinde: seyrek sesler (kurt, köpek, hayvanlar) ×1'de birkaç dakikada bir, ×200'de birkaç saniyede bir değil); sound + at: o saat geçerken bir kez (repeat [a, b] sn sonra bir kez daha). fade_hours: kenarlarda kaç oyun saatinde açılıp söner. dry: yağmur ve karda susar. seasons_off: bu mevsimlerde yok. Aralıklar gerçek saniye olduğundan her oyun hızında aynı sıklıkta duyulur; pencereler oyun saatiyle kayar.",
+    "birds": { "ambience": true, "views": ["fields", "village"], "from": ["sunrise", -0.6], "to": ["sunset", 0.4], "fade_hours": 0.8, "dry": true },
+    "crickets": { "loop": "crickets", "views": ["fields", "village"], "from": ["sunset", 0.4], "to": ["sunrise", -0.4], "fade_hours": 0.8, "dry": true, "seasons_off": ["kis"] },
+    "rooster": { "sound": "rooster", "views": ["fields", "village"], "at": ["sunrise", 0.1], "repeat": [1.5, 4.0], "dry": true },
+    "murmur": { "loop": "murmur", "views": ["village"], "from": ["clock", 8.5], "to": ["clock", 18.5], "fade_hours": 1.0, "dry": true },
+    "laugh": { "sound": "laugh", "views": ["village"], "from": ["clock", 10.0], "to": ["clock", 19.0], "interval": [25.0, 60.0], "dry": true },
+    "chop": { "sound": "chop", "views": ["village", "fields"], "from": ["sunrise", 1.0], "to": ["sunset", -1.0], "interval": [7.0, 18.0], "dry": true },
+    "smith": { "sound": "smith", "views": ["village"], "from": ["clock", 8.0], "to": ["clock", 18.0], "interval": [9.0, 22.0] },
+    "sheep": { "sound": "sheep", "views": ["fields"], "from": ["sunrise", 1.0], "to": ["sunset", -0.5], "every_hours": [0.3, 1.0], "interval": [15.0, 300.0], "dry": true, "seasons_off": ["kis"] },
+    "cow": { "sound": "cow", "views": ["fields", "village"], "from": ["sunrise", 1.0], "to": ["sunset", -0.5], "every_hours": [0.5, 1.5], "interval": [20.0, 420.0], "dry": true, "seasons_off": ["kis"] },
+    "dog": { "sound": "dog", "views": ["village"], "from": ["sunset", -0.5], "to": ["sunrise", 0.0], "every_hours": [0.5, 1.5], "interval": [25.0, 600.0] },
+    "wolf": { "sound": "wolf", "views": ["fields", "village", "map"], "from": ["sunset", 1.5], "to": ["sunrise", -1.0], "every_hours": [1.0, 2.5], "interval": [40.0, 900.0], "dry": true }
   },
   "building_select": {
     "kisla": "select_military"

@@ -95,3 +95,10 @@ getirildi, kısa giriş/çıkış sönümü eklendi.
 | `ambience/rooster_1.ogg`, `ambience/rooster_2.ogg` | alys — Medium / Small rooster crowing (kamu malı; kesildi) — https://commons.wikimedia.org/wiki/File:Medium_rooster_crowing.ogg |
 | `ambience/murmur_1.ogg`, `ambience/murmur_2.ogg` | ezwa — Group discussion 1 / 3 (kamu malı; alçak geçiren süzgeç ve yankıyla uzaktan mırıltıya çevrildi) — https://commons.wikimedia.org/wiki/File:Group_discussion_1.ogg |
 | `ambience/laugh_1.ogg` | Nocturnal_Vanguard — Group giggling (CC0) — https://opengameart.org/content/group-giggling |
+| `ambience/crickets.ogg` | Crickets ambient noise loopable (crickets.mp3; CC0) — https://opengameart.org/content/crickets-ambient-noise-loopable |
+| `ambience/wolf_1.ogg`, `ambience/wolf_2.ogg` | Wolf howls.ogg (kamu malı; kesildi, uzaktan yankılı) — https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg |
+| `ambience/dog_1.ogg`, `ambience/dog_2.ogg` | Random Sounds Samples › dog barking.ogg (CC0; kesildi, uzaktan) — https://opengameart.org/content/random-sounds-samples |
+| `ambience/chop_1.ogg`, `ambience/chop_2.ogg` | Tree chop fall thud (chop-tree-fall.ogg; CC0; balta vuruşları kesildi) — https://opengameart.org/content/tree-chop-fall-thud |
+| `ambience/sheep_1.ogg`, `ambience/sheep_2.ogg` | earthcalling — Sheep bleating.ogg (kamu malı; kesildi) — https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg |
+| `ambience/cow_1.ogg` | Gasybeaugosse2020 — Cow in Vezo.ogg (CC0) — https://commons.wikimedia.org/wiki/File:Cow_in_Vezo.ogg |
+| `ambience/smith_1.ogg`, `ambience/smith_2.ogg` | rubberduck — 100 CC0 metal and wood SFX (hammer_01, hammer_03; CC0; yankı eklendi) |

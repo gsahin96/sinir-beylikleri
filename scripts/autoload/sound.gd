@@ -13,6 +13,8 @@ const EFFECT_VOICES := 8
 const SILENT_DB := -60.0
 
 var enabled := false
+## Bir sonraki hata bildirimi sessiz (olay bildirimi, oyuncunun hatası değil; ör. eşkıya yağması).
+var skip_error_sound := false
 ## 0–1 ses seviyeleri (master, music, effects, ambience) ve sessiz.
 var volumes: Dictionary[String, float] = {}
 var muted := false
@@ -39,28 +41,25 @@ var _home_player := AudioStreamPlayer.new()
 var _at_home := false
 var _home_tween: Tween
 var _last_hour := -1.0
-## Hava ve gün sesleri (Görkem, 2026-12-16): yağmur ve kalabalık mırıltısı döngüde (audio.json › loops), şimşekten
-## sonra gök gürültüsü, gün doğarken horoz, gündüz köyde ara sıra kahkaha; gece kuşlar kısılır. Anasayfada
-## (videonun sesi yerine) yağmur döngüsü ve seyrek gök gürültüsü.
+## Hava ve gün sesleri (Görkem, 2026-12-16): yağmur döngüsü ve şimşekten sonra gök gürültüsü (Weather); gün düzeni
+## veriden (audio.json › scape): kuşlar gündüz, gece cırcır böcekleri, köpek ve kurt; sabah horoz; gündüz kalabalık,
+## kahkaha, balta, demir dövme, hayvanlar. Anasayfada (videonun sesi yerine) yağmur döngüsü ve seyrek gök gürültüsü.
 const AMBIENT_STEP := 0.25
 const FADE_DB_PER_SEC := 18.0
-## Gece ortam sesi (kuşlar, sabah) bu kadar kısılır (dB); harita rüzgârı değişmez.
-const NIGHT_DB := -16.0
-## Yağmur ve karda kuş/sabah ortam sesi bu kadar kısılır (dB; −60 ≈ sessiz).
-const RAIN_BIRDS_DB := -60.0
-## Kalabalık mırıltısı bu saatler arasında (oyun saati), kenarlarda birer saatte söner.
-const MURMUR_HOURS := Vector2(9.0, 18.0)
-const LAUGH_INTERVAL := Vector2(25.0, 60.0)
 const HOME_THUNDER_INTERVAL := Vector2(35.0, 90.0)
 const HOME_RAIN_DB := -8.0
+## Yağışta "dry" seslerin susma eşiği (şiddet).
+const DRY_LIMIT := 0.2
 var _rain_player := AudioStreamPlayer.new()
-var _murmur_player := AudioStreamPlayer.new()
+## Gün düzeninin döngüleri (döngü kimliği → çalar).
+var _loop_players: Dictionary[String, AudioStreamPlayer] = {}
+## Gün düzeninde ara sıra çalan seslerin geri sayımı (kimlik → gerçek sn) ve "at" seslerinin son bakılan saati.
+var _scape_wait: Dictionary[String, float] = {}
+var _scape_hour := -1.0
+var _ambience_gain_db := 0.0
 var _ambient_clock := 0.0
 var _flash_wait := 10.0
-var _laugh_wait := 30.0
 var _home_thunder_wait := 20.0
-var _rooster_hour := -1.0
-var _night_db := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -94,8 +93,9 @@ func _ready() -> void:
 	_load_settings(db)
 	EventBus.sound_requested.connect(play)
 	EventBus.notification_posted.connect(func(_text: String, kind: String) -> void:
-		if kind == "error":
-			play("error"))
+		if kind == "error" and not skip_error_sound:
+			play("error")
+		skip_error_sound = false)
 	EventBus.selection_changed.connect(_on_selection_changed)
 	EventBus.view_changed.connect(_on_view_changed)
 	get_tree().node_added.connect(_on_node_added)
@@ -104,10 +104,17 @@ func _ready() -> void:
 	add_child(_call)
 	EventBus.simulation_advanced.connect(func(_now: float) -> void: _check_calls())
 	# Anasayfadayken oyunun müziği, ortam ve vakit sesleri durur; dönünce kaldığı yerden (Görkem, 2026-12-15).
-	for loop_player: AudioStreamPlayer in [_rain_player, _murmur_player]:
+	_rain_player.bus = BUS_NAMES["ambience"]
+	_rain_player.volume_db = SILENT_DB
+	add_child(_rain_player)
+	for loop_id in AudioDef.LOOP_IDS:
+		if loop_id == "rain":
+			continue
+		var loop_player := AudioStreamPlayer.new()
 		loop_player.bus = BUS_NAMES["ambience"]
 		loop_player.volume_db = SILENT_DB
 		add_child(loop_player)
+		_loop_players[loop_id] = loop_player
 	_rng.randomize()
 	EventBus.home_requested.connect(_enter_home)
 	EventBus.home_closed.connect(_leave_home)
@@ -115,6 +122,7 @@ func _ready() -> void:
 	add_child(_home_player)
 	EventBus.state_loaded.connect(func() -> void:
 		_last_hour = -1.0
+		_scape_hour = -1.0
 		# Başka medeniyetin oyunu açıldıysa onun listesine geçilir.
 		var civ_list: Array = GameData.db.audio.civ_music.get(_civ(), [])
 		if not civ_list.is_empty() and _music_path not in civ_list and not _music_path.is_empty():
@@ -132,7 +140,7 @@ func _process(delta: float) -> void:
 	_ambient_clock = 0.0
 	if _at_home:
 		_fade_loop(_rain_player, "rain", HOME_RAIN_DB, step)
-		_fade_loop(_murmur_player, "murmur", SILENT_DB, step)
+		_silence_scape(step)
 		_home_thunder_wait -= step
 		if _home_thunder_wait <= 0.0:
 			_home_thunder_wait = _rng.randf_range(HOME_THUNDER_INTERVAL.x, HOME_THUNDER_INTERVAL.y)
@@ -140,7 +148,7 @@ func _process(delta: float) -> void:
 		return
 	if not GameState.is_running():
 		_fade_loop(_rain_player, "rain", SILENT_DB, step)
-		_fade_loop(_murmur_player, "murmur", SILENT_DB, step)
+		_silence_scape(step)
 		return
 	var db := GameState.db
 	var s := GameState.data
@@ -159,35 +167,80 @@ func _process(delta: float) -> void:
 			Weather.strike()
 			get_tree().create_timer(_rng.randf_range(float(delay[0]), float(delay[1]))).timeout.connect(
 					func() -> void: play("thunder"))
-	# Gün: gece kuşlar kısılır; gündüz köyde kalabalık ve ara sıra kahkaha; gün doğarken horoz.
+	_run_scape(db, s, intensity, step)
+
+
+## Gün düzeni (audio.json › scape): pencerede kuşlar (görünümün ortam sesi), döngüler ve ara sıra çalan sesler;
+## pencerenin dışında, yağışta ("dry") ve kapalı mevsimde susarlar.
+func _run_scape(db: GameDb, s: GameStateData, intensity: float, step: float) -> void:
 	var hour := SkyFx.hour_of_day(s)
-	var sunrise := Seasons.day_time(db, s, "sunrise")
-	var sunset := Seasons.day_time(db, s, "sunset")
-	var daylight := clampf(minf(hour - (sunrise - 0.5), (sunset + 0.5) - hour), 0.0, 1.0)
-	var target_night := lerpf(NIGHT_DB, 0.0, daylight) if _last_view in ["fields", "village"] else 0.0
-	# Yağarken kuşlar susar (Görkem, 2026-12-16): şiddet arttıkça kuş ve sabah sesleri söner.
-	if _last_view in ["fields", "village"] and intensity > 0.0:
-		target_night = minf(target_night, lerpf(0.0, RAIN_BIRDS_DB, clampf(intensity * 1.5, 0.0, 1.0)))
-	_night_db = move_toward(_night_db, target_night, FADE_DB_PER_SEC * step * 0.5)
-	var amb: Dictionary = GameData.db.audio.ambience.get(_last_view, {})
-	if not amb.is_empty() and _ambience.playing and not _ambience_path.is_empty():
-		_ambience.volume_db = maxf(SILENT_DB, float(amb["volume_db"]) + _night_db)
-	var town := clampf(minf(hour - MURMUR_HOURS.x, MURMUR_HOURS.y - hour), 0.0, 1.0)
-	town *= 1.0 - clampf(intensity * 1.5, 0.0, 1.0)   # yağmurda sokaklar boşalır
-	var murmur_db := linear_to_db(town) if _last_view == "village" and town > 0.01 else SILENT_DB
-	_fade_loop(_murmur_player, "murmur", murmur_db, step)
-	if murmur_db > SILENT_DB + 1.0:
-		_laugh_wait -= step
-		if _laugh_wait <= 0.0:
-			_laugh_wait = _rng.randf_range(LAUGH_INTERVAL.x, LAUGH_INTERVAL.y)
-			play("laugh")
-	var crow_at := sunrise + 0.15
-	if _rooster_hour >= 0.0 and _last_view in ["fields", "village"] and intensity < 0.6:
-		var moved := fposmod(hour - _rooster_hour, 24.0)
-		if moved > 0.0 and moved <= 1.0 and fposmod(crow_at - _rooster_hour, 24.0) <= moved:
-			play("rooster")
-			get_tree().create_timer(_rng.randf_range(1.5, 4.0)).timeout.connect(func() -> void: play("rooster"))
-	_rooster_hour = hour
+	var anchors := {"sunrise": Seasons.day_time(db, s, "sunrise"), "sunset": Seasons.day_time(db, s, "sunset"),
+			"clock": 0.0}
+	var season := str(Seasons.current(db, s)["id"])
+	var loop_gain: Dictionary[String, float] = {}
+	var ambience_gain := -1.0   # tanımlı değilse ortam sesi olduğu gibi
+	var last := _scape_hour
+	_scape_hour = hour
+	for id: String in db.audio.scape:
+		var e: Dictionary = db.audio.scape[id]
+		var on_view := _last_view in (e["views"] as Array) and season not in (e["seasons_off"] as Array)
+		var dry_factor := 1.0 - clampf(intensity * 1.5, 0.0, 1.0) if e["dry"] else 1.0
+		if e.has("at"):
+			if on_view and last >= 0.0 and (not e["dry"] or intensity < DRY_LIMIT):
+				var at := fposmod(float(anchors[e["at"][0]]) + float(e["at"][1]), 24.0)
+				var moved := fposmod(hour - last, 24.0)
+				if moved > 0.0 and moved <= 1.0 and fposmod(at - last, 24.0) <= moved:
+					_play_scape(e)
+			continue
+		var gain := AudioDef.scape_window(hour, anchors, e) if on_view else 0.0
+		if e.has("ambience"):
+			ambience_gain = maxf(ambience_gain, 0.0) + gain * dry_factor
+		elif e.has("loop"):
+			loop_gain[e["loop"]] = maxf(loop_gain.get(e["loop"], 0.0), gain * dry_factor)
+		elif e.has("interval"):
+			var wait: float = _scape_wait.get(id, -1.0)
+			if gain <= 0.0 or (e["dry"] and intensity >= DRY_LIMIT):
+				_scape_wait[id] = -1.0   # pencereye girince ilk ses bir aralık sonra
+				continue
+			if wait < 0.0:
+				wait = _scape_interval(e, s.speed)
+			wait -= step
+			if wait <= 0.0:
+				_play_scape(e)
+				wait = _scape_interval(e, s.speed)
+			_scape_wait[id] = wait
+	for loop_id: String in _loop_players:
+		var g := clampf(loop_gain.get(loop_id, 0.0), 0.0, 1.0)
+		_fade_loop(_loop_players[loop_id], loop_id, linear_to_db(g) if g > 0.01 else SILENT_DB, step)
+	# Görünümün ortam sesi (kuşlar): gün düzeninin penceresiyle açılıp söner.
+	var amb: Dictionary = db.audio.ambience.get(_last_view, {})
+	if ambience_gain >= 0.0 and not amb.is_empty() and _ambience.playing and not _ambience_path.is_empty():
+		var target := linear_to_db(clampf(ambience_gain, 0.001, 1.0)) if ambience_gain > 0.01 else SILENT_DB
+		_ambience_gain_db = move_toward(_ambience_gain_db, target, FADE_DB_PER_SEC * step)
+		_ambience.volume_db = maxf(SILENT_DB, float(amb["volume_db"]) + _ambience_gain_db)
+
+
+## Sıradaki sese kadar gerçek saniye: "every_hours" varsa oyun saatinden (hıza göre), "interval" sınırları içinde;
+## yoksa doğrudan "interval".
+func _scape_interval(e: Dictionary, speed: float) -> float:
+	var bounds: Array = e["interval"]
+	if e.has("every_hours"):
+		var hours := _rng.randf_range(float(e["every_hours"][0]), float(e["every_hours"][1]))
+		return clampf(hours * 3600.0 / maxf(speed, 0.001), float(bounds[0]), float(bounds[1]))
+	return _rng.randf_range(float(bounds[0]), float(bounds[1]))
+
+
+func _play_scape(e: Dictionary) -> void:
+	play(str(e["sound"]))
+	if e.has("repeat"):
+		get_tree().create_timer(_rng.randf_range(float(e["repeat"][0]), float(e["repeat"][1]))).timeout.connect(
+				func() -> void: play(str(e["sound"])))
+
+
+func _silence_scape(step: float) -> void:
+	for loop_id: String in _loop_players:
+		_fade_loop(_loop_players[loop_id], loop_id, SILENT_DB, step)
+	_scape_wait.clear()
 
 
 ## Döngüdeki katmanı hedef sese doğru yumuşakça götürür; sessize inince durur, gerekince bir dosya seçip başlar.
@@ -337,7 +390,7 @@ func _leave_home() -> void:
 
 
 func _set_game_paused(paused: bool) -> void:
-	for player: AudioStreamPlayer in _music + [_ambience, _call, _murmur_player]:
+	for player: AudioStreamPlayer in _music + [_ambience, _call] + _loop_players.values():
 		player.stream_paused = paused
 	if paused:
 		for v in _voices:

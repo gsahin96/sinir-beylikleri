@@ -8,9 +8,12 @@ extends RefCounted
 ## Kodun çaldığı ses kimlikleri; veride hepsi olmalı (yazım hatası ve eksik yakalanır).
 const SOUND_IDS: Array[String] = ["click", "select", "page_open", "page_close", "error", "confirm", "build_start",
 		"build_done", "unit_trained", "march", "scout", "victory", "defeat", "horn", "war_drums", "coins", "quest_done",
-		"fanfare", "select_military", "select_civic", "select_worship", "thunder", "rooster", "laugh"]
-## Döngüdeki katmanlar (Görkem, 2026-12-16): yağmur (hava) ve gündüz kalabalık mırıltısı (köyde).
-const LOOP_IDS: Array[String] = ["rain", "murmur"]
+		"fanfare", "select_military", "select_civic", "select_worship", "thunder", "rooster", "laugh",
+		"chop", "smith", "sheep", "cow", "dog", "wolf"]
+## Döngüdeki katmanlar (Görkem, 2026-12-16): yağmur (hava), gündüz kalabalık mırıltısı, gece cırcır böcekleri.
+const LOOP_IDS: Array[String] = ["rain", "murmur", "crickets"]
+## Gün düzeni saatlerinin dayanağı: gün doğumu, gün batımı (mevsime göre kayar) ya da saat.
+const SCAPE_ANCHORS: Array[String] = ["sunrise", "sunset", "clock"]
 ## Müzik ve ortam sesi olan görünümler.
 const VIEWS: Array[String] = ["fields", "village", "map"]
 const VOLUME_KEYS: Array[String] = ["master", "music", "effects", "ambience"]
@@ -36,6 +39,13 @@ var building_select: Dictionary[String, String] = {}
 var calls: Dictionary[String, Dictionary] = {}
 ## Döngüdeki katmanlar: kimlik (LOOP_IDS) → {"files": Array[String] (biri seçilir), "volume_db": float}.
 var loops: Dictionary[String, Dictionary] = {}
+## Gün düzeni (Görkem, 2026-12-16: "gece kuşlar susar, cırcır böcekleri öter; sabah horoz; öğlen odun kesme, demir
+## dövme"): kimlik → {"views", "from": [dayanak, saat], "to": [...], "fade_hours", "dry", "seasons_off" ve şunlardan
+## biri: "ambience": true (görünümün ortam sesi bu pencerede), "loop": döngü kimliği, "sound" + "interval"
+## [en az, en çok gerçek sn] (ara sıra), "sound" + "at": [dayanak, saat] (o saat geçerken bir kez, "repeat" [a, b] sn
+## sonra bir kez daha); "every_hours" [en az, en çok oyun saati] varsa aralık oyun saatiyle, "interval" gerçek sn
+## sınırları içinde (seyrek sesler her hızda doğal sıklıkta)}.
+var scape: Dictionary[String, Dictionary] = {}
 
 
 ## Medeniyete göre çalınacak anahtar: "<civ>:<sound_id>" tanımlıysa o, değilse `sound_id`.
@@ -55,7 +65,7 @@ func civ_sound_keys() -> Array[String]:
 
 static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 		building_ids: Array[String] = []) -> AudioDef:
-	check.check_keys(d, "", ["volumes", "music", "ambience", "sounds", "building_select", "calls", "loops"])
+	check.check_keys(d, "", ["volumes", "music", "ambience", "sounds", "building_select", "calls", "loops", "scape"])
 	var def := AudioDef.new()
 	var vol := check.get_dict(d, "volumes", "")
 	check.check_keys(vol, "volumes", VOLUME_KEYS)
@@ -167,10 +177,71 @@ static func parse(d: Dictionary, check: DataCheck, civ_ids: Array[String] = [],
 			for i in list.size():
 				files.append(_path(check, str(list[i]), DataCheck.join(lp, "files[%d]" % i)))
 			def.loops[id] = {"files": files, "volume_db": check.get_number(src, "volume_db", lp, -60.0, 12.0)}
+	var scape: Variant = d.get("scape", {})
+	if scape is Dictionary:
+		for id in DataCheck.data_keys(scape):
+			var entry := _parse_scape(check.get_dict(scape, id, "scape"), DataCheck.join("scape", id), check)
+			if not entry.is_empty():
+				def.scape[id] = entry
 	return def
+
+
+static func _parse_scape(src: Dictionary, path: String, check: DataCheck) -> Dictionary:
+	check.check_keys(src, path, ["views", "from", "to", "at", "fade_hours", "dry", "seasons_off", "ambience", "loop",
+			"sound", "interval", "repeat", "every_hours"])
+	var entry := {"views": [], "fade_hours": float(src.get("fade_hours", 0.0)), "dry": bool(src.get("dry", false)),
+			"seasons_off": src.get("seasons_off", []) if src.get("seasons_off") is Array else []}
+	for view: Variant in check.get_array(src, "views", path, -1, 1):
+		if str(view) not in VIEWS:
+			check.error(DataCheck.join(path, "views"), "'%s' bilinmeyen görünüm" % view)
+		(entry["views"] as Array).append(str(view))
+	for key: String in ["from", "to", "at"]:
+		if src.has(key):
+			var pair := check.get_array(src, key, path, 2)
+			if pair.size() == 2 and str(pair[0]) in SCAPE_ANCHORS:
+				entry[key] = [str(pair[0]), float(pair[1])]
+			else:
+				check.error(DataCheck.join(path, key), "[%s, saat] olmalı" % " | ".join(SCAPE_ANCHORS))
+	if src.get("ambience", false):
+		entry["ambience"] = true
+	elif src.has("loop"):
+		entry["loop"] = str(src["loop"])
+		if entry["loop"] not in LOOP_IDS:
+			check.error(DataCheck.join(path, "loop"), "bilinmeyen döngü")
+	elif src.has("sound"):
+		entry["sound"] = str(src["sound"])
+		if entry["sound"] not in SOUND_IDS:
+			check.error(DataCheck.join(path, "sound"), "bilinmeyen ses kimliği")
+		if src.has("interval"):
+			var pair := check.get_array(src, "interval", path, 2)
+			entry["interval"] = [float(pair[0]), float(pair[1])] if pair.size() == 2 else [30.0, 60.0]
+		if src.has("every_hours"):
+			var pair := check.get_array(src, "every_hours", path, 2)
+			entry["every_hours"] = [float(pair[0]), float(pair[1])] if pair.size() == 2 else [1.0, 2.0]
+		if src.has("repeat"):
+			var pair := check.get_array(src, "repeat", path, 2)
+			entry["repeat"] = [float(pair[0]), float(pair[1])] if pair.size() == 2 else [1.0, 3.0]
+	else:
+		check.error(path, "ambience, loop ya da sound gerekir")
+	if not entry.has("at") and not (entry.has("from") and entry.has("to")):
+		check.error(path, "from ve to (ya da at) gerekir")
+	return entry
 
 
 static func _path(check: DataCheck, path: String, where: String) -> String:
 	if not path.begins_with("res://") or not ResourceLoader.exists(path):
 		check.error(where, "ses dosyası bulunamadı: '%s'" % path)
 	return path
+
+## Pencerenin o saatteki kazancı (0–1): içinde 1, kenarlarda fade_hours boyunca doğrusal; from > to gece yarısını aşar.
+static func scape_window(hour: float, anchors: Dictionary, e: Dictionary) -> float:
+	var a := fposmod(float(anchors[e["from"][0]]) + float(e["from"][1]), 24.0)
+	var b := fposmod(float(anchors[e["to"][0]]) + float(e["to"][1]), 24.0)
+	var length := fposmod(b - a, 24.0)
+	var into := fposmod(hour - a, 24.0)
+	if into > length:
+		return 0.0
+	var fade := float(e["fade_hours"])
+	if fade <= 0.0:
+		return 1.0
+	return clampf(minf(into, length - into) / fade, 0.0, 1.0)
