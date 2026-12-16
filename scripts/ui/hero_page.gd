@@ -32,6 +32,9 @@ var _detail_compare := Label.new()
 var _equip := Button.new()
 var _unequip := Button.new()
 var _sell := Button.new()
+var _scroll := ScrollContainer.new()
+## Kaydırma alanının pencerenin altından uzaklığı (piksel; sayfanın alt kenarı ve bildirimler).
+const SCROLL_BOTTOM_MARGIN := 40.0
 var _upgrade := Button.new()
 ## El ile birleştirme (Görkem, 2026-12-15): aynı eşyadan üç tane → bir üst nadirlik (yanabilir).
 var _merge := Button.new()
@@ -51,6 +54,14 @@ func _ready() -> void:
 	EventBus.simulation_advanced.connect(func(now: float) -> void:
 		if visible and GameState.is_running():
 			_card.refresh(GameState.db, GameState.data, now))
+
+
+## Kaydırma alanı pencerenin altına kadar (sayfanın üstü ve kenar payı düşülür).
+func _fit_scroll() -> void:
+	if not is_inside_tree() or not visible:
+		return
+	var bottom := get_viewport().get_visible_rect().size.y - SCROLL_BOTTOM_MARGIN
+	_scroll.custom_minimum_size = Vector2(0, maxf(300.0, bottom - _scroll.global_position.y))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -93,7 +104,13 @@ func _build() -> void:
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 18)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(body)
+	# Kaydırılır (Görkem, 2026-12-15: "kahraman menüsü aşağıda, kaydı göremiyorum"): yükseklik pencereye göre.
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = false
+	_scroll.custom_minimum_size = Vector2(0, 640)
+	column.add_child(_scroll)
+	_scroll.add_child(body)
+	get_viewport().size_changed.connect(_fit_scroll)
 	_figure.setup(FIGURE_HEIGHT)
 	_figure.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	body.add_child(_figure)
@@ -297,6 +314,8 @@ func _open_upgrade() -> void:
 
 func _on_view_changed(view_id: String) -> void:
 	visible = view_id == PAGE_ID
+	if visible:
+		get_tree().process_frame.connect(_fit_scroll, CONNECT_ONE_SHOT)
 	if not visible:
 		_card.release_input_focus()
 	_refresh()
