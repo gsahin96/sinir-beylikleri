@@ -5,6 +5,7 @@ extends BuildingModel
 ## çizimlerinden (art/gemini/bina_roma_*.png; arayüzdeki resimler assets/buildings/roma/).
 
 const ROMAN_COLORS := {
+	"plot": "#CDBB94",         # açık kum arsa (çizimlerdeki gibi; Osmanlı ve Viking arsalarıyla aynı)
 	"plaster": "#D9A65A",      # aşı boyalı sıva
 	"marble": "#E8DFC8",       # mermer / traverten
 	"stone": "#C8B48A",
@@ -36,6 +37,12 @@ const ROMAN_COLORS := {
 func _init() -> void:
 	for key: String in ROMAN_COLORS:
 		colors[key] = ROMAN_COLORS[key]
+
+
+## Arsa: açık kum; boş arsa biraz daha açık (taban sınıfının 0,25 açması bu renkte bembeyaz kalıyordu).
+func _plot_color(level: int) -> Color:
+	var plot_color := _color("plot")
+	return plot_color if level > 0 else plot_color.lightened(0.08)
 
 
 ## Kaide üstünde tunç heykel.

@@ -37,6 +37,7 @@ var _block: Node3D = null
 
 func _init() -> void:
 	ground_height = BLOCK_HEIGHT
+	_night_light = false   # arazilerde ve harita karelerinde gece nokta ışığı yok (pencereler yine ışır)
 
 
 ## Paletin yanında blok ve arazi ayrıntılarının renkleri (BLOCK_COLORS; alt sınıf colors'ta geçersiz kılar).

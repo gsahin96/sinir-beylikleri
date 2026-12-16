@@ -57,6 +57,7 @@ extends Node3D
 	"cypress": "#3E5B3A",
 	"bronze": "#8C6A3A",
 	"gold": "#C9A227",
+	"lamp": "#E8C27A",
 }
 
 const LABEL_GAP := 0.9
@@ -82,6 +83,11 @@ var _top := 0.0
 var _pulse_time := 0.0
 ## Dönen parçalar (değirmen kanadı, su çarkı): [Node3D, eksen, rad/sn].
 var _spinners: Array[Array] = []
+## Gece ışığı (NightLights yakar): binanın görünen önünde sıcak nokta ışığı. Araziler ve harita kareleri kapatır.
+var _night_light := true
+## Işığın arsadaki yeri (m; y zeminden) ve erimi; alt sınıf büyük binada değiştirebilir.
+var _night_light_at := Vector3(1.25, 1.0, 1.25)
+var _night_light_range := 3.2
 
 @onready var _plot: MeshInstance3D = $Plot
 @onready var _model: Node3D = $Model
@@ -148,8 +154,13 @@ func apply_visual(info: Dictionary) -> void:
 			_build_stage(stage, ground_height)
 			if _animated_water:
 				_swap_water()
+			if _night_light and stage > 0:
+				_add_night_light()
 
-	for mat: StandardMaterial3D in _materials.values():
+	for key: String in _materials:
+		if key in NightLights.GLOW_KEYS:
+			continue   # gece ışığı NightLights'ta
+		var mat := _materials[key]
 		mat.emission_enabled = selected
 		mat.emission = selected_color
 		mat.emission_energy_multiplier = EMISSION_ENERGY
@@ -182,6 +193,17 @@ func _process(delta: float) -> void:
 		var node: Node3D = spinner[0]
 		if is_instance_valid(node):
 			node.rotate(spinner[1], float(spinner[2]) * delta)
+
+
+## Gece yanan sıcak nokta ışığı (gölgesiz; NightLights gündüz söndürür). Modelle birlikte yeniden kurulur.
+func _add_night_light() -> void:
+	var light := OmniLight3D.new()
+	light.name = "NightLight"
+	light.position = _night_light_at + Vector3(0, ground_height, 0)
+	light.omni_range = _night_light_range
+	light.shadow_enabled = false
+	_model.add_child(light)
+	NightLights.register_light(light)
 
 
 ## Alt sınıf uygular: `stage` aşamasının modelini `y` yüksekliğinden başlayarak kurar, _top'u ayarlar.
@@ -871,6 +893,8 @@ func _material(key: String) -> StandardMaterial3D:
 		if key.begins_with("roof"):
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_materials[key] = mat
+		if key in NightLights.GLOW_KEYS:
+			NightLights.register(mat)
 	return _materials[key]
 
 
