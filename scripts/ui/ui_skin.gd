@@ -80,3 +80,42 @@ static func book_style() -> StyleBoxTexture:
 		box.set_content_margin(sides[i], BOOK_CONTENT_MARGIN[i])
 	return box
 
+# --- Divan masası (Raporlar; Görkem, 2026-12-16; örnek art/gemini/kitap_tasarim_fikri_raporlar.jpeg) ---
+## Rapor türleri tahta bölmeler (boş / birkaç / dolu tomar), raporlar masadaki tomarlar (okunmamış mühürlü), okunan
+## rapor açılmış tomar. Dokular tools/divan_dokulari.py; Gemini'den gelince değiştirilir (GEMINI_PROMPTLARI §22).
+const DIVAN_KEY := "reports_divan"
+const COMPARTMENT := {"bos": "res://assets/ui/bolme_bos.png", "az": "res://assets/ui/bolme_az.png",
+		"cok": "res://assets/ui/bolme_cok.png"}
+const SCROLL_ITEM := {"sealed": "res://assets/ui/tomar_muhurlu.png", "open": "res://assets/ui/tomar_acik.png"}
+const SHEET := "res://assets/ui/tomar_sayfa.png"
+const SHEET_TEXTURE_MARGIN := [74, 34, 74, 34]
+const SHEET_CONTENT_MARGIN := [78, 34, 78, 34]
+## Bölme dokusunun yazı levhası alttadır: yazı aşağıda dursun diye üst pay.
+const COMPARTMENT_CONTENT_MARGIN := [10, 112, 10, 18]
+## Tomarın kurdelesi soldadır: yazı sağında.
+const SCROLL_CONTENT_MARGIN_ITEM := [88, 8, 26, 14]
+
+
+static func texture_box(path: String, texture_margin: Array, content_margin: Array, tint: Color = Color.WHITE) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = load(path)
+	var sides := [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
+	for i in 4:
+		box.set_texture_margin(sides[i], texture_margin[i])
+		box.set_content_margin(sides[i], content_margin[i])
+	box.modulate_color = tint
+	return box
+
+
+## Düğmenin dört durumu aynı dokuyla; üstüne gelince ve basılıyken ışık (sıcak ton).
+static func apply_texture_button(button: Button, path: String, texture_margin: Array, content_margin: Array) -> void:
+	button.add_theme_stylebox_override("normal", texture_box(path, texture_margin, content_margin))
+	button.add_theme_stylebox_override("hover", texture_box(path, texture_margin, content_margin, Color(1.12, 1.08, 1.0)))
+	var lit := texture_box(path, texture_margin, content_margin, Color(1.25, 1.15, 0.92))
+	button.add_theme_stylebox_override("pressed", lit)
+	button.add_theme_stylebox_override("hover_pressed", lit)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button.add_theme_stylebox_override("disabled", texture_box(path, texture_margin, content_margin, Color(1, 1, 1, 0.6)))
+	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(key, INK)
+

@@ -26,6 +26,16 @@ var _list := VBoxContainer.new()
 var _detail := VBoxContainer.new()
 var _empty := Label.new()
 var _body := HBoxContainer.new()
+## Divan masası görünümü (Görkem, 2026-12-16; UiSkin.DIVAN_KEY): türler bölme, raporlar tomar, ayrıntı açılmış tomar.
+var _sheet := PanelContainer.new()
+var _title := Label.new()
+var _subtitle := Label.new()
+var _divan := false
+## Bir rapora tıklanınca açılış canlandırması (yenilemede değil).
+var _unroll_next := false
+const COMPARTMENT_SIZE := Vector2(196, 154)
+const SCROLL_ITEM_HEIGHT := 70
+const UNROLL_SEC := 0.35
 
 
 func _ready() -> void:
@@ -34,6 +44,8 @@ func _ready() -> void:
 	EventBus.view_changed.connect(_on_view_changed)
 	EventBus.reports_changed.connect(_refresh)
 	EventBus.state_loaded.connect(_refresh)
+	EventBus.display_changed.connect(_apply_divan)
+	_apply_divan()
 	EventBus.report_requested.connect(func(report_id: int) -> void:
 		_focus_id = report_id
 		EventBus.view_requested.emit(PAGE_ID))
@@ -56,10 +68,10 @@ func _build() -> void:
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var title := Label.new()
+	var title := _title
 	title.text = "Raporlar"
 	title.theme_type_variation = &"TitleLabel"
-	var subtitle := Label.new()
+	var subtitle := _subtitle
 	subtitle.text = "Keşif, yağma, savunma ve macera raporları. Yeniler üstte."
 	subtitle.theme_type_variation = &"MutedLabel"
 	titles.add_child(title)
@@ -115,7 +127,9 @@ func _build() -> void:
 	_detail.add_theme_constant_override("separation", 10)
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_scroll.add_child(_detail)
-	_body.add_child(detail_scroll)
+	_sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sheet.add_child(detail_scroll)
+	_body.add_child(_sheet)
 	column.add_child(_body)
 
 
@@ -168,11 +182,17 @@ func _refresh() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.clip_text = true
+		if _divan:   # masadaki tomar: okunmamışsa mühürlü
+			UiSkin.apply_texture_button(button, UiSkin.SCROLL_ITEM["sealed" if _fresh.has(id) else "open"],
+					[60, 0, 40, 0], UiSkin.SCROLL_CONTENT_MARGIN_ITEM)
+			button.custom_minimum_size.y = SCROLL_ITEM_HEIGHT
 		button.text = "%s%s%s  ·  %s  ·  %s" % ["● " if _fresh.has(id) else "",
 				"%s · " % report["team_owner_name"] if report.has("team_owner_name") else "", _outcome(report),
 				UiText.report_title(db, report), UiText.clock(float(report["time"]))]
 		button.tooltip_text = UiText.report_title(db, report)
 		button.pressed.connect(func() -> void:
+			if id != _selected_id:
+				_unroll_next = true
 			_selected_id = id
 			_refresh())
 		_list.add_child(button)
@@ -180,6 +200,49 @@ func _refresh() -> void:
 		selected = reports[0]
 		_selected_id = int(selected["id"])
 	_show_detail(db, selected)
+	if _unroll_next and _divan:
+		_unroll_next = false
+		_unroll()
+
+
+## Divan masası: PageBackdrop sayfaya defter vermez (masa arkada, sayfa saydam).
+func own_backdrop() -> bool:
+	return UiSkin.display_option(UiSkin.DIVAN_KEY)
+
+
+## Divan görünümünü açar/kapar: bölmeler, tomarlar, açılmış tomar; masa üstünde başlık açık renkte.
+func _apply_divan() -> void:
+	_divan = UiSkin.display_option(UiSkin.DIVAN_KEY)
+	for id: String in _category_buttons:
+		var b := _category_buttons[id]
+		b.remove_meta("fill")
+		for key: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+			b.remove_theme_stylebox_override(key)
+		for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			b.remove_theme_color_override(key)
+		b.custom_minimum_size = COMPARTMENT_SIZE if _divan else Vector2.ZERO
+		b.add_theme_font_size_override("font_size", 17)
+		if not _divan:
+			b.remove_theme_font_size_override("font_size")
+	if _divan:
+		_sheet.add_theme_stylebox_override("panel", UiSkin.texture_box(UiSkin.SHEET, UiSkin.SHEET_TEXTURE_MARGIN,
+				UiSkin.SHEET_CONTENT_MARGIN))
+		for label: Label in [_title, _subtitle, _empty]:
+			label.add_theme_color_override("font_color", UiSkin.CREAM)
+	else:
+		_sheet.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		for label: Label in [_title, _subtitle, _empty]:
+			label.remove_theme_color_override("font_color")
+	_refresh()
+
+
+## Açılmış tomar ortadan iki yana açılır (yalnızca bir rapora tıklanınca).
+func _unroll() -> void:
+	_sheet.pivot_offset = Vector2(_sheet.size.x / 2.0, _sheet.size.y / 2.0)
+	_sheet.scale = Vector2(0.06, 1.0)
+	var tween := create_tween()
+	tween.tween_property(_sheet, "scale", Vector2.ONE, UNROLL_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	EventBus.sound_requested.emit("page_open")
 
 
 ## Raporun kategorileri (bir rapor birden çoğunda olabilir: kahramanın katıldığı yağma hem Kahraman hem Saldırı).
@@ -220,6 +283,11 @@ func _refresh_tabs(all_reports: Array[Dictionary]) -> void:
 		var b := _category_buttons[id]
 		b.text = "%s  %d%s" % [entry[1], total, "  ●%d" % fresh if fresh > 0 else ""]
 		b.set_pressed_no_signal(id == _category)
+		if _divan:   # bölmenin doluluğu rapor sayısından
+			var fill := "bos" if total == 0 else ("az" if total <= 5 else "cok")
+			if b.get_meta("fill", "") != fill:
+				b.set_meta("fill", fill)
+				UiSkin.apply_texture_button(b, UiSkin.COMPARTMENT[fill], [0, 0, 0, 0], UiSkin.COMPARTMENT_CONTENT_MARGIN)
 
 
 func _show_detail(db: GameDb, report: Dictionary) -> void:

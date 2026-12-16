@@ -159,7 +159,8 @@ func _build() -> void:
 	checks.add_child(sky)
 	# Defter görünümü ve parşömen harita (Görkem, 2026-12-16; UiSkin).
 	for option: Array in [[UiSkin.BOOK_KEY, "Sayfalar defter gibi", "Ordu, Kahraman, Raporlar ve öteki sayfalar masadaki açık bir defterde."],
-			[UiSkin.PARCHMENT_KEY, "Harita parşömen gibi", "Harita eski bir parşömen haritası gibi: sepya ton, kâğıt dokusu, yanık kenarlar."]]:
+			[UiSkin.PARCHMENT_KEY, "Harita parşömen gibi", "Harita eski bir parşömen haritası gibi: sepya ton, kâğıt dokusu, yanık kenarlar."],
+			[UiSkin.DIVAN_KEY, "Raporlar divan masasında", "Rapor türleri tahta bölmeler, raporlar mühürlü tomarlar, okunan rapor masada açılan tomar."]]:
 		var check := CheckBox.new()
 		check.text = str(option[1])
 		check.theme_type_variation = &"GhostButton"

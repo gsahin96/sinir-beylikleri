@@ -47,7 +47,9 @@ func _apply() -> void:
 	color = Color(0.05, 0.03, 0.02, 0.15) if book else Color(0.05, 0.07, 0.1, 0.45)
 	var style := UiSkin.book_style() if book else null
 	for page in _pages:
-		if book:
+		if page.has_method("own_backdrop") and page.call("own_backdrop"):
+			page.add_theme_stylebox_override("panel", StyleBoxEmpty.new())   # Raporlar divan masasında
+		elif book:
 			page.add_theme_stylebox_override("panel", style)
 		else:
 			page.remove_theme_stylebox_override("panel")

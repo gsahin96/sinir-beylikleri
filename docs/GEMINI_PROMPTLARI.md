@@ -1393,3 +1393,18 @@ bağlarım.
 > maps near the edges, a red wax seal, a brass compass and a few coins in the corners, the large center area empty and
 > plain wood (a book will be placed there), no text, 16:9, hand-painted game UI style matching the reference image.
 
+## 22. Divan odası ve masadaki nesneler (Raporlar; Görkem, 2026-12-16; 1 oda + 6 nesne)
+
+Örnek `art/gemini/kitap_tasarim_fikri_raporlar.jpeg`. Şu an nesneleri `tools/divan_dokulari.py` kodla çiziyor; oda yok
+(arkada ahşap masa). Hepsinde **yazı, rakam, etiket, arayüz olmasın**; nesneler saydam zeminde, tek tek.
+
+**22.1 Divan odası** (`art/gemini/osmanli/divan_odasi.png`, 16:9): örnekteki oda; kemerler, fenerler, halılar, sedirler;
+alt üçte bir boş, sade bir ahşap masa yüzeyi (üstüne bölmeler ve tomarlar konacak), masada hiçbir şey yok.
+Medeniyet başına bir tane daha istenirse: Roma *tablinum* (mermer, sütun, mumlu tabletler rafı), Viking uzun ev (ocak,
+ahşap direkler, kalkanlar), Japon *shoin* (shoji, tatami, alçak masa).
+**22.2–22.4 Bölme kutusu** (`bolme_bos.png`, `bolme_az.png`, `bolme_cok.png`): örnekteki oymalı tahta bölme, önden hafif
+yukarıdan; boş / 3 tomarlı / tomarla dolu; önünde **boş** açık renk levha.
+**22.5 Mühürlü tomar** (`tomar_muhurlu.png`): yatay sarılı parşömen, kırmızı kurdele ve mum mühür **sol uçta**, sağı boş.
+**22.6 Açık tomar** (`tomar_acik.png`): aynısı mühürsüz, kurdele çözülmüş.
+**22.7 Açılmış tomar** (`tomar_sayfa.png`): örnekteki gibi iki yanında pirinç topuzlu merdane, ortası boş parşömen,
+önden düz bakış.

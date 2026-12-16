@@ -102,3 +102,18 @@
   TabStrip'in düğmelerinden. Üstteki sekme şeridi o sırada saydam ve tıklanmaz (yeri korunur, sayfa kaymaz;
   kısayollar çalışır). 3B görünümlerde üst şerit eskisi gibi.
 - Henüz yok: masada pusula/mühür gibi süsler (Gemini çizimiyle gelebilir).
+
+### Divan masası: Raporlar (Görkem'in isteği, 2026-12-16; örnek `art/gemini/kitap_tasarim_fikri_raporlar.jpeg`)
+
+- Fikir: bey raporları sarayında (divan) okur. Ayarlar › Görüntü "Raporlar divan masasında" (`UiSkin.DIVAN_KEY`, açık
+  varsayılan). Açıkken Raporlar sayfası defter almaz (`ReportsPage.own_backdrop` → `PageBackdrop` saydam kutu verir;
+  arkada masa), başlık açık renkte; rapor türleri (Tümü, Keşif, Kahraman, Saldırı, Savunma, Takım) **tahta bölmeler**
+  (196 × 154; doku rapor sayısına göre boş / birkaç (1–5) / dolu (6+), yazı alttaki levhada: ad, sayı, yeni sayısı),
+  raporlar masada **tomarlar** (okunmamış: kırmızı mum mühürlü kurdele; okunmuş: mühürsüz; kurdele solda, yazı
+  sağında; seçili olan sıcak ışıkla), okunan rapor **açılmış tomar** (iki yanda merdane; ayrıntı içinde). Bir rapora
+  tıklayınca tomar ortadan iki yana açılır (0,35 sn, `_unroll`) ve kitap sesi çalar. Kapalıyken eski görünüm.
+- Dokular `tools/divan_dokulari.py` (PIL) çizer: `assets/ui/bolme_{bos,az,cok}.png`, `tomar_muhurlu.png`,
+  `tomar_acik.png`, `tomar_sayfa.png` (dokuz parça, payları `UiSkin.SHEET_TEXTURE_MARGIN`). Yardımcılar
+  `UiSkin.texture_box`, `apply_texture_button` (üstüne gelince ve basılıyken sıcak ton).
+- Sıradaki: Gemini'den divan odası ve nesneler (`GEMINI_PROMPTLARI.md` §22) gelince oda arka planı ve gerçek çizimler;
+  sonra öteki sayfalar odaya (Görevler fermanlar, Beylik tahrir defteri, İstatistikler defterdar defteri, Çarşı tezgâh).
