@@ -14,6 +14,9 @@ const COUNTER_RAIDS := "raids_repelled"
 ## Hamamda iyileşen asker sayısı (gösterim; görev koşulu değil).
 const COUNTER_HEALED := "healed"
 const COUNTER_HERO_CAMPS := "hero_camps"
+## Tabakhane'de yapılan eşya ve Aşhane'de pişen yemek sayısı (Workshop).
+const COUNTER_CRAFTED := "crafted"
+const COUNTER_COOKED := "cooked"
 ## İşaret görevleri sayaç zincirinin ilk adımıdır (ör. "ilk oba" → 3 → 10 oba): işaret → sayaç.
 const FLAG_COUNTERS := {"camp_won": "camps_won", "scouted": "scouts", "raid_repelled": "raids_repelled",
 		"traded": "trades", "adventure_done": "adventures", "hero_camp_won": "hero_camps"}

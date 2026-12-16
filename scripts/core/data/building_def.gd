@@ -33,13 +33,16 @@ extends RefCounted
 ##                                                aynı olan etkiler birlikte araştırılır, yoksa türü)
 ##   blessings: {cost_multiplier, cost_growth, time_multiplier, time_growth}  civ_effects güçlendirmeleri Silahhane
 ##                                                gibi araştırılır (bkz. Blessings; civ_effects taşıyan binada)
+##   crafting: {tier_levels: [int], time_reduction_per_level: float}   Tabakhane: deriden kahraman eşyası; derece k
+##                                                tier_levels[k] seviyesinde açılır (livestock.json › crafting; Workshop)
+##   cooking: {time_reduction_per_level: float}   Aşhane: etten yemek (livestock.json › foods; Workshop)
 ##   herd: [hayvan]                               Bu hayvanların barınağı (Ağıl, Ahır); doğum ve kapasite seviyeden
 ##                                                (livestock.json; GameDb doğrular; bkz. Livestock)
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
 		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "vassal_levels_per_slot", "production_bonus",
 		"heal_per_level", "cavalry_upkeep_reduction", "unit_upgrades",
-		"governor_plan", "caravan", "research_tree", "civ_effects", "ruler", "blessings", "herd"]
+		"governor_plan", "caravan", "research_tree", "civ_effects", "ruler", "blessings", "herd", "crafting", "cooking"]
 
 var id: String = ""
 var name: String = ""
@@ -95,6 +98,19 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 
 	if d.has("herd"):
 		result["herd"] = check.get_string_list(d, "herd", path, [], 1)
+
+	if d.has("crafting"):
+		var cp := DataCheck.join(path, "crafting")
+		var src := check.get_dict(d, "crafting", path)
+		check.check_keys(src, cp, ["tier_levels", "time_reduction_per_level"])
+		result["crafting"] = {"tier_levels": check.get_int_list(src, "tier_levels", cp, -1, 1),
+				"time_reduction_per_level": check.get_number(src, "time_reduction_per_level", cp, 0.0, 0.1)}
+
+	if d.has("cooking"):
+		var kp := DataCheck.join(path, "cooking")
+		var src := check.get_dict(d, "cooking", path)
+		check.check_keys(src, kp, ["time_reduction_per_level"])
+		result["cooking"] = {"time_reduction_per_level": check.get_number(src, "time_reduction_per_level", kp, 0.0, 0.1)}
 
 	if d.has("construction_time_factor"):
 		result["construction_time_factor"] = check.get_number(d, "construction_time_factor", path, 0.001)

@@ -68,8 +68,9 @@ extends RefCounted
 ##   53: Beyliklerin gelişmesi (yerlerde "parent", "next_expand_at", "next_found_at", vahada "rival_owner"); eskilerde yok
 ##   54: Hayvancılık (köyde "herd": hayvan → adet; seferlerin ganimetinde ve raporlarda hayvan anahtarları); eskilerde
 ##       yok: köyler başlangıç sürüsüyle (livestock.json › start)
+##   55: Hayvancılık 2. sürüm (köyde "products" ve "workshop": {craft, cook}; kahramanda "foods"); eskilerde boş
 ##   52: Kahramanın ölüm sayısı (kahramanda "deaths"; diriltme her ölümde pahalanır); eskilerde ölüyse 1, değilse 0
-const CURRENT_VERSION := 54
+const CURRENT_VERSION := 55
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -442,14 +443,34 @@ static func _decode_village(db: GameDb, s: GameStateData, d: Dictionary, warning
 	_decode_blessings(db, s, d, warnings)
 
 
-## Sürü (v54): eksikse (eski kayıt) başlangıç sürüsü; bilinmeyen hayvan atılır, eksi adet 0.
+## Sürü (v54): eksikse (eski kayıt) başlangıç sürüsü; bilinmeyen hayvan atılır, eksi adet 0. Ürünler ve Tabakhane /
+## Aşhane işleri (v55): eksikse yok; geçersiz iş atılır ve bedeli iade edilir.
 static func _decode_herd(db: GameDb, s: GameStateData, d: Dictionary) -> void:
 	s.village.herd = Livestock.start_herd(db)
-	if not d.get("herd") is Dictionary:
-		return
-	var src: Dictionary = d["herd"]
-	for id in db.livestock.ids:
-		s.village.herd[id] = maxf(0.0, float(src[id])) if _is_number(src.get(id)) else 0.0
+	if d.get("herd") is Dictionary:
+		var src: Dictionary = d["herd"]
+		for id in db.livestock.ids:
+			s.village.herd[id] = maxf(0.0, float(src[id])) if _is_number(src.get(id)) else 0.0
+	s.village.products.clear()
+	if d.get("products") is Dictionary:
+		var products: Dictionary = d["products"]
+		for id in db.livestock.product_ids:
+			if _is_number(products.get(id)):
+				s.village.products[id] = maxf(0.0, float(products[id]))
+	var shop: Dictionary = d.get("workshop") if d.get("workshop") is Dictionary else {}
+	for kind: String in [WorkshopJob.KIND_CRAFT, WorkshopJob.KIND_COOK]:
+		var job: WorkshopJob = WorkshopJob.from_dict(shop[kind]) if shop.get(kind) is Dictionary else null
+		if job == null:
+			continue
+		var valid := job.kind == kind and (HeroItems.item(db, job.target).size() > 0 if kind == WorkshopJob.KIND_CRAFT
+				else db.livestock.foods.has(job.target))
+		if not valid:
+			Workshop.refund(db, s, _known_amounts(db, job.cost))
+			continue
+		if kind == WorkshopJob.KIND_CRAFT:
+			s.village.craft_job = job
+		else:
+			s.village.cook_job = job
 
 
 ## İbadethane güçlendirmeleri (v41): bilinmeyen kimlik atılır, seviye ibadethaneyle sınırlı; geçersiz araştırmanın
@@ -640,6 +661,11 @@ static func _decode_hero_items(db: GameDb, s: GameStateData, src: Dictionary, wa
 		for tier in mini(list.size(), db.hero.items.scroll_tiers()):
 			if _is_number(list[tier]) and int(list[tier]) > 0:
 				HeroItems.add_scrolls(s, tier, int(list[tier]))
+	if src.get("foods") is Dictionary:   # v55: Aşhane yemekleri; bilinmeyen yemek atılır
+		var foods: Dictionary = src["foods"]
+		for food_id: Variant in foods:
+			if db.livestock.foods.has(str(food_id)) and _is_number(foods[food_id]) and int(foods[food_id]) > 0:
+				Workshop.add_food(s, str(food_id), int(foods[food_id]))
 	var bag: Array[String] = []
 	var list: Array = src.get("items") if src.get("items") is Array else []
 	for entry: Variant in list:
@@ -1045,6 +1071,8 @@ static func _revive_dead_camps(_db: GameDb, s: GameStateData, now: float) -> voi
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		54:
+			pass  # v54 → v55: hayvancılık 2. sürüm (ürünler, Tabakhane/Aşhane işleri, yemekler); okumada boş.
 		53:
 			pass  # v53 → v54: hayvancılık; okumada köyler başlangıç sürüsüyle.
 		52:
@@ -1246,7 +1274,8 @@ static func _is_job_valid(db: GameDb, s: GameStateData, job: ConstructionJob) ->
 static func _known_amounts(db: GameDb, amounts: Dictionary[String, int]) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
 	for res_id: String in amounts:
-		if res_id in db.resource_ids or res_id == Gold.ID or Livestock.is_animal(db, res_id):
+		if res_id in db.resource_ids or res_id == Gold.ID or Livestock.is_animal(db, res_id) \
+				or db.livestock.products.has(res_id):
 			result[res_id] = amounts[res_id]
 	return result
 

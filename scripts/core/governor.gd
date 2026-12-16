@@ -364,8 +364,11 @@ static func _next_action_time(db: GameDb, s: GameStateData) -> float:
 				Construction.FAIL_MAX_LEVEL, Construction.FAIL_INVALID:
 					if s.plan.has(item):
 						return s.last
-				Construction.FAIL_RESOURCES:
+				Construction.FAIL_RESOURCES, Construction.FAIL_ANIMALS:
 					var wait := seconds_until_affordable(db, s, effective_cost(db, s, item))
+					if item.slot == GameStateData.SLOT_FIELD:   # tarla öküz bekler (Livestock.field_oxen)
+						wait = maxf(wait, Livestock.seconds_until_animals(db, s, Livestock.field_oxen(db, s,
+								item.field_index)))
 					if wait < INF:
 						best = minf(best, s.last + maxf(wait, MIN_WAIT_SEC))
 	return best

@@ -4,7 +4,7 @@ extends TestCase
 
 func test_summary_lists_what_happened() -> void:
 	var db := real_db()
-	var s := new_state(1000.0)
+	var s := with_oxen(new_state(1000.0))
 	s.building_levels["kisla"] = 1
 	for res_id in s.resources:
 		s.resources[res_id] = 5000.0

@@ -23,7 +23,7 @@ func test_inactive_without_governor_or_flag() -> void:
 
 func test_field_pick_lowest_and_crop_when_tight() -> void:
 	var db := real_db()
-	var s := _auto_state()
+	var s := with_oxen(_auto_state())
 	for i in s.field_levels.size():
 		s.field_levels[i] = 2
 	s.field_levels[4] = 1   # demir madeni (sıra: wood, crop, clay, crop, iron, ...)

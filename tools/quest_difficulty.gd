@@ -128,6 +128,10 @@ func plan_for(quest: QuestDef) -> Dictionary:
 					_trades(plan, n)
 				"adventures":
 					plan["hours"] = _adventure_hours(n)
+				"crafted":
+					_effect_building(plan, "crafting", 1)
+				"cooked":
+					_effect_building(plan, "cooking", 1)
 		"annexed":
 			var n := int(c["count"])
 			_effect_building(plan, "annex_levels_per_slot", 0, n)

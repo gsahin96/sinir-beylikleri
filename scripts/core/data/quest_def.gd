@@ -30,7 +30,7 @@ const CONDITION_KEYS := {
 }
 ## Görev sayaçları (s.counters): adventures (sağ dönülen macera), trades (takas), camps_won (yağmalanan oba),
 ## scouts (keşif raporu), raids_repelled (püskürtülen eşkıya baskını).
-const KNOWN_COUNTERS: Array[String] = ["adventures", "trades", "camps_won", "scouts", "raids_repelled", "hero_camps"]
+const KNOWN_COUNTERS: Array[String] = ["adventures", "trades", "camps_won", "scouts", "raids_repelled", "hero_camps", "crafted", "cooked"]
 ## scouted: keşif raporu alındı, camp_won: bir oba yağmalandı, raid_repelled: eşkıya baskını püskürtüldü,
 ## traded: Pazarda takas yapıldı, adventure_done: kahraman bir maceradan döndü (sağ veya ölü),
 ## hero_camp_won: kahramanın katıldığı bir seferde oba yağmalandı.

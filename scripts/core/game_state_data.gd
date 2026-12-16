@@ -193,6 +193,11 @@ var hero_scrolls: Array[int]:
 		return player.hero_scrolls
 	set(value):
 		player.hero_scrolls = value
+var hero_foods: Dictionary[String, int]:
+	get:
+		return player.hero_foods
+	set(value):
+		player.hero_foods = value
 var hero_village: int:
 	get:
 		return player.hero_village

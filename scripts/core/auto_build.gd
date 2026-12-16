@@ -342,7 +342,9 @@ static func _pick_field(db: GameDb, s: GameStateData, lead: float = -1.0) -> int
 		if s.field_levels[i] >= db.fields.max_level:
 			continue
 		var is_crop := Construction.field_type(db, i).resource == db.balance.upkeep_resource
-		var key := Vector2(s.field_levels[i] - (lead if crop_tight and is_crop else 0.0),
+		# Öküzü yetmeyen tarla sona kalır (öbür araziler önce; hepsi beklerse vali öküzü bekler).
+		var no_oxen := 0.0 if Livestock.can_pay(s, Livestock.field_oxen(db, s, i)) else 100.0
+		var key := Vector2(s.field_levels[i] - (lead if crop_tight and is_crop else 0.0) + no_oxen,
 				_sum(Construction.field_cost(db, s, i)))
 		if key < best_key:
 			best_key = key

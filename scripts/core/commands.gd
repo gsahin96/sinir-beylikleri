@@ -55,6 +55,13 @@ const SPECS := {
 	"combine_items": {"item_id": TYPE_STRING},
 	"bazaar_buy": {"listing_id": TYPE_INT},
 	"sell_animals": {"animal": TYPE_STRING, "batches": TYPE_INT},
+	# Hayvancılık 2. sürüm (Livestock, Workshop):
+	"slaughter": {"count": TYPE_INT},
+	"craft_item": {"slot": TYPE_STRING, "tier": TYPE_INT},
+	"cook_food": {"food": TYPE_STRING},
+	"cancel_workshop": {"kind": TYPE_STRING},
+	"collect_workshop": {"kind": TYPE_STRING},
+	"eat_food": {"food": TYPE_STRING},
 	"appoint_governor": {},
 	"dismiss_governor": {},
 	"set_auto_develop": {"enabled": TYPE_BOOL},
@@ -201,6 +208,22 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return _code(str(Battles.retreat(db, s, a["battle_id"], now)["code"]))
 		"bazaar_cancel":
 			return _code(Bazaar.cancel(db, s, a["listing_id"]))
+		"slaughter":
+			var cut := Livestock.slaughter(db, s, a["count"])
+			cut["ok"] = cut["code"] == Livestock.RESULT_OK
+			return cut
+		"craft_item":
+			return _code(Workshop.start_craft(db, s, a["slot"], a["tier"], now))
+		"cook_food":
+			return _code(Workshop.start_cook(db, s, a["food"], now))
+		"cancel_workshop":
+			return _bool(Workshop.cancel(db, s, a["kind"]))
+		"collect_workshop":
+			return _code(Workshop.collect(db, s, a["kind"]))
+		"eat_food":
+			var eaten := Workshop.eat(db, s, a["food"])
+			eaten["ok"] = eaten["code"] == Workshop.RESULT_OK
+			return eaten
 		"sell_animals":
 			var sold_herd := _code(Livestock.sell(db, s, a["animal"], a["batches"]))
 			if sold_herd["ok"]:

@@ -269,6 +269,11 @@ func _parse_all(files: Dictionary) -> void:
 
 	var hero_check := _check_for("hero")
 	hero = HeroDef.parse(files["hero"], hero_check, world.terrain_ids)
+	var livestock_slots_check := _check_for("livestock")
+	for slot in livestock.craft_slots:
+		if slot not in hero.items.slot_ids:
+			livestock_slots_check.error("crafting.slots", "bilinmeyen yuva '%s' (hero.json › items.slots)" % slot)
+	_collect(livestock_slots_check)
 	var bazaar_check := _check_for("bazaar")
 	bazaar = BazaarDef.parse(files["bazaar"], bazaar_check, building_ids, hero.items.tiers.size())
 	_collect(bazaar_check)
@@ -435,6 +440,22 @@ func _check_herd(check: DataCheck) -> void:
 				check.error(DataCheck.join("animals", animal_id), "iki barınağı var: %s ve %s" % [housed[animal_id], b.id])
 			else:
 				housed[animal_id] = b.id
+	var crafters := buildings_with_effect("crafting")
+	var cooks := buildings_with_effect("cooking")
+	if crafters.size() != 1 or cooks.size() != 1:
+		check.error("crafting", "tam bir Tabakhane (crafting) ve bir Aşhane (cooking) binası olmalı")
+	else:
+		var tiers: Array = crafters[0].effects["crafting"]["tier_levels"]
+		if tiers.size() != livestock.craft_hide.size():
+			check.error("crafting.deri", "%d derece var ama %s.tier_levels %d elemanlı" % [livestock.craft_hide.size(),
+					crafters[0].id, tiers.size()])
+		for food_id in livestock.food_ids:
+			if int(livestock.foods[food_id]["level"]) > cooks[0].max_level:
+				check.error(DataCheck.join("foods", food_id), "level, %s'nin en yüksek seviyesini aşıyor" % cooks[0].id)
+	if not livestock.product_capacity.is_empty() and housed.has(livestock.slaughter_animal):
+		var size: int = buildings[housed[livestock.slaughter_animal]].max_level + 1
+		if livestock.product_capacity.size() != size:
+			check.error("product_capacity", "%d elemanlı olmalı" % size)
 	for animal_id in livestock.ids:
 		if not housed.has(animal_id):
 			check.error(DataCheck.join("animals", animal_id), "barınağı yok (buildings.json'da effects.herd)")

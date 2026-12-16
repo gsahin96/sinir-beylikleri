@@ -252,6 +252,24 @@
       "base_time_sec": 240,
       "requires": { "konak": 2 },
       "effects": { "herd": ["koyun", "sigir"] }
+    },
+    "tabakhane": {
+      "name": "Tabakhane",
+      "description": "Kesilen koyunların derisinin işlendiği atölye. Kahramana deriden zırh, miğfer ve kalkan yapar; seviye arttıkça daha iyi dereceler açılır ve iş hızlanır.",
+      "max_level": 10,
+      "base_cost": { "wood": 300, "clay": 220, "iron": 180, "crop": 120 },
+      "base_time_sec": 450,
+      "requires": { "konak": 5, "agil": 3 },
+      "effects": { "crafting": { "tier_levels": [1, 4, 7, 10], "time_reduction_per_level": 0.03 } }
+    },
+    "ashane": {
+      "name": "Aşhane",
+      "description": "Etten yemek pişirilen mutfak. Yemekler kahramanın çantasına gelir ve canını iyileştirir; seviye arttıkça daha doyurucu yemekler açılır ve pişirme hızlanır.",
+      "max_level": 10,
+      "base_cost": { "wood": 150, "clay": 180, "iron": 100, "crop": 120 },
+      "base_time_sec": 300,
+      "requires": { "konak": 3, "agil": 1 },
+      "effects": { "cooking": { "time_reduction_per_level": 0.04 } }
     }
   }
 }

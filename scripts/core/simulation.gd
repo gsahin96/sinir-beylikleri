@@ -22,6 +22,8 @@ const EVENT_RAID_MARCH := "raid_march"
 const EVENT_DESERTION := "desertion"
 ## Açlıktan hayvanlar öldü (kışın tahıl bitince; bkz. Livestock.starve).
 const EVENT_HERD_STARVED := "herd_starved"
+## Tabakhane ya da Aşhane işi bitti (bkz. Workshop.complete).
+const EVENT_WORKSHOP := "workshop"
 const EVENT_RESEARCH_FINISHED := "research_finished"
 const EVENT_GOVERNOR := "governor"
 const EVENT_HERO_REVIVED := "hero_revived"
@@ -61,6 +63,7 @@ const EVENT_BATTLE := "battle"
 ##   {"type": EVENT_RAID_MARCH, "time": float, "result": Dictionary}   baskın ordusu yola çıktı / yolda savaştı
 ##   {"type": EVENT_DESERTION, "time": float, "unit_id": String}        açlıktan bir birlik köyü terk etti
 ##   {"type": EVENT_HERD_STARVED, "time": float, "animals": {hayvan: adet}, "village": int, "player": int}
+##   {"type": EVENT_WORKSHOP, "time": float, "results": [{kind, target, delivered}], "village": int, "player": int}
 ##   {"type": EVENT_RESEARCH_FINISHED, "time": float, "job": ResearchJob} donanım araştırması bitti
 ##   {"type": EVENT_TREE_FINISHED, "time": float, "job": TreeJob}        Medrese araştırması bitti
 ##   {"type": EVENT_BLESSING_FINISHED, "time": float, "job": BlessingJob, "village": int}   ibadethane güçlendirmesi
@@ -107,6 +110,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var auto_raid_at: Array = []
 		var blessing_time := INF
 		var blessing_at: Array = []
+		var workshop_time := INF
+		var workshop_at: Array = []
 		for p in s.players:
 			s.player = p
 			for v in p.villages:
@@ -149,6 +154,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 					auto_raid_time = auto_raid
 					auto_raid_at = [p, v]
 				var blessing := Blessings.next_time(v)
+				var workshop := Workshop.next_time(v)
+				if workshop <= now and workshop < workshop_time:
+					workshop_time = workshop
+					workshop_at = [p, v]
 				Economy.end_memo()
 				if blessing <= now and blessing < blessing_time:
 					blessing_time = blessing
@@ -238,7 +247,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
 				minf(minf(rival_time, rival_attack_time), minf(minf(vassal_time, round_time), minf(caravan_time,
 				minf(minf(order_time, minf(tree_time, ruler_time)), minf(minf(auto_raid_time, bot_time), blessing_time)))))))
-		first = minf(minf(minf(first, joint_time), bazaar_time), battle_time)
+		first = minf(minf(minf(minf(first, joint_time), bazaar_time), battle_time), workshop_time)
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -259,6 +268,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			touched = ruler_player
 		elif blessing_time == first:
 			touched = blessing_at[0]
+		elif workshop_time == first:
+			touched = workshop_at[0]
 		elif tree_time == first:
 			touched = tree_player
 		elif adventure_time == first:
@@ -286,6 +297,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			touched_village = job_at[1]
 		elif blessing_time == first:
 			touched_village = blessing_at[1]
+		elif workshop_time == first:
+			touched_village = workshop_at[1]
 		elif governor_time == first:
 			touched_village = governor_at[1]
 		elif order_time == first:
@@ -358,6 +371,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		elif ruler_time == first:
 			_use(s, ruler_player, null)
 			events.append({"type": EVENT_RULER, "time": event_time, "job": Rulers.complete(s), "player": ruler_player.id})
+		elif workshop_time == first:
+			_use(s, workshop_at[0], workshop_at[1])
+			events.append({"type": EVENT_WORKSHOP, "time": event_time, "results": Workshop.complete(db, s, event_time),
+					"village": workshop_at[1].id, "player": workshop_at[0].id})
 		elif blessing_time == first:
 			_use(s, blessing_at[0], blessing_at[1])
 			events.append({"type": EVENT_BLESSING_FINISHED, "time": event_time, "job": Blessings.complete(blessing_at[1]),

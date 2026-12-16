@@ -1,5 +1,5 @@
 {
-  "_aciklama": "ground.surroundings: köy alanının çevresindeki görsel pay (m; orman, tarlalar, yolun devamı). Köy içi yerleşim, metre cinsinden (1 birim = 1 m). Koordinatlar [x, z]; köy merkezi [0, 0]. İzometrik kamerada +x sağ-aşağı, +z sol-aşağı yönde görünür. plots: her binanın arsa merkezi (tüm binalar burada olmalı; Sur'un arsası surun merkezidir). roads: yol çizgileri, her biri en az iki noktalı (şehir görünümünde köşeleri yumuşatılarak kıvrılır; visuals.json › village_town). Görsel ayarlardır, oyun dengesini etkilemez. Yerleşim (Görkem'in isteği, 2026-12-11): ortada Konak ve meydan; sur içinde binalar üç mahallede: askerî kapının solunda (Ahır, Kışla, Hamam; Silahhane iç sokakta), geliştirme arkada (Elçilik, Saray, Medrese, Cami), ekonomi sağda ve kapının sağında (Değirmen, Kiremithane, Hızarhane, Dökümhane, Ambar, Sığınak, Pazar; Depo iç sokakta). Ağıl (2026-12-16) surun dışında, sol köşede, tarlaların yanında (yolu yok). Yollar birbirine bağlı: kapı yolu, meydanı çevreleyen orta halka, meydandan halkaya ara sokaklar ve halkadan her binaya kısa sokak.",
+  "_aciklama": "ground.surroundings: köy alanının çevresindeki görsel pay (m; orman, tarlalar, yolun devamı). Köy içi yerleşim, metre cinsinden (1 birim = 1 m). Koordinatlar [x, z]; köy merkezi [0, 0]. İzometrik kamerada +x sağ-aşağı, +z sol-aşağı yönde görünür. plots: her binanın arsa merkezi (tüm binalar burada olmalı; Sur'un arsası surun merkezidir). roads: yol çizgileri, her biri en az iki noktalı (şehir görünümünde köşeleri yumuşatılarak kıvrılır; visuals.json › village_town). Görsel ayarlardır, oyun dengesini etkilemez. Yerleşim (Görkem'in isteği, 2026-12-11): ortada Konak ve meydan; sur içinde binalar üç mahallede: askerî kapının solunda (Ahır, Kışla, Hamam; Silahhane iç sokakta), geliştirme arkada (Elçilik, Saray, Medrese, Cami), ekonomi sağda ve kapının sağında (Değirmen, Kiremithane, Hızarhane, Dökümhane, Ambar, Sığınak, Pazar; Depo iç sokakta). Ağıl, Tabakhane ve Aşhane (2026-12-16) surun dışında, sol köşede, tarlaların yanında (yolları yok). Yollar birbirine bağlı: kapı yolu, meydanı çevreleyen orta halka, meydandan halkaya ara sokaklar ve halkadan her binaya kısa sokak.",
   "ground": { "size_x": 56, "size_z": 42, "surroundings": 14 },
   "plot_size": 4,
   "plots": {
@@ -21,7 +21,9 @@
     "cami": [-3.1, -12.1],
     "saray": [-14.7, -7.7],
     "atolye": [-18.4, -2.7],
-    "agil": [-23.0, 15.5]
+    "agil": [-23.0, 15.5],
+    "tabakhane": [-17.0, 18.6],
+    "ashane": [-25.0, 9.0]
   },
   "road_width": 1.4,
   "roads": [

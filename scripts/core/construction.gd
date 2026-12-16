@@ -14,6 +14,8 @@ const FAIL_CAPACITY := "capacity"
 const FAIL_RESOURCES := "resources"
 ## Bina yalnızca başkentte kurulabilir (BuildingDef.capital_only; Saray).
 const FAIL_CAPITAL_ONLY := "capital_only"
+## Köyde yeterli hayvan yok (Tarla yükseltmesi öküz harcar; Livestock.field_oxen).
+const FAIL_ANIMALS := "animals"
 
 
 ## İnşaat süresi çarpanı: construction_time_factor etkili tüm binalar için değer^seviye × Medrese › Mimarlık
@@ -92,7 +94,12 @@ static func check_field_upgrade(db: GameDb, s: GameStateData, index: int) -> Str
 		return FAIL_QUEUE_BUSY
 	if s.field_levels[index] >= db.fields.max_level:
 		return FAIL_MAX_LEVEL
-	return _check_cost(db, s, field_cost(db, s, index))
+	var cost_check := _check_cost(db, s, field_cost(db, s, index))
+	if cost_check != RESULT_OK:
+		return cost_check
+	if not Livestock.can_pay(s, Livestock.field_oxen(db, s, index)):
+		return FAIL_ANIMALS   # Tarla yükseltmesi öküz harcar (Görkem, 2026-12-16 gece)
+	return RESULT_OK
 
 
 static func start_field_upgrade(db: GameDb, s: GameStateData, index: int, now: float) -> String:
@@ -103,7 +110,11 @@ static func start_field_upgrade(db: GameDb, s: GameStateData, index: int, now: f
 	job.slot = GameStateData.SLOT_FIELD
 	job.field_index = index
 	job.to_level = s.field_levels[index] + 1
+	var oxen := Livestock.field_oxen(db, s, index)
 	_start(s, job, field_cost(db, s, index), field_time(db, s, index), now)
+	Livestock.pay(s, oxen)
+	for animal: String in oxen:   # iptalde Economy.gain sürüye geri koyar
+		job.cost[animal] = oxen[animal]
 	return RESULT_OK
 
 

@@ -156,7 +156,7 @@ func test_item_at_max_level_is_dropped() -> void:
 
 func test_both_slots_are_governed() -> void:
 	var db := real_db()
-	var s := _state()
+	var s := with_oxen(_state())
 	Construction.start_field_upgrade(db, s, 0, 1000.0)
 	var field_end: float = s.job_in(GameStateData.SLOT_FIELD).end_time
 	Governor.add(db, s, PlanItem.for_field(1))

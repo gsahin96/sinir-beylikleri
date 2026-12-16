@@ -55,7 +55,7 @@ func test_offline_capacity_uses_new_storage_after_completion() -> void:
 
 func test_two_jobs_complete_in_order() -> void:
 	var db := real_db()
-	var s := new_state(1000.0)
+	var s := with_oxen(new_state(1000.0))
 	Construction.start_building_upgrade(db, s, "depo", 1000.0)   # 220 × 0.92 = 202.4 sn
 	Construction.start_field_upgrade(db, s, 1, 1000.0)           # 180 × 0.92 = 165.6 sn
 	var events := Simulation.advance(db, s, 5000.0)
@@ -73,6 +73,9 @@ func test_many_small_steps_equal_one_big_step() -> void:
 	var b := new_state(1000.0)
 	a.speed = 25
 	b.speed = 25
+	for x: GameStateData in [a, b]:   # köy otlağı dolu: doğum yok, koyunların tahılı sabit (adım boyundan bağımsız)
+		x.village.herd["koyun"] = 20.0
+		x.village.herd["sigir"] = 8.0
 	Construction.start_field_upgrade(db, a, 0, 1000.0)
 	Construction.start_field_upgrade(db, b, 0, 1000.0)
 	var t := 1000.0

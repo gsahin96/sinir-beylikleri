@@ -8,6 +8,8 @@ func _state(db: GameDb, civ: String, palace: int) -> GameStateData:
 	s.round_over = true
 	s.gold = 10000.0   # hükümdarın altın bedeli (Gold)
 	s.building_levels["saray"] = palace
+	for animal: String in s.village.herd:
+		s.village.herd[animal] = 0.0   # koyunlar tahıl yer (Livestock); Kanuni yalnızca nüfus ve ordu tüketimini azaltır
 	s.building_levels["depo"] = 10
 	s.building_levels["ambar"] = 10
 	for res_id in db.resource_ids:

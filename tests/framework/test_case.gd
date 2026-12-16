@@ -49,6 +49,12 @@ static func new_state(now: float = 1000.0) -> GameStateData:
 	return s
 
 
+## Tarla yükseltmeleri için köye öküz verir (hayvancılık 2. sürüm: tarla yükseltmesi öküz harcar; new_state sürüsüzdür).
+static func with_oxen(s: GameStateData, n: int = 200) -> GameStateData:
+	s.village.herd["sigir"] = float(n)
+	return s
+
+
 ## Süren turlu savaşları (Battles) sonuna kadar oynatır: her turun anına ilerler. Olayları döndürür.
 static func finish_battles(s: GameStateData) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []

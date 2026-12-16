@@ -71,35 +71,102 @@ func test_herd_above_capacity_does_not_grow_or_die() -> void:
 	check_approx(s.village.herd["koyun"], 50.0)
 
 
-func test_bonuses_reduce_upkeep_and_raise_crop() -> void:
+func test_sheep_eat_all_year_oxen_and_horses_in_winter() -> void:
 	var db := real_db()
-	var s := _at_day(new_state(), 0.0)
-	var upkeep := Economy.upkeep_per_hour(db, s)
-	var crop := Economy.production_per_hour(db, s)["crop"]
-	_herd(s, 39.0, 25.0, 0.0)
-	check_approx(Livestock.upkeep_reduction(db, s), 0.03, 0.00001, "39 koyun → 3 × %1")
-	check_approx(Livestock.production_bonus(db, s).get("crop", 0.0), 0.02, 0.00001, "25 sığır → 2 × %1")
-	check_approx(Economy.upkeep_per_hour(db, s), upkeep * 0.97, 0.0001)
-	check(Economy.production_per_hour(db, s)["crop"] > crop, "sığır tahılı artırır")
-	var parts: Array = Economy.production_breakdown(db, s)["crop"]
-	check(parts.any(func(p: Dictionary) -> bool: return p["source"] == Economy.SOURCE_HERD), "dökümde sürü satırı")
-	_herd(s, 400.0, 400.0, 0.0)
-	check_approx(Livestock.upkeep_reduction(db, s), 0.10, 0.00001, "en çok %10")
-	check_approx(Livestock.production_bonus(db, s)["crop"], 0.10, 0.00001, "en çok %10")
+	var s := _at_day(new_state(), 10.0)   # yaz
+	var base := Economy.upkeep_per_hour(db, s)
+	_herd(s, 100.0, 20.0, 10.0)
+	check_approx(Livestock.feed_per_hour(db, s), 100 * 0.2, 0.0001, "yazın yalnızca koyunlar yer")
+	check_approx(Economy.upkeep_per_hour(db, s), base + 20.0, 0.0001)
+	_at_day(s, 25.0)   # kış
+	check_approx(Livestock.feed_per_hour(db, s), 100 * 0.2 + 20 * 0.3 + 10 * 0.5)
+	s.speed = 10
+	check_approx(Livestock.feed_per_hour(db, s), (100 * 0.2 + 20 * 0.3 + 10 * 0.5) * 10)
+	check_approx(Livestock.upkeep_reduction(db, s), 0.0, 0.0001, "1. sürümün koyun indirimi kalktı")
+	check(Livestock.production_bonus(db, s).is_empty(), "öküzün tahıl bonusu kalktı")
 
 
-func test_animals_eat_crop_only_in_winter() -> void:
+func test_sheep_give_milk_less_in_winter_up_to_capacity() -> void:
 	var db := real_db()
 	var s := _at_day(new_state(), 10.0)
-	var summer := Economy.upkeep_per_hour(db, s)
-	_herd(s, 100.0, 20.0, 10.0)
-	check_approx(Livestock.feed_per_hour(db, s), 0.0, 0.00001, "yazın otlarlar")
+	_herd(s, 100.0, 0.0, 0.0)
+	check_approx(Livestock.product_per_hour(db, s, "sut"), 10.0, 0.0001, "100 koyun × 0,1")
+	_at_day(s, 0.0)
+	check_approx(Livestock.product_per_hour(db, s, "sut"), 12.0, 0.0001, "ilkbahar ×1,2")
 	_at_day(s, 25.0)
-	check_approx(Livestock.feed_per_hour(db, s), 100 * 0.1 + 20 * 0.3 + 10 * 0.5)
-	s.speed = 10
-	check_approx(Livestock.feed_per_hour(db, s), (100 * 0.1 + 20 * 0.3 + 10 * 0.5) * 10)
-	s.speed = 1
-	check(Economy.upkeep_per_hour(db, s) > summer, "kış yemi tüketime eklenir")
+	check_approx(Livestock.product_per_hour(db, s, "sut"), 4.0, 0.0001, "kış ×0,4")
+	check_eq(Livestock.product_capacity(db, s), 50, "Ağıl yokken")
+	s.building_levels["agil"] = 3
+	check_eq(Livestock.product_capacity(db, s), 220)
+	_at_day(s, 10.0)
+	Economy.accumulate(db, s, 3600.0 * 5)
+	check_approx(s.village.products["sut"], 50.0, 0.5, "5 saatte 50 süt (koyunlar da doğdu)")
+	Economy.accumulate(db, s, 3600.0 * 100)
+	check_approx(s.village.products["sut"], 220.0, 0.001, "kapasitede durur")
+
+
+func test_slaughter_gives_hide_and_meat() -> void:
+	var db := real_db()
+	var s := new_state()
+	_herd(s, 30.0, 0.0, 0.0)
+	check_eq(Livestock.check_slaughter(db, s, 5), Livestock.FAIL_LOCKED, "Ağıl gerekir")
+	s.building_levels["agil"] = 1   # ürün kapasitesi 100
+	check_eq(Livestock.check_slaughter(db, s, 31), Livestock.FAIL_COUNT)
+	var result := Commands.execute(db, s, s.player.id, "slaughter", {"count": 10}, s.last)
+	check(result["ok"], str(result))
+	check_approx(s.village.herd["koyun"], 20.0)
+	check_eq(Livestock.product(s, "deri"), 10)
+	check_eq(Livestock.product(s, "et"), 20)
+	var more := Livestock.slaughter(db, s, 20)   # et 20 + 40 = 60, deri 30: sığar
+	check(more["lost"].is_empty())
+	s.village.herd["koyun"] = 50.0
+	var over := Livestock.slaughter(db, s, 50)   # et 60 + 100 > 100
+	check_eq(int(over["lost"]["et"]), 60)
+	check_eq(Livestock.product(s, "et"), 100)
+
+
+func test_milk_sells_for_gold() -> void:
+	var db := real_db()
+	var s := new_state()
+	s.building_levels["pazar"] = 1
+	s.village.products["sut"] = 35.0
+	check_eq(Livestock.check_sell(db, s, "deri", 1), Livestock.FAIL_INVALID, "deri satılmaz")
+	check_eq(Livestock.check_sell(db, s, "sut", 4), Livestock.FAIL_COUNT)
+	var gold := s.gold
+	check_eq(Livestock.sell(db, s, "sut", 3), Livestock.RESULT_OK)
+	check_approx(s.gold, gold + 3.0)
+	check_approx(s.village.products["sut"], 5.0)
+
+
+func test_crop_field_upgrade_spends_oxen() -> void:
+	var db := real_db()
+	var s := new_state()
+	var crop := db.fields.layout.find("crop")
+	var wood := db.fields.layout.find("wood")
+	check_eq(Livestock.field_oxen(db, s, crop), {"sigir": 1} as Dictionary[String, int])
+	check(Livestock.field_oxen(db, s, wood).is_empty(), "yalnızca tarla")
+	check_eq(Construction.check_field_upgrade(db, s, crop), Construction.FAIL_ANIMALS)
+	check_eq(Construction.check_field_upgrade(db, s, wood), Construction.RESULT_OK)
+	s.field_levels[crop] = 7   # hedef 8: 3 öküz
+	check_eq(Livestock.field_oxen(db, s, crop), {"sigir": 3} as Dictionary[String, int])
+	s.field_levels[crop] = 0
+	_herd(s, 0.0, 2.0, 0.0)
+	check_eq(Construction.start_field_upgrade(db, s, crop, s.last), Construction.RESULT_OK)
+	check_approx(s.village.herd["sigir"], 1.0, 0.0001, "bir öküz harcandı")
+	check(Construction.cancel(db, s, GameStateData.SLOT_FIELD))
+	check_approx(s.village.herd["sigir"], 2.0, 0.0001, "iptalde geri geldi")
+
+
+func test_governor_waits_for_oxen() -> void:
+	var db := real_db()
+	var s := new_state()
+	Governor.appoint(db, s)
+	var crop := db.fields.layout.find("crop")
+	Governor.add(db, s, PlanItem.for_field(crop))
+	_herd(s, 0.0, 0.0, 0.0)
+	s.round_elapsed_days = 10.0   # yaz: köy otlağında saatte 0,2 öküz → 5 saat
+	var next := Governor.next_action_time(db, s)
+	check(next > s.last + 3600.0 * 4.0 and next < s.last + 3600.0 * 6.0, "öküz doğana kadar bekler: %s" % (next - s.last))
 
 
 func test_starvation_kills_animals_before_troops() -> void:
@@ -225,3 +292,22 @@ func test_save_round_trip_and_migration() -> void:
 	var migrated := SaveCodec.decode(db, old, s.last, warnings)
 	check_approx(migrated.village.herd["koyun"], 10.0, 0.0001, "eski köy başlangıç sürüsüyle")
 	check_approx(migrated.village.herd["sigir"], 4.0)
+	check(migrated.village.products.is_empty(), "eski kayıtta ürün yok")
+
+
+func test_save_keeps_products_jobs_and_foods() -> void:
+	var db := real_db()
+	var s := new_state()
+	s.village.products["sut"] = 12.0
+	s.village.products["deri"] = 7.0
+	s.building_levels["tabakhane"] = 1
+	s.village.products["deri"] = 20.0
+	for res_id in db.resource_ids:
+		s.resources[res_id] = 500.0
+	check_eq(Workshop.start_craft(db, s, "armor", 0, s.last), Workshop.RESULT_OK)
+	Workshop.add_food(s, "corba", 3)
+	var back := SaveCodec.decode(db, SaveCodec.encode(s), s.last, PackedStringArray())
+	check_approx(back.village.products["sut"], 12.0)
+	check(back.village.craft_job != null and back.village.craft_job.target == "deri_zirh")
+	check_eq(Workshop.food_count(back, "corba"), 3)
+	check(SaveCodec.CURRENT_VERSION >= 55)

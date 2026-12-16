@@ -94,9 +94,9 @@ static func bag_full(db: GameDb, s: GameStateData) -> bool:
 	return bag_used(s) >= db.hero.items.bag_size
 
 
-## Çantada dolu yer: eşyalar + parşömen yığınları (derece başına bir).
+## Çantada dolu yer: eşyalar + parşömen yığınları (derece başına bir) + yemek yığınları (tür başına bir; Workshop).
 static func bag_used(s: GameStateData) -> int:
-	return s.hero_items.size() + scroll_stacks(s)
+	return s.hero_items.size() + scroll_stacks(s) + Workshop.food_stacks(s)
 
 
 ## `tier` dereceli parşömen sayısı.

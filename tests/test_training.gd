@@ -97,10 +97,13 @@ func test_upkeep_changes_at_each_delivery() -> void:
 	var db := real_db()
 	var s := _state_with_barracks()   # nüfus 2 (konak 1 + kışla 1)
 	Training.start(db, s, "mizrakci", 2, 1000.0)   # 900 sn arayla iki teslim
+	s.village.herd["koyun"] = 20.0   # köy otlağı dolu: doğum yok, koyunlar saatte 20 × 0,2 = 4 tahıl yer
+	s.village.herd["sigir"] = 8.0
 	var crop_after_pay: float = s.resources["crop"]
 	Simulation.advance(db, s, 1000.0 + 3600.0)
-	# Tahıl: üretim 6 × seviye 0 − nüfus 2; 1. birlik 2700 sn, 2. birlik 1800 sn boyunca +1/sa tüketir.
-	var expected := crop_after_pay + 6.0 * float(db.fields.production_per_hour[0]) - 2.0 - (2700.0 + 1800.0) / 3600.0
+	# Tahıl: üretim 6 × seviye 0 − nüfus 2 − koyunlar 4; 1. birlik 2700 sn, 2. birlik 1800 sn boyunca +1/sa tüketir.
+	var expected := crop_after_pay + 6.0 * float(db.fields.production_per_hour[0]) - 2.0 - 4.0 \
+			- (2700.0 + 1800.0) / 3600.0
 	check_approx(s.resources["crop"], expected, 0.0001)
 
 

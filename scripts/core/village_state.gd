@@ -53,6 +53,11 @@ var auto_train_hold: float = -1.0
 var starvation: float = 0.0
 ## Sürü: hayvan kimliği → adet (doğum kesirli biriktiği için float; livestock.json, bkz. Livestock).
 var herd: Dictionary[String, float] = {}
+## Hayvan ürünleri: ürün kimliği → miktar (süt, deri, et; livestock.json › products).
+var products: Dictionary[String, float] = {}
+## Tabakhane ve Aşhane işleri (bkz. Workshop; yoksa null).
+var craft_job: WorkshopJob = null
+var cook_job: WorkshopJob = null
 ## Sadakat (çok oyunculu fetih; Pvp): `loyalty_time` anındaki değer, sonra saatte loyalty_regen_per_hour × hız
 ## toparlanır (rivals.json › conquest; hesap Pvp.loyalty_at).
 var loyalty: float = 100.0
@@ -109,6 +114,9 @@ func to_dict() -> Dictionary:
 		"governor": {"appointed": governor, "plan": plan_list, "auto": auto_develop, "focus": auto_focus},
 		"starvation": starvation,
 		"herd": herd.duplicate(),
+		"products": products.duplicate(),
+		"workshop": {"craft": craft_job.to_dict() if craft_job != null else null,
+				"cook": cook_job.to_dict() if cook_job != null else null},
 		"loyalty": {"value": loyalty, "time": loyalty_time},
 		"support": support_list,
 		"auto_supply": auto_supply,

@@ -37,10 +37,11 @@ func test_trade_checks() -> void:
 
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
-	check_eq(db.quests.size(), 212, "prototipin 10 görevi + sonradan eklenen zincir görevleri + Medrese + Cami + Saray + araştırma + Kuşatma Atölyesi + Ağıl")
+	check_eq(db.quests.size(), 224, "prototipin 10 görevi + sonradan eklenen zincir görevleri + Medrese + Cami + Saray + araştırma + Kuşatma Atölyesi + Ağıl + Tabakhane + Aşhane")
 	check_eq(db.quests[0].id, "q59", "rehber en kolaydan başlar (Bey'in adı)")
 	check_eq(Quests.find(db, "q10").reward_each, 800)
-	check_eq(db.quests[db.quests.size() - 1].id, "q171", "en zor görev en sonda (Zafer Puanı 100)")
+	# 2026-12-16 gece: tarla yükseltmesi öküz istediğinden Nüfus 1600 (q162) Zafer Puanı 100'ün ardına geçti.
+	check_eq(db.quests[db.quests.size() - 1].id, "q162", "en zor görev en sonda (Nüfus 1600)")
 	var ids := {}
 	for quest in db.quests:
 		check(not ids.has(quest.id), "kimlik tekil: %s" % quest.id)

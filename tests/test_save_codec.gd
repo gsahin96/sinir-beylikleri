@@ -11,7 +11,7 @@ func _through_json(s: GameStateData, now: float, warnings: PackedStringArray) ->
 
 func test_round_trip_through_json() -> void:
 	var db := real_db()
-	var s := new_state(1727550000.25)
+	var s := with_oxen(new_state(1727550000.25))
 	s.speed = 10
 	s.village_name = "Söğüt"
 	s.field_levels[3] = 4
