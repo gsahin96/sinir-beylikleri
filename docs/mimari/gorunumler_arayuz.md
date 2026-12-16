@@ -96,11 +96,9 @@
   parşömen de yok.
 - Ayarlar › Görüntü: "Sayfalar defter gibi", "Harita parşömen gibi" (user://settings.cfg [display] book,
   map_parchment; açık varsayılan; `UiSkin.display_option`, değişince `EventBus.display_changed`).
-- **Yer imi sekmeler** (Görkem, aynı gün: "evet, yer imi yap"): `scripts/ui/bookmark_strip.gd` (`BookmarkStrip`,
-  `PageBackdrop` kurar). Sayfa açıkken ve defter görünümü açıksa sekmeler açık sayfanın sağ kenarına yapışan dikey
-  yer imleridir (TabButton dokusu, 190 × 50; açık sayfanınki kırmızı ve 14 px dışarı taşar); yazı, simge ve rozetler
-  TabStrip'in düğmelerinden. Üstteki sekme şeridi o sırada saydam ve tıklanmaz (yeri korunur, sayfa kaymaz;
-  kısayollar çalışır). 3B görünümlerde üst şerit eskisi gibi.
+- **Yer imi sekmeler denendi, geri alındı** (Görkem, aynı gün: "yana gelen sekmeler hoşuma gitmedi, yine üstte
+  dursun"): sayfa açıkken sekmeler defterin sağ kenarında yer imiydi (`BookmarkStrip`, commit 856c2a7); kaldırıldı,
+  sekmeler her zaman üstte.
 - Henüz yok: masada pusula/mühür gibi süsler (Gemini çizimiyle gelebilir).
 
 ### Divan masası: Raporlar (Görkem'in isteği, 2026-12-16; örnek `art/gemini/kitap_tasarim_fikri_raporlar.jpeg`)
