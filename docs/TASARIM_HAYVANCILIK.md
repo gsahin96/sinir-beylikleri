@@ -1,10 +1,68 @@
-# Hayvancılık — Tasarım (uygulandı, 2026-12-16; ayrıntı `docs/mimari/hayvancilik.md` §4.60)
+# Hayvancılık — Tasarım (1. sürüm uygulandı, 2026-12-16, `docs/mimari/hayvancilik.md` §4.60; 2. sürüm önerisi §0)
 
 2026-12-16. Görkem'in kararları: **çekirdek kapsam** (mera, yayla göçü ve sürü baskınları ikinci aşamada),
 **atlı birlik at ister**, koyun ve sığır **Çarşı'da altına satılır + üretim bonusu verir + kuşatma makineleri öküz
 ister**, sayılar **üst çubukta tek "Sürü" simgesi** (ipucunda döküm). Görkem sayıları onayladı ("sayılar uygun");
 hepsi `data/livestock.json`'da, değiştirmek için kod gerekmez. Uygulamada değişen: Ağıl'ın arsası surun dışında (§2),
 açlıkta önce hayvanlar ölür (§5, öneri olduğu gibi).
+
+## 0. İkinci sürüm: süt, kesim, Tabakhane, Aşhane, öküzle tarla (öneri, 2026-12-16 gece; Görkem'in onayı bekliyor)
+
+Görkem'in yeni isteği: koyun tahıl tüketsin, süt üretsin (süt altına satılır); derisinden zırh, miğfer, kalkan
+yapılsın; etinden yemek yapılsın, yemek kahramanın canını iyileştirsin; öküzler koçbaşı, mancınık ve tarla
+geliştirmek için gereksin; at aynı kalsın; kışın üretim düşsün. Seçimleri: **deri ve et kesimle**, **tarla
+yükseltmesi öküz harcar**, zanaat **yeni bina Tabakhane**, yemek **yeni bina Aşhane, çantada yemek**. Aşağıdaki
+sayılar öneri; onaylanınca `data/livestock.json` ve `buildings.json`'a girer.
+
+**Birinci sürümden kaldırılanlar ve kalanlar:** koyunun tüketim indirimi ve sığırın tahıl bonusu kalkar. Doğum,
+kapasite, mevsimli doğum, açlıkta önce hayvanlar, atlıya at, koçbaşı 2 / mancınık 4 öküz, canlı hayvan satışı ve
+yağmada %15 aynı kalır. "Sığır"ın oyundaki adı **Öküz** olur (kimlik `sigir` değişmez, kayıt bozulmaz).
+
+### 0.1 Koyun: tahıl yer, süt verir
+- Koyun yıl boyu saatte **0,2 tahıl** yer (× hız). Öküz ve at eskisi gibi yalnızca kışın yer (0,3 / 0,5).
+- Her koyun saatte **0,1 süt** verir (× hız × mevsim). **Ürün mevsim çarpanı:** ilkbahar ×1,2, yaz ×1, sonbahar ×0,8,
+  **kış ×0,4** ("kışın üretimler düşsün"; doğum da kışın ×0,3, eskisi gibi).
+- Süt köyde birikir; **ürün kapasitesi** Ağıl'ın seviyesine göre (süt, deri, et için ayrı ayrı aynı tablo):
+  `[50, 100, 150, 220, 300, 400, 500, 650, 800, 1000, 1200]` (seviye 0–10; 0 = Ağıl yokken). Aşan süt kaybolur.
+- Süt Çarşı'da satılır: **10 süt = 1 altın** (10'luk partiler, vergisiz). Ölçü: 100 koyunlu köy yazın saatte 10 süt
+  = saatte 1 altın; altın damarı 4.
+
+### 0.2 Kesim: deri ve et
+- Ağıl panelinde "Koyun kes": seçilen sayıda koyun anında kesilir, her koyun **1 deri + 2 et** verir (ürün
+  kapasitesine kadar; aşan kaybolur, panel önceden uyarır). Kesim için Ağıl 1 gerekir.
+- Sürüyü büyütmek mi (süt, doğum) yoksa kesmek mi (deri, et): asıl karar bu.
+
+### 0.3 Öküz: tarla yükseltmesi
+- Yalnızca **Tarla** (tahıl alanı) yükseltmesi, kaynakların yanında öküz harcar. Hedef seviye 1–4: **1 öküz**,
+  5–7: **2**, 8–10: **3** (bir tarlanın 0→10'u 19 öküz, altı tarla 114). Maliyet çipinde öküz çipi; öküz yoksa düğme
+  kapalı, nedeni yazar. İptalde öküz geri gelir.
+- Başlangıç sürüsü 4 öküz + köy otlağı (saatte 0,2 × mevsim × hız): ilk tarlalar hemen yükselir, sonrası Ağıl ister.
+- Vali ve otomatik geliştirme öküz yoksa tarlayı bekletir (öbür arazilere geçer).
+
+### 0.4 Tabakhane: deriden zırh, miğfer, kalkan
+- **Bina** `tabakhane` "Tabakhane" (Roma *Coriaria*, Viking *Sútarahús*, Japon *Kawaya*): 300/220/180/120, 450 sn,
+  Merkez Konak 5 + Ağıl 3, en fazla 10. Geçici low-poly model, sur dışında Ağıl'ın yanında.
+- Kahramanın zırh, miğfer ve kalkanından o derecenin eşyası yapılır (verideki eşyalar: Deri zırh / Keçe külah /
+  Hasır kalkan … Pullu zırh / Sorguçlu miğfer / Tunç kalkan). Derece kilidi binanın seviyesiyle: **Genel 1, Sıradan 4,
+  Nadir 7, Seçkin 10**.
+- Tarif (derece Genel / Sıradan / Nadir / Seçkin): **deri 4 / 10 / 25 / 60**, her kaynaktan **100 / 300 / 800 /
+  2.000**, **altın 0 / 5 / 20 / 60**, süre **1 / 3 / 8 / 20 oyun saati** (÷ hız; her seviye −%3). Aynı anda bir iş;
+  başlarken çantada boş yer olmalı, iptalde bedel geri gelir. Eşya + basma ve birleştirme kurallarına aynen girer.
+
+### 0.5 Aşhane: etten yemek, kahramanın canı
+- **Bina** `ashane` "Aşhane" (Roma *Culina*, Viking *Eldhús*, Japon *Daidokoro*): 150/180/100/120, 300 sn,
+  Merkez Konak 3 + Ağıl 1, en fazla 10.
+- Yemekler (çantada derece gibi yığılır, yer tutar): **Çorba** (Aşhane 1): 2 et + 40 tahıl, 30 dk → **+20 can**;
+  **Kebap** (Aşhane 5): 5 et + 100 tahıl, 1 sa → **+50 can**; **Ziyafet** (Aşhane 10): 10 et + 250 tahıl, 2 sa → **can
+  tam**. Süre ÷ hız, her seviye −%4; aynı anda bir iş, başlarken çantada yer olmalı.
+- Kahraman canlıyken Kahraman sayfasında "Ye" ile yer (köyde, yolda ya da macerada); can en çok 100.
+
+### 0.6 Arayüz, kayıt
+- Üst çubuktaki Sürü ipucunda süt / deri / et ve kapasite; Ağıl panelinde "Koyun kes"; Çarşı'nın Sürü sat bölümünde
+  süt satırı; Tabakhane ve Aşhane panellerinde tarif kartları (Silahhane'nin araştırma satırları gibi), sağ panelde
+  süren iş; Nasıl Oynanır güncellenir. Simgeler (süt, deri, et, öküz, yemekler) Claude'un SVG'si.
+- Kayıt v55: köyde ürün stoku ve iki iş (zanaat, aşçılık), kahramanın çantasında yemek yığınları. Eski kayıtlarda boş.
+- Görevler: Tabakhane 1/3/5/8/10, Aşhane 1/3/5/8/10 (ödüller Ağıl'ınkiler gibi), "İlk deri eşyan", "İlk yemek".
 
 ## 1. Neden bu biçim
 
