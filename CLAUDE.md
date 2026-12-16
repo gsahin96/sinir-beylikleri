@@ -346,11 +346,13 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
   ad/şifre denetimi, tahta-parşömen köşeli arayüz, bey ekranında Omni videosu, dalgalanan bayraklar, Japon binaları üç
   aşamalı (A grubu + Sığınak/Değirmen/Hızarhane insan ölçeğinde). `balance.test_tools` false (YZ oyuncu ve "Tüm
   hammaddeleri doldur" yalnızca test araçlarıyla; denemek için geçici true).
-- **main'de yayınlanmamış (2026-12-14):** ortak saldırı (§4.50, kayıt v44; v0.8.2 ile uyumsuz); savaş gücünün dökümü;
-  Kuşatma Atölyesi, koçbaşı ve mancınık (§4.51, kayıt v45; Gemini çizimleri bekleniyor, §20); beyliklerin aklı
-  (gözcüler, yeterli ordu, intikam, koçbaşı), daha hızlı ve güçlü beylikler, büyüyen obalar (§4.21 sonu, kayıt v46).
-- **Sıradaki:** arkadaşlarla v0.8.2 denemesi; ortak saldırıyla v0.8.3; Japon B grubunun kalan 15 çizimi (Gemini §15.4); dekor (§18) ve zemin
-  dokuları (§19) Gemini'den; görev metinlerinde Osmanlı bina adları (Görkem'e soruldu).
+- **main'de yayınlanmamış (2026-12-14 – 2026-12-16; kayıt v53, v0.8.2 ile uyumsuz):** ortak saldırı (§4.50), savaş gücü
+  dökümü, Kuşatma Atölyesi (§4.51), beyliklerin aklı ve gelişmesi (köy, vaha, bölge merkezi; §4.21 sonu), büyüyen obalar
+  ve vahalar, mevsimler (§4.55), altın ve Çarşı (§4.57–4.58), + basma ve el ile birleştirme (§4.56), turlu savaş
+  (§4.59), takım raporları, Beylik sekmesi, hava ve gün düzeni sesleri (§4.53, `ortam_ses.md` sonu), yeni yürüyen
+  ordular. Kitap tasarımı denendi, geri alındı. Son sohbetin özeti `docs/HANDOFF.md` en üstte.
+- **Sıradaki:** Görkem'in son değişiklikleri (özellikle çevrimiçi) denemesi; hayvancılık kararı (öneriler HANDOFF'ta);
+  sonraki sürüm; Japon B grubunun kalan çizimleri (Gemini §15.4); dekor (§18) ve zemin dokuları (§19) Gemini'den.
 - Mobil uyarlama şimdilik planda yok.
 - Açık notlar:
   - Prototip fontları (Alegreya SC/Sans, IBM Plex Mono) eklenmedi; varsayılan font kullanılıyor.
