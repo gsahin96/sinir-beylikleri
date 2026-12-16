@@ -134,7 +134,7 @@
 - **Osmanlı ve Roma:** eski modeller (2026-12-09/10, Gemini çizimlerine göre yazılmıştı: `konak_model` …,
   `forum_model` …) yeniden kullanılıyor; PNG'lerle yan yana çizilip karşılaştırıldı, biçim ve aşamalar tutuyor.
   Roma arsası kum rengi (`RomanModel` `plot`, Osmanlı ve Viking'le aynı).
-- **Viking (17 bina, yeni):** `VikingModel` (`scripts/world/models/viking_model.gd`, `BuildingModel`'den yolla türer,
+- **Viking (16 bina, yeni):** `VikingModel` (`scripts/world/models/viking_model.gd`, `BuildingModel`'den yolla türer,
   class_name yok): palet çizimlerden (kum arsa, kahverengi tahta, koyu dikme, gri taş, çimen / saman / padavra dam,
   kırmızı-mavi-beyaz kalkan). Parçalar: `_hall` (taş temel + tahta duvar + derzler + köşe dikmeleri + dik beşik çatı),
   `_v_roof` (taşan saçak, kalın dam kenarı, alınlık derzleri, padavra/saman sıraları, mahya, samanda çapraz çubuklar,
