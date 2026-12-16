@@ -82,3 +82,18 @@
   bağlı köy, etkisi), tabi beylikler (seviye, köy, saatlik haraç ve toplamı); sağda hazine ve kahraman (altın ve
   geliri, seviye, ölüm sayısı ve sonraki diriltme çarpanı, eşyalar), Medrese araştırmaları (seviye ve etkileri),
   Silahhane donanımı, hükümdarlar. Yalnızca okur; açıkken saniyede bir yenilenir.
+
+### Defter görünümü ve parşömen harita (Görkem, 2026-12-16: "askerlere defterden, haritaya parşömenden bakıyoruz gibi; bi dene")
+
+- Örnek `art/gemini/kitap_tasarim_fikri.jpeg` (masada açık defter, yer imi sekmeler). Deneme: sayfa (PAGE_TABS) açıkken
+  `PageBackdrop` arkada ahşap masa (`assets/ui/masa.jpg`) gösterir ve HUD'daki sayfalara (PAGE_ID'si PAGE_TABS'ta olan
+  PanelContainer'lar) açık defter kutusu verir (`UiSkin.book_style`: `assets/ui/defter.png`, dokuz parça, deri
+  kapak, pirinç köşeler, sayfa kenarları, ortada sırt gölgesi; içerik payları `BOOK_CONTENT_MARGIN`). Dokular
+  `tools/defter_dokusu.py` (numpy + PIL) çizer; Gemini'den temiz defter ve masa gelirse değiştirilir
+  (`GEMINI_PROMPTLARI.md` §21).
+- Harita parşömen gibi: SkyFx'in tam ekran gölgelendiricisi harita kamerasında (`_on_map`) sepya ton, iki ölçekte kâğıt
+  dokusu ve gürültülü yanık kenar uygular (`parchment`). Etiketler ve bayraklar etkilenmez. Gök efektleri kapalıysa
+  parşömen de yok.
+- Ayarlar › Görüntü: "Sayfalar defter gibi", "Harita parşömen gibi" (user://settings.cfg [display] book,
+  map_parchment; açık varsayılan; `UiSkin.display_option`, değişince `EventBus.display_changed`).
+- Henüz yok: sekmelerin defterin kenarında yer imi olması, masada pusula/mühür gibi süsler (Gemini çizimiyle gelebilir).

@@ -1376,3 +1376,20 @@ bağlarım.
 | ⏳ `portre_viking_valslongva` / ⏳ `figur_viking_valslongva` | `SUBJECT: Viking traction stone-thrower (valslöngva): a tall wooden frame, a long arm with many pulling ropes and a sling with a stone; warriors in mail pulling the ropes.` |
 | ⏳ `portre_japon_hajotsui` / ⏳ `figur_japon_hajotsui` | `SUBJECT: Japanese battering ram (hajōtsui): a heavy log hanging from ropes inside a wooden frame covered with wet straw mats on wheels; ashigaru pushing it.` |
 | ⏳ `portre_japon_tosekiki` / ⏳ `figur_japon_tosekiki` | `SUBJECT: Japanese traction stone-thrower (tōsekiki): a wooden frame with a long throwing arm, many pulling ropes and a sling with a stone; ashigaru in conical jingasa hats pulling the ropes.` |
+
+## 21. Defter ve masa (sayfaların arka planı; Görkem, 2026-12-16; 2 resim)
+
+Şu an `tools/defter_dokusu.py` kodla çiziyor (`assets/ui/defter.png`, `assets/ui/masa.jpg`). Gemini'den temiz
+çizimler gelirse onların yerine kesilir. İkisinde de **yazı, simge, düğme, sekme olmasın** (oyunun arayüzü üstüne konur).
+
+**21.1 Boş açık defter** (`art/gemini/ortak/defter_bos.png`):
+> Top-down view of an open, empty, old leather-bound ledger book lying flat, two blank cream parchment pages with soft
+> shading toward the center spine, visible stacked page edges at the bottom and sides, dark brown leather cover with
+> stitched border and small brass corner plates, no writing, no drawings, no bookmarks, no ribbons, plain transparent
+> background, centered, 16:10, hand-painted game UI style matching the reference image.
+
+**21.2 Masa** (`art/gemini/ortak/masa.png`):
+> Top-down view of an old dark walnut wooden desk surface lit by candlelight, a few scattered rolled and flat parchment
+> maps near the edges, a red wax seal, a brass compass and a few coins in the corners, the large center area empty and
+> plain wood (a book will be placed there), no text, 16:9, hand-painted game UI style matching the reference image.
+

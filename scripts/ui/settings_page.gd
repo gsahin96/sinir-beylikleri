@@ -157,6 +157,18 @@ func _build() -> void:
 	sky.button_pressed = SkyFx.is_enabled()
 	sky.toggled.connect(func(on: bool) -> void: SkyFx.set_enabled(on))
 	checks.add_child(sky)
+	# Defter görünümü ve parşömen harita (Görkem, 2026-12-16; UiSkin).
+	for option: Array in [[UiSkin.BOOK_KEY, "Sayfalar defter gibi", "Ordu, Kahraman, Raporlar ve öteki sayfalar masadaki açık bir defterde."],
+			[UiSkin.PARCHMENT_KEY, "Harita parşömen gibi", "Harita eski bir parşömen haritası gibi: sepya ton, kâğıt dokusu, yanık kenarlar."]]:
+		var check := CheckBox.new()
+		check.text = str(option[1])
+		check.theme_type_variation = &"GhostButton"
+		check.focus_mode = Control.FOCUS_NONE
+		check.tooltip_text = str(option[2])
+		check.button_pressed = UiSkin.display_option(str(option[0]))
+		var key := str(option[0])
+		check.toggled.connect(func(on: bool) -> void: UiSkin.set_display_option(key, on))
+		checks.add_child(check)
 	column.add_child(display_row)
 	column.add_child(HSeparator.new())
 

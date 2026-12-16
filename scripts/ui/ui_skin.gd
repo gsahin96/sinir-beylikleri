@@ -39,3 +39,44 @@ static func apply_scroll_buttons(theme: Theme, type: String = "TabButton") -> vo
 	for key: String in ["font_pressed_color", "font_hover_pressed_color"]:
 		theme.set_color(key, type, CREAM)
 	theme.set_color("font_disabled_color", type, Color(INK, 0.5))
+
+# --- Defter görünümü (Görkem'in isteği, 2026-12-16; örnek art/gemini/kitap_tasarim_fikri.jpeg) ---
+## Sayfalar (Ordu, Kahraman, Raporlar, …) masadaki açık bir defter; harita parşömen. Dokular tools/defter_dokusu.py.
+## Ayarlar › Görüntü'den kapanır (user://settings.cfg [display] book, map_parchment; açık varsayılan).
+const BOOK_TEXTURE := "res://assets/ui/defter.png"
+const DESK_TEXTURE := "res://assets/ui/masa.jpg"
+const BOOK_TEXTURE_MARGIN := [64, 56, 64, 64]
+const BOOK_CONTENT_MARGIN := [78, 62, 78, 72]
+const BOOK_KEY := "book"
+const PARCHMENT_KEY := "map_parchment"
+
+static var _display: Dictionary = {}
+
+
+static func display_option(key: String) -> bool:
+	if not _display.has(key):
+		var config := ConfigFile.new()
+		config.load(Ambience.SETTINGS_PATH)
+		_display[key] = bool(config.get_value(Ambience.SETTINGS_SECTION, key, true))
+	return _display[key]
+
+
+static func set_display_option(key: String, on: bool) -> void:
+	_display[key] = on
+	var config := ConfigFile.new()
+	config.load(Ambience.SETTINGS_PATH)
+	config.set_value(Ambience.SETTINGS_SECTION, key, on)
+	config.save(Ambience.SETTINGS_PATH)
+	EventBus.display_changed.emit()
+
+
+## Açık defterin dokuz parçalı kutusu (sayfa içeriği iki sayfanın içine oturur).
+static func book_style() -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = load(BOOK_TEXTURE)
+	var sides := [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
+	for i in 4:
+		box.set_texture_margin(sides[i], BOOK_TEXTURE_MARGIN[i])
+		box.set_content_margin(sides[i], BOOK_CONTENT_MARGIN[i])
+	return box
+

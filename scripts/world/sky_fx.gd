@@ -38,6 +38,8 @@ uniform float cover = 0.5;
 uniform float softness = 0.25;
 uniform vec2 offset_a = vec2(0.0);
 uniform vec2 offset_b = vec2(0.0);
+// Haritada parşömen (Görkem, 2026-12-16; UiSkin): sepya ton, kâğıt dokusu, yanık kenarlar.
+uniform float parchment = 0.0;
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
 }
@@ -73,7 +75,20 @@ void fragment() {
 			shade = smoothstep(cover, cover + softness, n) * strength;
 		}
 	}
-	ALBEDO = c * tint.rgb * (1.0 - shade);
+	vec3 col = c * tint.rgb * (1.0 - shade);
+	if (parchment > 0.0) {
+		float l = dot(col, vec3(0.3, 0.59, 0.11));
+		vec3 sepia = vec3(l * 1.08, l * 0.96, l * 0.74) + vec3(0.07, 0.05, 0.0);
+		col = mix(col, sepia, parchment * 0.62);
+		float grain = texture(noise, SCREEN_UV * vec2(5.0, 2.8)).r;
+		float fiber = texture(noise, SCREEN_UV * vec2(24.0, 13.5)).r;
+		col *= mix(1.0, 0.88 + 0.16 * grain + 0.06 * fiber, parchment);
+		vec2 d = abs(SCREEN_UV - 0.5) * 2.0;
+		float edge = max(d.x, d.y);
+		float burn = smoothstep(0.74, 1.0, edge + (grain - 0.5) * 0.18);
+		col = mix(col, col * vec3(0.5, 0.36, 0.22), burn * parchment);
+	}
+	ALBEDO = col;
 }
 """
 
@@ -96,6 +111,8 @@ var _rain: GPUParticles3D
 var _snow: GPUParticles3D
 var _rain_mat := StandardMaterial3D.new()
 var _snow_mat := StandardMaterial3D.new()
+## Harita görünümünün kamerasında mı (parşömen yalnızca haritada).
+var _on_map := false
 
 
 static func is_enabled() -> bool:
@@ -128,6 +145,8 @@ static func hour_of_day(s: GameStateData) -> float:
 
 func _ready() -> void:
 	_camera = get_parent() as Camera3D
+	var view := _camera.get_parent() if _camera != null else null
+	_on_map = view != null and view.get_script() != null and str(view.get_script().resource_path).ends_with("map_view.gd")
 	_rules = Ambience.param("sky")
 	_rng.randomize()
 	add_to_group(GROUP)
@@ -184,6 +203,7 @@ func _process(delta: float) -> void:
 	if weather["storm"]:
 		tint = tint.lerp(Color(1.45, 1.45, 1.6), Weather.flash() * 0.5)
 	_material.set_shader_parameter("tint", tint)
+	_material.set_shader_parameter("parchment", 1.0 if _on_map and UiSkin.display_option(UiSkin.PARCHMENT_KEY) else 0.0)
 	_apply_season(running)
 	var clouds: Dictionary = _rules.get("clouds", {})
 	_material.set_shader_parameter("strength", float(clouds.get("strength", 0.25)) + float(wp["cloud_boost"]) * intensity)
