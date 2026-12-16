@@ -61,7 +61,7 @@ Bu dosya her Claude oturumunun başında okunur. Proje kararlarının, oyun tasa
 ### 4.4 Sabit ölçek ve kamera (ileride gerçek modeller buna oturacak)
 - 1 Godot birimi = 1 metre.
 - **Kamera:** Ortografik, izometrik: X ekseni etrafında −30°, Y ekseni etrafında 45°. Yakınlaştırma = ortografik `size` değişimi. Kamera döndürme şimdilik yok.
-- Köy içi bina arsası: 4 × 4 m (2026-12-16'dan beri binaya göre: Sığınak 2,8 … Konak ve Saray 6,5; §4.63). Köy alanı 56 × 42 m, sur elipsi 24 × 17 m (Görkem'in kararı, 2026-12-11: 21 × 14,5'lik sur önündeki Ahır, Hamam ve Dökümhane'nin 2B çizimlerini örtüyordu; ölçüldü, büyüyünce hiçbir duvar arsa örtmüyor; önceden 48 × 36, ondan önce 40 × 30).
+- Köy içi bina arsası: 4 × 4 m (2026-12-16'dan beri binaya göre: Sığınak 2,8 … Konak ve Saray 6,5; §4.63). Köy alanı 66 × 58 m, sur elipsi 29 × 25 m (Görkem'in kararı, 2026-12-16: Ağıl, Tabakhane ve Aşhane surun içine alındı; önceden 56 × 42 / 24 × 17. Daha önce 2026-12-11: 21 × 14,5'lik sur önündeki Ahır, Hamam ve Dökümhane'nin 2B çizimlerini örtüyordu; ölçüldü, büyüyünce hiçbir duvar arsa örtmüyor; önceden 48 × 36, ondan önce 40 × 30).
 - Kaynak alanları: altıgen, köşeden köşeye 4 m (pointy-top), iki halka (6 + 12 = 18 alan), merkezde köy altıgeni.
 - Dünya haritası: her kare 4 × 4 m; boyut yeni oyunda seçilir (tek oyunculu 15×15 / 25×25 / 51×51, çevrimiçi 25×25 / 51×51; §4.34); tek oyunculuda oyuncu köyü (0,0) merkezde, 15×15'te koordinatlar −7..7.
 

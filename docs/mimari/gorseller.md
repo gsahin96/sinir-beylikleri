@@ -270,6 +270,19 @@
   Önde ve sağda arkasını gösteren binaların +x/+z'deki avlu süsleri (tezgâh, saman, hayvan) arkada kalıp görünmez.
   Kapalı köy yaşamı (`village_life`) yolları eski yerleşime göre; yeniden açılırsa elden geçirilmeli. Mahalle evleri
   (`houses.max` 0) eski 4 m'lik arsa varsayımını kullanmıyor, yeni `plot_sizes`'tan kaçar.
+- **Sur genişledi, bütün binalar içeride (Görkem, 2026-12-16: "Ağıl ve diğer binaları içeriye al. Suru genişlet"):**
+  sur elipsi 24 × 17 → **29 × 25 m** (dört medeniyetin 12 sur kuralı; `segments` 40 → 52, `towers` 10 → 14), köy alanı
+  56 × 42 → **66 × 58 m** (`village_layout.json › ground`). Surun dışında yalnızca Ağıl, Tabakhane ve Aşhane vardı; artık
+  surun içinde, kapının solunda: kapı yolundan ayrılan **sur boyu yolu** (`[0, 16,6]` → `[−20,5, 13,3]`), Ağıl yolun
+  kuzeyinde Hamam'ın önünde `[−20,5, 9,3]`, Tabakhane `[−11,5, 18,6]` ve Aşhane `[−6, 19,6]` yolun güneyinde (üçü de
+  yola döner). Konak, meydan, halka yol ve öteki binalar yerinde. Kapı yolu sura kadar uzadı (`[0,5, 40]`'tan), dış
+  yol kalktı; dışarıdaki üç dekor içeri alındı, boş kalan sağ-ön ve arka kuşağa yedi dekor eklendi (31 öğe). Köy
+  kamerası varsayılan yakınlık 30 → 40, en uzak 60 → 70 (`village_view.tscn`); kaydırma sınırları köy alanından
+  hesaplanır. Ağaçlar, tarlalar ve uzak katman sur ölçüsünden ve köy alanından kendiliğinden yerleşir (mahalle evleri
+  zaten kapalı, `houses.max` 0). Test `test_village_layout.gd › test_everything_inside_wall`: dört medeniyetin suru aynı
+  ölçüde, her arsa ve her dekor sur duvarının 1 m içinde, köy alanı suru içine alır. Dört medeniyet seviye 2 ve 10'da
+  gündüz çekildi. **Açık:** surun içindeki yeni arka ve sağ-ön kuşak seyrek (toprak ve birkaç ağaç); istenirse sur içi
+  ağaç yoğunluğu (`village_town.params.trees.density_base`) artırılır ya da oraya bina/dekor konur.
 
 ### Eşya ve hayvan simgeleri yeniden (Görkem, 2026-12-16)
 - Görkem: "eşyaların simgeleri hiç güzel değil, özellikle kılıçlar; at simgeleri de güzel değil". Referans tarz

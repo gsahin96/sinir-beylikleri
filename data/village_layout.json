@@ -1,8 +1,8 @@
 {
-  "_aciklama": "ground.surroundings: köy alanının çevresindeki görsel pay (m; orman, tarlalar, yolun devamı). Köy içi yerleşim, metre cinsinden (1 birim = 1 m). Koordinatlar [x, z]; köy merkezi [0, 0]. İzometrik kamerada +x sağ-aşağı, +z sol-aşağı yönde görünür. plots: her binanın arsa merkezi (tüm binalar burada olmalı; Sur'un arsası surun merkezidir). plot_size: varsayılan arsa kenarı (m); plot_sizes: binaya göre arsa kenarı (Görkem'in isteği, 2026-12-16: Sığınak küçük, Konak ve Saray büyük; model arsaya göre ölçeklenir, plot_fit: taban arsa/4, yükseklik (arsa/4)^height_exponent, en az min_height). facing: binanın ön yüzünün (kapısının) baktığı yön, derece (0 = +z, 90 = +x, 180 = −z, 270 = −x); yazılmayan binalar arsanın dışındaki en yakın sokağa döner, yön facing_snap dereceye yuvarlanır. roads: yol çizgileri, her biri en az iki noktalı (şehir görünümünde köşeleri yumuşatılarak kıvrılır; visuals.json › village_town). Görsel ayarlardır, oyun dengesini etkilemez. Yerleşim (2026-12-16, arsalar büyüyünce yeniden): ortada Konak (meydanın arkasında, önü kapı yoluna bakar), meydanın iki yanında Silahhane ve Depo; halka yolun dışında sur boyunca kapının solundan başlayarak Ahır, Kışla, Hamam, Saray, Kuşatma Atölyesi, Medrese, İbadethane, Değirmen, Kiremithane, Hızarhane, Dökümhane, Ambar, Sığınak, Pazar; her birine halkadan kısa sokak. Ağıl, Tabakhane ve Aşhane surun dışında, kapının solunda, kapı yolundan ayrılan dış yolun kenarında. Yollar: kapı yolu, meydanı çevreleyen halka, meydandan halkaya dört çapraz sokak, meydandan Silahhane ve Depo'ya, halkadan her binaya, dış yol.",
+  "_aciklama": "ground.surroundings: köy alanının çevresindeki görsel pay (m; orman, tarlalar, yolun devamı). Köy içi yerleşim, metre cinsinden (1 birim = 1 m). Koordinatlar [x, z]; köy merkezi [0, 0]. İzometrik kamerada +x sağ-aşağı, +z sol-aşağı yönde görünür. plots: her binanın arsa merkezi (tüm binalar burada olmalı; Sur'un arsası surun merkezidir). plot_size: varsayılan arsa kenarı (m); plot_sizes: binaya göre arsa kenarı (Görkem'in isteği, 2026-12-16: Sığınak küçük, Konak ve Saray büyük; model arsaya göre ölçeklenir, plot_fit: taban arsa/4, yükseklik (arsa/4)^height_exponent, en az min_height). facing: binanın ön yüzünün (kapısının) baktığı yön, derece (0 = +z, 90 = +x, 180 = −z, 270 = −x); yazılmayan binalar arsanın dışındaki en yakın sokağa döner, yön facing_snap dereceye yuvarlanır. roads: yol çizgileri, her biri en az iki noktalı (şehir görünümünde köşeleri yumuşatılarak kıvrılır; visuals.json › village_town). Görsel ayarlardır, oyun dengesini etkilemez. Yerleşim (2026-12-16, arsalar büyüyünce yeniden): ortada Konak (meydanın arkasında, önü kapı yoluna bakar), meydanın iki yanında Silahhane ve Depo; halka yolun dışında sur boyunca kapının solundan başlayarak Ahır, Kışla, Hamam, Saray, Kuşatma Atölyesi, Medrese, İbadethane, Değirmen, Kiremithane, Hızarhane, Dökümhane, Ambar, Sığınak, Pazar; her birine halkadan kısa sokak. Ağıl, Tabakhane ve Aşhane surun içinde (Görkem, 2026-12-16: sur 29 × 25 m'ye genişledi), kapının solunda, kapı yolundan ayrılan sur boyu yolunun kenarında (Ağıl yolun kuzeyinde, Hamam'ın önünde). Yollar: kapı yolu, meydanı çevreleyen halka, meydandan halkaya dört çapraz sokak, meydandan Silahhane ve Depo'ya, halkadan her binaya, sur boyu yolu.",
   "ground": {
-    "size_x": 56,
-    "size_z": 42,
+    "size_x": 66,
+    "size_z": 58,
     "surroundings": 14
   },
   "plot_size": 4,
@@ -46,13 +46,13 @@
     "ambar": [15.2, 4.57],
     "siginak": [10.88, 8.12],
     "pazar": [6.08, 11.52],
-    "agil": [-21.5, 16.6],
-    "tabakhane": [-14.0, 20.4],
-    "ashane": [-8.0, 22.0]
+    "agil": [-20.5, 9.3],
+    "tabakhane": [-11.5, 18.6],
+    "ashane": [-6.0, 19.6]
   },
   "road_width": 1.4,
   "roads": [
-    [[0.5, 32], [-1, 26.5], [1.5, 22], [0, 18], [0, 12.5], [0, 8.2], [0, 4.0]],
+    [[0.5, 40], [-1, 34.5], [1.5, 30], [0, 26], [0, 18], [0, 12.5], [0, 8.2], [0, 4.0]],
     [[0.0, 8.2], [-2.8, 7.99], [-5.47, 7.39], [-7.86, 6.41], [-9.85, 5.11], [-11.35, 3.56], [-12.28, 1.82], [-12.6, 0.0], [-12.28, -1.82], [-11.35, -3.56], [-9.85, -5.11], [-7.86, -6.41], [-5.47, -7.39], [-2.8, -7.99], [-0.0, -8.2], [2.8, -7.99], [5.47, -7.39], [7.86, -6.41], [9.85, -5.11], [11.35, -3.56], [12.28, -1.82], [12.6, -0.0], [12.28, 1.82], [11.35, 3.56], [9.85, 5.11], [7.86, 6.41], [5.47, 7.39], [2.8, 7.99], [0.0, 8.2]],
     [[-4.5, -4.5], [-8.9, -5.8]],
     [[-4.5, 4.5], [-8.9, 5.8]],
@@ -74,9 +74,9 @@
     [[11.87, 2.75], [15.2, 4.57]],
     [[9.17, 5.62], [10.88, 8.12]],
     [[4.96, 7.54], [6.08, 11.52]],
-    [[-0.9, 26.3], [-6.0, 25.9], [-11.5, 24.8], [-17.0, 23.2], [-21.5, 21.4]],
-    [[-21.5, 21.4], [-21.5, 16.6]],
-    [[-14.96, 23.79], [-14.0, 20.4]],
-    [[-8.7, 25.36], [-8.0, 22.0]]
+    [[0.0, 16.6], [-6.0, 16.2], [-12.0, 15.2], [-17.5, 13.9], [-20.5, 13.3]],
+    [[-20.5, 13.3], [-20.5, 9.3]],
+    [[-10.98, 15.37], [-11.5, 18.6]],
+    [[-5.76, 16.22], [-6.0, 19.6]]
   ]
 }
