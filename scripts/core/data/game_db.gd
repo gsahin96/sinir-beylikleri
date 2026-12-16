@@ -11,7 +11,7 @@ extends RefCounted
 const VIEW_ENTITY_IDS: Array[String] = ["map_tile", "village_life", "village_hex", "fields_scenery", "village_scenery", "map_scenery", "ambience", "village_town"]
 
 ## Okunan dosyalar (uzantısız). Her biri data/<ad>.json
-const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "teams", "bots", "research_tree", "civilizations", "rulers", "seasons", "gold", "bazaar"]
+const FILES: Array[String] = ["resources", "fields", "buildings", "balance", "visuals", "village_layout", "fields_layout", "units", "world", "raids", "quests", "hero", "rivals", "victory", "titles", "audio", "teams", "bots", "research_tree", "civilizations", "rulers", "seasons", "gold", "bazaar", "livestock"]
 
 var errors: PackedStringArray = []
 ## Veri dosyalarının parmak izi (çok oyunculu: istemci ve sunucu aynı veriyi kullanmalı). from_dicts'te boş.
@@ -51,6 +51,7 @@ var rulers: RulersDef = RulersDef.new()
 var seasons: SeasonsDef = SeasonsDef.new()
 var gold: GoldDef = GoldDef.new()
 var bazaar: BazaarDef = BazaarDef.new()
+var livestock: LivestockDef = LivestockDef.new()
 ## Görevler (verideki sırayla).
 var quests: Array[QuestDef] = []
 ## Görev kategorileri (sıralı): kimlik → ad. quests.json › categories.
@@ -232,6 +233,19 @@ func _parse_all(files: Dictionary) -> void:
 	civilizations = CivilizationsDef.parse(files["civilizations"], civ_check, building_ids, titles.ids)
 	_collect(civ_check)
 
+	# Mevsimler ve hayvancılık birliklerden önce: birlikler hayvan harcar (units.json › animals).
+	var seasons_check := _check_for("seasons")
+	seasons = SeasonsDef.parse(files["seasons"], seasons_check, resource_ids)
+	_collect(seasons_check)
+
+	var livestock_check := _check_for("livestock")
+	var season_ids: Array[String] = []
+	for season in seasons.seasons:
+		season_ids.append(str(season.get("id", "")))
+	livestock = LivestockDef.parse(files["livestock"], livestock_check, resource_ids, building_ids, season_ids)
+	_check_herd(livestock_check)
+	_collect(livestock_check)
+
 	_parse_units(_check_for("units"), files["units"])
 	_check_focus(_check_for("buildings"))
 	_check_bot_focus(_check_for("bots"))
@@ -240,10 +254,6 @@ func _parse_all(files: Dictionary) -> void:
 	var rulers_check := _check_for("rulers")
 	rulers = RulersDef.parse(files["rulers"], rulers_check, civilizations.ids)
 	_collect(rulers_check)
-
-	var seasons_check := _check_for("seasons")
-	seasons = SeasonsDef.parse(files["seasons"], seasons_check, resource_ids)
-	_collect(seasons_check)
 
 	var gold_check := _check_for("gold")
 	gold = GoldDef.parse(files["gold"], gold_check)
@@ -413,6 +423,29 @@ func _check_title(check: DataCheck, path: String, title_id: String) -> void:
 		check.error(path, "'%s' tanımlı bir unvan değil (titles.json). Geçerli: %s" % [title_id, ", ".join(titles.ids)])
 
 
+## Hayvancılık: her hayvanın bir barınağı olmalı (etkisi herd olan tek bina), tabloları o binanın seviyeleriyle aynı
+## uzunlukta; herd'deki kimlikler livestock.json'da tanımlı olmalı.
+func _check_herd(check: DataCheck) -> void:
+	var housed: Dictionary[String, String] = {}
+	for b in buildings_with_effect("herd"):
+		for animal_id: String in b.effects["herd"]:
+			if not livestock.has(animal_id):
+				check.error("animals", "buildings.json › %s.effects.herd: '%s' tanımlı değil" % [b.id, animal_id])
+			elif housed.has(animal_id):
+				check.error(DataCheck.join("animals", animal_id), "iki barınağı var: %s ve %s" % [housed[animal_id], b.id])
+			else:
+				housed[animal_id] = b.id
+	for animal_id in livestock.ids:
+		if not housed.has(animal_id):
+			check.error(DataCheck.join("animals", animal_id), "barınağı yok (buildings.json'da effects.herd)")
+			continue
+		var size: int = buildings[housed[animal_id]].max_level + 1
+		var births: Array = livestock.animals[animal_id]["births"]
+		if births.size() != size:
+			check.error(DataCheck.join("animals", animal_id), "births_per_hour ve capacity %d elemanlı olmalı (%s seviye 0..%d)" % [
+					size, housed[animal_id], size - 1])
+
+
 func _parse_units(check: DataCheck, d: Dictionary) -> void:
 	check.check_keys(d, "", ["player_units", "npc_units"])
 	var player := check.get_dict(d, "player_units", "")
@@ -423,7 +456,8 @@ func _parse_units(check: DataCheck, d: Dictionary) -> void:
 		check.error("player_units", "en az bir birlik tanımlanmalı")
 	for id in unit_ids:
 		var path := DataCheck.join("player_units", id)
-		units[id] = UnitDef.parse_player(id, check.as_dict(player[id], path), path, check, resource_ids, building_ids)
+		units[id] = UnitDef.parse_player(id, check.as_dict(player[id], path), path, check, resource_ids, building_ids,
+				livestock.ids)
 		_check_title(check, DataCheck.join(path, "requires_title"), units[id].requires_title)
 	for id in npc_unit_ids:
 		var path := DataCheck.join("npc_units", id)

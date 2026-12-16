@@ -8,6 +8,8 @@ func _state(db: GameDb, civ: String, cami: int) -> GameStateData:
 	s.raid_enabled = false
 	s.round_over = true
 	bless(db, s, cami)
+	for animal: String in s.village.herd:
+		s.village.herd[animal] = 0.0   # koyunlar nüfus tüketimini azaltır (Livestock); burada yalnızca ibadethane
 	return s
 
 

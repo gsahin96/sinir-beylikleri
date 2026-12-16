@@ -282,6 +282,11 @@
       { "min_level": 4, "scene": "res://scenes/models/atolye_model.tscn", "params": {"stage": 2} },
       { "min_level": 8, "scene": "res://scenes/models/atolye_model.tscn", "params": {"stage": 3} }
     ],
+    "agil": [
+      { "min_level": 0, "scene": "res://scenes/models/agil_model.tscn", "params": {"stage": 1} },
+      { "min_level": 4, "scene": "res://scenes/models/agil_model.tscn", "params": {"stage": 2} },
+      { "min_level": 8, "scene": "res://scenes/models/agil_model.tscn", "params": {"stage": 3} }
+    ],
     "saray": [
       { "min_level": 0, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 1, "image": "res://assets/buildings/osmanli/saray_1.png", "sprite": "res://assets/buildings/osmanli_hd/saray_1.png", "anchor": [373.5, 347, 747.0]} },
       { "min_level": 4, "scene": "res://scenes/models/sprite_building_model.tscn", "params": {"stage": 2, "image": "res://assets/buildings/osmanli/saray_2.png", "sprite": "res://assets/buildings/osmanli_hd/saray_2.png", "anchor": [373.5, 620, 747.0]} },

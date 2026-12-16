@@ -131,6 +131,7 @@ func test_starvation_deserts_hungriest_first() -> void:
 	s.resources["crop"] = 0.0
 	s.troops["mizrakci"] = 200
 	s.troops["akinci"] = 2
+	s.round_elapsed_days = 17.0   # sonbahar: köy otlağında saatte 0,35 kuzu (bütün bir hayvan doğmaz, açlık birliklere), kış yemi yok, tahıl bonusu yok
 	# tüketim (1 + 200 + 4) = 205/sa, üretim 6 × 4 = 24/sa → 1 saatte 181 açık → 3 birlik terk eder
 	var events := Simulation.advance(db, s, 1000.0 + 3600.0)
 	var deserted := events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_DESERTION)

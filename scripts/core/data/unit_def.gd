@@ -22,6 +22,8 @@ var upkeep: int = 0
 var cost: Dictionary[String, int] = {}
 ## Birim başına altın bedeli (seçkin birlikler; Gold, hazineden).
 var gold: int = 0
+## Eğitimde harcanan hayvanlar: hayvan kimliği → birim başına adet (atlılar at, kuşatma makineleri sığır; Livestock).
+var animals: Dictionary[String, int] = {}
 var train_time_sec: float = 0.0
 ## Bina kimliği → gereken en düşük seviye.
 var requires: Dictionary[String, int] = {}
@@ -45,10 +47,10 @@ var animal: bool = false
 
 
 static func parse_player(p_id: String, d: Dictionary, path: String, check: DataCheck,
-		resource_ids: Array[String], building_ids: Array[String]) -> UnitDef:
+		resource_ids: Array[String], building_ids: Array[String], animal_ids: Array[String] = []) -> UnitDef:
 	check.check_keys(d, path, ["name", "description", "attack", "defense_infantry", "defense_cavalry",
 			"speed", "carry", "upkeep", "cost", "train_time_sec", "requires", "cavalry", "scout", "settler", "conqueror", "requires_title",
-			"civ", "role", "scout_power", "siege", "gold"])
+			"civ", "role", "scout_power", "siege", "gold", "animals"])
 	var def := _parse_common(p_id, d, path, check)
 	def.trainable = true
 	def.civ = check.get_string(d, "civ", path) if d.has("civ") else ""
@@ -58,6 +60,8 @@ static func parse_player(p_id: String, d: Dictionary, path: String, check: DataC
 	def.upkeep = check.get_int(d, "upkeep", path, 0)
 	def.cost = check.get_amounts(d, "cost", path, resource_ids)
 	def.gold = check.get_int(d, "gold", path, 0) if d.has("gold") else 0
+	if d.has("animals"):
+		def.animals = check.get_id_int_map(d, "animals", path, animal_ids, 1)
 	def.train_time_sec = check.get_number(d, "train_time_sec", path, 0.001)
 	def.requires = check.get_id_int_map(d, "requires", path, building_ids, 1)
 	def.requires_title = check.get_string(d, "requires_title", path) if d.has("requires_title") else ""

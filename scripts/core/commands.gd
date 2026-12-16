@@ -54,6 +54,7 @@ const SPECS := {
 	"retreat_battle": {"battle_id": TYPE_INT},
 	"combine_items": {"item_id": TYPE_STRING},
 	"bazaar_buy": {"listing_id": TYPE_INT},
+	"sell_animals": {"animal": TYPE_STRING, "batches": TYPE_INT},
 	"appoint_governor": {},
 	"dismiss_governor": {},
 	"set_auto_develop": {"enabled": TYPE_BOOL},
@@ -200,6 +201,11 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return _code(str(Battles.retreat(db, s, a["battle_id"], now)["code"]))
 		"bazaar_cancel":
 			return _code(Bazaar.cancel(db, s, a["listing_id"]))
+		"sell_animals":
+			var sold_herd := _code(Livestock.sell(db, s, a["animal"], a["batches"]))
+			if sold_herd["ok"]:
+				sold_herd["gold"] = Livestock.sale_gold(db, a["animal"], a["batches"])
+			return sold_herd
 		"bazaar_buy":
 			var bought := Bazaar.buy(db, s, a["listing_id"], now)
 			bought["ok"] = bought["code"] == Bazaar.RESULT_OK

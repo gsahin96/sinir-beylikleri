@@ -14,6 +14,8 @@ func _troops(d: Dictionary) -> Dictionary[String, int]:
 func _add_village(s: GameStateData, x: int, y: int) -> VillageState:
 	var v := VillageState.create(real_db(), s.villages.size() + 1, x, y, false)
 	v.name = "İkinci Köy"
+	for animal: String in v.herd:
+		v.herd[animal] = 0.0   # sürü yok (new_state gibi): açlık önce hayvanları öldürür, tahıl sayıları değişir
 	s.villages.append(v)
 	return v
 

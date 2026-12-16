@@ -66,8 +66,10 @@ extends RefCounted
 ##   48: Altın (oyuncuda "gold"; vaha kaynağı "gold" = altın damarı; yer birikimlerinde ve ganimette "gold"); eski
 ##       dünyalara okurken damarlar tohumdan yerleştirilir
 ##   53: Beyliklerin gelişmesi (yerlerde "parent", "next_expand_at", "next_found_at", vahada "rival_owner"); eskilerde yok
+##   54: Hayvancılık (köyde "herd": hayvan → adet; seferlerin ganimetinde ve raporlarda hayvan anahtarları); eskilerde
+##       yok: köyler başlangıç sürüsüyle (livestock.json › start)
 ##   52: Kahramanın ölüm sayısı (kahramanda "deaths"; diriltme her ölümde pahalanır); eskilerde ölüyse 1, değilse 0
-const CURRENT_VERSION := 53
+const CURRENT_VERSION := 54
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -436,7 +438,18 @@ static func _decode_village(db: GameDb, s: GameStateData, d: Dictionary, warning
 	_decode_governor(db, s, d, warnings)
 	if _is_number(d.get("starvation")):
 		s.starvation = maxf(0.0, float(d["starvation"]))
+	_decode_herd(db, s, d)
 	_decode_blessings(db, s, d, warnings)
+
+
+## Sürü (v54): eksikse (eski kayıt) başlangıç sürüsü; bilinmeyen hayvan atılır, eksi adet 0.
+static func _decode_herd(db: GameDb, s: GameStateData, d: Dictionary) -> void:
+	s.village.herd = Livestock.start_herd(db)
+	if not d.get("herd") is Dictionary:
+		return
+	var src: Dictionary = d["herd"]
+	for id in db.livestock.ids:
+		s.village.herd[id] = maxf(0.0, float(src[id])) if _is_number(src.get(id)) else 0.0
 
 
 ## İbadethane güçlendirmeleri (v41): bilinmeyen kimlik atılır, seviye ibadethaneyle sınırlı; geçersiz araştırmanın
@@ -1032,6 +1045,8 @@ static func _revive_dead_camps(_db: GameDb, s: GameStateData, now: float) -> voi
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		53:
+			pass  # v53 → v54: hayvancılık; okumada köyler başlangıç sürüsüyle.
 		52:
 			pass  # v52 → v53: beyliklerin gelişmesi; okumada varsayılan.
 		51:
@@ -1231,7 +1246,7 @@ static func _is_job_valid(db: GameDb, s: GameStateData, job: ConstructionJob) ->
 static func _known_amounts(db: GameDb, amounts: Dictionary[String, int]) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
 	for res_id: String in amounts:
-		if res_id in db.resource_ids or res_id == Gold.ID:
+		if res_id in db.resource_ids or res_id == Gold.ID or Livestock.is_animal(db, res_id):
 			result[res_id] = amounts[res_id]
 	return result
 

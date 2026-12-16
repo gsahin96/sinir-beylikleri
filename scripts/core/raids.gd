@@ -510,6 +510,10 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 				int(attacker.get("hero_carry", 0))))
 		for res_id: String in stolen:
 			s.resources[res_id] -= stolen[res_id]
+		# Sürü (Görkem, 2026-12-16): her türden loot_share sürülür; taşıma kapasitesi harcamaz, Sığınak saklamaz.
+		var herd := Livestock.steal(db, s)
+		for animal: String in herd:
+			stolen[animal] = herd[animal]
 
 	var report := Expeditions.make_report(Expeditions.REPORT_DEFENSE, t, site)
 	if hero_home:

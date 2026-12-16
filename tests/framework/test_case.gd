@@ -44,6 +44,8 @@ static func new_state(now: float = 1000.0) -> GameStateData:
 	s.round_over = true   # tur bitişi uzun ilerletmelere olay eklemesin; tur testleri açar
 	var none: Array[Dictionary] = []
 	Rivers.set_rivers(s, none)   # nehir yok: eski testlerin yol süreleri düz yol; nehir testleri kendileri kurar
+	for animal: String in s.village.herd:
+		s.village.herd[animal] = 0.0   # sürü yok: eski testlerin tahıl ve yağma sayıları değişmesin; hayvancılık testleri kurar
 	return s
 
 

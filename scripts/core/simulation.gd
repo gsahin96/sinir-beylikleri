@@ -20,6 +20,8 @@ const EVENT_RAID := "raid"
 ## Eşkıya baskın ordusu yola çıktı veya yolda oyuncu seferiyle savaştı (sonuç Raids.tick).
 const EVENT_RAID_MARCH := "raid_march"
 const EVENT_DESERTION := "desertion"
+## Açlıktan hayvanlar öldü (kışın tahıl bitince; bkz. Livestock.starve).
+const EVENT_HERD_STARVED := "herd_starved"
 const EVENT_RESEARCH_FINISHED := "research_finished"
 const EVENT_GOVERNOR := "governor"
 const EVENT_HERO_REVIVED := "hero_revived"
@@ -58,6 +60,7 @@ const EVENT_BATTLE := "battle"
 ##   {"type": EVENT_RAID, "time": float, "report": Dictionary}         eşkıya baskını sonuçlandı
 ##   {"type": EVENT_RAID_MARCH, "time": float, "result": Dictionary}   baskın ordusu yola çıktı / yolda savaştı
 ##   {"type": EVENT_DESERTION, "time": float, "unit_id": String}        açlıktan bir birlik köyü terk etti
+##   {"type": EVENT_HERD_STARVED, "time": float, "animals": {hayvan: adet}, "village": int, "player": int}
 ##   {"type": EVENT_RESEARCH_FINISHED, "time": float, "job": ResearchJob} donanım araştırması bitti
 ##   {"type": EVENT_TREE_FINISHED, "time": float, "job": TreeJob}        Medrese araştırması bitti
 ##   {"type": EVENT_BLESSING_FINISHED, "time": float, "job": BlessingJob, "village": int}   ibadethane güçlendirmesi
@@ -487,8 +490,11 @@ static func _accumulate(db: GameDb, s: GameStateData, t: float, events: Array[Di
 			s.village = v
 			if not rates_cache.has(v):
 				rates_cache[v] = Economy.village_rates(db, s)
-			for unit_id in Economy.accumulate(db, s, t - s.last, rates_cache[v]):
+			var starved := {}
+			for unit_id in Economy.accumulate(db, s, t - s.last, rates_cache[v], starved):
 				events.append({"type": EVENT_DESERTION, "time": t, "unit_id": unit_id, "village": v.id, "player": p.id})
+			if not starved.is_empty():
+				events.append({"type": EVENT_HERD_STARVED, "time": t, "animals": starved, "village": v.id, "player": p.id})
 		Hero.regenerate(db, s, t - s.last)
 		Gold.accumulate(db, s, t - s.last)
 	_restore_village_contexts(s, contexts)

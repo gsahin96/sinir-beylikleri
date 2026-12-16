@@ -155,12 +155,12 @@
     },
     "ahir": {
       "name": "Ahır",
-      "description": "Atların bakıldığı ve atlıların yetiştiği yer. Seviye arttıkça atlı eğitimi hızlanır, atların yem ihtiyacı azalır.",
+      "description": "Atların bakıldığı, tayların doğduğu ve atlıların yetiştiği yer. Her atlı birlik bir at alır; seviye arttıkça daha çok at doğar ve barınır, atlı eğitimi hızlanır, atlıların yem ihtiyacı azalır.",
       "max_level": 10,
       "base_cost": { "wood": 350, "clay": 300, "iron": 400, "crop": 150 },
       "base_time_sec": 500,
       "requires": { "kisla": 5 },
-      "effects": { "training_time_factor": 0.9, "cavalry_upkeep_reduction": 0.03 }
+      "effects": { "training_time_factor": 0.9, "cavalry_upkeep_reduction": 0.03, "herd": ["at"] }
     },
     "silahhane": {
       "name": "Silahhane",
@@ -243,6 +243,15 @@
       "base_time_sec": 600,
       "requires": { "konak": 5, "silahhane": 3 },
       "effects": { "training_time_factor": 0.9 }
+    },
+    "agil": {
+      "name": "Ağıl",
+      "description": "Koyunların ve sığırların barındığı ağıl. Seviye arttıkça daha çok kuzu ve buzağı doğar, sürü büyür. Koyunlar köyün tahıl tüketimini azaltır, sığırlar tahıl üretimini artırır; kuşatma makinelerini öküzler çeker. Kışın hayvanlar tahıl yer.",
+      "max_level": 10,
+      "base_cost": { "wood": 120, "clay": 150, "iron": 60, "crop": 80 },
+      "base_time_sec": 240,
+      "requires": { "konak": 2 },
+      "effects": { "herd": ["koyun", "sigir"] }
     }
   }
 }

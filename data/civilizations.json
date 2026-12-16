@@ -51,7 +51,7 @@
         "hamam": "Thermae",
         "ahir": "Stabulum",
         "silahhane": "Armamentarium",
-        "medrese": "Bibliotheca", "cami": "Templum", "saray": "Palatium", "atolye": "Ballistarium"
+        "medrese": "Bibliotheca", "cami": "Templum", "saray": "Palatium", "atolye": "Ballistarium", "agil": "Ovile"
       },
       "text_replacements": [["Yeniçeriler", "Praetorianuslar"], ["Yeniçeri", "Praetorianus"], ["iki minareli büyük cami", "dört yanı sütunlu büyük tapınak"], ["tek kubbeli taş cami", "sütunlu tapınak"], ["minareli bir camiye", "büyük bir tapınağa"], ["bir mescit", "bir tapınakçık"], ["Kılıç ustaları", "Legionariuslar"], ["Kılıç Ustası", "Legionarius"], ["Akıncılar", "Equesler"], ["Akıncı", "Eques"], ["Mızrakçılar", "Triariuslar"], ["Mızrakçı", "Triarius"], ["Sipahi", "Decurio"], ["Zaim", "Centurio"], ["Alaybeyi", "Primus Pilus"], ["Sancakbeyi", "Praefectus"], ["Beylerbeyi", "Proconsul"]],
       "title_names": {
@@ -125,7 +125,8 @@
         "medrese": "Runahus",
         "cami": "Hof",
         "saray": "Konungshöll",
-        "atolye": "Vígsmiðja"
+        "atolye": "Vígsmiðja",
+        "agil": "Fjós"
       },
       "text_replacements": [["Yeniçeriler", "Varang Muhafızları"], ["Yeniçeri", "Varang Muhafızı"], ["iki minareli büyük cami", "ejder başlı büyük tapınak"], ["tek kubbeli taş cami", "katlı ahşap tapınak"], ["minareli bir camiye", "ejder başlı büyük bir tapınağa"], ["bir mescit", "bir sunak taşı"], ["Kılıç ustaları", "Berserkerler"], ["Kılıç Ustası", "Berserker"], ["Akıncılar", "Hirdmanlar"], ["Akıncı", "Hirdman"], ["Mızrakçılar", "Karllar"], ["Mızrakçı", "Karl"], ["Sipahi", "Dreng"], ["Zaim", "Hersir"], ["Alaybeyi", "Lendmann"], ["Sancakbeyi", "Jarl"], ["Beylerbeyi", "Konung"]],
       "title_names": {
@@ -200,7 +201,8 @@
         "medrese": "Terakoya",
         "cami": "Jinja",
         "saray": "Gosho",
-        "atolye": "Kōjō-sho"
+        "atolye": "Kōjō-sho",
+        "agil": "Bokujō"
       },
       "text_replacements": [["Yeniçeriler", "Hatamotolar"], ["Yeniçeri", "Hatamoto"], ["iki minareli büyük cami", "çok katlı büyük tapınak"], ["tek kubbeli taş cami", "kiremit çatılı tapınak"], ["minareli bir camiye", "pagodalı büyük bir tapınağa"], ["bir mescit", "bir torii kapısı"], ["Kılıç ustaları", "Samuraylar"], ["Kılıç Ustası", "Samuray"], ["Akıncılar", "Kiba Mushalar"], ["Akıncı", "Kiba Musha"], ["Mızrakçılar", "Ashigarular"], ["Mızrakçı", "Ashigaru"], ["Sipahi", "Gokenin"], ["Zaim", "Jitō"], ["Alaybeyi", "Shugo"], ["Sancakbeyi", "Daimyō"], ["Beylerbeyi", "Shōgun"]],
       "title_names": {

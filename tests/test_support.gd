@@ -17,6 +17,9 @@ func _world() -> GameStateData:
 		p.adventure_next = 0.0
 		p.protected_until = 0.0
 		Hero.die(s)
+		for v in p.villages:
+			for animal: String in v.herd:
+				v.herd[animal] = 0.0   # sürü yok: açlık önce hayvanları öldürür (Livestock)
 	s.use_player(s.players[0])
 	for k: String in s.sites.keys():
 		if s.sites[k].is_rival():
@@ -254,6 +257,8 @@ func test_starving_village_loses_support_when_home_is_empty() -> void:
 	var s := _world()
 	var host := _host(s)
 	_support(s, {"mizrakci": 3})
+	for animal: String in s.village.herd:
+		s.village.herd[animal] = 0.0   # yolda köy otlağında kuzu doğdu; açlık önce hayvanları öldürür
 	s.resources["crop"] = 0.0
 	s.starvation = db.balance.starvation_deficit_per_desertion * 2.0 - 1.0
 	var deserted := Economy.accumulate(db, s, 1.0)

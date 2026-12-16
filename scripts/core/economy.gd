@@ -104,6 +104,10 @@ static func production_bonus(db: GameDb, s: GameStateData) -> Dictionary[String,
 	var season: Dictionary = Seasons.production_bonus(db, s)
 	for res_id: String in season:
 		bonus[res_id] = bonus.get(res_id, 0.0) + float(season[res_id])
+	# Sürü (Görkem, 2026-12-16): sığırlar tahıla.
+	var herd := Livestock.production_bonus(db, s)
+	for res_id: String in herd:
+		bonus[res_id] = bonus.get(res_id, 0.0) + herd[res_id]
 	return bonus
 
 
@@ -133,6 +137,7 @@ const SOURCE_CIV_BUILDING := "civ_building"
 const SOURCE_RULER := "ruler"
 const SOURCE_HERO := "hero"
 const SOURCE_SEASON := "season"
+const SOURCE_HERD := "herd"
 const SOURCE_TRIBUTE := "tribute"
 
 
@@ -169,6 +174,9 @@ static func production_breakdown(db: GameDb, s: GameStateData) -> Dictionary[Str
 		var season := float(Seasons.production_bonus(db, s).get(res_id, 0.0))
 		if season != 0.0:
 			parts.append({"source": SOURCE_SEASON, "amount": b * season})
+		var herd := float(Livestock.production_bonus(db, s).get(res_id, 0.0))
+		if herd > 0.0:
+			parts.append({"source": SOURCE_HERD, "amount": b * herd})
 		if tribute > 0.0:
 			parts.append({"source": SOURCE_TRIBUTE, "amount": tribute})
 		result[res_id] = parts
@@ -216,10 +224,12 @@ static func _troops_upkeep(db: GameDb, s: GameStateData, troops: Dictionary[Stri
 	return total
 
 
-## Saatlik toplam tüketim: (nüfus × Cami › İmaret indirimi + ordu) × oyun hızı.
+## Saatlik toplam tüketim: (nüfus × Cami › İmaret indirimi × koyun indirimi + ordu) × oyun hızı + kış yemi.
 static func upkeep_per_hour(db: GameDb, s: GameStateData) -> float:
-	var people := population(db, s) * CivEffects.reduction(CivEffects.village(db, s, CivEffects.POPULATION_UPKEEP))
-	return (people + army_upkeep(db, s)) * Rulers.reduction(db, s, RulersDef.UPKEEP) * s.speed   # Kanuni
+	var people := population(db, s) * CivEffects.reduction(CivEffects.village(db, s, CivEffects.POPULATION_UPKEEP)) \
+			* (1.0 - Livestock.upkeep_reduction(db, s))
+	return (people + army_upkeep(db, s)) * Rulers.reduction(db, s, RulersDef.UPKEEP) * s.speed \
+			+ Livestock.feed_per_hour(db, s)   # Kanuni; kışın hayvanlar tahıl yer
 
 
 ## Saatlik net değişim: üretim − tüketim (tüketim yalnızca upkeep_resource'tan düşer).
@@ -246,12 +256,15 @@ static func _net_per_hour(db: GameDb, s: GameStateData) -> Dictionary[String, fl
 ## Köyü terk eden birliklerin kimliklerini (sırayla) döndürür.
 ## `rates`: isteğe bağlı önceden hesaplanmış {"net": net_per_hour, "cap": {kaynak: kapasite}} (Simulation, köyde bir
 ## şey değişmedikçe olaydan olaya saklar; yoksa burada hesaplanır).
-static func accumulate(db: GameDb, s: GameStateData, dt: float, rates: Dictionary = {}) -> Array[String]:
+## `starved`: verilirse açlıktan ölen hayvanlar buna eklenir ({hayvan: adet}; açık önce hayvanları öldürür).
+static func accumulate(db: GameDb, s: GameStateData, dt: float, rates: Dictionary = {},
+		starved: Dictionary = {}) -> Array[String]:
 	var deserted: Array[String] = []
 	if dt <= 0.0:
 		return deserted
 	if rates.is_empty():
 		rates = village_rates(db, s)
+	Livestock.accumulate(db, s, dt / 3600.0, rates["herd"])
 	var net: Dictionary = rates["net"]
 	var cap: Dictionary = rates["cap"]
 	var hours := dt / 3600.0
@@ -260,6 +273,10 @@ static func accumulate(db: GameDb, s: GameStateData, dt: float, rates: Dictionar
 		if value < 0.0 and res_id == db.balance.upkeep_resource:
 			s.starvation += -value
 		s.resources[res_id] = clampf(value, 0.0, cap[res_id])
+	if s.starvation > 0.0:
+		var died := Livestock.starve(db, s)
+		for animal: String in died:
+			starved[animal] = int(starved.get(animal, 0)) + died[animal]
 	var per := db.balance.starvation_deficit_per_desertion
 	while s.starvation >= per:
 		var unit_id := _hungriest_unit(db, s)
@@ -281,7 +298,7 @@ static func village_rates(db: GameDb, s: GameStateData) -> Dictionary:
 	var cap := {}
 	for res_id in db.resource_ids:
 		cap[res_id] = capacity(db, s, res_id)
-	return {"net": net_per_hour(db, s), "cap": cap}
+	return {"net": net_per_hour(db, s), "cap": cap, "herd": Livestock.rates(db, s)}
 
 
 ## Bu köyden çıkmış desteklerden birim başına en çok tüketen bir birlik terk eder. Terk eden olduysa true.
@@ -351,6 +368,9 @@ static func gain(db: GameDb, s: GameStateData, amounts: Dictionary[String, int])
 	for res_id: String in amounts:
 		if res_id == Gold.ID:   # altın köy deposuna değil hazineye (sınırsız)
 			Gold.add(s, amounts[res_id])
+			continue
+		if Livestock.is_animal(db, res_id):   # ganimetteki hayvanlar sürüye (Ağıl/Ahır kapasitesine kadar)
+			Livestock.add(db, s, res_id, amounts[res_id])
 			continue
 		var cap := float(capacity(db, s, res_id))
 		var value: float = s.resources.get(res_id, 0.0) + amounts[res_id]

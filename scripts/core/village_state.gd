@@ -51,6 +51,8 @@ var auto_train_threshold: float = 0.0
 var auto_train_hold: float = -1.0
 ## Açlık sayacı: karşılanamayan tahıl açığı (bkz. balance.starvation_deficit_per_desertion).
 var starvation: float = 0.0
+## Sürü: hayvan kimliği → adet (doğum kesirli biriktiği için float; livestock.json, bkz. Livestock).
+var herd: Dictionary[String, float] = {}
 ## Sadakat (çok oyunculu fetih; Pvp): `loyalty_time` anındaki değer, sonra saatte loyalty_regen_per_hour × hız
 ## toparlanır (rivals.json › conquest; hesap Pvp.loyalty_at).
 var loyalty: float = 100.0
@@ -79,6 +81,7 @@ static func create(db: GameDb, p_id: int, p_x: int, p_y: int, p_capital: bool) -
 	for unit_id in db.unit_ids:
 		v.troops[unit_id] = 0
 	v.loyalty = db.rivals.loyalty_max
+	v.herd = Livestock.start_herd(db)
 	return v
 
 
@@ -105,6 +108,7 @@ func to_dict() -> Dictionary:
 		"training_queue": training,
 		"governor": {"appointed": governor, "plan": plan_list, "auto": auto_develop, "focus": auto_focus},
 		"starvation": starvation,
+		"herd": herd.duplicate(),
 		"loyalty": {"value": loyalty, "time": loyalty_time},
 		"support": support_list,
 		"auto_supply": auto_supply,

@@ -33,11 +33,13 @@ extends RefCounted
 ##                                                aynı olan etkiler birlikte araştırılır, yoksa türü)
 ##   blessings: {cost_multiplier, cost_growth, time_multiplier, time_growth}  civ_effects güçlendirmeleri Silahhane
 ##                                                gibi araştırılır (bkz. Blessings; civ_effects taşıyan binada)
+##   herd: [hayvan]                               Bu hayvanların barınağı (Ağıl, Ahır); doğum ve kapasite seviyeden
+##                                                (livestock.json; GameDb doğrular; bkz. Livestock)
 
 const EFFECT_KEYS: Array[String] = ["construction_time_factor", "storage", "training_time_factor",
 		"defense", "trade_rate", "hide_by_level", "annex_levels_per_slot", "vassal_levels_per_slot", "production_bonus",
 		"heal_per_level", "cavalry_upkeep_reduction", "unit_upgrades",
-		"governor_plan", "caravan", "research_tree", "civ_effects", "ruler", "blessings"]
+		"governor_plan", "caravan", "research_tree", "civ_effects", "ruler", "blessings", "herd"]
 
 var id: String = ""
 var name: String = ""
@@ -90,6 +92,9 @@ static func _parse_effects(d: Dictionary, path: String, check: DataCheck,
 	check.check_keys(d, path, EFFECT_KEYS)
 	var table_size := max_level + 1 if max_level >= 1 else -1
 	var result := {}
+
+	if d.has("herd"):
+		result["herd"] = check.get_string_list(d, "herd", path, [], 1)
 
 	if d.has("construction_time_factor"):
 		result["construction_time_factor"] = check.get_number(d, "construction_time_factor", path, 0.001)

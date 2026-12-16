@@ -180,6 +180,7 @@ func test_barracks_and_stable_train_in_parallel() -> void:
 	var db := real_db()
 	var s := _state_with_barracks()
 	s.building_levels["ahir"] = 1
+	s.village.herd["at"] = 5.0   # atlı bir at alır (Livestock)
 	Training.start(db, s, "mizrakci", 3, 1000.0)   # 1900, 2800, 3700
 	check_eq(Training.start(db, s, "akinci", 1, 1100.0), Training.RESULT_OK)
 	var akinci: TrainingBatch = s.training_queue[1]
