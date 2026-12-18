@@ -32,7 +32,7 @@ var world_view: String = ""
 
 func _ready() -> void:
 	# Sunucu kipi: aynı oyun dosyası (dışa aktarılmış exe dahil) sunucu olarak açılır:
-	#   <oyun> --headless -- --server [--port 7777] [--speed 2] [--invite N] [--data klasör]
+	#   <oyun> --headless -- --server [--port 7777] [--speed 2] [--data klasör]
 	if SERVER_FLAG in OS.get_cmdline_user_args():
 		print("[Main] Sunucu kipi")
 		get_tree().change_scene_to_file.call_deferred(SERVER_SCENE)

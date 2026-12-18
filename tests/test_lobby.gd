@@ -9,9 +9,9 @@ func _core() -> ServerCore:
 	return core
 
 
-func _hello(core: ServerCore, name: String, password: String, invite: String = "", civ: String = "") -> String:
+func _hello(core: ServerCore, name: String, password: String, civ: String = "") -> String:
 	return JSON.stringify({"t": "hello", "protocol": ServerCore.PROTOCOL, "data": core.db.fingerprint,
-			"save_version": SaveCodec.CURRENT_VERSION, "name": name, "password": password, "invite": invite, "civ": civ})
+			"save_version": SaveCodec.CURRENT_VERSION, "name": name, "password": password, "civ": civ})
 
 
 func _cmd(core: ServerCore, conn: int, cmd: String, args: Dictionary = {}) -> Array[Dictionary]:
@@ -27,20 +27,16 @@ func _last_lobby(out: Array[Dictionary], conn: int) -> Dictionary:
 	return result
 
 
-func _codes(core: ServerCore, n: int) -> PackedStringArray:
-	return core.accounts.create_invites(n)
-
 
 func test_players_gather_in_lobby_before_world() -> void:
 	var core := _core()
-	var codes := _codes(core, 3)
-	var out := core.handle_message(1, _hello(core, "Görkem", "sifre1", codes[0], "japon"), 1000.0)
+	var out := core.handle_message(1, _hello(core, "Görkem", "sifre1", "japon"), 1000.0)
 	check(core.world == null, "dünya henüz yok")
 	var view := _last_lobby(out, 1)
 	check(view["is_host"], "ilk giren kurucu")
 	check(not view.has("codes"), "davet kodu yok")
 	check_eq(view["members"][0]["civ"], "japon")
-	out = core.handle_message(2, _hello(core, "Ali", "sifre2", codes[1]), 1000.0)
+	out = core.handle_message(2, _hello(core, "Ali", "sifre2"), 1000.0)
 	var ali := _last_lobby(out, 2)
 	check(not ali["is_host"])
 	check_eq(ali["members"].size(), 2)
@@ -52,9 +48,8 @@ func test_players_gather_in_lobby_before_world() -> void:
 
 func test_team_choice_and_host_rights() -> void:
 	var core := _core()
-	var codes := _codes(core, 2)
-	core.handle_message(1, _hello(core, "Görkem", "sifre1", codes[0]), 1000.0)
-	core.handle_message(2, _hello(core, "Ali", "sifre2", codes[1]), 1000.0)
+	core.handle_message(1, _hello(core, "Görkem", "sifre1"), 1000.0)
+	core.handle_message(2, _hello(core, "Ali", "sifre2"), 1000.0)
 	var out := _cmd(core, 2, "set_team", {"team": 0})
 	check_eq(int(_last_lobby(out, 2)["members"][1]["team"]), 0, "kendi takımını seçer")
 	out = _cmd(core, 2, "settings", {"speed": 10})
@@ -73,8 +68,7 @@ func test_team_choice_and_host_rights() -> void:
 ## Görkem (2026-12-15): yapay zekâ oyuncu test araçları kapalıyken de eklenir; yer sınırı sürer.
 func test_bots_need_room() -> void:
 	var core := _core()
-	var codes := _codes(core, 1)
-	core.handle_message(1, _hello(core, "Görkem", "sifre1", codes[0]), 1000.0)
+	core.handle_message(1, _hello(core, "Görkem", "sifre1"), 1000.0)
 	core.db.balance.test_tools = false
 	var out: Array
 	for i in 3:
@@ -94,9 +88,8 @@ func test_bots_need_room() -> void:
 
 func test_start_builds_world_with_everyone() -> void:
 	var core := _core()
-	var codes := _codes(core, 3)
-	core.handle_message(1, _hello(core, "Görkem", "sifre1", codes[0], "japon"), 1000.0)
-	core.handle_message(2, _hello(core, "Ali", "sifre2", codes[1], "roma"), 1000.0)
+	core.handle_message(1, _hello(core, "Görkem", "sifre1", "japon"), 1000.0)
+	core.handle_message(2, _hello(core, "Ali", "sifre2", "roma"), 1000.0)
 	core.db.balance.test_tools = true
 	_cmd(core, 1, "add_bot", {"team": 0})
 	_cmd(core, 1, "add_bot", {"team": 1})
@@ -120,17 +113,15 @@ func test_start_builds_world_with_everyone() -> void:
 	check(out.any(func(o: Dictionary) -> bool: return o.has("msg") and o["msg"]["t"] == "view"), "görüntü gider")
 	check_eq(core.accounts.login("Ali", "sifre2"), ali.id, "hesap oyuncusuna bağlandı")
 	# Sonradan gelen (yeni ad) boş yere katılır (takım başına 3: yer var).
-	var late_code := core.accounts.create_invites(1)[0]
-	out = core.handle_message(3, _hello(core, "Veli", "sifre3", late_code), 1000.0)
+	out = core.handle_message(3, _hello(core, "Veli", "sifre3"), 1000.0)
 	check(out.any(func(o: Dictionary) -> bool: return o.has("msg") and o["msg"]["t"] == "welcome"), "geç katılım")
 	check_eq(core.world.players.size(), 5)
 
 
 func test_disconnected_member_leaves_lobby_but_host_stays() -> void:
 	var core := _core()
-	var codes := _codes(core, 2)
-	core.handle_message(1, _hello(core, "Görkem", "sifre1", codes[0]), 1000.0)
-	core.handle_message(2, _hello(core, "Ali", "sifre2", codes[1]), 1000.0)
+	core.handle_message(1, _hello(core, "Görkem", "sifre1"), 1000.0)
+	core.handle_message(2, _hello(core, "Ali", "sifre2"), 1000.0)
 	var out := core.on_disconnect(2)
 	check_eq(_last_lobby(out, 1)["members"].size(), 1, "Ali çıktı")
 	core.on_disconnect(1)

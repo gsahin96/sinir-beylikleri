@@ -169,9 +169,8 @@ func test_ai_flag_is_saved() -> void:
 
 func test_server_adds_bots_with_world() -> void:
 	var core := ServerCore.new(real_db(), ServerAccounts.new(), null, 2, 25, "2v2", 3)
-	var codes := core.accounts.create_invites(1)
 	var hello := {"t": "hello", "protocol": ServerCore.PROTOCOL, "data": core.db.fingerprint,
-			"save_version": SaveCodec.CURRENT_VERSION, "name": "Onur", "password": "sifre1", "invite": codes[0], "team": 1}
+			"save_version": SaveCodec.CURRENT_VERSION, "name": "Onur", "password": "sifre1", "team": 1}
 	core.handle_message(1, JSON.stringify(hello), 1000.0)
 	check_eq(core.world.players.size(), 4)
 	check_eq(Bots.bot_count(core.world), 3)

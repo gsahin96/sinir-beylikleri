@@ -89,9 +89,9 @@ func _core() -> ServerCore:
 	return ServerCore.new(real_db(), ServerAccounts.new(), null, 2)
 
 
-func _hello(core: ServerCore, name: String, password: String, invite: String) -> Dictionary:
+func _hello(core: ServerCore, name: String, password: String) -> Dictionary:
 	return {"t": "hello", "protocol": ServerCore.PROTOCOL, "data": core.db.fingerprint,
-			"save_version": SaveCodec.CURRENT_VERSION, "name": name, "password": password, "invite": invite}
+			"save_version": SaveCodec.CURRENT_VERSION, "name": name, "password": password}
 
 
 func _send(core: ServerCore, conn: int, msg: Dictionary, now: float) -> Array[Dictionary]:
@@ -107,9 +107,8 @@ func _result(out: Array[Dictionary]) -> Dictionary:
 
 func test_server_only_host_pauses_and_world_clock_shifts() -> void:
 	var core := _core()
-	var codes := core.accounts.create_invites(2)
-	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]), 1000.0)
-	_send(core, 2, _hello(core, "Ali", "sifre2", codes[1]), 1000.0)
+	_send(core, 1, _hello(core, "Onur", "sifre1"), 1000.0)
+	_send(core, 2, _hello(core, "Ali", "sifre2"), 1000.0)
 	check_eq(core.world.host_player, core.world.players[0].id, "dünyayı kuran kurucu")
 	var denied := _result(_send(core, 2, {"t": "cmd", "id": 1, "cmd": "pause", "args": {}}, 1100.0))
 	check(not denied["ok"])

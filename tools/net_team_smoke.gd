@@ -5,10 +5,9 @@ extends SceneTree
 ##      Çok oyunculu 2'ye 2 dünya, hız ×100, üç oyuncu: Onur/sifre1 ve Ali/sifre2 1. takımda, Veli/sifre3 2. takımda;
 ##      korumasız, eşkıya ve beylik saldırıları kapalı. Onur'un başkentinde gözcü ve kılıç ustası; Ali'nin Onur'un
 ##      yanında "Komşu" köyü; Veli'nin Komşu'nun yanında kılıç ustalı "Karakol" köyü (yol süreleri kısa olsun).
-##      Ayrıca kullanılmamış davet kodu INVITE (Ayşe için).
 ##   2) Sunucuyu o klasörle başlat (--data <klasör>) ve denemeyi çalıştır:
 ##        godot --headless --path . -s res://tools/net_team_smoke.gd -- run ws://127.0.0.1:7777
-##      Takımları soran bilgi mesajı (giriş yok) iki takımı ve üyelerini döndürür; Ayşe davet koduyla 2. takıma girer;
+##      Takımları soran bilgi mesajı (giriş yok) iki takımı ve üyelerini döndürür; Ayşe yeni adla 2. takıma girer;
 ##      Onur'un takım arkadaşı Ali'ye keşfi reddedilir; Onur Komşu'ya destek gönderir; Veli Karakol'dan Komşu'ya
 ##      saldırır, destekle püskürtülür (Ali'nin raporunda destek, Onur'a destek kopyası); Onur desteği geri çağırır,
 ##      birlikler eve döner. Başarıda çıkış kodu 0.
@@ -17,7 +16,6 @@ const TIMEOUT_SEC := 120.0
 const SPEED := 100
 const SUPPORT := 20
 const ATTACKERS := 10
-const INVITE := "AYSE2026"
 
 var db: GameDb
 var url := "ws://127.0.0.1:7777"
@@ -79,10 +77,8 @@ func _prepare(dir: String) -> int:
 	outpost.troops["kilic"] = ATTACKERS
 	s.players[2].villages.append(outpost)
 	var accounts := ServerAccounts.new()
-	var codes := accounts.create_invites(3)
 	for i in 3:
 		accounts.register(names[i], "sifre%d" % (i + 1), s.players[i].id)
-	accounts.invites[INVITE] = ""
 	if not ServerStorage.save_world(s, "%s/world.json" % dir) or not accounts.save_file("%s/accounts.json" % dir):
 		printerr("[takım] yazılamadı: ", dir)
 		return 1
@@ -135,7 +131,7 @@ func _process(delta: float) -> bool:
 			c["sent_hello"] = true
 			ws.send_text(JSON.stringify({"t": "hello", "protocol": ServerCore.PROTOCOL, "data": db.fingerprint,
 					"save_version": SaveCodec.CURRENT_VERSION, "name": c["name"], "password": c["password"],
-					"invite": c.get("invite", ""), "team": c.get("team", -1)}))
+					"team": c.get("team", -1)}))
 		while ws.get_available_packet_count() > 0:
 			var msg: Dictionary = JSON.parse_string(ws.get_packet().get_string_from_utf8())
 			match str(msg.get("t", "")):
@@ -226,7 +222,6 @@ func _steps() -> bool:
 				check_or_fail(teams.size() == 2 and (teams[0]["members"] as Array).size() == 2
 						and (teams[1]["members"] as Array).size() == 1, "takım bilgisi")
 				var ayse := _client("Ayşe", "sifre4")
-				ayse["invite"] = INVITE
 				ayse["team"] = 1
 				clients.append(ayse)
 				step = 2

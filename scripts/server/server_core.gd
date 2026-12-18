@@ -44,6 +44,11 @@ const FAIL_TEAM := "team_full"
 ## `check` sonuçları (ServerAccounts'unkilerle birlikte: bad_name, bad_password, wrong_password).
 const CHECK_OK := "ok"
 const CHECK_NEW := "new"
+## Şifre tahminine sınır (denetim 2026-12-18; en kısa şifre 4 karakter): bir ada LOGIN_TRIES yanlış şifreden sonra
+## LOGIN_LOCK_SEC gerçek saniye boyunca şifre denetlenmez, bu kod döner.
+const FAIL_TOO_MANY_TRIES := "too_many_tries"
+const LOGIN_TRIES := 5
+const LOGIN_LOCK_SEC := 60.0
 
 var db: GameDb
 var accounts: ServerAccounts
@@ -67,6 +72,8 @@ var _next_view_at := 0.0
 var accounts_changed := false
 ## Oyun durduruldu / devam etti (ağ katmanı dünyayı hemen kaydeder).
 var pause_changed := false
+## Hesap anahtarı → {"count": art arda yanlış şifre, "until": kilidin bittiği gerçek an} (yalnızca var olan hesaplar).
+var _failed_logins: Dictionary = {}
 
 
 func _init(p_db: GameDb, p_accounts: ServerAccounts, p_world: GameStateData, p_speed: int,
@@ -92,7 +99,7 @@ func handle_message(conn: int, text: String, now: float) -> Array[Dictionary]:
 	var msg: Dictionary = json.data
 	match str(msg.get("t", "")):
 		"hello":
-			_hello(conn, msg, now, out)
+			_hello(conn, msg, now, real, out)
 		"cmd":
 			if str(msg.get("cmd", "")) in [CMD_PAUSE, CMD_RESUME]:
 				_pause_command(conn, msg, real, out)
@@ -101,7 +108,7 @@ func handle_message(conn: int, text: String, now: float) -> Array[Dictionary]:
 		"info":
 			out.append(_msg(conn, info()))
 		"check":
-			out.append(_msg(conn, {"t": "check", "result": check(msg), "lobby": lobby != null and world == null}))
+			out.append(_msg(conn, {"t": "check", "result": check(msg, real), "lobby": lobby != null and world == null}))
 		"lobby_cmd":
 			_lobby_command(conn, msg, now, out)
 		_:
@@ -133,7 +140,7 @@ func enable_lobby() -> void:
 
 
 ## Lobiye giriş (dünya yok): hesap yoksa açar, varsa şifreyi denetler; lobiye ekler, herkese yeni durum.
-func _lobby_hello(conn: int, msg: Dictionary, out: Array[Dictionary]) -> void:
+func _lobby_hello(conn: int, msg: Dictionary, real: float, out: Array[Dictionary]) -> void:
 	var name := str(msg.get("name", ""))
 	var password := str(msg.get("password", ""))
 	if not accounts.has_user(name):
@@ -142,9 +149,11 @@ func _lobby_hello(conn: int, msg: Dictionary, out: Array[Dictionary]) -> void:
 			_reject(conn, reg, out)
 			return
 		accounts_changed = true
-	elif not accounts.verify(name, password):
-		_reject(conn, ServerAccounts.FAIL_WRONG_PASSWORD, out)
-		return
+	else:
+		var verified := _verify(name, password, real)
+		if verified != ServerAccounts.RESULT_OK:
+			_reject(conn, verified, out)
+			return
 	var key := ServerAccounts.key_of(name)
 	var joined := lobby.join(db, key, accounts.display_name(name), str(msg.get("civ", "")))
 	if joined != ServerLobby.RESULT_OK:
@@ -229,7 +238,7 @@ func tick(now: float) -> Array[Dictionary]:
 	return out
 
 
-func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> void:
+func _hello(conn: int, msg: Dictionary, now: float, real: float, out: Array[Dictionary]) -> void:
 	if int(msg.get("protocol", 0)) != PROTOCOL or int(msg.get("save_version", 0)) != SaveCodec.CURRENT_VERSION:
 		_reject(conn, FAIL_PROTOCOL, out)
 		return
@@ -237,16 +246,18 @@ func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> v
 		_reject(conn, FAIL_DATA, out)
 		return
 	if lobby != null and world == null:
-		_lobby_hello(conn, msg, out)
+		_lobby_hello(conn, msg, real, out)
 		return
 	var name := str(msg.get("name", ""))
 	var password := str(msg.get("password", ""))
 	var player_id := 0
 	var joined_new := false   # yeni oyuncu katıldı: herkes yeni köyü görsün
 	var known := accounts.has_user(name)
-	if known and not accounts.verify(name, password):
-		_reject(conn, ServerAccounts.FAIL_WRONG_PASSWORD, out)
-		return
+	if known:
+		var verified := _verify(name, password, real)
+		if verified != ServerAccounts.RESULT_OK:
+			_reject(conn, verified, out)
+			return
 	if known and world != null and accounts.login(name, password) == 0:
 		# Lobide hesap açmış ama başlangıçta yoktu: boş yere yeni oyuncu.
 		var late_team := _first_open_team() if _has_teams() else 0
@@ -307,8 +318,9 @@ func _hello(conn: int, msg: Dictionary, now: float, out: Array[Dictionary]) -> v
 ## Katılma formunun bağlanmadan önceki sorusu (Görkem'in isteği, 2026-12-13: "ad ve şifre doğruysa Bağlan çıksın,
 ## değilse ad mı şifre mi yanlış söylesin"). Sonuç: protocol / data_mismatch (sürüm uyuşmuyor), bad_name (ad
 ## kurallara uymuyor), ok (hesap var, şifre doğru), wrong_password, new (bu adla hesap yok, yeni oyuncu olarak
-## katılabilir), bad_password (yeni hesapta şifre kısa), world_full (hesap yok ya da oyuncusu yok, dünyada da yer yok).
-func check(msg: Dictionary) -> String:
+## katılabilir), bad_password (yeni hesapta şifre kısa), world_full (hesap yok ya da oyuncusu yok, dünyada da yer yok),
+## too_many_tries (bu ada art arda çok yanlış şifre). `real`: gerçek saat.
+func check(msg: Dictionary, real: float) -> String:
 	if int(msg.get("protocol", 0)) != PROTOCOL or int(msg.get("save_version", 0)) != SaveCodec.CURRENT_VERSION:
 		return FAIL_PROTOCOL
 	if not db.fingerprint.is_empty() and str(msg.get("data", "")) != db.fingerprint:
@@ -316,8 +328,9 @@ func check(msg: Dictionary) -> String:
 	var name := str(msg.get("name", ""))
 	var password := str(msg.get("password", ""))
 	if accounts.has_user(name):
-		if not accounts.verify(name, password):
-			return ServerAccounts.FAIL_WRONG_PASSWORD
+		var verified := _verify(name, password, real)
+		if verified != ServerAccounts.RESULT_OK:
+			return verified
 		var has_player := world == null or accounts.login(name, password) != 0
 		return CHECK_OK if has_player or _has_room() else FAIL_WORLD_FULL
 	if ServerAccounts.clean_name(name).is_empty():
@@ -325,6 +338,22 @@ func check(msg: Dictionary) -> String:
 	if password.length() < ServerAccounts.PASSWORD_MIN:
 		return ServerAccounts.FAIL_BAD_PASSWORD
 	return CHECK_NEW if world == null or _has_room() else FAIL_WORLD_FULL
+
+
+## Var olan hesabın şifresini denetler, yanlışları sayar (LOGIN_TRIES'ta kilit). Dönen: RESULT_OK, wrong_password
+## veya too_many_tries. `real`: gerçek saat (durdurulmuş oyunda dünyanın saati ilerlemez).
+func _verify(name: String, password: String, real: float) -> String:
+	var key := ServerAccounts.key_of(name)
+	var entry: Dictionary = _failed_logins.get(key, {})
+	if float(entry.get("until", 0.0)) > real:
+		return FAIL_TOO_MANY_TRIES
+	if accounts.verify(name, password):
+		_failed_logins.erase(key)
+		return ServerAccounts.RESULT_OK
+	var count := int(entry.get("count", 0)) + 1
+	_failed_logins[key] = {"count": 0, "until": real + LOGIN_LOCK_SEC} if count >= LOGIN_TRIES \
+			else {"count": count, "until": 0.0}
+	return ServerAccounts.FAIL_WRONG_PASSWORD
 
 
 ## Kurulu dünyada yeni oyuncuya yer var mı (takımlı modda boş takım ve doğma yeri).

@@ -7,9 +7,9 @@ func _core() -> ServerCore:
 	return ServerCore.new(real_db(), accounts, null, 2)
 
 
-func _hello(core: ServerCore, name: String, password: String, invite: String = "") -> Dictionary:
+func _hello(core: ServerCore, name: String, password: String) -> Dictionary:
 	return {"t": "hello", "protocol": ServerCore.PROTOCOL, "data": core.db.fingerprint,
-			"save_version": SaveCodec.CURRENT_VERSION, "name": name, "password": password, "invite": invite}
+			"save_version": SaveCodec.CURRENT_VERSION, "name": name, "password": password}
 
 
 func _send(core: ServerCore, conn: int, msg: Dictionary, now: float = 1000.0) -> Array[Dictionary]:
@@ -36,8 +36,7 @@ func test_accounts_register_login() -> void:
 
 func test_first_player_creates_world_and_gets_view() -> void:
 	var core := _core()
-	var code := core.accounts.create_invites(1)[0]
-	var out := _send(core, 1, _hello(core, "Onur", "sifre1", code))
+	var out := _send(core, 1, _hello(core, "Onur", "sifre1"))
 	check_eq(_types(out), ["welcome", "view"])
 	check(core.world != null, "dünya kuruldu")
 	check_eq(core.world.speed, 2)
@@ -50,9 +49,8 @@ func test_first_player_creates_world_and_gets_view() -> void:
 
 func test_second_player_joins_and_everyone_gets_view() -> void:
 	var core := _core()
-	var codes := core.accounts.create_invites(2)
-	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]))
-	var out := _send(core, 2, _hello(core, "Ali", "sifre2", codes[1]))
+	_send(core, 1, _hello(core, "Onur", "sifre1"))
+	var out := _send(core, 2, _hello(core, "Ali", "sifre2"))
 	check_eq(core.world.players.size(), 2)
 	var p2 := core.world.players[1]
 	check(p2.villages[0].x != 0 or p2.villages[0].y != 0, "ortadan uzakta doğar")
@@ -63,8 +61,7 @@ func test_second_player_joins_and_everyone_gets_view() -> void:
 
 func test_login_and_rejections() -> void:
 	var core := _core()
-	var code := core.accounts.create_invites(1)[0]
-	_send(core, 1, _hello(core, "Onur", "sifre1", code))
+	_send(core, 1, _hello(core, "Onur", "sifre1"))
 	core.on_disconnect(1)
 	var bad := _send(core, 2, _hello(core, "Onur", "yanlis"))
 	check_eq(_types(bad), ["error", "close"])
@@ -81,9 +78,8 @@ func test_login_and_rejections() -> void:
 
 func test_command_runs_for_session_player() -> void:
 	var core := _core()
-	var codes := core.accounts.create_invites(2)
-	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]))
-	_send(core, 2, _hello(core, "Ali", "sifre2", codes[1]))
+	_send(core, 1, _hello(core, "Onur", "sifre1"))
+	_send(core, 2, _hello(core, "Ali", "sifre2"))
 	check_eq(_types(_send(core, 9, {"t": "cmd", "id": 1, "cmd": "upgrade_field", "args": {"index": 0}}))[0], "error",
 			"girişsiz komut")
 	var out := _send(core, 2, {"t": "cmd", "id": 7, "cmd": "upgrade_field", "args": {"index": 0.0}})
@@ -98,9 +94,8 @@ func test_command_runs_for_session_player() -> void:
 
 func test_view_hides_other_players_private_data() -> void:
 	var core := _core()
-	var codes := core.accounts.create_invites(2)
-	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]))
-	_send(core, 2, _hello(core, "Ali", "sifre2", codes[1]))
+	_send(core, 1, _hello(core, "Onur", "sifre1"))
+	_send(core, 2, _hello(core, "Ali", "sifre2"))
 	core.world.players[1].villages[0].troops["mizrakci"] = 12
 	var view := ViewBuilder.build(core.world, 1)
 	check_eq(int(view["players"][0]["id"]), 1, "kendisi ilk sırada")
@@ -118,8 +113,7 @@ func test_view_hides_other_players_private_data() -> void:
 
 func test_tick_sends_periodic_and_event_views() -> void:
 	var core := _core()
-	var code := core.accounts.create_invites(1)[0]
-	_send(core, 1, _hello(core, "Onur", "sifre1", code), 1000.0)
+	_send(core, 1, _hello(core, "Onur", "sifre1"), 1000.0)
 	check_eq(core.tick(1000.5).size(), 1, "ilk tick: süresi gelen görüntü")
 	check(core.tick(1001.0).is_empty(), "değişiklik yoksa görüntü yok")
 	check_eq(core.tick(1000.0 + ServerCore.VIEW_INTERVAL_SEC + 1.0).size(), 1, "en geç aralıkta bir görüntü")
@@ -142,13 +136,12 @@ func test_json_safe_converts_objects() -> void:
 func test_first_player_creates_multiplayer_world_until_full() -> void:
 	var core := _core()
 	var n := core.db.world.size_def(core.db.world.default_multiplayer_size).spawn_order.size()
-	var codes := core.accounts.create_invites(n + 1)
 	for i in n:
-		var out := _send(core, i + 1, _hello(core, "Oyuncu%d" % i, "sifre1", codes[i]))
+		var out := _send(core, i + 1, _hello(core, "Oyuncu%d" % i, "sifre1"))
 		check(_types(out).has("welcome"), "oyuncu %d girdi" % i)
 	check(core.world.is_multiplayer(), "sunucu dünyası çok oyunculu")
 	check_eq(core.world.players.size(), n)
-	var out := _send(core, 99, _hello(core, "Fazla", "sifre1", codes[n]))
+	var out := _send(core, 99, _hello(core, "Fazla", "sifre1"))
 	check_eq(out[0]["msg"]["code"], ServerCore.FAIL_WORLD_FULL)
 	check(core.accounts.login("Fazla", "sifre1") == 0, "dolu dünyada hesap açılmaz")
 
@@ -194,6 +187,27 @@ func test_check_tells_what_is_wrong() -> void:
 	check_eq(ask.call("Onur", "sifre1"), ServerCore.CHECK_OK, "dolu dünyada var olan oyuncu girer")
 
 
+## Şifre tahminine sınır: LOGIN_TRIES yanlıştan sonra o ad LOGIN_LOCK_SEC gerçek saniye kilitli (doğru şifre de);
+## süre dolunca doğru şifre girer, sayaç sıfırlanır. Başka ad etkilenmez.
+func test_too_many_wrong_passwords_lock_the_name() -> void:
+	var core := _core()
+	_send(core, 1, _hello(core, "Onur", "sifre1"))
+	_send(core, 2, _hello(core, "Ali", "sifre2"))
+	var ask := func(name: String, password: String, now: float) -> String:
+		var msg := _hello(core, name, password)
+		msg["t"] = "check"
+		return str(_send(core, 50, msg, now)[0]["msg"]["result"])
+	for i in ServerCore.LOGIN_TRIES:
+		check_eq(ask.call("Onur", "yanlis%d" % i, 1000.0), ServerAccounts.FAIL_WRONG_PASSWORD)
+	check_eq(ask.call("Onur", "sifre1", 1001.0), ServerCore.FAIL_TOO_MANY_TRIES, "kilitliyken doğru şifre de denetlenmez")
+	var out := _send(core, 3, _hello(core, "Onur", "sifre1"), 1001.0)
+	check_eq(_types(out), ["error", "close"], "giriş de kilitli")
+	check_eq(str(out[0]["msg"]["code"]), ServerCore.FAIL_TOO_MANY_TRIES)
+	check_eq(ask.call("Ali", "sifre2", 1001.0), ServerCore.CHECK_OK, "başka ad etkilenmez")
+	check_eq(ask.call("Onur", "sifre1", 1000.0 + ServerCore.LOGIN_LOCK_SEC + 1.0), ServerCore.CHECK_OK, "süre dolunca girer")
+	check_eq(ask.call("Onur", "yanlis", 1100.0), ServerAccounts.FAIL_WRONG_PASSWORD, "sayaç sıfırlandı: hemen kilit yok")
+
+
 func test_admin_reset_password() -> void:
 	var a := ServerAccounts.new()
 	a.register("Onur", "sifre1", 1)
@@ -221,9 +235,8 @@ func _norm(text: String) -> String:
 func test_new_world_timers_use_server_speed() -> void:
 	# Sunucu hızı dünya kurulurken verilir: ilk oyuncunun koruması ve beylik büyümesi de o hızla.
 	var core := _core()
-	var codes := core.accounts.create_invites(2)
-	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]), 1000.0)
-	_send(core, 2, _hello(core, "Ali", "sifre2", codes[1]), 1000.0)
+	_send(core, 1, _hello(core, "Onur", "sifre1"), 1000.0)
+	_send(core, 2, _hello(core, "Ali", "sifre2"), 1000.0)
 	check_eq(core.world.speed, 2)
 	var expected := Pvp.protection_seconds(core.db, core.world)
 	check_eq(core.world.players[0].protected_until, 1000.0 + expected, "ilk oyuncu")
@@ -258,7 +271,6 @@ func test_view_shares_public_stats_of_others() -> void:
 
 func test_team_mode_info_and_join() -> void:
 	var core := ServerCore.new(real_db(), ServerAccounts.new(), null, 2, 25, "2v2")
-	var codes := core.accounts.create_invites(4)
 	var info := _send(core, 9, {"t": "info"})
 	check_eq(_types(info), ["info"])
 	var msg: Dictionary = info[0]["msg"]
@@ -266,20 +278,20 @@ func test_team_mode_info_and_join() -> void:
 	check(not msg["world"], "dünya henüz yok")
 	check_eq((msg["teams"] as Array).size(), 2)
 	check_eq(int(msg["max_players"]), 4)
-	var hello := _hello(core, "Onur", "sifre1", codes[0])
+	var hello := _hello(core, "Onur", "sifre1")
 	hello["team"] = 1
 	check(_types(_send(core, 1, hello)).has("welcome"))
 	check_eq(core.world.team_mode, "2v2")
 	check_eq(Alliances.of(core.world, 1), core.world.alliances[1], "kurucu seçtiği takımda")
-	hello = _hello(core, "Ali", "sifre2", codes[1])
+	hello = _hello(core, "Ali", "sifre2")
 	hello["team"] = 1
 	check(_types(_send(core, 2, hello)).has("welcome"))
 	check(Alliances.are_allied(core.world, 1, 2))
-	hello = _hello(core, "Veli", "sifre3", codes[2])
+	hello = _hello(core, "Veli", "sifre3")
 	hello["team"] = 1
 	var out := _send(core, 3, hello)
 	check_eq(out[0]["msg"]["code"], ServerCore.FAIL_TEAM, "dolu takım")
-	hello = _hello(core, "Veli", "sifre3", codes[2])   # takım seçmeyen boş olan ilk takıma girer
+	hello = _hello(core, "Veli", "sifre3")   # takım seçmeyen boş olan ilk takıma girer
 	check(_types(_send(core, 3, hello)).has("welcome"))
 	check_eq(Alliances.index_of(core.world, Alliances.of(core.world, 3).id), 0)
 	msg = _send(core, 9, {"t": "info"})[0]["msg"]
@@ -290,9 +302,8 @@ func test_team_mode_info_and_join() -> void:
 
 func test_support_reaches_host_view() -> void:
 	var core := _core()
-	var codes := core.accounts.create_invites(2)
-	_send(core, 1, _hello(core, "Onur", "sifre1", codes[0]))
-	_send(core, 2, _hello(core, "Ali", "sifre2", codes[1]))
+	_send(core, 1, _hello(core, "Onur", "sifre1"))
+	_send(core, 2, _hello(core, "Ali", "sifre2"))
 	make_team(core.world, [1, 2])
 	var own := core.world.players[0].villages[0]
 	var host := core.world.players[1].villages[0]
@@ -320,8 +331,7 @@ func test_support_reaches_host_view() -> void:
 func test_first_player_builds_world_with_chosen_size() -> void:
 	var accounts := ServerAccounts.new()
 	var core := ServerCore.new(real_db(), accounts, null, 5, 51)
-	var code := accounts.create_invites(1)[0]
-	core.handle_message(1, JSON.stringify(_hello(core, "Onur", "sifre1", code)), 1000.0)
+	core.handle_message(1, JSON.stringify(_hello(core, "Onur", "sifre1")), 1000.0)
 	check(core.world != null)
 	check_eq(core.world.map_size, 51)
 	check_eq(core.world.speed, 5)

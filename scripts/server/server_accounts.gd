@@ -2,13 +2,12 @@ class_name ServerAccounts
 extends RefCounted
 ## Sunucu hesapları (çok oyunculu tasarım §7): kullanıcılar (ad → tuz, şifre karması, oyuncu kimliği).
 ## Şifre düz metin saklanmaz: SHA-256(tuz + şifre). Dosya biçimi:
-##   {"invites": {...} (eski, kullanılmıyor), "users": {"ad_küçük": {"name", "salt", "hash", "player_id"}}}
+##   {"users": {"ad_küçük": {"name", "salt", "hash", "player_id"}}} (eski dosyalardaki "invites" yok sayılır)
 ## Davet kodu kapalı (Görkem, 2026-12-13: kodlar birikip lobiyi dolduruyordu; arkadaşlar zaten yalnızca Tailscale
 ## adresini biliyor): bilinmeyen bir adla ilk giriş hesabı açar; var olan hesapta şifre denetlenir.
 ## Saf veri + dosyaya yazma/okuma yardımcıları (yol parametreyle).
 
 const RESULT_OK := ""
-const FAIL_BAD_INVITE := "bad_invite"   # eski sunucular; artık üretilmez
 ## Hesap var, şifre yanlış.
 const FAIL_WRONG_PASSWORD := "wrong_password"
 const FAIL_NAME_TAKEN := "name_taken"
@@ -18,27 +17,8 @@ const FAIL_BAD_LOGIN := "bad_login"
 const NAME_MIN := 2
 const NAME_MAX := 20
 const PASSWORD_MIN := 4
-const INVITE_LENGTH := 8
-## Karışmasın diye 0/O, 1/I yok.
-const INVITE_ALPHABET := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
-var invites: Dictionary = {}
 var users: Dictionary = {}
-
-
-## `n` yeni davet kodu üretir ve döndürür (eski; davet kodu kapalı, yalnızca eski araçlar ve testler çağırır).
-func create_invites(n: int) -> PackedStringArray:
-	var codes := PackedStringArray()
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	while codes.size() < n:
-		var code := ""
-		for i in INVITE_LENGTH:
-			code += INVITE_ALPHABET[rng.randi_range(0, INVITE_ALPHABET.length() - 1)]
-		if not invites.has(code):
-			invites[code] = ""
-			codes.append(code)
-	return codes
 
 
 ## Ad kurallara uyuyor mu (boşluklar kırpılmış, 2–20 karakter).
@@ -130,13 +110,11 @@ static func _random_hex(bytes: int) -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"invites": invites.duplicate(), "users": users.duplicate(true)}
+	return {"users": users.duplicate(true)}
 
 
 static func from_dict(d: Dictionary) -> ServerAccounts:
 	var a := ServerAccounts.new()
-	if d.get("invites") is Dictionary:
-		a.invites = d["invites"]
 	if d.get("users") is Dictionary:
 		a.users = d["users"]
 	return a

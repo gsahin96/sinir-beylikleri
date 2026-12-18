@@ -154,13 +154,11 @@ func test_roman_hero_name() -> void:
 
 func test_server_registers_player_with_civilization() -> void:
 	var accounts := ServerAccounts.new()
-	var codes := accounts.create_invites(2)
 	var core := ServerCore.new(real_db(), accounts, null, 2)
 	var hello := {"t": "hello", "protocol": ServerCore.PROTOCOL, "data": core.db.fingerprint,
-			"save_version": SaveCodec.CURRENT_VERSION, "name": "Onur", "password": "sifre1", "invite": codes[0], "civ": "roma"}
+			"save_version": SaveCodec.CURRENT_VERSION, "name": "Onur", "password": "sifre1", "civ": "roma"}
 	core.handle_message(1, JSON.stringify(hello), 1000.0)
 	hello["name"] = "Ali"
-	hello["invite"] = codes[1]
 	hello["civ"] = ""
 	core.handle_message(2, JSON.stringify(hello), 1000.0)
 	check_eq(core.world.players[0].civilization, "roma", "kurucu Roma")

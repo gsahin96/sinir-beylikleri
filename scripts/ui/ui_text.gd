@@ -1182,6 +1182,8 @@ static func net_error(code: String) -> String:
 			return "Bu ad alınmış; başka bir ad seç."
 		"wrong_password":
 			return "Şifre yanlış."
+		"too_many_tries":
+			return "Bu ada art arda çok yanlış şifre girildi; bir dakika bekleyip yeniden dene."
 		"bad_name":
 			return "Ad 2–20 karakter olmalı."
 		"bad_password":
