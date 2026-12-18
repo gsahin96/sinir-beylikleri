@@ -400,7 +400,7 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 		values.append([UiText.decimal(unit.speed), "+" + UiText.decimal(unit.speed * march) if march > 0.0 else "",
 				"Hız %s kare/sa%s\nOrdu, içindeki en yavaş birliğin (ve kahramanın) hızıyla yürür." % [
 				UiText.decimal(unit.speed * (1.0 + march)),
-				"  (%s)" % _march_breakdown(db, s) if march > 0.0 else ""]])
+				"  (%s)" % _march_breakdown(db, s) if not _march_breakdown(db, s).is_empty() else ""]])
 		for res_id in db.resource_ids:
 			columns.append([res_id, "Maliyet: %s" % db.resources[res_id].name])
 			values.append(UiText.number(unit.cost.get(res_id, 0)))
@@ -896,7 +896,7 @@ func _combat_breakdown(db: GameDb, s: GameStateData, unit: UnitDef, attacking: b
 	return "\n".join(parts) if not parts.is_empty() else "Henüz geliştirme yok"
 
 
-## Ordu hızı artışının kaynakları (March.march_bonus).
+## Ordu hızı artışının kaynakları (March.march_bonus; ayakkabı March.hero_bonus, kahraman katılırsa).
 static func _march_breakdown(db: GameDb, s: GameStateData) -> String:
 	var parts := PackedStringArray()
 	var tree := ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)
@@ -908,6 +908,9 @@ static func _march_breakdown(db: GameDb, s: GameStateData) -> String:
 	var civ := Civilizations.bonus(db, s, "march_speed")
 	if civ > 0.0:
 		parts.append("%s +%%%s" % [Civilizations.name_of(db, s.civilization), UiText.percent(civ)])
+	var boots := March.hero_bonus(db, s)   # ayakkabı (Görkem, 2026-12-16): yalnızca kahraman orduya katılırsa
+	if boots > 0.0:
+		parts.append("kahraman orduya katılırsa ayakkabısı +%%%s" % UiText.percent(boots))
 	return ", ".join(parts)
 
 
