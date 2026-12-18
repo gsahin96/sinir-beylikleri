@@ -15,7 +15,7 @@
   beylik yağmaları, kahraman maceraları. Tek oyunculu oyun hiç değişmez.
 
 ## 2. Süre ve turlar
-- Savaşın süresi (oyun saati, ÷ oyun hızı): **8 dk + 1,5 dk × √(iki tarafın toplam asker sayısı)**, en çok
+- Savaşın süresi (oyun saati, ÷ oyun hızı): **8 dk + 1,5 dk × √(küçük tarafın asker sayısı × 2, en çok iki tarafın toplamı)** (Görkem, 2026-12-18; önceden toplam: kalabalık köye gönderilen tek asker köyü saatlerce savaşa kilitliyordu), en çok
   **3 saat**. Kuşatmada (hedefte Sur var ya da saldıranda koçbaşı / mancınık) **× 1,5** (önerim).
 - Tur sayısı (önerim): **≤ 50 asker 3 tur, ≤ 500 asker 4 tur, ≤ 2.000 asker 5 tur, daha fazlası 6 tur**. Turlar
   eşit aralıklı.

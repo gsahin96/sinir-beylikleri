@@ -59,7 +59,7 @@
 - **Kapsam:** çevrimiçi dünyada **iki insan oyuncu** arasındaki köy savaşları (yağma, Reis'le fetih, ortak saldırı
   ordusu) turludur (`Battles.applies`: dünya çok oyunculu, ikisi de `ai` değil). Keşif, eşkıya, beylik, oba/vaha/altın
   damarı, yapay zekâ oyuncuyla savaşlar ve tek oyunculu oyun anlık kalır.
-- **Kurallar** (`balance.json › battle` → `BalanceDef.battle_*`): süre 8 dk + 1,5 dk × √(iki tarafın toplam askeri),
+- **Kurallar** (`balance.json › battle` → `BalanceDef.battle_*`): süre 8 dk + 1,5 dk × √(küçük tarafın askeri × 2, en çok toplam; 2026-12-18, `Battles.battle_units`),
   en çok 3 saat (oyun saati, ÷ hız), kuşatmada (hedefte Sur ya da saldıranda koçbaşı/mancınık) × 1,5; tur sayısı ≤ 50
   asker 3, ≤ 500 4, ≤ 2.000 5, ötesi 6. İlk tur varışta, sonrakiler eşit aralıkla (`Battles.plan`). Her tur
   `Raids.defend`'in tur kipiyle (`battle_round`: rounds_left, rounds_total, first, attacker_dead, defender_dead):

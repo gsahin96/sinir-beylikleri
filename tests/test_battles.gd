@@ -259,3 +259,28 @@ func test_healed_defenders_are_not_counted_twice() -> void:
 	var healed := int(b.last_report.get("healed", {}).get("mizrakci", 0))
 	check(healed > 0, "Hamam bu turda iyileştirdi")
 	check_eq(alive + dead, 200, "iyileşenler canlı, kalan kayıplar ölü")
+
+
+## Süre ve turlar küçük taraftan (Görkem, 2026-12-18; QA raporu Y-5): kalabalık köye gönderilen tek asker köyü saatlerce
+## savaşa kilitlemez; denk ordularda toplamla aynı.
+func test_battle_length_follows_smaller_side() -> void:
+	var db := real_db()
+	check_eq(Battles.battle_units(1, 10000), 2, "tek asker: 2")
+	check_eq(Battles.battle_units(400, 300), 600, "küçük taraf 300")
+	check_eq(Battles.battle_units(300, 300), 600, "denk: toplam")
+	check_eq(Battles.battle_units(500, 0), 0, "savunansız köy: en kısa")
+	var s := _world()
+	var target: VillageState = s.players[1].villages[0]
+	target.troops["mizrakci"] = 10000
+	var move := _send(s, target, {"mizrakci": 1})
+	Simulation.advance(db, s, move.end_time + 0.5)
+	var lasted := 0.0
+	if s.battles.size() == 1:
+		var b: Battle = s.battles[0]
+		check_eq(b.rounds, 3, "küçük savaş: 3 tur")
+		lasted = b.interval * (b.rounds - 1)
+	check(lasted <= float(Battles.plan(db, s, 2, true)["duration"]) + 0.01,
+			"en çok ~10 dakika × kuşatma: %.0f sn" % lasted)
+	finish_battles(s)
+	check(s.battles.is_empty(), "savaş bitti")
+	check_eq(s.players[0].reports[0]["lost"].get("mizrakci", 0), 1, "tek asker düştü")

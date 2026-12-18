@@ -51,6 +51,13 @@ static func next_time(s: GameStateData) -> float:
 	return best
 
 
+## Süre ve tur sayısının hesaplandığı asker sayısı: küçük tarafın iki katı, en çok iki tarafın toplamı (Görkem, 2026-12-18;
+## QA raporu Y-5: önceden toplam; kalabalık köye gönderilen tek asker köyü 3 saatlik savaşa kilitliyordu). Denk ordularda
+## toplamla aynı.
+static func battle_units(attackers: int, defenders: int) -> int:
+	return mini(attackers + defenders, 2 * mini(attackers, defenders))
+
+
 ## Savaşın süresi (gerçek saniye) ve tur sayısı: {"duration", "rounds"} (`units`: iki tarafın toplam askeri).
 static func plan(db: GameDb, s: GameStateData, units: int, siege: bool) -> Dictionary:
 	var bal := db.balance
@@ -73,7 +80,7 @@ static func begin(db: GameDb, s: GameStateData, move: Expedition, target: Villag
 
 
 ## Aynı anda varan bir ya da birden çok saldıran (ortak saldırı ordusunun grupları): [[sahip, Expedition], …]. Köyde
-## savaş varsa hepsi saldırana katılır; yoksa savaş hepsiyle açılır (tur sayısı ve süre toplam askerden) ve ilk tur
+## savaş varsa hepsi saldırana katılır; yoksa savaş hepsiyle açılır (tur sayısı ve süre `battle_units`'ten) ve ilk tur
 ## oynanır. Bağlam geri konur.
 static func begin_many(db: GameDb, s: GameStateData, entries: Array, target: VillageState, t: float) -> Array[Dictionary]:
 	var defender := s.owner_of(target)
@@ -89,14 +96,15 @@ static func begin_many(db: GameDb, s: GameStateData, entries: Array, target: Vil
 		b.x = target.x
 		b.y = target.y
 		b.start = t
-	var units := _defender_count(s, defender, target)
+	var defenders := _defender_count(s, defender, target)
+	var attackers := 0
 	var siege := _has_wall(db, target)
 	for entry: Array in entries:
 		var owner: PlayerState = entry[0]
 		var move: Expedition = entry[1]
 		s.use_player(owner)
 		b.groups.append(_group(s, move, b.done))
-		units += Combat.total(move.troops)
+		attackers += Combat.total(move.troops)
 		siege = siege or Siege.count(db, move.troops, UnitDef.SIEGE_WALL) \
 				+ Siege.count(db, move.troops, UnitDef.SIEGE_BUILDING) > 0
 		var kind := "battle_joined" if existing != null else "battle_started"
@@ -105,7 +113,7 @@ static func begin_many(db: GameDb, s: GameStateData, entries: Array, target: Vil
 	s.use_player(context)
 	if existing != null:
 		return results
-	var p := plan(db, s, units, siege)
+	var p := plan(db, s, battle_units(attackers, defenders), siege)
 	b.rounds = int(p["rounds"])
 	b.interval = float(p["duration"]) / maxf(1.0, b.rounds - 1)
 	b.next_at = t
