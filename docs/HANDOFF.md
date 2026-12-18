@@ -1,7 +1,7 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-18 akşam · Durum: **main yayınlanmadı (origin'den ~100 commit önde), kayıt v58, `test_tools`
-false, 821 test geçiyor.** Yayında olan hâlâ v0.8.2 (kayıt v43). Ayrıntılı özet CLAUDE.md §8.
+Son güncelleme: 2026-12-18 akşam · Durum: **v0.9.0 yayında (GitHub Release, kayıt v58, `test_tools` false, 822
+test geçiyor).** v0.8.2 (kayıt v43) ile uyumsuz: arkadaşlar yeni zip'i indirmeli. Ayrıntılı özet CLAUDE.md §8.
 
 **Bu dosya kısa tutulur** (~10 KB): yalnızca son 2–3 oturum, açık konular ve tuzaklar. Yeni oturum notu en üste eklenir;
 eskiyen notlar `docs/handoff_arsiv.md`'ye taşınır (orada ayrıca eski oturum günlükleri, mimari özeti, autoload/çekirdek
@@ -9,6 +9,12 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 `docs/mimari/<konu>.md` (dizin CLAUDE.md §4.9) → ilgili `scripts/core/` dosyası. Komutlar CLAUDE.md §4.8.
 
 ## Son oturumlar
+
+### ▶ 2026-12-18 (5): v0.9.0 yayınlandı
+
+- Zip 310 MB (pck 230 → 279 MB: dokular, Konak .glb). OKUBENI'ye ZP, altın/Çarşı, mevsimler, hayvanlar, kahraman
+  eşyaları, turlu savaş ipuçları; kısayollar 1–9. Zip'in exe'siyle beş ağ denemesi geçti; istemci exe'si temiz açıldı;
+  köy sürümün pck'sıyla (`godot --main-pack …pck <sahne>`, sürüm exe'si sahne yolu almıyor) gece çizildi.
 
 ### ▶ 2026-12-18 (4): sur içi bostan ve meyve bahçeleri
 

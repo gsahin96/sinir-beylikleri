@@ -270,7 +270,29 @@ Kimseyi beklemeden denemek için:
     gönderirken "Mancınık hedefi"nden seçersin (yoksa rastgele). Sur'u
     mancınık vurmaz, Merkez Konak 1'in altına inmez. İkisi de yavaştır,
     ganimet taşımaz.
-  - Kısayollar: 1–8 sekmeler, Space seçili şeyi yükselt, Esc kapat,
+  - ZAFER PUANI: haritadaki her bölgeyi orada en çok nüfusu olan tutar
+    (beylikler ve takımlar da sayılır) ve her gün ZP toplar. ZP köyde
+    birikir: köyü Reis'le alan ZP'sini de alır, mancınık Merkez Konak'ı
+    yıkarsa silinir.
+  - ALTIN: köyde değil hazinende durur, yağmalanmaz. Altın damarını
+    kahramanla ilhak ederek, oba ve beylik ganimetinden, haraçtan ve
+    macera keselerinden gelir. Seçkin birlikler ve hükümdarlar altın
+    ister. ÇARŞI'da (bir köyde Pazar 1) kahraman eşyaları ve parşömenler
+    altınla alınıp satılır; gezgin tüccarlar da mal getirir.
+  - MEVSİMLER: yıl 30 oyun günü, ilkbaharla başlar. Yazın tahıl +%15,
+    sonbaharda kereste +%10; kışın tahıl −%25 ve bütün yolculuklar uzar.
+  - HAYVANLAR: Ağıl'da koyun ve öküz, Ahır'da at doğar (mevsime bağlı).
+    Atlılar at, koçbaşı ve mancınık öküz ister; Tarla yükseltmek de öküz
+    harcar. Koyun süt verir (Çarşı'da altına), kesilince deri (Tabakhane:
+    kahraman zırhı, çanta, ayakkabı) ve et (Aşhane: kahramanın canı) verir.
+    Köyünü yenen saldıran sürünün bir kısmını götürür.
+  - KAHRAMAN: çanta ordunun taşıdığı ganimeti, ayakkabı kahramanlı
+    ordunun hızını artırır; canlandırma parşömeni ölen kahramanı hemen
+    diriltir.
+  - ÇEVRİMİÇİNDE iki oyuncu arasındaki köy savaşları TUR TUR sürer
+    (birkaç dakikadan birkaç saate); savaş sürerken destek gönderebilir
+    ya da ordunu geri çekebilirsin.
+  - Kısayollar: 1–9 sekmeler, Space seçili şeyi yükselt, Esc kapat,
     PageUp/PageDown köy değiştir, tekerlek yakınlaştır, sürükle kaydır.
 
 

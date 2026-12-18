@@ -362,12 +362,13 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
   ağacı, oyun kurulumu ve harita boyutları, dört medeniyet (Osmanlı, Roma, Vikingler, Feodal Japonya), Gemini çizimli
   Osmanlı/Viking/Japon köyleri, şehir görünümü, İbadethane, Saray ve hükümdarlar, nehirler, takım modları (Elçilik
   kaldırıldı), yapay zekâ oyuncular, oyun öncesi lobi.
-- **Yayında:** v0.8.2 (2026-12-13 gece, GitHub Release; kayıt v43; v0.8.1 ile uyumsuz: davet kodu kalktı).
+- **Yayında:** v0.9.0 (2026-12-18 akşam, GitHub Release; kayıt v58; v0.8.2 ile uyumsuz). Aşağıdaki "main'de
+  yayınlanmamış" maddesinin hepsi ve sur içi bahçeler v0.9.0'da. Önceki: v0.8.2 (2026-12-13 gece; kayıt v43).
   İçinde: hükümdar seferi, anasayfa/menüler, durdurma, tur bitince oyun biter, sunucu yetiştirmesi ve hız, girişte
   ad/şifre denetimi, tahta-parşömen köşeli arayüz, bey ekranında Omni videosu, dalgalanan bayraklar, Japon binaları üç
   aşamalı (A grubu + Sığınak/Değirmen/Hızarhane insan ölçeğinde). `balance.test_tools` false (YZ oyuncu ve "Tüm
   hammaddeleri doldur" yalnızca test araçlarıyla; denemek için geçici true).
-- **main'de yayınlanmamış (2026-12-14 – 2026-12-18; kayıt v58, v0.8.2 ile uyumsuz):** ortak saldırı (§4.50), savaş gücü
+- **v0.9.0'da gelenler (2026-12-14 – 2026-12-18; kayıt v58, v0.8.2 ile uyumsuz):** ortak saldırı (§4.50), savaş gücü
   dökümü, Kuşatma Atölyesi (§4.51), beyliklerin aklı ve gelişmesi (köy, vaha, bölge merkezi; §4.21 sonu), büyüyen obalar
   ve vahalar, mevsimler (§4.55), altın ve Çarşı (§4.57–4.58), + basma ve el ile birleştirme (§4.56), turlu savaş
   (§4.59), takım raporları, Beylik sekmesi, hava ve gün düzeni sesleri (§4.53, `ortam_ses.md` sonu), yeni yürüyen
