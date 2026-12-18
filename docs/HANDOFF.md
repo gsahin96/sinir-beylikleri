@@ -10,6 +10,13 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-18: proje becerileri
+
+- `.claude/skills/`: mattpocock/skills'ten (commit 61703f8, MIT) dört beceri projeye uyarlandı: `/grill-me`,
+  `diagnosing-bugs` (hata bildiriminde kendiliğinden), `/retro`, `/improve-codebase-architecture`. Türkçe konuşma,
+  CLAUDE.md + `docs/mimari/` karar düzeni (GLOSSARY/ADR yok), Godot test ve görsel kontrol yolları eklendi. Ayrıntı
+  `.claude/skills/README.md`.
+
 ### ▶ 2026-12-16 gece (4): kahraman çanta/ayakkabı/parşömen; alt oturumlarda simgeler ve sur
 
 - **Kahraman (`kahraman.md` §4.65):** çanta (ordunun taşıması +%5…30), ayakkabı (kahramanlı ordunun hızı +%5…25),
