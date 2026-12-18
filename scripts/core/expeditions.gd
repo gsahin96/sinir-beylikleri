@@ -372,11 +372,8 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		site.defense_points += Victory.battle_points(db, fight["attacker_losses"])
 	World.schedule_respawn(db, s, site, t)
 	var loot: Dictionary[String, int] = {}
-	var healed: Dictionary[String, int] = {}
 	if fight["attacker_won"]:
 		loot = Combat.take_loot(db, site.stash, March.army_carry(db, s, survivors, move.hero))
-		healed = Combat.healed(fight["attacker_losses"], Combat.heal_ratio(db, s))
-		Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
 		if site.is_camp():
 			s.flags["camp_won"] = true
 			Quests.count(s, Quests.COUNTER_CAMPS)
@@ -393,30 +390,19 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 			conquest = Rivals.reduce_loyalty(db, s, site, survivors, t)
 		else:
 			vassal_result = "vassal" if Rivals.subjugate(db, s, site, t) else "no_slot"
-	var hero_alive := move.hero
 	var report := make_report(REPORT_ATTACK, t, site)
-	if move.hero:
-		report["hero"] = Hero.after_battle(db, s, fight["defender_losses"], fight["attacker_ratio"])
-		hero_alive = not report["hero"]["died"]
-	Rulers.after_battle(s, move, survivors, report)
+	var settled := Engagement.settle(db, s, report, {"won": fight["attacker_won"], "sent": move.troops.duplicate(),
+			"lost": fight["attacker_losses"], "survivors": survivors, "defenders": defenders,
+			"defender_losses": fight["defender_losses"], "loot": loot, "carry_with_hero": move.hero,
+			"attack": roundi(fight["attack"]), "defense": roundi(fight["defense"]), "power": power,
+			"points": {"attack": gained}, "hero": move.hero, "hero_ratio": fight["attacker_ratio"], "rulers": move})
+	var healed: Dictionary[String, int] = settled["healed"]
+	var hero_alive: bool = settled["hero_alive"]
 	# Vaha ilhakı (Görkem'in kararı, 2026-12-11): kahramanın katıldığı seferde vahada savunan kalmadıysa ve kahraman
 	# sağsa, ilhak hakkı varsa vaha çıkış köyüne ilhak edilir (önceden temizlenmiş vahaya tıklayarak ilhak ediliyordu).
 	if site.is_oasis() and hero_alive and fight["attacker_won"] and site.troop_count() == 0:
 		var annex_result := World.annex(db, s, site.key(), t)
 		report["annex"] = "annexed" if annex_result == World.RESULT_OK else annex_result
-	report["win"] = fight["attacker_won"]
-	report["sent"] = move.troops.duplicate()
-	report["lost"] = fight["attacker_losses"]
-	report["healed"] = healed
-	report["defenders"] = defenders
-	report["defender_losses"] = fight["defender_losses"]
-	report["loot"] = loot
-	if Combat.carry_factor(db, s, move.hero) != 1.0:
-		report["carry_factor"] = Combat.carry_factor(db, s, move.hero)
-	report["attack"] = roundi(fight["attack"])
-	report["defense"] = roundi(fight["defense"])
-	report["power"] = power
-	report["points"] = {"attack": gained}
 	if not siege_wall.is_empty():
 		report["siege"] = {"wall": siege_wall}
 	if not vassal_result.is_empty():
@@ -426,10 +412,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 		if conquest.has("village"):
 			report["conquest"]["village"] = conquest["village"].id
 	add_report(db, s, report)
-	var returning := Combat.plus(survivors, healed)
-	if conquest.get("result", "") == "conquered":
-		for unit_id in Rivals.conqueror_units(db):
-			returning.erase(unit_id)
+	var returning := Engagement.returning(db, survivors, healed, conquest.get("result", "") == "conquered")
 	if Combat.total(returning) > 0 or hero_alive:
 		send_back(s, move, returning, loot, hero_alive)
 	results.append({"kind": "report", "move": move, "report": report})

@@ -474,29 +474,18 @@ static func _attacker_report(db: GameDb, s: GameStateData, b: Battle, g: Diction
 	var army := Rulers.begin_army(s, move.rulers)
 	var survivors: Dictionary[String, int] = g["troops"]
 	var lost: Dictionary[String, int] = g["lost"]
-	var healed: Dictionary[String, int] = {}
-	if won:
-		healed = Combat.healed(lost, Combat.heal_ratio(db, s))
-		Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
+	var defender_lost: Dictionary[String, int] = b.defender_lost.duplicate()
 	var report := Pvp._report(Expeditions.REPORT_ATTACK, t, target, defender)
-	if g.get("hero") is Dictionary and not (g["hero"] as Dictionary).is_empty():
-		report["hero"] = g["hero"]
-	Rulers.after_battle(s, move, survivors, report)
-	report["win"] = won
-	report["sent"] = g["sent"]
-	report["lost"] = lost
-	report["healed"] = healed
-	report["defenders"] = b.defenders_start.duplicate()
-	report["defender_losses"] = b.defender_lost.duplicate()
-	report["loot"] = loot
-	if Combat.carry_factor(db, s, move.hero) != 1.0:
-		report["carry_factor"] = Combat.carry_factor(db, s, move.hero)
+	var o := {"won": won, "sent": g["sent"], "lost": lost, "survivors": survivors,
+			"defenders": b.defenders_start.duplicate(), "defender_losses": defender_lost, "loot": loot,
+			"carry_with_hero": move.hero, "points": {"attack": float(g.get("points", 0.0))},
+			"hero_report": g["hero"] if g.get("hero") is Dictionary else {}, "rulers": move}
 	if not b.log.is_empty():
-		report["attack"] = int(b.log[b.log.size() - 1]["attack"])
-		report["defense"] = int(b.log[b.log.size() - 1]["defense"])
+		o["attack"] = int(b.log[b.log.size() - 1]["attack"])
+		o["defense"] = int(b.log[b.log.size() - 1]["defense"])
 	if not b.power.is_empty():
-		report["power"] = b.power.duplicate(true)
-	report["points"] = {"attack": float(g.get("points", 0.0))}
+		o["power"] = b.power.duplicate(true)
+	var healed: Dictionary[String, int] = Engagement.settle(db, s, report, o)["healed"]
 	if not b.siege.is_empty():
 		report["siege"] = b.siege.duplicate(true)
 	report["rounds"] = b.log.duplicate(true)
@@ -510,10 +499,7 @@ static func _attacker_report(db: GameDb, s: GameStateData, b: Battle, g: Diction
 		report["conquest"] = {"before": conquest["before"], "after": conquest["after"], "result": conquest["result"],
 				"village": target.id}
 	Expeditions.add_report(db, s, report)
-	var returning := Combat.plus(survivors, healed)
-	if conquest.get("result", "") == "conquered":
-		for unit_id in Rivals.conqueror_units(db):
-			returning.erase(unit_id)   # Reisler köyün yönetimine geçer
+	var returning := Engagement.returning(db, survivors, healed, conquest.get("result", "") == "conquered")
 	if Combat.total(returning) > 0 or move.hero:
 		_send_home(s, move, returning, loot, move.hero, t)
 	Rulers.end_army(s, army)

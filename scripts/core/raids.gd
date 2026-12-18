@@ -211,29 +211,17 @@ static func _intercept(db: GameDb, s: GameStateData, move: Expedition, t: float,
 	march.troops = Combat.minus(march.troops, fight["defender_losses"])
 	var gained := Victory.battle_points(db, fight["defender_losses"])
 	s.attack_points += gained
-	var healed: Dictionary[String, int] = {}
-	if fight["attacker_won"]:
-		healed = Combat.healed(fight["attacker_losses"], Combat.heal_ratio(db, s))
-		Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
 	var report := Expeditions.make_report(Expeditions.REPORT_ATTACK, t, s.site_at(march.x, march.y))
 	report["x"] = march.x
 	report["y"] = march.y
 	report["intercept"] = true
-	var hero_alive := move.hero
-	if move.hero:
-		report["hero"] = Hero.after_battle(db, s, fight["defender_losses"], fight["attacker_ratio"])
-		hero_alive = not report["hero"]["died"]
-	Rulers.after_battle(s, move, survivors, report)
-	report["win"] = fight["attacker_won"]
-	report["sent"] = move.troops.duplicate()
-	report["lost"] = fight["attacker_losses"]
-	report["healed"] = healed
-	report["defenders"] = raiders
-	report["defender_losses"] = fight["defender_losses"]
-	report["attack"] = roundi(fight["attack"])
-	report["defense"] = roundi(fight["defense"])
-	report["power"] = power
-	report["points"] = {"attack": gained}
+	var settled := Engagement.settle(db, s, report, {"won": fight["attacker_won"], "sent": move.troops.duplicate(),
+			"lost": fight["attacker_losses"], "survivors": survivors, "defenders": raiders,
+			"defender_losses": fight["defender_losses"], "attack": roundi(fight["attack"]),
+			"defense": roundi(fight["defense"]), "power": power, "points": {"attack": gained}, "hero": move.hero,
+			"hero_ratio": fight["attacker_ratio"], "rulers": move})
+	var healed: Dictionary[String, int] = settled["healed"]
+	var hero_alive: bool = settled["hero_alive"]
 	Expeditions.add_report(db, s, report)
 	# Sefer kalanlarla obaya devam eder (iyileşenler katılır); kimse kalmadıysa yoldan kalkar.
 	move.troops = Combat.plus(survivors, healed)

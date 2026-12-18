@@ -527,37 +527,23 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 		var losses: Dictionary[String, int] = part["losses"]
 		var survivors: Dictionary[String, int] = part["survivors"]
 		var share := float(part["power"]) / total_power if total_power > 0.0 else 1.0 / parts.size()
-		var healed: Dictionary[String, int] = {}
-		if won:
-			healed = Combat.healed(losses, float(part["heal"]))
-			Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
 		var points := gained * share
 		s.attack_points += points
 		var report := Pvp._report(Expeditions.REPORT_ATTACK, t, target, defender)
-		var hero_alive := group.hero
-		if group.hero:
-			var killed: Dictionary[String, int] = {}
-			for unit_id: String in defender_losses:
-				killed[unit_id] = roundi(defender_losses[unit_id] * share)
-			report["hero"] = Hero.after_battle(db, s, killed, ratio)
-			hero_alive = not report["hero"]["died"]
+		var killed: Dictionary[String, int] = {}   # kahramanın deneyimi grubun güç payıyla
+		for unit_id: String in defender_losses:
+			killed[unit_id] = roundi(defender_losses[unit_id] * share)
 		var carrier := Expedition.new()   # Rulers.after_battle sefer bekler
 		carrier.rulers = group.rulers.duplicate()
-		Rulers.after_battle(s, carrier, survivors, report)
+		var settled := Engagement.settle(db, s, report, {"won": won, "sent": group.troops.duplicate(), "lost": losses,
+				"survivors": survivors, "defenders": defense_report["defenders"], "defender_losses": defender_losses,
+				"loot": shares[i], "carry_factor": part["carry"], "attack": roundi(fight["attack"]),
+				"defense": roundi(fight["defense"]), "power": (defense_report["power"] as Dictionary).duplicate(true),
+				"points": {"attack": roundi(points)}, "hero": group.hero, "hero_killed": killed, "hero_ratio": ratio,
+				"rulers": carrier, "heal_ratio": part["heal"]})
 		group.rulers = carrier.rulers
-		report["win"] = won
-		report["sent"] = group.troops.duplicate()
-		report["lost"] = losses
-		report["healed"] = healed
-		report["defenders"] = defense_report["defenders"]
-		report["defender_losses"] = defender_losses
-		report["loot"] = shares[i]
-		if float(part["carry"]) != 1.0:
-			report["carry_factor"] = float(part["carry"])
-		report["attack"] = roundi(fight["attack"])
-		report["defense"] = roundi(fight["defense"])
-		report["power"] = (defense_report["power"] as Dictionary).duplicate(true)
-		report["points"] = {"attack": roundi(points)}
+		var healed: Dictionary[String, int] = settled["healed"]
+		var hero_alive: bool = settled["hero_alive"]
 		report["joint"] = defense_report["joint"]
 		if defense_report.has("siege"):
 			report["siege"] = (defense_report["siege"] as Dictionary).duplicate(true)
@@ -565,10 +551,7 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 			report["conquest"] = (defense_report["conquest"] as Dictionary).duplicate()
 		Expeditions.add_report(db, s, report)
 		results.append({"kind": "joint_report", "player": owner.id, "report": report})
-		var returning := Combat.plus(survivors, healed)
-		if conquered:
-			for unit_id in Rivals.conqueror_units(db):
-				returning.erase(unit_id)   # Reisler köyün yönetimine geçer
+		var returning := Engagement.returning(db, survivors, healed, conquered)
 		var back := JointGroup.new()
 		back.owner = group.owner
 		back.from_village = group.from_village
@@ -681,20 +664,12 @@ static func attack_camp(db: GameDb, s: GameStateData, move: Expedition, joint: J
 	var attacker_name := Pvp.display_name(s.player)
 	var report := Expeditions.make_report(Expeditions.REPORT_ATTACK, t, null)
 	_camp_fields(report, joint, camp_name)
-	var hero_alive := move.hero
-	if move.hero:
-		report["hero"] = Hero.after_battle(db, s, fight["defender_losses"], fight["attacker_ratio"])
-		hero_alive = not report["hero"]["died"]
-	Rulers.after_battle(s, move, survivors, report)
-	report["win"] = fight["attacker_won"]
-	report["sent"] = move.troops.duplicate()
-	report["lost"] = fight["attacker_losses"]
-	report["defenders"] = defenders
-	report["defender_losses"] = fight["defender_losses"]
-	report["attack"] = roundi(fight["attack"])
-	report["defense"] = roundi(fight["defense"])
-	report["power"] = power
-	report["points"] = {"attack": gained}
+	var settled := Engagement.settle(db, s, report, {"won": fight["attacker_won"], "sent": move.troops.duplicate(),
+			"lost": fight["attacker_losses"], "survivors": survivors, "defenders": defenders,
+			"defender_losses": fight["defender_losses"], "attack": roundi(fight["attack"]),
+			"defense": roundi(fight["defense"]), "power": power, "points": {"attack": gained}, "hero": move.hero,
+			"hero_ratio": fight["attacker_ratio"], "rulers": move, "heal": false})
+	var hero_alive: bool = settled["hero_alive"]
 	report["joint"] = {"id": joint.id, "owner_name": Pvp.display_name(opener) if opener != null else "",
 			"camp": [joint.x, joint.y], "groups": table}
 	Expeditions.add_report(db, s, report)
