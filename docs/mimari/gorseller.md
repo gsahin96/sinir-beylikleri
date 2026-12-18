@@ -281,8 +281,13 @@
   hesaplanır. Ağaçlar, tarlalar ve uzak katman sur ölçüsünden ve köy alanından kendiliğinden yerleşir (mahalle evleri
   zaten kapalı, `houses.max` 0). Test `test_village_layout.gd › test_everything_inside_wall`: dört medeniyetin suru aynı
   ölçüde, her arsa ve her dekor sur duvarının 1 m içinde, köy alanı suru içine alır. Dört medeniyet seviye 2 ve 10'da
-  gündüz çekildi. **Açık:** surun içindeki yeni arka ve sağ-ön kuşak seyrek (toprak ve birkaç ağaç); istenirse sur içi
-  ağaç yoğunluğu (`village_town.params.trees.density_base`) artırılır ya da oraya bina/dekor konur.
+  gündüz çekildi.
+- **Sur içinin boş kuşakları bostan ve meyve bahçesiyle doldu (Görkem, 2026-12-18; ev değil: 2026-12-15'te mahalle
+  evleri kaldırılmıştı):** yeni dekor türü `orchard` (`BuildingModel._decor_orchard`: çimenli zemin, `size`'a göre
+  sıra sıra `_fruit_tree`, yeni renk `fruit`; çiti medeniyetin `_decor_fence_run`'ı, böylece Roma taş duvar, Viking
+  örgü, Japon bambu). Arka, sol-arka, sağ ve sağ-ön kuşağa 7 meyve bahçesi ve 6 bostan (44 öğe); yerler kuşbakışı bir
+  çizimle (scratchpad, geçici) seçildi, `test_village_layout.gd` değişmeden geçiyor. Dört medeniyet seviye 10'da
+  gündüz çekildi.
 
 ### Eşya ve hayvan simgeleri yeniden (Görkem, 2026-12-16)
 - Görkem: "eşyaların simgeleri hiç güzel değil, özellikle kılıçlar; at simgeleri de güzel değil". Referans tarz

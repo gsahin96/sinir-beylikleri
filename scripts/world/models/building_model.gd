@@ -43,6 +43,7 @@ extends Node3D
 	"soil_dark": "#6E5236",
 	"wheat": "#D9B95B",
 	"sprout": "#7FB069",
+	"fruit": "#C8452E",
 	"rock": "#8F8E88",
 	"rock_dark": "#6F6E69",
 	"clay_dark": "#7A3F24",
@@ -804,6 +805,34 @@ func _decor_garden(item: Dictionary) -> void:
 	_decor_fence_run(Vector3(hx, 0, -hz), Vector3(hx, 0, hz))
 	_decor_fence_run(Vector3(-hx, 0, hz), Vector3(-0.2, 0, hz))
 	_decor_fence_run(Vector3(0.2, 0, hz), Vector3(hx, 0, hz))
+
+
+## Meyve bahçesi: çimenli zemin, sıra sıra meyveli ağaçlar, çevresinde çit (önde aralık).
+func _decor_orchard(item: Dictionary) -> void:
+	var size: Array = item.get("size", [2.4, 1.8])
+	var hx := float(size[0]) / 2.0
+	var hz := float(size[1]) / 2.0
+	_box(Vector3(hx * 2.0 - 0.1, 0.03, hz * 2.0 - 0.1), Vector3.ZERO, "grass")
+	var cols := maxi(2, floori(hx * 2.0 / 0.6))
+	var rows := maxi(2, floori(hz * 2.0 / 0.6))
+	for i in cols:
+		for k in rows:
+			var p := Vector3(-hx + (i + 0.5) * hx * 2.0 / cols, 0.03, -hz + (k + 0.5) * hz * 2.0 / rows)
+			_fruit_tree(p, 0.85 + 0.1 * ((i * 7 + k * 3) % 4))
+	_decor_fence_run(Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz))
+	_decor_fence_run(Vector3(-hx, 0, -hz), Vector3(-hx, 0, hz))
+	_decor_fence_run(Vector3(hx, 0, -hz), Vector3(hx, 0, hz))
+	_decor_fence_run(Vector3(-hx, 0, hz), Vector3(-0.2, 0, hz))
+	_decor_fence_run(Vector3(0.2, 0, hz), Vector3(hx, 0, hz))
+
+
+## Meyve ağacı: kısa gövde, yuvarlağa yakın taç, tacın kenarında meyveler.
+func _fruit_tree(g: Vector3, s: float) -> void:
+	_cylinder(g, 0.04 * s, 0.34 * s, "timber", 5)
+	_cylinder(g + Vector3(0, 0.28 * s, 0), 0.25 * s, 0.2 * s, "leaf", 7)
+	_cone(g + Vector3(0, 0.48 * s, 0), 0.25 * s, 0.18 * s, "leaf", 7)
+	for a: float in [0.4, 2.0, 3.6, 5.1]:
+		_box(Vector3.ONE * 0.06 * s, g + Vector3(cos(a) * 0.24 * s, 0.34 * s, sin(a) * 0.24 * s), "fruit")
 
 
 ## Dekor çiti (medeniyetin dekor modeli kendi çitini verir).

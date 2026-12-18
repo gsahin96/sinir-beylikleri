@@ -10,6 +10,11 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-18 (4): sur içi bostan ve meyve bahçeleri
+
+- Yeni Gemini modeli gelmediği için Görkem sur içinin boş kuşaklarını seçti (ev değil, bostan/bahçe/dekor):
+  `orchard` dekor türü, 13 yeni öğe (`gorseller.md` §4.63 sonu). 822 test.
+
 ### ▶ 2026-12-18 (3): denetim, QA raporu, mimari 4–7 hataları, gerçekçi görsel yön (YENİ SOHBET BURADAN)
 
 - **Denetim (`/ponytail-audit`) ve düzeltmeleri:** ağdan gelen sayılar ±1e9 ile sınırlı (`Commands._as_int`; dev
