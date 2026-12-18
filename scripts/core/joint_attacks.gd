@@ -668,13 +668,14 @@ static func attack_camp(db: GameDb, s: GameStateData, move: Expedition, joint: J
 			"lost": fight["attacker_losses"], "survivors": survivors, "defenders": defenders,
 			"defender_losses": fight["defender_losses"], "attack": roundi(fight["attack"]),
 			"defense": roundi(fight["defense"]), "power": power, "points": {"attack": gained}, "hero": move.hero,
-			"hero_ratio": fight["attacker_ratio"], "rulers": move, "heal": false})
+			"hero_ratio": fight["attacker_ratio"], "rulers": move})   # kazanınca Hamam iyileştirir (Görkem, 2026-12-18)
 	var hero_alive: bool = settled["hero_alive"]
+	var returning := Engagement.returning(db, survivors, settled["healed"], false)
 	report["joint"] = {"id": joint.id, "owner_name": Pvp.display_name(opener) if opener != null else "",
 			"camp": [joint.x, joint.y], "groups": table}
 	Expeditions.add_report(db, s, report)
-	if Combat.total(survivors) > 0 or hero_alive:
-		Expeditions.send_back(s, move, survivors, {}, hero_alive)
+	if Combat.total(returning) > 0 or hero_alive:
+		Expeditions.send_back(s, move, returning, {}, hero_alive)
 	results.append({"kind": "report", "move": move, "report": report})
 	# Kamptakilere savunma raporu (her oyuncuya bir kez, kendi puanıyla).
 	var notified: Array[int] = []
@@ -697,6 +698,7 @@ static func attack_camp(db: GameDb, s: GameStateData, move: Expedition, joint: J
 				own_points += float(other["points"])
 		copy["points"] = {"defense": roundi(own_points)}
 		copy.erase("hero")
+		copy.erase("healed")   # saldıranın iyileşenleri; savunma raporunda savunanınki sanılır
 		copy.erase("read")
 		s.use_player(owner)
 		Expeditions.add_report(db, s, copy)
