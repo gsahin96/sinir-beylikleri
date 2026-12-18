@@ -201,10 +201,10 @@ static func _intercept(db: GameDb, s: GameStateData, move: Expedition, t: float,
 	var previous := s.use_village(s.village_or_capital(move.from_village))
 	var army := Rulers.begin_army(s, move.rulers)
 	var raiders := march.troops.duplicate()
-	var fight := Combat.fight(db, move.troops, raiders, 1.0, 0.0, Research.factors(db, s, move.troops, true), {},
-			1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0), Hero.attack(db, s) if move.hero else 0.0)
-	var power := {"attack": BattlePower.reconcile(BattlePower.attack_side(db, s, move.troops, move.hero, false),
-			float(fight["attack"])), "defense": BattlePower.reconcile(BattlePower.defense_side([],
+	var side := Engagement.attacker_side(db, s, move.troops, move.hero, false)   # yoldaki baskın surusuz
+	var fight := Combat.fight(db, move.troops, raiders, 1.0, 0.0, side["factors"], {}, side["multiplier"],
+			side["hero_attack"])
+	var power := {"attack": BattlePower.reconcile(side["power"], float(fight["attack"])), "defense": BattlePower.reconcile(BattlePower.defense_side([],
 			BattlePower.defense_unit_lines(db, s, [[null, raiders]], float(fight["cavalry_share"])), 0.0, []),
 			float(fight["defense"]))}
 	var survivors := Combat.minus(move.troops, fight["attacker_losses"])

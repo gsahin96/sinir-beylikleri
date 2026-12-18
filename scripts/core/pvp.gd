@@ -95,13 +95,9 @@ static func arrive(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 
 	var attacker_name := display_name(s.player)
 	var attacker_village := s.village.name
-	var attacker := {"factors": Research.factors(db, s, move.troops, true),
-			"multiplier": 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0)
-					+ Rulers.bonus(db, s, RulersDef.WALLED_ATTACK),   # Fatih / Traianus: oyuncu köyü surlu sayılır
-			"hero_attack": Hero.attack(db, s) if move.hero else 0.0, "carry": Combat.carry_factor(db, s, move.hero),
-			"hero_carry": Hero.carry(db, s) if move.hero else 0, "siege_target": move.siege_target}
-	# Saldıranın gücünün dökümü saldıranın bağlamında (ordu ve hükümdarlar açık; BattlePower).
-	attacker["power"] = BattlePower.attack_side(db, s, move.troops, move.hero, true)
+	# Saldıran taraf saldıranın bağlamında (ordu ve hükümdarlar açık; Engagement): oyuncu köyü surlu sayılır.
+	var attacker := Engagement.attacker_side(db, s, move.troops, move.hero, true)
+	attacker["siege_target"] = move.siege_target
 	var previous_player := s.use_player(defender)
 	var previous_village := s.use_village(target)
 	var outcome := Raids.defend(db, s, t, move.troops, null, attacker)

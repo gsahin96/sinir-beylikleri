@@ -295,12 +295,10 @@ static func _combined_attacker(db: GameDb, s: GameStateData, active: Array[Dicti
 		s.use_village(s.village_or_capital(move.from_village))
 		var army := Rulers.begin_army(s, move.rulers)
 		var troops: Dictionary[String, int] = g["troops"]
-		parts.append({"troops": troops, "factors": Research.factors(db, s, troops, true),
-				"multiplier": 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0)
-						+ Rulers.bonus(db, s, RulersDef.WALLED_ATTACK),
-				"hero_attack": Hero.attack(db, s) if move.hero else 0.0, "carry": Combat.carry_factor(db, s, move.hero),
-				"hero_carry": Hero.carry(db, s) if move.hero else 0,
-				"siege_target": move.siege_target, "power": BattlePower.attack_side(db, s, troops, move.hero, true)})
+		var part := Engagement.attacker_side(db, s, troops, move.hero, true)
+		part["troops"] = troops
+		part["siege_target"] = move.siege_target
+		parts.append(part)
 		Rulers.end_army(s, army)
 	if parts.size() == 1:
 		return parts[0]

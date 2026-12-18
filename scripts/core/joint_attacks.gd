@@ -377,12 +377,13 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 		s.use_player(owner)
 		var previous_village := s.use_village(s.village_or_capital(group.from_village))
 		var army := Rulers.begin_army(s, group.rulers)
-		power_sides.append(BattlePower.attack_side(db, s, group.troops, group.hero, true))
-		var unit_factors := Research.factors(db, s, group.troops, true)
-		var multiplier := 1.0 + (Hero.attack_bonus(db, s) if group.hero else 0.0) \
-				+ Rulers.bonus(db, s, RulersDef.WALLED_ATTACK)
-		var own_hero_attack := Hero.attack(db, s) if group.hero else 0.0
-		var carry := Combat.carry_factor(db, s, group.hero)
+		var side := Engagement.attacker_side(db, s, group.troops, group.hero, true)
+		power_sides.append(side["power"])
+		var unit_factors: Dictionary = side["factors"]
+		var multiplier := float(side["multiplier"])
+		var own_hero_attack := float(side["hero_attack"])
+		var carry := float(side["carry"])
+		var own_hero_carry := int(side["hero_carry"])
 		var heal := Combat.heal_ratio(db, s)
 		Rulers.end_army(s, army)
 		s.use_village(previous_village)
@@ -393,7 +394,6 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 			power += db.units[unit_id].attack * group.troops[unit_id] * f
 		attacking = Combat.plus(attacking, group.troops)
 		hero_attack += own_hero_attack
-		var own_hero_carry := Hero.carry(db, s) if group.hero else 0
 		var capacity := Combat.carry_capacity(db, group.troops)
 		base_capacity += capacity
 		carried += capacity * carry
@@ -653,14 +653,14 @@ static func attack_camp(db: GameDb, s: GameStateData, move: Expedition, joint: J
 	var defender_factors: Dictionary[String, float] = {}
 	for unit_id: String in defenders:
 		defender_factors[unit_id] = weighted[unit_id] / defenders[unit_id] if defenders[unit_id] > 0 else 1.0
-	var fight := Combat.fight(db, move.troops, defenders, 1.0, 0.0, Research.factors(db, s, move.troops, true),
-			defender_factors, 1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0),
-			Hero.attack(db, s) if move.hero else 0.0)
+	var side := Engagement.attacker_side(db, s, move.troops, move.hero, false)   # kamp surusuz
+	var fight := Combat.fight(db, move.troops, defenders, 1.0, 0.0, side["factors"], defender_factors,
+			side["multiplier"], side["hero_attack"])
 	var power_parts: Array = []
 	for group in joint.groups:
 		power_parts.append([s.player_by_id(group.owner), group.troops])
-	var power := {"attack": BattlePower.reconcile(BattlePower.attack_side(db, s, move.troops, move.hero, false),
-			float(fight["attack"])), "defense": BattlePower.reconcile(BattlePower.defense_side([],
+	var power := {"attack": BattlePower.reconcile(side["power"], float(fight["attack"])),
+			"defense": BattlePower.reconcile(BattlePower.defense_side([],
 			BattlePower.defense_unit_lines(db, s, power_parts, float(fight["cavalry_share"])), 0.0, []),
 			float(fight["defense"]))}
 	var survivors := Combat.minus(move.troops, fight["attacker_losses"])

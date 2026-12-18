@@ -353,15 +353,14 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 			if site.is_rival() else {}
 	var wall_level := Siege.rival_wall_level(db, s, site, t) if site.is_rival() else 0
 	var wall := Rivals.defense(db, site, wall_level) if site.is_rival() else Vector2(0.0, 1.0)
-	# Hükümdar (Fatih / Traianus): surlu hedefe (rakip) saldırı +.
-	var walled := Rulers.bonus(db, s, RulersDef.WALLED_ATTACK) if site.is_rival() else 0.0
-	var fight := Combat.fight(db, move.troops, site.troops, wall.y, wall.x, Research.factors(db, s, move.troops, true), {},
-			1.0 + (Hero.attack_bonus(db, s) if move.hero else 0.0) + walled, Hero.attack(db, s) if move.hero else 0.0)
+	# Hükümdar (Fatih / Traianus): surlu hedefe (rakip) saldırı + (Engagement).
+	var side := Engagement.attacker_side(db, s, move.troops, move.hero, site.is_rival())
+	var fight := Combat.fight(db, move.troops, site.troops, wall.y, wall.x, side["factors"], {}, side["multiplier"],
+			side["hero_attack"])
 	var wall_flat: Array = [{"key": BattlePower.RIVAL_WALL, "level": wall_level, "gain": wall.x}] if site.is_rival() else []
 	var wall_bonus: Array = [{"key": BattlePower.RIVAL_WALL, "level": wall_level, "value": wall.y - 1.0}] \
 			if site.is_rival() else []
-	var power := {"attack": BattlePower.reconcile(BattlePower.attack_side(db, s, move.troops, move.hero, site.is_rival()),
-			float(fight["attack"])), "defense": BattlePower.reconcile(BattlePower.defense_side(wall_flat,
+	var power := {"attack": BattlePower.reconcile(side["power"], float(fight["attack"])), "defense": BattlePower.reconcile(BattlePower.defense_side(wall_flat,
 			BattlePower.defense_unit_lines(db, s, [[null, defenders]], float(fight["cavalry_share"])), 0.0, wall_bonus),
 			float(fight["defense"]))}
 	site.troops = Combat.minus(site.troops, fight["defender_losses"])
