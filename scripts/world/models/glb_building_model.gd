@@ -57,7 +57,7 @@ func _ensure_nodes() -> void:
 	_label = get_node("Label") as Label3D
 	_shape = get_node("Body/Shape") as CollisionShape3D
 	if _plot != null:
-		_plot.material_override = _plot_material
+		_attach_plot()   # dokulu arsa (§4.69); önceden katmansız kalıyor, koyu lekeli görünüyordu
 		_rebuild_plot()
 
 

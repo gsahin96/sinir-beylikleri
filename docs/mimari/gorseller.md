@@ -352,3 +352,9 @@
   - Değiştirmek: `tools/doku_hazirla.py`'de `LAYERS`'a ambientCG kimliği (zip `art/hazir/ambientcg/`'de), aynı sırayla
     `SurfaceTextures.LAYERS`, `slices/horizontal` güncellenir. Kiremit (RoofingTiles006) düz kare taş gibi; daha kıvrık
     bir kiremit (ör. RoofingTiles013A) denenebilir.
+- **Denetim (2026-12-18, ana oturum):** üç aşama köyde gündüz ve gece çizilip kontrol edildi (pencereler gece yanıyor,
+  duman, gölge, ölçek tutarlı). Düzeltildi: sarmalayıcı arsayı `_ready`'den önce bağladığı için arsanın doku katmanı
+  kurulmuyordu ve genel paletin koyu arsa rengini (`#8A7F66`) alıyordu; artık `BuildingModel._attach_plot` ve
+  `visuals.json` Konak kurallarında `"colors": {"plot": "#CDBB94"}` (Osmanlı arsası). Not: Konak kendi dokularını
+  (`assets/models/osmanli/textures`, betikle üretilmiş) kullanır, öbür binalar ambientCG dokularını (§4.69); ikisi
+  yan yana uyumlu görünüyor, ileride tek doku setinde birleştirilebilir.

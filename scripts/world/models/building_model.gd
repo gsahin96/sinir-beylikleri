@@ -114,8 +114,7 @@ var _mirror_facades := true
 
 
 func _ready() -> void:
-	_plot_material.set_shader_parameter("fixed_layer", SurfaceTextures.LAYERS.find(_plot_layer))
-	_plot.material_override = _plot_material
+	_attach_plot()
 	_rebuild_plot()
 	set_process(false)
 
@@ -449,6 +448,12 @@ func _add_night_light() -> void:
 	light.shadow_enabled = false
 	_model.add_child(light)
 	NightLights.register_light(light)
+
+
+## Arsanın dokulu malzemesini bağlar (katman _plot_layer; alt sınıflar düğümleri _ready'den önce kurarsa da çağırır).
+func _attach_plot() -> void:
+	_plot_material.set_shader_parameter("fixed_layer", SurfaceTextures.LAYERS.find(_plot_layer))
+	_plot.material_override = _plot_material
 
 
 ## Alt sınıf uygular: `stage` aşamasının modelini `y` yüksekliğinden başlayarak kurar, _top'u ayarlar.
