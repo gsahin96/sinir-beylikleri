@@ -188,3 +188,6 @@
 - Arayüz: Atölye seçilince "BİRLİK EĞİT"te iki satır (Ahır gibi), Nasıl Oynanır'da "KUŞATMA" (`help_page._siege_text`,
   sayılar veriden), `dist/OKUBENI.txt` ipuçlarında. Testler `tests/test_siege.gd` (19). Ayrı APPDATA'yla köy, gönderme
   penceresi ve rapor ekranı çizilip kontrol edildi; oyunda elle denenmedi.
+- **Önizleme (Görkem, 2026-12-18):** gönderme penceresinde koçbaşı seçilince bilgi satırında "Koçbaşı: savaştan önce Sur
+  5 → 3" (rakip beylikte sur bilinir; yetmezse kaç koçbaşı gerektiği; oyuncu köyünde yalnızca kural;
+  `SendTroops._ram_preview`). Kural değişmedi: koçbaşı zaten savaştan önce vuruyordu.

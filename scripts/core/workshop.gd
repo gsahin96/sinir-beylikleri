@@ -29,6 +29,8 @@ const FAIL_FULL_HEALTH := "full_health"
 const FAIL_NO_FOOD := "no_food"
 ## Medrese yazımının ürettiği malın kimliği (WorkshopJob.target).
 const SCRIBE_TARGET := "revive"
+## Medrese'de puan sıfırlama parşömeni (Görkem, 2026-12-18); aynı iş yeri, hedef "reset".
+const SCRIBE_RESET := "reset"
 
 
 ## İşin binası (etkisi crafting ya da cooking olan; yoksa null).
@@ -68,12 +70,26 @@ static func _set_job(s: GameStateData, kind: String, job: WorkshopJob) -> void:
 
 # --- Medrese: canlandırma parşömeni ---
 
-static func scribe_level(db: GameDb) -> int:
-	return int(db.hero.items.revive_scribe.get("level", 1 << 30))
+## Yazım kuralları: hedef SCRIBE_TARGET (canlandırma) ya da SCRIBE_RESET (sıfırlama).
+static func _scribe_rules(db: GameDb, target: String) -> Dictionary:
+	return db.hero.items.reset_scribe if target == SCRIBE_RESET else db.hero.items.revive_scribe
 
 
-static func scribe_cost(db: GameDb) -> Dictionary[String, int]:
-	var rules := db.hero.items.revive_scribe
+static func scribe_enabled(db: GameDb, target: String) -> bool:
+	var named := HeroItems.reset_enabled(db) if target == SCRIBE_RESET else HeroItems.revive_enabled(db)
+	return named and not _scribe_rules(db, target).is_empty()
+
+
+static func scribe_name(db: GameDb, target: String) -> String:
+	return db.hero.items.reset_name if target == SCRIBE_RESET else db.hero.items.revive_name
+
+
+static func scribe_level(db: GameDb, target: String = SCRIBE_TARGET) -> int:
+	return int(_scribe_rules(db, target).get("level", 1 << 30))
+
+
+static func scribe_cost(db: GameDb, target: String = SCRIBE_TARGET) -> Dictionary[String, int]:
+	var rules := _scribe_rules(db, target)
 	var cost: Dictionary[String, int] = {}
 	for res_id in db.resource_ids:
 		cost[res_id] = int(rules.get("cost_each", 0))
@@ -83,30 +99,34 @@ static func scribe_cost(db: GameDb) -> Dictionary[String, int]:
 
 
 ## Süre (gerçek sn): saat × (1 − Medrese'nin araştırma indirimi × seviye) ÷ hız.
-static func scribe_time(db: GameDb, s: GameStateData) -> float:
+static func scribe_time(db: GameDb, s: GameStateData, target: String = SCRIBE_TARGET) -> float:
 	var b := building(db, WorkshopJob.KIND_SCRIBE)
 	var per_level := float(b.effects["research_tree"].get("time_reduction_per_level", 0.0)) if b != null else 0.0
 	var factor := maxf(0.1, 1.0 - per_level * level(db, s, WorkshopJob.KIND_SCRIBE))
-	return float(db.hero.items.revive_scribe.get("hours", 0.0)) * 3600.0 * factor / maxf(s.speed, 0.001)
+	return float(_scribe_rules(db, target).get("hours", 0.0)) * 3600.0 * factor / maxf(s.speed, 0.001)
 
 
-static func check_scribe(db: GameDb, s: GameStateData) -> String:
-	if not HeroItems.revive_enabled(db) or db.hero.items.revive_scribe.is_empty():
+static func _scribe_fits(db: GameDb, s: GameStateData, target: String) -> bool:
+	return HeroItems.reset_fits(db, s) if target == SCRIBE_RESET else HeroItems.revive_fits(db, s)
+
+
+static func check_scribe(db: GameDb, s: GameStateData, target: String = SCRIBE_TARGET) -> String:
+	if target not in [SCRIBE_TARGET, SCRIBE_RESET] or not scribe_enabled(db, target):
 		return FAIL_INVALID
-	if level(db, s, WorkshopJob.KIND_SCRIBE) < scribe_level(db):
+	if level(db, s, WorkshopJob.KIND_SCRIBE) < scribe_level(db, target):
 		return FAIL_LOCKED
 	if job_of(s, WorkshopJob.KIND_SCRIBE) != null:
 		return FAIL_BUSY
-	if not HeroItems.revive_fits(db, s):
+	if not _scribe_fits(db, s, target):
 		return FAIL_BAG_FULL
-	return _check_cost(db, s, scribe_cost(db))
+	return _check_cost(db, s, scribe_cost(db, target))
 
 
-static func start_scribe(db: GameDb, s: GameStateData, now: float) -> String:
-	var code := check_scribe(db, s)
+static func start_scribe(db: GameDb, s: GameStateData, now: float, target: String = SCRIBE_TARGET) -> String:
+	var code := check_scribe(db, s, target)
 	if code != RESULT_OK:
 		return code
-	_start(db, s, WorkshopJob.KIND_SCRIBE, SCRIBE_TARGET, scribe_cost(db), scribe_time(db, s), now)
+	_start(db, s, WorkshopJob.KIND_SCRIBE, target, scribe_cost(db, target), scribe_time(db, s, target), now)
 	return RESULT_OK
 
 
@@ -365,9 +385,12 @@ static func collect(db: GameDb, s: GameStateData, kind: String) -> String:
 
 static func _deliver(db: GameDb, s: GameStateData, job: WorkshopJob) -> bool:
 	if job.kind == WorkshopJob.KIND_SCRIBE:
-		if not HeroItems.revive_fits(db, s):
+		if not _scribe_fits(db, s, job.target):
 			return false
-		HeroItems.add_revives(s, 1)
+		if job.target == SCRIBE_RESET:
+			HeroItems.add_resets(s, 1)
+		else:
+			HeroItems.add_revives(s, 1)
 		return true
 	if job.kind == WorkshopJob.KIND_CRAFT:
 		if HeroItems.bag_full(db, s):

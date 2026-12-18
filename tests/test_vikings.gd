@@ -72,12 +72,12 @@ func test_hof_effects() -> void:
 	var with_hof := Economy.production_bonus(db, s)
 	var without := Economy.production_bonus(db, plain)
 	for res_id in db.resource_ids:
-		check_approx(with_hof[res_id] - without[res_id], 0.05, 0.0001, "Freyr'in bereketi " + res_id)
+		check_approx(with_hof[res_id] - without[res_id], 0.2, 0.0001, "Freyr'in bereketi " + res_id)
 	check_approx(CivEffects.best(db, s, CivEffects.HERO_REVIVE), 0.3, 0.0001, "Valhalla: diriltme −%30")
 	check_approx(CivEffects.village(db, s, CivEffects.HEAL), 0.1, 0.0001, "Eir'in şifası")
 	check_approx(CivEffects.village(db, s, CivEffects.VILLAGE_DEFENSE), 0.0, 0.0001, "Roma'nın etkisi yok")
 	check_eq(UiText.blessing_effects_text(db, "viking", "attack", 10), "Odin'in öfkesi: bu köyden çıkan seferlerde saldırı +%10")
-	check_eq(UiText.blessing_effects_text(db, "viking", "production", 10), "Freyr'in bereketi: tüm kaynak üretimi +%5")
+	check_eq(UiText.blessing_effects_text(db, "viking", "production", 10), "Freyr'in bereketi: tüm kaynak üretimi +%20")
 
 
 func test_rulers() -> void:

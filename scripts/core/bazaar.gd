@@ -25,6 +25,9 @@ const GOOD_SCROLL := "scroll"
 ## Canlandırma parşömeni malı (Görkem, 2026-12-16); ilana koyarken çanta sırası REVIVE_INDEX.
 const GOOD_REVIVE := "revive"
 const REVIVE_INDEX := -2
+## Sıfırlama parşömeni malı (Görkem, 2026-12-18); ilana koyarken çanta sırası RESET_INDEX.
+const GOOD_RESET := "reset"
+const RESET_INDEX := -3
 const MERCHANT := 0
 const LOG_SIZE := 20
 
@@ -46,6 +49,8 @@ static func is_open(db: GameDb, s: GameStateData) -> bool:
 static func value(db: GameDb, good: String) -> float:
 	if good == GOOD_REVIVE:
 		return db.bazaar.revive_value
+	if good == GOOD_RESET:
+		return db.bazaar.reset_value
 	var tier := scroll_tier_of(good)
 	if tier >= 0:
 		var values := db.bazaar.scroll_values
@@ -94,6 +99,8 @@ static func is_scroll(good: String) -> bool:
 static func valid_good(db: GameDb, good: String) -> bool:
 	if good == GOOD_REVIVE:
 		return HeroItems.revive_enabled(db)
+	if good == GOOD_RESET:
+		return HeroItems.reset_enabled(db)
 	var tier := scroll_tier_of(good)
 	if tier >= 0:
 		return tier < db.hero.items.scroll_tiers()
@@ -127,6 +134,8 @@ static func list_good(db: GameDb, s: GameStateData, index: int, price: int, now:
 	var good := ""
 	if index == REVIVE_INDEX:
 		good = GOOD_REVIVE if s.hero_revives > 0 else ""
+	elif index == RESET_INDEX:
+		good = GOOD_RESET if s.hero_resets > 0 else ""
 	elif index < 0:
 		good = scroll_good(scroll_tier) if HeroItems.scroll_count(s, scroll_tier) > 0 else ""
 	elif index < s.hero_items.size():
@@ -142,6 +151,8 @@ static func list_good(db: GameDb, s: GameStateData, index: int, price: int, now:
 		return result
 	if good == GOOD_REVIVE:
 		HeroItems.add_revives(s, -1)
+	elif good == GOOD_RESET:
+		HeroItems.add_resets(s, -1)
 	elif is_scroll(good):
 		HeroItems.add_scrolls(s, scroll_tier_of(good), -1)
 	else:
@@ -202,6 +213,8 @@ static func buy(db: GameDb, s: GameStateData, listing_id: int, now: float) -> Di
 static func fits(db: GameDb, s: GameStateData, good: String) -> bool:
 	if good == GOOD_REVIVE:
 		return HeroItems.revive_fits(db, s)
+	if good == GOOD_RESET:
+		return HeroItems.reset_fits(db, s)
 	return HeroItems.scroll_fits(db, s, scroll_tier_of(good)) if is_scroll(good) else not HeroItems.bag_full(db, s)
 
 
@@ -209,6 +222,8 @@ static func fits(db: GameDb, s: GameStateData, good: String) -> bool:
 static func _give(db: GameDb, s: GameStateData, good: String) -> void:
 	if good == GOOD_REVIVE:
 		HeroItems.add_revives(s, 1)
+	elif good == GOOD_RESET:
+		HeroItems.add_resets(s, 1)
 	elif is_scroll(good):
 		HeroItems.add_scrolls(s, scroll_tier_of(good), 1)
 	else:
@@ -293,7 +308,10 @@ static func _merchant_good(db: GameDb, rng: SeededRandom) -> String:
 	var kind_roll := rng.next_float()
 	if HeroItems.revive_enabled(db) and kind_roll < rules.merchant_revive_share:
 		return GOOD_REVIVE
-	if kind_roll < rules.merchant_revive_share + rules.merchant_scroll_share:
+	var reset_end := rules.merchant_revive_share + (rules.merchant_reset_share if HeroItems.reset_enabled(db) else 0.0)
+	if kind_roll >= rules.merchant_revive_share and kind_roll < reset_end:
+		return GOOD_RESET
+	if kind_roll < reset_end + rules.merchant_scroll_share:
 		return scroll_good(mini(_weighted(rules.merchant_tier_weights, rng.next_float()),
 				maxi(0, items.scroll_tiers() - 1)))
 	var slot := HeroItems._pick_slot(items, rng.next_float())

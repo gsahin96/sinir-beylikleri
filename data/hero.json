@@ -112,6 +112,12 @@
       "name": "Canlandırma parşömeni",
       "find_chance": 0.03,
       "scribe": { "level": 5, "cost_each": 1500, "gold": 25, "hours": 8 }
+    },
+    "reset": {
+      "_aciklama": "Puan sıfırlama parşömeni (Görkem'in isteği, 2026-12-18; canlandırma parşömeninin kalıbı ve sayıları): çantada tek yığın (bir eşya yeri). Kahraman sayfasında parşömen seçilip \"Puanları sıfırla\" ile bir parşömen harcanır: dağıtılmış bütün puanlar geri gelir, yeniden dağıtılır (seviye ve deneyim aynı kalır). Kaynakları: sağ dönülen macerada find_chance olasılıkla; Çarşı (bazaar.json › values.reset, merchants.reset_share); Medrese'de yazım (scribe; canlandırma parşömeniyle aynı iş yeri, köy başına aynı anda bir yazım).",
+      "name": "Sıfırlama parşömeni",
+      "find_chance": 0.03,
+      "scribe": { "level": 5, "cost_each": 1500, "gold": 25, "hours": 8 }
     }
   }
 }

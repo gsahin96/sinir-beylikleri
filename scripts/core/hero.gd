@@ -17,6 +17,9 @@ const FAIL_CAPACITY := "capacity"
 const FAIL_RESOURCES := "resources"
 ## Çantada canlandırma parşömeni yok.
 const FAIL_NO_REVIVE_SCROLL := "no_revive_scroll"
+## Çantada sıfırlama parşömeni yok / sıfırlanacak puan yok.
+const FAIL_NO_RESET_SCROLL := "no_reset_scroll"
+const FAIL_NOTHING_TO_RESET := "nothing_to_reset"
 
 ## Can bunun altına inerse kahraman ölmüş sayılır (kayan nokta payı).
 const DEATH_EPSILON := 0.0001
@@ -66,6 +69,25 @@ static func assign_point(db: GameDb, s: GameStateData, key: String) -> String:
 	if free_points(db, s) <= 0:
 		return FAIL_NO_POINTS
 	s.hero_points[key] = points(s, key) + 1
+	return RESULT_OK
+
+
+## Sıfırlama parşömeniyle puanları geri alır (Görkem, 2026-12-18): dağıtılmış puan olmalı, çantada parşömen olmalı.
+static func check_scroll_reset(_db: GameDb, s: GameStateData) -> String:
+	if s.hero_resets <= 0:
+		return FAIL_NO_RESET_SCROLL
+	if spent_points(s) <= 0:
+		return FAIL_NOTHING_TO_RESET
+	return RESULT_OK
+
+
+## Bir sıfırlama parşömeni harcar: bütün puanlar dağıtılmamış olur (seviye ve deneyim aynı).
+static func scroll_reset(db: GameDb, s: GameStateData) -> String:
+	var result := check_scroll_reset(db, s)
+	if result != RESULT_OK:
+		return result
+	HeroItems.add_resets(s, -1)
+	s.hero_points.clear()
 	return RESULT_OK
 
 

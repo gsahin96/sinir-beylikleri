@@ -62,9 +62,9 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 			else ("Etten yemek pişer; yemek çantaya gelir, kahraman yiyince canı iyileşir (Kahraman sayfasında \"Ye\"). "
 			+ "Aynı anda tek iş. Köyde et: %d.") % Livestock.product(s, "et")
 	if scribing:
-		_info.text = ("Müderrisler %s yazar: kahraman ölünce anında ve bedelsiz diriltir; çantada tek yer tutar. "
-				+ "Medrese %d gerekir. Aynı anda tek iş, iptalde bedel iade edilir. Çantada: %d.") % [
-				db.hero.items.revive_name, Workshop.scribe_level(db), s.hero_revives]
+		_info.text = ("Müderrisler parşömen yazar: %s kahraman ölünce anında ve bedelsiz diriltir, %s kahramanın "
+				+ "puanlarını sıfırlar; her biri çantada tek yer tutar. Aynı anda tek iş, iptalde bedel iade edilir. "
+				+ "Çantada: %d / %d.") % [db.hero.items.revive_name, db.hero.items.reset_name, s.hero_revives, s.hero_resets]
 	var job := Workshop.job_of(s, kind)
 	if job != null:
 		_progress_label = Label.new()
@@ -88,16 +88,21 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 			action.pressed.connect(func() -> void: GameState.request_cancel_workshop(k))
 		_dynamic.add_child(action)
 	if scribing:
-		_dynamic.add_child(HSeparator.new())
-		var head := Label.new()
-		head.text = "%s · %s %d" % [db.hero.items.revive_name, Workshop.building(db, kind).name, Workshop.scribe_level(db)]
-		head.theme_type_variation = &"ValueLabel" if Workshop.level(db, s, kind) >= Workshop.scribe_level(db) else &"MutedLabel"
-		_dynamic.add_child(head)
-		if Workshop.level(db, s, kind) >= Workshop.scribe_level(db):
-			var chips := CostChips.new()
-			chips.show_cost(db, Workshop.scribe_cost(db), _available(db, s))
-			_dynamic.add_child(chips)
-			_add_row(db, "", "", {"scribe": true, "chips": chips})
+		for target: String in [Workshop.SCRIBE_TARGET, Workshop.SCRIBE_RESET]:
+			if not Workshop.scribe_enabled(db, target):
+				continue
+			_dynamic.add_child(HSeparator.new())
+			var head := Label.new()
+			head.text = "%s · %s %d" % [Workshop.scribe_name(db, target), Workshop.building(db, kind).name,
+					Workshop.scribe_level(db, target)]
+			head.theme_type_variation = &"ValueLabel" if Workshop.level(db, s, kind) >= Workshop.scribe_level(db, target) \
+					else &"MutedLabel"
+			_dynamic.add_child(head)
+			if Workshop.level(db, s, kind) >= Workshop.scribe_level(db, target):
+				var chips := CostChips.new()
+				chips.show_cost(db, Workshop.scribe_cost(db, target), _available(db, s))
+				_dynamic.add_child(chips)
+				_add_row(db, "", "", {"scribe": target, "chips": chips})
 	elif crafting:
 		for tier in Workshop.tier_count(db):
 			_dynamic.add_child(HSeparator.new())
@@ -145,7 +150,8 @@ func _add_row(_db: GameDb, _target: String, text: String, data: Dictionary) -> v
 	button.focus_mode = Control.FOCUS_NONE
 	button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS   # panel sık yenilenir: basınca tetiklensin
 	if data.has("scribe"):
-		button.pressed.connect(func() -> void: GameState.request_scribe_revive())
+		var target: String = data["scribe"]
+		button.pressed.connect(func() -> void: GameState.request_scribe_revive(target))
 	elif data.has("food"):
 		var food: String = data["food"]
 		button.pressed.connect(func() -> void: GameState.request_cook(food))
@@ -174,7 +180,7 @@ func _refresh_live(db: GameDb, s: GameStateData) -> void:
 				else str(db.livestock.foods.get(job.target, {}).get("name", job.target))
 		var verb := "Yapılıyor" if kind == WorkshopJob.KIND_CRAFT else "Pişiyor"
 		if kind == WorkshopJob.KIND_SCRIBE:
-			what = db.hero.items.revive_name
+			what = Workshop.scribe_name(db, job.target)
 			verb = "Yazılıyor"
 		_progress_label.text = ("Hazır: %s · çanta dolu, yer açınca al" % what) if job.done \
 				else "%s: %s · %s kaldı" % [verb, what, UiText.duration(maxf(0.0, job.end_time - now))]
@@ -183,9 +189,9 @@ func _refresh_live(db: GameDb, s: GameStateData) -> void:
 		var code: String
 		var duration: float
 		if row.has("scribe"):
-			code = Workshop.check_scribe(db, s)
-			duration = Workshop.scribe_time(db, s)
-			(row["chips"] as CostChips).show_cost(db, Workshop.scribe_cost(db), available)
+			code = Workshop.check_scribe(db, s, str(row["scribe"]))
+			duration = Workshop.scribe_time(db, s, str(row["scribe"]))
+			(row["chips"] as CostChips).show_cost(db, Workshop.scribe_cost(db, str(row["scribe"])), available)
 		elif row.has("food"):
 			code = Workshop.check_cook(db, s, str(row["food"]))
 			duration = Workshop.cook_time(db, s, str(row["food"]))

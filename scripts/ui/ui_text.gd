@@ -573,14 +573,18 @@ static func hero_failure(code: String) -> String:
 			return "Diriltmek için hazinede yeterli altın yok"
 		Hero.FAIL_NO_REVIVE_SCROLL:
 			return "Çantada canlandırma parşömeni yok"
+		Hero.FAIL_NO_RESET_SCROLL:
+			return "Çantada sıfırlama parşömeni yok"
+		Hero.FAIL_NOTHING_TO_RESET:
+			return "Sıfırlanacak puan yok"
 		_:
 			return "Bu işlem yapılamaz"
 
 
-## Maceradan çıkan canlandırma parşömeni ({"kept"}).
-static func revive_found_text(db: GameDb, found: Dictionary) -> String:
+## Maceradan çıkan canlandırma (ya da adı verilen sıfırlama) parşömeni ({"kept"}).
+static func revive_found_text(db: GameDb, found: Dictionary, name: String = "") -> String:
 	return ("%s buldun (çantada)" if bool(found.get("kept", false)) else "%s buldun ama çanta dolu, bırakıldı") \
-			% db.hero.items.revive_name
+			% (name if not name.is_empty() else db.hero.items.revive_name)
 
 
 ## Research.FAIL_* kodunun oyuncuya gösterilecek açıklaması.
@@ -639,6 +643,8 @@ static func value_sources(db: GameDb, s: GameStateData, parts: Array[Dictionary]
 static func bazaar_good_name(db: GameDb, good: String) -> String:
 	if good == Bazaar.GOOD_REVIVE:
 		return db.hero.items.revive_name
+	if good == Bazaar.GOOD_RESET:
+		return db.hero.items.reset_name
 	return scroll_name(db, Bazaar.scroll_tier_of(good)) if Bazaar.is_scroll(good) else item_name(db, good)
 
 
@@ -646,6 +652,8 @@ static func bazaar_good_name(db: GameDb, good: String) -> String:
 static func bazaar_good_bbcode(db: GameDb, good: String) -> String:
 	if good == Bazaar.GOOD_REVIVE:
 		return "[color=#B8860B]%s[/color]" % db.hero.items.revive_name
+	if good == Bazaar.GOOD_RESET:
+		return "[color=#178A8A]%s[/color]" % db.hero.items.reset_name
 	return scroll_bbcode(db, Bazaar.scroll_tier_of(good)) if Bazaar.is_scroll(good) else item_bbcode(db, good)
 
 
@@ -1530,10 +1538,9 @@ static func annex_failure(db: GameDb, s: GameStateData, code: String) -> String:
 		World.FAIL_DEFENDED:
 			return "Vahada hâlâ hayvanlar var"
 		World.FAIL_NO_SLOT:
-			var need := 0
 			for b in db.buildings_with_effect("annex_levels_per_slot"):
-				need = (World.annexed_count(s) + 1) * int(b.effects["annex_levels_per_slot"])
-				return "Daha fazla vaha için %s %d gerekir" % [b.name, need]
+				return "İlhak hakların dolu (%d / %d): herhangi bir köyde %s'ın her %d seviyesi bir hak" % [
+						World.annexed_count(s), World.annex_slots(db, s), b.name, int(b.effects["annex_levels_per_slot"])]
 			return "İlhak hakkın yok"
 		_:
 			return "İlhak edilemedi"

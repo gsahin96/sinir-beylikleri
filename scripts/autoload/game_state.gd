@@ -767,14 +767,26 @@ func request_scroll_revive_hero() -> bool:
 	return true
 
 
-## Medrese'de canlandırma parşömeni yazımı (Workshop.start_scribe).
-func request_scribe_revive() -> bool:
-	var result := _command("scribe_revive")
+## Sıfırlama parşömeniyle kahramanın puanlarını geri alır (Görkem, 2026-12-18).
+func request_scroll_reset_hero() -> bool:
+	var result := _command("scroll_reset_hero")
+	if not result["ok"]:
+		if data != null:
+			EventBus.notification_posted.emit(UiText.hero_failure(result["code"]), "error")
+		return false
+	EventBus.hero_changed.emit()
+	EventBus.notification_posted.emit("%s'in puanları sıfırlandı; yeniden dağıtabilirsin" % data.hero_name, "success")
+	return true
+
+
+## Medrese'de canlandırma (ya da `target` Workshop.SCRIBE_RESET ise sıfırlama) parşömeni yazımı (Workshop.start_scribe).
+func request_scribe_revive(target: String = Workshop.SCRIBE_TARGET) -> bool:
+	var result := _command("scribe_reset" if target == Workshop.SCRIBE_RESET else "scribe_revive")
 	if not result["ok"]:
 		EventBus.notification_posted.emit(UiText.workshop_failure(db, str(result.get("code", ""))), "error")
 		return false
 	EventBus.resources_changed.emit()
-	EventBus.notification_posted.emit("Medrese yazıyor: %s" % db.hero.items.revive_name, "info")
+	EventBus.notification_posted.emit("Medrese yazıyor: %s" % Workshop.scribe_name(db, target), "info")
 	EventBus.sound_requested.emit("confirm")
 	return true
 
@@ -862,7 +874,8 @@ func request_retreat_battle(battle_id: int) -> bool:
 
 ## Çarşıda ilana koyar (`index` ≥ 0 çantadaki eşya, değilse `scroll_tier` dereceli bir parşömen).
 func request_bazaar_list(index: int, price: int, scroll_tier: int = 0) -> bool:
-	var good := Bazaar.GOOD_REVIVE if index == Bazaar.REVIVE_INDEX else Bazaar.scroll_good(scroll_tier) if index < 0 \
+	var good := Bazaar.GOOD_REVIVE if index == Bazaar.REVIVE_INDEX else Bazaar.GOOD_RESET if index == Bazaar.RESET_INDEX \
+			else Bazaar.scroll_good(scroll_tier) if index < 0 \
 			else (data.hero_items[index] if data != null and index < data.hero_items.size() else "")
 	var result := _command("bazaar_list", {"index": index, "price": price, "scroll_tier": scroll_tier})
 	if not result["ok"]:
@@ -2003,6 +2016,10 @@ func _handle_expedition(result: Dictionary) -> void:
 					EventBus.hero_changed.emit()
 					EventBus.notification_posted.emit(UiText.revive_found_text(db, report["revive"]),
 							"success" if bool(report["revive"].get("kept", false)) else "warning")
+				if report.has("reset"):
+					EventBus.hero_changed.emit()
+					EventBus.notification_posted.emit(UiText.revive_found_text(db, report["reset"], db.hero.items.reset_name),
+							"success" if bool(report["reset"].get("kept", false)) else "warning")
 			elif report["kind"] == Expeditions.REPORT_SCOUT:
 				EventBus.notification_posted.emit("Keşif raporu geldi: %s" % name, "info")
 				EventBus.sound_requested.emit("scout")

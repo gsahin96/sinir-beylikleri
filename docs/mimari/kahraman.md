@@ -232,3 +232,19 @@
 - **Tabakhane** çanta ve ayakkabı da yapar (`livestock.json › crafting.slots`).
 - **Raporlar:** köye gelen gözcülerin raporu (`scout: true` savunma raporu) Keşif sekmesinde, sonucu "Keşif"; listede
   kazanılan raporlar yeşil, kaybedilenler kırmızı (`_good`). Üst çubukta altına tıklamak Çarşı'yı açar.
+
+### 4.71 Puan sıfırlama parşömeni (Görkem'in isteği, 2026-12-18; uygulandı)
+- **İstek:** "kahraman statlarını sıfırlama parşömeni ekle." Görkem canlandırma parşömeninin (§4.65) kalıbını seçti.
+- **Veri** `hero.json › items.reset` (ad "Sıfırlama parşömeni", `find_chance` 0,03, `scribe` Medrese 5, her kaynaktan
+  1.500 + 25 altın, 8 saat); `bazaar.json › values.reset` 80, `merchants.reset_share` 0,1 (revive_share'den sonra,
+  scroll_share'den önce). `HeroItemsDef._parse_special` iki parşömeni aynı biçimde okur.
+- **Kurallar:** `PlayerState.hero_resets` (çantada tek yığın, `HeroItems.bag_used`; `reset_enabled`, `add_resets`,
+  `reset_fits`, `roll_reset` maceradan canlandırmadan sonra, raporda `"reset": {kept}`). `Hero.scroll_reset` (komut
+  `scroll_reset_hero`): dağıtılmış puan yoksa `FAIL_NOTHING_TO_RESET`; `hero_points` temizlenir, seviye ve deneyim
+  aynı. Medrese yazımı aynı iş yeri (`scribe_job`, köy başına bir), hedef `Workshop.SCRIBE_RESET` (komut
+  `scribe_reset`; `scribe_level/cost/time/check_scribe/start_scribe` hedef alır, varsayılan canlandırma). Çarşı malı
+  `Bazaar.GOOD_RESET`, ilana koyarken çanta sırası `RESET_INDEX` (−3).
+- **Kayıt v59:** kahramanda `"resets"` (eskilerde 0).
+- **Arayüz:** çantada canlandırmadan sonraki yığın (`ItemTile.show_reset`: canlandırmanın simgesi, turkuaz çerçeve);
+  seçince ayrıntı ve "Puanları sıfırla" düğmesi; Çarşı'da satılır/alınır, Parşömen süzgecinde; Medrese'nin YAZIM
+  kutusunda iki satır. Testler `tests/test_hero_reset.gd` (6). Oyunda elle denenmedi.

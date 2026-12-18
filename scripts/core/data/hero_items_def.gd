@@ -37,11 +37,34 @@ var items: Dictionary[String, Dictionary] = {}
 var revive_name: String = ""
 var revive_find_chance: float = 0.0
 var revive_scribe: Dictionary = {}
+## Puan sıfırlama parşömeni (Görkem, 2026-12-18; HeroItems.reset_*): revive_* ile aynı biçim. Adı boşsa yok.
+var reset_name: String = ""
+var reset_find_chance: float = 0.0
+var reset_scribe: Dictionary = {}
+
+
+## Canlandırma / sıfırlama parşömeni: {"name", "find_chance", "scribe": {level, cost_each, gold, hours} ya da {}}.
+static func _parse_special(d: Dictionary, key: String, path: String, check: DataCheck) -> Dictionary:
+	var result := {"name": "", "find_chance": 0.0, "scribe": {}}
+	if not d.has(key):
+		return result
+	var rv := check.get_dict(d, key, path)
+	var rp := DataCheck.join(path, key)
+	check.check_keys(rv, rp, ["name", "find_chance", "scribe"])
+	result["name"] = check.get_string(rv, "name", rp)
+	result["find_chance"] = check.get_number(rv, "find_chance", rp, 0.0, 1.0)
+	if rv.has("scribe"):
+		var sc := check.get_dict(rv, "scribe", rp)
+		var sp := DataCheck.join(rp, "scribe")
+		check.check_keys(sc, sp, ["level", "cost_each", "gold", "hours"])
+		result["scribe"] = {"level": check.get_int(sc, "level", sp, 1), "cost_each": check.get_int(sc, "cost_each", sp, 0),
+				"gold": check.get_int(sc, "gold", sp, 0), "hours": check.get_number(sc, "hours", sp, 0.0)}
+	return result
 
 
 static func parse(d: Dictionary, path: String, check: DataCheck) -> HeroItemsDef:
 	check.check_keys(d, path, ["find_chance", "bag_size", "merge_count", "merge_burn", "upgrade", "tiers", "tier_by_distance",
-			"slots", "list", "revive"])
+			"slots", "list", "revive", "reset"])
 	var def := HeroItemsDef.new()
 	def.find_chance = check.get_number(d, "find_chance", path, 0.0, 1.0)
 	def.bag_size = check.get_int(d, "bag_size", path, 1)
@@ -76,18 +99,14 @@ static func parse(d: Dictionary, path: String, check: DataCheck) -> HeroItemsDef
 					weights.append(float(w) if (w is float or w is int) else 0.0)
 				def.scroll_tier_by_distance.append({"max_distance": float(row_dict.get("max_distance", 999)),
 						"weights": weights})
-	if d.has("revive"):
-		var rv := check.get_dict(d, "revive", path)
-		var rp := DataCheck.join(path, "revive")
-		check.check_keys(rv, rp, ["name", "find_chance", "scribe"])
-		def.revive_name = check.get_string(rv, "name", rp)
-		def.revive_find_chance = check.get_number(rv, "find_chance", rp, 0.0, 1.0)
-		if rv.has("scribe"):
-			var sc := check.get_dict(rv, "scribe", rp)
-			var sp := DataCheck.join(rp, "scribe")
-			check.check_keys(sc, sp, ["level", "cost_each", "gold", "hours"])
-			def.revive_scribe = {"level": check.get_int(sc, "level", sp, 1), "cost_each": check.get_int(sc, "cost_each", sp, 0),
-					"gold": check.get_int(sc, "gold", sp, 0), "hours": check.get_number(sc, "hours", sp, 0.0)}
+	var revive := _parse_special(d, "revive", path, check)
+	def.revive_name = revive["name"]
+	def.revive_find_chance = revive["find_chance"]
+	def.revive_scribe = revive["scribe"]
+	var reset := _parse_special(d, "reset", path, check)
+	def.reset_name = reset["name"]
+	def.reset_find_chance = reset["find_chance"]
+	def.reset_scribe = reset["scribe"]
 	var tier_list := check.get_array(d, "tiers", path, -1, 1)
 	for i in tier_list.size():
 		var p := "%s.tiers[%d]" % [path, i]

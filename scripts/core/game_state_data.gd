@@ -203,6 +203,11 @@ var hero_revives: int:
 		return player.hero_revives
 	set(value):
 		player.hero_revives = value
+var hero_resets: int:
+	get:
+		return player.hero_resets
+	set(value):
+		player.hero_resets = value
 var hero_village: int:
 	get:
 		return player.hero_village

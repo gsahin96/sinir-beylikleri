@@ -42,6 +42,7 @@ const SPECS := {
 	"hero_point": {"key": TYPE_STRING},
 	"revive_hero": {},
 	"scroll_revive_hero": {},
+	"scroll_reset_hero": {},
 	"set_hero_defends": {"enabled": TYPE_BOOL},
 	"rename_hero": {"name": TYPE_STRING},
 	"queue_adventure": {"adventure_id": TYPE_INT},
@@ -64,6 +65,7 @@ const SPECS := {
 	"collect_workshop": {"kind": TYPE_STRING},
 	"eat_food": {"food": TYPE_STRING},
 	"scribe_revive": {},
+	"scribe_reset": {},
 	"appoint_governor": {},
 	"dismiss_governor": {},
 	"set_auto_develop": {"enabled": TYPE_BOOL},
@@ -220,6 +222,8 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return _code(Workshop.start_cook(db, s, a["food"], now))
 		"scribe_revive":
 			return _code(Workshop.start_scribe(db, s, now))
+		"scribe_reset":
+			return _code(Workshop.start_scribe(db, s, now, Workshop.SCRIBE_RESET))
 		"cancel_workshop":
 			return _bool(Workshop.cancel(db, s, a["kind"]))
 		"collect_workshop":
@@ -302,6 +306,8 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return _code(Hero.start_revive(db, s, now))
 		"scroll_revive_hero":
 			return _code(Hero.scroll_revive(db, s))
+		"scroll_reset_hero":
+			return _code(Hero.scroll_reset(db, s))
 		"set_hero_defends":
 			if s.hero_defends == a["enabled"]:
 				return _fail(FAIL_NO_CHANGE)

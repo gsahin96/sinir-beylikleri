@@ -44,6 +44,7 @@ var _upgrade := Button.new()
 var _merge := Button.new()
 ## Seçili yemeği yer (Workshop.eat).
 var _eat := Button.new()
+var _reset := Button.new()
 var _upgrade_dialog := UpgradeDialog.new()
 
 
@@ -226,7 +227,7 @@ func _build() -> void:
 	buttons.add_theme_constant_override("v_separation", 8)
 	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(buttons)
-	for b: Button in [_eat, _equip, _unequip, _upgrade, _merge, _sell]:
+	for b: Button in [_eat, _reset, _equip, _unequip, _upgrade, _merge, _sell]:
 		b.focus_mode = Control.FOCUS_NONE
 		# Basınca tetiklenir: sayfa kaynaklar her değiştiğinde yenilenir; basma ile bırakma arasında yenilenince
 		# tıklama kayboluyordu (Görkem, 2026-12-11: "Tak'a birkaç kez basmak gerekiyor").
@@ -242,6 +243,13 @@ func _build() -> void:
 			if Workshop.food_count(GameState.data, food) <= 0:
 				_selected = {}
 			_refresh())
+	_reset.text = "Puanları sıfırla"
+	_reset.theme_type_variation = &"AccentButton"
+	_reset.pressed.connect(func() -> void:
+		GameState.request_scroll_reset_hero()
+		if GameState.data != null and GameState.data.hero_resets <= 0:
+			_selected = {}
+		_refresh())
 	_upgrade.text = "Geliştir (+)"
 	_upgrade.pressed.connect(_open_upgrade)
 	_merge.text = "Birleştir"
@@ -359,6 +367,8 @@ func _select(selection: Dictionary) -> void:
 				selection = {"where": "food", "food": foods[j - tiers.size()]}
 			elif j - tiers.size() == foods.size() and s.hero_revives > 0:
 				selection = {"where": "revive"}
+			elif j - tiers.size() - foods.size() == (1 if s.hero_revives > 0 else 0) and s.hero_resets > 0:
+				selection = {"where": "reset"}
 			else:
 				selection = {}
 	_selected = selection
@@ -405,6 +415,8 @@ func _refresh() -> void:
 					_selected.get("where") == "food" and str(_selected.get("food", "")) == food)
 		elif j >= 0 and j - scroll_tiers.size() == foods.size() and s.hero_revives > 0:
 			_bag_tiles[i].show_revive(db, s.hero_revives, _selected.get("where") == "revive")
+		elif j >= 0 and j - scroll_tiers.size() - foods.size() == (1 if s.hero_revives > 0 else 0) and s.hero_resets > 0:
+			_bag_tiles[i].show_reset(db, s.hero_resets, _selected.get("where") == "reset")
 		else:
 			_bag_tiles[i].show_item(db, s.hero_items[i] if i < s.hero_items.size() else "", "",
 					_selected.get("where") == "bag" and int(_selected.get("index", -1)) == i)
@@ -445,6 +457,7 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 				"Parşömenle bas: +%d → +%d, başarı %%%s" % [HeroItems.plus_of(item_id), HeroItems.plus_of(item_id) + 1,
 				UiText.percent(HeroItems.upgrade_chance(db, item_id))]
 	_set_shown(_eat, where == "food")
+	_set_shown(_reset, where == "reset")
 	if where == "scroll":
 		_show_scroll_detail(db, s, int(_selected["tier"]))
 		return
@@ -453,6 +466,9 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 		return
 	if where == "revive":
 		_show_revive_detail(db, s)
+		return
+	if where == "reset":
+		_show_reset_detail(db, s)
 		return
 	if it.is_empty():
 		_detail_title.text = "Eşya seç"
@@ -519,6 +535,22 @@ func _show_revive_detail(db: GameDb, s: GameStateData) -> void:
 	_detail_tier.text = "Parşömen  ·  Adet: %d" % s.hero_revives
 	_detail_effects.text = "Kahraman ölünce kahraman kartındaki \"Parşömenle dirilt\" ile anında, bedelsiz ve tam canla dirilir."
 	_detail_compare.text = "Maceralardan nadiren çıkar, Çarşı'da alınıp satılır, Medrese %d'de yazılır." % Workshop.scribe_level(db)
+
+
+## Seçili sıfırlama parşömeni yığını (Görkem, 2026-12-18): ad, adet, "Puanları sıfırla".
+func _show_reset_detail(db: GameDb, s: GameStateData) -> void:
+	_detail_title.text = db.hero.items.reset_name
+	_detail_title.add_theme_color_override("font_color", Color("#178A8A"))
+	_detail_title.add_theme_constant_override("outline_size", 6)
+	_detail_title.add_theme_color_override("font_outline_color", Color("#2A1B12"))
+	_detail_tier.text = "Parşömen  ·  Adet: %d" % s.hero_resets
+	_detail_effects.text = "Dağıtılmış %d puanın hepsi geri gelir, yeniden dağıtırsın. Seviye ve deneyim aynı kalır." \
+			% Hero.spent_points(s)
+	_detail_compare.text = "Maceralardan nadiren çıkar, Çarşı'da alınıp satılır, Medrese %d'de yazılır." % \
+			Workshop.scribe_level(db, Workshop.SCRIBE_RESET)
+	var code := Hero.check_scroll_reset(db, s)
+	_reset.disabled = code != Hero.RESULT_OK
+	_reset.tooltip_text = "" if code == Hero.RESULT_OK else UiText.hero_failure(code)
 
 
 ## Seçili parşömen yığını: adı derece renginde, adet, başarı olasılıkları.

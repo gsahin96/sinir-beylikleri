@@ -207,17 +207,17 @@
             { "type": "heal", "per_level": 0.01 },
             { "type": "hero_revive", "per_level": 0.03, "blessing": "lutuf" },
             { "type": "hero_regen", "per_level": 0.03, "blessing": "lutuf" },
-            { "type": "production", "per_level": 0.005 }
+            { "type": "production", "per_level": 0.02 }
           ],
           "viking": [
             { "type": "attack", "per_level": 0.01 },
-            { "type": "production", "per_level": 0.005 },
+            { "type": "production", "per_level": 0.02 },
             { "type": "hero_revive", "per_level": 0.03 },
             { "type": "heal", "per_level": 0.01 }
           ],
           "japon": [
             { "type": "attack", "per_level": 0.01 },
-            { "type": "production", "per_level": 0.005 },
+            { "type": "production", "per_level": 0.02 },
             { "type": "hero_revive", "per_level": 0.03 },
             { "type": "heal", "per_level": 0.01 }
           ]

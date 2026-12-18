@@ -57,7 +57,7 @@ func test_levels_are_per_village_and_cancel_refunds() -> void:
 	var other := Villages.add_village(db, s, 2, 2)
 	other.building_levels["cami"] = 5
 	s.village.blessing_levels["production"] = 3
-	check_approx(CivEffects.village(db, s, CivEffects.PRODUCTION), 0.015, 0.0001)
+	check_approx(CivEffects.village(db, s, CivEffects.PRODUCTION), 0.06, 0.0001)
 	check_approx(CivEffects.in_village(db, "roma", other, CivEffects.PRODUCTION), 0.0, 0.0001, "öbür köyde yok")
 	var before := s.resources["iron"]
 	check_eq(Blessings.start(db, s, "heal", 1000.0), Blessings.RESULT_OK)

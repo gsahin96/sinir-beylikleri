@@ -73,7 +73,7 @@ func test_roman_temple_defense_heal_production_and_hero() -> void:
 	check_approx(Combat.heal_ratio(db, s) - Combat.heal_ratio(db, plain), 0.1, 0.0001, "Şifa +%10")
 	for res_id in db.resource_ids:
 		check_approx(Economy.production_bonus(db, s).get(res_id, 0.0) - Economy.production_bonus(db, plain).get(res_id, 0.0),
-				0.05, 0.0001, "Pax Romana %s" % res_id)
+				0.2, 0.0001, "Pax Romana %s" % res_id)
 	check_approx(Hero.revive_time(db, s), Hero.revive_time(db, plain) * 0.7, 0.001, "diriltme süresi −%30")
 	for res_id in db.resource_ids:
 		check_eq(Hero.revive_cost(db, s)[res_id], roundi(Hero.revive_cost(db, plain)[res_id] * 0.7))
@@ -90,7 +90,7 @@ func test_hero_effects_use_best_village() -> void:
 	var other := Villages.add_village(db, s, 2, 2)
 	bless(db, s, 10, other)
 	check_approx(CivEffects.best(db, s, CivEffects.HERO_REVIVE), 0.3, 0.0001, "en yüksek seviyeli köy")
-	check_approx(CivEffects.village(db, s, CivEffects.PRODUCTION), 0.02, 0.0001, "üretim yalnızca kendi köyünde")
+	check_approx(CivEffects.village(db, s, CivEffects.PRODUCTION), 0.08, 0.0001, "üretim yalnızca kendi köyünde")
 
 
 func test_effect_text() -> void:

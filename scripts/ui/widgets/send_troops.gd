@@ -138,7 +138,7 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	var key := ",".join(PackedStringArray(available))
 	if key != _row_key:
 		_row_key = key
-		_rebuild_rows(db, available)
+		_rebuild_rows(db, s, available)
 	for unit_id: String in _spins:
 		var home: int = s.troops.get(unit_id, 0)
 		_counts[unit_id].text = "%s · köyde %s" % [GameState.db.units[unit_id].name, UiText.number(home)]
@@ -213,7 +213,7 @@ func release_input_focus() -> void:
 		spin.get_line_edit().release_focus()
 
 
-func _rebuild_rows(db: GameDb, available: Array[String]) -> void:
+func _rebuild_rows(db: GameDb, s: GameStateData, available: Array[String]) -> void:
 	var previous := {}
 	for unit_id: String in _spins:
 		previous[unit_id] = _spins[unit_id].value
@@ -234,6 +234,8 @@ func _rebuild_rows(db: GameDb, available: Array[String]) -> void:
 		spin.min_value = 0
 		NumberInput.setup(spin)
 		spin.custom_minimum_size = Vector2(90, 0)
+		# Önce üst sınır: SpinBox'ın varsayılanı 100, girilen adet satırlar yeniden kurulunca 100'e kırpılıyordu (Görkem, 2026-12-18).
+		spin.max_value = s.troops.get(unit_id, 0)
 		spin.value = previous.get(unit_id, 0)
 		spin.value_changed.connect(func(_v: float) -> void: _update_info())
 		var all := Button.new()
@@ -289,11 +291,32 @@ func _update_info() -> void:
 						_selected_rulers())),
 				_slowest_text(db, troops, with_hero),
 				UiText.number(March.army_carry(db, GameState.data, troops, with_hero))]
+		var rams := Siege.count(db, troops, UnitDef.SIEGE_WALL)
+		if rams > 0 and not _reinforce and not _support:
+			_info.text += "\n" + _ram_preview(db, rams)
 		_attack.disabled = false
 	_scout.disabled = _selected(true).is_empty()
 	# Mancınık yalnızca oyuncu köyünde bina vurur (obada, vahada, rakipte hedef yok).
 	_siege_row.visible = not _reinforce and not _support and not _join \
 			and Siege.count(db, troops, UnitDef.SIEGE_BUILDING) > 0 and Pvp.target_village(GameState.data, _x, _y) != null
+
+
+## Koçbaşıların savaştan önce Suru ne kadar yıkacağı (Görkem, 2026-12-18: "önce koçbaşı suru yıksın, sonra sur
+## değeri hesaplansın" zaten böyleydi, görünmüyordu). Rakip beylikte sur bilinir; oyuncu köyünde yalnızca kural.
+func _ram_preview(db: GameDb, rams: int) -> String:
+	var s := GameState.data
+	var site: MapSite = s.sites.get(MapSite.key_of(_x, _y), null)
+	if site != null and site.is_rival():
+		var level := Siege.rival_wall_level(db, s, site, GameClock.now())
+		var lost := Siege.levels_destroyed(db, rams, level)
+		if level <= 0:
+			return "Koçbaşı: hedefin Suru yok, koçbaşılar yalnızca savaşır."
+		if lost <= 0:
+			return "Koçbaşı: Sur %d'i bir seviye indirmek için %d koçbaşı gerekir; bu kadarı yıkamaz." % [
+					level, Siege.units_for_level(db, level)]
+		return "Koçbaşı: savaştan önce Sur %d → %d, savaş yıkık surla yapılır." % [level, level - lost]
+	return "Koçbaşı: savaştan önce Suru yıkar, savaş yıkık surla yapılır (Sur L'yi bir seviye indirmek %d + %d×L ister)." % [
+			db.balance.siege_units_base, db.balance.siege_units_per_level]
 
 
 func _send(type: String) -> void:

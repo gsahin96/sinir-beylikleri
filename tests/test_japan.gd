@@ -82,7 +82,7 @@ func test_jinja_effects() -> void:
 	var with_jinja := Economy.production_bonus(db, s)
 	var without := Economy.production_bonus(db, plain)
 	for res_id in db.resource_ids:
-		check_approx(with_jinja[res_id] - without[res_id], 0.05, 0.0001, "Inari'nin bereketi " + res_id)
+		check_approx(with_jinja[res_id] - without[res_id], 0.2, 0.0001, "Inari'nin bereketi " + res_id)
 	check_approx(CivEffects.best(db, s, CivEffects.HERO_REVIVE), 0.3, 0.0001, "Susanoo: diriltme −%30")
 	check_approx(CivEffects.village(db, s, CivEffects.HEAL), 0.1, 0.0001, "Yakushi'nin şifası")
 	check_eq(UiText.blessing_effects_text(db, "japon", "attack", 10), "Hachiman'ın kudreti: bu köyden çıkan seferlerde saldırı +%10")

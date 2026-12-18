@@ -178,6 +178,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.68 | Değer kaynakları: ordu hızı, taşıma, eğitim süresi, tüketim toplamı ve Genel Bakış açıklaması aynı satırlardan | `docs/mimari/ordu_harita_baskin.md` |
 | 4.69 | Gerçekçi görsel yön (hazır paket serbest); ışık ve atmosfer: gökyüzü ortam ışığı, SSAO/SSIL, parlama, AgX, güneş sol üstten | `docs/mimari/gorseller.md` |
 | 4.70 | Blender/Gemini .glb bina sarmalayıcısı (`GlbBuildingModel`), Osmanlı Merkez Konak 1–3 | `docs/mimari/gorseller.md` |
+| 4.71 | Puan sıfırlama parşömeni (macera, Çarşı, Medrese; kayıt v59) | `docs/mimari/kahraman.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
@@ -243,7 +244,7 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 | agil | Ağıl (Roma Ovile, Viking Fjós, Japon Bokujō; surun dışında) | 120/150/60/80 | 240 sn | Konak 2 | Koyun ve öküz barınağı: doğum, kapasite ve ürün kapasitesi seviyeye göre; kesim (`livestock.json`, §4.60–4.61) |
 | tabakhane | Tabakhane (surun dışında) | 300/220/180/120 | 450 sn | Konak 5, Ağıl 3 | Deriden kahraman zırhı/miğferi/kalkanı; dereceler 1/4/7/10'da, süre −%3·seviye (§4.61) |
 | ashane | Aşhane (surun dışında) | 150/180/100/120 | 300 sn | Konak 3, Ağıl 1 | Etten yemek (Çorba 1, Kebap 5, Ziyafet 10; kahramanın canı), süre −%4·seviye (§4.61) |
-| cami | Cami (Roma'da Templum) | 300/320/220/180 | 500 sn | Konak 5 | Medeniyete göre (§4.38): Osmanlı bu köyden saldırı +%1, nüfus tüketimi −%2, piyade eğitimi −%2, sadakat toparlanması +%10 ve düşüşü −%3; Roma köy savunması +%1, iyileşme +%1, kahraman diriltme −%3 ve iyileşme +%3, üretim +%0,5 (hepsi seviye başına) |
+| cami | Cami (Roma'da Templum) | 300/320/220/180 | 500 sn | Konak 5 | Medeniyete göre (§4.38): Osmanlı bu köyden saldırı +%1, nüfus tüketimi −%2, piyade eğitimi −%2, sadakat toparlanması +%10 ve düşüşü −%3; Roma köy savunması +%1, iyileşme +%1, kahraman diriltme −%3 ve iyileşme +%3, üretim +%2 (Görkem, 2026-12-18; önceden +%0,5; Viking ve Japonya da) (hepsi seviye başına) |
 
 Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar; Elçilik (2026-12-06) 2026-12-12'de kaldırıldı; Medrese Görkem'in, 2026-12-07; Cami Görkem'in, 2026-12-11; Kuşatma Atölyesi Görkem'in, 2026-12-14; Ağıl, Tabakhane, Aşhane Görkem'in, 2026-12-16).
 
@@ -295,7 +296,7 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
 - **Nehirler** (§4.40): köprüsüz her geçiş yola +1,5 kare ekler; ordular daha kısaysa köprüden dolanır; nehre köy
   kurulmaz.
 - **Yağma:** Savaş sonrası hayatta kalanların taşıma kapasitesi kadar ganimet, hedefteki kaynaklardan orantılı alınır.
-- **Vaha ilhakı:** Vahanın savunanları sıfırsa, kahraman (Bey) oraya gidince ilhak edilir (Görkem'in kararı, 2026-12-11; tıklamayla ilhak kaldırıldı). İlhak hakkı = taban(Konak seviyesi / 3). İlhak edilen vaha kendi kaynağının üretimine +%25 verir ve bir daha dolmaz. **Vahalar ve altın damarları da zamanla güçlenir** (Görkem, 2026-12-15): her 3 oyun gününde bir seviye, en çok 6 (6. seviyede 15 domuz, 9–10 ayı); ilhaklı vaha büyümez (`docs/mimari/rakipler.md` sonu).
+- **Vaha ilhakı:** Vahanın savunanları sıfırsa, kahraman (Bey) oraya gidince ilhak edilir (Görkem'in kararı, 2026-12-11; tıklamayla ilhak kaldırıldı). İlhak hakkı = taban(Konak seviyesi / 3), bütün köylerin hakları ortak havuz (Görkem, 2026-12-18; önceden köy başına). İlhak edilen vaha kendi kaynağının üretimine +%25 verir ve bir daha dolmaz. **Vahalar ve altın damarları da zamanla güçlenir** (Görkem, 2026-12-15): her 3 oyun gününde bir seviye, en çok 6 (6. seviyede 15 domuz, 9–10 ayı); ilhaklı vaha büyümez (`docs/mimari/rakipler.md` sonu).
 - **Beylikler gelişir** (Görkem, 2026-12-16; `RivalGrowth`, `rivals.json › growth`): 4. seviyeden her 4 oyun gününde
   bir yakında köy kurar (en çok 3), 3. seviyeden yakındaki sahipsiz vahaları alır (bekçi bırakır, ordusu her vahayla
   +%10), 6. seviyeden zayıf bir beyliğin merkezini alır ya da oyuncunun tuttuğu merkezin sadakatini düşürüp köyü alır;

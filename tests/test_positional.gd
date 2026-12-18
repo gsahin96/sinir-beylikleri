@@ -186,7 +186,8 @@ func test_annexed_oasis_bonus_goes_to_its_village() -> void:
 	check_approx(World.production_bonus(db, s)["wood"], db.world.oases.production_bonus, 0.0001)
 	s.use_village(s.capital())
 	check_approx(World.production_bonus(db, s)["wood"], 0.0, 0.0001, "başkente bonus yok")
-	check_eq(World.annexed_count(s), 0, "başkentin hakkı dolmaz")
+	check_eq(World.annexed_count(s), 1, "haklar ortak havuz: hangi köyde olursa olsun sayılır")
+	check_eq(World.annex_slots(db, s), 1, "ikinci köyün Konak 3'ü bütün köylerin hakkı")
 
 
 func test_quests_count_any_village() -> void:

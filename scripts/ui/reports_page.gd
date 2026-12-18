@@ -259,6 +259,9 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			if report.has("revive"):
 				hero_side.add_info_text("Parşömen", UiText.revive_found_text(db, report["revive"]),
 						&"SuccessLabel" if bool(report["revive"].get("kept", false)) else &"WarningLabel")
+			if report.has("reset"):
+				hero_side.add_info_text("Parşömen", UiText.revive_found_text(db, report["reset"], db.hero.items.reset_name),
+						&"SuccessLabel" if bool(report["reset"].get("kept", false)) else &"WarningLabel")
 			_detail.add_child(hero_side)
 		Expeditions.REPORT_SCOUT:
 			var scout := _own_side(db, report, ReportSide.ROLE_ATTACKER, "Saldıran", report.get("sent", {}),

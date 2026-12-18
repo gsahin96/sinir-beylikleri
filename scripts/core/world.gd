@@ -372,19 +372,21 @@ static func schedule_respawn(db: GameDb, s: GameStateData, site: MapSite, t: flo
 
 # --- Vaha ilhakı ---
 
-## İlhak hakkı: annex_levels_per_slot etkili binalar için taban(seviye / değer) toplamı.
+## İlhak hakkı: bağlam oyuncusunun bütün köylerinde annex_levels_per_slot etkili binalar için taban(seviye / değer)
+## toplamı. Haklar ortak havuz (Görkem, 2026-12-18; önceden köy başına, kahramanın çıktığı köyün Konak'ından).
 static func annex_slots(db: GameDb, s: GameStateData) -> int:
 	var slots := 0
-	for b in db.buildings_with_effect("annex_levels_per_slot"):
-		slots += floori(s.building_level(b.id) / float(b.effects["annex_levels_per_slot"]))
+	for v in s.villages:
+		for b in db.buildings_with_effect("annex_levels_per_slot"):
+			slots += floori(int(v.building_levels.get(b.id, 0)) / float(b.effects["annex_levels_per_slot"]))
 	return slots
 
 
-## Bağlam köyüne bağlı ilhaklı vaha sayısı (hak köyün Konak'ından).
+## Bağlam oyuncusunun bütün köylerine bağlı ilhaklı vaha ve damar sayısı (ortak hak havuzundan düşer).
 static func annexed_count(s: GameStateData) -> int:
 	var n := 0
 	for k: String in s.sites:
-		if s.sites[k].annexed and owner_id(s, s.sites[k]) == s.village.id:
+		if s.sites[k].annexed and s.village_by_id(owner_id(s, s.sites[k])) != null:
 			n += 1
 	return n
 

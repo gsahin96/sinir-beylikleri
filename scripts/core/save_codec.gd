@@ -75,7 +75,8 @@ extends RefCounted
 ##   58: Yerlerin "intel"i oyuncuya göre (oyuncu kimliği metni → son bilgi); eski tek bilgi ilk oyuncunun sayılır.
 ##       Silahhane ve Medrese araştırmasında bedeli ödeyen köy ("village"; eskilerde 0 = başkent)
 ##   52: Kahramanın ölüm sayısı (kahramanda "deaths"; diriltme her ölümde pahalanır); eskilerde ölüyse 1, değilse 0
-const CURRENT_VERSION := 58
+##   59: Kahramanda "resets" (puan sıfırlama parşömeni); eskilerde yok (0). Medrese yazımının hedefi "reset" olabilir
+const CURRENT_VERSION := 59
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -688,6 +689,7 @@ static func _decode_hero_items(db: GameDb, s: GameStateData, src: Dictionary, wa
 			if _is_number(list[tier]) and int(list[tier]) > 0:
 				HeroItems.add_scrolls(s, tier, int(list[tier]))
 	s.hero_revives = maxi(0, int(src["revives"])) if _is_number(src.get("revives")) else 0   # v57: canlandırma parşömeni
+	s.hero_resets = maxi(0, int(src["resets"])) if _is_number(src.get("resets")) else 0   # v59: sıfırlama parşömeni
 	if src.get("foods") is Dictionary:   # v55: Aşhane yemekleri; bilinmeyen yemek atılır
 		var foods: Dictionary = src["foods"]
 		for food_id: Variant in foods:

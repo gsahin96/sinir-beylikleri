@@ -163,11 +163,7 @@ static func _own_sites(s: GameStateData, vassals: bool) -> Array[MapSite]:
 
 func _add_annexed(db: GameDb, s: GameStateData) -> void:
 	var sites := _own_sites(s, false)
-	var slots := 0
-	for v in s.villages:
-		var previous := s.use_village(v)
-		slots += World.annex_slots(db, s)
-		s.use_village(previous)
+	var slots := World.annex_slots(db, s)   # bütün köylerin ortak havuzu
 	_section(_left, "İLHAK EDİLEN VAHALAR VE DAMARLAR", "%d / %d hak" % [sites.size(), slots])
 	if sites.is_empty():
 		_empty(_left, "Henüz yok. Savunanı kalmamış bir vahaya kahramanı gönder (Konak'ın her 3 seviyesi bir hak).")

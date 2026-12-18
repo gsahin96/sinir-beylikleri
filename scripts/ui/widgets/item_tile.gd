@@ -185,6 +185,15 @@ func show_revive(db: GameDb, count: int, selected: bool) -> void:
 	_tooltip_bbcode = tooltip_text
 
 
+## Puan sıfırlama parşömeni yığını (Görkem, 2026-12-18): canlandırmanın simgesi, turkuaz çerçeve.
+func show_reset(db: GameDb, count: int, selected: bool) -> void:
+	show_revive(db, count, selected)
+	var border := Color("#178A8A")
+	_style.border_color = border if not selected else border.darkened(0.25)
+	tooltip_text = "%s × %d\nKahramanın dağıtılmış bütün puanlarını geri verir" % [db.hero.items.reset_name, count]
+	_tooltip_bbcode = tooltip_text
+
+
 ## Eşya dışı bir simge (+ basma ekranındaki parşömen yuvası): konmuşsa tam renk ve altın çerçeve, değilse soluk.
 func show_icon(texture: Texture2D, placed: bool) -> void:
 	_icon.texture = texture

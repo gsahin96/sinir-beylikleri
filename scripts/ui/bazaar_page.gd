@@ -247,6 +247,8 @@ func _selected_good() -> String:
 	var foods := Workshop.foods_owned(GameState.db, s)
 	if _selected >= 0 and j == tiers.size() + foods.size() and s.hero_revives > 0:
 		return Bazaar.GOOD_REVIVE
+	if _selected >= 0 and j == tiers.size() + foods.size() + (1 if s.hero_revives > 0 else 0) and s.hero_resets > 0:
+		return Bazaar.GOOD_RESET
 	return ""
 
 
@@ -257,6 +259,8 @@ func _on_sell() -> void:
 	var index := _selected if not Bazaar.is_scroll(good) else -1
 	if good == Bazaar.GOOD_REVIVE:
 		index = Bazaar.REVIVE_INDEX
+	elif good == Bazaar.GOOD_RESET:
+		index = Bazaar.RESET_INDEX
 	if GameState.request_bazaar_list(index, NumberInput.read(_price), maxi(0, Bazaar.scroll_tier_of(good))):
 		_selected = -2
 
@@ -357,7 +361,7 @@ func _refresh_listings(db: GameDb, s: GameStateData, open: bool) -> void:
 	var list: Array[Dictionary] = []
 	for listing in s.bazaar_listings:
 		var good := str(listing["good"])
-		if filter == FILTER_ALL or (filter == Bazaar.GOOD_SCROLL and (Bazaar.is_scroll(good) or good == Bazaar.GOOD_REVIVE)) \
+		if filter == FILTER_ALL or (filter == Bazaar.GOOD_SCROLL and (Bazaar.is_scroll(good) or good in [Bazaar.GOOD_REVIVE, Bazaar.GOOD_RESET])) \
 				or (not Bazaar.is_scroll(good) and str(HeroItems.item(db, good).get("slot", "")) == filter):
 			list.append(listing)
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -383,6 +387,8 @@ func _listing_row(db: GameDb, s: GameStateData, listing: Dictionary, open: bool)
 	row.add_child(tile)
 	if good == Bazaar.GOOD_REVIVE:
 		tile.show_revive(db, 0, false)
+	elif good == Bazaar.GOOD_RESET:
+		tile.show_reset(db, 0, false)
 	elif Bazaar.is_scroll(good):
 		tile.show_scroll(db, Bazaar.scroll_tier_of(good), 0, false)
 	else:
@@ -408,6 +414,8 @@ func _listing_row(db: GameDb, s: GameStateData, listing: Dictionary, open: bool)
 			else UiText.item_effects_text(db, good)
 	if good == Bazaar.GOOD_REVIVE:
 		effects = "kahramanı anında, bedelsiz diriltir"
+	elif good == Bazaar.GOOD_RESET:
+		effects = "kahramanın puanlarını sıfırlar"
 	var left := ""
 	if float(listing["expires"]) > 0.0:
 		left = " · %s sonra gider" % UiText.duration(maxf(0.0, float(listing["expires"]) - GameClock.now()))
@@ -465,6 +473,8 @@ func _refresh_sell(db: GameDb, s: GameStateData, open: bool) -> void:
 			_bag_tiles[i].show_food(db, food, Workshop.food_count(s, food), false)
 		elif j >= 0 and j - tiers.size() == foods.size() and s.hero_revives > 0:
 			_bag_tiles[i].show_revive(db, s.hero_revives, _selected == i)
+		elif j >= 0 and j - tiers.size() - foods.size() == (1 if s.hero_revives > 0 else 0) and s.hero_resets > 0:
+			_bag_tiles[i].show_reset(db, s.hero_resets, _selected == i)
 		else:
 			_bag_tiles[i].show_item(db, s.hero_items[i] if i < s.hero_items.size() else "", "", _selected == i)
 	var good := _selected_good()

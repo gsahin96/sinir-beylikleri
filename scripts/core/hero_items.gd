@@ -97,7 +97,8 @@ static func bag_full(db: GameDb, s: GameStateData) -> bool:
 ## Çantada dolu yer: eşyalar + parşömen yığınları (derece başına bir) + yemek yığınları (tür başına bir; Workshop)
 ## + canlandırma parşömeni yığını (varsa bir).
 static func bag_used(s: GameStateData) -> int:
-	return s.hero_items.size() + scroll_stacks(s) + Workshop.food_stacks(s) + (1 if s.hero_revives > 0 else 0)
+	return s.hero_items.size() + scroll_stacks(s) + Workshop.food_stacks(s) + (1 if s.hero_revives > 0 else 0) \
+			+ (1 if s.hero_resets > 0 else 0)
 
 
 # --- Canlandırma parşömeni (Görkem, 2026-12-16; hero.json › items.revive) ---
@@ -130,6 +131,36 @@ static func roll_revive(db: GameDb, s: GameStateData) -> Dictionary:
 	var kept := revive_fits(db, s)
 	if kept:
 		add_revives(s, 1)
+	return {"kept": kept}
+
+
+# --- Puan sıfırlama parşömeni (Görkem, 2026-12-18; hero.json › items.reset; canlandırmanın kalıbı) ---
+
+static func reset_enabled(db: GameDb) -> bool:
+	return not db.hero.items.reset_name.is_empty()
+
+
+static func add_resets(s: GameStateData, n: int) -> void:
+	s.hero_resets = maxi(0, s.hero_resets + n)
+
+
+static func reset_fits(db: GameDb, s: GameStateData) -> bool:
+	return s.hero_resets > 0 or not bag_full(db, s)
+
+
+## Maceradan sağ dönüşte sıfırlama parşömeni bulma (canlandırmadan sonra, aynı üreteçten). Dönen: {} ya da {"kept"}.
+static func roll_reset(db: GameDb, s: GameStateData) -> Dictionary:
+	var chance := db.hero.items.reset_find_chance
+	if not reset_enabled(db) or chance <= 0.0:
+		return {}
+	var rng := SeededRandom.new(s.hero_item_rng)
+	var found := rng.next_float() < chance
+	s.hero_item_rng = rng.state()
+	if not found:
+		return {}
+	var kept := reset_fits(db, s)
+	if kept:
+		add_resets(s, 1)
 	return {"kept": kept}
 
 
