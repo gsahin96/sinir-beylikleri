@@ -118,10 +118,7 @@ static func send_scouts(db: GameDb, s: GameStateData, site: MapSite, target: Vil
 	scout.target_id = target.id
 	scout.troops = party
 	scout.start_time = t
-	var speed := Expeditions.slowest_speed(db, party)
-	var d := World.travel_distance(db, s, site.x, site.y, target.x, target.y)
-	scout.end_time = t + (d / speed * 3600.0 / maxf(s.speed, 0.001) * Seasons.travel_factor(db, s)
-			if speed != INF and speed > 0.0 else 0.0)
+	scout.end_time = t + March.seconds(db, s, site.x, site.y, target.x, target.y, March.slowest_speed(db, party))
 	s.rival_scouts.append(scout)
 	return scout
 

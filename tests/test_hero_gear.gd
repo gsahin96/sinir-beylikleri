@@ -43,12 +43,12 @@ func test_boots_speed_up_army_with_hero() -> void:
 	var s := new_state()
 	s.hero_dead = false
 	var troops := {"mizrakci": 10} as Dictionary[String, int]
-	var plain := Expeditions.travel_time(db, s, troops, 4, 0, true)
+	var plain := March.army_seconds(db, s, troops, 4, 0, true)
 	s.hero_equipped["boots"] = "cizme"
-	var fast := Expeditions.travel_time(db, s, troops, 4, 0, true)
-	var march := Expeditions.march_bonus(db, s)
+	var fast := March.army_seconds(db, s, troops, 4, 0, true)
+	var march := March.march_bonus(db, s)
 	check_approx(fast, plain * (1.0 + march) / (1.0 + march + 0.15), 0.01, "+%15 hız")
-	check_approx(Expeditions.travel_time(db, s, troops, 4, 0, false), plain, 0.01, "kahramansız ordu aynı")
+	check_approx(March.army_seconds(db, s, troops, 4, 0, false), plain, 0.01, "kahramansız ordu aynı")
 
 
 func test_scroll_revive_is_instant_and_free() -> void:

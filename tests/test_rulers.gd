@@ -100,10 +100,10 @@ func test_effects() -> void:
 	check_approx(Research.battle_factor(db, s, "mizrakci", true) - Research.battle_factor(db, plain, "mizrakci", true), 0.12)
 	Rulers.end_army(s, army)
 	var troops: Dictionary[String, int] = {"mizrakci": 10}
-	check_approx(Expeditions.travel_time(db, s, troops, 3, 0), Expeditions.travel_time(db, plain, troops, 3, 0), 0.01,
+	check_approx(March.army_seconds(db, s, troops, 3, 0), March.army_seconds(db, plain, troops, 3, 0), 0.01,
 			"hükümdarsız ordu hızlanmaz")
-	check_approx(Expeditions.travel_time(db, s, troops, 3, 0, false, ["yavuz"] as Array[String]),
-			Expeditions.travel_time(db, plain, troops, 3, 0) / 1.15, 0.01)
+	check_approx(March.army_seconds(db, s, troops, 3, 0, false, ["yavuz"] as Array[String]),
+			March.army_seconds(db, plain, troops, 3, 0) / 1.15, 0.01)
 	s.rulers = ["kanuni"] as Array[String]
 	check_approx(Economy.upkeep_per_hour(db, s), Economy.upkeep_per_hour(db, plain) * 0.9, 0.0001)
 	check_approx(float(Raids.village_defense(db, s)["bonus"]) - float(Raids.village_defense(db, plain)["bonus"]), 0.12)

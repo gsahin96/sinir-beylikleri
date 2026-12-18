@@ -278,11 +278,11 @@ func test_carry_and_march_speed() -> void:
 	var s := _state()
 	var t := _troops({"mizrakci": 10})
 	check_eq(Combat.carry_capacity(db, t, Combat.carry_factor(db, s)), 400)
-	var travel := Expeditions.travel_time(db, s, t, 3, 0)
+	var travel := March.army_seconds(db, s, t, 3, 0)
 	s.tree_levels["heybe"] = 5
 	s.tree_levels["yol_bilgisi"] = 10
 	check_eq(Combat.carry_capacity(db, t, Combat.carry_factor(db, s)), 480, "taşıma +%20")
-	check_approx(Expeditions.travel_time(db, s, t, 3, 0), travel / 1.2, 0.001, "yürüyüş +%20")
+	check_approx(March.army_seconds(db, s, t, 3, 0), travel / 1.2, 0.001, "yürüyüş +%20")
 
 
 func test_loot_uses_carry_factor() -> void:

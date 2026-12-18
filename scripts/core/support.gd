@@ -111,7 +111,7 @@ static func send_home(db: GameDb, s: GameStateData, host: VillageState, group: S
 	back.troops = group.troops.duplicate()
 	back.from_village = from.id
 	back.start_time = now
-	back.end_time = now + Expeditions.travel_time(db, s, group.troops, host.x, host.y)
+	back.end_time = now + March.army_seconds(db, s, group.troops, host.x, host.y)
 	s.moves.append(back)
 	s.use_village(previous_village)
 	s.use_player(previous_player)

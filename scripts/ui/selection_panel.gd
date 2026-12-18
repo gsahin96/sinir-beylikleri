@@ -579,7 +579,7 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 			_add_detail("Köy hakkı", "%d / %d kullanılıyor" % [Villages.used(db, s), Villages.slots(db, s)])
 			var party := _settler_party(db, s)
 			if not party.is_empty():
-				_add_detail("Yol süresi", UiText.duration(Expeditions.travel_time(db, s, party, xy.x, xy.y)))
+				_add_detail("Yol süresi", UiText.duration(March.army_seconds(db, s, party, xy.x, xy.y)))
 			_button.visible = true
 			_button.text = "Köy kur (Göçmen gönder)"
 		else:
@@ -908,7 +908,7 @@ func _fill_adventure(db: GameDb, s: GameStateData, a: Adventure) -> void:
 	_title.text = "Macera"
 	_description.text = "Yalnızca kahraman gidebilir. Tehlikelidir; sağ dönerse deneyim ve kaynak kazanır."
 	_add_detail("Kaybolma", "%s sonra" % UiText.duration(a.expires_at - GameClock.now()))
-	_add_detail("Yol süresi", UiText.duration(Expeditions.travel_time(db, s, {} as Dictionary[String, int],
+	_add_detail("Yol süresi", UiText.duration(March.army_seconds(db, s, {} as Dictionary[String, int],
 			a.x, a.y, true)))
 	_add_detail("Can kaybı", "%s–%s (kahramanda %s)" % [
 			UiText.number(rules.health_base + rules.health_per_distance * d),

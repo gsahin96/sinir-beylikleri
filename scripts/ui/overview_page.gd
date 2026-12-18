@@ -395,7 +395,7 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 		values.append_array([UiText.number(unit.attack), UiText.number(unit.defense_infantry),
 				UiText.number(unit.defense_cavalry)])
 	if own:
-		var march := Expeditions.march_bonus(db, s)
+		var march := March.march_bonus(db, s)
 		columns.append(["stat_speed", "Hız (kare/sa); ordu en yavaş birliğinin hızıyla yürür"])
 		values.append([UiText.decimal(unit.speed), "+" + UiText.decimal(unit.speed * march) if march > 0.0 else "",
 				"Hız %s kare/sa%s\nOrdu, içindeki en yavaş birliğin (ve kahramanın) hızıyla yürür." % [
@@ -427,7 +427,7 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 		_fact(db, facts, "time", "Eğitim süresi", "%s  (×%s hızda)" % [UiText.duration(unit.train_time_sec / s.speed),
 				UiText.decimal(s.speed)])
 	elif unit.trainable:
-		var march := Expeditions.march_bonus(db, s)
+		var march := March.march_bonus(db, s)
 		_fact_bonus(db, facts, "stat_speed", "Hız", UiText.decimal(unit.speed),
 				"+" + UiText.decimal(unit.speed * march) if march > 0.0 else "", " kare/sa",
 				_march_breakdown(db, s))
@@ -896,7 +896,7 @@ func _combat_breakdown(db: GameDb, s: GameStateData, unit: UnitDef, attacking: b
 	return "\n".join(parts) if not parts.is_empty() else "Henüz geliştirme yok"
 
 
-## Ordu hızı artışının kaynakları (Expeditions.march_bonus).
+## Ordu hızı artışının kaynakları (March.march_bonus).
 static func _march_breakdown(db: GameDb, s: GameStateData) -> String:
 	var parts := PackedStringArray()
 	var tree := ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)

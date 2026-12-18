@@ -3,7 +3,7 @@ extends RefCounted
 ## Medeniyetler. Kaynak: data/civilizations.json (açıklama orada). Bkz. Civilizations.
 
 ## Bilinen bonus türleri ve azaltan olanlar (toplamı 1'den küçük olmalı).
-## march_speed: ordu yürüyüş hızı (Expeditions.travel_time), attack: tüm saldırılarda saldırı gücü (Research.battle_factor).
+## march_speed: ordu yürüyüş hızı (March.army_speed), attack: tüm saldırılarda saldırı gücü (Research.battle_factor).
 const BONUS_TYPES: Array[String] = ["raid_carry", "settler_training_time", "wall_bonus_per_level", "construction_time",
 		"march_speed", "attack", "infantry_training_time", "heal"]
 const REDUCING_TYPES: Array[String] = ["settler_training_time", "construction_time", "infantry_training_time"]

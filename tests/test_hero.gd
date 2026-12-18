@@ -86,8 +86,8 @@ func test_send_rules() -> void:
 	check_eq(Expeditions.resolve_type(db, Expedition.TYPE_ATTACK, _troops({"gozcu": 2}), true), Expedition.TYPE_ATTACK,
 			"gözcüler + kahraman yağmadır")
 	# Yol süresi: kahraman 8 kare/sa; Kılıç Ustası 6 ile en yavaş 6.
-	check_approx(Expeditions.travel_time(db, s, {} as Dictionary[String, int], 3, 0, true), 3.0 / 8.0 * 3600.0)
-	check_approx(Expeditions.travel_time(db, s, _troops({"kilic": 1}), 3, 0, true), 3.0 / 6.0 * 3600.0)
+	check_approx(March.army_seconds(db, s, {} as Dictionary[String, int], 3, 0, true), 3.0 / 8.0 * 3600.0)
+	check_approx(March.army_seconds(db, s, _troops({"kilic": 1}), 3, 0, true), 3.0 / 6.0 * 3600.0)
 	Expeditions.send(db, s, Expedition.TYPE_ATTACK, 3, 0, {} as Dictionary[String, int], 1000.0, true)
 	check(not Hero.is_home(s), "kahraman seferde")
 	check_eq(Expeditions.check_send(db, s, Expedition.TYPE_ATTACK, 3, 0, _troops({"gozcu": 1}), true),

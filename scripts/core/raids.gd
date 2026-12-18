@@ -89,10 +89,9 @@ static func warning_active(_db: GameDb, s: GameStateData, now: float) -> bool:
 	return s.raid_enabled and s.raid_march != null and now < s.raid_march.end_time
 
 
-## Obadan köye yürüyüş süresi (gerçek saniye): uzaklık ÷ march_speed × 3600 ÷ oyun hızı, en az min_warning_seconds.
+## Obadan köye yürüyüş süresi (gerçek saniye; March.seconds, sabit march_speed), en az min_warning_seconds.
 static func march_seconds(db: GameDb, s: GameStateData, camp: MapSite, home: VillageState) -> float:
-	var d := World.travel_distance(db, s, camp.x, camp.y, home.x, home.y)
-	return maxf(d / db.raids.march_speed * 3600.0 / maxf(s.speed, 0.001) * Seasons.travel_factor(db, s),
+	return maxf(March.seconds(db, s, camp.x, camp.y, home.x, home.y, db.raids.march_speed),
 			db.raids.min_warning_seconds)
 
 

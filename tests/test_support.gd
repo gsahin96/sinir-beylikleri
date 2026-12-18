@@ -157,7 +157,7 @@ func test_recall_and_send_back() -> void:
 	check(host.support.is_empty())
 	var back: Expedition = s.moves.back()
 	check(back.is_return())
-	check_approx(back.end_time - back.start_time, Expeditions.travel_time(db, s, _troops({"kilic": 10}), host.x, host.y))
+	check_approx(back.end_time - back.start_time, March.army_seconds(db, s, _troops({"kilic": 10}), host.x, host.y))
 	Simulation.advance(db, s, back.end_time + 0.5)
 	check_eq(s.troops["kilic"], 10, "eve döndü")
 	check_eq(Support.recall(db, s, host.id, s.last), Support.FAIL_NO_GROUP)

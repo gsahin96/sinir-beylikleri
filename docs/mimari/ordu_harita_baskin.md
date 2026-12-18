@@ -103,3 +103,22 @@
 - **Yerin son raporları:** oba, vaha, damar veya başka oyuncu köyü seçilince seçim panelinde "Raporlar" satırı ve o
   kareye ait son 4 rapor (keşif, yağma, savunma; maceralar hariç), zafer yeşil / başarısız kırmızı, ne kadar önce;
   tıklayınca Raporlar sayfası o raporla açılır (`EventBus.report_requested`). `SelectionPanel._add_tile_reports`.
+
+### 4.66 Yürüyüş modülü: yol süresi ve taşıma tek yerde (Görkem'in onayı, 2026-12-18; uygulandı)
+- **Nereden:** `/improve-codebase-architecture` taramasının 3. adayı; `/grill-me` ile kararlar: yedi yolculuğun hepsi tek
+  modülden geçer, **sayılar aynı kalır**, taşıma da modüle girer, modül ayrı dosya.
+- **`core/March`** (`scripts/core/march.gd`): `seconds(ax, ay, bx, by, speed)` her yolcunun ortak kısmı (nehirli yol
+  uzaklığı ÷ hız × 3600 ÷ oyun hızı × mevsim); `slowest_speed`; `army_speed(troops, with_hero, rulers)` (oyuncu ordusu:
+  en yavaş birlik, kahraman, `march_bonus` = Yol bilgisi + hükümdar + medeniyet, kahraman katılırsa `hero_bonus` =
+  ayakkabı); `army_seconds` (bağlam köyünden); `army_carry(troops, with_hero)` (birlikler + kahraman, × taşıma çarpanı,
+  kahraman katılırsa çanta). `Expeditions.travel_time / slowest_speed / march_bonus / hero_march_bonus` kalktı.
+- **Yolcular ve hızları:** seferler, ortak saldırı (`JointAttacks._travel`), desteklerin dönüşü, valinin yağması, bot,
+  seçim paneli ve gönderme penceresi `army_speed`; kervan `Caravans.speed` (Yol bilgisi + Ulak); eşkıya baskını
+  `raids.json › march_speed`; beylik ordusu ve gözcüsü `slowest_speed` (bonus yok).
+- **Bilerek korunan farklar** (Görkem sonra karar verecek): kervan medeniyet hızını almaz; beylik orduları ve gözcüleri
+  hiçbir hız bonusu almaz (Viking beyliği Viking yürüyüş bonusunu almaz); eşkıya baskını sabit hızla yürür; uyarı
+  süreleri en az `min_warning_seconds` / `attack_min_warning_seconds`.
+- **Doğrulama:** yedi yolculuğun süresi üç oyun hızında, ilkbahar ve kışta değişiklikten önce ve sonra 9 ondalığa kadar
+  aynı (geçici anlık görüntü aracı, silindi). Görünür tek değişiklik: gönderme penceresinin "Taşıma" önizlemesi artık
+  kahramanı ve çantayı sayıyor (eskiden yalnızca birlikler × taşıma çarpanı). Testler `tests/test_march.gd` (önizleme ≈
+  gerçek ganimet: ganimet kaynaklara orantılı bölünüp aşağı yuvarlandığından kaynak sayısı kadar eksik olabilir).

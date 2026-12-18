@@ -373,10 +373,7 @@ static func army_for(db: GameDb, site: MapSite) -> Dictionary[String, int]:
 ## Rakibin `target` köyüne yürüyüşü (gerçek saniye), en az min_warning_seconds.
 static func march_seconds(db: GameDb, s: GameStateData, site: MapSite, army: Dictionary[String, int],
 		target: VillageState) -> float:
-	var speed := Expeditions.slowest_speed(db, army)
-	var d := World.travel_distance(db, s, site.x, site.y, target.x, target.y)
-	var travel := d / speed * 3600.0 / maxf(s.speed, 0.001) * Seasons.travel_factor(db, s) \
-			if speed != INF and speed > 0.0 else 0.0
+	var travel := March.seconds(db, s, site.x, site.y, target.x, target.y, March.slowest_speed(db, army))   # bonus yok
 	return maxf(travel, db.rivals.attack_min_warning_seconds)
 
 

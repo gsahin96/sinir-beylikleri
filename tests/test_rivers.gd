@@ -61,9 +61,9 @@ func test_travel_times_use_river_distance() -> void:
 	var db := real_db()
 	var s := new_state()
 	var troops: Dictionary[String, int] = {"mizrakci": 5}
-	var plain := Expeditions.travel_time(db, s, troops, 4, 0)
+	var plain := March.army_seconds(db, s, troops, 4, 0)
 	_straight_river(s)
-	var with_river := Expeditions.travel_time(db, s, troops, 4, 0)
+	var with_river := March.army_seconds(db, s, troops, 4, 0)
 	check_approx(with_river, plain * (4.0 + db.world.river_crossing_penalty) / 4.0, 0.01, "sefer yolu nehri geçer")
 	var camp := MapSite.new()
 	camp.x = 4

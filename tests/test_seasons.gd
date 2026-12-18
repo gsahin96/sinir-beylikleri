@@ -40,9 +40,9 @@ func test_winter_slows_travel() -> void:
 	var db := real_db()
 	var s := new_state()
 	var troops: Dictionary[String, int] = {"mizrakci": 5}
-	var spring := Expeditions.travel_time(db, _at_day(s, 0.0), troops, 3, 0)
-	check_approx(Expeditions.travel_time(db, _at_day(s, 25.0), troops, 3, 0), spring * 1.25, 0.01, "kış ×1,25")
-	check_approx(Expeditions.travel_time(db, _at_day(s, 10.0), troops, 3, 0), spring, 0.01, "yaz etkisiz")
+	var spring := March.army_seconds(db, _at_day(s, 0.0), troops, 3, 0)
+	check_approx(March.army_seconds(db, _at_day(s, 25.0), troops, 3, 0), spring * 1.25, 0.01, "kış ×1,25")
+	check_approx(March.army_seconds(db, _at_day(s, 10.0), troops, 3, 0), spring, 0.01, "yaz etkisiz")
 
 
 func test_day_times_swing_between_solstices() -> void:

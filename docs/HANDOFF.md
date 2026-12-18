@@ -10,6 +10,16 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
+### ▶ 2026-12-18 (2): mimari tarama, yürüyüş modülü
+
+- `/improve-codebase-architecture` taraması yedi aday çıkardı (rapor geçici klasörde; özet: 1 Çarpışma, 2 Değer
+  kaynakları, 3 Yürüyüş, 4 Duyuru, 5 Süreli işler, 6 Simülasyon saati, 7 Çanta içeriği). Görkem 3'ü seçti.
+- **Yürüyüş modülü** (`ordu_harita_baskin.md` §4.66): `core/March`, yedi yolculuk tek yerde, sayılar aynı (anlık
+  görüntüyle doğrulandı); gönderme penceresinin taşıma önizlemesi kahramanı ve çantayı sayıyor. Genel Bakış'ın hız
+  dökümüne ayakkabı eklendi. 798 test.
+- **Görkem'e sonra sorulacak:** kervanın medeniyet hızı, beylik ordularının bonusu (Viking beyliği), eşkıya baskınının
+  sabit hızı (§4.66 "bilerek korunan farklar"). Sıradaki mimari adaylar 1, 2, 4–7.
+
 ### ▶ 2026-12-18: proje becerileri
 
 - `.claude/skills/`: mattpocock/skills'ten (commit 61703f8, MIT) dört beceri projeye uyarlandı: `/grill-me`,

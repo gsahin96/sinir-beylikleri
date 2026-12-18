@@ -32,8 +32,8 @@ func test_travel_time_uses_slowest_unit() -> void:
 	var s := _state()
 	s.speed = 10
 	# uzaklık 3, en yavaş Kılıç Ustası (6 kare/sa): 3 / 6 × 3600 / 10 = 180 sn
-	check_approx(Expeditions.travel_time(db, s, _troops({"kilic": 2, "akinci": 1}), 3, 0), 180.0)
-	check_approx(Expeditions.travel_time(db, s, _troops({"gozcu": 1}), 3, 4), 5.0 / 18.0 * 3600.0 / 10.0)
+	check_approx(March.army_seconds(db, s, _troops({"kilic": 2, "akinci": 1}), 3, 0), 180.0)
+	check_approx(March.army_seconds(db, s, _troops({"gozcu": 1}), 3, 4), 5.0 / 18.0 * 3600.0 / 10.0)
 
 
 func test_send_checks() -> void:
@@ -273,13 +273,13 @@ func test_hero_annexes_cleared_oasis() -> void:
 	# Hayvanları olan vahaya kahramansız: ilhak yok.
 	oasis.troops = {"kurt": 1} as Dictionary[String, int]
 	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 2, 1, _troops({"mizrakci": 5}), 1000.0), Expeditions.RESULT_OK)
-	Simulation.advance(db, s, 1000.0 + Expeditions.travel_time(db, s, _troops({"mizrakci": 5}), 2, 1) + 1.0)
+	Simulation.advance(db, s, 1000.0 + March.army_seconds(db, s, _troops({"mizrakci": 5}), 2, 1) + 1.0)
 	check(not oasis.annexed, "kahraman yoktu")
 	check_eq(oasis.troop_count(), 0, "temizlendi")
 	# Kahraman tek başına gider: ilhak.
 	var t := s.last
 	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 2, 1, {} as Dictionary[String, int], t, true), Expeditions.RESULT_OK)
-	Simulation.advance(db, s, t + Expeditions.travel_time(db, s, {} as Dictionary[String, int], 2, 1, true) + 1.0)
+	Simulation.advance(db, s, t + March.army_seconds(db, s, {} as Dictionary[String, int], 2, 1, true) + 1.0)
 	check(oasis.annexed, "kahramanla ilhak edildi")
 	var report: Dictionary = s.reports.filter(func(r: Dictionary) -> bool: return r.has("annex"))[0]
 	check_eq(report["annex"], "annexed")

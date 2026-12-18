@@ -53,8 +53,8 @@ func test_bonuses_march_speed_and_attack() -> void:
 	var troops: Dictionary[String, int] = {"karl": 10}
 	var ottoman: Dictionary[String, int] = {"mizrakci": 10}
 	# Karl ve Mızrakçı aynı hızda (7): Viking ordusu %15 hızlı yürür.
-	check_approx(Expeditions.travel_time(db, v, troops, 3, 4), Expeditions.travel_time(db, o, ottoman, 3, 4) / 1.15, 0.01)
-	check_approx(Expeditions.march_bonus(db, v), 0.15)
+	check_approx(March.army_seconds(db, v, troops, 3, 4), March.army_seconds(db, o, ottoman, 3, 4) / 1.15, 0.01)
+	check_approx(March.march_bonus(db, v), 0.15)
 	check_approx(Research.battle_factor(db, v, "karl", true), 1.05, 0.0001, "saldırı +%5")
 	check_approx(Research.battle_factor(db, v, "karl", false), 1.0, 0.0001, "savunmada yok")
 	check_approx(Research.battle_factor(db, o, "mizrakci", true), 1.0)
@@ -95,7 +95,7 @@ func test_rulers() -> void:
 	check_eq(s.rulers, ["ragnar"] as Array[String])
 	var army := Rulers.begin_army(s, s.rulers)   # savaş etkileri yalnızca katıldığı orduda
 	check_approx(Rulers.bonus(db, s, RulersDef.ATTACK), 0.12)
-	check_approx(Expeditions.march_bonus(db, s), 0.15, 0.0001, "real_db: medeniyet bonusu kapalı, yalnızca Ragnar")
+	check_approx(March.march_bonus(db, s), 0.15, 0.0001, "real_db: medeniyet bonusu kapalı, yalnızca Ragnar")
 	Rulers.end_army(s, army)
 
 

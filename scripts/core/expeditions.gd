@@ -37,43 +37,6 @@ const REPORT_ADVENTURE := "adventure"
 const REPORT_REBELLION := "rebellion"
 
 
-static func slowest_speed(db: GameDb, troops: Dictionary[String, int]) -> float:
-	var slowest := INF
-	for unit_id: String in troops:
-		if troops[unit_id] > 0:
-			slowest = minf(slowest, db.units[unit_id].speed)
-	return slowest
-
-
-## Bağlam köyünden (x, y) karesine gidiş süresi (saniye; Medrese › Yol bilgisi hızlandırır). Birlik ve kahraman
-## yoksa 0.
-static func travel_time(db: GameDb, s: GameStateData, troops: Dictionary[String, int], x: int, y: int,
-		with_hero: bool = false, rulers: Array[String] = []) -> float:
-	var speed := slowest_speed(db, troops)
-	if with_hero:
-		speed = minf(speed, Hero.speed(db, s))
-	if speed == INF or speed <= 0.0:
-		return 0.0
-	var army := Rulers.begin_army(s, rulers)   # hükümdarın ordu hızı yalnızca katıldığı orduya
-	speed *= 1.0 + march_bonus(db, s) + (hero_march_bonus(db, s) if with_hero else 0.0)
-	Rulers.end_army(s, army)
-	return World.travel_distance(db, s, s.village.x, s.village.y, x, y) / speed * 3600.0 / s.speed \
-			* Seasons.travel_factor(db, s)
-
-
-## Ordu hızı artışı (oran): Medrese › Yol bilgisi + hükümdar (Yavuz / Caesar / Ragnar; yalnızca katıldığı ordu,
-## Rulers.begin_army) + medeniyet (Vikingler).
-static func march_bonus(db: GameDb, s: GameStateData) -> float:
-	return ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED) + Rulers.bonus(db, s, RulersDef.MARCH_SPEED) \
-			+ Civilizations.bonus(db, s, "march_speed")
-
-
-## Kahramanın ayakkabısının ordu hızı artışı (army_speed_pct; Görkem, 2026-12-16): kahraman orduya katılınca ya da tek
-## başına giderken.
-static func hero_march_bonus(db: GameDb, s: GameStateData) -> float:
-	return HeroItems.bonus(db, s, "army_speed_pct") if Hero.is_alive(s) else 0.0
-
-
 static func only_scouts(db: GameDb, troops: Dictionary[String, int]) -> bool:
 	for unit_id: String in troops:
 		if troops[unit_id] > 0 and not db.units[unit_id].scout:
@@ -238,7 +201,7 @@ static func send(db: GameDb, s: GameStateData, type: String, x: int, y: int,
 	if type == Expedition.TYPE_JOIN:
 		move.target_id = JointAttacks.camp_at(s, x, y).id
 	move.start_time = now
-	move.end_time = now + travel_time(db, s, clean, x, y, with_hero, rulers)
+	move.end_time = now + March.army_seconds(db, s, clean, x, y, with_hero, rulers)
 	s.moves.append(move)
 	Pvp.on_sent(s, move)
 	return RESULT_OK
@@ -412,8 +375,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	var loot: Dictionary[String, int] = {}
 	var healed: Dictionary[String, int] = {}
 	if fight["attacker_won"]:
-		loot = Combat.take_loot(db, site.stash, Combat.carry_capacity(db, survivors, Combat.carry_factor(db, s, move.hero),
-				Hero.carry(db, s) if move.hero else 0))
+		loot = Combat.take_loot(db, site.stash, March.army_carry(db, s, survivors, move.hero))
 		healed = Combat.healed(fight["attacker_losses"], Combat.heal_ratio(db, s))
 		Quests.count(s, Quests.COUNTER_HEALED, Combat.total(healed))
 		if site.is_camp():

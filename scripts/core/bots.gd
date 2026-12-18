@@ -246,7 +246,7 @@ static func _send_support(db: GameDb, s: GameStateData, host: VillageState, dead
 		if troops.is_empty():
 			continue
 		s.use_village(v)
-		if now + Expeditions.travel_time(db, s, troops, host.x, host.y) >= deadline:
+		if now + March.army_seconds(db, s, troops, host.x, host.y) >= deadline:
 			continue
 		best = v
 		best_distance = d

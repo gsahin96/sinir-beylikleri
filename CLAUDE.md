@@ -105,7 +105,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
 - Testler: `tests/test_*.gd` dosyaları `TestCase`'ten türer, `test_` ile başlayan her metot bir testtir. Çalıştırma: `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1).
 
-### 4.9–4.65 Ayrıntılı bölümler: `docs/mimari/` (dizin)
+### 4.9–4.66 Ayrıntılı bölümler: `docs/mimari/` (dizin)
 - **Kural:** §4.9–§4.48 (uygulanmış sistemlerin ayrıntısı) 2026-12-13'ten beri `docs/mimari/` altındaki dosyalarda; metin
   aynen taşındı, bölüm numaraları ve karar tarihleri korundu. Bu dosyalar CLAUDE.md'nin parçasıdır, kararların tek
   kaynağı yine bu ikisidir. **Bir konuda çalışmadan önce aşağıdaki dizinden o konunun dosyasını oku** (kod, kayıt biçimi,
@@ -173,6 +173,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.63 | Köy: binalar sokağa dönük (arka yüzler aynalanır), binaya göre arsa boyutu ve yeni yerleşim, meydan ve sokak dekorları, Ağıl/Tabakhane/Aşhane ve Atölye medeniyete göre | `docs/mimari/gorseller.md` |
 | 4.64 | Bölgeyi nüfus tutar (beylikler ve takımlar dahil), ZP köyde birikir, Reis'le geçer, mancınık Konak'ı yıkınca silinir | `docs/mimari/zafer_unvan_tempo.md` |
 | 4.65 | Kahramanda çanta (ordunun taşıması), ayakkabı (kahramanlı ordunun hızı), canlandırma parşömeni (macera, Çarşı, Medrese) | `docs/mimari/kahraman.md` |
+| 4.66 | Yürüyüş modülü (`core/March`): yol süresi ve ordunun taşıması tek yerde, yolcuya göre hız | `docs/mimari/ordu_harita_baskin.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
@@ -276,7 +277,7 @@ Sonraki binalar prototipte yok (yol haritası 6, Onur'un onayladığı sayılar;
 - **10 Eşkıya Obası:** Köye uzaklık ≥ 2, göl üzerinde değil. Seviye = sınırla(yuvarla(uzaklık/2.4 + rastgele·0.8), 1, 4). Birlikler: eşkıya 4 + 5·seviye + (0–3); seviye ≥ 3 ise okçu 3·seviye + (0–2). Başlangıç ganimeti her kaynaktan 260·seviye. Ganimet saatte seviye × 18 × hız artar, üst sınır 700·seviye. **Obalar zamanla güçlenir** (Görkem, 2026-12-14): her 3 oyun gününde bir seviye, en çok 7 (`docs/mimari/rakipler.md` sonu).
 - **6 Vaha:** Rastgele bir kaynak türü, seviye 1–3. Savunanlar: Sv1 kurt 5–8; Sv2 kurt 6 + domuz 4–6; Sv3 domuz 6 + ayı 3–4. Kendi kaynağından ganimet 400·seviye; saatte seviye × 30 × hız artar, üst sınır 900·seviye.
 - Savunanları sıfırlanan oba/vaha, 6 saat ÷ hız sonra tam güçle yeniden dolar.
-- **Yolculuk süresi** = uzaklık (Öklid) ÷ en yavaş birliğin hızı × 3600 ÷ hız (saniye). Dönüş aynı süre.
+- **Yolculuk süresi** = uzaklık (Öklid) ÷ en yavaş birliğin hızı × 3600 ÷ hız (saniye). Dönüş aynı süre. Hesap tek yerde: `core/March` (§4.66).
 - **Keşif:** Yalnızca gözcülerden oluşan sefer. Hedefteki birlikleri ve ganimeti rapor eder. Hedefte gözcü varsa
   gözcüler karşılaşır (Görkem'in isteği, 2026-12-11; `core/Scouting`, `units.json › scout_power`
   10): gözleme gücü A > D ise keşif başarılı, saldıran gözcülerin (D/A)^1,5'i düşer; değilse keşif başarısız,

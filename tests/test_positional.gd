@@ -40,9 +40,9 @@ func test_travel_time_is_from_context_village() -> void:
 	var pair := _state()
 	var s: GameStateData = pair[0]
 	var second: VillageState = pair[1]
-	var from_capital := Expeditions.travel_time(db, s, _troops({"gozcu": 1}), 3, 0)
+	var from_capital := March.army_seconds(db, s, _troops({"gozcu": 1}), 3, 0)
 	s.use_village(second)
-	var from_second := Expeditions.travel_time(db, s, _troops({"gozcu": 1}), 3, 0)
+	var from_second := March.army_seconds(db, s, _troops({"gozcu": 1}), 3, 0)
 	s.use_village(s.capital())
 	check_approx(from_capital, 3.0 / 18.0 * 3600.0, 0.01)
 	check_approx(from_second, Vector2(-2, -5).length() / 18.0 * 3600.0, 0.01, "ikinci köyden uzaklık")

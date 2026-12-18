@@ -285,10 +285,10 @@ func _update_info() -> void:
 		_attack.disabled = true
 	else:
 		_info.text = "Yol süresi %s  ·  %s  ·  Taşıma %s" % [
-				UiText.duration(Expeditions.travel_time(db, GameState.data, troops, _x, _y, with_hero,
+				UiText.duration(March.army_seconds(db, GameState.data, troops, _x, _y, with_hero,
 						_selected_rulers())),
 				_slowest_text(db, troops, with_hero),
-				UiText.number(Combat.carry_capacity(db, troops, Combat.carry_factor(db, GameState.data)))]
+				UiText.number(March.army_carry(db, GameState.data, troops, with_hero))]
 		_attack.disabled = false
 	_scout.disabled = _selected(true).is_empty()
 	# Mancınık yalnızca oyuncu köyünde bina vurur (obada, vahada, rakipte hedef yok).

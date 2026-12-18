@@ -108,11 +108,11 @@ static func best_target(db: GameDb, s: GameStateData) -> Dictionary:
 		var troops := army_for(db, s, pool, worst_defense(db, site))
 		if troops.is_empty():
 			continue
-		var travel := Expeditions.travel_time(db, s, troops, site.x, site.y)
+		var travel := March.army_seconds(db, s, troops, site.x, site.y)
 		var stash := 0.0
 		for res_id: String in site.stash:
 			stash += site.stash[res_id]
-		var loot := minf(stash, Combat.carry_capacity(db, troops, Combat.carry_factor(db, s)))
+		var loot := minf(stash, March.army_carry(db, s, troops))
 		var score := loot / maxf(travel, 1.0)
 		if score > best_score:
 			best_score = score

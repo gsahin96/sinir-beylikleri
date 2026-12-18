@@ -86,9 +86,9 @@ func test_mount_speeds_up_adventures() -> void:
 	var db := real_db()
 	var s := _state()
 	var empty: Dictionary[String, int] = {}
-	var slow := Expeditions.travel_time(db, s, empty, 4, 0, true)
+	var slow := March.army_seconds(db, s, empty, 4, 0, true)
 	s.hero_equipped["mount"] = "kuheylan"
-	check_approx(Expeditions.travel_time(db, s, empty, 4, 0, true), slow * db.hero.speed / (db.hero.speed + 10.0), 0.01)
+	check_approx(March.army_seconds(db, s, empty, 4, 0, true), slow * db.hero.speed / (db.hero.speed + 10.0), 0.01)
 
 
 func test_roll_distribution() -> void:
