@@ -39,12 +39,24 @@ static var _spark_mesh: Mesh
 ## `slot` (varlığın konum düğümü, `parent`'ın içinde) için inşaat bitişi; `radius` arsanın yarı genişliği (m).
 ## Yeni aşamanın çizimi o karede yüklenir (uzun bir kare); efekt iki kare sonra başlar ki o kare yutmasın.
 static func build_done(parent: Node3D, slot: Node3D, radius: float) -> void:
-	var at := slot.position
+	# Yer konumu ilk çağrıda saklanır: düşüş sürerken gelen ikinci bitiş (aynı arazi, üst üste iki seviye) havadaki
+	# konumu yer sanıyor, arazi 1,6 m yukarıda kalıyordu (Görkem, 2026-12-18: "kil arazisi havada kaldı").
+	var at := rest_position(slot)
+	var token := int(slot.get_meta(&"fx_token", 0)) + 1
+	slot.set_meta(&"fx_token", token)
+	var running: Variant = slot.get_meta(&"fx_tween") if slot.has_meta(&"fx_tween") else null
+	if running is Tween and (running as Tween).is_valid():
+		(running as Tween).kill()
+	slot.scale = Vector3.ONE
 	slot.position.y = at.y + SETTLE_DROP
+	if not parent.is_inside_tree():
+		return   # ağaçta değil (eşzamanlı testler): kare beklenemez
 	for i in 2:
 		await parent.get_tree().process_frame
 	if not is_instance_valid(slot) or not is_instance_valid(parent):
 		return
+	if int(slot.get_meta(&"fx_token", 0)) != token:
+		return   # bu arada yeni bir bitiş geldi: o oturtur
 	# Yere değdiği an: toz halkası ve kıvılcımlar.
 	var land := func() -> void:
 		if is_instance_valid(parent):
@@ -58,6 +70,18 @@ static func build_done(parent: Node3D, slot: Node3D, radius: float) -> void:
 	tween.tween_property(slot, "scale", SQUASH, SQUASH_TIME * 0.3)
 	tween.tween_property(slot, "scale", Vector3.ONE, SQUASH_TIME).set_trans(Tween.TRANS_BACK) \
 			.set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func() -> void:
+		if is_instance_valid(slot):
+			slot.remove_meta(&"fx_rest")
+			slot.remove_meta(&"fx_tween"))
+	slot.set_meta(&"fx_tween", tween)
+
+
+## `slot`'un yer konumu: efekt sürüyorsa saklanan, değilse şimdiki (ve saklanır).
+static func rest_position(slot: Node3D) -> Vector3:
+	if not slot.has_meta(&"fx_rest"):
+		slot.set_meta(&"fx_rest", slot.position)
+	return slot.get_meta(&"fx_rest")
 
 
 static func _burst(parent: Node3D, at: Vector3, process: ParticleProcessMaterial, mesh: Mesh, amount: int,

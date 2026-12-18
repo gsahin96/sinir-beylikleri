@@ -249,3 +249,9 @@
   için hata sesi de çalmasın diye `Sound.skip_error_sound` kurulur; + basmada başarı yine `fanfare`.
 - **İnşaat bitme sesi şimdilik kapalı** (Görkem, 2026-12-16): `audio.json › build_done.files` boş (Sound "ses kapalı"
   sayar); geri açmak için `["res://assets/audio/sfx/anvil.ogg"]`.
+- **Hata (2026-12-18, Görkem: "kil arazisi havada kaldı"):** `EventFx.build_done` yer konumunu o anki konumdan
+  alıyordu; aynı varlık için düşüş (0,5 sn) sürerken ikinci bir bitiş gelince havadaki konumu yer sanıyor, arazi
+  `SETTLE_DROP` (1,6 m) yukarıda kalıyordu. Artık yer konumu ilk çağrıda saklanır (`rest_position`, meta `fx_rest`),
+  yeni çağrı süren canlandırmayı keser (`fx_tween`) ve beklerken gelen eskisini düşürür (`fx_token`). Test
+  `test_event_fx.gd` (kareler testte beklenemediği için yalnızca yer konumu; kare kare deneme düzeltmeden önce 1,598 m,
+  sonra 0,000 m).
