@@ -484,12 +484,17 @@ static func _validate(spec: Dictionary, raw: Dictionary) -> Dictionary:
 	return args
 
 
-## Tam sayı (JSON'dan gelen tam değerli ondalık dahil); değilse null.
+## Ağdan gelen sayıların sınırı: maliyet × adet çarpımı 64 bitte taşıp eksiye düşmesin (eksi maliyet ödenince
+## kaynak artıyordu; denetim 2026-12-18).
+const MAX_ARG := 1_000_000_000
+
+
+## Tam sayı (JSON'dan gelen tam değerli ondalık dahil); değilse ya da ±MAX_ARG'ı aşıyorsa null.
 static func _as_int(value: Variant) -> Variant:
-	if value is int:
-		return value
-	if value is float and is_finite(value) and floorf(value) == value:
+	if value is float and is_finite(value) and floorf(value) == value and absf(value) <= MAX_ARG:
 		return int(value)
+	if value is int and absi(value) <= MAX_ARG:
+		return value
 	return null
 
 

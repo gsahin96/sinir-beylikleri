@@ -27,6 +27,20 @@ func test_unknown_command_and_bad_args() -> void:
 	check_eq(Commands.execute(db, s, 9, "upgrade_field", {"index": 0}, 1000.0)["code"], Commands.FAIL_UNKNOWN_PLAYER)
 
 
+## Maliyet × adet 64 bitte taşınca eksi maliyet ödenip kaynak artıyordu (denetim 2026-12-18).
+func test_huge_numbers_are_rejected() -> void:
+	var db := real_db()
+	var s := new_state()
+	s.village.building_levels["kisla"] = 1
+	var before := s.resources.duplicate()
+	var args: Dictionary = JSON.parse_string('{"unit_id": "mizrakci", "count": 368943325723492352}')
+	check_eq(Commands.execute(db, s, 1, "train", args, 1000.0)["code"], Commands.FAIL_BAD_ARGS)
+	check_eq(Commands.execute(db, s, 1, "train", {"unit_id": "mizrakci", "count": 368943325723492352}, 1000.0)["code"],
+			Commands.FAIL_BAD_ARGS, "int olarak da")
+	check_eq(s.resources, before, "kaynaklar değişmedi")
+	check(s.training_queue.is_empty())
+
+
 func test_json_numbers_are_accepted() -> void:
 	var db := real_db()
 	var s := new_state()

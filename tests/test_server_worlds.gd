@@ -56,3 +56,20 @@ func test_list_activate_worlds() -> void:
 	check_eq(", ".join(worlds[1]["names"]), "Görkem, Ali", "önceki şu anki dünya listede")
 	check(not ServerSettings.activate_world(DIR, "yok"), "olmayan dünya açılmaz")
 	_clear()
+
+
+## Yerine koyarken kesilen yazmada world.json yoktur, .tmp tamdır: dünya .tmp'den okunur (boş dünya kurulmaz).
+func test_load_world_falls_back_to_tmp() -> void:
+	_begin()
+	var db := real_db()
+	var s := new_state()
+	s.village.name = "Yarım"
+	check(ServerStorage.write_json(DIR + "/world.json", SaveCodec.encode(s)))
+	check(not FileAccess.file_exists(DIR + "/world.json.tmp"), "başarılı yazmada .tmp kalmaz")
+	DirAccess.rename_absolute(DIR + "/world.json", DIR + "/world.json.tmp")
+	var loaded := ServerStorage.load_world(db, DIR + "/world.json", 1000.0)
+	check(loaded != null, ".tmp okundu")
+	if loaded != null:
+		check_eq(loaded.village.name, "Yarım")
+	check_eq(ServerStorage.load_world(db, DIR + "/yok.json", 1000.0), null, "hiçbiri yoksa dünya yok")
+	_clear()

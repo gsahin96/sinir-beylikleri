@@ -1,29 +1,40 @@
 class_name ServerStorage
 extends RefCounted
 ## Sunucu dosyaları: güvenli JSON yazma (önce .tmp, sonra yerine koyma), dünya kaydı, yedekler.
+## `write_json` yerel kaydın da (SaveSystem) tek yazma yoludur.
 
-## Dosyaya güvenli yazar. Başarılıysa true.
+## Dosyaya güvenli yazar: önce `path`.tmp; yazma hatasızsa (disk dolu değil) asıl dosyanın yerine konur, yoksa asıl
+## dosyaya dokunulmaz. Başarılıysa true. Yerine koyarken kesilirse asıl dosya yoktur, .tmp tamdır (okuyanlar ona bakar).
 static func write_json(path: String, data: Dictionary) -> bool:
 	var tmp := path + ".tmp"
 	var file := FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
-		push_error("[Sunucu] Yazılamadı: %s (%s)" % [tmp, error_string(FileAccess.get_open_error())])
+		push_error("[Kayıt] Yazılamadı: %s (%s)" % [tmp, error_string(FileAccess.get_open_error())])
 		return false
-	file.store_string(JSON.stringify(data, "\t", false, true))
+	var written := file.store_string(JSON.stringify(data, "\t", false, true))
+	file.flush()
+	var err := file.get_error()
 	file.close()
+	if not written or err != OK:
+		push_error("[Kayıt] Yazma yarım kaldı, asıl dosyaya dokunulmadı: %s (%s)" % [tmp, error_string(err)])
+		return false
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
-	var err := DirAccess.rename_absolute(tmp, path)
+	err = DirAccess.rename_absolute(tmp, path)
 	if err != OK:
-		push_error("[Sunucu] Yerine konamadı: %s (%s)" % [path, error_string(err)])
+		push_error("[Kayıt] Yerine konamadı: %s (%s)" % [path, error_string(err)])
 		return false
 	return true
 
 
-## Dünyayı okur (yoksa null). Okunamazsa dosya kenara alınır.
+## Dünyayı okur (yoksa null). Okunamazsa dosya kenara alınır. world.json yoksa ama .tmp varsa önceki yazma yerine
+## konurken kesilmiştir: .tmp okunur (yoksa boş dünya kurulup eskisinin üzerine yazılırdı).
 static func load_world(db: GameDb, path: String, now: float) -> GameStateData:
 	if not FileAccess.file_exists(path):
-		return null
+		if not FileAccess.file_exists(path + ".tmp"):
+			return null
+		push_warning("[Sunucu] %s yok, yarıda kalan yazmanın .tmp dosyası okunuyor." % path)
+		path += ".tmp"
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
 		push_error("[Sunucu] Dünya kaydı okunamadı: %s" % path)

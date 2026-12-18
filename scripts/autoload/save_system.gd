@@ -99,21 +99,10 @@ func save_state(state: GameStateData, closing: bool = false) -> bool:
 					+ "Kapatıp tek pencerede oyna.", "warning")
 		return false
 	state.clock_offset = GameClock.saved_offset()
-	var file := FileAccess.open(root + TEMP_FILE, FileAccess.WRITE)
-	if file == null:
-		push_error("[SaveSystem] Kayıt yazılamadı: %s" % error_string(FileAccess.get_open_error()))
-		return false
 	var encoded := SaveCodec.encode(state)
 	if closing:
 		encoded[CLOSED_AT] = Time.get_unix_time_from_system()
-	file.store_string(JSON.stringify(encoded, "\t", false, true))
-	file.close()
-	var dir := DirAccess.open(root)
-	if dir.file_exists(SAVE_FILE):
-		dir.remove(SAVE_FILE)
-	var err := dir.rename(TEMP_FILE, SAVE_FILE)
-	if err != OK:
-		push_error("[SaveSystem] Kayıt dosyası yerine konamadı: %s" % error_string(err))
+	if not ServerStorage.write_json(root + SAVE_FILE, encoded):   # .tmp = TEMP_FILE; yarım yazma kaydı bozmaz
 		return false
 	_owned_seed = state.map_seed
 	return true
@@ -147,12 +136,8 @@ func archive_current(state: GameStateData) -> String:
 	src[ARCHIVED_AT] = float(src[CLOSED_AT]) if _is_number(src.get(CLOSED_AT)) else Time.get_unix_time_from_system()
 	src.erase(CLOSED_AT)
 	var name := _unique_old_name()
-	var file := FileAccess.open(root + name, FileAccess.WRITE)
-	if file == null:
-		push_error("[SaveSystem] Kayıtlı oyun yazılamadı: %s" % error_string(FileAccess.get_open_error()))
+	if not ServerStorage.write_json(root + name, src):   # yazılamazsa save.json silinmez
 		return ""
-	file.store_string(JSON.stringify(src, "\t", false, true))
-	file.close()
 	DirAccess.open(root).remove(SAVE_FILE)
 	_owned_seed = NO_OWNER
 	print("[SaveSystem] Oyun kayıtlı oyunlara kaldırıldı: %s%s" % [root, name])
