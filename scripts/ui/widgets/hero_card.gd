@@ -289,7 +289,7 @@ func _refresh_stats(db: GameDb, s: GameStateData) -> void:
 	_stat_labels["carry"].text = "Taşıma %s" % UiText.number(Hero.carry(db, s))
 	_stat_labels["carry"].set_tooltip_bbcode("[b]Taşıma %s[/b]\n%s taban + seviye %d × %d%s\n[color=#%s]Yağmada ganimet taşır; Medrese › Heybe ona da uygulanır.[/color]" % [
 			UiText.number(Hero.carry(db, s)), UiText.number(db.hero.carry), Hero.level(db, s), db.hero.carry_per_level,
-			" [color=#%s]+ %s binek[/color]" % [green, UiText.number(mount_carry)] if mount_carry > 0 else "", muted])
+			" [color=#%s]+ %s binek ve çanta[/color]" % [green, UiText.number(mount_carry)] if mount_carry > 0 else "", muted])
 	var extras := PackedStringArray()
 	if HeroItems.bonus(db, s, "adventure_damage") > 0.0:
 		extras.append("macerada can kaybı −%%%s" % UiText.percent(HeroItems.bonus(db, s, "adventure_damage")))

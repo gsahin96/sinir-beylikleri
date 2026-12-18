@@ -47,7 +47,11 @@ func _ready() -> void:
 
 	add_child(FxLayer.new())   # arayüz efektleri (uçan kaynak simgeleri vb.)
 	var db := GameData.db
-	var loaded := SaveSystem.load_state(db)   # kaydın saat kaymasını da kurar (dondurulmuş kayıtlı oyun)
+	# Headless çalışma (betik denetimi `--headless --path . --quit`) oyuncunun kaydına dokunmaz (2026-12-18: oyun
+	# açıkken denetim kaydı kayıtlı oyunlara kaldırıyordu; açık pencere "başka pencerede açılmış" deyip kaydetmeyi
+	# bırakıyor, sonraki ilerleme (ör. yeni köy) kayboluyordu). Sunucu kipi yukarıda ayrıldı.
+	var headless := DisplayServer.get_name() == "headless"
+	var loaded: GameStateData = null if headless else SaveSystem.load_state(db)   # kaydın saat kaymasını da kurar
 	# Açılışta bütün oyunlar kapalı (Görkem'in isteği, 2026-12-13): oynanmış son oyun olduğu gibi kayıtlı oyunlara
 	# kaldırılır (dondurulur; kapalıyken geçen süre açılınca işlenir), arkada oynanmamış boş bir oyun durur.
 	if loaded != null and not GameState.is_fresh_state(loaded):
@@ -56,7 +60,8 @@ func _ready() -> void:
 		GameClock.offset = 0.0
 	GameState.boot(loaded, GameClock.now(), {"quiet": true})
 	GameClock.start(db.balance.tick_interval_sec)
-	SaveSystem.start_autosave(db.balance.autosave_interval_sec)
+	if not headless:
+		SaveSystem.start_autosave(db.balance.autosave_interval_sec)
 	EventBus.view_requested.connect(show_view)
 	# Anasayfadayken 3B sahne (bulutlar, kuşlar, efektler) durur (Görkem, 2026-12-15).
 	EventBus.home_requested.connect(func() -> void: $World.process_mode = Node.PROCESS_MODE_DISABLED)

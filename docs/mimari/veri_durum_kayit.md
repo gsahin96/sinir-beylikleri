@@ -37,3 +37,15 @@
   hız, harita, son oynanış; "Aç" / iki tıklamalı "Sil"; daha yeni sürümün kaydı açılmaz). Kayıt sürümü değişmedi
   (v38 henüz yayınlanmadı; `clock_offset` eksikse 0).
 - Kayıt biçimi değişirse: `SaveCodec.CURRENT_VERSION` artırılır ve `_migrate_step`'e bir dal eklenir.
+
+### 2026-12-18: headless denetim oyuncunun kaydına dokunmaz
+- **Hata (Görkem: "Roma oyununda ikinci köy, kapatıp açınca görünmüyordu; oyun hâlâ doğru kapanmıyor"):** kapanış
+  değil. Oyun açıkken çalışan betik denetimi (`--headless --path . --quit`, §4.8) ana sahneyi açıyor, `main.gd` de
+  açılış kuralıyla oynanmış oyunu kayıtlı oyunlara kaldırıyordu (`save.json` → `save.old-…`). Açık pencere
+  `_may_write` ile "başka pencerede açılmış" deyip kaydetmeyi bırakıyor; o andan sonraki ilerleme kayboluyor,
+  yeniden açılışta oyun Kayıtlı Oyunlar'da eski hâliyle duruyordu.
+- **Düzeltme:** `main.gd` headless çalışmada (sunucu kipi ondan önce ayrılır) kaydı okumaz, kaldırmaz, otomatik
+  kayıt başlatmaz. Birim testi için uygun bir dikiş yok (sahne açılışı); kırmızı/yeşil denetim ayrı `APPDATA` ile
+  `--quit` çalıştırıp `save.json`'un yerinde kaldığına bakmaktı.
+- **Kahraman (aynı gün):** çantalar bineğin yarısı kadar düz taşıma da verir (`carry` 30/60/100/150); yüzdesi
+  (`army_carry_pct`) seferde kahramanınki dahil ordunun toplamına zaten uygulanıyordu.

@@ -38,6 +38,14 @@ func test_bag_raises_army_carry_only_with_hero() -> void:
 	check_approx(Combat.carry_factor(db, s, true), base, 0.0001, "ölü kahramanın çantası işlemez")
 
 
+func test_bag_raises_hero_own_carry() -> void:
+	var db := real_db()
+	var s := new_state()
+	var base := Hero.carry(db, s)
+	s.hero_equipped["bag"] = "sirma_heybe"
+	check_eq(Hero.carry(db, s), base + 100, "çanta kahramanın kendi taşımasını da artırır (Görkem, 2026-12-18)")
+
+
 func test_boots_speed_up_army_with_hero() -> void:
 	var db := real_db()
 	var s := new_state()
