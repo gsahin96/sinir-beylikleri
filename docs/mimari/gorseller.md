@@ -320,3 +320,15 @@
 - **Maliyet:** AMD RX 6700'de köy (seviye 10, 1080p) kare başına GPU 8,6 → 11,4 ms (SSIL ~0,5 ms). Zayıf ekran
   kartlarında ağır gelirse Ayarlar'a bir "gelişmiş ışık" seçeneği eklenebilir (henüz yok).
 - **Önizleme:** `tools/koy_onizle.tscn` artık `--view fields|map` da alır (Araziler, Harita).
+
+### 4.70 Blender .glb bina sarmalayıcısı ve Osmanlı Merkez Konak 1–3 (2026-12-18)
+- **Genel sarmalayıcı** (`GlbBuildingModel`, `scripts/world/models/glb_building_model.gd`, `scenes/models/glb_building_model.tscn`):
+  `BuildingModel` alt sınıfı; `_bake_static` ve `_mirror_facades` kapalıdır (`visuals.json › params.glb` ve `params.textures`).
+  `Chimney_*` düğümlerine otomatik `Ambience.smoke` bağlar, `NightLight_*` konumuna `OmniLight3D` kurar, `SpinX_/Y_/Z_` düğümlerini
+  döndürür, `WindowGlass` / `Glass` / `Lamp` malzemelerini `NightLights.register` ile gece ışığına verir ve diğer tüm yüzeylerde
+  örneğe özel kopyalanmış `StandardMaterial3D` üstünde paylaşımlı doku + normal harita + seçim parıltısı çalıştırır. Mesh AABB'sinden
+  `_top` hesaplanır; `plot_size`, `plot_fit`, `scale`, `facing` ve inşaat iskelesi `BuildingModel` ile aynı kalır.
+- **Paylaşımlı doku ve üreticiler** (oyun paketine girmeyen geliştirme betikleri): `tools/blender/osmanli_dokular.py` ortak 11 PNG
+  doku/normal haritasını `assets/models/osmanli/textures/` altına, `tools/blender/osmanli_konak.py` ise Blender 5.3 ile gömülü PNG
+  taşımayan `assets/models/osmanli/konak_1..3.glb` dosyalarını üretir. `data/visuals.json` içinde şimdilik yalnızca Osmanlı `konak`
+  (aşama 1–3) bu hatta geçirildi; eski `konak_model` yedeği durur.

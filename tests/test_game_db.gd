@@ -72,7 +72,8 @@ func test_visual_lookup() -> void:
 	check_eq(db.visuals.params_for("degirmen", 2).get("stage"), 2, "en fazla seviye 5 olan binalarda eşikler 0/2/4")
 	for building_id in db.building_ids:
 		check(db.visuals.scene_for(building_id, 1).begins_with("res://scenes/models/"), "%s modelli" % building_id)
-	check_eq(db.visuals.scene_for("konak", 3), "res://scenes/models/konak_model.tscn", "2B denemenin sonu (§4.37)")
+	check_eq(db.visuals.scene_for("konak", 3), "res://scenes/models/glb_building_model.tscn",
+			"Osmanlı Merkez Konak Blender .glb sarmalayıcısını kullanır (§4.70)")
 	# Hiçbir bina kuralı 2B çizim kullanmaz (2026-12-16; gece ışığı ve ölçü için); medeniyete özgü kurallar dahil.
 	# Seçim panelinin resmi (params.image) kalır.
 	for building_id: String in db.visuals.entity_rules:
@@ -441,3 +442,89 @@ func test_svgs_are_kept_as_files() -> void:
 				continue
 			var text := FileAccess.get_file_as_string(import_path)
 			check(text.contains("importer=\"keep\""), "%s/%s \"keep\" ile içe aktarılmalı (yoksa dışa aktarılan oyunda bulunamaz)" % [dir_path, file])
+
+
+func test_glb_buildings_load_with_shared_textures_smoke_and_glow() -> void:
+	var db := real_db()
+	for entity_id: String in db.visuals.entity_rules:
+		for rule: Dictionary in db.visuals.entity_rules[entity_id]:
+			var glb_path := str(rule.get("params", {}).get("glb", ""))
+			if not glb_path.is_empty():
+				check(ResourceLoader.exists(glb_path), "%s .glb kaynağı var: %s" % [entity_id, glb_path])
+
+	var packed := load("res://scenes/models/glb_building_model.tscn") as PackedScene
+	check(packed != null, "glb_building_model.tscn yüklenebilmeli")
+	if packed == null:
+		return
+
+	var tree := Engine.get_main_loop() as SceneTree
+	var model := packed.instantiate() as GlbBuildingModel
+	check(model != null, "GlbBuildingModel örneklendi")
+	if model == null:
+		return
+	tree.root.add_child(model)
+
+	var tops: Array[float] = []
+	var stone_textures: Array[Texture2D] = []
+	var smoke_counts: Array[int] = []
+	for lvl: int in [1, 5, 10]:
+		var info := {
+			"id": "konak",
+			"name": "Merkez Konak",
+			"level": lvl,
+			"max_level": 10,
+			"params": db.visuals.params_for("konak", lvl),
+			"selected": true,
+			"under_construction": false,
+			"plot_size": 6.5,
+			"plot_fit": [1.625, 1.275],
+			"facing": 0,
+		}
+		model.apply_visual(info)
+		tops.append(model._top)
+		check(not model.glb_materials().is_empty(), "konak seviye %d seçilebilir malzemeler yüklenmeli" % lvl)
+		for mat: StandardMaterial3D in model.glb_materials():
+			check(mat.emission_enabled, "seçiliyken parıltı açık")
+
+		# WindowGlass seçim vurgusundan etkilenmemeli (NightLights yönetir), StoneWall ortak dokuyu paylaşmalı
+		var model_root := model.get_node("Model") as Node3D
+		check_approx(model_root.scale.x, 1.625, 0.001, "plot_fit taban ölçeği uygulanmalı")
+		check_approx(model_root.scale.y, 1.275, 0.001, "plot_fit yükseklik ölçeği uygulanmalı")
+		var live_smoke := 0
+		var live_lights := 0
+		for ch: Node in model_root.get_children():
+			if ch.is_queued_for_deletion():
+				continue
+			if ch is GPUParticles3D:
+				live_smoke += 1
+			elif ch is OmniLight3D:
+				live_lights += 1
+		var live_glb_root := model.glb_root()
+		check(live_glb_root != null, "live GlbRoot mevcut olmalı")
+		check(live_lights >= 1, "gece nokta ışığı kurulmalı")
+		if live_glb_root != null:
+			for n: Node in live_glb_root.find_children("*", "MeshInstance3D", true, false):
+				var mi := n as MeshInstance3D
+				var base_name := mi.name.get_slice(".", 0).to_lower()
+				var mat := mi.get_active_material(0) as StandardMaterial3D
+				if base_name == "stonework" and mat != null:
+					stone_textures.append(mat.albedo_texture)
+				elif base_name == "windowglass" and mat != null:
+					check(mat.emission != model.selected_color or not mat.emission_enabled,
+							"WindowGlass seçiliyken de seçim rengiyle parlamamalı")
+		smoke_counts.append(live_smoke)
+
+		info["selected"] = false
+		model.apply_visual(info)
+		for mat: StandardMaterial3D in model.glb_materials():
+			check(not mat.emission_enabled, "seçim kalkınca parıltı kapalı")
+
+	check(tops.size() == 3 and tops[0] > 2.0 and tops[1] > tops[0] and tops[2] > tops[1],
+			"Konak aşama boyları yükseliyor: %s" % [tops])
+	check(smoke_counts[0] >= 1 and smoke_counts[1] >= 1 and smoke_counts[2] >= 2,
+			"Konak baca dumanları eksik: %s" % [smoke_counts])
+	check(stone_textures.size() == 3 and stone_textures[0] != null and stone_textures[0] == stone_textures[2],
+			"StoneWall ortak doku bellek referansını paylaşmalı")
+
+	tree.root.remove_child(model)
+	model.free()
