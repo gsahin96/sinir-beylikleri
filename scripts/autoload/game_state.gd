@@ -232,6 +232,11 @@ func _apply_view(view: Dictionary, server_time: float = 0.0) -> void:
 		fresh.terrain_cache = old.terrain_cache
 		fresh.terrain_cache_seed = old.terrain_cache_seed
 	var old_view := _last_view
+	if old != null and not old_view.is_empty() and not was_paused:
+		# Yerel tahmin sunucunun anına yetiştirilir: kendi olaylarının (inşaat bitti, eğitim, araştırma…) bildirimleri
+		# yalnızca tahminden gelir; görüntü tahmin o anı geçmeden gelince olay hiç duyurulmuyordu (2026-12-18).
+		for event in Simulation.advance(db, old, fresh.last):
+			_handle_event(event)
 	data = fresh
 	data.use_village(data.village_or_capital(data.active_village))
 	_last_view = view
@@ -259,9 +264,10 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 	var own_new: Dictionary = view["players"][0]
 	_notify_new_player_reports(own_old.get("reports", []), own_new.get("reports", []))
 	if own_old.get("villages", []).size() != own_new.get("villages", []).size():
+		# Köy kazanıldı/kaybedildi: arayüz yeniden kurulur; aynı görüntüdeki öteki duyurular da sürer (önceden burada
+		# dönülüyor, gelen saldırı uyarıları ve takım raporları kayboluyordu).
 		EventBus.villages_changed.emit()
 		EventBus.state_loaded.emit()
-		return
 	# Seviye değişiklikleri (görünümler modeli günceller) ve köy bölümleri (kaynaklar hariç; onlar sürekli değişir).
 	for v in data.villages:
 		var ov: VillageState = null
@@ -300,12 +306,14 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 		EventBus.raid_changed.emit()
 	if _changed(old_view.get("bazaar"), view.get("bazaar")) or _changed(own_old.get("bazaar_log"), own_new.get("bazaar_log")):
 		_notify_bazaar_sales(own_old.get("bazaar_log", []), own_new.get("bazaar_log", []))
+		_notify_merchants(old_view.get("bazaar", {}).get("listings", []), view.get("bazaar", {}).get("listings", []))
 		EventBus.bazaar_changed.emit()
 		EventBus.resources_changed.emit()   # hazine
 	if _changed(old_view.get("team_reports", []), view.get("team_reports", [])):
 		_notify_team_reports(old_view.get("team_reports", []), view.get("team_reports", []))
 		EventBus.reports_changed.emit()
 	if _changed(old_view.get("battles", []), view.get("battles", [])):
+		_notify_battle_changes(old_view.get("battles", []), view.get("battles", []))
 		EventBus.battles_changed.emit()
 		EventBus.troops_changed.emit()
 	if _changed(old_view.get("joint_attacks", []), view.get("joint_attacks", [])):
@@ -326,6 +334,61 @@ func _emit_view_changes(old: GameStateData, old_view: Dictionary, view: Dictiona
 	var was_over: bool = old_view.get("round", {}).get("over", false)
 	if data.round_over and not was_over:
 		EventBus.round_ended.emit()
+
+
+## Görüntüde turlu savaşlar: savaş açıldı ya da birine yeni ordu katıldı (çevrimiçinde bu olaylar yalnızca sunucuda
+## üretilir; önceden istemcide hiç duyurulmuyordu, 2026-12-18). Metinler _handle_expedition'daki "battle_*" ile aynı.
+func _notify_battle_changes(old_list: Array, new_list: Array) -> void:
+	var old_groups := {}
+	for entry: Variant in old_list:
+		var owners: Array = []
+		for g: Variant in (entry as Dictionary).get("groups", []):
+			owners.append(int((g as Dictionary)["owner"]))
+		old_groups[int((entry as Dictionary)["id"])] = owners
+	var me := data.player.id
+	for entry: Variant in new_list:
+		var bd: Dictionary = entry
+		var target := data.any_village_by_id(int(bd["village"]))
+		var where := target.name if target != null else ""
+		var mine_defending := int(bd["defender"]) == me
+		var added: Array = []
+		var before: Array = old_groups.get(int(bd["id"]), [])
+		for g: Variant in bd.get("groups", []):
+			var owner := int((g as Dictionary)["owner"])
+			if owner in before:
+				before.erase(owner)
+			else:
+				added.append(owner)
+		if added.is_empty():
+			continue
+		var is_new := not old_groups.has(int(bd["id"]))
+		if mine_defending:
+			if is_new:
+				EventBus.notification_posted.emit("Köyün kuşatıldı: %s köyünde savaş başladı (%d tur)" % [where,
+						int(bd["rounds"])], "error")
+				EventBus.sound_requested.emit("war_drums")
+			else:
+				EventBus.notification_posted.emit("%s köyündeki savaşa yeni bir düşman ordusu katıldı" % where, "error")
+		elif me in added:
+			if is_new:
+				EventBus.notification_posted.emit("Savaş başladı: %s (%d tur)" % [where, int(bd["rounds"])], "warning")
+				EventBus.sound_requested.emit("war_drums")
+			else:
+				EventBus.notification_posted.emit("Ordun %s savaşına katıldı" % where, "warning")
+
+
+## Görüntüde çarşıya yeni gezgin tüccar malları geldi (istemcide tüccarlar hiç gelmez; sunucunun görüntüsünden).
+func _notify_merchants(old_listings: Array, new_listings: Array) -> void:
+	var known := {}
+	for entry: Variant in old_listings:
+		known[int((entry as Dictionary).get("id", 0))] = true
+	var count := 0
+	for entry: Variant in new_listings:
+		var listing: Dictionary = entry
+		if int(listing.get("seller", -1)) == Bazaar.MERCHANT and not known.has(int(listing.get("id", 0))):
+			count += 1
+	if count > 0:
+		EventBus.notification_posted.emit("Gezgin tüccarlar çarşıya geldi: %d yeni mal" % count, "info")
 
 
 ## Görüntüde ortak saldırılar: takım arkadaşı yeni bir ortak saldırı açtı ya da yürüttü.
@@ -389,8 +452,8 @@ func _notify_new_player_reports(old_reports: Array, new_reports: Array) -> void:
 			_notify_support_report(entry)
 		elif entry.get("ally_copy", false):
 			_notify_ally_report(entry)
-		elif str(entry.get("site_kind", "")) == Pvp.SITE_KIND_PLAYER:
-			_notify_player_report(entry)
+		elif str(entry.get("site_kind", "")) in [Pvp.SITE_KIND_PLAYER, JointAttacks.SITE_KIND_CAMP]:
+			_notify_player_report(entry)   # kamp savaşları da yalnızca sunucuda çözülür
 
 
 ## Takım arkadaşının köyüne başka bir oyuncunun saldırısı (Takım raporlarına yeni savunma raporu): bildirim.
@@ -425,6 +488,8 @@ func _notify_support_report(report: Dictionary) -> void:
 		if entry is Dictionary and int(entry.get("owner", 0)) == data.player.id:
 			for count: Variant in (entry.get("losses", {}) as Dictionary).values():
 				lost += int(count)
+	if not report.get("win", false):
+		Sound.skip_error_sound = true   # yenilgi sessiz (Görkem, 2026-12-16)
 	EventBus.notification_posted.emit("Desteğin %s köyünü %s (%s asker düştü)" % [report.get("village_name", ""),
 			"savundu" if report.get("win", false) else "savunamadı", UiText.number(lost)],
 			"success" if report.get("win", false) else "error")
@@ -459,14 +524,30 @@ func _notify_player_report(report: Dictionary) -> void:
 			if report.get("win", false):
 				EventBus.notification_posted.emit("Zafer! %s yağmalandı: +%s kaynak%s" % [
 						UiText.report_site_name(db, report), loot, UiText.healed_suffix(report)], "success")
+			elif report.get("retreated", false):
+				EventBus.notification_posted.emit("Ordun %s savaşından çekildi" % UiText.report_site_name(db, report),
+						"warning")
 			else:
 				Sound.skip_error_sound = true   # yenilgi sessiz (Görkem, 2026-12-16)
 				EventBus.notification_posted.emit("Yenilgi: %s savunmayı tuttu" % UiText.report_site_name(db, report),
 						"error")
 		Expeditions.REPORT_DEFENSE:
 			var attacker := str(report.get("site_name", ""))
-			if not report.get("scout", false):
-				EventBus.defense_fought.emit(bool(report.get("win", false)))
+			if report.get("scout", false):
+				# Keşif: köy yağmalanmadı (önceden "köyünü yağmaladı: −0 kaynak" yazıyordu; 2026-12-18).
+				if report.get("win", false):
+					EventBus.notification_posted.emit("%s gözcüleri püskürtüldü (%s)" % [UiText.with_genitive(attacker),
+							report.get("village_name", "")], "success")
+				else:
+					EventBus.notification_posted.emit("%s gözcüleri %s köyünü keşfetti: savunmanı biliyorlar" % [
+							UiText.with_genitive(attacker), report.get("village_name", "")], "warning")
+				return
+			if report.get("retreated", false):
+				EventBus.defense_fought.emit(true)
+				EventBus.notification_posted.emit("%s ordusu %s köyünden çekildi" % [UiText.with_genitive(attacker),
+						report.get("village_name", "")], "success")
+				return
+			EventBus.defense_fought.emit(bool(report.get("win", false)))
 			if report.get("win", false):
 				EventBus.notification_posted.emit("%s saldırısı püskürtüldü! (%s)%s" % [UiText.with_genitive(attacker),
 						report.get("village_name", ""), UiText.healed_suffix(report)], "success")
@@ -781,7 +862,8 @@ func request_retreat_battle(battle_id: int) -> bool:
 
 ## Çarşıda ilana koyar (`index` ≥ 0 çantadaki eşya, değilse `scroll_tier` dereceli bir parşömen).
 func request_bazaar_list(index: int, price: int, scroll_tier: int = 0) -> bool:
-	var good := Bazaar.scroll_good(scroll_tier) if index < 0 else (data.hero_items[index] if data != null and index < data.hero_items.size() else "")
+	var good := Bazaar.GOOD_REVIVE if index == Bazaar.REVIVE_INDEX else Bazaar.scroll_good(scroll_tier) if index < 0 \
+			else (data.hero_items[index] if data != null and index < data.hero_items.size() else "")
 	var result := _command("bazaar_list", {"index": index, "price": price, "scroll_tier": scroll_tier})
 	if not result["ok"]:
 		EventBus.notification_posted.emit(UiText.bazaar_failure(db, str(result.get("code", ""))), "error")
@@ -1688,7 +1770,15 @@ func _handle_event(event: Dictionary) -> void:
 				EventBus.reports_changed.emit()
 				_notify_hero(report)
 				EventBus.defense_fought.emit(bool(report["win"]))
-				if report["win"]:
+				var center: Dictionary = report.get("conquest", {})
+				if str(center.get("result", "")) == "conquered":
+					# Beylik bölge merkezindeki köyü aldı (RivalGrowth): köy listesi ve harita yeniden kurulur (2026-12-18).
+					Sound.skip_error_sound = true   # yenilgi sessiz (Görkem, 2026-12-16)
+					EventBus.notification_posted.emit("%s köyünü %s aldı!" % [report.get("village_name", "Bir"),
+							attacker_name], "error")
+					EventBus.villages_changed.emit()
+					EventBus.state_loaded.emit()
+				elif report["win"]:
 					EventBus.notification_posted.emit("%s saldırısı püskürtüldü!%s" % [attacker_name,
 							UiText.healed_suffix(report)], "success")
 				else:
@@ -1931,6 +2021,8 @@ func _handle_expedition(result: Dictionary) -> void:
 				var no_slot := " (tabi etmek için hak yok: Konak'ı yükselt)" if report.get("vassal", "") == "no_slot" else ""
 				EventBus.notification_posted.emit("Zafer! %s yağmalandı%s%s" % [name, UiText.healed_suffix(report), no_slot],
 						"success")
+			elif report.get("retreated", false):
+				EventBus.notification_posted.emit("Ordun %s savaşından çekildi" % name, "warning")
 			else:
 				Sound.skip_error_sound = true   # yenilgi sessiz (Görkem, 2026-12-16)
 				EventBus.notification_posted.emit("Yenilgi: %s savunmayı tuttu" % name, "error")

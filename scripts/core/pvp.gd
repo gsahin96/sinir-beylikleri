@@ -210,6 +210,11 @@ static func conquer(db: GameDb, s: GameStateData, target: VillageState, defender
 	target.training_queue.clear()
 	target.plan.clear()
 	target.blessing_job = null   # ibadethane araştırması da iadesiz
+	# Atölye işleri de iadesiz silinir: kalsalar fetheden iptal edip kaybedenin altınını alıyor ya da ürünü kendi
+	# çantasına alıyordu (2026-12-18).
+	target.craft_job = null
+	target.cook_job = null
+	target.scribe_job = null
 	target.governor = false
 	for unit_id: String in target.troops:
 		target.troops[unit_id] = 0

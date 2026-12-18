@@ -438,7 +438,13 @@ static func attack_tick(db: GameDb, s: GameStateData, t: float, now: float) -> A
 		if site.is_rival() and not site.vassal and site.next_attack_at > 0.0 and site.next_attack_at <= t:
 			var army := _try_launch(db, s, site, t)
 			if army != null:
-				results.append({"kind": "launched", "site": site, "army": army})
+				# Hedefin sahibi: çevrimiçinde uyarı ve davullar yalnızca ona (önceden herkese gidiyordu; 2026-12-18).
+				var target := s.any_village_by_id(army.target_id)
+				var owner := s.owner_of(target) if target != null else null
+				var launched := {"kind": "launched", "site": site, "army": army}
+				if owner != null:
+					launched["player"] = owner.id
+				results.append(launched)
 	return results
 
 

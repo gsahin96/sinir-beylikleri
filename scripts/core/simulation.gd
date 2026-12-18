@@ -140,7 +140,10 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 					order = order_cache[v]
 				else:
 					order = AutoTrain.next_action_time(db, s)
-					order_cache[v] = order
+					# Bekleyen emir (hold) INF döner ama yalnızca bir sonraki olaya kadar: önbelleğe yazılırsa başka
+					# köylerin olaylarında yeniden bakılmıyor, emir saatlerce takılıyordu (2026-12-18). Bekleyen köy ucuz.
+					if v.auto_train_hold < s.last:
+						order_cache[v] = order
 				if order <= now and order < order_time:
 					order_time = order
 					order_at = [p, v]
@@ -149,7 +152,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 					auto_raid = raid_order_cache[v]
 				else:
 					auto_raid = AutoRaid.next_action_time(db, s)
-					raid_order_cache[v] = auto_raid
+					if v.auto_raid_hold < s.last:   # bekleyen yağma emri önbelleğe yazılmaz (köy emri gibi)
+						raid_order_cache[v] = auto_raid
 				if auto_raid <= now and auto_raid < auto_raid_time:
 					auto_raid_time = auto_raid
 					auto_raid_at = [p, v]
@@ -243,11 +247,18 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var battle_time := Battles.next_time(s)
 		if battle_time > now:
 			battle_time = INF
+		# Mevsim değişimi (Seasons): üretim ve sürü hızları değişir; olay değilken uzun ilerletmede köyler eski mevsimin
+		# hızıyla sürüyordu (2026-12-18). Önbellekler silinir (aşağıda "touched" yok: hepsi), başka bir şey olmaz.
+		var season_time := INF
+		if not s.round_over:
+			season_time = s.last + Seasons.days_left(db, s) * Victory.SECONDS_PER_DAY / maxf(s.speed, 0.001)
+			if season_time <= s.last or season_time > now:
+				season_time = INF   # sınırın tam üstündeyken ilerlemesiz döngü olmasın
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
 				minf(minf(rival_time, rival_attack_time), minf(minf(vassal_time, round_time), minf(caravan_time,
 				minf(minf(order_time, minf(tree_time, ruler_time)), minf(minf(auto_raid_time, bot_time), blessing_time)))))))
-		first = minf(minf(minf(minf(first, joint_time), bazaar_time), battle_time), workshop_time)
+		first = minf(minf(minf(minf(minf(first, joint_time), bazaar_time), battle_time), workshop_time), season_time)
 		if first == INF:
 			break
 		var event_time := maxf(first, s.last)
@@ -309,7 +320,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			pass   # çarşı yalnızca altını ve çantayı değiştirir; maceranın belirmesi / kaybolması köylerin üretimini, valiyi, köy emrini etkilemez
 		elif touched == null or round_time == first or raid_time == first or rival_time == first \
 				or vassal_time == first or rival_attack_time == first or arrival_time == first or joint_time == first \
-				or battle_time == first:
+				or battle_time == first or season_time == first:
 			governor_cache.clear()   # baskın, sefer varışı, rakipler, tur: başka oyuncuları da etkileyebilir
 			order_cache.clear()
 			raid_order_cache.clear()
@@ -438,6 +449,8 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			_use(s, caravan_player, null)
 			for result in Caravans.tick(db, s, event_time):
 				events.append({"type": EVENT_CARAVAN, "time": event_time, "result": result, "player": caravan_player.id})
+		elif season_time == first:
+			pass   # yalnızca önbellekler (yukarıda): sonraki adım yeni mevsimin hızıyla
 		elif arrival_time == first:
 			_use(s, arrival_player, null)
 			for result in Expeditions.arrive(db, s, Expeditions.next_arrival(s)):

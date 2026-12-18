@@ -264,3 +264,25 @@ func test_starving_village_loses_support_when_home_is_empty() -> void:
 	var deserted := Economy.accumulate(db, s, 1.0)
 	check(deserted.size() >= 1, "destekten terk")
 	check_eq(host.support[0].troops["mizrakci"] if not host.support.is_empty() else 0, 3 - deserted.size())
+
+
+## Fethedilen köyün atölye işleri iadesiz silinir (2026-12-18; önceden fetheden iptal edip kaybedenin altınını alıyordu).
+func test_conquest_clears_workshop_jobs() -> void:
+	var db := real_db()
+	var s := _world()
+	var loser := s.players[1]
+	var tile := World.spawn_tile(db, s)
+	var second := VillageState.create(db, s.next_village_id(), tile.x + 1, tile.y, false)
+	loser.villages.append(second)
+	for kind in ["craft_job", "cook_job", "scribe_job"]:
+		var job := WorkshopJob.new()
+		job.cost = {Gold.ID: 5}
+		job.end_time = s.last + 3600.0
+		second.set(kind, job)
+	s.use_player(s.players[2])
+	var gold := s.gold
+	Pvp.conquer(db, s, second, loser, s.last)
+	check(second.craft_job == null and second.cook_job == null and second.scribe_job == null, "işler silindi")
+	s.use_village(second)
+	check(not Workshop.cancel(db, s, WorkshopJob.KIND_CRAFT), "iptal edilecek iş yok")
+	check_approx(s.gold, gold, 0.001, "fetheden altın almaz")

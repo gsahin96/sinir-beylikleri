@@ -199,3 +199,22 @@ func test_research_data_is_validated() -> void:
 	var db := GameDb.from_dicts(files)
 	check_error_contains(db.errors, ["silahhane.effects.unit_upgrades.cost_grwoth", "bilinmeyen alan"])
 	check_error_contains(db.errors, ["unit_upgrades", "en fazla bir binada"])
+
+
+## İptal bedeli ödeyen köye iade edilir, o an açık köye değil (2026-12-18; önceden kervansız taşınıyordu). Kayıtta da.
+func test_cancel_refunds_paying_village() -> void:
+	var db := real_db()
+	var s := _state()
+	var home := s.village
+	var other := Villages.add_village(db, s, 3, 3)
+	check_eq(Research.start(db, s, "mizrakci", s.last), Research.RESULT_OK)
+	var paid := home.resources["wood"]
+	s = SaveCodec.decode(db, SaveCodec.encode(s), s.last, PackedStringArray())
+	home = s.village_by_id(home.id)
+	other = s.village_by_id(other.id)
+	var other_wood := other.resources["wood"]
+	s.use_village(other)
+	check(Research.cancel(db, s))
+	check(home.resources["wood"] > paid, "iade ödeyen köye")
+	check_eq(other.resources["wood"], other_wood, "açık köy değişmez")
+	check(s.village == other, "bağlam geri konur")

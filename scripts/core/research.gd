@@ -126,18 +126,21 @@ static func start(db: GameDb, s: GameStateData, unit_id: String, now: float) -> 
 	job.cost = cost(db, s, unit_id)
 	job.start_time = now
 	job.end_time = now + time(db, s, unit_id)
+	job.village_id = s.village.id
 	Economy.pay(s, job.cost)
 	s.research = job
 	return RESULT_OK
 
 
-## Araştırmayı iptal eder, maliyetin tamamını iade eder. Araştırma yoksa false.
+## Araştırmayı iptal eder, maliyetin tamamını ödeyen köye (yoksa başkente) iade eder. Araştırma yoksa false.
 static func cancel(db: GameDb, s: GameStateData) -> bool:
 	if s.research == null:
 		return false
 	var job := s.research
 	s.research = null
+	var previous := s.use_village(s.village_or_capital(job.village_id))
 	Economy.gain(db, s, job.cost)
+	s.use_village(previous)
 	return true
 
 

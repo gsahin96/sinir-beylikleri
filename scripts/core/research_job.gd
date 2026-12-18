@@ -8,6 +8,8 @@ var start_time: float = 0.0
 var end_time: float = 0.0
 ## Ödenen maliyet (iptalde tamamı iade edilir).
 var cost: Dictionary[String, int] = {}
+## Bedeli ödeyen köy (iptalde iade oraya; v58, eski kayıtlarda 0 = başkent). Önceden iade o an açık köye gidiyordu.
+var village_id: int = 0
 
 
 func duration() -> float:
@@ -27,6 +29,7 @@ func to_dict() -> Dictionary:
 		"start_time": start_time,
 		"end_time": end_time,
 		"cost": cost.duplicate(),
+		"village": village_id,
 	}
 
 
@@ -45,4 +48,6 @@ static func from_dict(d: Dictionary) -> ResearchJob:
 	var cost_src: Dictionary = d["cost"]
 	for res_id: Variant in cost_src:
 		job.cost[str(res_id)] = int(cost_src[res_id])
+	if d.get("village") is float or d.get("village") is int:
+		job.village_id = int(d["village"])
 	return job

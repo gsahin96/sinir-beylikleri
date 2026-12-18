@@ -72,7 +72,8 @@ extends RefCounted
 ##   56: Bölgeyi nüfus tutar (Görkem, 2026-12-16): ZP köyde ("vp") ve beylik yerinde ("vp"), bölgede "holder"; eski
 ##       kayıtta bölgenin "vp"si merkezdeki köye ya da beyliğe aktarılır
 ##   57: Kahramanda "revives" (canlandırma parşömeni), köy atölyesinde "scribe" (Medrese yazımı); eskilerde yok
-##   58: Yerlerin "intel"i oyuncuya göre (oyuncu kimliği metni → son bilgi); eski tek bilgi ilk oyuncunun sayılır
+##   58: Yerlerin "intel"i oyuncuya göre (oyuncu kimliği metni → son bilgi); eski tek bilgi ilk oyuncunun sayılır.
+##       Silahhane ve Medrese araştırmasında bedeli ödeyen köy ("village"; eskilerde 0 = başkent)
 ##   52: Kahramanın ölüm sayısı (kahramanda "deaths"; diriltme her ölümde pahalanır); eskilerde ölüyse 1, değilse 0
 const CURRENT_VERSION := 58
 

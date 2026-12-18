@@ -22,6 +22,9 @@ var _empty := Label.new()
 var _bag_tiles: Array[ItemTile] = []
 ## Satış seçimi: -2 yok, ≥ 0 çanta kutusu (eşyalardan sonra parşömen yığınları).
 var _selected := -2
+## Seçilen kutudaki mal (seçimde): çanta değişip kutuya başka mal gelince seçim bırakılır (eski fiyatla yanlış malı
+## satışa koymasın; 2026-12-18).
+var _picked := ""
 var _sell_title := RichTextLabel.new()
 var _sell_info := Label.new()
 var _price := SpinBox.new()
@@ -224,6 +227,7 @@ func _select(index: int) -> void:
 	_selected = index
 	var db := GameState.db
 	var good := _selected_good()
+	_picked = good
 	if not good.is_empty():
 		_price.value = maxi(db.bazaar.min_price, roundi(Bazaar.value(db, good)))
 	_refresh()
@@ -239,7 +243,9 @@ func _selected_good() -> String:
 	var j := _selected - s.hero_items.size()
 	if _selected >= 0 and j < tiers.size():
 		return Bazaar.scroll_good(tiers[j])
-	if _selected >= 0 and j == tiers.size() and s.hero_revives > 0:
+	# Yemekler satılmaz (kutuları çizilir); canlandırma onlardan sonra (Kahraman sayfasıyla aynı sıra).
+	var foods := Workshop.foods_owned(GameState.db, s)
+	if _selected >= 0 and j == tiers.size() + foods.size() and s.hero_revives > 0:
 		return Bazaar.GOOD_REVIVE
 	return ""
 
@@ -444,12 +450,20 @@ func _listing_row(db: GameDb, s: GameStateData, listing: Dictionary, open: bool)
 
 
 func _refresh_sell(db: GameDb, s: GameStateData, open: bool) -> void:
+	if _selected >= 0 and _selected_good() != _picked:
+		_selected = -2   # kutudaki mal değişti
+	var tiers := HeroItems.scroll_tiers_owned(s)
+	# Kutular Kahraman sayfasıyla aynı sırada: eşyalar, parşömen yığınları, yemekler, canlandırma (önceden yemekler
+	# çizilmiyordu: çanta doluyken boş yer görünüyordu; 2026-12-18).
+	var foods := Workshop.foods_owned(db, s)
 	for i in _bag_tiles.size():
 		var j := i - s.hero_items.size()
-		var tiers := HeroItems.scroll_tiers_owned(s)
 		if j >= 0 and j < tiers.size():
 			_bag_tiles[i].show_scroll(db, tiers[j], HeroItems.scroll_count(s, tiers[j]), _selected == i)
-		elif j >= 0 and j == tiers.size() and s.hero_revives > 0:
+		elif j >= tiers.size() and j - tiers.size() < foods.size():
+			var food: String = foods[j - tiers.size()]
+			_bag_tiles[i].show_food(db, food, Workshop.food_count(s, food), false)
+		elif j >= 0 and j - tiers.size() == foods.size() and s.hero_revives > 0:
 			_bag_tiles[i].show_revive(db, s.hero_revives, _selected == i)
 		else:
 			_bag_tiles[i].show_item(db, s.hero_items[i] if i < s.hero_items.size() else "", "", _selected == i)

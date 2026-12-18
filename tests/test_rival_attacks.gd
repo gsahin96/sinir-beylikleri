@@ -58,6 +58,7 @@ func test_launch_sends_smallest_winning_army() -> void:
 	var launched := _events(events, "launched")
 	check_eq(launched.size(), 1, "deneme anında yola çıkar")
 	var army: Expedition = launched[0]["army"]
+	check_eq(int(launched[0].get("player", 0)), s.player.id, "olay hedefin sahibine (çevrimiçinde yalnızca ona duyurulur)")
 	# Birliksiz köy (sabit savunma 10): ordunun %80'inin onda biri yeter (S3: 42 mızrakçı, 18 kılıç → 4 + 2).
 	check_eq(army.troops, _troops({"mizrakci": 4, "kilic": 2}), "savunmayı yenecek en küçük ordu")
 	check_eq(site.troops, Combat.minus(site.base_troops, army.troops), "gidenler beylikten düşer; gözcüler kalır")
