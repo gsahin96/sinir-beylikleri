@@ -65,6 +65,8 @@ func test_sell() -> void:
 	check(s.hero_items.is_empty())
 	check_approx(s.gold, gold + HeroItems.sell_value(db, "yatagan"), 0.0001, "bozdurma altın verir")
 	check(HeroItems.sell_value(db, "yatagan") > 0)
+	check(HeroItems.sell_value(db, "yatagan+3") > HeroItems.sell_value(db, "yatagan+1"), "artı bozdurmayı artırır")
+	check(HeroItems.sell_value(db, "yatagan+1") > HeroItems.sell_value(db, "yatagan"))
 	check_approx(s.resources["wood"], wood, 0.0001, "kaynak vermez")
 
 

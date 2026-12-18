@@ -224,7 +224,8 @@
 - **Testler:** `tests/test_hero_gear.gd`. 792 test.
 
 ### 2026-12-18 küçük istekler (Görkem)
-- **Bozdurma altınla:** `HeroItems.sell` derecenin `sell` kadar altını hazineye koyar (`hero.json › tiers.sell`
+- **Bozdurma altınla:** `HeroItems.sell` derecenin `sell` × Çarşı'nın `plus_factor`^artı (1,35; +5 ≈ ×4,5) kadar
+  altını hazineye koyar (`hero.json › tiers.sell`
   2/5/15/45: Çarşı değerinin dörtte biri, Tabakhane'nin altın bedelinin altında; öneri, Görkem değiştirebilir).
 - **Saldırı/savunma canlanır:** `HeroCard` değer değişince etiketi büyütüp oturtur; artış yeşil, düşüş kırmızı
   (üst çubuktaki üretim artışı gibi). Oyun yüklenince karşılaştırma sıfırlanır.

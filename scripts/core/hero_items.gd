@@ -209,10 +209,12 @@ static func unequip(db: GameDb, s: GameStateData, slot: String) -> String:
 	return RESULT_OK
 
 
-## Bozdurma bedeli (altın).
+## Bozdurma bedeli (altın): derecenin sell × Çarşı'nın artı çarpanı^artı (Görkem, 2026-12-18).
 static func sell_value(db: GameDb, item_id: String) -> int:
 	var it := item(db, item_id)
-	return int(db.hero.items.tiers[int(it["tier"])]["sell"]) if not it.is_empty() else 0
+	if it.is_empty():
+		return 0
+	return roundi(int(db.hero.items.tiers[int(it["tier"])]["sell"]) * pow(db.bazaar.plus_factor, plus_of(item_id)))
 
 
 ## Çantadaki eşyayı bozdurur: sell_value altın hazineye (Görkem, 2026-12-18; önceden her kaynaktan köye).
