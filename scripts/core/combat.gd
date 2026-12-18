@@ -149,8 +149,26 @@ static func carry_capacity(db: GameDb, troops: Dictionary[String, int], factor: 
 ## Bağlam oyuncusunun taşıma çarpanı (Medrese › Heybe).
 ## `with_hero`: kahraman ordudaysa çantasının etkisi de (army_carry_pct; Görkem, 2026-12-16).
 static func carry_factor(db: GameDb, s: GameStateData, with_hero: bool = false) -> float:
-	return ResearchTree.factor(db, s, ResearchTree.CARRY) + Civilizations.bonus(db, s, "raid_carry") \
-			+ (HeroItems.bonus(db, s, "army_carry_pct") if with_hero and Hero.is_alive(s) else 0.0)
+	var total := 1.0
+	for part in carry_parts(db, s, with_hero):
+		total += float(part["value"])
+	return total
+
+
+## Taşıma artışının kaynakları (sıfırlar yok): tree (Medrese › Heybe), civ (raid_carry), bag (kahraman katılırsa çantası).
+static func carry_parts(db: GameDb, s: GameStateData, with_hero: bool = false) -> Array[Dictionary]:
+	return nonzero([["tree", ResearchTree.bonus(db, s, ResearchTree.CARRY)], ["civ", Civilizations.bonus(db, s, "raid_carry")],
+			["bag", HeroItems.bonus(db, s, "army_carry_pct") if with_hero and Hero.is_alive(s) else 0.0]])
+
+
+## [[anahtar, değer], …] → sıfır olmayanlar {"key", "value"} olarak (değer kaynakları; çarpanlarda 1 "etkisiz"dir,
+## `neutral` ile).
+static func nonzero(pairs: Array, neutral: float = 0.0) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for pair: Array in pairs:
+		if float(pair[1]) != neutral:
+			result.append({"key": pair[0], "value": float(pair[1])})
+	return result
 
 
 ## Ganimeti kaynaklardan orantılı alır (stash'ten düşer). Alınan miktarları döndürür.

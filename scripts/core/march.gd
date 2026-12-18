@@ -52,11 +52,21 @@ static func army_seconds(db: GameDb, s: GameStateData, troops: Dictionary[String
 	return seconds(db, s, s.village.x, s.village.y, x, y, army_speed(db, s, troops, with_hero, rulers))
 
 
-## Ordu hızı artışı (oran): Medrese › Yol bilgisi + hükümdar (Yavuz / Caesar / Ragnar; yalnızca katıldığı ordu,
-## Rulers.begin_army) + medeniyet (Vikingler).
+## Ordu hızı artışı (oran): bonus_parts'ın toplamı.
 static func march_bonus(db: GameDb, s: GameStateData) -> float:
-	return ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED) + Rulers.bonus(db, s, RulersDef.MARCH_SPEED) \
-			+ Civilizations.bonus(db, s, "march_speed")
+	var total := 0.0
+	for part in bonus_parts(db, s):
+		total += float(part["value"])
+	return total
+
+
+## Ordu hızı artışının kaynakları (değer kaynakları, Görkem 2026-12-18; sıfırlar yok): {"key", "value"}: tree (Medrese ›
+## Yol bilgisi), ruler (Yavuz / Caesar / Ragnar; yalnızca katıldığı ordu, Rulers.begin_army), civ (Vikingler).
+## `if_joined` (Genel Bakış): ruler sahip olunan hükümdarlardan, ayrıca boots (kahraman katılırsa ayakkabısı).
+static func bonus_parts(db: GameDb, s: GameStateData, if_joined: bool = false) -> Array[Dictionary]:
+	return Combat.nonzero([["tree", ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)],
+			["ruler", Rulers.owned_bonus(db, s, RulersDef.MARCH_SPEED) if if_joined else Rulers.bonus(db, s, RulersDef.MARCH_SPEED)],
+			["civ", Civilizations.bonus(db, s, "march_speed")], ["boots", hero_bonus(db, s) if if_joined else 0.0]])
 
 
 ## Kahramanın ayakkabısının ordu hızı artışı (army_speed_pct; Görkem, 2026-12-16): kahraman orduya katılınca ya da tek

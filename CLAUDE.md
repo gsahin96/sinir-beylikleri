@@ -105,7 +105,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
 - Testler: `tests/test_*.gd` dosyaları `TestCase`'ten türer, `test_` ile başlayan her metot bir testtir. Çalıştırma: `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1).
 
-### 4.9–4.67 Ayrıntılı bölümler: `docs/mimari/` (dizin)
+### 4.9–4.68 Ayrıntılı bölümler: `docs/mimari/` (dizin)
 - **Kural:** §4.9–§4.48 (uygulanmış sistemlerin ayrıntısı) 2026-12-13'ten beri `docs/mimari/` altındaki dosyalarda; metin
   aynen taşındı, bölüm numaraları ve karar tarihleri korundu. Bu dosyalar CLAUDE.md'nin parçasıdır, kararların tek
   kaynağı yine bu ikisidir. **Bir konuda çalışmadan önce aşağıdaki dizinden o konunun dosyasını oku** (kod, kayıt biçimi,
@@ -175,6 +175,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.65 | Kahramanda çanta (ordunun taşıması), ayakkabı (kahramanlı ordunun hızı), canlandırma parşömeni (macera, Çarşı, Medrese) | `docs/mimari/kahraman.md` |
 | 4.66 | Yürüyüş modülü (`core/March`): yol süresi ve ordunun taşıması tek yerde, yolcuya göre hız | `docs/mimari/ordu_harita_baskin.md` |
 | 4.67 | Çarpışma modülü (`core/Engagement`): saldıran taraf ve savaş sonrası tek yerde; kamp saldırısında Hamam | `docs/mimari/ordu_harita_baskin.md` |
+| 4.68 | Değer kaynakları: ordu hızı, taşıma, eğitim süresi, tüketim toplamı ve Genel Bakış açıklaması aynı satırlardan | `docs/mimari/ordu_harita_baskin.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 

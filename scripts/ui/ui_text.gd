@@ -604,6 +604,37 @@ static func research_failure(db: GameDb, s: GameStateData, unit_id: String, code
 			return "Bu birlik güçlendirilemez"
 
 
+## Bir değerin kaynak satırları (Görkem 2026-12-18): "Medrese +%10, Vikingler +%15". `parts`: March.bonus_parts,
+## Combat.carry_parts (artış oranları) ya da Training.time_parts, Economy.upkeep_parts (`reducing`: çarpanlar, 1 − çarpan
+## gösterilir). `unit_id`: eğitim binasının adı ve seviyesi için. Kaynak yoksa "Henüz geliştirme yok".
+static func value_sources(db: GameDb, s: GameStateData, parts: Array[Dictionary], unit_id: String = "",
+		reducing: bool = false) -> String:
+	var lines := PackedStringArray()
+	for part in parts:
+		var label := "Medrese"
+		match str(part["key"]):
+			"ruler":
+				label = "hükümdar orduya katılırsa"
+			"settler_ruler":
+				label = "hükümdar"
+			"civ", "settler_civ", "infantry_civ":
+				label = Civilizations.name_of(db, s.civilization)
+			"boots":
+				label = "kahraman orduya katılırsa ayakkabısı"
+			"bag":
+				label = "kahraman katılırsa çantası"
+			"building":
+				var building_id := Training.training_building(db, unit_id)
+				label = "%s seviye %d" % [db.buildings[building_id].name, s.building_level(building_id)]
+			"blessing":
+				label = "%s (bu köy)" % db.buildings_with_effect("civ_effects")[0].name
+			"stable":
+				label = db.buildings_with_effect("cavalry_upkeep_reduction")[0].name
+		var v := float(part["value"])
+		lines.append("%s −%%%s" % [label, percent(1.0 - v)] if reducing else "%s +%%%s" % [label, percent(v)])
+	return ", ".join(lines) if not lines.is_empty() else "Henüz geliştirme yok"
+
+
 ## Çarşı malının adı: eşya "Pala +3 (Sıradan)" ya da parşömen.
 static func bazaar_good_name(db: GameDb, good: String) -> String:
 	if good == Bazaar.GOOD_REVIVE:

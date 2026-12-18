@@ -400,7 +400,7 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 		values.append([UiText.decimal(unit.speed), "+" + UiText.decimal(unit.speed * march) if march > 0.0 else "",
 				"Hız %s kare/sa%s\nOrdu, içindeki en yavaş birliğin (ve kahramanın) hızıyla yürür." % [
 				UiText.decimal(unit.speed * (1.0 + march)),
-				"  (%s)" % _march_breakdown(db, s) if not _march_breakdown(db, s).is_empty() else ""]])
+				"  (%s)" % _march_breakdown(db, s) if not March.bonus_parts(db, s, true).is_empty() else ""]])
 		for res_id in db.resource_ids:
 			columns.append([res_id, "Maliyet: %s" % db.resources[res_id].name])
 			values.append(UiText.number(unit.cost.get(res_id, 0)))
@@ -435,18 +435,19 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 		if unit.carry > 0:
 			_fact_bonus(db, facts, "stat_carry", "Taşıma", UiText.number(unit.carry),
 					"+" + UiText.decimal(unit.carry * carry) if carry > 0.0 else "", " kaynak",
-					"Medrese › Heybe +%%%s" % UiText.percent(carry))
+					UiText.value_sources(db, s, Combat.carry_parts(db, s)))
 		else:
 			_fact(db, facts, "stat_carry", "Taşıma", "Ganimet taşımaz")
 		var upkeep := Economy.unit_upkeep(db, s, unit.id)
 		_fact_bonus(db, facts, "crop", "Tüketim", UiText.decimal(unit.upkeep),
 				"−%%%s" % UiText.percent(1.0 - upkeep / unit.upkeep) if upkeep < unit.upkeep - 0.001 else "", " tahıl/sa",
-				"Medrese › Erzak%s" % (", Ahır" if unit.cavalry else ""))
+				UiText.value_sources(db, s, Economy.upkeep_parts(db, s, unit.id), unit.id, true))
 		var base_time := unit.train_time_sec / s.speed
 		var time := Training.unit_time(db, s, unit.id)
 		_fact_bonus(db, facts, "time", "Eğitim süresi", UiText.duration(base_time),
 				"−" + UiText.duration(base_time - time) if time < base_time - 0.5 else "",
-				"  (×%s hızda)" % UiText.decimal(s.speed), "Eğitim binasının seviyesi ve Medrese › Talimhane")
+				"  (×%s hızda)" % UiText.decimal(s.speed), UiText.value_sources(db, s, Training.time_parts(db, s, unit.id),
+				unit.id, true))
 	else:
 		_fact(db, facts, "stat_carry", "Taşıma", "%s kaynak" % UiText.number(unit.carry) if unit.carry > 0 else "Ganimet taşımaz")
 	if unit.scout:
@@ -896,22 +897,9 @@ func _combat_breakdown(db: GameDb, s: GameStateData, unit: UnitDef, attacking: b
 	return "\n".join(parts) if not parts.is_empty() else "Henüz geliştirme yok"
 
 
-## Ordu hızı artışının kaynakları (March.march_bonus; ayakkabı March.hero_bonus, kahraman katılırsa).
+## Ordu hızı artışının kaynakları (March.bonus_parts; hükümdar ve ayakkabı orduya katılırsa).
 static func _march_breakdown(db: GameDb, s: GameStateData) -> String:
-	var parts := PackedStringArray()
-	var tree := ResearchTree.bonus(db, s, ResearchTree.MARCH_SPEED)
-	if tree > 0.0:
-		parts.append("Medrese › Yol bilgisi +%%%s" % UiText.percent(tree))
-	var ruler := Rulers.owned_bonus(db, s, RulersDef.MARCH_SPEED)
-	if ruler > 0.0:
-		parts.append("hükümdar orduya katılırsa +%%%s" % UiText.percent(ruler))
-	var civ := Civilizations.bonus(db, s, "march_speed")
-	if civ > 0.0:
-		parts.append("%s +%%%s" % [Civilizations.name_of(db, s.civilization), UiText.percent(civ)])
-	var boots := March.hero_bonus(db, s)   # ayakkabı (Görkem, 2026-12-16): yalnızca kahraman orduya katılırsa
-	if boots > 0.0:
-		parts.append("kahraman orduya katılırsa ayakkabısı +%%%s" % UiText.percent(boots))
-	return ", ".join(parts)
+	return UiText.value_sources(db, s, March.bonus_parts(db, s, true))
 
 
 ## Silahhane (donanım) ve Medrese (araştırma ağacı) düğmeleri: geliştirmeyi yapıp etkisini burada görmek için.

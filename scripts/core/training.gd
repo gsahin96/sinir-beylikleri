@@ -28,13 +28,24 @@ static func time_factor(db: GameDb, s: GameStateData, unit_id: String) -> float:
 ## Birim başına eğitim süresi (saniye); Medrese › Talimhane tüm birlikleri kısaltır, medeniyet bonusu
 ## (Osmanlı) göçmeni kısaltır.
 static func unit_time(db: GameDb, s: GameStateData, unit_id: String) -> float:
+	var time := float(db.units[unit_id].train_time_sec)
+	for part in time_parts(db, s, unit_id):
+		time *= float(part["value"])
+	return time / s.speed
+
+
+## Eğitim süresinin çarpanları (değer kaynakları; 1 olanlar yok): building (eğitim binasının seviyesi), settler_civ
+## (medeniyet, Göçmen), settler_ruler (Osman Gazi), blessing (Cami › Asker toplama, piyade), infantry_civ (Japonya ›
+## Buşido, piyade), tree (Medrese › Talimhane).
+static func time_parts(db: GameDb, s: GameStateData, unit_id: String) -> Array[Dictionary]:
 	var unit := db.units[unit_id]
-	var civ_factor := (1.0 - Civilizations.bonus(db, s, "settler_training_time")) \
-			* Rulers.reduction(db, s, RulersDef.SETTLER_TRAINING_TIME) if unit.settler else 1.0   # + Osman Gazi
-	if not (unit.cavalry or unit.settler or unit.conqueror):   # Cami › Asker toplama: piyade
-		civ_factor *= CivEffects.reduction(CivEffects.village(db, s, CivEffects.INFANTRY_TRAINING)) 				* (1.0 - Civilizations.bonus(db, s, "infantry_training_time"))   # Japonya › Buşido
-	return db.units[unit_id].train_time_sec * time_factor(db, s, unit_id) * civ_factor \
-			* ResearchTree.reduction(db, s, ResearchTree.TRAINING_TIME) / s.speed
+	var infantry := not (unit.cavalry or unit.settler or unit.conqueror)
+	return Combat.nonzero([["building", time_factor(db, s, unit_id)],
+			["settler_civ", 1.0 - Civilizations.bonus(db, s, "settler_training_time") if unit.settler else 1.0],
+			["settler_ruler", Rulers.reduction(db, s, RulersDef.SETTLER_TRAINING_TIME) if unit.settler else 1.0],
+			["blessing", CivEffects.reduction(CivEffects.village(db, s, CivEffects.INFANTRY_TRAINING)) if infantry else 1.0],
+			["infantry_civ", 1.0 - Civilizations.bonus(db, s, "infantry_training_time") if infantry else 1.0],
+			["tree", ResearchTree.reduction(db, s, ResearchTree.TRAINING_TIME)]], 1.0)
 
 
 ## Karşılanmamış gereksinimler: bina kimliği → gereken seviye.

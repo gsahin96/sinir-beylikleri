@@ -155,3 +155,16 @@
   - Seferde, PvP'de ve turlu savaşta rapordaki taşıma çarpanı kahramanın sonucundan sonra hesaplanır
     (`settle › carry_with_hero`): kahraman savaşta ölürse raporda çantası sayılmaz, oysa ganimet çantayla alınmıştır.
 - Testler `tests/test_engagement.gd`.
+
+### 4.68 Değer kaynakları: dört değerin toplamı ve açıklaması aynı satırlardan (Görkem'in onayı, 2026-12-18; uygulandı)
+- **Nereden:** mimari tarama adayı 2. Görkem küçük seçeneği seçti: genel bir "değer modülü" yok; yalnızca ekranda
+  açıklaması gösterilen dört değer. Sayılar aynı.
+- **Kaynak satırları** (`{"key", "value"}`, etkisizler yok; `Combat.nonzero`): `March.bonus_parts` (tree, ruler, civ;
+  `if_joined` ile sahip olunan hükümdar ve ayakkabı), `Combat.carry_parts` (tree, civ, bag), `Training.time_parts`
+  (çarpanlar: building, settler_civ, settler_ruler, blessing, infantry_civ, tree), `Economy.upkeep_parts` (çarpanlar:
+  stable, tree). `march_bonus`, `carry_factor`, `unit_time`, `unit_upkeep` bu satırlardan hesaplanır; Genel Bakış
+  ipuçları `UiText.value_sources` ile aynı satırları yazar, kural ve açıklama ayrışamaz.
+- **Düzelen kaymalar:** taşıma ipucu Osmanlı'nın +%15 yağma taşımasını "Medrese › Heybe" diye gösteriyordu (araştırma
+  yokken bile); eğitim süresi ipucu sabit metindi (Cami, Buşido, Osman Gazi, medeniyetin Göçmen indirimi yoktu).
+- Savaş gücü dökümü (`BattlePower`) ayrı kaldı: `reconcile` farkı "diğer" satırında gösterir. Testler
+  `tests/test_value_sources.gd` (toplamlar eski formüllerle aynı).

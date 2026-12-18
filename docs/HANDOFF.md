@@ -21,7 +21,9 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
   215 rapor önce/sonra aynı. Kamp saldırısını kazananın Hamam'ı artık iyileştiriyor. 806 test.
 - **Görkem'e sonra sorulacak:** kervanın medeniyet hızı, beylik ordularının bonusu (Viking beyliği), eşkıya baskınının
   sabit hızı (§4.66); ortak saldırıda iki ayrı güç birleştirme yöntemi ve ölen kahramanın çantasının rapordaki taşıma
-  çarpanına girmemesi (§4.67). Sıradaki mimari adaylar 2, 4–7.
+  çarpanına girmemesi (§4.67).
+- **Değer kaynakları** (§4.68): dört değerin toplamı ve Genel Bakış açıklaması aynı satırlardan; Osmanlı taşıma
+  bonusu artık "Medrese › Heybe" diye görünmüyor. Sıradaki mimari adaylar 4–7. 805 test.
 
 ### ▶ 2026-12-18: proje becerileri
 

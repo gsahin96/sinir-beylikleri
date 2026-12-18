@@ -186,15 +186,22 @@ static func production_breakdown(db: GameDb, s: GameStateData) -> Dictionary[Str
 ## Bir birimin saatlik tüketimi, oyun hızı hariç. Atlılar için
 ## × (1 − Σ cavalry_upkeep_reduction × seviye), en az 0 (Ahır).
 static func unit_upkeep(db: GameDb, s: GameStateData, unit_id: String) -> float:
+	var upkeep := float(db.units[unit_id].upkeep)
+	for part in upkeep_parts(db, s, unit_id):
+		upkeep *= float(part["value"])
+	return upkeep
+
+
+## Birim tüketiminin çarpanları (değer kaynakları; 1 olanlar yok): stable (Ahır, atlılar), tree (Medrese › Erzak, eğitilebilen
+## birlikler).
+static func upkeep_parts(db: GameDb, s: GameStateData, unit_id: String) -> Array[Dictionary]:
 	var unit := db.units[unit_id]
-	# Medrese › Erzak: tüm birliklerin tüketimi × (1 − toplam).
-	var tree := ResearchTree.reduction(db, s, ResearchTree.UPKEEP) if unit.trainable else 1.0
-	if not unit.cavalry:
-		return unit.upkeep * tree
 	var reduction := 0.0
-	for b in db.buildings_with_effect("cavalry_upkeep_reduction"):
-		reduction += float(b.effects["cavalry_upkeep_reduction"]) * s.building_level(b.id)
-	return unit.upkeep * maxf(0.0, 1.0 - reduction) * tree
+	if unit.cavalry:
+		for b in db.buildings_with_effect("cavalry_upkeep_reduction"):
+			reduction += float(b.effects["cavalry_upkeep_reduction"]) * s.building_level(b.id)
+	return Combat.nonzero([["stable", maxf(0.0, 1.0 - reduction)],
+			["tree", ResearchTree.reduction(db, s, ResearchTree.UPKEEP) if unit.trainable else 1.0]], 1.0)
 
 
 ## Ordunun saatlik tüketimi, oyun hızı hariç: Σ adet × birim tüketimi + kahraman (yaşıyorsa).
