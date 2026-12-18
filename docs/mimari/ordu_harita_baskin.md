@@ -122,3 +122,36 @@
   aynı (geçici anlık görüntü aracı, silindi). Görünür tek değişiklik: gönderme penceresinin "Taşıma" önizlemesi artık
   kahramanı ve çantayı sayıyor (eskiden yalnızca birlikler × taşıma çarpanı). Testler `tests/test_march.gd` (önizleme ≈
   gerçek ganimet: ganimet kaynaklara orantılı bölünüp aşağı yuvarlandığından kaynak sayısı kadar eksik olabilir).
+
+### 4.67 Çarpışma modülü: bir ordunun saldırısı tek yerde (Görkem'in onayı, 2026-12-18; uygulandı)
+- **Nereden:** `/improve-codebase-architecture` taramasının 1. adayı; `/grill-me` ile kararlar: iki adım (saldıran taraf,
+  savaş sonrası), savunan taraf (`Raids.defend`) dışarıda, **sonuçlar ve raporlar aynı kalır**, kamp saldırısına Hamam
+  iyileştirmesi (ayrı değişiklik), modül ayrı dosya.
+- **`core/Engagement`** (`scripts/core/engagement.gd`):
+  - `attacker_side(troops, with_hero, walled_target)`: saldıran tarafın savaşa girdiği hali, bağlam oyuncusu ve ordusu
+    (Rulers.begin_army çağıranda) gözünden: `factors` (Research.factors), `multiplier` (1 + kahraman katılırsa saldırı
+    bonusu + surlu hedefse Fatih/Traianus bonusu), `hero_attack`, `carry` (taşıma çarpanı, kahraman katılırsa çanta),
+    `hero_carry`, `power` (BattlePower.attack_side). Surlu hedef: oyuncu köyü ve rakip beylik; oba, vaha, takım kampı ve
+    yoldaki baskın ordusu surusuz.
+  - `settle(report, o)`: saldıranın savaş sonrası: kazandıysa Hamam iyileştirmesi + görev sayacı (oran verilmezse
+    bağlamdan; ortak saldırıda grubun önceden hesaplanan oranı, çünkü Marcus Aurelius orduya bağlı), kahramanın deneyimi ve
+    canı (ya da turlu savaşta önceden hesaplanan `hero_report`), `Rulers.after_battle`, raporun ortak alanları (win, sent,
+    lost, healed, defenders, defender_losses, loot, carry_factor ≠ 1 ise, attack, defense, power, points). Dönen
+    `{healed, hero_alive}`.
+  - `returning(survivors, healed, conquered)`: eve dönenler (fetihte Reisler köyde kalır).
+- **Kullananlar:** `Expeditions._arrive` (beylik, oba, vaha), `Pvp.arrive` (anlık), `Battles._combined_attacker` ve
+  `_attacker_report` (turlu), `JointAttacks._resolve` (grup başına) ve `attack_camp`, `Raids._intercept` (yolda
+  karşılama). Puan paylaşımı, fetih, vaha ilhakı, kamp tablosu ve savunan taraf yollarında kaldı.
+- **Doğrulama:** test takımının ürettiği bütün raporlar (215; kahramanlı PvP, kahramanlı ortak saldırı, Hamam'lı kamp ve
+  koçbaşılı beylik seferi için geçici senaryolarla) iki adımdan önce ve sonra birebir aynı (geçici kayıt kancası ve
+  senaryolar silindi).
+- **Davranış değişikliği (Görkem'in onayı):** takım kampına saldırıp kazananın Hamam'ı artık düşenlerinin bir kısmını
+  iyileştirir ve iyileşenler eve döner (eskiden hiç iyileşmiyordu). Kamptakilere giden savunma kopyasından `healed`
+  çıkarılır (saldıranın iyileşenleri savunanınki gibi görünmesin).
+- **Bilerek korunan farklar** (Görkem sonra karar verecek):
+  - Birden çok grubun gücünü birleştirmenin iki yöntemi var: turlu savaş (`Battles._combined_attacker`: birim çarpanları
+    adet ağırlıklı, ordu çarpanı saldırı ağırlıklı) ve anlık ortak saldırı (`JointAttacks._resolve`: ordu çarpanı birim
+    çarpanlarına katılır). Sonuçlar yakın, aynı değil.
+  - Seferde, PvP'de ve turlu savaşta rapordaki taşıma çarpanı kahramanın sonucundan sonra hesaplanır
+    (`settle › carry_with_hero`): kahraman savaşta ölürse raporda çantası sayılmaz, oysa ganimet çantayla alınmıştır.
+- Testler `tests/test_engagement.gd`.

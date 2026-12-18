@@ -17,8 +17,11 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 - **Yürüyüş modülü** (`ordu_harita_baskin.md` §4.66): `core/March`, yedi yolculuk tek yerde, sayılar aynı (anlık
   görüntüyle doğrulandı); gönderme penceresinin taşıma önizlemesi kahramanı ve çantayı sayıyor. Genel Bakış'ın hız
   dökümüne ayakkabı eklendi. 798 test.
+- **Çarpışma modülü** (§4.67): `core/Engagement`, altı saldırı yolunun saldıran tarafı ve savaş sonrası tek yerde;
+  215 rapor önce/sonra aynı. Kamp saldırısını kazananın Hamam'ı artık iyileştiriyor. 806 test.
 - **Görkem'e sonra sorulacak:** kervanın medeniyet hızı, beylik ordularının bonusu (Viking beyliği), eşkıya baskınının
-  sabit hızı (§4.66 "bilerek korunan farklar"). Sıradaki mimari adaylar 1, 2, 4–7.
+  sabit hızı (§4.66); ortak saldırıda iki ayrı güç birleştirme yöntemi ve ölen kahramanın çantasının rapordaki taşıma
+  çarpanına girmemesi (§4.67). Sıradaki mimari adaylar 2, 4–7.
 
 ### ▶ 2026-12-18: proje becerileri
 
