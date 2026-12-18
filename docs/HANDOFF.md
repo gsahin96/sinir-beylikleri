@@ -1,7 +1,7 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-16 gece · Durum: **main yayınlanmadı (origin'den ~75 commit önde), kayıt v57, `test_tools`
-false, 793 test geçiyor.** Yayında olan hâlâ v0.8.2 (kayıt v43). Ayrıntılı özet CLAUDE.md §8.
+Son güncelleme: 2026-12-18 akşam · Durum: **main yayınlanmadı (origin'den ~100 commit önde), kayıt v58, `test_tools`
+false, 821 test geçiyor.** Yayında olan hâlâ v0.8.2 (kayıt v43). Ayrıntılı özet CLAUDE.md §8.
 
 **Bu dosya kısa tutulur** (~10 KB): yalnızca son 2–3 oturum, açık konular ve tuzaklar. Yeni oturum notu en üste eklenir;
 eskiyen notlar `docs/handoff_arsiv.md`'ye taşınır (orada ayrıca eski oturum günlükleri, mimari özeti, autoload/çekirdek
@@ -9,6 +9,38 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 `docs/mimari/<konu>.md` (dizin CLAUDE.md §4.9) → ilgili `scripts/core/` dosyası. Komutlar CLAUDE.md §4.8.
 
 ## Son oturumlar
+
+### ▶ 2026-12-18 (3): denetim, QA raporu, mimari 4–7 hataları, gerçekçi görsel yön (YENİ SOHBET BURADAN)
+
+- **Denetim (`/ponytail-audit`) ve düzeltmeleri:** ağdan gelen sayılar ±1e9 ile sınırlı (`Commands._as_int`; dev
+  `count` taşıp bedava kaynak veriyordu); kayıt yazımı hatayı denetler, yerel kayıt da `ServerStorage.write_json`'u
+  kullanır, sunucu `world.json` yoksa `.tmp`'yi okur; ad başına 5 yanlış şifrede 60 sn kilit (`too_many_tries`);
+  davet kodu artıkları silindi; birleşmiş iki worktree kaldırıldı.
+- **Gemini QA raporu** (Görkem'in Antigravity denemesi; `Downloads/qa_swarm_report.md`): doğrulanıp düzeltilenler:
+  turlu savaşta Hamam çift sayımı, keşif bilgisi oyuncuya göre (`MapSite.intel` oyuncu kimliği → bilgi, `intel_of`;
+  **kayıt v58**), lobi `--teams 3v3`'ü korur, yetim beylik köyleri sıralamada, karşılıksız takas reddi, hesap adında
+  İ/I/ı/i tek harf, **turlu savaşın süresi küçük taraftan** (Görkem: `Battles.battle_units` = küçük taraf × 2, en çok
+  toplam). Denge bulguları (K-3 beylikler 3v3'te bölgeleri kilitliyor, Y-2 tüccar +3 arbitrajı, O-3 Ahır altını, O-4,
+  O-5) **Görkem'in kararını bekliyor**; ölçülmedi.
+- **Mimari tarama 4–7'de bulunan 14 hata** (dört alt ajan, ana oturum doğruladı): fetihte atölye işleri silinir,
+  araştırma iadesi ödeyen köye (`ResearchJob/TreeJob.village_id`), bekleyen köy emri önbelleğe "hiç" yazılmaz, mevsim
+  sınırı simülasyon olayı, beylik ordusu olayı hedefin sahibine, keşif/geri çekilme/destek bildirimleri, çevrimiçinde
+  turlu savaş/tüccar/kamp duyuruları ve yerel tahminin görüntüden önce yetiştirilmesi, Çarşı çantası yemekleri çizer.
+  Bilinen ve denenmemiş: çevrimiçi duyurular gerçek sunucuda; sürü büyümesinin önbelleği (kanıtlanmadı).
+- **Görsel yön değişti (Görkem):** gerçekçi görünüm, hazır paket serbest (indirmeler onayla); **bütün çizimler ve 3B
+  modeller Gemini (Antigravity) ile, Görkem bitince haber verir, Claude denetleyip oyuna alır** (CLAUDE.md §2.3).
+  - Işık ve atmosfer (`gorseller.md` §4.69): gökyüzü ortam ışığı, AgX, SSAO/SSIL, glow, güneş sol üstten, yumuşak
+    gölge, MSAA ×8. RX 6700'de köy 8,6 → 11,7 ms.
+  - Yüzey dokuları (§4.69): ambientCG 13 CC0 doku, `surface.gdshader` (triplanar, palet rengine ayrıntı),
+    `SurfaceTextures` (palet anahtarı → katman); binalar, arsa, sur, araziler, çimen zemin. Kiremit dokusu düz kare
+    taş gibi: daha kıvrık bir doku denenebilir.
+  - Araştırma belgesi `docs/ARASTIRMA_GERCEKCI_GORSEL.md` (lisanslar, paketler, yapay zekâ yolları).
+  - **Merkez Konak .glb** (Gemini, §4.70): `GlbBuildingModel` + Blender betikleri; denetlendi, arsa rengi/dokusu düzeltildi.
+    Sıradaki: Görkem'in yeni Gemini modelleri gelince aynı denetim (köyde gündüz/gece, aşamalar, arsa, ölçek).
+- **Hata:** havada kalan arazi (`EventFx.build_done` yer konumunu saklıyor; `ortam_ses.md` sonu).
+- **Araçlar:** `tools/koy_onizle.tscn` `--view fields|map`; `tools/doku_hazirla.py`. Görkem'in kaydına dokunmadan
+  bakmak: `save.json`'un kopyası ayrı APPDATA'da (ana sahne açılışta kaydı kaldırır; en yeni `save.old`'u `activate`).
+- **Görkem'e sorulacaklar:** QA denge bulguları; zayıf bilgisayarlar için "gelişmiş ışık" ayarı gerekir mi.
 
 ### ▶ 2026-12-18 (2): mimari tarama, yürüyüş modülü
 
@@ -43,103 +75,6 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
   `item_<kimlik>`, yeni çanta/ayakkabı/parşömen simgeleri); [köy görünümü oturumu](#local_f8d071d6-e08a-4bf7-831d-e18872484ee9)
   Ağıl ve sur dışındaki binaları içeri alıp suru genişletiyor. **İkisi de Görkem'in onayıyla main'e birleşti** (sur
   29 × 25 m, köy alanı 66 × 58 m; `gorseller.md` sonu). Açık: sur içindeki yeni arka ve sağ-ön kuşak seyrek.
-
-### ▶ 2026-12-16 gece (3): bölgeyi nüfus tutar, zafer/yenilgi sesleri kaldırıldı
-
-- **Bölge ve ZP (`zafer_unvan_tempo.md` §4.64):** bölgeyi bölgedeki nüfusu en yüksek taraf tutar (beylikler de yarışır,
-  takımda toplam), ZP tutanın o bölgedeki köylerinde nüfusa göre birikir (`VillageState.vp`, `MapSite.vp`), Reis'le
-  fetihte geçer, mancınık başkent olmayan köyün Konak'ını 0'a indirirse silinir. Harita karesi panelinde biriken ZP ve
-  bölgenin tutanı. Kayıt v56 (eski bölge ZP'si merkezdekine aktarılır). 783 test.
-- **Görkem'e sorulacak (denge):** tempo ölçümünde savaşmayan oyuncu bölgesini yalnızca ilk 2 gün tutuyor; beylikler
-  büyüyüp köy kurunca bölgedeki nüfusları geçilemiyor. Öneri: beylik nüfusuna çarpan (ör. ×0,5) ya da beyliğin kurduğu
-  köylerin sayılmaması. Sayı değişmedi.
-- **Sesler:** zafer ve yenilgi sesleri silindi (`ortam_ses.md` sonu); yenilgi bildirimleri sessiz.
-
-### ▶ 2026-12-16 gece (2): harita, macera, gözcü düzeltmeleri; köy görünümü dalı
-
-- **Düzeltmeler:** harita bembeyazdı (3B dalından: `MapTileModel._init` `super()` çağırmıyordu, `gorseller.md` sonu);
-  kahramanın gittiği macera yoldayken kayboluyordu (`kahraman.md` sonu); beylik aileleri ayrı ayrı keşif yapıyordu,
-  artık bilgi ve keşif ailece (`rakipler.md` sonu; keşif yaklaşık yarıya indi). 770 test.
-- **Görkem'e öneri bekleyen:** `rivals.json › attacks.intel_max_age_hours` 12 → 36 (keşif bir saldırı aralığı boyunca
-  geçerli kalsın); yalnızca ana beyliğin saldırması.
-- **Köy görünümü (birleşti, `gorseller.md` §4.63):** Ağıl/Tabakhane/Aşhane ve Kuşatma Atölyesi medeniyete göre 3B,
-  binalar sokağa ya da meydana bakar (arka yüzler aynalanır), meydan ve sokak dekorları (`decor.enabled`), bina başına
-  arsa boyutu (Sığınak 2,8 … Konak/Saray 6,5) ve yeni yerleşim (Konak meydanın arkasında). Görkem'in onayıyla main'e
-  birleşti, 777 test. **Görkem'e sorulacak:** Konak/Saray çok baskın mı (`plot_fit.height_exponent`), Ağıl'ın biraz
-  kayan yeri; önde ve sağda arkasını gösteren binaların avlu süsleri görünmüyor; köy yaşamı yolları eski yerleşime göre.
-
-### ▶ 2026-12-16 gece: hayvancılık 2. sürüm, düzeltmeler, PNG→3B dalı (YENİ SOHBET BURADAN BAŞLASIN)
-
-- **Hayvancılık 2. sürüm uygulandı** (`docs/mimari/hayvancilik.md` §4.61): koyun yıl boyu tahıl yer ve süt verir (Çarşı'da
-  10 süt = 1 altın), Ağıl'da kesim (1 deri + 2 et), Tarla yükseltmesi öküz harcar (vali bekler), Tabakhane (deriden
-  zırh/miğfer/kalkan), Aşhane (Çorba/Kebap/Ziyafet, çantada, kahraman yer), kışın ürün ×0,4, "Sığır" → "Öküz", kayıt
-  v55, 12 görev. 1. sürümün koyun indirimi ve sığır bonusu kalktı.
-- **Düzeltmeler (aynı gece):** inşaat süresi yeşil + ipucunda normal süre; kayıtlı oyun son kaydından sürer (editörden
-  durdurulan oyunda tur bitiyordu, `gorevler_rehber.md` sonu); çevrimiçine geçişte anasayfa yağmuru susar; kahraman
-  menüsü eşya takıp çıkarırken kaymaz.
-- **PNG binalar yeniden 3B (birleşti):** ayrı oturum `claude/png-3b-binalar-6c89cb` dalında dört medeniyetin bütün köy
-  binalarını kodla low-poly 3B yaptı (gece pencere ve bina önü ışıkları, `params.scale`, parça birleştirme;
-  `docs/mimari/gorseller.md` §4.62, dalda §4.61 yazıyordu, birleştirirken numaralandı). Görkem'in onayıyla main'e
-  birleşti, 769 test geçiyor. Açık: Japon aşama 3'leri birbirine benziyor; Atölye/Ağıl/Tabakhane/Aşhane her medeniyette
-  aynı geçici model; mahalle evleri 2B; üç Japon binasında saçak arsadan ~0,1 m taşıyor.
-- **Görkem'in denemesi gereken:** yeni oyunda tarla için öküz bekleme (başlangıç 4 öküz; köy otlağında saatte 0,2 ×
-  mevsim × hız), koyunların tahılı (×25'te belirgin), kesim, Tabakhane ve Aşhane, yemekle can, süt satışı.
-
-### ▶ 2026-12-16 akşam: hayvancılık (YENİ SOHBET BURADAN BAŞLASIN)
-
-- Ağ denemelerinin beşi turlu savaştan sonra ve hayvancılıktan sonra kaynak koddan açılan sunucuda geçti (aşağıda).
-- **Hayvancılık uygulandı** (Görkem kapsamı seçti, sayıları onayladı; `docs/mimari/hayvancilik.md` §4.60, tasarım
-  `docs/TASARIM_HAYVANCILIK.md`): Ağıl (surun dışında, sol köşe; geçici low-poly model), köy başına koyun/sığır/at sürüsü,
-  mevsimli doğum, kış yemi ve açlıkta önce hayvanlar, koyun tüketimi azaltır / sığır tahılı artırır, atlılar at,
-  koçbaşı 2 / mancınık 4 sığır ister, Çarşı'da "Sürü sat", kazanan saldıran %15'ini götürür, üst çubukta Sürü, kayıt v54,
-  Ağıl görevleri q213–q217. Commit'ler fc40397, 6313921 ve belge commit'i.
-- **Görkem'in denemesi gereken:** yeni oyunda Ağıl kurup sürünün büyümesi, kışın tahıl dengesi (kış yemi ×25 hızda
-  hissedilir), Akıncı eğitirken at beklemek (Ahır 1'de saatte 0,6 × hız), Çarşı'da satış, bir saldırıda sürü
-  kaybı/kazancı. Ekran görüntüleriyle bakıldı, elle oynanmadı.
-- **Açık:** Ağıl'ın Gemini çizimleri (`GEMINI_PROMPTLARI.md` §21); ikinci aşama (mera, yayla göçü, sürü baskınları,
-  gezgin tüccardan hayvan, beylik sürüsü) oynandıktan sonra; denge (at doğumu, satış fiyatları, kış yemi) Görkem
-  oynadıkça.
-
-### ▶ 2026-12-14 akşam – 2026-12-16: YENİ SOHBET BURADAN BAŞLASIN (uzun sohbetin özeti; bağlam iki kez sıfırlandı)
-
-Hepsi main'de, push yok. Ayrıntılar `docs/mimari/` dosyalarının sonlarında (dosya adı parantezde). Oyunda Görkem
-denedikçe geri bildirim verdi; Claude ekran görüntüleri ve headless ölçümlerle baktı, sesleri dinleyemedi.
-
-**Oyun kuralları (kayıt v46 → v53):**
-- Mevsimler (yıl 30 gün; yaz tahıl +%15, sonbahar kereste +%10, kış tahıl −%25, yollar ×1,25), nüfus seviyeyle artar,
-  tek oyunculuda zaman kapalıyken/anasayfadayken durur (`ortam_ses.md`, `zafer_unvan_tempo.md`, `gorevler_rehber.md`).
-- Altın (hazine, damarlar, ganimet, haraç, kese; seçkin birlik ve hükümdar altın ister) ve Çarşı (eşya/parşömen alım
-  satımı, %5 vergi, gezgin tüccar) (`altin_pazar.md`).
-- Kahraman: + basma (parşömenler dereceli, +9'a kadar, yanma), el ile birleştirme (artısı farklı aynı eşyalar, en yüksek
-  artı kalır, yanma %10/%20/%35), yağma kapasitesi, sürükle-bırak, diriltme her ölümde +%50 (en çok ×4) ve altın
-  ister (`kahraman.md`).
-- Turlu savaş: çevrimiçinde insan oyuncular arası savaşlar tur tur, destekler katılır, geri çekilme (`cok_oyunculu.md`
-  §4.59). Takım raporları sekmesi (`takimlar_lobi.md`).
-- Zorluk: baskınlar durmuştu (boşalan oba dolmuyordu) → düzeldi; çevrimiçinde baskınlar kapatılamaz; beylikler oyuncuya
-  ayak uydurur ve sabrı tükenince bütün ordusuyla saldırır; vahalar ve damarlar büyür; **beylikler gelişir**: köy kurar,
-  vaha alır, zayıf beyliğin ya da oyuncunun tuttuğu merkezi alır (`RivalGrowth`, kayıt v53) (`rakipler.md` sonu).
-- Beylik sekmesi (9. sekme: ilhaklar, tabi beylikler, araştırmalar) (`gorunumler_arayuz.md`).
-
-**Görünüş ve ses:**
-- Gün ışığı, bulutlar, kuşlar; hava (mevsime göre yağmur, fırtına, kışın kar ve karla kaplı zemin); olay canlandırmaları;
-  haritada yeni yürüyen ordular (`ArmyModel`, medeniyete göre); +4 ve üstü eşya parıltısı, kahraman çiziminde hale
-  (`ortam_ses.md`, `gorseller.md`, `kahraman.md`).
-- Müzik kapalı (beğenilmedi). Sesler büyük ölçüde değişti, hepsi CC0/kamu malı (`assets/audio/KAYNAKLAR.md`): yeni
-  arayüz sesleri, gün düzeni veriden (`audio.json › scape`: gece cırcır/köpek/kurt, şafakta horoz, gündüz kalabalık,
-  balta, demir, hayvanlar; her hızda ölçüldü), anasayfada ayrı yağmur ve seyrek gök gürültüsü, harita sessiz.
-- **Kitap tasarımı denendi ve geri alındı** (defter, masa, parşömen harita, yer imleri, divan masası; Görkem beğenmedi;
-  commit'leri `gorunumler_arayuz.md` sonunda). Hazır köylüler denendi, gizli.
-
-**Sıradaki / açık:**
-- Görkem'in elle denemesi gereken çok şey var: turlu savaş ve beylik gelişmesi gerçek çevrimiçi oyunda hiç
-  oynanmadı; çevrimiçi sunucu yeni kurallar için yeniden açılmalı. **Ağ denemelerinin beşi de main'de, kaynak koddan
-  açılan sunucuda geçti (2026-12-16 öğleden sonra):** `net_smoke`, `net_pvp_smoke` (Ali savaşı "tur 1 / 3" görür,
-  fetih), `net_team_smoke`, `net_joint_smoke` (3 turluk ortak savaş), `net_lobby_smoke`. Lobi denemesi takım modlu
-  sunucu ister: sunucu `--lobby --teams 2v2`, deneme `... A B --no-bots` (`test_tools` false iken YZ eklenemez);
-  "Herkes tek" sunucuda `lobby_bad_command` verir. Dışa aktarılmış exe ile denenmedi (sürüm akışının adımı).
-- **Hayvancılık:** uygulandı (yukarıdaki not).
-- Japon B grubu çizimleri, dekor (§18) ve zemin dokuları (§19) Gemini'den bekleniyor (notları `docs/handoff_arsiv.md` en üstte).
-- Sonraki sürüm (v0.8.3 ya da v0.9): kayıt v53, v0.8.2 ile uyumsuz; akış "Açık konular"da.
 
 ## Açık konular (2026-12-16)
 

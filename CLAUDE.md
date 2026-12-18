@@ -105,7 +105,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 - Çekirdek kurallar (savaş, üretim, maliyet) için `tests/` altında headless çalışan küçük testler yaz.
 - Testler: `tests/test_*.gd` dosyaları `TestCase`'ten türer, `test_` ile başlayan her metot bir testtir. Çalıştırma: `godot --headless --path . -s res://tests/run_tests.gd` (başarısızlıkta çıkış kodu 1).
 
-### 4.9–4.69 Ayrıntılı bölümler: `docs/mimari/` (dizin)
+### 4.9–4.70 Ayrıntılı bölümler: `docs/mimari/` (dizin)
 - **Kural:** §4.9–§4.48 (uygulanmış sistemlerin ayrıntısı) 2026-12-13'ten beri `docs/mimari/` altındaki dosyalarda; metin
   aynen taşındı, bölüm numaraları ve karar tarihleri korundu. Bu dosyalar CLAUDE.md'nin parçasıdır, kararların tek
   kaynağı yine bu ikisidir. **Bir konuda çalışmadan önce aşağıdaki dizinden o konunun dosyasını oku** (kod, kayıt biçimi,
@@ -177,6 +177,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.67 | Çarpışma modülü (`core/Engagement`): saldıran taraf ve savaş sonrası tek yerde; kamp saldırısında Hamam | `docs/mimari/ordu_harita_baskin.md` |
 | 4.68 | Değer kaynakları: ordu hızı, taşıma, eğitim süresi, tüketim toplamı ve Genel Bakış açıklaması aynı satırlardan | `docs/mimari/ordu_harita_baskin.md` |
 | 4.69 | Gerçekçi görsel yön (hazır paket serbest); ışık ve atmosfer: gökyüzü ortam ışığı, SSAO/SSIL, parlama, AgX, güneş sol üstten | `docs/mimari/gorseller.md` |
+| 4.70 | Blender/Gemini .glb bina sarmalayıcısı (`GlbBuildingModel`), Osmanlı Merkez Konak 1–3 | `docs/mimari/gorseller.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 
@@ -366,13 +367,13 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
   ad/şifre denetimi, tahta-parşömen köşeli arayüz, bey ekranında Omni videosu, dalgalanan bayraklar, Japon binaları üç
   aşamalı (A grubu + Sığınak/Değirmen/Hızarhane insan ölçeğinde). `balance.test_tools` false (YZ oyuncu ve "Tüm
   hammaddeleri doldur" yalnızca test araçlarıyla; denemek için geçici true).
-- **main'de yayınlanmamış (2026-12-14 – 2026-12-16; kayıt v58, v0.8.2 ile uyumsuz):** ortak saldırı (§4.50), savaş gücü
+- **main'de yayınlanmamış (2026-12-14 – 2026-12-18; kayıt v58, v0.8.2 ile uyumsuz):** ortak saldırı (§4.50), savaş gücü
   dökümü, Kuşatma Atölyesi (§4.51), beyliklerin aklı ve gelişmesi (köy, vaha, bölge merkezi; §4.21 sonu), büyüyen obalar
   ve vahalar, mevsimler (§4.55), altın ve Çarşı (§4.57–4.58), + basma ve el ile birleştirme (§4.56), turlu savaş
   (§4.59), takım raporları, Beylik sekmesi, hava ve gün düzeni sesleri (§4.53, `ortam_ses.md` sonu), yeni yürüyen
-  ordular, hayvancılık (Ağıl, sürü, atlıya at, süt, kesim, Tabakhane, Aşhane, öküzle tarla; §4.60–4.61), bölgeyi nüfus tutar ve ZP köyde (§4.64), zafer/yenilgi sesleri kaldırıldı, inşaat bitme sesi kapalı, kahramanda çanta, ayakkabı ve canlandırma parşömeni (§4.65). Kitap tasarımı denendi, geri alındı. Son sohbetin özeti
+  ordular, hayvancılık (Ağıl, sürü, atlıya at, süt, kesim, Tabakhane, Aşhane, öküzle tarla; §4.60–4.61), bölgeyi nüfus tutar ve ZP köyde (§4.64), zafer/yenilgi sesleri kaldırıldı, inşaat bitme sesi kapalı, kahramanda çanta, ayakkabı ve canlandırma parşömeni (§4.65); 2026-12-18: modüller (§4.66–4.68), denetim ve QA düzeltmeleri, keşif bilgisi oyuncuya göre, turlu savaşın süresi küçük taraftan, ışık/atmosfer ve CC0 yüzey dokuları (§4.69), Gemini'nin Merkez Konak .glb'si (§4.70). Kitap tasarımı denendi, geri alındı. Son sohbetin özeti
   `docs/HANDOFF.md` en üstte.
-- **Sıradaki:** Görkem'in son değişiklikleri (özellikle çevrimiçi ve hayvancılık) denemesi; Ağıl'ın Gemini çizimleri
+- **Sıradaki:** Görkem'in Gemini (Antigravity) ile yaptığı yeni çizim ve modelleri denetleyip oyuna almak (§4.70 kalıbı); QA raporunun denge bulgularına karar; Görkem'in son değişiklikleri (özellikle çevrimiçi ve hayvancılık) denemesi; Ağıl'ın Gemini çizimleri
   (§21); hayvancılığın ikinci aşaması (mera, yayla göçü, sürü baskınları) oynandıktan sonra; sonraki sürüm; Japon B grubunun kalan çizimleri (Gemini §15.4); dekor (§18) ve zemin dokuları (§19) Gemini'den.
 - Mobil uyarlama şimdilik planda yok.
 - Açık notlar:
