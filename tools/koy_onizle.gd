@@ -3,9 +3,9 @@ extends Node
 ## medeniyet), bütün binaları verilen seviyeye çıkarır, saati ayarlar, arayüzü gizler, PNG yazar ve çıkar.
 ## Kayda dokunmamak için APPDATA geçici bir klasöre yönlendirilerek çalıştırılır (user:// ortak):
 ##   APPDATA=<geçici> godot --path . --windowed --resolution 1920x1080 res://tools/koy_onizle.tscn -- \
-##       --civ roma --level 10 --hour 12 --out C:/.../koy.png [--zoom 30] [--focus x,z]
+##       --civ roma --level 10 --hour 12 --out C:/.../koy.png [--zoom 30] [--focus x,z] [--view fields|map]
 
-var _args := {"civ": "osmanli", "level": "10", "hour": "12", "out": "user://koy_onizle.png", "zoom": "", "focus": ""}
+var _args := {"civ": "osmanli", "level": "10", "hour": "12", "out": "user://koy_onizle.png", "zoom": "", "focus": "", "view": "village"}
 var _main: Node
 
 
@@ -29,9 +29,11 @@ func _run() -> void:
 	GameState.data.round_elapsed_days = fposmod(float(_args["hour"]) - start, 24.0) / 24.0
 	GameClock.stop()
 	EventBus.state_loaded.emit()
-	_main.call("show_view", "village")
+	var view_id := str(_args["view"])
+	_main.call("show_view", view_id)
 	(_main.get_node("UI") as CanvasLayer).visible = false
-	var view := _main.get_node("World/VillageView") as EntityView
+	var node_name: String = {"village": "VillageView", "fields": "FieldsView", "map": "MapView"}.get(view_id, "VillageView")
+	var view := _main.get_node("World/" + node_name) as EntityView
 	if not str(_args["zoom"]).is_empty():
 		view.camera.size = float(_args["zoom"])
 	if not str(_args["focus"]).is_empty():

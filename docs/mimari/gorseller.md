@@ -298,3 +298,25 @@
   `sirma_heybe`, `ganimet_heybesi`; `carik`, `mest`, `cizme`, `akinci_cizmesi`; veride henüz yoklar), `item_scroll`,
   `item_revive_scroll`, sürü simgeleri `at`, `sigir`, `koyun` (at profilden baş, sığır ve koyun önden).
 - Yeni SVG'nin `.import`'u `importer="keep"` olmalı (test_svgs_are_kept_as_files).
+
+### 4.69 Gerçekçi görsel yön; ışık ve atmosfer (Görkem'in kararı, 2026-12-18)
+- **Karar (Görkem):** modeller kodla kurulmak zorunda değil; görsel kalite olarak en iyi yol seçilir, düz renkli
+  low-poly değil gerçekçi görünüm; hazır paketler (model, doku) kullanılabilir. Her indirmeden önce dosya, kaynak,
+  boyut ve lisans için onay alınır. Bu, §4.19 ve §4.62'deki "kodla, düz renkli, hazır paket yok" kararlarının yerine
+  geçer; mevcut modeller yenileri gelene kadar kalır.
+- **İlk adım: ışık ve atmosfer** (`scenes/main.tscn` › `Environment_main` ve `Sun`; tek ortam, üç görünüm ortak):
+  - Ortam ışığı sabit renk yerine gökyüzünden (`ProceduralSkyMaterial`: üstü mavi, ufku açık, altı toprak yeşili;
+    `ambient_light_source` sky, enerji 0,9; yansıma da gökyüzünden). Arka plan yine düz renk (gökyüzü görünmez).
+  - Ton eşleme AgX (önceden Filmic), pozlama 1,05; kontrast 1,06, doygunluk 1,1.
+  - Ortam kapatması (SSAO: yarıçap 1,4 m, şiddet 2,6) ve dolaylı ışık (SSIL: yarıçap 3 m, şiddet 0,7): köşelerde,
+    saçak altlarında, binaların dibinde yumuşak gölge.
+  - Parlama (glow; eşik 1,1): gece pencereleri ve fenerler (§4.62, ışıma × 5) haleli.
+  - **Güneş sol üstten:** önceden kameranın arkasından vuruyordu (`rotation` −50°, 30°), gölgeler binaların arkasına
+    düşüp görünmüyordu; şimdi −42°, −72°: gölgeler ekranda sağa/öne düşer, binaların iki görünen yüzü farklı aydınlanır.
+    Renk sıcak `(1, 0,94, 0,84)`, güç 1,7, yumuşak gölge (`light_angular_distance` 0,8, `shadow_blur` 1,2), iki parçalı
+    gölge 200 m'ye (kamera 80 m uzakta; önceden 100 m'de uzak yarı gölgesizdi). Proje: gölge haritası 8192, yumuşak
+    gölge kalitesi 3, MSAA ×8 (önceden ×4).
+  - Gün döngüsü (§4.53, `SkyFx`) aynen üstüne biner (görüntü çarpımı); güneşin yönü yine değişmez.
+- **Maliyet:** AMD RX 6700'de köy (seviye 10, 1080p) kare başına GPU 8,6 → 11,4 ms (SSIL ~0,5 ms). Zayıf ekran
+  kartlarında ağır gelirse Ayarlar'a bir "gelişmiş ışık" seçeneği eklenebilir (henüz yok).
+- **Önizleme:** `tools/koy_onizle.tscn` artık `--view fields|map` da alır (Araziler, Harita).
