@@ -1636,6 +1636,8 @@ static func trade_failure(db: GameDb, code: String, give: String) -> String:
 			return "Takas edilecek miktarı gir"
 		Market.FAIL_NOT_ENOUGH:
 			return "Yeterli %s yok" % (db.resources[give].name if db.resources.has(give) else "kaynak")
+		Market.FAIL_NOTHING_RECEIVED:
+			return "Bu miktara karşılık hiç kaynak gelmez; miktarı artır"
 		_:
 			return "Takas yapılamadı"
 

@@ -34,6 +34,19 @@ func test_accounts_register_login() -> void:
 	check_eq(b.login("Onur", "sifre1"), 1, "kaydedilip okununca da giriş")
 
 
+## Türkçe i: "İrem", "Irem", "ırem", "irem" tek hesap (QA raporu, 2026-12-18); eski dosyadaki "ı"lı anahtar da bulunur.
+func test_turkish_i_names_are_one_account() -> void:
+	var a := ServerAccounts.new()
+	check_eq(a.register("İrem", "sifre1", 1), ServerAccounts.RESULT_OK)
+	for other in ["Irem", "ırem", "IREM", "irem"]:
+		check_eq(a.register(other, "sifre2", 2), ServerAccounts.FAIL_NAME_TAKEN, other)
+		check_eq(a.login(other, "sifre1"), 1, other)
+	var old := ServerAccounts.from_dict({"users": {"ışık": {"name": "Işık", "salt": "s",
+			"hash": ServerAccounts.hash_password("s", "sifre1"), "player_id": 3}}})
+	check_eq(old.login("IŞIK", "sifre1"), 3, "eski anahtar yeniden kuruldu")
+	check_eq(old.display_name("işık"), "Işık")
+
+
 func test_first_player_creates_world_and_gets_view() -> void:
 	var core := _core()
 	var out := _send(core, 1, _hello(core, "Onur", "sifre1"))
@@ -109,6 +122,24 @@ func test_view_hides_other_players_private_data() -> void:
 	check_eq(decoded.player.id, 1, "istemcide bağlam kendisi")
 	check_eq(decoded.players.size(), 2)
 	check_eq(int(decoded.players[1].villages[0].troops.get("mizrakci", 0)), 0, "başkasının birlikleri gelmez")
+
+
+## Keşif bilgisi oyuncuya göre: Ali'nin keşfi Onur'un görüntüsüne gitmez (QA raporu, 2026-12-18; önceden yerde tek
+## "intel" vardı, çevrimiçinde herkes "SON BİLGİ" görüyordu).
+func test_view_keeps_only_own_intel() -> void:
+	var core := _core()
+	_send(core, 1, _hello(core, "Onur", "sifre1"))
+	_send(core, 2, _hello(core, "Ali", "sifre2"))
+	var site: MapSite = core.world.sites.values()[0]
+	site.intel["2"] = {"time": 1000.0, "troops": {"eskiya": 7}, "stash": {}}
+	var onur := SaveCodec.decode(core.db, JSON.parse_string(JSON.stringify(ViewBuilder.build(core.world, 1))), 1000.0,
+			PackedStringArray())
+	check(onur.sites[site.key()].intel_of(1).is_empty(), "Onur keşfetmedi")
+	check(onur.sites[site.key()].intel_of(2).is_empty(), "Ali'nin keşfi Onur'a gelmez")
+	var ali := SaveCodec.decode(core.db, JSON.parse_string(JSON.stringify(ViewBuilder.build(core.world, 2))), 1000.0,
+			PackedStringArray())
+	check_eq(int(ali.sites[site.key()].intel_of(2)["troops"]["eskiya"]), 7, "Ali kendi keşfini görür")
+	check(site.intel.has("2"), "dünyadaki kayıt değişmedi")
 
 
 func test_tick_sends_periodic_and_event_views() -> void:

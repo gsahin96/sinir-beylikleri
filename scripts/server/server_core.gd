@@ -137,6 +137,8 @@ func enable_lobby() -> void:
 	lobby.speed = speed
 	lobby.map_size = map_size if map_size > 0 else db.world.default_multiplayer_size
 	lobby.mode = ServerLobby.MODE_FFA if int(db.teams.mode(team_mode)["teams"]) <= 0 else ServerLobby.MODE_TEAMS
+	if lobby.mode == ServerLobby.MODE_TEAMS:
+		lobby.team_mode = team_mode
 
 
 ## Lobiye giriş (dünya yok): hesap yoksa açar, varsa şifreyi denetler; lobiye ekler, herkese yeni durum.

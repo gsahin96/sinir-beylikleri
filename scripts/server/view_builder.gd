@@ -63,6 +63,19 @@ static func build(s: GameStateData, player_id: int, encoded: Dictionary = {}) ->
 		hidden["log"] = []
 		battle_list.append(hidden)
 	d["battles"] = battle_list
+	# Yerlerin keşif bilgisi: yalnızca bu oyuncununki (encoded paylaşılır: değişen yer kopyalanır).
+	var own_key := str(player_id)
+	var sites: Dictionary = {}
+	for k: Variant in d.get("sites", {}):
+		var sd: Dictionary = d["sites"][k]
+		var intel: Dictionary = sd.get("intel", {})
+		if intel.is_empty() or (intel.size() == 1 and intel.has(own_key)):
+			sites[k] = sd
+			continue
+		var copy := sd.duplicate(false)
+		copy["intel"] = {own_key: intel[own_key]} if intel.has(own_key) else {}
+		sites[k] = copy
+	d["sites"] = sites
 	var players: Array = []
 	if not own.is_empty():
 		players.append(own)

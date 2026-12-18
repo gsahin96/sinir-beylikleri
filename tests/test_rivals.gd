@@ -209,7 +209,7 @@ func test_scout_reports_rival_troops() -> void:
 	Simulation.advance(db, s, s.moves[0].end_time)
 	check(s.reports[0]["win"])
 	check_eq(site.troops.get("gozcu", 0), 8, "beyliğin gözcüleri ölmez")
-	check_eq(site.intel["troops"], site.troops)
+	check_eq(site.intel_of(s.player.id)["troops"], site.troops)
 
 
 # --- Kayıt ---

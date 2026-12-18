@@ -72,8 +72,9 @@ extends RefCounted
 ##   56: Bölgeyi nüfus tutar (Görkem, 2026-12-16): ZP köyde ("vp") ve beylik yerinde ("vp"), bölgede "holder"; eski
 ##       kayıtta bölgenin "vp"si merkezdeki köye ya da beyliğe aktarılır
 ##   57: Kahramanda "revives" (canlandırma parşömeni), köy atölyesinde "scribe" (Medrese yazımı); eskilerde yok
+##   58: Yerlerin "intel"i oyuncuya göre (oyuncu kimliği metni → son bilgi); eski tek bilgi ilk oyuncunun sayılır
 ##   52: Kahramanın ölüm sayısı (kahramanda "deaths"; diriltme her ölümde pahalanır); eskilerde ölüyse 1, değilse 0
-const CURRENT_VERSION := 57
+const CURRENT_VERSION := 58
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -1096,6 +1097,17 @@ static func _revive_dead_camps(_db: GameDb, s: GameStateData, now: float) -> voi
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		57:
+			# v57 → v58: yerin tek "intel"i ilk oyuncunun (tek oyunculuda oyuncu, çevrimiçinde kurucu; kimin keşfettiği
+			# kayıtlı değildi).
+			var first := "1"
+			if d.get("players") is Array and not d["players"].is_empty() and d["players"][0] is Dictionary:
+				first = str(int(d["players"][0].get("id", 1)))
+			if d.get("sites") is Dictionary:
+				for k: Variant in d["sites"]:
+					var sd: Variant = d["sites"][k]
+					if sd is Dictionary and sd.get("intel") is Dictionary and (sd["intel"] as Dictionary).has("time"):
+						sd["intel"] = {first: sd["intel"]}
 		56:
 			pass  # v56 → v57: çanta/ayakkabı yuvaları, canlandırma parşömeni, Medrese yazımı; okumada boş.
 		55:

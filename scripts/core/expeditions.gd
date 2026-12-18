@@ -332,14 +332,14 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 			add_report(db, s, failed)
 			results.append({"kind": "report", "move": move, "report": failed})
 			return results
-		site.intel = _intel(db, site, t)
+		site.intel[str(s.player.id)] = _intel(db, site, t)
 		s.flags["scouted"] = true
 		Quests.count(s, Quests.COUNTER_SCOUTS)
 		var report := make_report(REPORT_SCOUT, t, site)
 		report["win"] = true
 		report["sent"] = move.troops.duplicate()
 		report["defenders"] = site.troops.duplicate()
-		report["stash"] = site.intel["stash"].duplicate()
+		report["stash"] = site.intel_of(s.player.id)["stash"].duplicate()
 		report["lost"] = duel["attacker_losses"]
 		add_report(db, s, report)
 		send_back(s, move, Combat.minus(move.troops, duel["attacker_losses"]), {}, move.hero)
@@ -380,7 +380,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 			if move.hero:
 				s.flags["hero_camp_won"] = true
 				Quests.count(s, Quests.COUNTER_HERO_CAMPS)
-		site.intel = _intel(db, site, t)
+		site.intel[str(s.player.id)] = _intel(db, site, t)
 	# Rakip beylik: zaferde (savunanların tamamı düşer) orduda Reis varsa sadakat düşer (fetih), yoksa boş
 	# hak varsa tabi olur.
 	var vassal_result := ""

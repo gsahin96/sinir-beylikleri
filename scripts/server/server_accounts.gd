@@ -34,7 +34,7 @@ func register(raw_name: String, password: String, player_id: int) -> String:
 		return check
 	var name := clean_name(raw_name)
 	var salt := _random_hex(16)
-	users[name.to_lower()] = {"name": name, "salt": salt, "hash": hash_password(salt, password), "player_id": player_id}
+	users[key_of(name)] = {"name": name, "salt": salt, "hash": hash_password(salt, password), "player_id": player_id}
 	return RESULT_OK
 
 
@@ -48,7 +48,7 @@ func can_register(raw_name: String, password: String) -> String:
 	var name := clean_name(raw_name)
 	if name.is_empty():
 		return FAIL_BAD_NAME
-	if users.has(name.to_lower()):
+	if users.has(key_of(name)):
 		return FAIL_NAME_TAKEN
 	if password.length() < PASSWORD_MIN:
 		return FAIL_BAD_PASSWORD
@@ -57,7 +57,7 @@ func can_register(raw_name: String, password: String) -> String:
 
 ## Giriş: doğruysa oyuncu kimliği, değilse 0.
 func login(raw_name: String, password: String) -> int:
-	var user: Dictionary = users.get(raw_name.strip_edges().to_lower(), {})
+	var user: Dictionary = users.get(key_of(raw_name), {})
 	if user.is_empty():
 		return 0
 	return int(user["player_id"]) if hash_password(str(user["salt"]), password) == str(user["hash"]) else 0
@@ -65,13 +65,14 @@ func login(raw_name: String, password: String) -> int:
 
 ## Ad ve şifre doğru mu (oyuncu kimliğinden bağımsız: lobide hesabın henüz oyuncusu yok).
 func verify(raw_name: String, password: String) -> bool:
-	var user: Dictionary = users.get(raw_name.strip_edges().to_lower(), {})
+	var user: Dictionary = users.get(key_of(raw_name), {})
 	return not user.is_empty() and hash_password(str(user["salt"]), password) == str(user["hash"])
 
 
-## Hesap anahtarı (küçük harfli ad).
+## Hesap anahtarı: küçük harfli ad; Türkçe noktalı/noktasız i ayrılmaz (İ, I, ı, i hepsi "i"). to_lower "İrem" ile
+## "Irem"i birleştirip "ırem"i ayırıyordu (QA raporu, 2026-12-18).
 static func key_of(raw_name: String) -> String:
-	return raw_name.strip_edges().to_lower()
+	return raw_name.strip_edges().to_lower().replace("ı", "i")
 
 
 ## Hesabın oyuncu kimliği (lobide kurulan dünyada oyun başlayınca atanır).
@@ -82,7 +83,7 @@ func set_player_id(key: String, player_id: int) -> void:
 
 ## Şifreyi değiştirir (sunucu yöneticisi; unutulan şifre). Dönen sonuç kodu.
 func set_password(raw_name: String, password: String) -> String:
-	var key := raw_name.strip_edges().to_lower()
+	var key := key_of(raw_name)
 	if not users.has(key):
 		return FAIL_BAD_LOGIN
 	if password.length() < PASSWORD_MIN:
@@ -95,7 +96,7 @@ func set_password(raw_name: String, password: String) -> String:
 
 ## Hesabın görünen adı (yoksa "").
 func display_name(raw_name: String) -> String:
-	return str(users.get(raw_name.strip_edges().to_lower(), {}).get("name", ""))
+	return str(users.get(key_of(raw_name), {}).get("name", ""))
 
 
 static func hash_password(salt: String, password: String) -> String:
@@ -116,7 +117,14 @@ func to_dict() -> Dictionary:
 static func from_dict(d: Dictionary) -> ServerAccounts:
 	var a := ServerAccounts.new()
 	if d.get("users") is Dictionary:
-		a.users = d["users"]
+		# Anahtarlar key_of'la yeniden kurulur (eski dosyalarda "ı"lı anahtarlar; çakışırsa ilk kalır).
+		for old_key: Variant in d["users"]:
+			var user: Variant = d["users"][old_key]
+			if not user is Dictionary:
+				continue
+			var key := key_of(str((user as Dictionary).get("name", old_key)))
+			if not a.users.has(key):
+				a.users[key] = user
 	return a
 
 

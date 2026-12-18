@@ -13,6 +13,8 @@ const FAIL_NO_MARKET := "no_market"
 const FAIL_SAME_RESOURCE := "same_resource"
 const FAIL_AMOUNT := "amount"
 const FAIL_NOT_ENOUGH := "not_enough"
+## Verilen miktar karşılığında hiç kaynak gelmez (oran × miktar 1'den az): kaynak boşuna yanardı.
+const FAIL_NOTHING_RECEIVED := "nothing_received"
 
 
 ## Takas oranı; takas yapan bina yoksa 0.
@@ -76,6 +78,8 @@ static func check_trade(db: GameDb, s: GameStateData, give: String, get_res: Str
 		return FAIL_AMOUNT
 	if s.resources.get(give, 0.0) < amount:
 		return FAIL_NOT_ENOUGH
+	if received(db, s, amount, get_res) <= 0:
+		return FAIL_NOTHING_RECEIVED
 	return RESULT_OK
 
 

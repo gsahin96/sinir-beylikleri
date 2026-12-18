@@ -883,20 +883,21 @@ static func _rival_attack_text(db: GameDb, s: GameStateData, site: MapSite) -> S
 func _fill_intel(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	_intel_title.visible = true
 	_intel_text.visible = true
-	if site.intel.is_empty():
+	var intel := site.intel_of(s.player.id)
+	if intel.is_empty():
 		_intel_title.text = "SAVUNMA"
 		_intel_text.text = "Bilinmiyor. Önce keşifçi gönder."
 		_intel_text.theme_type_variation = &"MutedLabel"
 		return
-	_intel_title.text = "SON BİLGİ  ·  %s" % UiText.upper_tr(UiText.ago(float(site.intel["time"]), GameClock.now()))
-	var troops := _as_troops(site.intel["troops"])
+	_intel_title.text = "SON BİLGİ  ·  %s" % UiText.upper_tr(UiText.ago(float(intel["time"]), GameClock.now()))
+	var troops := _as_troops(intel["troops"])
 	_intel_text.text = "Savunanlar: %s" % UiText.troops_text(db, troops) if Combat.total(troops) > 0 \
 			else "Savunmasız görünüyordu."
 	_intel_text.theme_type_variation = &""
 	var stash: Dictionary[String, int] = {}
 	for res_id in db.resource_ids:
-		stash[res_id] = int(site.intel["stash"].get(res_id, 0))
-	stash[Gold.ID] = int(site.intel["stash"].get(Gold.ID, 0))
+		stash[res_id] = int(intel["stash"].get(res_id, 0))
+	stash[Gold.ID] = int(intel["stash"].get(Gold.ID, 0))
 	_intel_chips.visible = true
 	_intel_chips.show_cost(db, stash)
 

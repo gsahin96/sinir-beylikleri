@@ -178,3 +178,21 @@ func test_family_shares_scouting() -> void:
 	check(RivalMind.send_scouts(db, s, child, target, s.last) == null, "köyü aynı hedefe ikinci keşif yollamaz")
 	root.scouted[str(target.id)] = {"time": s.last}
 	check(not RivalMind.fresh_intel(db, s, child, target, s.last).is_empty(), "köy ailenin bilgisini kullanır")
+
+
+## Ana beylik fethedilince yavru köy yetim kalır: tally onu kendi tarafı sayar, sıralamada da kendi satırı olur
+## (QA raporu Y-4, 2026-12-18: ZP topluyor ama sıralamada görünmüyordu).
+func test_orphan_village_keeps_standings_row() -> void:
+	var db := real_db()
+	var s := _state()
+	var root := _rival(s, 6, 0, 5)
+	root.next_found_at = 1000.0
+	var village: MapSite = RivalGrowth.try_found(db, s, root, 1000.0)["target"]
+	village.vp = 12.0
+	Rivals.conquer(db, s, root)
+	check(not s.sites.has(root.key()), "ana beylik haritadan kalktı")
+	var rival_rows := Victory.standings(db, s).filter(func(r: Dictionary) -> bool: return r["kind"] == Victory.HOLDER_RIVAL)
+	check_eq(rival_rows.size(), 1, "yetim köy kendi satırında")
+	check_eq(str(rival_rows[0]["name"]), village.name)
+	check_approx(float(rival_rows[0]["vp"]), 12.0, 0.001, "ZP'si görünür")
+	check_eq(int(rival_rows[0]["population"]), Rivals.template_population(db, 1))

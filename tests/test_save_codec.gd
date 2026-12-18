@@ -75,6 +75,19 @@ func test_save_without_version_is_migrated() -> void:
 	check_eq(s.building_level("konak"), 1)
 
 
+## v57 → v58: yerin tek "intel"i ilk oyuncunun keşif bilgisi olur.
+func test_v57_intel_belongs_to_first_player() -> void:
+	var s := new_state()
+	var key: String = s.sites.keys()[0]
+	var d := SaveCodec.encode(s)
+	d["version"] = 57
+	d["sites"][key]["intel"] = {"time": 500.0, "troops": {"eskiya": 4}, "stash": {"wood": 10}}
+	var loaded := SaveCodec.decode(real_db(), d, 2000.0, PackedStringArray())
+	var intel: Dictionary = loaded.sites[key].intel_of(loaded.player.id)
+	check_approx(float(intel.get("time", 0.0)), 500.0, 0.001, "ilk oyuncunun bilgisi")
+	check_eq(int(intel["troops"]["eskiya"]), 4)
+
+
 func test_field_count_mismatch_is_tolerated() -> void:
 	var d := SaveCodec.encode(new_state())
 	d["players"][0]["villages"][0]["field_levels"] = [3, 2, 1]

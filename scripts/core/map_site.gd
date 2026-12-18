@@ -22,7 +22,8 @@ var stash: Dictionary[String, float] = {}
 var last: float = 0.0
 ## Savunanlar sıfırlandıysa yeniden dolacağı an (0 = beklemiyor).
 var respawn_at: float = 0.0
-## Oyuncunun son bilgisi: {} veya {"time": float, "troops": {birim: adet}, "stash": {kaynak: int}}
+## Oyuncuların son bilgisi, oyuncuya göre (v58; önceden tek: çevrimiçinde birinin keşfini herkes görüyordu, QA raporu
+## 2026-12-18): oyuncu kimliği metni → {"time": float, "troops": {birim: adet}, "stash": {kaynak: int}}. Okuma intel_of.
 var intel: Dictionary = {}
 var annexed: bool = false
 ## İlhaklı vahanın veya tabi beyliğin bağlı olduğu köyün kimliği (0 = başkent; eski kayıtlar).
@@ -96,6 +97,11 @@ func troop_count() -> int:
 	return total
 
 
+## Bu oyuncunun bu yer hakkındaki son bilgisi ({} = hiç keşfetmedi ya da saldırmadı).
+func intel_of(player_id: int) -> Dictionary:
+	return intel.get(str(player_id), {})
+
+
 func to_dict() -> Dictionary:
 	return {
 		"x": x, "y": y, "kind": kind, "level": level, "resource": resource,
@@ -131,7 +137,11 @@ static func from_dict(d: Dictionary) -> MapSite:
 		site.stash[str(res_id)] = float(stash_src[res_id])
 	site.last = float(d["last"])
 	site.respawn_at = float(d.get("respawn_at", 0.0))
-	site.intel = d.get("intel", {}) if d.get("intel") is Dictionary else {}
+	if d.get("intel") is Dictionary:
+		for who: Variant in d["intel"]:
+			var known: Variant = d["intel"][who]
+			if known is Dictionary and typeof((known as Dictionary).get("time")) in [TYPE_INT, TYPE_FLOAT]:
+				site.intel[str(who)] = known
 	site.annexed = bool(d.get("annexed", false))
 	site.owner_village = int(d.get("owner", 0)) if typeof(d.get("owner")) in [TYPE_INT, TYPE_FLOAT] else 0
 	site.name = str(d.get("name", ""))

@@ -238,3 +238,24 @@ func test_team_report_titles_name_the_teammate() -> void:
 	check_eq(UiText.report_title(db, report), "Ayşe saldırısı: Ali, Söğüt köyü")
 	check(UiText.conquest_note(report).contains("Ali"), UiText.conquest_note(report))
 	check(not UiText.conquest_note(report).contains("köyün fethedildi"))
+
+
+## İyileşen savunanlar (Hamam) köye döner ama ölüler sayımına girmez: sonraki turlarda iki kez sayılmazlar (QA raporu
+## K-4, 2026-12-18; önceden 200 Triarius'un etkili sayısı turlar boyunca 227'ye çıkıyordu).
+func test_healed_defenders_are_not_counted_twice() -> void:
+	var db := real_db()
+	var s := _world()
+	var target: VillageState = s.players[1].villages[0]
+	target.troops["mizrakci"] = 200
+	target.building_levels["hamam"] = 10
+	var move := _send(s, target, {"kilic": 120})
+	Simulation.advance(db, s, move.end_time + 0.5)
+	check_eq(s.battles.size(), 1, "savaş sürüyor")
+	var b: Battle = s.battles[0]
+	var alive: int = target.troops.get("mizrakci", 0)
+	var dead: int = b.defender_dead.get("mizrakci", 0)
+	check(alive < 200, "ilk turda kayıp var")
+	check(alive + dead <= 200, "canlı + ölü başlangıcı geçmez: %d + %d" % [alive, dead])
+	var healed := int(b.last_report.get("healed", {}).get("mizrakci", 0))
+	check(healed > 0, "Hamam bu turda iyileştirdi")
+	check_eq(alive + dead, 200, "iyileşenler canlı, kalan kayıplar ölü")

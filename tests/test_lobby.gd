@@ -128,3 +128,19 @@ func test_disconnected_member_leaves_lobby_but_host_stays() -> void:
 	check_eq(core.lobby.members.size(), 1, "kurucu kalır")
 	out = core.handle_message(3, _hello(core, "Ali", "sifre2"), 1000.0)
 	check_eq(_last_lobby(out, 3)["members"].size(), 2, "hesabıyla geri döner")
+
+
+## "--teams 3v3" ile açılan lobi 51×51'de de 3'e 3 kalır (önceden "Takım 1 / Takım 2" kurup takım başına yarım
+## harita alıyordu; QA raporu, 2026-12-18).
+func test_fixed_team_size_survives_lobby() -> void:
+	var core := ServerCore.new(real_db(), ServerAccounts.new(), null, 2, 51, "3v3")
+	core.enable_lobby()
+	core.handle_message(1, _hello(core, "Görkem", "sifre1"), 1000.0)
+	check_eq(core.lobby.team_limit(core.db), 3, "takım başına 3")
+	check_eq(core.lobby.max_players(core.db), 6, "en çok 6 oyuncu")
+	for i in 2:
+		check_eq(core.lobby.apply(core.db, "görkem", "add_bot", {"team": 0}), ServerLobby.RESULT_OK)
+	check_eq(core.lobby.apply(core.db, "görkem", "add_bot", {"team": 0}), ServerLobby.FAIL_TEAM_FULL, "4. üye sığmaz")
+	_cmd(core, 1, "start")
+	check(core.world != null, "dünya kuruldu")
+	check_eq(core.world.team_mode, "3v3", "dünya da 3'e 3")

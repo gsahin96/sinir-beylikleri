@@ -19,6 +19,10 @@ const FAIL_NO_BOTS := "lobby_bots_off"
 const FAIL_EMPTY := "lobby_empty"
 
 var mode := MODE_TEAMS
+## Takımlıyken kurulacak dünyanın takım modu (teams.json): sunucu "--teams 3v3" ile açıldıysa "3v3" (takım başına
+## team_size), yoksa "teams" (takım başına haritanın yarısı). Önceden lobi hep "teams" kuruyordu: 51×51'de 3'e 3 yerine
+## takım başına yarı harita (QA raporu, 2026-12-18).
+var team_mode := MODE_TEAMS
 var speed := 2
 var map_size := 25
 ## Kurucunun hesap anahtarı (küçük harfli ad).
@@ -29,7 +33,10 @@ var members: Array[Dictionary] = []
 
 func max_players(db: GameDb) -> int:
 	var rules := db.world.size_def(map_size)
-	return rules.spawn_order.size() if rules != null else 0
+	var spawn := rules.spawn_order.size() if rules != null else 0
+	if mode == MODE_TEAMS and int(db.teams.mode(team_mode)["team_size"]) > 0:
+		return mini(spawn, db.teams.player_count(team_mode, spawn))
+	return spawn
 
 
 func team_count() -> int:
@@ -38,7 +45,10 @@ func team_count() -> int:
 
 ## Takım başına en fazla üye (herkes tekte toplam sınır).
 func team_limit(db: GameDb) -> int:
-	return max_players(db) / 2 if mode == MODE_TEAMS else max_players(db)
+	if mode != MODE_TEAMS:
+		return max_players(db)
+	var size := int(db.teams.mode(team_mode)["team_size"])
+	return size if size > 0 else max_players(db) / 2
 
 
 func count_in(team: int) -> int:
@@ -215,10 +225,9 @@ func start(db: GameDb, now: float, map_seed: int) -> Dictionary:
 	for m in members:
 		if m != members[hi]:
 			order.append(m)
-	var team_mode := MODE_TEAMS if mode == MODE_TEAMS else MODE_FFA
 	var first: Dictionary = order[0]
 	var world := GameStateData.create_new(db, now, map_seed, GameStateData.MODE_MULTIPLAYER, speed, map_size,
-			str(first["civ"]), team_mode, maxi(int(first["team"]), 0))
+			str(first["civ"]), team_mode if mode == MODE_TEAMS else MODE_FFA, maxi(int(first["team"]), 0))
 	world.players[0].name = str(first["name"])
 	var ids := {str(first["key"]): world.players[0].id}
 	for i in range(1, order.size()):

@@ -86,7 +86,7 @@ func test_scout_reports_without_losses() -> void:
 	check_eq(report["defenders"], {"eskiya": 10})
 	check(s.flags.get("scouted", false), "keşif işareti")
 	var site := s.site_at(3, 0)
-	check_eq(site.intel["troops"], {"eskiya": 10})
+	check_eq(site.intel_of(s.player.id)["troops"], {"eskiya": 10}, "keşfedenin bilgisi")
 	check_eq(s.moves.size(), 1, "gözcüler dönüyor")
 	check(s.moves[0].is_return())
 	Simulation.advance(db, s, arrival * 2)

@@ -32,6 +32,7 @@ func test_trade_checks() -> void:
 	check_eq(Market.check_trade(db, s, "wood", "wood", 10), Market.FAIL_SAME_RESOURCE)
 	check_eq(Market.check_trade(db, s, "wood", "clay", 0), Market.FAIL_AMOUNT)
 	check_eq(Market.check_trade(db, s, "wood", "clay", 751), Market.FAIL_NOT_ENOUGH)
+	check_eq(Market.check_trade(db, s, "wood", "clay", 1), Market.FAIL_NOTHING_RECEIVED, "1 × 0,64 → 0: kaynak yanmaz")
 	check_eq(Market.check_trade(db, s, "wood", "clay", 750), Market.RESULT_OK)
 
 

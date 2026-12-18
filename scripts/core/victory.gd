@@ -303,7 +303,9 @@ static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> 
 	var rows := {}
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		if RivalGrowth.is_root(site):
+		# Ana beylik ya da ana beyliği fethedilmiş (yetim) yavru köy: tally de onu kendi tarafı sayar (root_of).
+		# Önceden yalnızca ana beylikler satır alıyordu; yetim köyler ZP toplayıp sıralamada görünmüyordu (QA, 2026-12-18).
+		if site.is_rival() and RivalGrowth.root_of(s, site) == site:
 			var row := {"kind": HOLDER_RIVAL, "player_id": 0, "name": site.name, "color": site.color, "civ": site.civ,
 					"vp": 0.0, "vp_per_day": 0.0,
 					"regions": 0, "population": 0,

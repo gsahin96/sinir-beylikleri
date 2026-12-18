@@ -183,7 +183,8 @@ static func play_round(db: GameDb, s: GameStateData, b: Battle, t: float) -> Arr
 				g["move"] = move.to_dict()
 		if Combat.total(g["troops"]) <= 0 and not (move != null and move.hero):
 			g["state"] = Battle.STATE_BEATEN
-	b.defender_dead = Combat.plus(b.defender_dead, killed)
+	# İyileşenler (Hamam) köye döndü: ölüler sayımına girmez, yoksa sonraki turlarda hem canlı hem ölü sayılırlardı.
+	b.defender_dead = Combat.plus(b.defender_dead, Combat.minus(killed, _healed_in(report)))
 	b.log.append({"round": b.done + 1, "attack": roundi(fight["attack"]), "defense": roundi(fight["defense"]),
 			"attacker_won": bool(fight["attacker_won"]), "attacker_losses": round_losses,
 			"defender_losses": killed.duplicate(), "time": t})
@@ -592,6 +593,15 @@ static func _scaled(troops: Dictionary[String, int], share: float) -> Dictionary
 		if n > 0:
 			result[unit_id] = n
 	return result
+
+
+## Savunma raporunda bu turda iyileşenlerin toplamı (köyün, kasabanın ve desteklerin).
+static func _healed_in(report: Dictionary) -> Dictionary[String, int]:
+	var healed := _ints(report.get("healed", {}))
+	for key: String in ["town", "support"]:
+		for entry: Variant in report.get(key, []):
+			healed = Combat.plus(healed, _ints((entry as Dictionary).get("healed", {})))
+	return healed
 
 
 static func _ints(v: Variant) -> Dictionary[String, int]:
