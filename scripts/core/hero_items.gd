@@ -209,22 +209,18 @@ static func unequip(db: GameDb, s: GameStateData, slot: String) -> String:
 	return RESULT_OK
 
 
-## Bozdurma bedeli (her kaynaktan).
+## Bozdurma bedeli (altın).
 static func sell_value(db: GameDb, item_id: String) -> int:
 	var it := item(db, item_id)
 	return int(db.hero.items.tiers[int(it["tier"])]["sell"]) if not it.is_empty() else 0
 
 
-## Çantadaki eşyayı bozdurur: her kaynaktan sell_value bağlam köyüne (depoya sığdığı kadar).
+## Çantadaki eşyayı bozdurur: sell_value altın hazineye (Görkem, 2026-12-18; önceden her kaynaktan köye).
 static func sell(db: GameDb, s: GameStateData, index: int) -> String:
 	if index < 0 or index >= s.hero_items.size():
 		return FAIL_INVALID
-	var value := sell_value(db, s.hero_items[index])
+	Gold.add(s, sell_value(db, s.hero_items[index]))
 	s.hero_items.remove_at(index)
-	var amounts: Dictionary[String, int] = {}
-	for res_id in db.resource_ids:
-		amounts[res_id] = value
-	Economy.gain(db, s, amounts)
 	return RESULT_OK
 
 

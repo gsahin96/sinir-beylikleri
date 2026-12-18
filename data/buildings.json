@@ -255,7 +255,7 @@
     },
     "tabakhane": {
       "name": "Tabakhane",
-      "description": "Kesilen koyunların derisinin işlendiği atölye. Kahramana deriden zırh, miğfer ve kalkan yapar; seviye arttıkça daha iyi dereceler açılır ve iş hızlanır.",
+      "description": "Kesilen koyunların derisinin işlendiği atölye. Kahramana deriden zırh, miğfer, kalkan, çanta ve ayakkabı yapar; seviye arttıkça daha iyi dereceler açılır ve iş hızlanır.",
       "max_level": 10,
       "base_cost": { "wood": 300, "clay": 220, "iron": 180, "crop": 120 },
       "base_time_sec": 450,

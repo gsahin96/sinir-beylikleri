@@ -18,7 +18,7 @@ oyunları; eşya adları, görseller ve sayılar özgün.
   uzak macera daha iyi eşya verir (aşağıdaki tablo). Ölümle biten macerada eşya yok.
 - **Takma/çıkarma** yalnızca kahraman köydeyken (seferdeyken değişmez). Takılı eşya ölümde kaybolmaz.
 - **Çanta** 12 eşya. Çanta doluyken bulunan eşya kaybolur (raporda yazar). Eşya **bozdurulabilir**: derecesine göre
-  her kaynaktan 100 / 300 / 800 (bozduran köyün deposuna).
+  2 / 5 / 15 / 45 altın, hazineye (2026-12-18; önceden her kaynaktan, köyün deposuna).
 - Eşya etkisi kahramanın kendi değerine eklenir; Silahhane donanımı ve Medrese ağacı kahramanı zaten etkilemiyor,
   öyle kalır.
 
@@ -37,7 +37,7 @@ ilk sürümde düz +15…+70 idi, güç puanları büyüdükçe görünmez oluyo
 Sıradan yeşil, Nadir mavi, Seçkin mor (ilk sürümde üç derece: Sıradan / Usta işi / Efsanevi). Aynı eşyadan 3 tane
 (çantada ve takılı) olunca birleşir: bir üst nadirlikteki aynı yuva eşyası olur (3 Kama → Pala, 3 Pala → Yatağan …;
 Seçkin birleşmez). Çanta doluyken bulunan eşya bir birleştirmeyi tamamlıyorsa yine alınır. Bozdurma 50 / 100 / 300 /
-800 her kaynaktan. "Keçe zırh"ın adı "Demir zırh" oldu.
+800 her kaynaktan (2026-12-18'den beri 2 / 5 / 15 / 45 altın). "Keçe zırh"ın adı "Demir zırh" oldu.
 
 Karşılaştırma: kahramanın taban saldırı ve savunması 60, puan başına güç +15. Tam Efsanevi takım: saldırı +60,
 savunma +155. Binek yalnızca kahraman en yavaş olduğunda işe yarar (tek başına maceralar, Akıncı/Gözcü ile seferler);
@@ -58,7 +58,7 @@ Beklenti: macera başına ~0,3 eşya; 25 macerada ~7–8 eşya, ilk Efsanevi ~20
   sayfasında yalnızca birlikler kalır (bir "Kahraman" bağlantısı ile).
 - Solda kahramanın portresi ve çevresinde beş yuva (takılı eşyanın simgesi, derece çerçevesi). Sağda 12 kutulu
   çanta. Eşyaya tıklayınca altta ayrıntı: ad, derece, etki, şimdi takılıyla karşılaştırma (+/−), "Tak", "Çıkar",
-  "Bozdur (+N her kaynak)".
+  "Bozdur (+N altın)".
 - Eşya simgeleri: yuva başına bir SVG (portrelerle aynı tarz: kalın kontur, düz renk), derece çerçeve rengiyle
   ayrılır. Toplam 5 simge (gerekirse sonra derece başına ayrı çizim).
 - Macera raporunda ve bildirimde "Bulunan eşya: Yatağan (Usta işi)". Sekmede yeni eşya rozeti.

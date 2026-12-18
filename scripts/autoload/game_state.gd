@@ -998,7 +998,7 @@ func request_upgrade_item(index: int, slot: String, scroll_tier: int = 0) -> Dic
 	return result
 
 
-## Çantadaki eşyayı bozdurur (kaynak etkin köye).
+## Çantadaki eşyayı bozdurur (altın hazineye).
 func request_sell_item(index: int) -> bool:
 	var result := _command("sell_item", {"index": index})
 	if not result["ok"]:
@@ -1006,7 +1006,7 @@ func request_sell_item(index: int) -> bool:
 		return false
 	EventBus.hero_changed.emit()
 	EventBus.resources_changed.emit()
-	EventBus.notification_posted.emit("%s bozduruldu: +%s her kaynaktan" % [UiText.item_name(db, result["item"]),
+	EventBus.notification_posted.emit("%s bozduruldu: +%s altın" % [UiText.item_name(db, result["item"]),
 			UiText.number(HeroItems.sell_value(db, result["item"]))], "success")
 	EventBus.sound_requested.emit("trade")
 	return true

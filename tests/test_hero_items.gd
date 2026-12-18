@@ -60,9 +60,12 @@ func test_sell() -> void:
 	var s := _state()
 	s.hero_items = ["yatagan"] as Array[String]
 	var wood := s.resources["wood"]
+	var gold := s.gold
 	check_eq(HeroItems.sell(db, s, 0), HeroItems.RESULT_OK)
 	check(s.hero_items.is_empty())
-	check_approx(s.resources["wood"], minf(wood + 300.0, Economy.capacity(db, s, "wood")))
+	check_approx(s.gold, gold + HeroItems.sell_value(db, "yatagan"), 0.0001, "bozdurma altın verir")
+	check(HeroItems.sell_value(db, "yatagan") > 0)
+	check_approx(s.resources["wood"], wood, 0.0001, "kaynak vermez")
 
 
 func test_effects() -> void:

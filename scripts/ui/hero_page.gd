@@ -491,7 +491,7 @@ func _refresh_detail(db: GameDb, s: GameStateData, away: bool) -> void:
 	_equip.text = "Tak (değiştir)" if not current.is_empty() else "Tak"
 	_equip.disabled = away
 	_equip.tooltip_text = UiText.item_failure(HeroItems.FAIL_AWAY) if away else ""
-	_sell.text = "Bozdur (+%s her kaynak)" % UiText.number(HeroItems.sell_value(db, item_id))
+	_sell.text = "Bozdur (+%s altın)" % UiText.number(HeroItems.sell_value(db, item_id))
 
 
 ## Seçili yemek yığını: ad, adet, can; "Ye" düğmesi (Workshop.eat).

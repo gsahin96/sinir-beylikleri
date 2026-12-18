@@ -2,7 +2,7 @@ class_name Workshop
 extends RefCounted
 ## Tabakhane ve Aşhane (hayvancılık 2. sürüm, Görkem 2026-12-16 gece; data/livestock.json › crafting, foods).
 ## Saf fonksiyonlar; bağlam köyü ve oyuncusu (s.village, s.player) üzerinden.
-##   - Tabakhane (etkisi crafting olan bina): kahramanın crafting.slots yuvalarından (zırh, miğfer, kalkan) bir
+##   - Tabakhane (etkisi crafting olan bina): kahramanın crafting.slots yuvalarından (zırh, miğfer, kalkan, çanta, ayakkabı) bir
 ##     derecenin eşyası deriden yapılır. Derece k, binanın tier_levels[k] seviyesinde açılır. Bedel: deri, her
 ##     kaynaktan miktar, altın; süre oyun saati × (1 − indirim × seviye) ÷ hız.
 ##   - Aşhane (etkisi cooking olan bina): yemek et + tahıldan pişer, çantada derece gibi yığılır (PlayerState.hero_foods);

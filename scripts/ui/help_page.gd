@@ -204,7 +204,7 @@ static func _items_text(db: GameDb) -> String:
 			+ "tanesini Birleştir ile bir üst nadirlikteki eşyaya çevirebilirsin; yanarsa hepsi gider. Silah saldırıyı, kalkan, zırh "
 			+ "ve miğfer savunmayı artırır (zırh macerada can kaybını azaltır, miğfer iyileşmeyi hızlandırır), binek "
 			+ "kahramanı hızlandırır. Her yuvaya bir eşya takılır; kahraman seferdeyken değiştirilemez. Çanta %d eşya "
-			+ "alır, doluyken bulunan eşya kaybolur; fazlasını bozdurup kaynağa çevirebilirsin.") % [
+			+ "alır, doluyken bulunan eşya kaybolur; fazlasını bozdurup altına çevirebilirsin.") % [
 			UiText.percent(rules.find_chance), ", ".join(slots), " / ".join(tiers), rules.merge_count, rules.bag_size] \
 			+ _upgrade_text(db)
 
@@ -335,7 +335,7 @@ static func _livestock_text(db: GameDb) -> String:
 			UiText.decimal(float((sheep["products"] as Dictionary).get("sut", 0.0))), ", ".join(products)] \
 			+ ("Ağıl'da koyun kesilir: her biri %s verir; süt, deri ve et Ağıl'ın seviyesine göre birikir. Tarla "
 			+ "yükseltmesi öküz harcar (seviye 1–10: %s). Eğitimde birim başına: %s. Tabakhane deriden kahramana zırh, "
-			+ "miğfer ve kalkan yapar (Genel, Sıradan, Nadir, Seçkin dereceler binanın 1, 4, 7, 10. seviyesinde). Aşhane "
+			+ "miğfer, kalkan, çanta ve ayakkabı yapar (Genel, Sıradan, Nadir, Seçkin dereceler binanın 1, 4, 7, 10. seviyesinde). Aşhane "
 			+ "etten yemek pişirir: %s; yemek çantaya gelir, kahraman yer. Çarşı'da %d'luk partilerle süt (%d altın) ve "
 			+ "hayvanlar satılır. Saldırıyı kazanan sürünün %%%s'ini sürüp götürür.") % [", ".join(yields),
 			" / ".join(oxen), ", ".join(users), ", ".join(foods), l.sell_batch, milk_price, UiText.percent(l.loot_share)]

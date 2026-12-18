@@ -57,7 +57,7 @@
   "sell_requires": { "pazar": 1 },
   "loot_share": 0.15,
   "crafting": {
-    "slots": ["armor", "helmet", "shield"],
+    "slots": ["armor", "helmet", "shield", "bag", "boots"],
     "deri": [4, 10, 25, 60],
     "resources_each": [100, 300, 800, 2000],
     "gold": [0, 5, 20, 60],

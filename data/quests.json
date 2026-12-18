@@ -108,7 +108,7 @@
       "condition": { "type": "flag", "flag": "raid_repelled" } },
     { "id": "q62", "category": "kahraman", "title": "Maceracı", "description": "Kahramanın 5 maceradan sağ dönsün.", "reward_each": 600,
       "condition": { "type": "adventures", "count": 5 } },
-    { "id": "q218", "category": "insaat", "title": "Tabakhane", "description": "Tabakhane inşa et (Merkez Konak 5, Ağıl 3): deriden kahramana zırh, miğfer ve kalkan yapılır.", "reward_each": 150,
+    { "id": "q218", "category": "insaat", "title": "Tabakhane", "description": "Tabakhane inşa et (Merkez Konak 5, Ağıl 3): deriden kahramana zırh, miğfer, kalkan, çanta ve ayakkabı yapılır.", "reward_each": 150,
       "condition": { "type": "building_level", "building": "tabakhane", "level": 1 } },
     { "id": "q228", "category": "kahraman", "title": "İlk deri eşyan", "description": "Tabakhane'de kahramana deriden bir eşya yap (koyun kes, deri biriktir).", "reward_each": 300,
       "condition": { "type": "counter", "counter": "crafted", "count": 1 } },

@@ -57,7 +57,7 @@ func _rebuild(db: GameDb, s: GameStateData) -> void:
 	var crafting := kind == WorkshopJob.KIND_CRAFT
 	var scribing := kind == WorkshopJob.KIND_SCRIBE
 	_title.text = "YAZIM" if scribing else ("ZANAAT" if crafting else "MUTFAK")
-	_info.text = ("Ağıl'da kesilen koyunların derisinden kahramana zırh, miğfer ve kalkan yapılır; eşya çantaya gelir. "
+	_info.text = ("Ağıl'da kesilen koyunların derisinden kahramana zırh, miğfer, kalkan, çanta ve ayakkabı yapılır; eşya çantaya gelir. "
 			+ "Aynı anda tek iş, iptalde bedel iade edilir. Köyde deri: %d.") % Livestock.product(s, "deri") if crafting \
 			else ("Etten yemek pişer; yemek çantaya gelir, kahraman yiyince canı iyileşir (Kahraman sayfasında \"Ye\"). "
 			+ "Aynı anda tek iş. Köyde et: %d.") % Livestock.product(s, "et")

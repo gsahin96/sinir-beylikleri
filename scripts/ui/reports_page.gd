@@ -172,6 +172,10 @@ func _refresh() -> void:
 				"%s · " % report["team_owner_name"] if report.has("team_owner_name") else "", _outcome(report),
 				UiText.report_title(db, report), UiText.clock(float(report["time"]))]
 		button.tooltip_text = UiText.report_title(db, report)
+		# Kazanılan yeşil, kaybedilen kırmızı (Görkem, 2026-12-18); seçiliyken düğmenin kendi rengi.
+		var tint := get_theme_color("font_color", &"SuccessLabel" if _good(report) else &"DangerLabel")
+		for color_name: StringName in [&"font_color", &"font_hover_color", &"font_focus_color"]:
+			button.add_theme_color_override(color_name, tint)
 		button.pressed.connect(func() -> void:
 			_selected_id = id
 			_refresh())
@@ -193,7 +197,8 @@ static func categories_of(report: Dictionary) -> Array[String]:
 		Expeditions.REPORT_ATTACK:
 			result.append("attack")
 		Expeditions.REPORT_DEFENSE, Expeditions.REPORT_REBELLION:
-			result.append("defense")
+			# Köye gelen gözcüler Keşif'te (Görkem, 2026-12-18).
+			result.append("scout" if report.get("scout", false) else "defense")
 	var hero: Dictionary = report.get("hero", {}) if report.get("hero") is Dictionary else {}
 	if not hero.is_empty() and "hero" not in result:
 		result.append("hero")
@@ -617,7 +622,7 @@ static func _good(report: Dictionary) -> bool:
 static func _outcome(report: Dictionary) -> String:
 	if report.get("kind") == Expeditions.REPORT_REBELLION:
 		return "İsyan"
-	if report.get("kind") == Expeditions.REPORT_SCOUT:
+	if report.get("kind") == Expeditions.REPORT_SCOUT or report.get("scout", false):
 		return "Keşif"
 	if report.get("kind") == Expeditions.REPORT_DEFENSE:
 		return "Savunma" if report.get("win", false) else "Baskın"

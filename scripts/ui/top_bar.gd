@@ -87,6 +87,7 @@ func _ready() -> void:
 	_gold.focus_mode = Control.FOCUS_NONE
 	_gold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_gold.icon = Icons.texture(GameData.db, Gold.ID, ICON_SIZE)
+	_gold.pressed.connect(func() -> void: EventBus.view_requested.emit(BazaarPage.PAGE_ID))   # Görkem, 2026-12-18
 	_population.get_parent().add_child(_gold)
 	_population.get_parent().move_child(_gold, _vp.get_index())
 	_herd.theme_type_variation = &"GhostButton"
@@ -198,6 +199,7 @@ func _refresh_gold() -> void:
 		lines.append("  %d tabi beylik haracı: %s/sa" % [income["vassals"], UiText.decimal(income["tribute"])])
 	lines.append("Altın damarlarını ilhak et, obaları ve beylikleri yağmala, maceralarda kese bul.")
 	lines.append("Seçkin birlikler ve hükümdarlar altın da ister.")
+	lines.append("Tıkla: Çarşı")
 	_gold.tooltip_text = "\n".join(lines)
 	_refresh_herd(db, s)
 

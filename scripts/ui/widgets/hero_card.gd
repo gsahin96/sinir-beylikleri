@@ -18,6 +18,13 @@ var _health_text := Label.new()
 ## normal, eşyalardan gelenler yeşil "+ 100 Ejder kılıcı bonusu". Altında teçhizatın diğer etkileri (yeşil).
 var _stats := HFlowContainer.new()
 var _stat_labels: Dictionary[String, RichTooltipLabel] = {}
+## Saldırı/savunma değişince değer büyüyüp yerine oturur, artışta yeşil, düşüşte kırmızı (Görkem, 2026-12-18; üst
+## çubuktaki üretim artışı gibi). Önceki değerler; oyun yüklenince sıfırlanır (karşılaştırma yok).
+var _last_stats: Dictionary[String, int] = {}
+var _stat_tweens: Dictionary[String, Tween] = {}
+const STAT_GROW := 1.5
+const STAT_UP := Color("#2E9E4F")
+const STAT_DOWN := Color("#C0392B")
 var _gear_line := RichTextLabel.new()
 var _free_points := Label.new()
 var _point_values: Dictionary[String, Label] = {}
@@ -36,6 +43,7 @@ var _portrait_id := ""
 
 func _init() -> void:
 	theme_type_variation = &"CardPanel"
+	EventBus.state_loaded.connect(func() -> void: _last_stats.clear())
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var root := HBoxContainer.new()
 	root.add_theme_constant_override("separation", 24)
@@ -250,6 +258,11 @@ func _refresh_stats(db: GameDb, s: GameStateData) -> void:
 		var total: float = row[2]
 		var label := _stat_labels[key]
 		label.text = "%s %s%s" % [row[0], UiText.number(total) if key != "speed" else UiText.decimal(total), row[5]]
+		if key != "speed":
+			var shown := roundi(total)
+			if _last_stats.has(key) and shown != _last_stats[key] and is_visible_in_tree():
+				_pulse_stat(key, shown > _last_stats[key])
+			_last_stats[key] = shown
 		var lines := PackedStringArray()
 		lines.append("[b]%s %s%s[/b]" % [row[0], UiText.number(total) if key != "speed" else UiText.decimal(total), row[5]])
 		var parts := UiText.number(base) if key != "speed" else UiText.decimal(base)
@@ -290,6 +303,22 @@ func _refresh_stats(db: GameDb, s: GameStateData) -> void:
 	# kısalıyordu).
 	_gear_line.text = "[color=#%s]Teçhizat: %s[/color]" % [green, ", ".join(extras)] if not extras.is_empty() \
 			else "[color=#%s]Teçhizat: ek etki yok[/color]" % muted
+
+
+## Değer büyüyüp yerine oturur; renk bir süre kalır.
+func _pulse_stat(key: String, up: bool) -> void:
+	var label := _stat_labels[key]
+	if _stat_tweens.has(key) and _stat_tweens[key] != null:
+		_stat_tweens[key].kill()
+	label.pivot_offset = label.size / 2.0
+	label.add_theme_color_override("font_color", STAT_UP if up else STAT_DOWN)
+	label.scale = Vector2.ONE
+	var tween := create_tween()
+	tween.tween_property(label, "scale", Vector2.ONE * STAT_GROW, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
+	tween.tween_interval(1.2)
+	tween.tween_callback(func() -> void: label.remove_theme_color_override("font_color"))
+	_stat_tweens[key] = tween
 
 
 func release_input_focus() -> void:
