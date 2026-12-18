@@ -549,8 +549,8 @@ func _build_scenery(extent: float) -> void:
 	var inner := extent / 2.0
 	var band := half - inner
 	for side: float in [-1.0, 1.0]:
-		_add_slab(Vector3(0, 0, side * (inner + band / 2.0)), Vector3(half * 2.0, 0.2, band), color, y - 0.01)
-		_add_slab(Vector3(side * (inner + band / 2.0), 0, 0), Vector3(band, 0.2, inner * 2.0), color, y - 0.01)
+		_add_slab(Vector3(0, 0, side * (inner + band / 2.0)), Vector3(half * 2.0, 0.2, band), color, y - 0.01, "ground")
+		_add_slab(Vector3(side * (inner + band / 2.0), 0, 0), Vector3(band, 0.2, inner * 2.0), color, y - 0.01, "ground")
 	# Kareler arasındaki aralıklar aynı renkte, en alçak karenin (göl) hemen altında.
 	_add_slab(Vector3.ZERO, Vector3(inner * 2.0, 0.2, inner * 2.0), color, float(params.get("map_floor_y", 0.08)))
 	var map_area := Scenery.rect_polygon(Vector2.ONE * (extent / 2.0 + float(params.get("map_gap", 0.6))))

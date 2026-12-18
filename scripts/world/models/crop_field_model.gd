@@ -8,6 +8,7 @@ const PARCEL := Vector2(0.5, 0.44)
 
 func _init() -> void:
 	super()
+	_plot_layer = "grass"   # arazinin üstü (§4.69)
 	colors["plot"] = "#86AC56"
 	colors["grass"] = "#9CC26A"
 

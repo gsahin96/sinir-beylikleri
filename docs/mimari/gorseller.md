@@ -332,3 +332,23 @@
   doku/normal haritasını `assets/models/osmanli/textures/` altına, `tools/blender/osmanli_konak.py` ise Blender 5.3 ile gömülü PNG
   taşımayan `assets/models/osmanli/konak_1..3.glb` dosyalarını üretir. `data/visuals.json` içinde şimdilik yalnızca Osmanlı `konak`
   (aşama 1–3) bu hatta geçirildi; eski `konak_model` yedeği durur.
+- **Yüzey dokuları (2026-12-18, Görkem'in onayıyla; "1 numara"):** ambientCG'nin 13 CC0 dokusu (`assets/textures/KAYNAK.md`)
+  `tools/doku_hazirla.py` ile 512 px'e küçültülüp yan yana dizilir (`surface_albedo.jpg`, `surface_normal.jpg`; Godot
+  `2d_array_texture` olarak alır, `slices/horizontal` = 13). `assets/shaders/surface.gdshader` dokuyu dünyaya göre üç
+  eksenden sarar (triplanar; model UV istemez) ve **ayrıntı** olarak uygular: dokunun rengi kendi ortalamasına (en
+  küçük mip) bölünüp palet rengiyle çarpılır (ayrıntı en çok ×1,8). Renkler paletten kalır; kabartma (normal map)
+  dünya normaline "UDN" karışımıyla. `SurfaceTextures` (`scripts/world/models/surface_textures.gd`): `LAYERS` sırası
+  (aracınkiyle aynı), katman başına doku boyu (m) ve gücü, palet anahtarı → katman (`KEY_LAYER`; listede olmayan
+  anahtar düz renk: kubbe kurşunu, bez, cam, fener…).
+  - **Binalar:** birleşik mesh (`_bake_static_parts`) her parçanın katmanını UV.x'e yazar (`_bake_meshes(..., layers)`),
+    malzeme `SurfaceTextures.material()` (seçim vurgusu `set_emission`). Arsa `_plot_material` da dokulu
+    (`_plot_layer`: binalarda "sand"; araziler Ormanlık "ground", Tarla "grass", Kil Ocağı "sand", Demir Madeni
+    "rock"; harita kareleri "grass": çimenli toprak açık zeminde lekeli duruyordu).
+  - **Sur:** dokulu anahtarlar (taş, ahşap, çim) `fixed_layer` + `base_color`'lı ShaderMaterial, ötekiler düz renk.
+  - **Araziler:** blok yan bantları ve birleşik parçalar dokulu (`FieldModel._texture_layers`).
+  - **Zemin:** köy ve arazilerin çimen dilimi ile haritanın kenar bantları "ground" (`EntityView._add_slab(..., layer)`).
+    Sur içinin toprağı (`packed_earth`) ve sokaklar (`cobble`) kendi gölgelendiricileri: dokunulmadı.
+  - **Maliyet:** RX 6700, köy 11,4 → 11,7 ms; harita 9,5 ms. Dokular projede ~2,3 MB.
+  - Değiştirmek: `tools/doku_hazirla.py`'de `LAYERS`'a ambientCG kimliği (zip `art/hazir/ambientcg/`'de), aynı sırayla
+    `SurfaceTextures.LAYERS`, `slices/horizontal` güncellenir. Kiremit (RoofingTiles006) düz kare taş gibi; daha kıvrık
+    bir kiremit (ör. RoofingTiles013A) denenebilir.

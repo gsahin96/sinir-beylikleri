@@ -290,10 +290,10 @@ func _build_static() -> void:
 	var far_half := float(Scenery.far_params(GameData.db.visuals.params_for(SCENERY_ID, 0)).get("half_size", 0.0))
 	if far_half > 0.0:
 		# Uzak katman varsa zemin ekranın kenarına kadar sürer (kenarlık yok).
-		_add_slab(Vector3.ZERO, Vector3(far_half * 2.0, 0.2, far_half * 2.0), ground_color, GROUND_TOP)
+		_add_slab(Vector3.ZERO, Vector3(far_half * 2.0, 0.2, far_half * 2.0), ground_color, GROUND_TOP, "ground")
 	else:
 		_add_slab(Vector3.ZERO, Vector3(border.x, 0.2, border.y), ground_border_color, -0.2)
-		_add_slab(Vector3.ZERO, Vector3(outer.x, 0.2, outer.y), ground_color, GROUND_TOP)
+		_add_slab(Vector3.ZERO, Vector3(outer.x, 0.2, outer.y), ground_color, GROUND_TOP, "ground")
 	if not _build_town():
 		for road in layout.roads:
 			for i in road.size() - 1:

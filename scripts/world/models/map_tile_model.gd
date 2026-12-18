@@ -41,6 +41,7 @@ func _init() -> void:
 	# FieldModel._init: bina birleştirmesi, gece ışığı ve kiremit sıraları kapalı. Görkem 2026-12-16: super() yokken
 	# BuildingModel parçaları beyaz malzemeli tek meshe birleştiriyor, _merge_model o beyazı alıyordu (harita bembeyaz).
 	super()
+	_plot_layer = "grass"   # karenin zemini (§4.69; çimenli toprak açık zeminde lekeli duruyordu)
 	ground_height = 0.3
 	_bake_parts = false   # kendi birleştirmesi var (_merge_model)
 	_label_low = false

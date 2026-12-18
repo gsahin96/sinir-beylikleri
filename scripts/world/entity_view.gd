@@ -242,11 +242,17 @@ func _refresh(id: String) -> void:
 
 
 ## Zemine yatay bir levha ekler (tepe yüzeyi y = top_y).
-func _add_slab(center: Vector3, slab_size: Vector3, color: Color, top_y: float) -> MeshInstance3D:
+## `layer`: yüzey dokusu katmanı (SurfaceTextures.LAYERS; §4.69); boşsa düz renk.
+func _add_slab(center: Vector3, slab_size: Vector3, color: Color, top_y: float, layer: String = "") -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = slab_size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
+	var material: Material
+	if layer.is_empty():
+		material = StandardMaterial3D.new()
+		(material as StandardMaterial3D).albedo_color = color
+	else:
+		material = SurfaceTextures.material(layer)
+		(material as ShaderMaterial).set_shader_parameter("base_color", color)
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = material

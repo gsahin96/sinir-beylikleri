@@ -31,7 +31,7 @@ var _bake_parts := true
 ## kapatır.
 var _label_low := true
 const LABEL_LOW_HEIGHT := 0.45
-var _baked_material: StandardMaterial3D = null
+var _baked_material: ShaderMaterial = null
 var _block: Node3D = null
 
 
@@ -94,10 +94,7 @@ func apply_visual(info: Dictionary) -> void:
 	if _label_low:
 		_label.position.y = ground_height + LABEL_LOW_HEIGHT
 	if _baked_material != null:
-		var selected := bool(info.get("selected", false))
-		_baked_material.emission_enabled = selected
-		_baked_material.emission = selected_color
-		_baked_material.emission_energy_multiplier = EMISSION_ENERGY
+		SurfaceTextures.set_emission(_baked_material, bool(info.get("selected", false)), selected_color, EMISSION_ENERGY)
 
 
 ## Altıgenin iç çemberi (kenara uzaklık).
@@ -171,8 +168,8 @@ func _rebuild_plot() -> void:
 		stone.rotation = Vector3(_rand(i, 96) * 0.6, a + _rand(i, 95) * 1.2, 0.0)
 		stone.scale = Vector3(1.4, 0.75, 1.0)
 	var baked := MeshInstance3D.new()
-	baked.mesh = _bake_meshes(parts.get_children(), parts)
-	baked.material_override = _vertex_color_material()
+	baked.mesh = _bake_meshes(parts.get_children(), parts, _texture_layers())
+	baked.material_override = SurfaceTextures.material()
 	_block.add_child(baked)
 	parts.free()
 
@@ -222,16 +219,24 @@ func _bake_model() -> void:
 		parts.append(child)
 	if parts.size() < 2:
 		return
-	var mesh := _bake_meshes(parts, _model)
+	var mesh := _bake_meshes(parts, _model, _texture_layers())
 	for part in parts:
 		part.queue_free()
 	if _baked_material == null:
-		_baked_material = _vertex_color_material()
+		_baked_material = SurfaceTextures.material()
 	var baked := MeshInstance3D.new()
 	baked.name = "Baked"
 	baked.mesh = mesh
 	baked.material_override = _baked_material
 	_model.add_child(baked)
+
+
+## Malzeme → doku katmanı (palet anahtarından; SurfaceTextures.KEY_LAYER).
+func _texture_layers() -> Dictionary:
+	var layers := {}
+	for key: String in _materials:
+		layers[_materials[key]] = SurfaceTextures.layer_value(key)
+	return layers
 
 
 # --- Tohumlu yerleşim ---

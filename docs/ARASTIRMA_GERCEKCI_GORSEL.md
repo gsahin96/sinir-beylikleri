@@ -69,7 +69,8 @@ Bulunanlar (gerçekçi ya da gerçekçiye yakın, PBR):
 - **Kazanç:** bina listemizle ve aşamalarla birebir; dört medeniyet çizimlerin tek elden çıkmış diliyle bütün;
   ölçek ve biçim çizimle uyumlu.
 - **Sorunlar:** topoloji dağınık, doku modele "pişmiş" (ışıkla oynanamaz), yakında bozulabilir; temizlik ister
-  (Blender). Görkem 2026-12-10'da 4 Osmanlı modeli denemiş (`art/gemini3d`); sonucu kayıtlı değil.
+  (Blender). Görkem 3B modelleri Gemini Antigravity ile yapıyor (2026-12-18; ilk 4 Osmanlı denemesi
+  `art/gemini3d`, 2026-12-10).
 - **Maliyet:** ücretli plan ~20 $/ay, 1–2 ay; ~250 model × birkaç deneme; temizlik ve Godot'ya alma günler-haftalar.
 
 ### D) Blender'da modelleme (Claude, `bpy` ile)

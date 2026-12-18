@@ -1,0 +1,29 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://1dd8giu6cdqy"
+path.s3tc="res://.godot/imported/surface_albedo.jpg-27efa5e919e4f95c3ffb4ba117be7474.s3tc.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/textures/surface_albedo.jpg"
+dest_files=["res://.godot/imported/surface_albedo.jpg-27efa5e919e4f95c3ffb4ba117be7474.s3tc.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=13
+slices/vertical=1

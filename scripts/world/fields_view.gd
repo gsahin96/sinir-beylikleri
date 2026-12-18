@@ -262,7 +262,7 @@ func _build_static() -> void:
 		var far := Scenery.far_params(params)
 		if not far.is_empty():
 			var half := float(far.get("half_size", 80.0))
-			_add_slab(Vector3.ZERO, Vector3(half * 2.0, 0.2, half * 2.0), ground_color, GROUND_TOP)
+			_add_slab(Vector3.ZERO, Vector3(half * 2.0, 0.2, half * 2.0), ground_color, GROUND_TOP, "ground")
 			var outside := func(p: Vector2) -> float:
 				return -1.0 if Geometry2D.is_point_in_polygon(p, hex) else Scenery.distance_to_edge(p, hex)
 			var wilds := (load(scenery_scene) as PackedScene).instantiate() as Scenery

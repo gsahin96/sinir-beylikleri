@@ -49,7 +49,8 @@ const STAGE_SHAPES := {
 	3: [2.1, 0.7, 3.0, 1.0],
 }
 
-var _materials: Dictionary[String, StandardMaterial3D] = {}
+## Palet anahtarı → malzeme: dokulu anahtarlar (taş, ahşap, çimen; SurfaceTextures) ShaderMaterial, ötekiler düz renk.
+var _materials: Dictionary[String, Material] = {}
 var _wave_materials: Dictionary[String, ShaderMaterial] = {}
 var _ghost_material := StandardMaterial3D.new()
 var _built_key := ""
@@ -100,8 +101,14 @@ func apply_visual(info: Dictionary) -> void:
 	set_process(constructing)
 
 	for key_name: String in _materials:
-		var mat := _materials[key_name]
-		mat.albedo_color = _color(key_name) if level > 0 else _color(key_name).darkened(0.2)
+		var color := _color(key_name) if level > 0 else _color(key_name).darkened(0.2)
+		if _materials[key_name] is ShaderMaterial:
+			var textured := _materials[key_name] as ShaderMaterial
+			textured.set_shader_parameter("base_color", color)
+			SurfaceTextures.set_emission(textured, selected, selected_color, EMISSION_ENERGY)
+			continue
+		var mat := _materials[key_name] as StandardMaterial3D
+		mat.albedo_color = color
 		mat.emission_enabled = selected
 		mat.emission = selected_color
 		mat.emission_energy_multiplier = EMISSION_ENERGY
@@ -791,10 +798,16 @@ func _civ_flag() -> Texture2D:
 	return Ambience.flag_texture(db, _style if not _style.is_empty() else db.civilizations.default_id)
 
 
-func _material(key: String) -> StandardMaterial3D:
+func _material(key: String) -> Material:
 	if not _materials.has(key):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = _color(key)
-		mat.roughness = 0.9
-		_materials[key] = mat
+		var layer: String = SurfaceTextures.KEY_LAYER.get(key, "")
+		if not layer.is_empty():
+			var textured := SurfaceTextures.material(layer)   # taş örgü, ahşap, çimen (§4.69)
+			textured.set_shader_parameter("base_color", _color(key))
+			_materials[key] = textured
+		else:
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = _color(key)
+			mat.roughness = 0.9
+			_materials[key] = mat
 	return _materials[key]

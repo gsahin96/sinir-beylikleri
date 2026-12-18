@@ -7,6 +7,7 @@ extends FieldModel
 
 func _init() -> void:
 	super()
+	_plot_layer = "rock"   # arazinin üstü (§4.69)
 	colors["plot"] = "#8E8470"
 	colors["side_soil"] = "#6F6656"
 	colors["side_soil_dark"] = "#585145"

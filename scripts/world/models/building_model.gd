@@ -79,7 +79,10 @@ var _smoking := true
 ## birleştirip suyu köşe renginden tanıdığı için false yapar).
 var _animated_water := true
 var _water_material: ShaderMaterial = null
-var _plot_material := StandardMaterial3D.new()
+## Arsanın malzemesi: yüzey dokusu (_plot_layer katmanı; renk _plot_color, base_color'a yazılır).
+var _plot_material := SurfaceTextures.material()
+## Arsa / arazi üstünün doku katmanı (SurfaceTextures.LAYERS); alt sınıflar değiştirir.
+var _plot_layer := "sand"
 var _built_stage := -1
 ## Modelin en yüksek noktası (etiket ve çarpışma kutusu için); _build_stage ayarlar.
 var _top := 0.0
@@ -96,7 +99,8 @@ var _night_light_range := 3.2
 var _bake_static := true
 ## Kiremit damlarda sıralar (`_roof` / `_gable`, malzemesi "roof" ile başlayan çatılar); araziler ve harita kareleri kapatır.
 var _roof_detail := true
-var _baked_static_material: StandardMaterial3D = null
+## Birleşik meshin malzemesi: yüzey dokuları (SurfaceTextures; köşe rengi palet, UV.x doku katmanı).
+var _baked_static_material: ShaderMaterial = null
 ## Köyde binanın döndüğü yön (derece; info.facing). 0 değilse kameranın göreceği arka ve sol yüzler de süslenir.
 var _facing := 0
 ## Ön (+z) ve sağ (+x) yüzdeki ince parçalar (pencere, kapı, kepenk, dikme) karşı yüzlere aynalansın mı (araziler kapatır).
@@ -110,6 +114,7 @@ var _mirror_facades := true
 
 
 func _ready() -> void:
+	_plot_material.set_shader_parameter("fixed_layer", SurfaceTextures.LAYERS.find(_plot_layer))
 	_plot.material_override = _plot_material
 	_rebuild_plot()
 	set_process(false)
@@ -188,16 +193,14 @@ func apply_visual(info: Dictionary) -> void:
 		mat.emission = selected_color
 		mat.emission_energy_multiplier = EMISSION_ENERGY
 	if _baked_static_material != null:
-		_baked_static_material.emission_enabled = selected
-		_baked_static_material.emission = selected_color
-		_baked_static_material.emission_energy_multiplier = EMISSION_ENERGY
+		SurfaceTextures.set_emission(_baked_static_material, selected, selected_color, EMISSION_ENERGY)
 	for wave: ShaderMaterial in _wave_materials.values():
 		wave.set_shader_parameter("highlight", selected_color)
 		wave.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
 	if _water_material != null:
 		_water_material.set_shader_parameter("highlight", selected_color)
 		_water_material.set_shader_parameter("highlight_energy", EMISSION_ENERGY if selected else 0.0)
-	_plot_material.albedo_color = selected_color if selected else _plot_color(level)
+	_plot_material.set_shader_parameter("base_color", selected_color if selected else _plot_color(level))
 
 	# Ölçek (visuals.json › params.scale: sayı ya da [genel, dikey çarpan]): medeniyetler arası boy dengesi; köyde
 	# ayrıca arsaya uyma (info.plot_fit [taban, yükseklik]: modeller 4 m'lik arsaya göre kurulu).
@@ -348,12 +351,16 @@ func _bake_static_parts() -> void:
 			parts.append(mi)
 	if parts.size() < 2:
 		return
-	var mesh := _bake_meshes(parts, _model)
+	# Her parçanın doku katmanı malzemesinin palet anahtarından (SurfaceTextures.KEY_LAYER).
+	var layers := {}
+	for key: String in _materials:
+		layers[_materials[key]] = SurfaceTextures.layer_value(key)
+	var mesh := _bake_meshes(parts, _model, layers)
 	for part in parts:
 		part.get_parent().remove_child(part)
 		part.queue_free()
 	if _baked_static_material == null:
-		_baked_static_material = _vertex_color_material()
+		_baked_static_material = SurfaceTextures.material()
 	var baked := MeshInstance3D.new()
 	baked.name = "BakedStatic"
 	baked.mesh = mesh
@@ -371,10 +378,12 @@ func _vertex_color_material() -> StandardMaterial3D:
 
 
 ## Meshleri köşe renkli tek ArrayMesh'te toplar; dönüşümler `root`'a göre, renk her parçanın malzemesinden.
-static func _bake_meshes(nodes: Array, root: Node3D) -> ArrayMesh:
+## `layers`: malzeme → doku katmanı (UV.x'e yazılır; SurfaceTextures); boşsa 0.
+static func _bake_meshes(nodes: Array, root: Node3D, layers: Dictionary = {}) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
 	for node: Node in nodes:
 		var mi := node as MeshInstance3D
@@ -405,6 +414,10 @@ static func _bake_meshes(nodes: Array, root: Node3D) -> ArrayMesh:
 			c.resize(v.size())
 			c.fill(color)
 			cols.append_array(c)
+			var uv := PackedVector2Array()
+			uv.resize(v.size())
+			uv.fill(Vector2(float(layers.get(mi.material_override, 0.0)), 0.0))
+			uvs.append_array(uv)
 			var idx: Variant = arrays[Mesh.ARRAY_INDEX]
 			if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
 				for i: int in idx:
@@ -420,6 +433,7 @@ static func _bake_meshes(nodes: Array, root: Node3D) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = indices
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
