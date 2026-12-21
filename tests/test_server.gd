@@ -105,6 +105,30 @@ func test_command_runs_for_session_player() -> void:
 	check_eq(admin[0]["msg"]["result"]["code"], Commands.FAIL_NOT_ALLOWED, "ağdan yönetici komutu yok")
 
 
+## Sıralama istemcide görüntüden hesaplanır: başkasının köylerindeki ZP ve savaş puanları görüntüde olmalı
+## (Görkem, 2026-12-21, 3'e 3 çevrimiçi deneme; önceden 0 görünüyordu).
+func test_view_keeps_other_players_vp_and_battle_points() -> void:
+	var core := _core()
+	_send(core, 1, _hello(core, "Onur", "sifre1"))
+	_send(core, 2, _hello(core, "Ali", "sifre2"))
+	var ali := core.world.players[1]
+	ali.villages[0].vp = 4.5
+	ali.attack_points = 12.0
+	ali.defense_points = 3.0
+	var view := ViewBuilder.build(core.world, 1)
+	var warnings := PackedStringArray()
+	var decoded := SaveCodec.decode(core.db, JSON.parse_string(JSON.stringify(view)), 1000.0, warnings)
+	check_approx(decoded.players[1].villages[0].vp, 4.5, 0.001, "köyün ZP'si")
+	var found := 0
+	for row in Victory.standings(core.db, decoded):
+		if row["kind"] == Victory.HOLDER_PLAYER and int(row["player_id"]) == ali.id:
+			found += 1
+			check_approx(float(row["vp"]), 4.5, 0.001, "sıralamada ZP")
+			check_approx(float(row["attack"]), 12.0, 0.001, "sıralamada saldırı puanı")
+			check_approx(float(row["defense"]), 3.0, 0.001, "sıralamada savunma puanı")
+	check_eq(found, 1, "Ali sıralamada")
+
+
 func test_view_hides_other_players_private_data() -> void:
 	var core := _core()
 	_send(core, 1, _hello(core, "Onur", "sifre1"))

@@ -787,8 +787,9 @@ func _add_region_details(s: GameStateData, xy: Vector2i) -> void:
 		holder_text = "%s · nüfus %s" % [holder_name, UiText.number(region.population)]
 	if region.holder != mine:   # geride kalan oyuncu farkı görsün
 		var sides: Dictionary = Victory.tally(GameState.db, s).get(region.id, {})
-		if sides.has(mine):
-			holder_text += " (seninki %s)" % UiText.number(int(sides[mine]["population"]))
+		if sides.has(mine):   # takımdaysa takımın bölgedeki toplamı (Görkem 2026-12-21: "seninki" yanıltıyordu)
+			holder_text += " (%s %s)" % ["takımınınki" if mine.begins_with(Victory.SIDE_ALLIANCE) else "seninki",
+					UiText.number(int(sides[mine]["population"]))]
 	_add_detail("Bölge", "%s bölgesi · günde %s ZP · tutan: %s" % [region.name, UiText.decimal(region.vp_per_day),
 			holder_text])
 

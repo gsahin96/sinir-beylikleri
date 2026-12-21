@@ -85,3 +85,17 @@
   nüfusları (seviye 10 şablonu 491, köyleriyle 1.000'i aşar) geçilemedi; 30. günde nüfus 1.537, 0 bölge. Bölgeyi almak
   için beylik yerlerini fethetmek gerekiyor (fetih hem rakibin nüfusunu siler hem oyuncununkini ekler). Denge önerisi
   Görkem'e soruldu (ör. beylik nüfusuna çarpan); sayı değişmedi.
+
+### Takım bölgesi ve çevrimiçi ZP görünümü (Görkem'in 3'e 3 + 5 YZ denemesi, 2026-12-21)
+- **Bildirim:** "Köyüm ile takım arkadaşım Murad'ın (YZ) köyü aynı bölgede, buna rağmen bölge bizde değil; takımın
+  nüfusu toplanmalı, ZP köyler arasında paylaşılmalı." **Kök neden:** takım toplamı zaten doğru (`Victory.tally`,
+  §4.64). Sunucu dünyasında Kumamoto bölgesinde Kızıl Takım 81 (Görkem 36 + Murad 23 + Orhan 22; Orhan'ın köyü de bu
+  bölgede), Kumamoto beyliği (seviye 4, köy şablonu) 112: bölgeyi beylik tutuyor. Köylerde biriken ~0,9 ZP takımın
+  bölgeyi bir süre tuttuğunu gösteriyor. Kare panelinde takımın toplamı "(seninki 81)" yazıyordu: yanıltıcı.
+- **Görkem'in kararları:** beylikler olduğu gibi tam nüfusla yarışır; takımın ZP'si köylere nüfusa göre bölünür (eşit
+  pay değil). Kural değişmedi.
+- **Düzeltmeler:** panelde takımdayken "(takımınınki N)" (`selection_panel._add_region_details`). Sunucu görüntüsü
+  (`ViewBuilder.public_player`) başka oyuncuların köylerindeki ZP'yi (`vp`) ve savaş puanlarını (`battle_points`)
+  siliyordu; istemci sıralamayı görüntüden hesapladığı için çevrimiçinde başkalarının ZP'si, saldırı ve savunma puanı
+  0 görünüyordu (Sıralama, Takımlar, kare panelinde "biriken"). Artık herkese açık. Kayıt biçimi değişmedi. Test
+  `test_server.gd › test_view_keeps_other_players_vp_and_battle_points`.
