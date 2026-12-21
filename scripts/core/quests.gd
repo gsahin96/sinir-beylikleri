@@ -59,7 +59,7 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 		"flag":
 			return s.flags.get(c["flag"], false)
 		"annexed":
-			return World.annexed_total(s) >= int(c["count"])
+			return World.annexed_count(s) >= int(c["count"])   # kendi köylerinin (çevrimiçinde başkalarınınki değil)
 		"title":
 			return Titles.has(db, s, c["title"])
 		"villages":

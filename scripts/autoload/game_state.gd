@@ -602,7 +602,7 @@ static func _site_signature(sites: Variant) -> Dictionary:
 		for k: Variant in sites:
 			var sd: Dictionary = sites[k] if sites[k] is Dictionary else {}
 			result[str(k)] = [sd.get("kind"), sd.get("level"), sd.get("annexed"), sd.get("owner"),
-					sd.get("name")]
+					sd.get("name"), sd.get("rival_owner"), sd.get("parent")]
 	return result
 
 
@@ -1865,7 +1865,7 @@ func _handle_event(event: Dictionary) -> void:
 						else str(db.livestock.foods.get(str(r["target"]), {}).get("name", r["target"]))
 				var place := "Tabakhane" if r["kind"] == WorkshopJob.KIND_CRAFT else "Aşhane"
 				if r["kind"] == WorkshopJob.KIND_SCRIBE:
-					what = db.hero.items.revive_name
+					what = Workshop.scribe_name(db, str(r["target"]))
 					place = "Medrese"
 				if r["delivered"]:
 					EventBus.notification_posted.emit("%s hazır: %s çantada" % [place, what], "success")

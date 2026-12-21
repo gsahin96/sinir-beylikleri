@@ -109,3 +109,28 @@
 - **Düzeltme:** `GameState._on_net_message` `welcome`'da önce `GameClock.clear_freeze()`, sonra saat kayması. Test
   `test_server.gd › test_online_clock_follows_server_after_home_freeze` (anasayfada donmuş saat, `welcome` + görüntü,
   anasayfanın kapanışı; düzeltmeden önce istemci tam donma süresi kadar geride).
+
+### QA denemesi: 3'e 3 + 5 YZ (Görkem'in isteği, 2026-12-22)
+- **İstek:** "Günlerdir hata bulup çözüyorum, yoruldum; sen bir oyun kurup 3v3 deneyip hataları bul." Araç
+  `tools/qa_sim.gd` (ağsız; `ServerLobby.start` gibi dünya, 1 insan + 5 YZ, her oyun saatinde `Simulation.advance`,
+  her oyun gününde tutarlılık denetimi, `SaveCodec` gidiş-dönüşü (bütün farklar), her oyuncunun `ViewBuilder`
+  görüntüsü istemci gibi okunur; `-- tohum hız gün harita`). İnsan oyuncu denemede oynamaz (çevrimiçinde ilk köyde
+  otomatik geliştirme yok). Günlükler çok ajanlı bir hata avında (5 alan, her bulguya şüpheci doğrulayıcı) okundu.
+- **Düzeltilen hatalar:** kayıt/görüntü okununca beyliğin büyümüş ordusu tabana kırpılıyordu (`_fix_rival` artık
+  `Rivals.full_troops`'a kırpar); Medrese'deki sıfırlama parşömeni yazımı okununca siliniyordu (v59 hedefi "reset"),
+  okuma sırasındaki altınlı iadeler oyuncunun altını sonradan okunduğu için kayboluyordu (altın köylerden önce);
+  `add_player` etkin köyü atamıyordu; istemci haritası beyliğin vaha almasını (rival_owner, parent) görmüyordu;
+  takım sıralamasında bölge sütunu aynı bölgeyi her üye için sayıyordu (artık takımın tuttuğu bölgeler); kimse sağ
+  kalmasa da sürü sürülüyor, hayvanlar yok oluyordu; beylik saldırısının ganimet deposuna hayvan anahtarları
+  giriyordu; keşif savunma raporunda saldıranın köyü yerine savunanınki yazıyordu; "Vaha ilhak et" görevleri
+  başkalarının ilhakını da sayıyordu (YZ'ler ödülü alıyordu; `World.annexed_total` kaldırıldı); vali yağması vahanın
+  hayvan artışını görmüyor ve beyliğin vahasına gidiyordu; beyliğin vahasında bekçiler hayvan çarpanıyla doluyor,
+  serbest kalan vaha taban sayıda kalıyordu; YZ savunma birliklerini oyunculara yağmaya yolluyordu (bots.json:
+  saldırısı savunmasından yüksek birimler); YZ sağ kalan çıkmayacak (çoğu kez tek askerlik) ordular gönderiyordu
+  (`AutoRaid.army_for(..., need_survivors)`); YZ aynı köye yoldaki desteği varken yenisini yolluyordu; harita
+  karesindeki "Serbest bırak" düğmesi hep kapalıydı; tabi etmeden söz eden eski metinler. Testler
+  `tests/test_online_qa.gd` (11).
+- **Açık (Görkem'in kararı bekleniyor):** beylik ailesinin nüfusu (merkez + kurduğu 3 köy, 10. seviyede 4 × 491)
+  oyuncuların tek köyünü (≈800) hep geçiyor, 30 günde hiçbir oyuncu/takım bölge tutmadı; takım doğma yerleri bölge
+  sınırına bakmıyor; YZ'ler köy kurmuyor, fethetmiyor, kahramanı kullanmıyor; YZ desteği geri çağrılmıyor; eşkıya
+  baskınları YZ askerlerinin çoğunu öldürüyor.

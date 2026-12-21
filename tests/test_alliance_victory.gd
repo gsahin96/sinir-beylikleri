@@ -53,7 +53,7 @@ func test_team_standings_sum_alliance_members() -> void:
 	check_eq(team["name"], "Kayılar [KAY]")
 	check_approx(float(team["vp"]), 55.0)
 	check_eq(int(team["population"]), 20)
-	check_eq(int(team["regions"]), 2)
+	check_eq(int(team["regions"]), 0, "takımın tuttuğu bölgeler (üyelerinki toplanmaz; bu dünyada yok)")
 	check_approx(float(team["attack"]), 4.0)
 	check_eq(team["members"], [2, 3])
 	check_eq(teams[1]["name"], "Aksu Beyliği")

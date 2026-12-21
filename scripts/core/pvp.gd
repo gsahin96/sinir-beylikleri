@@ -230,6 +230,7 @@ static func conquer(db: GameDb, s: GameStateData, target: VillageState, defender
 static func _scout(db: GameDb, s: GameStateData, move: Expedition, target: VillageState,
 		defender: PlayerState) -> Dictionary:
 	var t := move.end_time
+	var attacker_village_name := s.village.name   # bağlam henüz saldıranın (use_player köyü de değiştirir)
 	var previous_player := s.use_player(defender)
 	var previous_village := s.use_village(target)
 	var home: Dictionary[String, int] = {}
@@ -256,7 +257,7 @@ static func _scout(db: GameDb, s: GameStateData, move: Expedition, target: Villa
 		watch["win"] = not duel["success"]
 		watch["site_kind"] = SITE_KIND_PLAYER
 		watch["site_name"] = display_name(previous_player)
-		watch["attacker_village_name"] = previous_village.name
+		watch["attacker_village_name"] = attacker_village_name
 		watch["village"] = target.id
 		watch["village_name"] = target.name
 		watch["sent"] = move.troops.duplicate()

@@ -339,7 +339,8 @@ static func update_site(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 			site.stash[res_id] = minf(cap, site.stash.get(res_id, 0.0) + growth)
 	Gold.grow_site(db, s, site, hours)
 	if site.troop_count() == 0 and site.respawn_at > 0.0 and t >= site.respawn_at:
-		site.troops = full_troops(site)
+		# Beyliğin vahasında bekçiler (base_troops) çarpansız döner; hayvan artışı yalnızca hayvanlara.
+		site.troops = full_troops(site) if site.rival_owner.is_empty() else site.base_troops.duplicate()
 		site.respawn_at = 0.0
 
 
@@ -425,15 +426,6 @@ static func annexed_count(s: GameStateData) -> int:
 	var n := 0
 	for k: String in s.sites:
 		if s.sites[k].annexed and s.village_by_id(owner_id(s, s.sites[k])) != null:
-			n += 1
-	return n
-
-
-## Tüm köylerin ilhaklı vahaları (görevler).
-static func annexed_total(s: GameStateData) -> int:
-	var n := 0
-	for k: String in s.sites:
-		if s.sites[k].annexed:
 			n += 1
 	return n
 

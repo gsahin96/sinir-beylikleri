@@ -332,7 +332,7 @@ static func release_oases(db: GameDb, s: GameStateData, root: MapSite) -> void:
 	for oasis in oases_of(s, root):
 		oasis.rival_owner = ""
 		oasis.base_troops = World.troops_for(db.world.oases.troops, oasis.level, null)
-		oasis.troops = oasis.base_troops.duplicate()
+		oasis.troops = World.full_troops(oasis)
 		oasis.respawn_at = 0.0
 
 

@@ -385,9 +385,16 @@ static func team_standings(db: GameDb, s: GameStateData, sort_key: String = "vp"
 					"vp_per_day": 0.0, "regions": 0, "population": 0, "attack": 0.0, "defense": 0.0}
 			result.append(teams[alliance.id])
 		var team: Dictionary = teams[alliance.id]
-		for key: String in ["vp", "vp_per_day", "regions", "population", "attack", "defense"]:
+		for key: String in ["vp", "vp_per_day", "population", "attack", "defense"]:
 			team[key] += row.get(key, 0)
 		(team["members"] as Array).append(int(row["player_id"]))
+	# Bölge sütunu takımın tuttuğu bölgeler (üyelerinkini toplamak aynı bölgeyi her üye için ayrı sayıyordu).
+	for alliance_id: int in teams:
+		var held := 0
+		for region in s.regions:
+			if region.holder == "%s%d" % [SIDE_ALLIANCE, alliance_id]:
+				held += 1
+		teams[alliance_id]["regions"] = held
 	sort_standings(result, sort_key)
 	return result
 

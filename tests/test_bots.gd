@@ -113,7 +113,8 @@ func test_bot_counts_defending_hero() -> void:
 	var db := real_db()
 	var s := _world(TeamsDef.FFA, 1)
 	var bot := _bot(s)
-	bot.villages[0].troops[db.unit_for_role(bot.civilization, "mizrakci")] = 3
+	# Savunma birlikleri yağmaya gitmez; 2 Kılıç Ustası → yağma payı 1 (kahramansız köye yeter, kahramanlıya yetmez).
+	bot.villages[0].troops[db.unit_for_role(bot.civilization, "kilic")] = 2
 	var human := s.players[0]
 	var without := Bots.estimate_defense(db, s, human.villages[0])
 	var previous := s.use_player(human)
@@ -125,7 +126,7 @@ func test_bot_counts_defending_hero() -> void:
 	check(with.x >= without.x + hero_defense - 0.01, "kahraman sayılır: %s → %s" % [without, with])
 	previous = s.use_player(bot)
 	check(Bots.tick(db, s, s.last).filter(func(r: Dictionary) -> bool: return r["kind"] == "attack").is_empty(),
-			"3 Mızrakçıyla kahramanlı köye saldırmaz")
+			"1 Kılıç Ustasıyla kahramanlı köye saldırmaz")
 	s.use_player(previous)
 
 

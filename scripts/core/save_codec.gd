@@ -250,6 +250,8 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 	if not civ.is_empty() and not db.civilizations.has(civ):
 		warnings.append("Kayıttaki medeniyet (%s) bilinmiyor; %s sayıldı." % [civ, db.civilizations.names[db.civilizations.default_id]])
 	p.civilization = db.civilizations.valid_or_default(civ)
+	# Altın köylerden önce: köy okunurken yapılan altınlı iadeler (geçersiz iş, eğitim) üzerine yazılmasın.
+	p.gold = maxf(0.0, float(pd["gold"])) if _is_number(pd.get("gold")) else 0.0
 	var previous := s.use_player(p)
 	_decode_villages(db, s, pd, warnings, used_village_ids, used_tiles)
 	s.active_village = s.village_or_capital(int(pd["active_village"]) if _is_number(pd.get("active_village")) else 0).id
@@ -269,7 +271,6 @@ static func _decode_player(db: GameDb, s: GameStateData, pd: Dictionary, now: fl
 	# Rehberden önceki kayıtlarda oyuncu oyunu biliyor: yardım kendiliğinden açılmaz.
 	s.help_seen = guide["help_seen"] if guide.get("help_seen") is bool else true
 	p.protected_until = maxf(0.0, float(pd["protected_until"])) if _is_number(pd.get("protected_until")) else 0.0
-	p.gold = maxf(0.0, float(pd["gold"])) if _is_number(pd.get("gold")) else 0.0
 	for entry: Variant in (pd.get("bazaar_log") if pd.get("bazaar_log") is Array else []):
 		if entry is Dictionary and p.bazaar_log.size() < Bazaar.LOG_SIZE and _is_number(entry.get("price")):
 			var e: Dictionary = entry
@@ -509,7 +510,8 @@ static func _decode_herd(db: GameDb, s: GameStateData, d: Dictionary) -> void:
 			WorkshopJob.KIND_COOK:
 				valid = valid and db.livestock.foods.has(job.target)
 			_:
-				valid = valid and job.target == Workshop.SCRIBE_TARGET and HeroItems.revive_enabled(db)
+				valid = valid and job.target in [Workshop.SCRIBE_TARGET, Workshop.SCRIBE_RESET] \
+						and Workshop.scribe_enabled(db, job.target)
 		if not valid:
 			Workshop.refund(db, s, _known_amounts(db, job.cost))
 			continue
@@ -1361,14 +1363,16 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 
 
 ## Rakibin seviyesi ve birlikleri veriye uydurulur (veri değişmiş olabilir): tam güç seviyeden yeniden
-## hesaplanır, fazla birlik kırpılır, seviye atlama zamanı eksikse kurulur.
+## hesaplanır, tam gücü (ayak uydurma ve savunma artışı dahil, Rivals.full_troops) aşan birlik kırpılır, seviye atlama
+## zamanı eksikse kurulur. (2026-12-22'ye kadar tabana kırpılıyordu: her açılışta büyümüş ordu küçülüyordu.)
 static func _fix_rival(db: GameDb, s: GameStateData, site: MapSite, now: float) -> void:
 	site.level = clampi(site.level, 1, db.rivals.max_level)
 	if not site.civ.is_empty() and not db.civilizations.has(site.civ):
 		site.civ = ""
 	site.base_troops = Rivals.base_troops(db, site.level, site.civ)
+	var full := Rivals.full_troops(db, site)
 	for unit_id: String in site.troops.keys():
-		site.troops[unit_id] = mini(site.troops[unit_id], site.base_troops.get(unit_id, 0))
+		site.troops[unit_id] = mini(site.troops[unit_id], full.get(unit_id, 0))
 		if site.troops[unit_id] <= 0:
 			site.troops.erase(unit_id)
 	if site.loyalty < 0.0 or site.loyalty > db.rivals.loyalty_max:

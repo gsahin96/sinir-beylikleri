@@ -5,7 +5,7 @@
   "buildings": {
     "konak": {
       "name": "Merkez Konak",
-      "description": "Köyün yönetim merkezi. Her seviye tüm inşaatları hızlandırır; her 3 seviyede bir vaha ilhak hakkı ve bir rakip beyliği tabi etme hakkı verir.",
+      "description": "Köyün yönetim merkezi. Her seviye tüm inşaatları hızlandırır; her 3 seviyede bir vaha ilhak hakkı verir (bütün köylerin hakları ortak).",
       "max_level": 10,
       "base_cost": { "wood": 70, "clay": 40, "iron": 60, "crop": 20 },
       "base_time_sec": 260,

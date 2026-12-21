@@ -189,7 +189,8 @@ static func _attack(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 				var d := World.distance_between(v.x, v.y, target.x, target.y)
 				if d > db.bots.attack_radius or d >= best_distance:
 					continue
-				var troops := AutoRaid.army_for(db, s, pool, estimate_defense(db, s, target), db.bots.attack_power_ratio)
+				var troops := AutoRaid.army_for(db, s, pool, estimate_defense(db, s, target), db.bots.attack_power_ratio,
+						true)
 				if troops.is_empty():
 					continue
 				best = {"village": v, "target": target, "troops": troops}
@@ -204,14 +205,15 @@ static func _attack(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 	return results
 
 
-## Yağmaya gönderilebilecek birlikler: saldırısı olan savaş birlikleri (Gözcü, Göçmen, Reis değil), her türün
-## keep_share'i köyde kalır. Ordu yine de army_for ile hedefin savunmasına yetecek en küçük paydır.
+## Yağmaya gönderilebilecek birlikler: saldırısı savunmasından yüksek savaş birlikleri (Gözcü, Göçmen, Reis,
+## kuşatma ve savunma birlikleri değil; bots.json), her türün keep_share'i köyde kalır. Ordu yine de army_for ile
+## hedefin savunmasına yetecek ve sağ kalan çıkaracak en küçük paydır.
 static func _attack_pool(db: GameDb, s: GameStateData) -> Dictionary[String, int]:
 	var result: Dictionary[String, int] = {}
 	for unit_id: String in s.troops:
 		var unit: UnitDef = db.units.get(unit_id)
-		if unit == null or not unit.trainable or unit.scout or unit.settler or unit.conqueror or unit.attack <= 0 \
-				or not unit.siege.is_empty():
+		if unit == null or not unit.trainable or unit.scout or unit.settler or unit.conqueror \
+				or unit.attack <= maxi(unit.defense_infantry, unit.defense_cavalry) or not unit.siege.is_empty():
 			continue
 		var n := floori(s.troops[unit_id] * (1.0 - db.bots.attack_keep_share))
 		if n > 0:
@@ -243,6 +245,9 @@ static func _support(db: GameDb, s: GameStateData, now: float) -> Array[Dictiona
 
 
 static func _send_support(db: GameDb, s: GameStateData, host: VillageState, deadline: float, now: float) -> Dictionary:
+	for move in s.moves:
+		if move.type == Expedition.TYPE_SUPPORT and not move.is_return() and move.x == host.x and move.y == host.y:
+			return {}   # desteği zaten yolda (aynı kararda ya da önceki saldırı için)
 	var best: VillageState = null
 	var best_distance := INF
 	var best_troops: Dictionary[String, int] = {}

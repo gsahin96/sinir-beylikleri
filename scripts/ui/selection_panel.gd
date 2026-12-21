@@ -1089,6 +1089,8 @@ func _refresh_live() -> void:
 				var send_result := Expeditions.check_send(db, s, Expedition.TYPE_ADVENTURE, xy.x, xy.y,
 						{} as Dictionary[String, int], true)
 				reason = "" if send_result == Expeditions.RESULT_OK else UiText.send_failure(send_result)
+			elif site != null and _button.visible and World.check_release(s, site) == World.RESULT_OK:
+				reason = ""   # ilhaklı vaha/damar: "Serbest bırak" (check_annex burada hep "zaten ilhaklı" der)
 			elif site != null and _button.visible:
 				var result := World.check_annex(db, s, site)
 				reason = "" if result == World.RESULT_OK else UiText.annex_failure(db, s, result)

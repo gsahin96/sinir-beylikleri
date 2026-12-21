@@ -558,6 +558,7 @@ static func add_player(db: GameDb, s: GameStateData, x: int, y: int, now: float,
 	first.name = Civilizations.start_village_name(db, civ, s.map_seed, p.id)
 	p.villages = [first]
 	p.village = first
+	p.active_village = first.id
 	p.hero_village = first.id
 	p.raid_target = first.id
 	for unit_id in db.unit_ids:

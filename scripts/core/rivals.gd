@@ -551,8 +551,9 @@ static func _arrive(db: GameDb, s: GameStateData, army: Expedition, t: float, no
 			site.troops[unit_id] = site.troops.get(unit_id, 0) + mini(survivors[unit_id], room)
 		var cap := db.rivals.loot_cap_per_level * site.level
 		var stolen: Dictionary[String, int] = result["stolen"]
-		for res_id: String in stolen:
-			site.stash[res_id] = minf(cap, site.stash.get(res_id, 0.0) + stolen[res_id])
+		for res_id in db.resource_ids:   # sürülen hayvanlar ganimet deposuna girmez
+			if stolen.has(res_id):
+				site.stash[res_id] = minf(cap, site.stash.get(res_id, 0.0) + stolen[res_id])
 	# Tüm rakiplerin (bu dahil) sıradaki denemesi en az min_gap sonra: çevrimdışı dönüşte en fazla bir
 	# saldırı sonuçlanır, canlı oyunda saldırılar art arda gelmez.
 	var earliest := maxf(t, now) + db.rivals.attack_min_gap_minutes * 60.0

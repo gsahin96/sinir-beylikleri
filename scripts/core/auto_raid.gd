@@ -42,7 +42,7 @@ static func active_raids(s: GameStateData) -> Array[Expedition]:
 	return result
 
 
-## Yerin en kötü durum savunması: Vector2(piyadeye, atlıya).
+## Yerin en kötü durum savunması: Vector2(piyadeye, atlıya). Vahada hayvanların artışı (troop_growth) dahil.
 static func worst_defense(db: GameDb, site: MapSite) -> Vector2:
 	var rules := World.rules_for(db, site)
 	var inf := 0.0
@@ -50,7 +50,8 @@ static func worst_defense(db: GameDb, site: MapSite) -> Vector2:
 	for entry in rules.troops:
 		if site.level < int(entry["min_level"]) or site.level > int(entry["max_level"]):
 			continue
-		var n := float(entry["base"]) + float(entry["per_level"]) * site.level + maxf(0.0, float(entry["random"]) - 1.0)
+		var n := (float(entry["base"]) + float(entry["per_level"]) * site.level + maxf(0.0, float(entry["random"]) - 1.0)) \
+				* maxf(1.0, site.troop_growth)
 		var unit: UnitDef = db.units[str(entry["unit"])]
 		inf += n * unit.defense_infantry
 		cav += n * unit.defense_cavalry
@@ -58,8 +59,9 @@ static func worst_defense(db: GameDb, site: MapSite) -> Vector2:
 
 
 ## Bu savunmayı yenecek en küçük eşit pay ordu (yoksa boş). `power_ratio` < 0: valinin raid_power_ratio'su.
+## `need_survivors`: savaş formülüne göre en az bir birlik sağ kalmalı (YZ; tek askerlik ordu hep ölüyordu).
 static func army_for(db: GameDb, s: GameStateData, pool: Dictionary[String, int], defense: Vector2,
-		power_ratio: float = -1.0) -> Dictionary[String, int]:
+		power_ratio: float = -1.0, need_survivors: bool = false) -> Dictionary[String, int]:
 	var ratio := power_ratio if power_ratio > 0.0 else float(AutoBuild.focus_config(db).get("raid_power_ratio", 2.0))
 	for step in range(1, SHARE_STEPS + 1):
 		var troops: Dictionary[String, int] = {}
@@ -77,9 +79,17 @@ static func army_for(db: GameDb, s: GameStateData, pool: Dictionary[String, int]
 		if attack <= 0.0:
 			continue
 		var share := cavalry / attack
-		var needed := ratio * (defense.x * (1.0 - share) + defense.y * share)
-		if attack >= needed:
-			return troops
+		var mixed := defense.x * (1.0 - share) + defense.y * share
+		if attack < ratio * mixed:
+			continue
+		if need_survivors:
+			var loss := pow(mixed / attack, db.balance.combat_loss_exponent)
+			var left := 0
+			for unit_id: String in troops:
+				left += troops[unit_id] - roundi(troops[unit_id] * loss)
+			if left <= 0:
+				continue
+		return troops
 	return {}
 
 
@@ -99,8 +109,8 @@ static func best_target(db: GameDb, s: GameStateData) -> Dictionary:
 	var best_score := -1.0
 	for key: Variant in s.sites:
 		var site: MapSite = s.sites[key]
-		if not (site.is_camp() or site.is_oasis()) or site.annexed:
-			continue
+		if not (site.is_camp() or site.is_oasis()) or site.annexed or not site.rival_owner.is_empty():
+			continue   # beyliğin vahasını bekçileri korur (hayvan tablosu değil): rakip beyliklere yağma yok
 		if site.troop_count() == 0 and site.respawn_at > s.last:
 			continue   # yeniden dolmamış
 		if targeted.has(Vector2i(site.x, site.y)) or World.village_distance(s, site.x, site.y) > radius:
