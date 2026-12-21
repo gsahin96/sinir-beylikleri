@@ -286,7 +286,8 @@ static func battle_points(db: GameDb, killed: Dictionary[String, int]) -> float:
 ## Güncel sıralama, `sort_key`e (RANK_KEYS) göre azalan; eşitlikte oyuncular önde. Satırlar tüm oyuncular ve
 ## haritadaki rakip beylikler (tabi olanlar dahil). Her eleman:
 ## {"kind": HOLDER_PLAYER | HOLDER_RIVAL, "player_id": int (beylikte 0), "name": String, "color": String,
-##  "vp": float, "vp_per_day": float, "regions": int, "population": int, "attack": float, "defense": float}
+##  "vp": float, "vp_per_day": float, "regions": int, "villages": int (beylikte ailesinin yerleri), "population": int,
+##  "attack": float, "defense": float}
 static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> Array[Dictionary]:
 	refresh(db, s)   # tutanlar ve paylar güncel nüfusla
 	var result: Array[Dictionary] = []
@@ -295,7 +296,8 @@ static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> 
 	for p in s.players:
 		s.use_player(p)
 		var row := {"kind": HOLDER_PLAYER, "player_id": p.id, "name": p.name if not p.name.is_empty() else s.capital().name,
-				"color": "", "civ": p.civilization, "vp": 0.0, "vp_per_day": 0.0, "regions": 0, "population": Titles.total_population(db, s),
+				"color": "", "civ": p.civilization, "vp": 0.0, "vp_per_day": 0.0, "regions": 0, "villages": p.villages.size(),
+				"population": Titles.total_population(db, s),
 				"attack": p.attack_points, "defense": p.defense_points}
 		player_rows[p.id] = row
 		result.append(row)
@@ -308,7 +310,7 @@ static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> 
 		if site.is_rival() and RivalGrowth.root_of(s, site) == site:
 			var row := {"kind": HOLDER_RIVAL, "player_id": 0, "name": site.name, "color": site.color, "civ": site.civ,
 					"vp": 0.0, "vp_per_day": 0.0,
-					"regions": 0, "population": 0,
+					"regions": 0, "population": 0, "villages": 0,
 					"attack": 0.0, "defense": 0.0}
 			rows[site.key()] = row
 			result.append(row)
@@ -318,6 +320,7 @@ static func standings(db: GameDb, s: GameStateData, sort_key: String = "vp") -> 
 		if site.is_rival():
 			var row: Dictionary = rows.get(RivalGrowth.root_of(s, site).key(), {})
 			if not row.is_empty():
+				row["villages"] += 1   # merkez, kurduğu köyler, aldığı beylikler (Görkem 2026-12-21: hep 1 yazıyordu)
 				row["population"] += Rivals.template_population(db, site.level)
 				row["attack"] += site.attack_points
 				row["defense"] += site.defense_points

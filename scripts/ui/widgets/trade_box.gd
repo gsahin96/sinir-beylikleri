@@ -7,6 +7,10 @@ var _give := OptionButton.new()
 var _get := OptionButton.new()
 var _amount := SpinBox.new()
 var _preview := Label.new()
+## Çok alınan kaynakların pahalılığı (takastan sonra belirir, zamanla düzelir). Kendi satırında ve satır kaydırır:
+## önizlemeye eklenince her alınan kaynakla paneli genişletiyor, yüzdeler düzeldikçe menüyü kaydırıyordu (Görkem,
+## 2026-12-21: "pazarda takas yaparken menü sürekli kayıyor").
+var _dear := Label.new()
 var _reason := Label.new()
 var _button := Button.new()
 var _ids: Array[String] = []
@@ -58,11 +62,14 @@ func _init() -> void:
 	_amount.custom_minimum_size = Vector2(120, 0)
 	_amount.value_changed.connect(func(_v: float) -> void: _update())
 	_amount.get_line_edit().text_submitted.connect(func(_t: String) -> void: _trade())
-	_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # kendi satırında; paneli genişletmesin
 	amount_row.add_child(amount_label)
 	amount_row.add_child(_amount)
-	amount_row.add_child(_preview)
 	add_child(amount_row)
+	add_child(_preview)
+	_dear.theme_type_variation = &"MutedLabel"
+	_dear.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_dear)
 
 	_reason.theme_type_variation = &"DangerLabel"
 	_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -140,8 +147,8 @@ func _update() -> void:
 		var factor := Market.price_factor(db, s, res_id)
 		if factor < 0.995:
 			dear.append("%s −%%%d" % [db.resources[res_id].name, roundi((1.0 - factor) * 100.0)])
-	if not dear.is_empty():
-		_preview.text += "\nÇok alındığı için pahalı: %s (zamanla düzelir)" % ", ".join(dear)
+	_dear.visible = not dear.is_empty()
+	_dear.text = "Çok alındığı için pahalı: %s (zamanla düzelir)" % ", ".join(dear)
 	var result := Market.check_trade(db, s, give, get_res, amount)
 	_button.disabled = result != Market.RESULT_OK
 	_reason.visible = result != Market.RESULT_OK and result != Market.FAIL_AMOUNT

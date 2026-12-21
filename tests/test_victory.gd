@@ -201,6 +201,20 @@ func test_team_population_is_summed() -> void:
 	check(other.villages[0].vp > 0.0)
 
 
+## Görkem (2026-12-21): "Demirtaş beyliğinin 1 köyü var yazıyor ama 3 köyü var": sıralamada beyliğin köy sayısı ailesi
+## (merkez, kurduğu köyler, aldığı beylikler).
+func test_standings_count_rival_family_villages() -> void:
+	var db := real_db()
+	var s := _state()
+	var child := _rival(s, 6, 1, 1, "Yeniköy")
+	child.parent = "5,0"
+	for row in Victory.standings(db, s):
+		if row["kind"] == Victory.HOLDER_RIVAL and row["name"] == "Doğu Beyliği":
+			check_eq(int(row["villages"]), 2)
+		elif row["kind"] == Victory.HOLDER_PLAYER:
+			check_eq(int(row["villages"]), s.villages.size())
+
+
 func test_catapults_razing_konak_erase_vp() -> void:
 	var db := real_db()
 	var s := _state()

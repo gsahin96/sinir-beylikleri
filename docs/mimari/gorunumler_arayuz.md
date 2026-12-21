@@ -100,3 +100,13 @@
   beğenmedim, şimdilik eski haline döndür" → hepsi geri alındı (arayüz e11b74a'daki gibi). İleride dönülürse kod ve
   dokular bu commit'lerde (`tools/defter_dokusu.py`, `tools/divan_dokulari.py`, `UiSkin.book_style`,
   `ReportsPage._apply_divan`).
+
+### Pazar'da kayan takas menüsü, sıralamada beyliğin köy sayısı (Görkem, 2026-12-21)
+- **"Pazarda takas yaparken menü sürekli kayıyor":** takas kutusunun "Çok alındığı için pahalı: …" satırı önizleme
+  etiketine ekleniyordu; etiket satır kaydırmadığı için her pahalanan kaynakla seçim paneli genişliyordu (ölçüm, ayrı
+  APPDATA: dört takasta panel 660 → 728 → 826 → 936 piksel), içerik yüksekliği değiştikçe kaydırma da sıçrıyordu;
+  yüzdeler zamanla düzeldikçe yazı her an değişiyordu. Artık önizleme kendi satırında ve pahalılık ayrı, satır kaydıran
+  etikette (`TradeBox._dear`); panel tasarım genişliğinde (440 + kenar) sabit kalır. Paneller için kural: dinamik metni
+  satır kaydırmayan etikete koyma, panelin genişliği içeriğin en küçük genişliğidir.
+- **Sıralamada beyliğin "Köy" sütunu** hep 1 yazıyordu; artık ailesinin yerleri (merkez, kurduğu köyler, aldığı
+  beylikler): `Victory.standings` satırında `villages`. Test `test_victory.gd › test_standings_count_rival_family_villages`.

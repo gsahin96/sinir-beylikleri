@@ -173,7 +173,7 @@ func _fill_players(db: GameDb, s: GameStateData) -> void:
 		_cell(grid, db.title_name_for(player.civilization, player.title_rank) if player != null \
 				else UiText.rival_kind(db, str(row.get("civ", "")), true),
 				variation)
-		_cell(grid, str(player.villages.size()) if player != null else "1", variation)
+		_cell(grid, str(int(row.get("villages", player.villages.size() if player != null else 1))), variation)
 		_cell(grid, UiText.number(int(row.get("population", 0))), variation)
 		_cell(grid, UiText.number(floori(float(row.get("vp", 0.0)))), variation)
 		_cell(grid, "+%s" % UiText.decimal(float(row.get("vp_per_day", 0.0))), variation)
