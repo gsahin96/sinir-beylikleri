@@ -113,6 +113,15 @@ func _settings_row(db: GameDb, is_host: bool) -> Control:
 		sizes.add_child(_choice(UiText.map_size_name(size), int(_state.get("map_size", 0)) == size, is_host,
 				{"map_size": size}))
 	grid.add_child(sizes)
+	# YZ zorluğu (Görkem, 2026-12-21): YZ oyuncuların arazi üretimi (bots.json › difficulties).
+	grid.add_child(_eyebrow("YZ ZORLUĞU"))
+	var levels := _button_row(900.0)
+	for item: Dictionary in db.bots.difficulties:
+		var choice := _choice(str(item["name"]), str(_state.get("bot_difficulty", "")) == str(item["id"]), is_host,
+				{"bot_difficulty": item["id"]})
+		choice.tooltip_text = "YZ oyuncuların üretimi ×%s" % UiText.decimal(float(item["production"]))
+		levels.add_child(choice)
+	grid.add_child(levels)
 	if not is_host:
 		grid.add_child(Control.new())
 		grid.add_child(_muted("Ayarları oyunu kuran değiştirir."))

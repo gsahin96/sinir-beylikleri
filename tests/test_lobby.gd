@@ -65,6 +65,26 @@ func test_team_choice_and_host_rights() -> void:
 	check_eq(int(_last_lobby(out, 1)["members"][0]["team"]), -1, "herkes tek")
 
 
+## Görkem (2026-12-21): kurucu lobide YZ zorluğunu seçer; dünyaya geçer, kayıtta kalır.
+func test_host_sets_bot_difficulty() -> void:
+	var core := _core()
+	core.handle_message(1, _hello(core, "Görkem", "sifre1"), 1000.0)
+	core.handle_message(2, _hello(core, "Ali", "sifre2"), 1000.0)
+	var out := _cmd(core, 1, "settings", {})
+	check_eq(_last_lobby(out, 1)["bot_difficulty"], core.db.bots.default_difficulty, "varsayılan")
+	out = _cmd(core, 2, "settings", {"bot_difficulty": "hard"})
+	check_eq(out[0]["msg"]["code"], ServerLobby.FAIL_NOT_HOST)
+	out = _cmd(core, 1, "settings", {"bot_difficulty": "ejderha"})
+	check_eq(out[0]["msg"]["code"], ServerLobby.FAIL_BAD, "bilinmeyen zorluk")
+	out = _cmd(core, 1, "settings", {"bot_difficulty": "hard"})
+	check_eq(_last_lobby(out, 2)["bot_difficulty"], "hard", "herkes görür")
+	_cmd(core, 1, "start")
+	check_eq(core.world.bot_difficulty, "hard")
+	var warnings := PackedStringArray()
+	var back := SaveCodec.decode(core.db, JSON.parse_string(JSON.stringify(SaveCodec.encode(core.world))), 1000.0, warnings)
+	check_eq(back.bot_difficulty, "hard", "kayıtta")
+
+
 ## Görkem (2026-12-15): yapay zekâ oyuncu test araçları kapalıyken de eklenir; yer sınırı sürer.
 func test_bots_need_room() -> void:
 	var core := _core()

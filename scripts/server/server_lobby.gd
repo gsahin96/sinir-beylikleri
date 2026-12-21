@@ -25,6 +25,8 @@ var mode := MODE_TEAMS
 var team_mode := MODE_TEAMS
 var speed := 2
 var map_size := 25
+## YZ zorluğu (bots.json › difficulties; "" = varsayılan). Başlarken dünyaya yazılır (GameStateData.bot_difficulty).
+var bot_difficulty := ""
 ## Kurucunun hesap anahtarı (küçük harfli ad).
 var host := ""
 ## Üyeler, katılma sırasıyla: {"key" (hesap; yapay zekâda ""), "name", "civ", "team" (0/1; herkes tekte −1), "bot"}.
@@ -91,7 +93,7 @@ func leave(key: String) -> void:
 
 
 ## Komut: set_team {team}, set_civ {civ, index?}, add_bot {team}, remove {index}, move {index, team},
-## settings {mode?, speed?, map_size?}. Dönen sonuç kodu ("" başarılı). `start` ServerCore'da.
+## settings {mode?, speed?, map_size?, bot_difficulty?}. Dönen sonuç kodu ("" başarılı). `start` ServerCore'da.
 func apply(db: GameDb, actor: String, cmd: String, args: Dictionary) -> String:
 	var me := index_of(actor)
 	if me < 0:
@@ -163,9 +165,12 @@ func _settings(db: GameDb, args: Dictionary) -> String:
 	var new_mode := str(args.get("mode", mode))
 	var new_speed := int(args.get("speed", speed))
 	var new_size := int(args.get("map_size", map_size))
+	var new_difficulty := str(args.get("bot_difficulty", bot_difficulty))
 	if new_mode not in [MODE_TEAMS, MODE_FFA] or new_speed not in db.balance.speed_options \
-			or new_size not in db.world.sizes_for(GameStateData.MODE_MULTIPLAYER):
+			or new_size not in db.world.sizes_for(GameStateData.MODE_MULTIPLAYER) \
+			or not (new_difficulty.is_empty() or db.bots.has_difficulty(new_difficulty)):
 		return FAIL_BAD
+	bot_difficulty = new_difficulty
 	var old := [mode, map_size]
 	mode = new_mode
 	map_size = new_size
@@ -210,6 +215,7 @@ func view(db: GameDb, viewer: String) -> Dictionary:
 	if hi >= 0:
 		host_name = str(members[hi]["name"])
 	return {"t": "lobby", "mode": mode, "speed": speed, "map_size": map_size, "members": list,
+			"bot_difficulty": db.bots.difficulty(bot_difficulty)["id"],
 			"is_host": viewer == host, "host_name": host_name, "max_players": max_players(db),
 			"team_limit": team_limit(db), "bots_allowed": true}   # 2026-12-15: test araçlarından bağımsız (Görkem)
 
@@ -229,6 +235,7 @@ func start(db: GameDb, now: float, map_seed: int) -> Dictionary:
 	var world := GameStateData.create_new(db, now, map_seed, GameStateData.MODE_MULTIPLAYER, speed, map_size,
 			str(first["civ"]), team_mode if mode == MODE_TEAMS else MODE_FFA, maxi(int(first["team"]), 0))
 	world.players[0].name = str(first["name"])
+	world.bot_difficulty = str(db.bots.difficulty(bot_difficulty)["id"])
 	var ids := {str(first["key"]): world.players[0].id}
 	for i in range(1, order.size()):
 		var m: Dictionary = order[i]

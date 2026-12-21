@@ -129,6 +129,42 @@ func test_bot_counts_defending_hero() -> void:
 	s.use_player(previous)
 
 
+## Görkem (2026-12-21): "YZ'leri hızlandıralım", seçimi lobide zorluk: YZ'lerin arazi üretimi × zorluk (Kolay 1,
+## Normal 1,5, Zor 2); insanınki değişmez. YZ'ler biten görevlerin ödülünü de alır.
+func test_difficulty_multiplies_bot_production_only() -> void:
+	var db := real_db()
+	var s := _world(TeamsDef.FFA, 1)
+	var bot := _bot(s)
+	var human := s.players[0]
+	var previous := s.use_player(human)
+	var human_rate := Economy.field_production_per_hour(db, s, 0)
+	s.use_player(bot)
+	s.use_village(bot.villages[0])
+	var base := human_rate   # aynı seviye ve bonussuz başkent
+	s.bot_difficulty = ""
+	check_approx(Economy.field_production_per_hour(db, s, 0), base * float(db.bots.difficulty("")["production"]), 0.001,
+			"varsayılan zorluk")
+	for item: Dictionary in db.bots.difficulties:
+		s.bot_difficulty = str(item["id"])
+		check_approx(Economy.field_production_per_hour(db, s, 0), base * float(item["production"]), 0.001, str(item["id"]))
+	s.use_player(human)
+	check_approx(Economy.field_production_per_hour(db, s, 0), human_rate, 0.001, "insan oyuncu değişmez")
+	s.use_player(previous)
+
+
+func test_bot_claims_completed_quests() -> void:
+	var db := real_db()
+	var s := _world(TeamsDef.FFA, 1)
+	var bot := _bot(s)
+	var previous := s.use_player(bot)
+	s.field_levels[0] = maxi(s.field_levels[0], 1)   # "İlk kereste" türünden ilk görevler tamamlansın
+	check(Quests.claimable_count(db, s) > 0, "tamamlanmış görev var")
+	Bots.tick(db, s, s.last)
+	check(not bot.quests_claimed.is_empty(), "YZ ödülü aldı")
+	check_eq(Quests.claimable_count(db, s), 0, "bekleyen ödül kalmadı")
+	s.use_player(previous)
+
+
 func test_bot_never_attacks_teammate() -> void:
 	var db := real_db()
 	var one := _world("2v2", 1)

@@ -77,10 +77,26 @@ static func tick(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	s.player.bot_check_at = now + check_seconds(db, s)
 	var previous_village := s.village
 	_setup_villages(db, s, "")
+	_claim_quests(db, s)
 	results.append_array(_support(db, s, now))
 	results.append_array(_attack(db, s, now))
 	s.use_village(previous_village)
 	return results
+
+
+## YZ oyuncunun arazi üretim çarpanı: dünyanın YZ zorluğu (bots.json › difficulties; Görkem 2026-12-21); insan 1.
+static func production_factor(db: GameDb, s: GameStateData) -> float:
+	return float(db.bots.difficulty(s.bot_difficulty)["production"]) if s.player != null and s.player.ai else 1.0
+
+
+## Biten görevlerin ödüllerini alır (insan oyuncu gibi; ödül başkente, kapasiteyle sınırlı). Görkem 2026-12-21:
+## YZ'ler hiç görev ödülü almıyordu (insan oyuncu 14. günde 134).
+static func _claim_quests(db: GameDb, s: GameStateData) -> void:
+	var previous := s.use_village(s.capital())
+	for quest in db.quests:
+		if Quests.check_claim(db, s, quest.id) == Quests.RESULT_OK:
+			Quests.claim(db, s, quest.id)
+	s.use_village(previous)
 
 
 ## Köylerde vali ve otomatik geliştirme (odak boşsa `focus`; "" ise başkentin odağı).

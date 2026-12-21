@@ -64,7 +64,7 @@ static func village_population(db: GameDb, v: VillageState) -> int:
 	return total
 
 
-## Tek bir alanın verilen seviyedeki saatlik üretimi: tablo × hız × (1 + bonus).
+## Tek bir alanın verilen seviyedeki saatlik üretimi: tablo × hız × (1 + bonus) × YZ zorluğu (insanda 1).
 ## `level` −1 ise alanın mevcut seviyesi kullanılır. Çok alanı birden hesaplayan `bonuses`'a production_bonus'u bir kez
 ## hesaplayıp verir (her alanda yeniden hesaplamak net üretimi ~1,3 ms yapıyordu; vali bunu adım başına birçok kez
 ## çağırır, ×200 hızda istemci takılıyordu).
@@ -75,7 +75,7 @@ static func field_production_per_hour(db: GameDb, s: GameStateData, index: int, 
 	var resource := db.fields.types[db.fields.layout[index]].resource
 	var all: Dictionary = bonuses if bonuses is Dictionary else production_bonus(db, s)
 	var bonus: float = all.get(resource, 0.0)
-	return table[clampi(lvl, 0, table.size() - 1)] * s.speed * (1.0 + bonus)
+	return table[clampi(lvl, 0, table.size() - 1)] * s.speed * (1.0 + bonus) * Bots.production_factor(db, s)
 
 
 ## Kaynak başına toplam üretim bonusu: ilhaklı vahalar + production_bonus etkili binalar

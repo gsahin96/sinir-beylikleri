@@ -212,4 +212,19 @@
   savunma bonusu (`Hero.defends_raid`). Test `test_bots.gd › test_bot_counts_defending_hero`.
 - **Beyliklerin savunma puanı 0:** doğru; o dünyada kimse beyliğe saldırmamıştı (yalnızca Görkem bir keşif). Saldırı
   puanlarının azlığı: beylik orduları dünya genelinde tek sıraya bağlıydı (`rakipler.md` sonu).
-- YZ'ler hâlâ insan oyuncunun gerisinde (vali kuralları sade); hızlandırmak ayrı bir tasarım kararı.
+- YZ'ler hâlâ insan oyuncunun gerisindeydi; hızlandırma aşağıda.
+
+### YZ zorluğu lobide, YZ'ler görev ödüllerini alır (Görkem'in seçimi, 2026-12-21)
+- **Ölçüm** (Görkem'in dünyasının kopyası, 8 oyun günü, 5 YZ'nin ortalama nüfusu ~79'dan): şimdiki 178; görev ödülleri
+  239 (YZ'ler hiç görev ödülü almıyordu, Görkem 14. günde 134 almıştı); maceraya gitmek 181 (etkisiz); üretim +%50 261;
+  görev ödülleri + üretim +%50 334. Görkem: "lobide zorluk seçilsin" (görev ödülleri + zorluğa göre üretim).
+- **Kod:** `bots.json › difficulties` (Kolay ×1, Normal ×1,5, Zor ×2; `production`) ve `default_difficulty` normal
+  (`BotsDef.difficulty/has_difficulty`). Dünyada `GameStateData.bot_difficulty` ("" = varsayılan; **kayıt v61**, eskilerde
+  yok → Normal). `Bots.production_factor` yalnızca YZ oyuncunun arazi üretimini çarpar
+  (`Economy.field_production_per_hour`; insanınki değişmez). `Bots._claim_quests`: her karar anında biten görevlerin
+  ödülünü başkente alır. Lobi: `ServerLobby.bot_difficulty`, `settings {bot_difficulty}` (yalnızca kurucu, bilinmeyen
+  zorluk `FAIL_BAD`), görüntüde `bot_difficulty`, başlarken dünyaya yazılır; `LobbyScreen` "YZ ZORLUĞU" satırı (ipucunda
+  üretim çarpanı). Lobisiz sunucuda ve eski dünyada varsayılan.
+- Aynı dünyada yeni kodla (Normal) 8 günde ortalama nüfus 329. Testler `test_bots.gd ›
+  test_difficulty_multiplies_bot_production_only`, `test_bot_claims_completed_quests`, `test_lobby.gd ›
+  test_host_sets_bot_difficulty`.

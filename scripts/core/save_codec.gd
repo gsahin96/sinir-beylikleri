@@ -78,7 +78,8 @@ extends RefCounted
 ##   59: Kahramanda "resets" (puan sıfırlama parşömeni); eskilerde yok (0). Medrese yazımının hedefi "reset" olabilir
 ##   60: Yerlerde "troop_growth" ve "troop_growth_at" (vaha ve damarda hayvanların günlük artışı); eskilerde 1 ve 0
 ##       (artış ilk ilerlemede başlar)
-const CURRENT_VERSION := 60
+##   61: Dünyada "bot_difficulty" (YZ zorluğu); eskilerde yok (varsayılan, bots.json › default_difficulty)
+const CURRENT_VERSION := 61
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -123,6 +124,8 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	s.team_mode = team_mode if s.is_multiplayer() and db.teams.has_mode(team_mode) else TeamsDef.FFA
 	if s.is_multiplayer() and team_mode != s.team_mode:
 		warnings.append("Bilinmeyen takım modu (%s), herkes tek sayıldı." % team_mode)
+	var difficulty := str(d.get("bot_difficulty", ""))
+	s.bot_difficulty = difficulty if db.bots.has_difficulty(difficulty) else ""   # v61; boş = varsayılan
 
 	if _is_number(d.get("clock_offset")):
 		s.clock_offset = float(d["clock_offset"])
@@ -1102,6 +1105,8 @@ static func _revive_dead_camps(_db: GameDb, s: GameStateData, now: float) -> voi
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		60:
+			pass  # v60 → v61: YZ zorluğu; okumada varsayılan.
 		59:
 			pass  # v59 → v60: vaha hayvanlarının artışı; okumada varsayılan (MapSite.from_dict).
 		57:

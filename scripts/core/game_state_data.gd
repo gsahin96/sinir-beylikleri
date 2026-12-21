@@ -26,6 +26,8 @@ var mode: String = MODE_SINGLE
 var map_size: int = 15
 ## Takım modu (data/teams.json; yalnızca çok oyunculu, kurulurken seçilir, değişmez; bkz. Alliances).
 var team_mode: String = TeamsDef.FFA
+## YZ oyuncuların zorluğu (bots.json › difficulties; kurucu lobide seçer; "" = varsayılan). Bkz. Bots.production_factor.
+var bot_difficulty: String = ""
 ## Tek oyunculu kaydın saat kayması (saniye; GameClock.offset): kayıtlı oyunlar arasında geçince oynanmayan oyun
 ## dondurulur, dönünce aradaki süre bundan düşülür (SaveSystem). Sunucu ve yeni oyun 0.
 var clock_offset: float = 0.0
@@ -623,6 +625,7 @@ func to_dict() -> Dictionary:
 		"mode": mode,
 		"map_size": map_size,
 		"team_mode": team_mode,
+		"bot_difficulty": bot_difficulty,
 		"clock_offset": clock_offset,
 		"paused_at": paused_at,
 		"host_player": host_player,
