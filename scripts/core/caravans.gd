@@ -7,7 +7,7 @@ extends RefCounted
 ##     yalnızca kaynak yüzünden bekliyor: Governor.head + head_status FAIL_RESOURCES). Eksik kalan miktarı ister;
 ##     yolda kendisine kervan varsa istemez.
 ##   Kervan: oyuncunun seferi (Expedition.TYPE_CARAVAN; x, y alıcı köy, target_id alıcı köy, loot yük, from_village
-##     gönderen); bir seferde en fazla capacity_per_level × Pazar seviyesi × oyun hızı; yol süresi uzaklık ÷ speed (kare/sa)
+##     gönderen); bir seferde en fazla capacity_per_level × Pazar seviyesi × √oyun hızı; yol süresi uzaklık ÷ speed (kare/sa)
 ##     × 3600 ÷ oyun hızı. Varınca yük alıcının deposuna girer (sığmayan kaybolur); dönüşü yoktur. Alıcı köy
 ##     artık oyuncunun değilse yük gönderen köye geri konur.
 ##   Denetim: oyuncu başına her check_interval_hours oyun saatinde bir (PlayerState.caravan_check_at), yalnızca
@@ -47,8 +47,8 @@ static func capacity(db: GameDb, s: GameStateData, v: VillageState) -> int:
 	if b == null:
 		return 0
 	var base := int(rules(db)["capacity_per_level"]) * int(v.building_levels.get(b.id, 0))
-	# Medrese › Kervan yolları (bağlam: köyün sahibi); oyun hızıyla artar (Görkem, 2026-12-21).
-	return roundi(base * ResearchTree.factor(db, s, ResearchTree.CARAVAN_CAPACITY) * s.speed)
+	# Medrese › Kervan yolları (bağlam: köyün sahibi); oyun hızının kareköküyle artar (Görkem, 2026-12-21).
+	return roundi(base * ResearchTree.factor(db, s, ResearchTree.CARAVAN_CAPACITY) * Combat.speed_carry(s))
 
 
 ## Köyden çıkmış, yoldaki kervanların toplam yükü.

@@ -286,11 +286,11 @@ func _refresh_stats(db: GameDb, s: GameStateData) -> void:
 	_stat_labels["upkeep"].text = "Tüketim %s/sa" % UiText.decimal(db.hero.upkeep * s.speed)
 	# Yağma kapasitesi (Görkem, 2026-12-15): taban + seviye + binek.
 	var mount_carry := roundi(HeroItems.bonus(db, s, "carry"))
-	_stat_labels["carry"].text = "Taşıma %s" % UiText.number(Hero.carry(db, s) * s.speed)
-	_stat_labels["carry"].set_tooltip_bbcode("[b]Taşıma %s[/b]\n(%s taban + seviye %d × %d%s) × oyun hızı %s\n[color=#%s]Yağmada ganimet taşır; Medrese › Heybe ona da uygulanır.[/color]" % [
-			UiText.number(Hero.carry(db, s) * s.speed), UiText.number(db.hero.carry), Hero.level(db, s), db.hero.carry_per_level,
+	_stat_labels["carry"].text = "Taşıma %s" % UiText.number(roundi(Hero.carry(db, s) * Combat.speed_carry(s)))
+	_stat_labels["carry"].set_tooltip_bbcode("[b]Taşıma %s[/b]\n(%s taban + seviye %d × %d%s) × √oyun hızı %s\n[color=#%s]Yağmada ganimet taşır; Medrese › Heybe ona da uygulanır.[/color]" % [
+			UiText.number(roundi(Hero.carry(db, s) * Combat.speed_carry(s))), UiText.number(db.hero.carry), Hero.level(db, s), db.hero.carry_per_level,
 			" [color=#%s]+ %s binek ve çanta[/color]" % [green, UiText.number(mount_carry)] if mount_carry > 0 else "",
-			UiText.decimal(s.speed), muted])
+			UiText.decimal(Combat.speed_carry(s)), muted])
 	var extras := PackedStringArray()
 	if HeroItems.bonus(db, s, "adventure_damage") > 0.0:
 		extras.append("macerada can kaybı −%%%s" % UiText.percent(HeroItems.bonus(db, s, "adventure_damage")))

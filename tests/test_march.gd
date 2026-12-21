@@ -87,17 +87,17 @@ func test_army_carry_adds_hero_and_bag_when_hero_marches() -> void:
 ## Görkem'in onayıyla düzeltilen kayma: gönderme penceresi taşımayı kahraman ve çanta olmadan gösteriyordu. Önizlemenin
 ## söylediği (March.army_carry) gerçek yağmada alınan ganimete eşit olmalı.
 ## Görkem (2026-12-21): "askerlerin hareket hızı oyun hızıyla nasıl artıyorsa taşıma kapasitelerini de arttır"; seçimi
-## tam oyun hızı kadar, oyuncu orduları ve kahraman, eşkıya ve beylik orduları, kervanlar.
+## oyuncu orduları ve kahraman, eşkıya ve beylik orduları, kervanlar; aynı gün tam hızdan karekökü ile çarpmaya.
 func test_carry_grows_with_game_speed() -> void:
 	var db := real_db()
 	var s := new_state(1000.0)
 	var troops := _troops({"mizrakci": 10})
 	var at_one := March.army_carry(db, s, troops, false)
 	s.speed = 25
-	check_eq(March.army_carry(db, s, troops, false), at_one * 25, "oyuncunun ordusu")
-	s.speed = 2
+	check_eq(March.army_carry(db, s, troops, false), at_one * 5, "oyuncunun ordusu ×√25")
+	s.speed = 4
 	var outcome := Raids.defend(db, s, s.last, _troops({"eskiya": 3}), null)
-	check_eq(Combat.total(outcome["stolen"]), 3 * db.units["eskiya"].carry * 2, "eşkıya baskını hız kadar çalar")
+	check_eq(Combat.total(outcome["stolen"]), 3 * db.units["eskiya"].carry * 2, "eşkıya baskını ×√4 çalar")
 
 
 func test_preview_carry_equals_actual_loot() -> void:

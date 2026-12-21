@@ -422,7 +422,7 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 	facts.add_theme_constant_override("v_separation", 8)
 	if not own and unit.trainable:
 		_fact(db, facts, "stat_speed", "Hız", "%s kare/sa" % UiText.decimal(unit.speed))
-		_fact(db, facts, "stat_carry", "Taşıma", "%s kaynak" % UiText.number(unit.carry * s.speed) if unit.carry > 0 else "Ganimet taşımaz")
+		_fact(db, facts, "stat_carry", "Taşıma", "%s kaynak" % UiText.number(roundi(unit.carry * Combat.speed_carry(s))) if unit.carry > 0 else "Ganimet taşımaz")
 		_fact(db, facts, "crop", "Tüketim", "%s tahıl/sa" % UiText.decimal(unit.upkeep))
 		_fact(db, facts, "time", "Eğitim süresi", "%s  (×%s hızda)" % [UiText.duration(unit.train_time_sec / s.speed),
 				UiText.decimal(s.speed)])
@@ -431,10 +431,11 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 		_fact_bonus(db, facts, "stat_speed", "Hız", UiText.decimal(unit.speed),
 				"+" + UiText.decimal(unit.speed * march) if march > 0.0 else "", " kare/sa",
 				_march_breakdown(db, s))
-		var carry := Combat.carry_factor(db, s) / s.speed - 1.0   # Medrese ve medeniyet artışı; oyun hızı tabanda
+		var speed_carry := Combat.speed_carry(s)   # oyun hızının karekökü tabanda
+		var carry := Combat.carry_factor(db, s) / speed_carry - 1.0   # Medrese ve medeniyet artışı
 		if unit.carry > 0:
-			_fact_bonus(db, facts, "stat_carry", "Taşıma", UiText.number(unit.carry * s.speed),
-					"+" + UiText.decimal(unit.carry * s.speed * carry) if carry > 0.0 else "", " kaynak",
+			_fact_bonus(db, facts, "stat_carry", "Taşıma", UiText.number(roundi(unit.carry * speed_carry)),
+					"+" + UiText.decimal(unit.carry * speed_carry * carry) if carry > 0.0 else "", " kaynak",
 					UiText.value_sources(db, s, Combat.carry_parts(db, s)))
 		else:
 			_fact(db, facts, "stat_carry", "Taşıma", "Ganimet taşımaz")
@@ -449,7 +450,7 @@ func _fill_unit(db: GameDb, unit: UnitDef) -> void:
 				"  (×%s hızda)" % UiText.decimal(s.speed), UiText.value_sources(db, s, Training.time_parts(db, s, unit.id),
 				unit.id, true))
 	else:
-		_fact(db, facts, "stat_carry", "Taşıma", "%s kaynak" % UiText.number(unit.carry * s.speed) if unit.carry > 0 else "Ganimet taşımaz")
+		_fact(db, facts, "stat_carry", "Taşıma", "%s kaynak" % UiText.number(roundi(unit.carry * Combat.speed_carry(s))) if unit.carry > 0 else "Ganimet taşımaz")
 	if unit.scout:
 		_fact(db, facts, ReportSide.ICON_PREFIX + unit.id, "Gözleme gücü", "%s  (keşifte gözcüler bununla karşılaşır)"
 				% UiText.number(unit.scout_power))

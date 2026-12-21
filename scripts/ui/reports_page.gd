@@ -488,7 +488,7 @@ static func _columns(db: GameDb, troops: Dictionary, npc: bool, with_hero: bool)
 
 
 ## Sağ kalanların ve kahramanın taşıma kapasitesi (iyileşenler ganimet taşımaz; saldıranın taşıma çarpanıyla: Medrese,
-## medeniyet, çanta, oyun hızı). Kahramanınki 2026-12-21'den beri (Görkem: "taşıma kapasitesi 983, taşıdıkları 2.417").
+## medeniyet, çanta, oyun hızının karekökü). Kahramanınki 2026-12-21'den beri (Görkem: "taşıma kapasitesi 983, taşıdıkları 2.417").
 static func _capacity(db: GameDb, troops: Dictionary, losses: Dictionary, report: Dictionary) -> int:
 	var total := int(report.get("hero_carry", 0))
 	for id: Variant in troops:
@@ -524,7 +524,7 @@ static func capacity_breakdown(db: GameDb, troops: Dictionary, losses: Dictionar
 		if not parts.is_empty():
 			lines.append("Artış: " + UiText.value_sources(db, GameState.data, parts))
 		if factor / bonus > 1.001:
-			lines.append("× oyun hızı %s" % UiText.decimal(factor / bonus))
+			lines.append("× %s (oyun hızının karekökü)" % UiText.decimal(factor / bonus))
 	elif absf(factor - 1.0) > 0.0001:
 		lines.append("× %s (artışlar ve oyun hızı)" % UiText.decimal(factor))
 	lines.append("Kapasite %s" % UiText.number(floori(base * factor + 0.0001)))

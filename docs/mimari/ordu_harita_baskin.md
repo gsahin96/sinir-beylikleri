@@ -170,6 +170,9 @@
   `tests/test_value_sources.gd` (toplamlar eski formüllerle aynı).
 
 ### Taşıma oyun hızıyla artar (Görkem, 2026-12-21: "askerlerin hareket hızı oyun hızı ile nasıl artıyorsa taşıma kapasitelerini de arttır")
+- **Aynı gün değişti (Görkem: "taşıma kapasiteleri gerçekten çok fazla oldu, oyun hızının karekökü şeklinde"):** çarpan
+  artık `Combat.speed_carry(s)` = √hız (×2'de ×1,41, ×25'te ×5, ×200'de ×14,1); aşağıdaki "tam oyun hızı" yerine her
+  yerde bu (`carry_factor`, `Raids.defend` varsayılanı, `Caravans.capacity`, arayüz). Testler ×√25 ve ×√4, kervanda ×√9.
 - Görkem'in seçimleri: tam oyun hızı kadar (×2'de ×2, ×200'de ×200; uyarıldı: ×200'de bir Akıncı 18.000 taşır, en
   büyük depo 16.000); oyuncu orduları ve kahraman, eşkıya ve beylik orduları, kervanlar.
 - Kod: `Combat.carry_factor` × `s.speed` (oyuncu yağması, PvP, turlu savaş, ortak saldırı, önizleme `March.army_carry`,

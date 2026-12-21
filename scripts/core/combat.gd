@@ -146,14 +146,19 @@ static func carry_capacity(db: GameDb, troops: Dictionary[String, int], factor: 
 	return floori(capacity * factor + 0.0001)
 
 
-## Bağlam oyuncusunun taşıma çarpanı (Medrese › Heybe), × oyun hızı (Görkem, 2026-12-21: yürüyüş hızı gibi taşıma da
-## oyun hızıyla artar; kahramanın taşıması da bu çarpanla). `with_hero`: kahraman ordudaysa çantasının etkisi de
-## (army_carry_pct; Görkem, 2026-12-16).
+## Taşımanın oyun hızıyla artışı: hızın karekökü (Görkem, 2026-12-21; aynı gün önce tam hız kadardı, "gerçekten çok
+## fazla oldu"). Ordular, kahraman, eşkıya ve beylik orduları, kervanlar.
+static func speed_carry(s: GameStateData) -> float:
+	return sqrt(maxf(1.0, float(s.speed)))
+
+
+## Bağlam oyuncusunun taşıma çarpanı (Medrese › Heybe), × speed_carry (oyun hızının karekökü; kahramanın taşıması da
+## bu çarpanla). `with_hero`: kahraman ordudaysa çantasının etkisi de (army_carry_pct; Görkem, 2026-12-16).
 static func carry_factor(db: GameDb, s: GameStateData, with_hero: bool = false) -> float:
 	var total := 1.0
 	for part in carry_parts(db, s, with_hero):
 		total += float(part["value"])
-	return total * s.speed
+	return total * speed_carry(s)
 
 
 ## Taşıma artışının kaynakları (sıfırlar yok): tree (Medrese › Heybe), civ (raid_carry), bag (kahraman katılırsa çantası).
