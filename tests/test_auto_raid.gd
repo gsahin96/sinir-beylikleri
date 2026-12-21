@@ -114,3 +114,26 @@ func test_auto_flag_saved() -> void:
 	Simulation.advance(db, s, s.last + 1.0)
 	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), s.last, PackedStringArray())
 	check(loaded.moves[0].auto)
+
+
+## Görkem'in QA denemesi (2026-12-22): yağma ile başka köydeki eğitim teslimi tam aynı anda düşünce yağma önbelleği
+## yanlış köy için siliniyor, yağma aynı ana sonsuza dek yeniden kuruluyordu (sunucu donuyordu). Advance bitmeli.
+func test_raid_and_delivery_at_same_moment_do_not_loop() -> void:
+	var db := real_db()
+	var s := _state()
+	_camp(s, 2, 1)
+	var other := Villages.add_village(db, s, 3, -3)
+	other.building_levels["kisla"] = 1
+	var batch := TrainingBatch.new()
+	batch.unit_id = "mizrakci"
+	batch.count = 2
+	batch.remaining = 2
+	batch.each_sec = 100.0
+	batch.start_time = s.last - 100.0   # ilk teslim tam s.last'ta, yağma da s.last'ta
+	batch.unit_cost = db.units["mizrakci"].cost.duplicate()
+	other.training_queue.append(batch)
+	var events := Simulation.advance(db, s, s.last + 50.0)
+	check_approx(s.last, 1050.0, 0.001, "advance bitti")
+	check_eq(events.filter(func(e: Dictionary) -> bool: return e["type"] == Simulation.EVENT_AUTO_RAID).size(), 1,
+			"tek yağma")
+	check_eq(other.troops.get("mizrakci", 0), 1, "teslim de yapıldı")

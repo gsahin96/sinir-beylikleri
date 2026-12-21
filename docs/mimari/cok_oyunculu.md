@@ -142,3 +142,13 @@
   attacks.power_ratio` 1,1 → 1,5. Beylik başka beyliği alınca asker tablosu yeni medeniyete geçer.
 - **Sonuç (qa_sim, tohum 42, 25×25):** YZ'ler 20. günde 5'er köy, iki takım 5. günden beri kendi bölgelerini tutuyor
   (önce 30 günde hiç bölge yoktu).
+- **Sunucuyu donduran döngü (2026-12-22, QA'nın 25. gününde):** iki olay tam aynı anda düşünce (Pessinus'ta vali
+  yağması, başka köyde eğitim teslimi) `Simulation.advance` yağmayı işliyor ama önbelleği `touched_village` (teslimin
+  köyü) için siliyordu; yağma köyünün eski zamanı kalıp olay aynı ana sonsuza dek kuruluyordu (önceden de vardı; YZ
+  köyleri çoğalınca sıklaştı). Düzeltme: vali, köy emri ve yağma dalları kendi köylerinin önbelleğini siler; ayrıca
+  `Simulation.MAX_EVENTS_PER_ADVANCE` (200.000) aşılırsa hata yazılıp çıkılır, sunucu donmaz. Test
+  `test_auto_raid.gd › test_raid_and_delivery_at_same_moment_do_not_loop` (düzeltmesiz sınıra takıldığı denendi).
+  İz için `tools/qa_sim.gd`'nin 5. ve 6. argümanı (iz günü, klasör: her saatin dünyası `hour.json`) ve
+  `tools/qa_step.gd` (kaydı açıp küçük adımlarla ilerletir).
+- **Açık:** YZ kahramanı savunurken ölüyor, diriltme altın istediği için (seviye başına 10) altını olmayan YZ'ler
+  diriltemiyor (QA'da çoğu 4. günden sonra ölü).

@@ -5,8 +5,10 @@ extends SceneTree
 ##   - her oyun saatinde advance, her oyun gününde tutarlılık denetimleri (ANOMALY satırları), kayıt gidiş-dönüşü
 ##     (ROUNDTRIP), her oyuncunun sunucu görüntüsü (VIEW) ve bir gün özeti (DAY);
 ##   - sonunda olay ve rapor sayıları (SUMMARY).
-## Çalıştırma: godot --headless --path . -s res://tools/qa_sim.gd -- [tohum] [hız] [gün] [harita]
-## (varsayılan 42 2 30 25). Kayda (user://save.json) dokunmaz.
+## Çalıştırma: godot --headless --path . -s res://tools/qa_sim.gd -- [tohum] [hız] [gün] [harita] [iz_günü] [iz_klasörü]
+## (varsayılan 42 2 30 25). iz_günü > 0: o günden başlayarak her oyun saatinden önce "HOUR" satırı ve (iz_klasörü
+## verildiyse) dünyanın kaydı (hour.json) yazılır; takılan saati bulmak için (bkz. tools/qa_step.gd). Kayda
+## (user://save.json) dokunmaz.
 
 const T0 := 1000000.0
 
@@ -22,6 +24,8 @@ func _initialize() -> void:
 	var speed := int(args[1]) if args.size() > 1 else 2
 	var days := int(args[2]) if args.size() > 2 else 30
 	var size := int(args[3]) if args.size() > 3 else 25
+	var trace_day := int(args[4]) if args.size() > 4 else 0
+	var trace_dir := str(args[5]) if args.size() > 5 else ""
 	db = GameDb.load_from_dir("res://data")
 	if not db.errors.is_empty():
 		print("DATA ERRORS: ", db.errors)
@@ -50,6 +54,12 @@ func _initialize() -> void:
 	var hour := 3600.0 / float(speed)
 	for day in range(1, days + 1):
 		for h in 24:
+			if trace_day > 0 and day >= trace_day:
+				print("HOUR day=%d hour=%d last=%.1f" % [day, h, s.last])
+				if not trace_dir.is_empty():
+					var f := FileAccess.open(trace_dir.path_join("hour.json"), FileAccess.WRITE)
+					f.store_string(JSON.stringify(SaveCodec.encode(s)))
+					f.close()
 			now += hour
 			var events: Array[Dictionary] = []
 			events = Simulation.advance(db, s, now)
@@ -57,8 +67,9 @@ func _initialize() -> void:
 				var t := str(e.get("type", "?"))
 				event_counts[t] = int(event_counts.get(t, 0)) + 1
 		_check(day, now)
-		_roundtrip(day, now)
-		_views(day)
+		if trace_day <= 0:   # izlemede hız için kayıt ve görüntü denetimi atlanır
+			_roundtrip(day, now)
+			_views(day)
 		_day_summary(day, now)
 		if s.round_over:
 			print("ROUND OVER at day %d" % day)

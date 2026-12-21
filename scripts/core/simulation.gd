@@ -74,6 +74,11 @@ const EVENT_BATTLE := "battle"
 ##   {"type": EVENT_RIVAL_ATTACK, "time": float, "result": Dictionary} rakip ordusu yola çıktı/vardı (bkz. Rivals.attack_tick)
 ##   {"type": EVENT_ROUND_END, "time": float, "standings": Array[Dictionary]} tur bitti (bkz. Victory.finish)
 ##   {"type": EVENT_TITLE, "time": float, "rank": int}  oyuncu yeni unvan aldı (her olaydan sonra denetlenir)
+## Bir advance çağrısında en çok bu kadar olay işlenir: ilerlemesiz bir döngü (aynı ana yeniden kurulan olay) sunucuyu
+## dondurmasın, hata yazılıp çıkılır; sonraki çağrı kaldığı yerden sürer (2026-12-22, QA denemesinde 25. günde takılma).
+const MAX_EVENTS_PER_ADVANCE := 200000
+
+
 static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if now <= s.last:
@@ -93,7 +98,13 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 	var raid_order_cache: Dictionary = {}   # VillageState → float (AutoRaid)
 	# Köyün net üretimi ve kapasiteleri (_accumulate her olayda 7 köyde ~1,9 ms harcıyordu): aynı kurallarla silinir.
 	var rates_cache: Dictionary = {}   # VillageState → {"net", "cap"}
+	var iterations := 0
 	while true:
+		iterations += 1
+		if iterations > MAX_EVENTS_PER_ADVANCE:
+			push_error("Simulation.advance: %d olaydan sonra ilerlemesiz döngü; t=%.1f, hedef %.1f" % [
+					MAX_EVENTS_PER_ADVANCE, s.last, now])
+			break
 		# Köy olayları: her türün tüm oyuncuların tüm köylerindeki en erkeni (eşitlikte oyuncu ve köy sırası).
 		var job: ConstructionJob = null
 		var job_time := INF
@@ -413,11 +424,13 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 			events.append({"type": EVENT_HERO_REVIVED, "time": event_time, "player": revive_player.id})
 		elif governor_time == first:
 			_use(s, governor_at[0], governor_at[1])
+			governor_cache.erase(governor_at[1])   # eşzamanlı olayda önbellek başka köy için silinmiş olabilir
 			for result in Governor.act(db, s, event_time):
 				events.append({"type": EVENT_GOVERNOR, "time": event_time, "result": result, "village": governor_at[1].id,
 						"player": governor_at[0].id})
 		elif order_time == first:
 			_use(s, order_at[0], order_at[1])
+			order_cache.erase(order_at[1])   # eşzamanlı olayda önbellek başka köy için silinmiş olabilir
 			var ordered := AutoTrain.act(db, s, event_time)
 			if not ordered.is_empty():
 				events.append({"type": EVENT_AUTO_TRAIN, "time": event_time, "unit_id": ordered["unit_id"],
@@ -427,6 +440,9 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 				s.village.auto_train_hold = event_time
 		elif auto_raid_time == first:
 			_use(s, auto_raid_at[0], auto_raid_at[1])
+			# Eşzamanlı olayda (ör. başka köyde aynı anda teslim) önbellek o köy için silinmişti; bu köyün eski
+			# zamanı kalıp yağma aynı ana sonsuza dek yeniden kuruluyordu (2026-12-22, sunucu donardı).
+			raid_order_cache.erase(auto_raid_at[1])
 			var raid := AutoRaid.act(db, s, event_time)
 			if not raid.is_empty():
 				events.append({"type": EVENT_AUTO_RAID, "time": event_time, "site": raid["site"], "move": raid["move"],
