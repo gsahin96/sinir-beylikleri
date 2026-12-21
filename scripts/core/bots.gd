@@ -43,6 +43,7 @@ static func add_bot(db: GameDb, s: GameStateData, team: int, civ: String, now: f
 	if team >= 0 and Alliances.has_teams(db, s):
 		Alliances.join(db, s, p.id, team)
 	var previous := s.use_player(p)
+	_setup_player(db, s, now)
 	_setup_villages(db, s, db.bots.focus_cycle[index % db.bots.focus_cycle.size()])
 	s.use_player(previous)
 	p.bot_check_at = now + check_seconds(db, s)
@@ -76,12 +77,82 @@ static func tick(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
 	s.player.bot_check_at = now + check_seconds(db, s)
 	var previous_village := s.village
+	_setup_player(db, s, now)
 	_setup_villages(db, s, "")
 	_claim_quests(db, s)
+	_recall_supports(db, s, now)
+	results.append_array(_settle(db, s, now))
 	results.append_array(_support(db, s, now))
 	results.append_array(_attack(db, s, now))
 	s.use_village(previous_village)
 	return results
+
+
+## YZ oyuncunun ayarları (Görkem, 2026-12-22; QA denemesinde askerlerinin çoğu eşkıya baskınlarında ölüyor,
+## kahramanı 30 gün 1. seviyede saklanıyordu): kahraman baskınlarda köyü savunur, eşkıya baskını gelmez. Eski
+## dünyalardaki YZ'ler için her kararda da uygulanır.
+static func _setup_player(db: GameDb, s: GameStateData, now: float) -> void:
+	s.hero_defends = true
+	if s.raid_enabled:
+		Raids.set_enabled(db, s, false, now)
+	# Savunurken ölen kahraman dirilir: parşömen varsa onunla, yoksa bedelle (altın yetmezse bekler).
+	if s.hero_dead and not Hero.is_reviving(s):
+		var previous := s.use_village(s.capital())
+		if Hero.check_scroll_revive(db, s) == Hero.RESULT_OK:
+			Hero.scroll_revive(db, s)
+		elif Hero.check_revive(db, s) == Hero.RESULT_OK:
+			Hero.start_revive(db, s, now)
+		s.use_village(previous)
+
+
+## Göçmenle yeni köy (Görkem, 2026-12-22: YZ'ler 30 günde hiç köy kurmuyor, nüfusları ~800'de duruyordu). Köy
+## hakkı boşsa ve Göçmen açıksa başkentte bir Göçmen eğitir; kaynak yetmezse başkentin otomatik geliştirmesi (ve ona
+## bağlı eğitim ve yağma) bu karar aralığında durur, kaynak birikir (sonraki kararda _setup_villages yeniden açar).
+## Göçmen köydeyse başkente en yakın boş kareye gider (önce bitişik: kasaba). Yeni köye sonraki kararda vali atanır.
+static func _settle(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	var capital := s.capital()
+	var settler := ""
+	for unit_id in Villages.settler_units(db):
+		if unit_id in Civilizations.units(db, s):
+			settler = unit_id
+	if capital == null or settler.is_empty() or Villages.used(db, s) >= Villages.slots(db, s):
+		return results
+	var previous := s.use_village(capital)
+	if capital.troops.get(settler, 0) > 0:
+		var tile := _settle_tile(db, s, capital)
+		var party: Dictionary[String, int] = {settler: 1}
+		if tile != World.NO_TILE \
+				and Expeditions.send(db, s, Expedition.TYPE_SETTLE, tile.x, tile.y, party, now) == Expeditions.RESULT_OK:
+			results.append({"kind": "settle", "move": s.moves[s.moves.size() - 1], "target": null})
+	elif Training.queued_count(s, settler) == 0:
+		match Training.check_train(db, s, settler, 1):
+			Training.RESULT_OK:
+				Training.start(db, s, settler, 1, now)
+			Training.FAIL_RESOURCES:
+				capital.auto_develop = false   # Göçmene biriktir
+	s.use_village(previous)
+	return results
+
+
+## Başkente en yakın köy kurulabilecek kare (halka halka, settle_radius'a kadar); yoksa NO_TILE.
+static func _settle_tile(db: GameDb, s: GameStateData, capital: VillageState) -> Vector2i:
+	for r in range(1, db.bots.settle_radius + 1):
+		var best := World.NO_TILE
+		var best_d := INF
+		for dx in range(-r, r + 1):
+			for dy in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var x := capital.x + dx
+				var y := capital.y + dy
+				var d := World.distance_between(capital.x, capital.y, x, y)
+				if d < best_d and Villages.check_found(db, s, x, y) == Villages.RESULT_OK:
+					best = Vector2i(x, y)
+					best_d = d
+		if best != World.NO_TILE:
+			return best
+	return World.NO_TILE
 
 
 ## YZ oyuncunun arazi üretim çarpanı: dünyanın YZ zorluğu (bots.json › difficulties; Görkem 2026-12-21); insan 1.
@@ -238,10 +309,58 @@ static func _support(db: GameDb, s: GameStateData, now: float) -> Array[Dictiona
 			var owner := s.owner_of(host) if host != null else null
 			if owner == null or owner == s.player or not Alliances.are_allied(s, s.player.id, owner.id):
 				continue
+			if _attack_power(db, move.troops) <= _mixed(estimate_defense(db, s, host), db, move.troops):
+				continue   # köyün kendi savunması yeter (Görkem, 2026-12-22: küçük saldırılara ordunun yarısı gidiyordu)
 			var sent := _send_support(db, s, host, move.end_time, now)
 			if not sent.is_empty():
 				results.append(sent)
 	return results
+
+
+## Ordunun ham saldırı gücü (donanımsız; destek kararı için kaba tahmin).
+static func _attack_power(db: GameDb, troops: Dictionary[String, int]) -> float:
+	var total := 0.0
+	for unit_id: String in troops:
+		if db.units.has(unit_id):
+			total += db.units[unit_id].attack * troops[unit_id]
+	return total
+
+
+## Savunma tahmininin (piyadeye, atlıya) bu orduya karşı karışımı (atlı payı ordunun saldırısından).
+static func _mixed(defense: Vector2, db: GameDb, troops: Dictionary[String, int]) -> float:
+	var total := _attack_power(db, troops)
+	var cavalry := 0.0
+	for unit_id: String in troops:
+		if db.units.has(unit_id) and db.units[unit_id].cavalry:
+			cavalry += db.units[unit_id].attack * troops[unit_id]
+	var share := cavalry / total if total > 0.0 else 0.0
+	return defense.x * (1.0 - share) + defense.y * share
+
+
+## Köyüne başka oyuncunun ya da beyliğin saldırısı yürümeyen takım arkadaşlarındaki desteklerini geri çağırır
+## (Görkem, 2026-12-22: destekler hiç dönmüyor, takım arkadaşının köyünde eriyordu).
+static func _recall_supports(db: GameDb, s: GameStateData, now: float) -> void:
+	var previous := s.village
+	for entry in Support.abroad(s, s.player.id):
+		var host: VillageState = entry[0]
+		var group: SupportGroup = entry[1]
+		if _under_attack(s, host):
+			continue
+		s.use_village(s.village_or_capital(group.from_village))
+		Support.recall(db, s, host.id, now)
+	s.use_village(previous)
+
+
+## Köye bir oyuncunun yağması ya da beyliğin saldırısı yürüyor mu.
+static func _under_attack(s: GameStateData, host: VillageState) -> bool:
+	for other in s.players:
+		for move in other.moves:
+			if move.type == Expedition.TYPE_ATTACK and not move.is_return() and move.x == host.x and move.y == host.y:
+				return true
+	for army in s.rival_attacks:
+		if army.target_id == host.id:
+			return true
+	return false
 
 
 static func _send_support(db: GameDb, s: GameStateData, host: VillageState, deadline: float, now: float) -> Dictionary:

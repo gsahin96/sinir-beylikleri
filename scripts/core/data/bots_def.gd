@@ -12,14 +12,16 @@ var attack_keep_share: float = 0.3
 var attack_max_active: int = 1
 var support_radius: float = 12.0
 var support_share: float = 0.5
+## Göçmenle yeni köyün başkente en çok uzaklığı (kare; Görkem, 2026-12-22).
+var settle_radius: int = 4
 ## YZ zorlukları (sırayla): {id, name, production: YZ'lerin arazi üretim çarpanı}; Görkem, 2026-12-21.
 var difficulties: Array[Dictionary] = []
 var default_difficulty: String = ""
 
 
 static func parse(d: Dictionary, check: DataCheck) -> BotsDef:
-	check.check_keys(d, "", ["names", "name_suffix", "focus_cycle", "check_hours", "attack", "support", "difficulties",
-			"default_difficulty"])
+	check.check_keys(d, "", ["names", "name_suffix", "focus_cycle", "check_hours", "attack", "support", "settle",
+			"difficulties", "default_difficulty"])
 	var def := BotsDef.new()
 	for value: Variant in check.get_array(d, "names", "", -1, 1):
 		def.names.append(str(value))
@@ -37,6 +39,9 @@ static func parse(d: Dictionary, check: DataCheck) -> BotsDef:
 	check.check_keys(support, "support", ["radius", "share"])
 	def.support_radius = check.get_number(support, "radius", "support", 0.0)
 	def.support_share = check.get_number(support, "share", "support", 0.0, 1.0)
+	var settle := check.get_dict(d, "settle", "")
+	check.check_keys(settle, "settle", ["radius"])
+	def.settle_radius = check.get_int(settle, "radius", "settle", 1)
 	var list := check.get_array(d, "difficulties", "", -1, 1)
 	for i in list.size():
 		var path := "difficulties[%d]" % i

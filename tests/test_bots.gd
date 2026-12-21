@@ -236,3 +236,102 @@ func test_server_adds_bots_with_world() -> void:
 	check_eq(Alliances.of(core.world, 1), core.world.alliances[1], "kurucu seçtiği takımda")
 	var info: Dictionary = core.info()
 	check_eq((info["teams"][0]["members"] as Array).size(), 2)
+
+
+## Görkem (2026-12-22, QA denemesi): YZ'lere eşkıya baskını gelmez, kahramanı köyü savunur; eski dünyalarda da.
+func test_bot_has_no_bandit_raids_and_hero_defends() -> void:
+	var db := real_db()
+	var s := GameStateData.create_new(db, 1000.0, 42, GameStateData.MODE_MULTIPLAYER, 1, 25, "", "2v2", 0)
+	var bot: PlayerState = Bots.add_bots(db, s, 1, 1000.0)[0]
+	check(not bot.raid_enabled and bot.hero_defends)
+	check(s.players[0].raid_enabled, "insan oyuncunun baskınları açık kalır")
+	bot.raid_enabled = true
+	bot.hero_defends = false
+	var previous := s.use_player(bot)
+	Bots.tick(db, s, s.last)
+	s.use_player(previous)
+	check(not bot.raid_enabled and bot.hero_defends, "eski dünyadaki YZ de ilk kararında")
+	var warnings := PackedStringArray()
+	var loaded := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(SaveCodec.encode(s))), s.last, warnings)
+	check(not loaded.player_by_id(bot.id).raid_enabled, "okumada YZ'nin baskınları yeniden açılmaz")
+
+
+## Görkem (2026-12-22): destek köyün kendi savunmasının yetmediği yağmaya gider, saldırı kalmayınca geri çağrılır.
+func test_bot_support_skips_small_raids_and_comes_home() -> void:
+	var db := real_db()
+	var s := _world("2v2", 3)
+	var mate: PlayerState = null
+	var enemy: PlayerState = null
+	for p in s.players:
+		if p.ai and Alliances.are_allied(s, p.id, 1):
+			mate = p
+		elif p.ai and enemy == null and not Alliances.are_allied(s, p.id, 1):
+			enemy = p
+	var defender := db.unit_for_role(mate.civilization, "mizrakci")
+	mate.villages[0].troops[defender] = 40
+	var human := s.players[0].villages[0]
+	human.troops["mizrakci"] = 100
+	var enemy_unit := db.unit_for_role(enemy.civilization, "kilic")
+	enemy.villages[0].troops[enemy_unit] = 30
+	var previous := s.use_player(enemy)
+	s.use_village(enemy.villages[0])
+	Expeditions.send(db, s, Expedition.TYPE_ATTACK, human.x, human.y, {enemy_unit: 5} as Dictionary[String, int], s.last)
+	s.use_player(mate)
+	check(Bots.tick(db, s, s.last).filter(func(r: Dictionary) -> bool: return r["kind"] == "support").is_empty(),
+			"5 Kılıç Ustasına karşı 100 Mızrakçılı köye destek gitmez")
+	# Destek orada dururken saldırı kalmadıysa geri çağrılır.
+	enemy.moves.clear()
+	Support.add(human, mate.id, mate.villages[0].id, {defender: 10} as Dictionary[String, int])
+	Bots.tick(db, s, s.last)
+	s.use_player(previous)
+	check(Support.find(human, mate.id, mate.villages[0].id) == null, "destek geri çağrıldı")
+	check(mate.moves.any(func(m: Expedition) -> bool: return m.type == Expedition.TYPE_RETURN), "eve dönüyor")
+
+
+## Görkem (2026-12-22): YZ'ler hiç köy kurmuyordu. Köy hakkı ve Göçmen varsa başkentte Göçmen eğitir, eğitilince
+## başkente en yakın boş kareye köy kurmaya yollar.
+func test_bot_trains_settler_and_founds_village() -> void:
+	var db := real_db()
+	var s := _world(TeamsDef.FFA, 1)
+	var bot := _bot(s)
+	var capital := bot.villages[0]
+	capital.building_levels["konak"] = 10
+	capital.building_levels["kisla"] = 5
+	capital.building_levels["depo"] = 10
+	capital.building_levels["ambar"] = 10
+	for res_id in capital.resources:
+		capital.resources[res_id] = 10000.0
+	bot.title_rank = 1   # Zaim: iki köy hakkı
+	var settler := ""
+	for unit_id in Villages.settler_units(db):
+		if unit_id in db.units_of(bot.civilization):
+			settler = unit_id
+	var previous := s.use_player(bot)
+	Bots.tick(db, s, s.last)
+	check_eq(Training.queued_count(s, settler), 1, "Göçmen eğitiliyor")
+	s.training_queue.clear()
+	capital.troops[settler] = 1
+	var results := Bots.tick(db, s, s.last)
+	s.use_player(previous)
+	var settles := results.filter(func(r: Dictionary) -> bool: return r["kind"] == "settle")
+	check_eq(settles.size(), 1, str(results))
+	var move: Expedition = settles[0]["move"]
+	check_eq(move.type, Expedition.TYPE_SETTLE)
+	check(maxi(absi(move.x - capital.x), absi(move.y - capital.y)) == 1, "önce bitişik kare (kasaba)")
+
+
+## Görkem (2026-12-22): takımlı oyunda takım arkadaşları aynı bölgede başlar (bir takımın kümesine bir beylik merkezi).
+func test_team_members_start_in_one_region() -> void:
+	var db := real_db()
+	for map_seed in [42, 7, 1234]:
+		var s := GameStateData.create_new(db, 1000.0, map_seed, GameStateData.MODE_MULTIPLAYER, 2, 25, "", "3v3", 0)
+		Bots.add_bots(db, s, 5, 1000.0)
+		check(not s.regions.is_empty())
+		for team in s.alliances:
+			var region: Region = null
+			for member_id in team.members:
+				var capital := s.player_by_id(member_id).villages[0]
+				var here := Victory.region_at(s, capital.x, capital.y)
+				if region == null:
+					region = here
+				check_eq(here, region, "tohum %d, %s: üyeler aynı bölgede" % [map_seed, team.name])

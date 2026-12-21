@@ -228,3 +228,10 @@
 - Aynı dünyada yeni kodla (Normal) 8 günde ortalama nüfus 329. Testler `test_bots.gd ›
   test_difficulty_multiplies_bot_production_only`, `test_bot_claims_completed_quests`, `test_lobby.gd ›
   test_host_sets_bot_difficulty`.
+
+### YZ köy kurar, kahramanı savunur, baskın yok, destek geri döner (Görkem'in kararları, 2026-12-22)
+- QA denemesinden (`cok_oyunculu.md` sonu): `Bots._settle` (Göçmenle köy, `bots.json › settle`), `_setup_player`
+  (kahraman savunur ve dirilir, eşkıya baskını kapalı), `_support` köyün kendi savunmasının yettiği yağmaya gitmez,
+  `_recall_supports` saldırı kalmayınca geri çağırır; yağma ordusu yalnızca saldırısı savunmasından yüksek birimlerden
+  ve sağ kalan çıkaracak büyüklükte (`AutoRaid.army_for(..., need_survivors)`). Takımlı oyunda takım arkadaşları aynı
+  bölgede başlar (`Rivals._team_anchors`). Testler `test_bots.gd` sonu.

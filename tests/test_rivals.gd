@@ -266,7 +266,8 @@ func test_decode_fixes_rival_against_data() -> void:
 	var loaded := SaveCodec.decode(db, d, 1000.0, warnings)
 	var back := loaded.site_at(5, 0)
 	check_eq(back.level, db.rivals.max_level, "seviye sınıra çekilir")
-	check_eq(back.troops["mizrakci"], Rivals.base_troops(db, db.rivals.max_level)["mizrakci"], "fazla birlik kırpılır")
+	check_eq(back.troops["mizrakci"], Rivals.max_troops(db, back)["mizrakci"], "fazla birlik en büyük güce kırpılır")
+	check(back.troops["mizrakci"] < 5000)
 	check(not back.troops.has("yok_boyle_birim"))
 	check_eq(back.next_level_at, 0.0, "en yüksek seviyede zamanlayıcı yok")
 

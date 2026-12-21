@@ -158,3 +158,10 @@
   `Rivals.resume_former_vassal`: büyüme ve saldırı zamanlayıcıları şimdiden), `defense_boost` eskilerde 1.
 - Testler `test_rival_attacks.gd › test_defeated_rival_trains_more_defenders`, `test_old_vassal_becomes_independent`;
   `test_vassals.gd` silindi.
+
+### Saldırı oranı 1,5; takım merkezleri (Görkem'in kararları, 2026-12-22)
+- `attacks.power_ratio` 1,1 → 1,5 (QA denemesinde beylik saldırılarının üçte biri YZ köylerinde intihardı).
+- Takımlı çok oyunculu dünyada ilk beylikler takım kümelerine yerleşir (`Rivals._team_anchors`, `_takes_member`):
+  takım arkadaşları aynı bölgede başlar. Beylik başka beyliği alınca asker tablosu yeni medeniyete geçer.
+- Kayıt okunurken beylik ordusu artık `Rivals.max_troops`'a kırpılır (önceden seviye tablosuna: büyümüş ordu her
+  açılışta küçülüyordu).

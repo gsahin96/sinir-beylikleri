@@ -198,7 +198,7 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 			Rivals.resume_former_vassal(db, s, s.sites[key], now)
 	if s.is_multiplayer():   # çevrimiçinde baskınlar kapatılamaz (Görkem, 2026-12-15): eski dünyalarda kapalıysa açılır
 		for p in s.players:
-			if not p.raid_enabled:
+			if not p.raid_enabled and not p.ai:   # YZ'lerde kapalı kalır (Görkem, 2026-12-22)
 				var previous_player := s.use_player(p)
 				Raids.set_enabled(db, s, true, now)
 				s.use_player(previous_player)
@@ -1363,16 +1363,17 @@ static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 
 
 ## Rakibin seviyesi ve birlikleri veriye uydurulur (veri değişmiş olabilir): tam güç seviyeden yeniden
-## hesaplanır, tam gücü (ayak uydurma ve savunma artışı dahil, Rivals.full_troops) aşan birlik kırpılır, seviye atlama
-## zamanı eksikse kurulur. (2026-12-22'ye kadar tabana kırpılıyordu: her açılışta büyümüş ordu küçülüyordu.)
+## hesaplanır, seviye tablosunda olmayan birlik atılır, sayılar beyliğin ulaşabileceği en büyük güce (Rivals.max_troops)
+## kırpılır, seviye atlama zamanı eksikse kurulur. (2026-12-22'ye kadar tabana kırpılıyordu: ayak uydurma ve savunma
+## artışıyla büyümüş ordu her açılışta, sunucu yeniden başlayınca ve çevrimiçi görüntüde küçülüyordu.)
 static func _fix_rival(db: GameDb, s: GameStateData, site: MapSite, now: float) -> void:
 	site.level = clampi(site.level, 1, db.rivals.max_level)
 	if not site.civ.is_empty() and not db.civilizations.has(site.civ):
 		site.civ = ""
 	site.base_troops = Rivals.base_troops(db, site.level, site.civ)
-	var full := Rivals.full_troops(db, site)
+	var most := Rivals.max_troops(db, site)
 	for unit_id: String in site.troops.keys():
-		site.troops[unit_id] = mini(site.troops[unit_id], full.get(unit_id, 0))
+		site.troops[unit_id] = mini(site.troops[unit_id], most.get(unit_id, 0))
 		if site.troops[unit_id] <= 0:
 			site.troops.erase(unit_id)
 	if site.loyalty < 0.0 or site.loyalty > db.rivals.loyalty_max:

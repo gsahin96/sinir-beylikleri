@@ -165,7 +165,7 @@ static func try_conquer(db: GameDb, s: GameStateData, root: MapSite, t: float) -
 
 ## Yenilen beyliği ana beyliğe bağlar: adı ve bayrağı değişir, askerleri dağılır (toparlanır), yoldaki ordusu ve
 ## gözcüleri geri çekilir, vahaları alanın olur.
-static func _annex_rival(_db: GameDb, s: GameStateData, root: MapSite, target: MapSite, _t: float) -> void:
+static func _annex_rival(db: GameDb, s: GameStateData, root: MapSite, target: MapSite, _t: float) -> void:
 	for army in s.rival_attacks.duplicate():
 		if Rivals.site_of(s, army) == target:
 			s.rival_attacks.erase(army)
@@ -178,8 +178,11 @@ static func _annex_rival(_db: GameDb, s: GameStateData, root: MapSite, target: M
 	target.name = "%s · %s" % [root.name, target.name]
 	target.color = root.color
 	target.civ = root.civ
-	for unit_id: String in target.troops:
-		target.troops[unit_id] = 0
+	# Askerler dağılır ve yeni medeniyetin birlikleriyle toparlanır (2026-12-22'ye kadar tablo eski medeniyette
+	# kalıyordu; kayıt okununca düzeliyordu: sunucu ile istemci farklı beylik görüyordu).
+	target.base_troops = Rivals.base_troops(db, target.level, target.civ)
+	target.troops.clear()
+	target.regen.clear()
 	target.next_expand_at = 0.0
 	target.next_found_at = 0.0
 

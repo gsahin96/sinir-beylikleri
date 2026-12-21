@@ -53,6 +53,9 @@ static func generate(db: GameDb, s: GameStateData, occupied: Dictionary, now: fl
 		for other in existing:
 			pool.erase(other.name)
 		pools[civ] = pool
+	# Takımlı oyunda her takımın kümesine bir beylik merkezi (bölge): takım arkadaşları aynı bölgede başlar (Görkem,
+	# 2026-12-22; QA denemesinde bir takımın üç üyesi üç bölgeye düşüyordu). Yalnızca yeni dünyada (existing boş).
+	var anchors := _team_anchors(db, s, centers, occupied) if existing.is_empty() else ([] as Array[Dictionary])
 	var attempts := 0
 	while existing.size() + result.size() < rules.rivals and attempts < r.max_attempts:
 		var civ := civ_at(db, existing.size() + result.size())
@@ -60,18 +63,25 @@ static func generate(db: GameDb, s: GameStateData, occupied: Dictionary, now: fl
 		if names.is_empty():
 			break
 		attempts += 1
-		var x := rng.next_int(2 * radius + 1) - radius
-		var y := rng.next_int(2 * radius + 1) - radius
+		var x := 0
+		var y := 0
+		if result.size() < anchors.size():
+			var tile: Vector2i = anchors[result.size()]["tile"]
+			x = tile.x
+			y = tile.y
+		else:
+			x = rng.next_int(2 * radius + 1) - radius
+			y = rng.next_int(2 * radius + 1) - radius
+			if World.nearest_distance(centers, x, y) < r.min_distance \
+					or World.terrain(db, map_seed, x, y) in w.blocked_terrain or occupied.has(MapSite.key_of(x, y)):
+				continue
+			var too_close := false
+			for other in result + existing:
+				if Vector2(x - other.x, y - other.y).length() < r.min_spacing:
+					too_close = true
+			if too_close or _takes_member(anchors, x, y):
+				continue
 		var d := World.nearest_distance(centers, x, y)
-		if d < r.min_distance or World.terrain(db, map_seed, x, y) in w.blocked_terrain \
-				or occupied.has(MapSite.key_of(x, y)):
-			continue
-		var too_close := false
-		for other in result + existing:
-			if Vector2(x - other.x, y - other.y).length() < r.min_spacing:
-				too_close = true
-		if too_close:
-			continue
 		var site := MapSite.new()
 		site.kind = MapSite.KIND_RIVAL
 		site.x = x
@@ -91,6 +101,51 @@ static func generate(db: GameDb, s: GameStateData, occupied: Dictionary, now: fl
 		site.loyalty = r.loyalty_max
 		result.append(site)
 	return result
+
+
+## Takımlı çok oyunculu dünyada takım başına bir beylik merkezi: doğma yerlerinden en az min_distance, öbür
+## merkezlerden en az min_spacing uzakta, takım üyelerine en uzak olanı en yakın kare. [{"tile", "members"}].
+static func _team_anchors(db: GameDb, s: GameStateData, centers: Array[Vector2i], occupied: Dictionary) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var rules := World.size_rules(db, s)
+	var layout := db.teams.layout(s.team_mode, rules.spawn_order.size())
+	if not s.is_multiplayer() or layout.x <= 0:
+		return result
+	var radius := World.radius(db, s)
+	for team: Array in World.team_slots(db, s.map_seed, rules, layout.x, layout.y):
+		var best := World.NO_TILE
+		var best_worst := INF
+		for y in range(-radius, radius + 1):
+			for x in range(-radius, radius + 1):
+				if World.nearest_distance(centers, x, y) < db.rivals.min_distance \
+						or World.terrain(db, s.map_seed, x, y) in db.world.blocked_terrain \
+						or occupied.has(MapSite.key_of(x, y)):
+					continue
+				var spaced := true
+				for other in result:
+					var t: Vector2i = other["tile"]
+					spaced = spaced and Vector2(x - t.x, y - t.y).length() >= db.rivals.min_spacing
+				if not spaced:
+					continue
+				var worst := 0.0
+				for m: Vector2i in team:
+					worst = maxf(worst, Vector2(x - m.x, y - m.y).length())
+				if worst < best_worst:
+					best = Vector2i(x, y)
+					best_worst = worst
+		if best != World.NO_TILE:
+			result.append({"tile": best, "members": team})
+	return result
+
+
+## (x, y)'deki bir beylik, bir takım üyesine kendi takımının merkezinden daha yakın (ya da eşit) olur mu.
+static func _takes_member(anchors: Array[Dictionary], x: int, y: int) -> bool:
+	for anchor in anchors:
+		var t: Vector2i = anchor["tile"]
+		for m: Vector2i in anchor["members"]:
+			if Vector2(x - m.x, y - m.y).length() <= Vector2(t.x - m.x, t.y - m.y).length():
+				return true
+	return false
 
 
 ## Kayıtta rakip yoksa (yeni oyun veya v9 öncesi kayıt) tohumdan ekler. Dolu kareler: yerler + maceralar.
@@ -235,6 +290,16 @@ static func update_pace(db: GameDb, s: GameStateData, site: MapSite) -> void:
 			cavalry += db.units[unit_id].attack * paced[unit_id]
 	var wanted := r.pace_army_ratio * nearest_human_defense(db, s, site, cavalry / own)
 	site.pace = clampf(wanted / own, 1.0, maxf(1.0, r.pace_max_factor)) * RivalGrowth.oasis_factor(db, s, site)
+
+
+## Beyliğin olabilecek en çok askeri (kayıt okunurken üst sınır): şimdiki tam güç ya da ayak uydurmanın ve savunma
+## artışının en büyük çarpanlarıyla tablo, hangisi büyükse (çarpan düşünce eldeki ordu tam gücün üstünde kalabilir).
+static func max_troops(db: GameDb, site: MapSite) -> Dictionary[String, int]:
+	var result := full_troops(db, site)
+	var factor := maxf(1.0, db.rivals.pace_max_factor) * maxf(1.0, db.rivals.defense_max_factor)
+	for unit_id: String in site.base_troops:
+		result[unit_id] = maxi(result.get(unit_id, 0), ceili(site.base_troops[unit_id] * factor))
+	return result
 
 
 ## Beyliğin dolacağı askerler: seviye tablosu, ayak uydurulan birimler (gözcü ve kuşatma dışı) × pace; savunma

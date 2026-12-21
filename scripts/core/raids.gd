@@ -551,8 +551,8 @@ static func postpone_if_disabled(db: GameDb, s: GameStateData, now: float) -> vo
 ## önceden en erken 5 gerçek dakika sonraydı ve kapalıyken zamanlayıcı 10 gerçek dakika ileri itiliyordu; hızlı
 ## oyunda (×200'de baskın ~1 dakikada bir) açtıktan sonra baskın uzun süre gelmiyordu (Görkem, 2026-12-11).
 static func set_enabled(db: GameDb, s: GameStateData, enabled: bool, now: float) -> void:
-	if not enabled and s.is_multiplayer():
-		return   # çevrimiçi oyunda baskınlar kapatılamaz (Görkem, 2026-12-15)
+	if not enabled and s.is_multiplayer() and not s.player.ai:
+		return   # çevrimiçi oyunda baskınlar kapatılamaz (Görkem, 2026-12-15); YZ'de kapalı (2026-12-22)
 	if enabled and not s.raid_enabled:
 		var rng := SeededRandom.new(s.raid_rng)
 		s.raid_next = now + interval(db, s, rng.next_float())

@@ -423,7 +423,9 @@ func test_rams_join_against_walls() -> void:
 	site.troops = site.base_troops.duplicate()
 	check_eq(site.troops.get("kocbasi", 0), 12, "seviye 6'da 12 koçbaşı")
 	# Duvarsız bu savunmayı yenemez, koçbaşıyla bir Sur seviyesi düşünce yener.
-	var intel := {"inf": 2400.0, "cav": 2400.0, "flat": 70.0, "bonus": 1.25, "wall": 5, "wall_flat": 12.0,
+	# Sayılar power_ratio 1,1'e göre kuruldu; oran değişince (2026-12-22: 1,5) savunma ölçeklenir, gereken saldırı aynı.
+	var k := 1.1 / db.rivals.attack_power_ratio
+	var intel := {"inf": 2400.0 * k, "cav": 2400.0 * k, "flat": 70.0 * k, "bonus": 1.25, "wall": 5, "wall_flat": 12.0 * k,
 			"wall_bonus": 0.05}
 	var army := RivalMind.plan_army(db, site, intel)
 	check(not army.is_empty(), "koçbaşıyla yeter")
@@ -432,8 +434,8 @@ func test_rams_join_against_walls() -> void:
 	no_wall["wall"] = 0
 	no_wall["flat"] = 10.0
 	no_wall["bonus"] = 1.0
-	no_wall["inf"] = 4000.0
-	no_wall["cav"] = 4000.0
+	no_wall["inf"] = 4000.0 * k
+	no_wall["cav"] = 4000.0 * k
 	check(RivalMind.plan_army(db, site, no_wall).is_empty(), "surla yıkılacak bir şey yoksa ve yetmiyorsa beklenir")
 
 

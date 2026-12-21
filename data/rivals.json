@@ -42,7 +42,7 @@
     "interval_hours": 24,
     "interval_random_hours": 12,
     "army_share": 0.8,
-    "power_ratio": 1.1,
+    "power_ratio": 1.5,
     "intel_max_age_hours": 12,
     "scout_share": 0.5,
     "grudge_hours": 48,
@@ -50,7 +50,7 @@
     "max_armies_marching": 1,
     "min_gap_minutes": 3,
     "patience": 3,
-    "pace": { "_aciklama": "Beylikler oyuncuya ayak uydurur (Görkem, 2026-12-15: 'oyun çok kolay, beylikler sadece gözcü yolluyor'): beyliğin dolacağı asker sayısı (seviye tablosu × çarpan; gözcü ve kuşatma hariç), kendisine en yakın insan oyuncunun bütün ordusuna göre büyür: beyliğin saldırı gücü (adet × saldırı) en yakın insan oyuncu köyünün beklenen savunmasının (köydeki askerler, destekler, Sur; beyliğin keşifte gördüğü gibi) army_ratio katına ulaşana kadar, çarpan en çok max_factor. Eksikler regen_hours'ta toparlanır. patience (attacks): savunma güçlü diye üst üste bu kadar kez bekleyen beylik bir sonrakinde bütün ordusuyla saldırır (power_ratio 1,3'ten 1,1'e indi).", "army_ratio": 0.8, "max_factor": 6 }
+    "pace": { "_aciklama": "Beylikler oyuncuya ayak uydurur (Görkem, 2026-12-15: 'oyun çok kolay, beylikler sadece gözcü yolluyor'): beyliğin dolacağı asker sayısı (seviye tablosu × çarpan; gözcü ve kuşatma hariç), kendisine en yakın insan oyuncunun bütün ordusuna göre büyür: beyliğin saldırı gücü (adet × saldırı) en yakın insan oyuncu köyünün beklenen savunmasının (köydeki askerler, destekler, Sur; beyliğin keşifte gördüğü gibi) army_ratio katına ulaşana kadar, çarpan en çok max_factor. Eksikler regen_hours'ta toparlanır. patience (attacks): savunma güçlü diye üst üste bu kadar kez bekleyen beylik bir sonrakinde bütün ordusuyla saldırır (power_ratio 1,3'ten 1,1'e indi; Görkem 2026-12-22'de 1,5: QA denemesinde saldırıların üçte biri YZ köylerinde intihardı).", "army_ratio": 0.8, "max_factor": 6 }
   },
   "growth": {
     "_aciklama": "Beyliklerin gelişmesi (Görkem, 2026-12-16: 'hiç gelişmiyorlar'; RivalGrowth). Ana beylik her check_days oyun gününde bir sırayla dener: conquer (seviye min_level'dan; max_distance karedeki ana beyliğin merkezini, ordusunun army_share'i onun savunmasının power_ratio katını aşarsa alır; o beylik ve köyleri onun olur, ZP'si de. Oyuncunun tuttuğu menzildeki merkez saldırı hedefi olur, zaferde köyün sadakati düşer, sıfırda köy beyliğin olur), annex (seviye min_level'dan, her levels_per_oasis seviyede bir vaha; max_distance karedeki sahipsiz vahaya ordusunun army_share'ini yollar, hayvanların savunmasının power_ratio katıysa alır, sağ kalanların garrison_share'i bekçi kalır; her vaha ordusunu bonus kadar büyütür), found (seviye min_level'dan, every_days oyun gününde bir, distance [en az, en çok] kare ötede level seviyeden kendi adıyla köy; en çok max_villages; oyuncu köylerine en az player_distance, başka yerlere en az site_distance kare). village_names: medeniyete göre köy adları (default varsayılan).",

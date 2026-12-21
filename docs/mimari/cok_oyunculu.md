@@ -130,7 +130,15 @@
   (`AutoRaid.army_for(..., need_survivors)`); YZ aynı köye yoldaki desteği varken yenisini yolluyordu; harita
   karesindeki "Serbest bırak" düğmesi hep kapalıydı; tabi etmeden söz eden eski metinler. Testler
   `tests/test_online_qa.gd` (11).
-- **Açık (Görkem'in kararı bekleniyor):** beylik ailesinin nüfusu (merkez + kurduğu 3 köy, 10. seviyede 4 × 491)
-  oyuncuların tek köyünü (≈800) hep geçiyor, 30 günde hiçbir oyuncu/takım bölge tutmadı; takım doğma yerleri bölge
-  sınırına bakmıyor; YZ'ler köy kurmuyor, fethetmiyor, kahramanı kullanmıyor; YZ desteği geri çağrılmıyor; eşkıya
-  baskınları YZ askerlerinin çoğunu öldürüyor.
+- **Görkem'in kararları (2026-12-22):** bölge kuralı aynı kalır (beylik ailesi tam nüfusla yarışır). YZ'ler
+  Göçmenle köy kurar (`Bots._settle`, `bots.json › settle.radius`: köy hakkı boşsa ve Göçmen açıksa başkentte bir
+  Göçmen; kaynak yetmezse başkentin otomatik geliştirmesi o karar aralığında durur; önce bitişik kare). Takımlı
+  oyunda her takımın kümesine bir beylik merkezi (`Rivals._team_anchors`: doğma yerlerinden min_distance, üyelere en
+  uzak olanı en yakın kare; öbür beylikler bir üyeye kendi takım merkezinden yakın olamaz, `_takes_member`):
+  takım arkadaşları aynı bölgede başlar (yalnızca yeni dünyalar). YZ'nin kahramanı köyü savunur ve ölünce dirilir
+  (parşömen, yoksa bedel; altın yoksa bekler), YZ'lere eşkıya baskını gelmez (çevrimiçinde "baskın kapatılamaz"
+  kuralının istisnası; okumada YZ'lerinki açılmaz), YZ desteği köyün kendi savunmasının yettiği yağmaya gitmez ve
+  köye saldırı kalmayınca geri çağrılır (`_recall_supports`), beyliklerin saldırı oranı `rivals.json ›
+  attacks.power_ratio` 1,1 → 1,5. Beylik başka beyliği alınca asker tablosu yeni medeniyete geçer.
+- **Sonuç (qa_sim, tohum 42, 25×25):** YZ'ler 20. günde 5'er köy, iki takım 5. günden beri kendi bölgelerini tutuyor
+  (önce 30 günde hiç bölge yoktu).
