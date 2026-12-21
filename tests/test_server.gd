@@ -129,6 +129,35 @@ func test_view_keeps_other_players_vp_and_battle_points() -> void:
 	check_eq(found, 1, "Ali sıralamada")
 
 
+## Görkem (2026-12-21, ×200 çevrimiçi): eşkıyalar ve maceradaki kahraman yürümüyor, geri sayımlar tutmuyor. Anasayfa
+## tek oyunculu oyunun saatini dondurmuştu; çevrimiçi oyuna geçince anasayfa kapanırken (net_status "online" →
+## TitleScreen._close → GameClock.unfreeze) saat donmuş tek oyunculu ana kuruluyordu: istemci sunucudan anasayfada ve
+## lobide geçen süre kadar geride kalıyordu (ilerleme 0'da, sürelere o fark ekleniyordu).
+func test_online_clock_follows_server_after_home_freeze() -> void:
+	var core := _core()
+	var real := Time.get_unix_time_from_system()
+	var out := _send(core, 1, _hello(core, "Onur", "sifre1"), real)
+	var previous_data := GameState.data
+	var previous_online := GameState.online
+	var previous_offset := GameClock.offset
+	GameClock.offset = 0.0
+	GameClock._frozen_at = real - 600.0   # anasayfada 10 dk önce donmuş tek oyunculu oyun
+	var close_home := func(state: String, _detail: String) -> void:
+		if state == "online":
+			GameClock.unfreeze()   # TitleScreen._close
+	EventBus.net_status.connect(close_home)
+	for o in out:
+		GameState._on_net_message(JSON.parse_string(JSON.stringify(o["msg"])))
+	EventBus.net_status.disconnect(close_home)
+	var now := GameClock.now()
+	GameState.data = previous_data
+	GameState.online = previous_online
+	GameState._last_view = {}
+	GameClock.clear_freeze()
+	GameClock.offset = previous_offset
+	check_approx(now, real, 5.0, "istemcinin saati sunucununki")
+
+
 func test_view_hides_other_players_private_data() -> void:
 	var core := _core()
 	_send(core, 1, _hello(core, "Onur", "sifre1"))

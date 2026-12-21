@@ -94,3 +94,18 @@
   testleri yapay zekâ savunanla). Ağ denemeleri: `tools/net_pvp_smoke.gd` (hedefte 8 mızrakçı: Ali savaşı görüntüsünde
   "tur 1 / 3" görür, fetih) ve `tools/net_joint_smoke.gd` (ortak ordu 3 turluk savaş) gerçek sunucuda geçti.
 
+### İstemcinin saati anasayfanın donmuş saatine kuruluyordu (Görkem'in 3'e 3 ×200 denemesi, 2026-12-21)
+- **Bildirim:** "Eşkıyaların yürüme ve kahramanın macera animasyonları çalışmıyor; eşkıyaların geliş ve kahramanın
+  maceraya gidiş süreleri yanlış." Görkem: ikisi de haritada görünüyor ama yürümüyor, geri sayım ve "Yol süresi"
+  tutmuyor, yalnızca çevrimiçinde.
+- **Teşhis:** sunucu dünyasının kopyasıyla sunucu + istemci tahmini yan yana çalıştırıldı (geçici betik): baskın ordusu
+  ve macera seferi iki tarafta aynı anlarla; çekirdek doğru. **Kök neden:** oyun açılınca anasayfa tek oyunculu oyunun
+  saatini dondurur (`GameClock.freeze`, §4.49). Çevrimiçine geçince `welcome` ve ilk görüntü saat kaymasını sunucuya
+  göre kurar, ama hemen ardından `net_status "online"` anasayfayı kapatır (`TitleScreen._close` →
+  `GameClock.unfreeze`); donma `state_loaded`'da temizlendiği için henüz duruyordu ve saat kayması donmuş tek oyunculu
+  ana kuruluyordu. İstemci, anasayfada ve lobide geçen süre kadar sunucudan geride kalıyordu: ×200'de yürüyüşler
+  15–30 sn sürerken istemcide ilerleme 0'da (işaret yerinde, bacaklar durgun), geri sayımlara o fark ekleniyordu.
+  Tüm geri sayımlar (inşaat, eğitim) aynı farkla kayıktı; yerel tahmin de ilerlemiyordu (`now < last`).
+- **Düzeltme:** `GameState._on_net_message` `welcome`'da önce `GameClock.clear_freeze()`, sonra saat kayması. Test
+  `test_server.gd › test_online_clock_follows_server_after_home_freeze` (anasayfada donmuş saat, `welcome` + görüntü,
+  anasayfanın kapanışı; düzeltmeden önce istemci tam donma süresi kadar geride).

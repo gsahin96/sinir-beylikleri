@@ -171,6 +171,9 @@ func _on_net_message(msg: Dictionary) -> void:
 	match str(msg.get("t", "")):
 		"welcome":
 			lobby_state = {}   # lobiden oyuna
+			# Anasayfanın dondurduğu tek oyunculu saat atılır: anasayfa kapanırken (unfreeze) saat o ana kuruluyor,
+			# istemci sunucudan geride kalıyordu (Görkem, 2026-12-21: eşkıyalar ve kahraman yürümüyor).
+			GameClock.clear_freeze()
 			GameClock.offset = float(msg.get("server_time", 0.0)) - Time.get_unix_time_from_system()
 		"view":
 			if msg.get("state") is Dictionary:
