@@ -152,6 +152,10 @@ func _on_show() -> void:
 					_show_building_with_effect(db, "trade_rate")
 				"raids_repelled":
 					_show_building_with_effect(db, "defense")
+				"crafted":   # Tabakhane (Görkem 2026-12-21: haritaya atıyordu)
+					_show_building_with_effect(db, "crafting")
+				"cooked":   # Aşhane
+					_show_building_with_effect(db, "cooking")
 				_:
 					EventBus.view_requested.emit("map")
 		"fields_all":
