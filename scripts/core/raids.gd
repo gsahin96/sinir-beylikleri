@@ -357,7 +357,7 @@ static func _pick_target(db: GameDb, s: GameStateData, roll: float) -> int:
 ## Sur, isteğe bağlı kahraman, Hamam iyileşmesi; saldıran kazanırsa Sığınak'ın üstündeki kaynaklardan
 ## taşıyabildiği kadarı çalınır. Savunma raporu yazılır (`site`: saldıranın yeri, eşkıyada ve oyuncuda null).
 ## `attacker` (oyuncu saldırısı, Pvp): {"factors": birim güç çarpanları, "multiplier": kahraman saldırı bonusu,
-## "hero_attack": kahramanın saldırısı, "carry": taşıma çarpanı}.
+## "hero_attack": kahramanın saldırısı, "carry": taşıma çarpanı; verilmezse (eşkıya, beylik) oyun hızı}.
 ## `battle_round` (turlu savaş, Battles): {"rounds_left", "first": ilk tur mu, "attacker_dead", "defender_dead"}:
 ## koçbaşı yalnızca ilk turda vurur; kayıplar turun payı (Combat.fight); ganimet ve mancınık yalnızca savaş bitince
 ## (bu turda bir taraf tükendi ya da son tur) ve saldıran kazandıysa; rapor yazılmaz (Battles birleştirir).
@@ -493,7 +493,7 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 		var available: Dictionary[String, float] = {}
 		for res_id in db.resource_ids:
 			available[res_id] = maxf(0.0, s.resources[res_id] - hidden)
-		stolen = Combat.take_loot(db, available, Combat.carry_capacity(db, survivors, float(attacker.get("carry", 1.0)),
+		stolen = Combat.take_loot(db, available, Combat.carry_capacity(db, survivors, float(attacker.get("carry", s.speed)),
 				int(attacker.get("hero_carry", 0))))
 		for res_id: String in stolen:
 			s.resources[res_id] -= stolen[res_id]
@@ -512,8 +512,8 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	report["defender_losses"] = defender_losses
 	report["healed"] = healed
 	report["loot"] = stolen
-	if float(attacker.get("carry", 1.0)) != 1.0:
-		report["carry_factor"] = float(attacker["carry"])
+	if float(attacker.get("carry", s.speed)) != 1.0:
+		report["carry_factor"] = float(attacker.get("carry", s.speed))
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
 	report["power"] = power

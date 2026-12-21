@@ -168,3 +168,13 @@
   yokken bile); eğitim süresi ipucu sabit metindi (Cami, Buşido, Osman Gazi, medeniyetin Göçmen indirimi yoktu).
 - Savaş gücü dökümü (`BattlePower`) ayrı kaldı: `reconcile` farkı "diğer" satırında gösterir. Testler
   `tests/test_value_sources.gd` (toplamlar eski formüllerle aynı).
+
+### Taşıma oyun hızıyla artar (Görkem, 2026-12-21: "askerlerin hareket hızı oyun hızı ile nasıl artıyorsa taşıma kapasitelerini de arttır")
+- Görkem'in seçimleri: tam oyun hızı kadar (×2'de ×2, ×200'de ×200; uyarıldı: ×200'de bir Akıncı 18.000 taşır, en
+  büyük depo 16.000); oyuncu orduları ve kahraman, eşkıya ve beylik orduları, kervanlar.
+- Kod: `Combat.carry_factor` × `s.speed` (oyuncu yağması, PvP, turlu savaş, ortak saldırı, önizleme `March.army_carry`,
+  vali ve yapay zekâ; kahramanın taşıması bu çarpanla); `Raids.defend` saldıran sözlüğü taşıma vermezse (eşkıya
+  baskını, beylik saldırısı) oyun hızı; `Caravans.capacity` × oyun hızı. `carry_parts` (Medrese, medeniyet, çanta)
+  toplanabilir oranlar olarak kalır; Genel Bakış, birlik kartı, kahraman kartı ve haritadaki sefer bilgisi taşımayı
+  oyun hızıyla gösterir. ×1'de hiçbir şey değişmez; kayıt biçimi aynı. Testler `test_march.gd ›
+  test_carry_grows_with_game_speed`, `test_caravans.gd › test_caravan_capacity_grows_with_game_speed`.

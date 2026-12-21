@@ -917,7 +917,7 @@ func _marker_info(kind: String, id: int) -> String:
 				lines.append("Birlikler: %s" % UiText.troops_text(db, move.troops))
 			if move.hero:
 				lines.append("Kahraman: %s · seviye %d · can %d / %d · taşıma %s" % [s.hero_name, Hero.level(db, s),
-						roundi(s.hero_health), roundi(db.hero.max_health), UiText.number(Hero.carry(db, s))])
+						roundi(s.hero_health), roundi(db.hero.max_health), UiText.number(Hero.carry(db, s) * s.speed)])
 			if not move.rulers.is_empty():
 				var names := PackedStringArray()
 				for ruler_id in move.rulers:

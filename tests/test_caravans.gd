@@ -25,6 +25,16 @@ func _state() -> GameStateData:
 	return s
 
 
+## Kervan yükü oyun hızıyla artar (Görkem, 2026-12-21; ordu taşımasıyla birlikte).
+func test_caravan_capacity_grows_with_game_speed() -> void:
+	var db := real_db()
+	var s := _state()
+	var capital := s.capital()
+	var at_one := Caravans.capacity(db, s, capital)
+	s.speed = 3
+	check_eq(Caravans.capacity(db, s, capital), at_one * 3)
+
+
 func test_needs_and_spare() -> void:
 	var db := real_db()
 	var s := _state()

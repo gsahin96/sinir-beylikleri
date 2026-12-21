@@ -106,7 +106,7 @@ func refresh(db: GameDb, s: GameStateData) -> void:
 	for key: String in ["Saldırı", "Savunma", "Donanım"]:
 		_stat_values[key].theme_type_variation = &"SuccessLabel" if level > 0 else &""
 	_stat_values["Hız"].text = "%s kare/sa%s" % [UiText.number(unit.speed), "  ·  atlı" if unit.cavalry else ""]
-	_stat_values["Taşıma"].text = "keşifçi" if unit.scout else UiText.number(unit.carry)
+	_stat_values["Taşıma"].text = "keşifçi" if unit.scout else UiText.number(unit.carry * s.speed)   # oyun hızıyla
 	_stat_values["Tüketim"].text = "%s/sa" % UiText.decimal(Economy.unit_upkeep(db, s, unit_id) * s.speed)
 	_stat_values["Eğitim"].text = "%s / birlik" % UiText.duration(Training.unit_time(db, s, unit_id))
 
