@@ -409,12 +409,14 @@ func test_oasis_and_vein_grow_every_few_days() -> void:
 	var step := db.world.oases.growth_days_per_level * 86400.0 / s.speed
 	World.update_site(db, s, oasis, 1000.0 + step + 1.0)
 	check_eq(oasis.level, 4)
-	check_eq(oasis.troops.get("domuz", 0), 9, "4. seviye: 9 domuz")
-	check_eq(oasis.troops.get("ayi", 0), 5, "3 + 2 ayı")
+	check_eq(oasis.base_troops.get("domuz", 0), 9, "4. seviye: 9 domuz")
+	check_eq(oasis.base_troops.get("ayi", 0), 5, "3 + 2 ayı")
+	check_eq(oasis.troops, World.full_troops(oasis), "yerdekiler tam güçte (günlük artışla)")
 	World.update_site(db, s, oasis, 1000.0 + step * 20.0)
 	check_eq(oasis.level, 6, "en çok 6")
-	check_eq(oasis.troops.get("domuz", 0), 15)
-	check_eq(oasis.troops.get("ayi", 0), 9)
+	check_eq(oasis.base_troops.get("domuz", 0), 15)
+	check_eq(oasis.base_troops.get("ayi", 0), 9)
+	check_eq(oasis.troops, World.full_troops(oasis))
 	var annexed := oases[1]
 	annexed.annexed = true
 	annexed.troops.clear()
@@ -422,6 +424,39 @@ func test_oasis_and_vein_grow_every_few_days() -> void:
 	annexed.next_level_at = 0.0
 	World.update_site(db, s, annexed, 1000.0 + step * 20.0)
 	check_eq(annexed.level, level, "ilhaklı vaha büyümez")
+
+
+## Görkem (2026-12-21): "altın damarlarını ve vahaları ilhak etmek çok kolay, zamanla hayvanlar artsın"; seçimi her
+## oyun günü %10, sınırsız (seviyelerin üstüne). Küçük sayılar da büyür (çarpan; 3 ayı × 1,1 yuvarlanıp kaybolmaz).
+func test_oasis_animals_grow_ten_percent_a_day() -> void:
+	var db := real_db()
+	var s := new_state(1000.0)
+	var oasis: MapSite = null
+	for k: String in s.sites:
+		if s.sites[k].is_oasis():
+			oasis = s.sites[k]
+	oasis.level = 6
+	oasis.base_troops = World.troops_for(db.world.oases.troops, 6, null)
+	oasis.troops = oasis.base_troops.duplicate()
+	oasis.next_level_at = 0.0
+	oasis.troop_growth_at = 0.0
+	var day := 86400.0 / s.speed
+	World.update_site(db, s, oasis, 1000.0)
+	World.update_site(db, s, oasis, 1000.0 + day * 10.0 + 1.0)
+	check_approx(oasis.troop_growth, pow(1.1, 10.0), 0.0001, "10 günde ×1,1^10")
+	check_eq(oasis.troops.get("domuz", 0), roundi(15 * pow(1.1, 10.0)), "15 domuz → 39")
+	check_eq(oasis.troops.get("ayi", 0), roundi(9 * pow(1.1, 10.0)), "9 ayı → 23")
+	# Temizlenen vaha yeniden dolunca o günün tam gücüyle döner.
+	oasis.troops.clear()
+	World.schedule_respawn(db, s, oasis, 1000.0 + day * 10.0 + 1.0)
+	World.update_site(db, s, oasis, oasis.respawn_at + 1.0)
+	check_eq(oasis.troops, World.full_troops(oasis))
+	# Kayıtta saklanır.
+	var back := MapSite.from_dict(JSON.parse_string(JSON.stringify(oasis.to_dict())))
+	check_approx(back.troop_growth, oasis.troop_growth, 0.0001)
+	check_approx(back.troop_growth_at, oasis.troop_growth_at, 0.01)
+	# Obalarda günlük artış yok (yalnızca seviyeler).
+	check_approx(db.world.camps.growth_troops_per_day, 0.0)
 
 
 ## Görkem (2026-12-15): baskınlar durmuştu: baskın ordusu obadan çıkıp yok olunca oba boş kalıyor, yeniden dolma

@@ -35,6 +35,10 @@ var color: String = ""
 ## Rakibin medeniyeti (civilizations.json; "" = varsayılan). Birlikleri ve haritadaki görünümü buna göre.
 var civ: String = ""
 var next_level_at: float = 0.0
+## Vaha ve damarda hayvanların günlük artış çarpanı (tam güç = base_troops × bu; Görkem 2026-12-21) ve sıradaki artış
+## anı (0 = kurulmadı).
+var troop_growth: float = 1.0
+var troop_growth_at: float = 0.0
 var regen: Dictionary[String, float] = {}
 ## Rakibin sıradaki saldırı denemesinin anı (0 = kurulmadı).
 var next_attack_at: float = 0.0
@@ -114,6 +118,7 @@ func to_dict() -> Dictionary:
 		"wall_damage": {"levels": wall_damage, "time": wall_damage_time},
 		"scouted": scouted.duplicate(true), "grudges": grudges.duplicate(), "pace": pace, "holds": holds,
 		"parent": parent, "next_expand_at": next_expand_at, "next_found_at": next_found_at, "rival_owner": rival_owner,
+		"troop_growth": troop_growth, "troop_growth_at": troop_growth_at,
 	}
 
 
@@ -148,6 +153,8 @@ static func from_dict(d: Dictionary) -> MapSite:
 	site.color = str(d.get("color", ""))
 	site.civ = str(d.get("civ", "")) if d.get("civ") is String else ""
 	site.next_level_at = float(d.get("next_level_at", 0.0))
+	site.troop_growth = maxf(1.0, float(d["troop_growth"])) if typeof(d.get("troop_growth")) in [TYPE_INT, TYPE_FLOAT] else 1.0
+	site.troop_growth_at = float(d["troop_growth_at"]) if typeof(d.get("troop_growth_at")) in [TYPE_INT, TYPE_FLOAT] else 0.0
 	site.next_attack_at = float(d.get("next_attack_at", 0.0))
 	site.pace = maxf(1.0, float(d["pace"])) if typeof(d.get("pace")) in [TYPE_INT, TYPE_FLOAT] else 1.0
 	site.holds = maxi(0, int(d["holds"])) if typeof(d.get("holds")) in [TYPE_INT, TYPE_FLOAT] else 0

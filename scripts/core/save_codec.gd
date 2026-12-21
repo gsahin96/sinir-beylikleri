@@ -76,7 +76,9 @@ extends RefCounted
 ##       Silahhane ve Medrese araştırmasında bedeli ödeyen köy ("village"; eskilerde 0 = başkent)
 ##   52: Kahramanın ölüm sayısı (kahramanda "deaths"; diriltme her ölümde pahalanır); eskilerde ölüyse 1, değilse 0
 ##   59: Kahramanda "resets" (puan sıfırlama parşömeni); eskilerde yok (0). Medrese yazımının hedefi "reset" olabilir
-const CURRENT_VERSION := 59
+##   60: Yerlerde "troop_growth" ve "troop_growth_at" (vaha ve damarda hayvanların günlük artışı); eskilerde 1 ve 0
+##       (artış ilk ilerlemede başlar)
+const CURRENT_VERSION := 60
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -1100,6 +1102,8 @@ static func _revive_dead_camps(_db: GameDb, s: GameStateData, now: float) -> voi
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		59:
+			pass  # v59 → v60: vaha hayvanlarının artışı; okumada varsayılan (MapSite.from_dict).
 		57:
 			# v57 → v58: yerin tek "intel"i ilk oyuncunun (tek oyunculuda oyuncu, çevrimiçinde kurucu; kimin keşfettiği
 			# kayıtlı değildi).

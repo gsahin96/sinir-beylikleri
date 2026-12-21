@@ -72,7 +72,7 @@
     "loot_growth_per_level_hour": 30,
     "loot_cap_per_level": 900,
     "production_bonus": 0.25,
-    "growth": { "_aciklama": "Vahalar ve altın damarları da zamanla güçlenir (Görkem, 2026-12-15: ele geçirmek çok kolaydı): her days_per_level oyun gününde bir seviye, en fazla max_level; 4–6. seviyenin fazladan domuz ve ayıları yukarıdaki son altı satırda. İlhak edilmiş vaha büyümez.", "days_per_level": 3, "max_level": 6 }
+    "growth": { "_aciklama": "Vahalar ve altın damarları da zamanla güçlenir (Görkem, 2026-12-15: ele geçirmek çok kolaydı): her days_per_level oyun gününde bir seviye, en fazla max_level; 4–6. seviyenin fazladan domuz ve ayıları yukarıdaki son altı satırda. İlhak edilmiş vaha büyümez. troops_per_day: seviyelerin üstüne hayvanlar her oyun günü bu oranda artar, sınırsız (bileşik; Görkem 2026-12-21: ilhak hâlâ çok kolaydı; 0,1 = %10: 10. günde ×2,6, 30.'da ×17).", "days_per_level": 3, "max_level": 6, "troops_per_day": 0.1 }
   },
   "multiplayer": {
     "_aciklama": "Çok oyunculu dünya (sunucu; boyutlar map_sizes'ta). protection_days: başlangıç koruması (oyun günü): oyuncu katıldıktan sonra bu süre köylerine yağma gönderilemez (keşif serbest); kendisi başka bir oyuncuya yağma gönderirse koruması biter; rakip beylikler korumalı oyuncuya saldırmaz. Tek oyunculu dünya korumasızdır.",

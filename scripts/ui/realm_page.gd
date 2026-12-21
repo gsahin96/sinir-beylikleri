@@ -115,7 +115,7 @@ func _section(box: VBoxContainer, title_text: String, count_text: String = "") -
 	box.add_child(HSeparator.new())
 
 
-func _row(box: VBoxContainer, left_text: String, right_text: String = "", muted := false) -> void:
+func _row(box: VBoxContainer, left_text: String, right_text: String = "", muted := false) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var a := Label.new()
@@ -133,21 +133,40 @@ func _row(box: VBoxContainer, left_text: String, right_text: String = "", muted 
 		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(b)
 	box.add_child(row)
+	return row
+
+
+## Satırın adından sonra koordinat düğmesi: haritada o kareyi açar (Görkem, 2026-12-21).
+static func _add_coord(row: HBoxContainer, x: int, y: int) -> void:
+	var button := _small_button(UiText.coord(x, y), "Haritada göster")
+	button.pressed.connect(func() -> void:
+		EventBus.view_requested.emit("map")
+		EventBus.selection_requested.emit("tile", MapSite.key_of(x, y)))
+	row.add_child(button)
+	row.move_child(button, 1)
+
+
+## Sayfa saniyede bir yeniden kurulduğu için düğmeler basınca tetiklenir (bırakınca tetiklenen tıklama kayboluyordu).
+static func _small_button(text: String, tip: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.tooltip_text = tip
+	button.theme_type_variation = &"GhostButton"
+	button.focus_mode = Control.FOCUS_NONE
+	button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	return button
 
 
 func _empty(box: VBoxContainer, text: String) -> void:
 	_row(box, text, "", true)
 
 
-## Köyün adı (başkentse işaretli) ve koordinatı.
-static func _village_label(v: VillageState) -> String:
-	return "%s%s %s" % [v.name, " (başkent)" if v.capital else "", UiText.coord(v.x, v.y)]
-
-
 func _add_villages(db: GameDb, s: GameStateData) -> void:
 	_section(_left, "KÖYLER", "%d" % s.villages.size())
 	for v in s.villages:
-		_row(_left, _village_label(v), "nüfus %s" % UiText.number(Economy.village_population(db, v)))
+		var row := _row(_left, "%s%s" % [v.name, " (başkent)" if v.capital else ""],
+				"nüfus %s" % UiText.number(Economy.village_population(db, v)))
+		_add_coord(row, v.x, v.y)
 
 
 ## Bağlam oyuncusunun köylerine bağlı yerler (ilhaklı vaha/damar veya tabi beylik).
@@ -172,7 +191,13 @@ func _add_annexed(db: GameDb, s: GameStateData) -> void:
 		var effect := "+%s altın/sa" % UiText.decimal(db.gold.vein_income_per_hour * s.speed) if Gold.is_vein(site) \
 				else "%s +%%%s" % [db.resources[site.resource].name if db.resources.has(site.resource) else site.resource,
 				UiText.percent(db.world.oases.production_bonus)]
-		_row(_left, "%s %s → %s" % [UiText.site_name(db, site), UiText.coord(site.x, site.y), owner.name], effect)
+		var row := _row(_left, "%s → %s" % [UiText.site_name(db, site), owner.name], effect)
+		_add_coord(row, site.x, site.y)
+		var release := _small_button("Serbest bırak", "İlhak hakkı boşalır; hayvanlar yeniden dolma süresi sonra döner")
+		var x := site.x
+		var y := site.y
+		release.pressed.connect(func() -> void: GameState.request_release_oasis(x, y))
+		row.add_child(release)
 
 
 func _add_vassals(db: GameDb, s: GameStateData) -> void:

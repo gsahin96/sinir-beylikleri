@@ -11,6 +11,7 @@ const FAIL_NOT_OASIS := "not_oasis"
 const FAIL_ALREADY_ANNEXED := "already_annexed"
 const FAIL_DEFENDED := "defended"
 const FAIL_NO_SLOT := "no_slot"
+const FAIL_NOT_ANNEXED := "not_annexed"
 ## Kare bulunamadı (doğma yeri kalmadı).
 const NO_TILE := Vector2i(1 << 30, 1 << 30)
 
@@ -329,6 +330,8 @@ static func update_site(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 	var rules := rules_for(db, site)
 	if rules.growth_days_per_level > 0.0 and site.rival_owner.is_empty():   # obalar, vahalar, damarlar güçlenir (beyliğin vahası değil)
 		_grow_site(db, s, site, rules, t)
+	if site.rival_owner.is_empty():
+		_grow_troops(s, site, rules, t)
 	var cap := rules.loot_cap_per_level * site.level
 	var growth := site.level * rules.loot_growth_per_level_hour * s.speed * hours
 	for res_id in db.resource_ids:
@@ -336,8 +339,43 @@ static func update_site(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 			site.stash[res_id] = minf(cap, site.stash.get(res_id, 0.0) + growth)
 	Gold.grow_site(db, s, site, hours)
 	if site.troop_count() == 0 and site.respawn_at > 0.0 and t >= site.respawn_at:
-		site.troops = site.base_troops.duplicate()
+		site.troops = full_troops(site)
 		site.respawn_at = 0.0
+
+
+## Yerin tam gücü: taban askerler × hayvanların artış çarpanı (vaha ve damar; obada çarpan 1).
+static func full_troops(site: MapSite) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	for unit_id: String in site.base_troops:
+		result[unit_id] = roundi(site.base_troops[unit_id] * site.troop_growth)
+	return result
+
+
+## Tam güç `before`dan bugüne arttıysa farkı yerdekilere ekler (temizlenmiş yer yeniden dolarken tam güçle döner).
+static func _add_growth(site: MapSite, before: Dictionary[String, int]) -> void:
+	if site.respawn_at > 0.0:
+		return
+	var after := full_troops(site)
+	for unit_id: String in after:
+		var added: int = after[unit_id] - before.get(unit_id, 0)
+		if added > 0:
+			site.troops[unit_id] = site.troops.get(unit_id, 0) + added
+
+
+## Vaha ve damarda hayvanlar her oyun günü artar (oases.growth.troops_per_day, sınırsız; Görkem 2026-12-21: "ilhak
+## etmek çok kolay"): zamanlayıcı yoksa kurulur, vadesi gelen her günde çarpan × (1 + oran).
+static func _grow_troops(s: GameStateData, site: MapSite, rules: SiteRulesDef, t: float) -> void:
+	if rules.growth_troops_per_day <= 0.0:
+		return
+	var step := 86400.0 / maxf(s.speed, 0.001)
+	if site.troop_growth_at <= 0.0:
+		site.troop_growth_at = t + step
+		return
+	while site.troop_growth_at <= t:
+		var before := full_troops(site)
+		site.troop_growth *= 1.0 + rules.growth_troops_per_day
+		_add_growth(site, before)
+		site.troop_growth_at += step
 
 
 ## Oba (world.json › camps.growth; Görkem, 2026-12-14), vaha ve altın damarı (oases.growth; 2026-12-15) zamanla
@@ -353,14 +391,14 @@ static func _grow_site(db: GameDb, s: GameStateData, site: MapSite, rules: SiteR
 		return
 	while site.next_level_at > 0.0 and site.next_level_at <= t and site.level < rules.growth_max_level:
 		var before := troops_for(rules.troops, site.level, null)
+		var full_before := full_troops(site)
 		site.level += 1
 		var after := troops_for(rules.troops, site.level, null)
 		for unit_id: String in after:
 			var added: int = after[unit_id] - before.get(unit_id, 0)
 			if added > 0:
 				site.base_troops[unit_id] = site.base_troops.get(unit_id, 0) + added
-				if site.respawn_at <= 0.0:   # temizlenmiş oba yeniden dolarken tam güçle döner
-					site.troops[unit_id] = site.troops.get(unit_id, 0) + added
+		_add_growth(site, full_before)   # vahada hayvanların artış çarpanıyla
 		site.next_level_at = site.next_level_at + step if site.level < rules.growth_max_level else 0.0
 
 
@@ -425,6 +463,31 @@ static func annex(db: GameDb, s: GameStateData, site_key: String, now: float) ->
 	site.rival_owner = ""   # beylikten geri alındı (RivalGrowth)
 	site.troops.clear()
 	site.respawn_at = 0.0
+	return RESULT_OK
+
+
+## Bağlam oyuncusunun köyüne bağlı ilhaklı vaha ya da damar mı (serbest bırakılabilir).
+static func check_release(s: GameStateData, site: MapSite) -> String:
+	if site == null or not site.is_oasis():
+		return FAIL_NOT_OASIS
+	if not site.annexed or s.village_by_id(owner_id(s, site)) == null:
+		return FAIL_NOT_ANNEXED
+	return RESULT_OK
+
+
+## İlhaklı vahayı ya da damarı serbest bırakır (Görkem, 2026-12-21): ilhak hakkı boşalır, vaha temizlenmiş gibi
+## yeniden dolma süresi sonra (respawn_hours ÷ hız) hayvanlarıyla tam güçle döner, büyümesi sürer; o arada boştur.
+static func release(db: GameDb, s: GameStateData, site_key: String, now: float) -> String:
+	var site: MapSite = s.sites.get(site_key, null)
+	var result := check_release(s, site)
+	if result != RESULT_OK:
+		return result
+	update_site(db, s, site, now)
+	site.annexed = false
+	site.owner_village = 0
+	site.troops.clear()
+	site.respawn_at = 0.0
+	schedule_respawn(db, s, site, now)
 	return RESULT_OK
 
 

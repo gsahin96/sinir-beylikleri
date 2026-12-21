@@ -1537,6 +1537,8 @@ static func annex_failure(db: GameDb, s: GameStateData, code: String) -> String:
 			return "Bu vaha zaten ilhak edildi"
 		World.FAIL_DEFENDED:
 			return "Vahada hâlâ hayvanlar var"
+		World.FAIL_NOT_ANNEXED:
+			return "Bu vaha senin köylerine bağlı değil"
 		World.FAIL_NO_SLOT:
 			for b in db.buildings_with_effect("annex_levels_per_slot"):
 				return "İlhak hakların dolu (%d / %d): herhangi bir köyde %s'ın her %d seviyesi bir hak" % [

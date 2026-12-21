@@ -114,3 +114,20 @@
   yollamaz. Ölçüm (tek oyunculu, ×25, 21 rakip yer, 20 oyun günü): keşif 197 → 103, saldırı 119 → 125. Kalanların
   çoğu bilginin 12 oyun saatinde eskimesinden (`attacks.intel_max_age_hours` 12 < saldırı aralığı 24–36): Görkem'e
   öneri olarak sunuldu. Test `test_rival_growth.gd › test_family_shares_scouting`.
+
+### Vaha hayvanları her gün %10 artar; ilhak serbest bırakılabilir (Görkem, 2026-12-21: "altın damarlarını ve vahaları ilhak etmek çok kolay")
+- **Seçimler:** hayvanlar seviyelerin üstüne her oyun günü %10 artar, sınırsız ve bileşik (10. günde ×2,6, 20.'de ×6,7,
+  30.'da ×17; 6. seviye vaha 30. günde ~255 domuz, ~160 ayı); serbest bırakılan vahanın hayvanları temizlenmiş vaha gibi
+  yeniden dolma süresi sonra tam güçle döner, büyümesi sürer, o arada isteyen ilhak edebilir.
+- **Kod:** `world.json › oases.growth.troops_per_day` 0,1 (`SiteRulesDef.growth_troops_per_day`; obalarda yok).
+  `MapSite.troop_growth` (çarpan, 1'den) ve `troop_growth_at` (sıradaki artış); `base_troops` seviye tablosunun sayıları
+  olarak kalır, tam güç `World.full_troops` = yuvarla(taban × çarpan) (küçük sayılar da büyüsün diye çarpan: 3 ayı × 1,1
+  yuvarlanınca kaybolmaz). `World._grow_troops` her günü işler, `_grow_site`'ın seviye eklemesi ve yeniden dolma
+  tam güçle (`_add_growth`: temizlenmiş yer dolarken tam güçle döner). İlhaklı ve beyliğin vahası büyümez; ilhaklıyken
+  geçen günler serbest bırakılınca işlenir. **Kayıt v60** (yerlerde iki alan; eskilerde 1 ve 0).
+- **Serbest bırakma:** `World.check_release` / `release` (`FAIL_NOT_ANNEXED`: bağlam oyuncusunun köyüne bağlı değil),
+  komut `release_oasis {x, y}`, `GameState.request_release_oasis`. Arayüz: ilhaklı kendi vahanda/damarında kare
+  panelinde "Durum: İlhak edildi, X köyüne bağlı · hak n / m" ve "Serbest bırak (hak boşalır)"; Beylik sekmesinde her
+  ilhaklı yerin satırında "Serbest bırak". Başka oyuncunun ilhaklı vahasında hangi köye bağlı olduğu yazar.
+- Testler `test_rival_attacks.gd › test_oasis_animals_grow_ten_percent_a_day` (ve büyüme testi tablo sayılarıyla),
+  `test_world.gd › test_release_annexed_oasis`.

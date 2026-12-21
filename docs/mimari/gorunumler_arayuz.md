@@ -84,7 +84,12 @@
   `main.gd › PAGE_TABS`): beyliğin genel durumu. Solda köyler (nüfus), ilhak edilen vahalar ve damarlar (hak sayısı,
   bağlı köy, etkisi), tabi beylikler (seviye, köy, saatlik haraç ve toplamı); sağda hazine ve kahraman (altın ve
   geliri, seviye, ölüm sayısı ve sonraki diriltme çarpanı, eşyalar), Medrese araştırmaları (seviye ve etkileri),
-  Silahhane donanımı, hükümdarlar. Yalnızca okur; açıkken saniyede bir yenilenir.
+  Silahhane donanımı, hükümdarlar. Açıkken saniyede bir yenilenir.
+- **Koordinatlar haritaya götürür, serbest bırakma (Görkem, 2026-12-21):** Beylik sekmesinde köylerin ve ilhaklı
+  vaha/damarların koordinatı düğme (`RealmPage._add_coord`: Harita'ya geçer ve kareyi seçer, kamera gider); ilhaklı
+  yerlerde "Serbest bırak" (`GameState.request_release_oasis`, `rakipler.md` sonu). Sayfa saniyede bir yeniden kurulduğu
+  için bu düğmeler basınca tetiklenir (`ACTION_MODE_BUTTON_PRESS`). Haritada kendi yan köyüne tıklayınca kare panelinde
+  "Nüfus N" (ana köyde açıklamada vardı).
 
 ### Kitap tasarımı denendi, geri alındı (Görkem, 2026-12-16)
 

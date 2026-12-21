@@ -221,6 +221,38 @@ func test_annex_rules_and_bonus() -> void:
 	check_eq(World.annex(db, s, "9,9", 1000.0), World.FAIL_NOT_OASIS)
 
 
+## Görkem (2026-12-21): ilhak edilen vahayı ya da damarı serbest bırakma (harita karesi ve Beylik sekmesi). Hak boşalır,
+## vaha temizlenmiş gibi yeniden dolma süresi sonra tam güçle döner.
+func test_release_annexed_oasis() -> void:
+	var db := real_db()
+	var s := new_state()
+	s.building_levels["konak"] = 3
+	var oasis := _camp(1)
+	oasis.kind = MapSite.KIND_OASIS
+	oasis.resource = "clay"
+	var full := oasis.troops.duplicate()
+	oasis.troops.clear()
+	s.sites = {oasis.key(): oasis}
+	check_eq(World.release(db, s, oasis.key(), 1000.0), World.FAIL_NOT_ANNEXED, "ilhaklı değil")
+	check_eq(World.annex(db, s, oasis.key(), 1000.0), World.RESULT_OK)
+	check_eq(World.annexed_count(s), 1)
+	var other := GameStateData.add_player(db, s, 6, 6, 1000.0)
+	s.use_player(other)
+	check_eq(Commands.execute(db, s, other.id, "release_oasis", {"x": oasis.x, "y": oasis.y}, 1000.0, false)["code"],
+			World.FAIL_NOT_ANNEXED, "başkasının vahası bırakılamaz")
+	s.use_player(s.players[0])
+	var result := Commands.execute(db, s, s.player.id, "release_oasis", {"x": oasis.x, "y": oasis.y}, 1000.0, false)
+	check(result["ok"], str(result))
+	check(not oasis.annexed)
+	check_eq(World.annexed_count(s), 0, "hak boşaldı")
+	check_approx(World.production_bonus(db, s)["clay"], 0.0)
+	check_eq(oasis.troop_count(), 0, "o arada boş")
+	check_approx(oasis.respawn_at, 1000.0 + db.world.respawn_hours * 3600.0 / s.speed, 0.01)
+	World.update_site(db, s, oasis, oasis.respawn_at + 1.0)
+	check_eq(oasis.troops, World.full_troops(oasis), "hayvanlar tam güçle döndü")
+	check(oasis.troop_count() >= Combat.total(full), "en az eski gücüyle")
+
+
 func test_world_data_is_validated() -> void:
 	var errors := PackedStringArray()
 	var files := GameDb.read_files("res://data", errors).duplicate(true)

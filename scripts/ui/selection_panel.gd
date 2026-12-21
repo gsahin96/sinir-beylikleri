@@ -260,6 +260,8 @@ func _on_button_pressed() -> void:
 					GameState.request_queue_adventure(a.id)
 			elif GameState.data.site_at(xy.x, xy.y) != null and GameState.data.site_at(xy.x, xy.y).vassal:
 				GameState.request_release_vassal(xy.x, xy.y)
+			elif World.check_release(GameState.data, GameState.data.site_at(xy.x, xy.y)) == World.RESULT_OK:
+				GameState.request_release_oasis(xy.x, xy.y)
 			else:
 				GameState.request_annex(xy.x, xy.y)
 
@@ -547,6 +549,7 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 		_title.text = own.name
 		_description.text = "Senin köyün%s. Şu an %s köyündesin; geçince tüm ekranlar bu köyü gösterir." % [
 				" (başkent)" if own.capital else "", s.village_name]
+		_add_detail("Nüfus", UiText.number(Economy.village_population(db, own)))   # Görkem 2026-12-21
 		_button.visible = true
 		_button.text = "Bu köye geç  ·  PageUp / PageDown"
 		_send.visible = true
@@ -604,7 +607,14 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 			_add_detail("Vaha gücü", "Seviye %d / %d" % [site.level, rules.level_max])
 			_add_detail("Katkı", UiText.oasis_gain_text(db, site, s.speed))
 		if site.annexed:
-			_add_detail("Durum", "İlhak edildi, köyüne bağlı")
+			var bound := s.any_village_by_id(site.owner_village)
+			if World.check_release(s, site) == World.RESULT_OK:
+				_add_detail("Durum", "İlhak edildi, %s köyüne bağlı · hak %d / %d" % [s.village_by_id(World.owner_id(s, site)).name,
+						World.annexed_count(s), World.annex_slots(db, s)])
+				_button.visible = true
+				_button.text = "Serbest bırak (hak boşalır)"
+			else:
+				_add_detail("Durum", "İlhak edildi%s" % (", %s köyüne bağlı" % bound.name if bound != null else ""))
 		elif site.vassal:
 			_button.visible = true
 			_button.text = "Serbest bırak"

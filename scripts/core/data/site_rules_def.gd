@@ -18,6 +18,9 @@ var production_bonus: float = 0.0
 ## seviye, en fazla `growth_max_level` (0 = büyümez).
 var growth_days_per_level: float = 0.0
 var growth_max_level: int = 0
+## Hayvanların günlük artışı (yalnızca vahalar ve damarlar; oases.growth.troops_per_day, 0 = yok): seviyelerin üstüne
+## her oyun günü tam güç × (1 + değer), sınırsız (Görkem, 2026-12-21).
+var growth_troops_per_day: float = 0.0
 
 
 static func parse(d: Dictionary, path: String, check: DataCheck, npc_unit_ids: Array[String],
@@ -41,9 +44,11 @@ static func parse(d: Dictionary, path: String, check: DataCheck, npc_unit_ids: A
 	if d.has("growth"):
 		var growth_path := DataCheck.join(path, "growth")
 		var growth := check.get_dict(d, "growth", path)
-		check.check_keys(growth, growth_path, ["days_per_level", "max_level"])
+		check.check_keys(growth, growth_path, ["days_per_level", "max_level", "troops_per_day"])
 		def.growth_days_per_level = check.get_number(growth, "days_per_level", growth_path, 0.01)
 		def.growth_max_level = check.get_int(growth, "max_level", growth_path, def.level_max)
+		if growth.has("troops_per_day"):
+			def.growth_troops_per_day = check.get_number(growth, "troops_per_day", growth_path, 0.0)
 
 	var troops := check.get_array(d, "troops", path, -1, 1)
 	for i in troops.size():

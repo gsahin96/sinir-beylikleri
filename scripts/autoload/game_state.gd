@@ -1383,6 +1383,18 @@ func request_cycle_village(step: int) -> void:
 	request_switch_village(data.villages[posmod(index + step, data.villages.size())].id)
 
 
+## İlhaklı vahayı ya da damarı serbest bırakır (Görkem, 2026-12-21; harita karesi ve Beylik sekmesi).
+func request_release_oasis(x: int, y: int) -> void:
+	var site := data.site_at(x, y) if data != null else null
+	var result := _command("release_oasis", {"x": x, "y": y})
+	if not result["ok"]:
+		EventBus.notification_posted.emit(UiText.annex_failure(db, data, result["code"]), "error")
+		return
+	EventBus.sites_changed.emit()
+	EventBus.resources_changed.emit()
+	EventBus.notification_posted.emit("%s serbest bırakıldı; ilhak hakkın boşaldı" % UiText.site_name(db, site), "info")
+
+
 func request_release_vassal(x: int, y: int) -> void:
 	var result := _command("release_vassal", {"x": x, "y": y})
 	if not result["ok"]:

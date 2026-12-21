@@ -34,6 +34,7 @@ const SPECS := {
 	"cancel_ruler": {},
 	"send": {"type": TYPE_STRING, "x": TYPE_INT, "y": TYPE_INT, "troops": TYPE_DICTIONARY, "with_hero": TYPE_BOOL},
 	"annex": {"x": TYPE_INT, "y": TYPE_INT},
+	"release_oasis": {"x": TYPE_INT, "y": TYPE_INT},
 	"release_vassal": {"x": TYPE_INT, "y": TYPE_INT},
 	"trade": {"give": TYPE_STRING, "get": TYPE_STRING, "amount": TYPE_INT},
 	"send_caravan": {"target": TYPE_INT, "amounts": TYPE_DICTIONARY},
@@ -280,6 +281,8 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return sent
 		"annex":
 			return _code(World.annex(db, s, MapSite.key_of(a["x"], a["y"]), now))
+		"release_oasis":
+			return _code(World.release(db, s, MapSite.key_of(a["x"], a["y"]), now))
 		"release_vassal":
 			var site := s.site_at(a["x"], a["y"])
 			# Yalnızca beyliğin bağlı olduğu oyuncu serbest bırakabilir.
