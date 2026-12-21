@@ -539,7 +539,8 @@ static func _resolve(db: GameDb, s: GameStateData, joint: JointAttack, t: float)
 				"survivors": survivors, "defenders": defense_report["defenders"], "defender_losses": defender_losses,
 				"loot": shares[i], "carry_factor": part["carry"], "attack": roundi(fight["attack"]),
 				"defense": roundi(fight["defense"]), "power": (defense_report["power"] as Dictionary).duplicate(true),
-				"points": {"attack": roundi(points)}, "hero": group.hero, "hero_killed": killed, "hero_ratio": ratio,
+				"points": {"attack": roundi(points)}, "hero": group.hero, "hero_carry": int(part["hero_carry"]),
+				"hero_killed": killed, "hero_ratio": ratio,
 				"rulers": carrier, "heal_ratio": part["heal"]})
 		group.rulers = carrier.rulers
 		var healed: Dictionary[String, int] = settled["healed"]

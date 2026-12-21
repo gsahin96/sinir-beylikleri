@@ -514,6 +514,8 @@ static func defend(db: GameDb, s: GameStateData, t: float, attacking: Dictionary
 	report["loot"] = stolen
 	if float(attacker.get("carry", s.speed)) != 1.0:
 		report["carry_factor"] = float(attacker.get("carry", s.speed))
+	if int(attacker.get("hero_carry", 0)) > 0:
+		report["hero_carry"] = int(attacker["hero_carry"])
 	report["attack"] = roundi(fight["attack"])
 	report["defense"] = roundi(fight["defense"])
 	report["power"] = power

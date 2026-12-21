@@ -30,9 +30,11 @@ static func attacker_side(db: GameDb, s: GameStateData, troops: Dictionary[Strin
 ## `o` (savaşın sonucu):
 ##   won, sent, lost (saldıranın kayıpları), survivors, defenders, defender_losses: rapora ve hesaplara.
 ##   attack, defense, power, points, loot, carry_factor: varsa rapora (carry_factor yalnızca 1'den farklıysa).
-##   carry_with_hero: carry_factor yerine verilirse taşıma çarpanı kahramanın sonucundan SONRA bağlamdan hesaplanır
-##     (sefer, PvP, turlu savaş böyle yazıyordu: kahraman savaşta ölürse raporda çantası sayılmaz; ganimet ise savaştan
-##     önceki çarpanla alınmıştır. Görkem'in "sayılar aynı kalsın" kararıyla korunan fark, §4.67).
+##   carry_with_hero: carry_factor yerine verilirse taşıma çarpanı ve kaynakları (carry_parts) bağlamdan, kahramanın
+##     sonucundan ÖNCE hesaplanır: ganimet de o çarpanla alındı (2026-12-21'e kadar sonra hesaplanıyordu, kahraman
+##     savaşta ölünce raporda çantası düşüyordu; §4.67'deki korunan fark kalktı).
+##   hero_carry: ganimetteki kahraman taşıması; verilmezse kahraman katıldıysa Hero.carry (sonucundan önce). Raporda
+##     kapasite ve üstüne gelince kırılımı için (Görkem 2026-12-21: rapordaki kapasite kahramanı saymıyordu).
 ##   hero: kahraman katıldı mı; hero_killed (yoksa defender_losses) ve hero_ratio: kahramanın deneyimi ve can kaybı;
 ##     hero_report: önceden hesaplandıysa (turlu savaş) onu yazar.
 ##   rulers: Rulers.after_battle'a giden sefer (katılan hükümdarlar; ordu düştüyse hükümdarlar da düşer).
@@ -44,6 +46,13 @@ static func settle(db: GameDb, s: GameStateData, report: Dictionary, o: Dictiona
 	var survivors: Dictionary[String, int] = o["survivors"]
 	var defender_losses: Dictionary[String, int] = o["defender_losses"]
 	var healed: Dictionary[String, int] = {}
+	var carry := float(o["carry_factor"]) if o.has("carry_factor") else 1.0
+	var carry_parts: Array[Dictionary] = []
+	if o.has("carry_with_hero"):
+		carry = Combat.carry_factor(db, s, bool(o["carry_with_hero"]))
+		carry_parts = Combat.carry_parts(db, s, bool(o["carry_with_hero"]))
+	var with_hero := bool(o.get("hero", false)) or bool(o.get("carry_with_hero", false))
+	var hero_carry := int(o["hero_carry"]) if o.has("hero_carry") else (Hero.carry(db, s) if with_hero else 0)
 	var heals := bool(o.get("heal", true))
 	if won and heals:
 		healed = Combat.healed(lost, float(o["heal_ratio"]) if o.has("heal_ratio") else Combat.heal_ratio(db, s))
@@ -67,11 +76,12 @@ static func settle(db: GameDb, s: GameStateData, report: Dictionary, o: Dictiona
 	report["defender_losses"] = defender_losses
 	if o.has("loot"):
 		report["loot"] = o["loot"]
-	var carry := float(o["carry_factor"]) if o.has("carry_factor") else 1.0
-	if o.has("carry_with_hero"):
-		carry = Combat.carry_factor(db, s, bool(o["carry_with_hero"]))
 	if carry != 1.0:
 		report["carry_factor"] = carry
+	if o.has("carry_with_hero"):
+		report["carry_parts"] = carry_parts   # boşsa da: arayüz çarpanın kalanını oyun hızı sayar
+	if hero_carry > 0:
+		report["hero_carry"] = hero_carry
 	for key: String in ["attack", "defense", "power", "points"]:
 		if o.has(key):
 			report[key] = o[key]

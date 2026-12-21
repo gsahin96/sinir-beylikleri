@@ -124,3 +124,14 @@ func test_preview_carry_equals_actual_loot() -> void:
 	var loot := Combat.total(report["loot"])
 	check(loot <= preview and loot >= preview - db.resource_ids.size(), "önizleme %d ≈ gerçek ganimet %d" % [preview, loot])
 	check(loot > old_preview, "eski önizleme (%d) kahramanı ve çantayı saymıyordu" % old_preview)
+	# Raporda yazan kapasite de kahramanı ve çantayı sayar (Görkem 2026-12-21: "taşıma kapasitesi 983, taşıdıkları
+	# 2.417"; 19 samuray + kahraman). Üstüne gelince kırılım.
+	var shown := ReportsPage._capacity(db, report["sent"], report["lost"], report)
+	check_eq(shown, preview, "rapordaki kapasite = önizleme")
+	var breakdown := ReportsPage.capacity_breakdown(db, report["sent"], report["lost"], report)
+	check(breakdown.contains("Kahraman %s" % UiText.number(Hero.carry(db, s))), breakdown)
+	check(breakdown.contains("çantası"), breakdown)
+	# Kayda yazılıp okunan rapor da aynı (carry_parts JSON'dan türsüz dizi olarak döner).
+	var back: Dictionary = JSON.parse_string(JSON.stringify(report))
+	check_eq(ReportsPage._capacity(db, back["sent"], back["lost"], back), preview, "kayıttan okunan rapor")
+	check_eq(ReportsPage.capacity_breakdown(db, back["sent"], back["lost"], back), breakdown)

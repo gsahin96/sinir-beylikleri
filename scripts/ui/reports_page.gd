@@ -303,7 +303,8 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			var raid_sent: Dictionary = report.get("sent", {})
 			var raid_lost: Dictionary = report.get("lost", {})
 			attacker.set_troops(db, _columns(db, raid_sent, npc_attacker, false), raid_sent, raid_lost)
-			_add_loot(db, attacker, "Çalınan", report.get("loot", {}), _capacity(db, raid_sent, raid_lost, report))
+			_add_loot(db, attacker, "Çalınan", report.get("loot", {}), _capacity(db, raid_sent, raid_lost, report),
+					capacity_breakdown(db, raid_sent, raid_lost, report))
 			_detail.add_child(attacker)
 			if not report.get("camp_defense", false):
 				_add_joint_sides(db, report, -1)
@@ -337,7 +338,8 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 			var sent: Dictionary = report.get("sent", {})
 			var lost: Dictionary = report.get("lost", {})
 			var own := _own_side(db, report, ReportSide.ROLE_ATTACKER, "Saldıran", sent, lost, report.get("healed", {}))
-			_add_loot(db, own, "Ganimet", report.get("loot", {}), _capacity(db, sent, lost, report))
+			_add_loot(db, own, "Ganimet", report.get("loot", {}), _capacity(db, sent, lost, report),
+					capacity_breakdown(db, sent, lost, report))
 			for line: Array in UiText.siege_lines(db, report):
 				own.add_info_text(str(line[0]), str(line[1]), &"SuccessLabel" if line[2] else &"WarningLabel")
 			var conquest_note := UiText.conquest_note(report)
@@ -485,17 +487,54 @@ static func _columns(db: GameDb, troops: Dictionary, npc: bool, with_hero: bool)
 	return columns
 
 
-## Sağ kalanların taşıma kapasitesi (iyileşenler ganimet taşımaz; saldıranın Medrese › Heybe çarpanıyla).
+## Sağ kalanların ve kahramanın taşıma kapasitesi (iyileşenler ganimet taşımaz; saldıranın taşıma çarpanıyla: Medrese,
+## medeniyet, çanta, oyun hızı). Kahramanınki 2026-12-21'den beri (Görkem: "taşıma kapasitesi 983, taşıdıkları 2.417").
 static func _capacity(db: GameDb, troops: Dictionary, losses: Dictionary, report: Dictionary) -> int:
-	var total := 0
+	var total := int(report.get("hero_carry", 0))
 	for id: Variant in troops:
 		if db.units.has(str(id)):
 			total += maxi(0, int(troops[id]) - int(losses.get(id, 0))) * db.units[str(id)].carry
 	return floori(total * float(report.get("carry_factor", 1.0)) + 0.0001)
 
 
-## Kaynak satırı: kaynak çipleri ve toplam (kapasite verilirse "toplam / kapasite"). Hepsi sıfırsa yazmaz.
-func _add_loot(db: GameDb, side: ReportSide, label: String, amounts: Dictionary, capacity: int) -> void:
+## Kapasitenin kırılımı (üstüne gelince; Görkem 2026-12-21): birlik türleri, kahraman, taban, artışlar (Medrese,
+## medeniyet, çanta), oyun hızı ve toplam. Çarpanın kaynakları kayıtlı değilse (eski rapor, ortak saldırı) tek çarpan.
+static func capacity_breakdown(db: GameDb, troops: Dictionary, losses: Dictionary, report: Dictionary) -> String:
+	var lines := PackedStringArray(["Taşınan / taşıma kapasitesi"])
+	var base := 0
+	for id: Variant in troops:
+		var n := maxi(0, int(troops[id]) - int(losses.get(id, 0)))
+		if n > 0 and db.units.has(str(id)) and db.units[str(id)].carry > 0:
+			var unit := db.units[str(id)]
+			lines.append("%s %s × %s = %s" % [UiText.number(n), unit.name, UiText.number(unit.carry),
+					UiText.number(n * unit.carry)])
+			base += n * unit.carry
+	var hero := int(report.get("hero_carry", 0))
+	if hero > 0:
+		lines.append("Kahraman %s" % UiText.number(hero))
+		base += hero
+	lines.append("Taban %s" % UiText.number(base))
+	var factor := float(report.get("carry_factor", 1.0))
+	if report.get("carry_parts") is Array:
+		var parts: Array[Dictionary] = []
+		var bonus := 1.0
+		for part: Variant in report["carry_parts"]:
+			parts.append(part as Dictionary)
+			bonus += float((part as Dictionary)["value"])
+		if not parts.is_empty():
+			lines.append("Artış: " + UiText.value_sources(db, GameState.data, parts))
+		if factor / bonus > 1.001:
+			lines.append("× oyun hızı %s" % UiText.decimal(factor / bonus))
+	elif absf(factor - 1.0) > 0.0001:
+		lines.append("× %s (artışlar ve oyun hızı)" % UiText.decimal(factor))
+	lines.append("Kapasite %s" % UiText.number(floori(base * factor + 0.0001)))
+	return "\n".join(lines)
+
+
+## Kaynak satırı: kaynak çipleri ve toplam (kapasite verilirse "toplam / kapasite"; `breakdown` üstüne gelince).
+## Hepsi sıfırsa yazmaz.
+func _add_loot(db: GameDb, side: ReportSide, label: String, amounts: Dictionary, capacity: int,
+		breakdown: String = "") -> void:
 	var total := 0
 	var clean: Dictionary[String, int] = {}
 	for res_id in db.resource_ids:
@@ -521,7 +560,7 @@ func _add_loot(db: GameDb, side: ReportSide, label: String, amounts: Dictionary,
 	sum.theme_type_variation = &"MutedLabel"
 	sum.text = "%s / %s" % [UiText.number(total), UiText.number(capacity)] if capacity > 0 else UiText.number(total)
 	if capacity > 0:
-		sum.tooltip_text = "Taşınan / sağ kalanların taşıma kapasitesi"
+		sum.tooltip_text = breakdown if not breakdown.is_empty() else "Taşınan / sağ kalanların taşıma kapasitesi"
 		sum.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(sum)
 	side.add_info(label, row)

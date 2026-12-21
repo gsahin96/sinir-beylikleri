@@ -152,8 +152,8 @@
   - Birden çok grubun gücünü birleştirmenin iki yöntemi var: turlu savaş (`Battles._combined_attacker`: birim çarpanları
     adet ağırlıklı, ordu çarpanı saldırı ağırlıklı) ve anlık ortak saldırı (`JointAttacks._resolve`: ordu çarpanı birim
     çarpanlarına katılır). Sonuçlar yakın, aynı değil.
-  - Seferde, PvP'de ve turlu savaşta rapordaki taşıma çarpanı kahramanın sonucundan sonra hesaplanır
-    (`settle › carry_with_hero`): kahraman savaşta ölürse raporda çantası sayılmaz, oysa ganimet çantayla alınmıştır.
+  - ~~Seferde, PvP'de ve turlu savaşta rapordaki taşıma çarpanı kahramanın sonucundan sonra hesaplanır~~ — kalktı
+    (2026-12-21, aşağıda "Raporda taşıma kapasitesi"): artık sonucundan önce, ganimetle aynı.
 - Testler `tests/test_engagement.gd`.
 
 ### 4.68 Değer kaynakları: dört değerin toplamı ve açıklaması aynı satırlardan (Görkem'in onayı, 2026-12-18; uygulandı)
@@ -178,3 +178,18 @@
   toplanabilir oranlar olarak kalır; Genel Bakış, birlik kartı, kahraman kartı ve haritadaki sefer bilgisi taşımayı
   oyun hızıyla gösterir. ×1'de hiçbir şey değişmez; kayıt biçimi aynı. Testler `test_march.gd ›
   test_carry_grows_with_game_speed`, `test_caravans.gd › test_caravan_capacity_grows_with_game_speed`.
+
+### Raporda taşıma kapasitesi kahramanı sayar, üstüne gelince kırılım (Görkem, 2026-12-21)
+- **Bildirim (ekran görüntüsüyle):** "19 samuray 1 kahraman, taşıma kapasitesi 983 yazıyor, taşıdıkları 2.417. Çanta
+  sayesinde oluyorsa taşıma kapasitesinde öyle yazsın; 19 × 45 = 855, kahraman 1.250, diğer bonusları üstüne ekle ve
+  üstüne geldiğimde bunlar yazsın." **Kök neden:** ganimet doğruydu ((855 + 1.250) × 1,15 Japon = 2.420; 4 × 599 + 21
+  altın), rapordaki kapasite (`ReportsPage._capacity`) yalnızca sağ kalan askerleri sayıyordu; kahramanın taşıması
+  rapora yazılmıyordu.
+- **Düzeltme:** `Engagement.settle` rapora `hero_carry` (ganimetteki kahraman taşıması; ortak saldırıda grubun) ve
+  `carry_parts` (Medrese, medeniyet, çanta; hesaplandığında boş da olsa) yazar; taşıma çarpanı kahramanın sonucundan
+  önce hesaplanır (§4.67'deki korunan fark kalktı: kahraman savaşta ölünce de raporda çantası sayılır, ganimet de
+  öyle alınmıştı). `Raids.defend` savunanın raporuna saldıranın `hero_carry`'sini yazar. Arayüz: kapasite = (sağ
+  kalanlar + kahraman) × çarpan; üstüne gelince `ReportsPage.capacity_breakdown` ("19 Samuray × 45 = 855",
+  "Kahraman 1.250", "Taban", "Artış: Japonya +%15, …", "× oyun hızı N", "Kapasite"). Eski raporlarda ve ortak
+  saldırıda kaynaklar yoksa tek çarpan satırı. Kayıt biçimi aynı (rapora yeni alanlar). Test `test_march.gd ›
+  test_preview_carry_equals_actual_loot` (rapordaki kapasite = önizleme, kayıttan okunan rapor da).
