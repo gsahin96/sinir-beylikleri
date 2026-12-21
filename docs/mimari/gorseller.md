@@ -363,3 +363,16 @@
   `visuals.json` Konak kurallarında `"colors": {"plot": "#CDBB94"}` (Osmanlı arsası). Not: Konak kendi dokularını
   (`assets/models/osmanli/textures`, betikle üretilmiş) kullanır, öbür binalar ambientCG dokularını (§4.69); ikisi
   yan yana uyumlu görünüyor, ileride tek doku setinde birleştirilebilir.
+
+### Binaların tıklama şekli modelin kendisi (Görkem, 2026-12-21: "Japon oynuyorum, Merkez Konak'tan dolayı Medrese'ye tıklayamıyorum")
+- **Kök neden:** `BuildingModel._fit_shape` tıklama kutusunu arsanın tamamı × binanın tepe yüksekliği kuruyordu. İzometrik
+  kamerada yüksek binanın (Japon kalesi) görünmez kutusu arkadaki binaların önüne düşüyor, ışın önce ona çarpıyordu.
+- **Ölçüm** (geçici araç: köyü kurup her binanın kameraya dönük yüzeylerinden noktaları ekrana izdüşürür, oyunun
+  tıklama ışınını atar): seviye 10 Japon köyünde Medrese'ye tıklamaların yalnızca %35'i Medrese'yi seçiyordu (%51
+  Konak); Osmanlı Medrese %13, Viking Hamam %19 / Kiremithane %22, birçok binada %50–80.
+- **Düzeltme:** alçak arsa levhası (`ground_height`; inşaatta iskele boyu) + modelin görünen meshlerinden
+  `ConcavePolygonShape3D` (`Body/ModelShape`, `backface_collision`); model ya da dönüşümü değişmedikçe yeniden kurulmaz
+  (`_model_shape_key`). Arazi ve harita kareleri kendi `_fit_shape`'lerini (levha + çekirdek) korur. Ölçüm sonrası
+  Japon Medrese'si %89 (kalan, Konak'ın gerçek gövdesinin önünde durduğu yerler), dört medeniyette 3. ve 10. seviyede
+  hiçbir bina gerilemedi; Sur'un çarpmayan noktaları önceki gibi (kendi kutuları). Test `test_game_db.gd ›
+  test_building_click_shape_follows_model`.

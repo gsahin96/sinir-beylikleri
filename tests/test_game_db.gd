@@ -444,6 +444,42 @@ func test_svgs_are_kept_as_files() -> void:
 			check(text.contains("importer=\"keep\""), "%s/%s \"keep\" ile içe aktarılmalı (yoksa dışa aktarılan oyunda bulunamaz)" % [dir_path, file])
 
 
+## Görkem (2026-12-21, Japon köyü): "Merkez Konak'tan dolayı Medrese'ye tıklayamıyorum". Tıklama kutusu arsa × tepe
+## yüksekliğindeydi; yüksek binanın görünmez kutusu arkadakilerin tıklamasını kapıyordu. Artık alçak arsa levhası +
+## modelin yüzeyleri (ModelShape). Köydeki ölçüm (geçici araç): Japon Medrese'si tıklamaların %35'inden %89'una.
+## Testte @onready kurulmadığı için düğümlerini kendi bağlayan .glb Konak'ıyla (aynı BuildingModel._fit_shape).
+func test_building_click_shape_follows_model() -> void:
+	var db := real_db()
+	var tree := Engine.get_main_loop() as SceneTree
+	var model := (load("res://scenes/models/glb_building_model.tscn") as PackedScene).instantiate() as GlbBuildingModel
+	tree.root.add_child(model)
+	var info := {"id": "konak", "name": "Merkez Konak", "level": 10, "params": db.visuals.params_for("konak", 10),
+			"selected": false, "under_construction": false, "plot_size": 6.5, "facing": 0}
+	model.apply_visual(info)
+	var box := (model.get_node("Body/Shape") as CollisionShape3D).shape as BoxShape3D
+	check_approx(box.size.y, model.ground_height, 0.001, "arsa levhası alçak")
+	var model_shape := model.get_node_or_null("Body/ModelShape") as CollisionShape3D
+	check(model_shape != null and model_shape.shape is ConcavePolygonShape3D, "modelin yüzeylerinden şekil")
+	if model_shape == null or not model_shape.shape is ConcavePolygonShape3D:
+		tree.root.remove_child(model)
+		model.free()
+		return
+	var shape := model_shape.shape as ConcavePolygonShape3D
+	var top := 0.0
+	for p in shape.get_faces():
+		top = maxf(top, p.y)
+	check(top > 4.0, "şekil binanın tepesine kadar: %s" % top)
+	info["selected"] = true
+	model.apply_visual(info)
+	check(model_shape.shape == shape, "yalnızca seçim değişince şekil yeniden kurulmaz")
+	info["level"] = 1
+	info["params"] = db.visuals.params_for("konak", 1)
+	model.apply_visual(info)
+	check(model_shape.shape != shape, "aşama değişince şekil yenilenir")
+	tree.root.remove_child(model)
+	model.free()
+
+
 func test_glb_buildings_load_with_shared_textures_smoke_and_glow() -> void:
 	var db := real_db()
 	for entity_id: String in db.visuals.entity_rules:

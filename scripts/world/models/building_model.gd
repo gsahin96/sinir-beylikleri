@@ -107,6 +107,9 @@ var _facing := 0
 ## Ön (+z) ve sağ (+x) yüzdeki ince parçalar (pencere, kapı, kepenk, dikme) karşı yüzlere aynalansın mı (araziler kapatır).
 var _mirror_facades := true
 
+## Tıklama şeklinin kurulduğu model (aşama ve dönüşüm): değişmedikçe yeniden kurulmaz (apply_visual sık çağrılır).
+var _model_shape_key: Array = []
+
 @onready var _plot: MeshInstance3D = $Plot
 @onready var _model: Node3D = $Model
 @onready var _scaffold: Node3D = $Scaffold
@@ -129,10 +132,48 @@ func _rebuild_plot() -> void:
 	_shape.shape = BoxShape3D.new()
 
 
-## Çarpışma kutusunu modelin yüksekliğine göre ayarlar (alt sınıf değiştirebilir).
+## Tıklama şekli (alt sınıf değiştirebilir): alçak arsa levhası + modelin kendi yüzeyleri (`ModelShape`). Önceden
+## arsa × tepe yüksekliğinde tek kutuydu; yüksek binanın görünmez kutusu arkadakilerin tıklamasını kapıyordu (Görkem,
+## 2026-12-21, Japon köyü: Medrese'ye tıklamaların yarısı Konak'ı seçiyordu). İnşaatta kutu iskeleyi kaplar.
 func _fit_shape(height: float) -> void:
-	(_shape.shape as BoxShape3D).size = Vector3(plot_size, height, plot_size)
-	_shape.position.y = height / 2.0
+	var low := height if _scaffold.visible else ground_height
+	(_shape.shape as BoxShape3D).size = Vector3(plot_size, low, plot_size)
+	_shape.position.y = low / 2.0
+	var key := [_built_stage, _model.transform]
+	if key == _model_shape_key:
+		return
+	_model_shape_key = key
+	var body := _shape.get_parent()
+	var model_shape := body.get_node_or_null(^"ModelShape") as CollisionShape3D
+	if model_shape == null:
+		model_shape = CollisionShape3D.new()
+		model_shape.name = "ModelShape"
+		body.add_child(model_shape)
+	var faces := _model_faces()
+	if faces.is_empty():
+		model_shape.shape = null
+		return
+	var concave := ConcavePolygonShape3D.new()
+	concave.backface_collision = true   # aynalanmış parçaların yüzleri ters dönük olabilir
+	concave.set_faces(faces)
+	model_shape.shape = concave
+
+
+## Modelin görünen meshlerinin üçgenleri bu düğümün uzayında (tıklama şekli için).
+func _model_faces() -> PackedVector3Array:
+	var faces := PackedVector3Array()
+	for child in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi.mesh == null or not mi.visible or mi.is_queued_for_deletion():
+			continue
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != null and n != self:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		for p in mi.mesh.get_faces():
+			faces.append(xf * p)
+	return faces
 
 
 ## Seviye 0'da da model kurulsun mu (ör. işlenmemiş arazi); true ise seviye 0'da params.stage kullanılır.
@@ -170,6 +211,7 @@ func apply_visual(info: Dictionary) -> void:
 	var stage := int(params.get("stage", 1)) if level > 0 or _builds_at_level_zero() else 0
 	if stage != _built_stage:
 		_built_stage = stage
+		_model_shape_key = []   # model yeniden kuruluyor: tıklama şekli de
 		for child in _model.get_children():
 			child.queue_free()
 		_top = 0.0
