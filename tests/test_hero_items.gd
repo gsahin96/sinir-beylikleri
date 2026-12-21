@@ -487,15 +487,15 @@ func test_old_scroll_counter_becomes_common() -> void:
 	check_eq(HeroItems.total_scrolls(back), 3)
 
 
-## Görkem (2026-12-15): kahramanın yağma kapasitesi 50 + 15 × seviye + binek.
+## Görkem (2026-12-15): kahramanın yağma kapasitesi 50 + seviye × 50 (2026-12-21; önceden 15) + binek.
 func test_hero_carry_grows_with_level_and_mount() -> void:
 	var db := real_db()
 	var s := _state()
-	check_eq(Hero.carry(db, s), 50 + 15 * Hero.level(db, s))
+	check_eq(Hero.carry(db, s), 50 + 50 * Hero.level(db, s))
 	s.hero_equipped["mount"] = "katir"
-	check_eq(Hero.carry(db, s), 50 + 15 * Hero.level(db, s) + 60)
+	check_eq(Hero.carry(db, s), 50 + 50 * Hero.level(db, s) + 60)
 	s.hero_equipped["mount"] = "kuheylan+2"
-	check_eq(Hero.carry(db, s), 50 + 15 * Hero.level(db, s) + roundi(300 * 1.2), "artı binek daha çok taşır")
+	check_eq(Hero.carry(db, s), 50 + 50 * Hero.level(db, s) + roundi(300 * 1.2), "artı binek daha çok taşır")
 	check_eq(Combat.carry_capacity(db, {"kilic": 2} as Dictionary[String, int], 1.0, 100), 200, "kahraman + birlik")
 	# Tek başına giden kahraman obadan ganimet getirir.
 	s.hero_equipped.erase("mount")

@@ -161,7 +161,8 @@
   `hero_item_rng`), komut `combine_items {item_id}`, `GameState.request_combine_items`. `roll` artık birleştirmez ve
   dolu çantaya eşya almaz; kayıt okuma ve Çarşı da birleştirmez. Testler `test_hero_items.gd ›
   test_combine_three_items_by_hand`, `test_combine_burns_all_three_and_is_not_automatic`.
-- **Kahramanın yağma kapasitesi:** `hero.json › carry` 50 + `carry_per_level` 15 × (seviye − 1) + binek eşyası
+- **Kahramanın yağma kapasitesi:** `hero.json › carry` 50 + `carry_per_level` × seviye (50; Görkem 2026-12-21: "kahraman
+  seviye atladıkça taşıma kapasitesi de artsın", 15 fark edilmiyordu: 10. seviyede 200 → 550) + binek eşyası
   (`carry` etkisi: +60 / +120 / +200 / +300, + basmayla büyür). `Hero.carry(db, s)`; kahramanlı seferde ganimet
   kapasitesine eklenir (Expeditions, Raids, Pvp, Battles, JointAttacks; saldıran sözlüğünde `hero_carry`). Kahraman
   kartında "Taşıma N". Test `test_hero_carry_grows_with_level_and_mount`.

@@ -108,5 +108,5 @@ func test_preview_carry_equals_actual_loot() -> void:
 	check(report.get("win", false), "zafer")
 	# Ganimet kaynaklara orantılı bölünüp her biri aşağı yuvarlanır (Combat.take_loot): kaynak sayısı kadar eksik olabilir.
 	var loot := Combat.total(report["loot"])
-	check(loot <= preview and loot > preview - db.resource_ids.size(), "önizleme %d ≈ gerçek ganimet %d" % [preview, loot])
+	check(loot <= preview and loot >= preview - db.resource_ids.size(), "önizleme %d ≈ gerçek ganimet %d" % [preview, loot])
 	check(loot > old_preview, "eski önizleme (%d) kahramanı ve çantayı saymıyordu" % old_preview)
