@@ -153,8 +153,8 @@ func _slides() -> Array[Dictionary]:
 					+ "köyünü korur. Güçlenince Reis'li ordularla rakip beylikleri fethet: bölgede nüfusun artar, "
 					+ "biriken ZP'leri de senin olur."),
 			"images": [FIGURE % "mizrakci", FIGURE % "kilic", FIGURE % "akinci"]},
-		{"section": "GELİŞME", "title": "Diplomasi: tabiiyet ve takım",
-			"text": ("Her rakibi fethetmen gerekmez: yendiğin beyliği tabi edip haraç alabilirsin. Çevrimiçi oyunda takım "
+		{"section": "GELİŞME", "title": "Diplomasi: takım",
+			"text": ("Yendiğin beylik her yenilgide daha çok savunma askeri yetiştirir; Reis'le fethetmek kalıcıdır. Çevrimiçi oyunda takım "
 					+ "arkadaşlarına destek birlikleri gönderir, birlikte savunursun. Sarayda yetiştirdiğin hükümdarlar "
 					+ "ordularına katılıp onları güçlendirir."),
 			"images": [BUILDING % "pazar_3", BUILDING % "cami_3"]},

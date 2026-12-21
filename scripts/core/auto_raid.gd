@@ -99,7 +99,7 @@ static func best_target(db: GameDb, s: GameStateData) -> Dictionary:
 	var best_score := -1.0
 	for key: Variant in s.sites:
 		var site: MapSite = s.sites[key]
-		if not (site.is_camp() or site.is_oasis()) or site.annexed or site.vassal:
+		if not (site.is_camp() or site.is_oasis()) or site.annexed:
 			continue
 		if site.troop_count() == 0 and site.respawn_at > s.last:
 			continue   # yeniden dolmamış

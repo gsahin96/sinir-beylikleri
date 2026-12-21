@@ -155,10 +155,8 @@ func _fill() -> void:
 			+ "çevrilir, kasabadaki en yüksek Sur hepsini korur (yan köyde Sur kurmana gerek yok) ve bir köye saldırılınca "
 			+ "kasabanın tüm askerleri birlikte savunur. Ganimet yalnızca saldırılan köyden çalınır.")
 	_section("RAKİP BEYLİKLER", "Haritada %d rakip var: %s; her biri kendi medeniyetinin birlikleriyle savunur. "
-			% [World.size_rules(db, GameState.data).rivals, Civilizations.rival_kinds_text(db, "ve")] + "Zamanla güçlenir ve köyüne saldırırlar. Savunmasını kırdığın "
-			+ "rakip, boş tabiiyet hakkın varsa (%s) tabi olur ve haraç öder. Ordunda" % UiText.vassal_slot_hint(db)
-			+ " Reis varsa tabi etmek yerine sadakatini düşürür; "
-			+ "sadakati sıfırlanan rakip köyün olur.")
+			% [World.size_rules(db, GameState.data).rivals, Civilizations.rival_kinds_text(db, "ve")] + "Zamanla güçlenir ve köyüne saldırırlar. Savunmasını her kırışında "
+			+ "daha çok savunma askeri yetiştirir. Ordunda Reis varsa sadakatini düşürür; sadakati sıfırlanan rakip köyün olur.")
 	_section("KÖYLER VE UNVANLAR", "Köylerinin toplam nüfusu arttıkça unvan alırsın: %s. Her unvan daha fazla köy hakkı "
 			% " → ".join(titles) + "verir; köy hakkı yalnızca Göçmenle kurulan köyleri sınırlar. Göçmen (%s) haritada boş bir kareye yeni köy kurar; Reis (%s) rakipleri fetheder (fetih köy hakkı istemez, fethedilen köy hakkı kullanmaz). "
 			% [settler, conqueror] + "Köyler arasında üst çubuktaki seçiciyle veya PageUp / PageDown ile geçilir.")
@@ -218,10 +216,10 @@ static func _gold_text(db: GameDb) -> String:
 	return ("Altın nadir ve değerlidir: köy deposunda değil hazinende durur, sınırı yoktur ve yağmalanmaz (üst çubukta). "
 			+ "Haritadaki az sayıdaki altın damarını vahşi hayvanlar korur; biriken altını yağmalayabilir ya da kahramanla "
 			+ "ilhak edip saatte %s altın alabilirsin (ilhak hakkı harcar). Eşkıya obaları ve rakip beylikler de biraz "
-			+ "altın biriktirir, yağmada ganimetle gelir; tabi beylikler seviye başına saatte %s altın haraç öder; kahraman "
+			+ "altın biriktirir, yağmada ganimetle gelir; kahraman "
 			+ "maceralarda %%%s olasılıkla altın kesesi bulur. Seçkin birlikler (Yeniçeri ve karşılıkları) birim başına %d "
 			+ "altın, hükümdarlar %d altın da ister. Saatlik değerler oyun hızıyla çarpılır.") % [
-			UiText.decimal(g.vein_income_per_hour), UiText.decimal(g.rival_tribute_per_level_hour),
+			UiText.decimal(g.vein_income_per_hour),
 			UiText.percent(g.adventure_chance), elite, db.rulers.gold_cost]
 
 
@@ -288,7 +286,7 @@ static func _siege_text(db: GameDb) -> String:
 			+ "savaş başlamadan hedefin Surunu döver: Sur'u L seviyesinden bir aşağı indirmek %d + %d × L koçbaşı ister "
 			+ "(Sur 5'ten 4'e 7, Sur 10'dan 9'a 12); savaş düşmüş Surla yapılır, saldırı kaybedilse de yıkım kalır. "
 			+ "Oyuncu köylerinde kasabanın Surunu, rakip beyliklerde surun kendisini yıkar; rakibin suru her %s oyun "
-			+ "saatinde bir seviye onarılır. Mancınıklar saldırıyı kazanırsan sağ kalanlarıyla oyuncu köyünde bir binayı "
+			+ "saatinde bir seviye onarılır. Mancınıklar saldırıyı kazanırsan sağ kalanlarıyla oyuncu köyünde bir binayı, beylikte beyliğin seviyesini "
 			+ "aynı hesapla vurur; hedefi gönderirken seçersin (köyde yoksa rastgele bir bina). Sur'u mancınık vurmaz, "
 			+ "Merkez Konak 1'in altına inmez; yıkılan binada süren inşaat yeni seviyeden devam eder. Kuşatma birimleri "
 			+ "yavaştır, ganimet taşımaz; obalarda ve vahalarda sur olmadığı için yalnızca askerdir.") % [

@@ -35,7 +35,6 @@ const SPECS := {
 	"send": {"type": TYPE_STRING, "x": TYPE_INT, "y": TYPE_INT, "troops": TYPE_DICTIONARY, "with_hero": TYPE_BOOL},
 	"annex": {"x": TYPE_INT, "y": TYPE_INT},
 	"release_oasis": {"x": TYPE_INT, "y": TYPE_INT},
-	"release_vassal": {"x": TYPE_INT, "y": TYPE_INT},
 	"trade": {"give": TYPE_STRING, "get": TYPE_STRING, "amount": TYPE_INT},
 	"send_caravan": {"target": TYPE_INT, "amounts": TYPE_DICTIONARY},
 	"claim_quest": {"quest_id": TYPE_STRING},
@@ -283,13 +282,6 @@ static func _run(db: GameDb, s: GameStateData, command: String, a: Dictionary, n
 			return _code(World.annex(db, s, MapSite.key_of(a["x"], a["y"]), now))
 		"release_oasis":
 			return _code(World.release(db, s, MapSite.key_of(a["x"], a["y"]), now))
-		"release_vassal":
-			var site := s.site_at(a["x"], a["y"])
-			# Yalnızca beyliğin bağlı olduğu oyuncu serbest bırakabilir.
-			if site == null or not site.is_rival() or not site.vassal or s.village_by_id(World.owner_id(s, site)) == null:
-				return _fail(FAIL_NOT_ALLOWED)
-			Rivals.release(db, s, site, now)
-			return {"ok": true, "code": RESULT_OK, "name": site.name}
 		"trade":
 			var trade := Market.trade(db, s, a["give"], a["get"], a["amount"])
 			return {"ok": trade["result"] == Market.RESULT_OK, "code": trade["result"],

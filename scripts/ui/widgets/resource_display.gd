@@ -1,7 +1,7 @@
 class_name ResourceDisplay
 extends PanelContainer
 ## Üst çubuktaki tek kaynak kutusu: ad, saatlik net değişim, miktar / kapasite, doluluk çubuğu; ipucunda üretimin
-## dökümü (araziler, vahalar, binalar, araştırma ağacı, haraç …).
+## dökümü (araziler, vahalar, binalar, araştırma ağacı …).
 ##
 ## Canlı sayılar (Görkem'in isteği, 2026-12-14 "olaylar canlansın"): gösterilen miktar gerçeğine akarak yaklaşır
 ## (harcama ve kazanç sayıyı yuvarlar). Görev ödülünde FxLayer simgeleri bu kutuya uçurur: uçuş sürerken artış

@@ -79,10 +79,12 @@ extends RefCounted
 ##   60: Yerlerde "troop_growth" ve "troop_growth_at" (vaha ve damarda hayvanların günlük artışı); eskilerde 1 ve 0
 ##       (artış ilk ilerlemede başlar)
 ##   61: Dünyada "bot_difficulty" (YZ zorluğu); eskilerde yok (varsayılan, bots.json › default_difficulty)
+##   63: Tabi etme kalktı (Görkem, 2026-12-21): eski kayıtta tabi olan beylik ("vassal") yeniden bağımsız
+##       (Rivals.resume_former_vassal); beylik yerinde "defense_boost" (savunma birliklerinin çarpanı; eskilerde 1)
 ##   62: Yalnızca başkentte kurulan binalar (capital_only: Saray, Medrese, İbadethane, Ağıl, Tabakhane, Aşhane): eski
 ##       kayıtta başkent dışındaki kopyalar kalkar, bedelleri ve süren işleri o köye iade edilir; kasabadaki sonraki
 ##       köylerin Suru en üst seviyeye çıkar (_capital_only_and_town_walls)
-const CURRENT_VERSION := 62
+const CURRENT_VERSION := 63
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -170,6 +172,7 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 		GameStateData.add_player(db, s, 0, 0, now)
 	s.player = s.players[0]
 
+	var former_vassals := _former_vassals(d) if version < 63 else ([] as Array[String])
 	_decode_sites(db, s, d, now, warnings)
 	_decode_rival_attacks(db, s, d, now, warnings)
 	_decode_rival_scouts(db, s, d, warnings)
@@ -190,6 +193,9 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 	_revive_dead_camps(db, s, now)
 	if version < 62:
 		_capital_only_and_town_walls(db, s, warnings)
+	for key in former_vassals:
+		if s.sites.has(key) and (s.sites[key] as MapSite).is_rival():
+			Rivals.resume_former_vassal(db, s, s.sites[key], now)
 	if s.is_multiplayer():   # çevrimiçinde baskınlar kapatılamaz (Görkem, 2026-12-15): eski dünyalarda kapalıysa açılır
 		for p in s.players:
 			if not p.raid_enabled:
@@ -793,7 +799,7 @@ static func _decode_sites(db: GameDb, s: GameStateData, d: Dictionary, now: floa
 			continue
 		site.base_troops = _known_units(db, site.base_troops)
 		site.troops = _known_units(db, site.troops)
-		if site.annexed or site.vassal:
+		if site.annexed:
 			site.owner_village = World.owner_id(s, site)
 		else:
 			site.owner_village = 0
@@ -1098,6 +1104,16 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 	return d
 
 
+## v63 öncesi kayıtta tabi olan beyliklerin kare anahtarları (tabi etme kalktı; okununca bağımsız olurlar).
+static func _former_vassals(d: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	var sites: Dictionary = d.get("sites") if d.get("sites") is Dictionary else {}
+	for k: Variant in sites:
+		if sites[k] is Dictionary and (sites[k] as Dictionary).get("vassal") is bool and sites[k]["vassal"]:
+			result.append(str(k))
+	return result
+
+
 ## v62 (Görkem, 2026-12-21): başkent dışındaki köylerde yalnızca başkentte kurulan binalar kalkar; bina seviyelerinin
 ## bedeli, o binalardaki inşaat ve zanaat/güçlendirme işlerinin bedeli o köye iade edilir (depoya sığdığı kadar), valinin
 ## sırasındaki işleri düşer. Kasabada (bitişik köyler) kimliği en küçük olmayan köylerin Suru en üst seviyeye çıkar.
@@ -1159,6 +1175,8 @@ static func _revive_dead_camps(_db: GameDb, s: GameStateData, now: float) -> voi
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		62:
+			pass  # v62 → v63: tabi beylikler okumada bağımsız (Rivals.resume_former_vassal), defense_boost varsayılan.
 		61:
 			pass  # v61 → v62: başkent binaları ve kasaba Suru okumada (_capital_only_and_town_walls).
 		60:
@@ -1355,8 +1373,6 @@ static func _fix_rival(db: GameDb, s: GameStateData, site: MapSite, now: float) 
 			site.troops.erase(unit_id)
 	if site.loyalty < 0.0 or site.loyalty > db.rivals.loyalty_max:
 		site.loyalty = db.rivals.loyalty_max
-	if site.vassal and site.rebellion_check_at <= 0.0:
-		site.rebellion_check_at = now + Rivals.rebellion_check_seconds(db, s)
 	if site.level >= db.rivals.max_level:
 		site.next_level_at = 0.0
 	elif site.next_level_at <= 0.0:

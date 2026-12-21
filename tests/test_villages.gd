@@ -133,17 +133,6 @@ func test_moves_and_hero_upkeep_belong_to_capital() -> void:
 	check_approx(second_upkeep, 0.0, 0.001, "ikinci köy: yalnız kendi birlikleri")
 
 
-func test_player_power_counts_all_villages() -> void:
-	var db := real_db()
-	var s := new_state()
-	var second := _add_village(s, 3, 3)
-	s.capital().troops["kilic"] = 2
-	second.troops["kilic"] = 3
-	check_approx(Rivals.player_power(db, s), 5.0 * db.units["kilic"].attack, 0.001)
-
-
-# --- Kayıt ---
-
 func test_save_round_trip_with_two_villages() -> void:
 	var db := real_db()
 	var s := new_state()

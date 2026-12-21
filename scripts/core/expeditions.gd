@@ -19,7 +19,6 @@ const FAIL_NOT_ENOUGH := "not_enough"
 const FAIL_SCOUT_ONLY := "scout_only"
 const FAIL_HERO_UNAVAILABLE := "hero_unavailable"
 const FAIL_HERO_ONLY := "hero_only"
-const FAIL_VASSAL := "vassal"
 const FAIL_NOT_OWN_VILLAGE := "not_own_village"
 const FAIL_SETTLER_ONLY := "settler_only"
 ## Hükümdar başkentte değil (seferde, düşmüş ya da hiç yetiştirilmemiş).
@@ -104,8 +103,6 @@ static func _check_send(db: GameDb, s: GameStateData, type: String, x: int, y: i
 				else Pvp.check_target(db, s, player_target, type, troops, with_hero)
 	if site.annexed:
 		return FAIL_ANNEXED
-	if site.vassal:
-		return FAIL_VASSAL
 	var troop_result := _check_troops(db, s, type, troops, with_hero)
 	if troop_result != RESULT_OK:
 		return troop_result
@@ -310,7 +307,7 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 			return results
 		return JointAttacks.attack_camp(db, s, move, camp)
 	var site := s.site_at(move.x, move.y)
-	if site == null or site.annexed or site.vassal:
+	if site == null or site.annexed:
 		send_back(s, move, move.troops, {}, move.hero)
 		results.append({"kind": "bounced", "move": move})
 		return results
@@ -381,15 +378,16 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 				s.flags["hero_camp_won"] = true
 				Quests.count(s, Quests.COUNTER_HERO_CAMPS)
 		site.intel[str(s.player.id)] = _intel(db, site, t)
-	# Rakip beylik: zaferde (savunanların tamamı düşer) orduda Reis varsa sadakat düşer (fetih), yoksa boş
-	# hak varsa tabi olur.
-	var vassal_result := ""
+	# Rakip beylik: zaferde (savunanların tamamı düşer) orduda Reis varsa sadakat düşer (fetih); savunanları sıfırlanan
+	# beyliğin savunma birlikleri büyür (tabi etme 2026-12-21'de kalktı; Rivals.note_defeat).
 	var conquest := {}
 	if site.is_rival() and fight["attacker_won"] and site.troop_count() == 0:
+		Rivals.note_defeat(db, site)
 		if Rivals.conqueror_count(db, move.troops) > 0:
 			conquest = Rivals.reduce_loyalty(db, s, site, survivors, t)
-		else:
-			vassal_result = "vassal" if Rivals.subjugate(db, s, site, t) else "no_slot"
+	# Mancınık beylikte seviyesini düşürür (sağ kalanlar, kazanılan saldırıda, fethedilmediyse; Siege).
+	var siege_level := Siege.rival_level_strike(db, s, site, Siege.count(db, survivors, UnitDef.SIEGE_BUILDING), t) \
+			if site.is_rival() and fight["attacker_won"] and conquest.get("result", "") != "conquered" else {}
 	var report := make_report(REPORT_ATTACK, t, site)
 	var settled := Engagement.settle(db, s, report, {"won": fight["attacker_won"], "sent": move.troops.duplicate(),
 			"lost": fight["attacker_losses"], "survivors": survivors, "defenders": defenders,
@@ -403,10 +401,12 @@ static func _arrive(db: GameDb, s: GameStateData, move: Expedition) -> Array[Dic
 	if site.is_oasis() and hero_alive and fight["attacker_won"] and site.troop_count() == 0:
 		var annex_result := World.annex(db, s, site.key(), t)
 		report["annex"] = "annexed" if annex_result == World.RESULT_OK else annex_result
-	if not siege_wall.is_empty():
-		report["siege"] = {"wall": siege_wall}
-	if not vassal_result.is_empty():
-		report["vassal"] = vassal_result
+	if not siege_wall.is_empty() or not siege_level.is_empty():
+		report["siege"] = {}
+		if not siege_wall.is_empty():
+			report["siege"]["wall"] = siege_wall
+		if not siege_level.is_empty():
+			report["siege"]["building"] = siege_level
 	if not conquest.is_empty():
 		report["conquest"] = {"before": conquest["before"], "after": conquest["after"], "result": conquest["result"]}
 		if conquest.has("village"):

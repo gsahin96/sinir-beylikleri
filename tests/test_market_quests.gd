@@ -38,7 +38,7 @@ func test_trade_checks() -> void:
 
 func test_quests_loaded_in_order() -> void:
 	var db := real_db()
-	check_eq(db.quests.size(), 224, "prototipin 10 görevi + sonradan eklenen zincir görevleri + Medrese + Cami + Saray + araştırma + Kuşatma Atölyesi + Ağıl + Tabakhane + Aşhane")
+	check_eq(db.quests.size(), 221, "tabi beylik zinciri (3) 2026-12-21'de kalktı; prototipin 10 görevi + sonradan eklenen zincir görevleri + Medrese + Cami + Saray + araştırma + Kuşatma Atölyesi + Ağıl + Tabakhane + Aşhane")
 	check_eq(db.quests[0].id, "q59", "rehber en kolaydan başlar (Bey'in adı)")
 	check_eq(Quests.find(db, "q10").reward_each, 800)
 	# 2026-12-16 gece: tarla yükseltmesi öküz istediğinden Nüfus 1600 (q162) Zafer Puanı 100'ün ardına geçti.
@@ -206,19 +206,7 @@ func test_new_condition_types() -> void:
 	check(not Quests.is_complete(db, s, research))
 	s.unit_levels["kilic"] = 1
 	check(Quests.is_complete(db, s, research), "donanım 1")
-	var vassal := Quests.find(db, "q37")
-	check(not Quests.is_complete(db, s, vassal))
-	var site := MapSite.new()
-	site.kind = MapSite.KIND_RIVAL
-	site.name = "Deneme Beyliği"
-	site.x = 4
-	site.y = 4
-	site.vassal = true
-	site.owner_village = s.village.id
-	s.sites = {site.key(): site}
-	check(Quests.is_complete(db, s, vassal), "tabi beylik")
-	site.owner_village = s.village.id + 100
-	check(not Quests.is_complete(db, s, vassal), "başkasının tabi beyliği sayılmaz")
+	check(Quests.find(db, "q37") == null, "tabi beylik görevi kalktı (2026-12-21)")
 
 
 func test_trade_sets_quest_flag() -> void:

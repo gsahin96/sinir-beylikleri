@@ -193,3 +193,11 @@
   `SendTroops._ram_preview`). Kural değişmedi: koçbaşı zaten savaştan önce vuruyordu.
 
 - **2026-12-21:** İbadethane yalnızca başkentte ve güçlendirmeleri her köye işler (`koyler_fetih.md` sonu).
+
+- **Mancınık beylikte (Görkem, 2026-12-21: "mancınık beylikte işe yaramadı"; seçimi "seviyesini düşürsün"):** kazanılan
+  saldırıdan sonra sağ kalan mancınıklar beyliğin seviyesini oyuncu binalarındaki kuralla düşürür (L → L−1 için 2 + L),
+  en az 1 (`Siege.rival_level_strike`, raporda `siege.building` kimliği `Siege.RIVAL_LEVEL`, "Beyliğin seviyesi 5 → 3");
+  taban askerler yeni seviyeye iner, en üst seviyede durmuş büyüme yeniden başlar; fethedilen beylikte uygulanmaz.
+  Gönderme penceresinde beylik hedefinde "Mancınık hedefi: Beyliğin seviyesi" ve önizleme ("kazanırsan 7 → 5" ya da
+  kaç mancınık gerektiği). Koçbaşı değişmedi: oyuncu köyünde Sur kalıcı yıkılır (sahibi yeniden kurar), beylikte suru
+  6 oyun saatinde bir seviye onarılır (Görkem "böyle kalsın"). Test `test_siege.gd › test_catapults_lower_rival_level`.

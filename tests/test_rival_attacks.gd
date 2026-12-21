@@ -183,6 +183,57 @@ func test_one_army_per_player_in_multiplayer() -> void:
 	check_eq(targets.size(), 2)
 
 
+## Görkem (2026-12-21): tabi etme kalktı; "saldırılardan çok zarar gören beylikler daha fazla savunma askeri üretsin",
+## seçimi her ağır yenilgide (savunanlar sıfırlanınca) savunma birlikleri +%25, en çok ×3.
+func test_defeated_rival_trains_more_defenders() -> void:
+	var db := real_db()
+	var s := _state()
+	s.building_levels["konak"] = 9   # eskiden tabiiyet hakkı verirdi
+	var site := _rival(s, 5, 0, 3, 1.0e12)
+	s.troops["kilic"] = 1000
+	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 5, 0, _troops({"kilic": 1000}), s.last),
+			Expeditions.RESULT_OK)
+	Simulation.advance(db, s, s.moves[0].end_time)
+	var report: Dictionary = s.reports[0]
+	check(report["win"], "zafer")
+	check(not report.has("vassal"), "tabi olmaz")
+	check(site.is_rival())
+	check_approx(site.defense_boost, 1.0 + db.rivals.defense_per_defeat, 0.0001)
+	var full := Rivals.full_troops(db, site)
+	var defenders := 0
+	for unit_id: String in site.base_troops:
+		var factor := maxf(site.pace, 1.0) * (site.defense_boost if Rivals.is_defensive(db, unit_id) else 1.0)
+		if db.units[unit_id].scout or not db.units[unit_id].siege.is_empty():
+			factor = 1.0
+		check_eq(full[unit_id], ceili(site.base_troops[unit_id] * factor) if factor > 1.0 else site.base_troops[unit_id],
+				unit_id)
+		defenders += 1 if Rivals.is_defensive(db, unit_id) else 0
+	check(defenders > 0, "beylikte savunma birliği var (Mızrakçı)")
+	for i in 20:
+		Rivals.note_defeat(db, site)
+	check_approx(site.defense_boost, db.rivals.defense_max_factor, 0.0001, "en çok ×3")
+	var back := MapSite.from_dict(JSON.parse_string(JSON.stringify(site.to_dict())))
+	check_approx(back.defense_boost, site.defense_boost, 0.0001, "kayıtta")
+
+
+## Eski kayıtta tabi olan beylik (kayıt v63) yeniden bağımsız: büyür ve saldırır.
+func test_old_vassal_becomes_independent() -> void:
+	var db := real_db()
+	var s := _state()
+	_rival(s, 5, 0, 3, 0.0)
+	var d := SaveCodec.encode(s)
+	d["version"] = 62
+	d["sites"]["5,0"]["vassal"] = true
+	d["sites"]["5,0"]["owner"] = s.village.id
+	d["sites"]["5,0"]["next_attack_at"] = 0.0
+	var warnings := PackedStringArray()
+	var back := SaveCodec.decode(db, JSON.parse_string(JSON.stringify(d)), 2000.0, warnings)
+	var site := back.site_at(5, 0)
+	check(site.next_attack_at > 2000.0, "saldırı zamanlandı")
+	check_eq(site.owner_village, 0)
+	check(not site.to_dict().has("vassal"))
+
+
 func test_gap_after_arrival_pushes_all_rivals() -> void:
 	var db := real_db()
 	var s := _state()

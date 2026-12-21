@@ -111,7 +111,7 @@ static func production_bonus(db: GameDb, s: GameStateData) -> Dictionary[String,
 	return bonus
 
 
-## Saatlik brüt üretim (oyun hızı dahil): alanlar + tabi beyliklerin haracı (Rivals.tribute_per_hour).
+## Saatlik brüt üretim (oyun hızı dahil): alanlar.
 static func production_per_hour(db: GameDb, s: GameStateData) -> Dictionary[String, float]:
 	var result: Dictionary[String, float] = {}
 	for res_id in db.resource_ids:
@@ -119,10 +119,6 @@ static func production_per_hour(db: GameDb, s: GameStateData) -> Dictionary[Stri
 	var bonuses := production_bonus(db, s)
 	for i in s.field_levels.size():
 		result[db.fields.types[db.fields.layout[i]].resource] += field_production_per_hour(db, s, i, -1, bonuses)
-	var tribute := Rivals.tribute_per_hour(db, s)
-	if tribute > 0.0:
-		for res_id in db.resource_ids:
-			result[res_id] += tribute
 	return result
 
 
@@ -138,7 +134,6 @@ const SOURCE_RULER := "ruler"
 const SOURCE_HERO := "hero"
 const SOURCE_SEASON := "season"
 const SOURCE_HERD := "herd"
-const SOURCE_TRIBUTE := "tribute"
 
 
 static func production_breakdown(db: GameDb, s: GameStateData) -> Dictionary[String, Array]:
@@ -154,7 +149,6 @@ static func production_breakdown(db: GameDb, s: GameStateData) -> Dictionary[Str
 	var civ_building := CivEffects.village(db, s, CivEffects.PRODUCTION)
 	var ruler := Rulers.bonus(db, s, RulersDef.PRODUCTION)
 	var hero := Hero.production_bonus(db, s) if Hero.belongs_here(s) else 0.0
-	var tribute := Rivals.tribute_per_hour(db, s)
 	for res_id in db.resource_ids:
 		var b := base[res_id]
 		var parts: Array = [{"source": SOURCE_FIELDS, "amount": b}]
@@ -177,8 +171,6 @@ static func production_breakdown(db: GameDb, s: GameStateData) -> Dictionary[Str
 		var herd := float(Livestock.production_bonus(db, s).get(res_id, 0.0))
 		if herd > 0.0:
 			parts.append({"source": SOURCE_HERD, "amount": b * herd})
-		if tribute > 0.0:
-			parts.append({"source": SOURCE_TRIBUTE, "amount": tribute})
 		result[res_id] = parts
 	return result
 

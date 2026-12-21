@@ -43,8 +43,7 @@ func test_dative_suffix() -> void:
 func test_building_effects_match_prototype() -> void:
 	var db := real_db()
 	check_eq(UiText.building_effects(db, db.buildings["konak"], 3),
-			PackedStringArray(["İnşaat süresi −%22", "Vaha ilhak hakkı 1", "Tabiiyet hakkı 1"]))
-	check_eq(UiText.vassal_slot_hint(db), "Merkez Konak her 3 seviyede 1 hak")
+			PackedStringArray(["İnşaat süresi −%22", "Vaha ilhak hakkı 1"]))
 	check_eq(UiText.building_effects(db, db.buildings["depo"], 2), PackedStringArray(["Kapasite 1.700"]))
 	check_eq(UiText.building_effects(db, db.buildings["ambar"], 0), PackedStringArray(["Tahıl kapasitesi 800"]))
 	check_eq(UiText.building_effects(db, db.buildings["kisla"], 0), PackedStringArray(["Eğitim kapalı"]))

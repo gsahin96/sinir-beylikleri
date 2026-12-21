@@ -78,8 +78,6 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 				if s.unit_levels[unit_id] >= int(c["level"]):
 					return true
 			return false
-		"vassals":
-			return own_vassals(s) >= int(c["count"])
 		"tree_total":
 			var total := 0
 			for node_id: String in s.tree_levels:
@@ -113,19 +111,6 @@ static func is_complete(db: GameDb, s: GameStateData, quest: QuestDef) -> bool:
 	return false
 
 
-## Bağlam oyuncusunun köylerine bağlı tabi beylik sayısı.
-static func own_vassals(s: GameStateData) -> int:
-	var own: Dictionary = {}
-	for v in s.villages:
-		own[v.id] = true
-	var n := 0
-	for k: String in s.sites:
-		var site: MapSite = s.sites[k]
-		if site.is_rival() and site.vassal and own.has(site.owner_village):
-			n += 1
-	return n
-
-
 ## Rehberin gösterdiği görev: ödülü alınmamış ilk görev (hepsi alındıysa null).
 static func current(db: GameDb, s: GameStateData) -> QuestDef:
 	for quest in db.quests:
@@ -146,7 +131,7 @@ static func chain_key(db: GameDb, quest: QuestDef) -> String:
 			return "field:%s:%s" % [c["field_type"], c["count"]]
 		"unit_total":
 			return "unit:" + str(c["unit"])
-		"hero_level", "research_level", "fields_all", "annexed", "villages", "regions", "vassals", "hero_points", "title", \
+		"hero_level", "research_level", "fields_all", "annexed", "villages", "regions", "hero_points", "title", \
 				"population", "vp", "tree_total", "blessing_level", "blessing_total":
 			return type
 		"adventures", "trades":

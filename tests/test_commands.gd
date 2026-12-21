@@ -126,24 +126,6 @@ func test_send_accepts_json_troops() -> void:
 	check_eq(s.troops["gozcu"], 0)
 
 
-func test_release_vassal_only_by_owner() -> void:
-	var db := real_db()
-	var s := _two_players()
-	var site := MapSite.new()
-	site.kind = MapSite.KIND_RIVAL
-	site.name = "Deneme Beyliği"
-	site.x = 5
-	site.y = -5
-	site.level = 2
-	site.vassal = true
-	site.owner_village = s.players[0].villages[0].id
-	s.sites[site.key()] = site
-	check_eq(Commands.execute(db, s, s.players[1].id, "release_vassal", {"x": 5, "y": -5}, 1000.0)["code"],
-			Commands.FAIL_NOT_ALLOWED, "başka oyuncu serbest bırakamaz")
-	check(Commands.execute(db, s, 1, "release_vassal", {"x": 5, "y": -5}, 1000.0)["ok"])
-	check(not site.vassal)
-
-
 func test_every_spec_has_a_handler() -> void:
 	# Her komut adının _run'da bir dalı olmalı: argümanları eksik verilen bir komut FAIL_BAD_ARGS, argümansız
 	# komutlar bilinmeyen komut koduna düşmemeli.

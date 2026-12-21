@@ -260,7 +260,7 @@ func _fill_villages(db: GameDb, s: GameStateData) -> void:
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
 		if site.is_rival():
-			rows.append({"name": site.name, "owner": "Tabi" if site.vassal else "Bağımsız", "mine": false,
+			rows.append({"name": site.name, "owner": "Bağımsız", "mine": false,
 					"population": Rivals.template_population(db, site.level), "x": site.x, "y": site.y,
 					"kind": "%s · Sv %d" % [UiText.rival_kind(db, site.civ, true), site.level]})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["population"]) > int(b["population"]))
@@ -371,7 +371,6 @@ func _fill_general(db: GameDb, s: GameStateData) -> void:
 				biggest_pop = pop
 				biggest = "%s (%s, %s)" % [v.name, Pvp.display_name(p), UiText.number(pop)]
 	var rivals := 0
-	var vassals := 0
 	var camps := 0
 	var oases := 0
 	var annexed := 0
@@ -379,7 +378,6 @@ func _fill_general(db: GameDb, s: GameStateData) -> void:
 		var site: MapSite = s.sites[k]
 		if site.is_rival():
 			rivals += 1
-			vassals += 1 if site.vassal else 0
 		elif site.is_camp():
 			camps += 1
 		elif site.is_oasis():
@@ -405,7 +403,7 @@ func _fill_general(db: GameDb, s: GameStateData) -> void:
 		["Toplam nüfus", UiText.number(population)],
 		["Oyuncu başına nüfus", UiText.number(roundi(float(population) / maxi(1, s.players.size())))],
 		["En kalabalık köy", biggest if not biggest.is_empty() else "—"],
-		["Rakip (%s)" % Civilizations.rival_kinds_text(db, "ve"), "%d (%d tabi)" % [rivals, vassals]],
+		["Rakip (%s)" % Civilizations.rival_kinds_text(db, "ve"), str(rivals)],
 		["Bölge", "%d (oyuncuların elinde %d)" % [s.regions.size(), held]],
 		["Eşkıya obası", str(camps)],
 		["Vaha", "%d (%d ilhaklı)" % [oases, annexed]],

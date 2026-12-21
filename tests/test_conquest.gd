@@ -101,15 +101,13 @@ func test_sending_subasi_needs_no_village_slot() -> void:
 	check_eq(Villages.check_found(db, s, 0, 5), Villages.FAIL_NO_SLOT, "Göçmen yine hakla sınırlı")
 
 
-func test_win_with_subasi_drops_loyalty_instead_of_vassal() -> void:
+func test_win_with_subasi_drops_loyalty() -> void:
 	var db := real_db()
 	var s := _state()
 	var site := _rival(s, 5, 0, 1)
 	var events := _attack(s, site, _army(1))
 	var report: Dictionary = s.reports[0]
 	check(report["win"])
-	check(not site.vassal, "Reis varken tabi edilmez")
-	check(not report.has("vassal"))
 	var conquest: Dictionary = report["conquest"]
 	check_eq(conquest["result"], "dropped")
 	check_eq(conquest["before"], 100)

@@ -60,9 +60,6 @@ var _production_labels: Dictionary[String, Label] = {}
 var _upkeep_label := Label.new()
 var _upkeep_value := Label.new()
 var _net_label := Label.new()
-var _tribute_label := Label.new()
-var _tribute_value := Label.new()
-var _tribute_row: HBoxContainer = null
 var _net_value := Label.new()
 
 
@@ -776,10 +773,6 @@ func _build_production() -> void:
 		var value := Label.new()
 		_production_box.add_child(_row(db.resources[res_id].name, value, db.resources[res_id].color, res_id))
 		_production_labels[res_id] = value
-	_tribute_label.theme_type_variation = &"MutedLabel"
-	_tribute_value.theme_type_variation = &"SuccessLabel"
-	_tribute_row = _row_with(_tribute_label, _tribute_value)
-	_production_box.add_child(_tribute_row)
 	_upkeep_label.theme_type_variation = &"MutedLabel"
 	_production_box.add_child(_row_with(_upkeep_label, _upkeep_value))
 	_net_label.theme_type_variation = &"MutedLabel"
@@ -794,10 +787,6 @@ func _refresh_production() -> void:
 	var production := Economy.production_per_hour(db, s)
 	for res_id: String in _production_labels:
 		_production_labels[res_id].text = UiText.rate(production[res_id])
-	var tribute := Rivals.tribute_per_hour(db, s)
-	_tribute_row.visible = tribute > 0.0
-	_tribute_label.text = "Haraç · %d tabi rakip" % Rivals.vassal_count(s)
-	_tribute_value.text = "%s her kaynak" % UiText.rate(tribute)
 	var army := Economy.army_upkeep(db, s)
 	var feed := Livestock.feed_per_hour(db, s)
 	_upkeep_label.text = "Tüketim (nüfus %d%s%s)" % [Economy.population(db, s),

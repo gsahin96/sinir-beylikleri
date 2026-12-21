@@ -141,6 +141,26 @@ static func _floor(db: GameDb, v: VillageState, building_id: String) -> int:
 
 # --- Rakip beylikler ---
 
+## Mancınığın beylikteki hedefi (raporda "building" satırının kimliği).
+const RIVAL_LEVEL := "rival_level"
+
+
+## Mancınık beylikte (Görkem, 2026-12-21: beylikte işe yaramıyordu; seçimi "seviyesini düşürsün"): kazanılan saldırıdan
+## sonra sağ kalan mancınıklar beyliğin seviyesini oyuncu binalarındaki kuralla düşürür (L → L−1 için 2 + L), en az 1.
+## Taban askerleri yeni seviyeye iner; en üst seviyede durmuş büyüme yeniden başlar. Mancınık yoksa {}.
+static func rival_level_strike(db: GameDb, s: GameStateData, site: MapSite, catapults: int, t: float) -> Dictionary:
+	if catapults <= 0:
+		return {}
+	var level := site.level
+	var lost := levels_destroyed(db, catapults, level, 1)
+	if lost > 0:
+		site.level = level - lost
+		site.base_troops = Rivals.base_troops(db, site.level, site.civ)
+		if site.next_level_at <= 0.0:
+			site.next_level_at = t + Rivals.level_up_seconds(db, site.level, s.speed)
+	return {"id": RIVAL_LEVEL, "before": level, "after": level - lost, "units": catapults, "rival": true}
+
+
 ## Rakibin yıkık sur seviyeleri `t` anında (onarılanlar düşülmüş).
 static func rival_damage_at(db: GameDb, s: GameStateData, site: MapSite, t: float) -> int:
 	if site.wall_damage <= 0:

@@ -136,10 +136,6 @@ func plan_for(quest: QuestDef) -> Dictionary:
 			var n := int(c["count"])
 			_effect_building(plan, "annex_levels_per_slot", 0, n)
 			_army(plan, _oasis_defense(mini(n, 3)), n)
-		"vassals":
-			var n := int(c["count"])
-			_effect_building(plan, "vassal_levels_per_slot", 0, n)
-			_army(plan, _rival_defense(3 + n), 1)
 		"title":
 			_title(plan, str(c["title"]))
 		"villages":

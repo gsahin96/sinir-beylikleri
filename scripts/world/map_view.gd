@@ -196,7 +196,6 @@ func _entity_info(id: String) -> Dictionary:
 	elif site.is_rival():
 		info["site_color"] = site.color
 		info["site_civ"] = site.civ     # Roma şehri: taş, kiremit ve tapınak
-		info["annexed"] = site.vassal   # tabi beylik: kulelerde oyuncunun bayrağı
 	var owner_tag := ""
 	if site.is_oasis() and not site.rival_owner.is_empty():   # beyliğin tuttuğu vaha (RivalGrowth)
 		var holder: MapSite = s.sites.get(site.rival_owner, null)
@@ -209,7 +208,7 @@ func _entity_info(id: String) -> Dictionary:
 		owner_tag = "%s · " % site.name.get_slice(" · ", 0).get_slice(" ", 0)
 	elif not owner_tag.is_empty():
 		owner_tag = "%s · " % owner_tag.get_slice(" ", 0)
-	info["label"] = "%s\n%s%sSv %d" % [title, "Tabi · " if site.is_rival() and site.vassal else "", owner_tag, site.level]
+	info["label"] = "%s\n%sSv %d" % [title, owner_tag, site.level]
 	return info
 
 

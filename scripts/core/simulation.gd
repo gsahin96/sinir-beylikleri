@@ -30,7 +30,6 @@ const EVENT_HERO_REVIVED := "hero_revived"
 const EVENT_ADVENTURE := "adventure"
 const EVENT_RIVAL := "rival"
 const EVENT_RIVAL_ATTACK := "rival_attack"
-const EVENT_VASSAL := "vassal"
 const EVENT_ROUND_END := "round_end"
 const EVENT_TITLE := "title"
 ## Kervan denetimi: kaynak bekleyen köylere kervan yollandı (bkz. Caravans.tick).
@@ -73,7 +72,6 @@ const EVENT_BATTLE := "battle"
 ##   {"type": EVENT_ADVENTURE, "time": float, "result": Dictionary}     macera çıktı/kayboldu/sıradan gönderildi (bkz. Adventures.tick)
 ##   {"type": EVENT_RIVAL, "time": float, "site": MapSite, "level": int} rakip beylik seviye atladı
 ##   {"type": EVENT_RIVAL_ATTACK, "time": float, "result": Dictionary} rakip ordusu yola çıktı/vardı (bkz. Rivals.attack_tick)
-##   {"type": EVENT_VASSAL, "time": float, "result": Dictionary}  tabi beylik huzursuz / isyan etti / sadık kaldı (bkz. Rivals.vassal_tick)
 ##   {"type": EVENT_ROUND_END, "time": float, "standings": Array[Dictionary]} tur bitti (bkz. Victory.finish)
 ##   {"type": EVENT_TITLE, "time": float, "rank": int}  oyuncu yeni unvan aldı (her olaydan sonra denetlenir)
 static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionary]:
@@ -232,9 +230,6 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		var rival_attack_time := Rivals.next_attack_event_time(s)
 		if rival_attack_time > now:
 			rival_attack_time = INF
-		var vassal_time := Rivals.next_vassal_event_time(db, s)
-		if vassal_time > now:
-			vassal_time = INF
 		var round_time := Victory.end_time(db, s)
 		if round_time > now:
 			round_time = INF
@@ -256,7 +251,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 				season_time = INF   # sınırın tam üstündeyken ilerlemesiz döngü olmasın
 		var first := minf(minf(minf(job_time, delivery_time), minf(arrival_time, raid_time)),
 				minf(minf(minf(research_time, governor_time), minf(revive_time, adventure_time)),
-				minf(minf(rival_time, rival_attack_time), minf(minf(vassal_time, round_time), minf(caravan_time,
+				minf(minf(rival_time, rival_attack_time), minf(round_time, minf(caravan_time,
 				minf(minf(order_time, minf(tree_time, ruler_time)), minf(minf(auto_raid_time, bot_time), blessing_time)))))))
 		first = minf(minf(minf(minf(minf(first, joint_time), bazaar_time), battle_time), workshop_time), season_time)
 		if first == INF:
@@ -319,7 +314,7 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 		if adventure_time == first or bazaar_time == first:
 			pass   # çarşı yalnızca altını ve çantayı değiştirir; maceranın belirmesi / kaybolması köylerin üretimini, valiyi, köy emrini etkilemez
 		elif touched == null or round_time == first or raid_time == first or rival_time == first \
-				or vassal_time == first or rival_attack_time == first or arrival_time == first or joint_time == first \
+				or rival_attack_time == first or arrival_time == first or joint_time == first \
 				or battle_time == first or season_time == first:
 			governor_cache.clear()   # baskın, sefer varışı, rakipler, tur: başka oyuncuları da etkileyebilir
 			order_cache.clear()
@@ -406,9 +401,6 @@ static func advance(db: GameDb, s: GameStateData, now: float) -> Array[Dictionar
 					rival_event["news"] = result["news"]
 					rival_event["text"] = result["text"]
 				events.append(rival_event)
-		elif vassal_time == first:
-			for result in Rivals.vassal_tick(db, s, event_time):
-				events.append({"type": EVENT_VASSAL, "time": event_time, "result": result, "player": result["player"]})
 		elif rival_attack_time == first:
 			for result in Rivals.attack_tick(db, s, event_time, now):
 				var event := {"type": EVENT_RIVAL_ATTACK, "time": event_time, "result": result}

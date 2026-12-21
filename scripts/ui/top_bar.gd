@@ -191,12 +191,10 @@ func _refresh_gold() -> void:
 	var income := Gold.income_breakdown(db, s)
 	var lines := PackedStringArray(["%s: %s (hazine; depoya girmez, yağmalanmaz)" % [db.gold.name,
 			UiText.number(Gold.amount(s))]])
-	var total: float = income["vein"] + income["tribute"]
+	var total: float = income["vein"]
 	lines.append("Saatlik gelir: %s" % UiText.decimal(total))
 	if int(income["veins"]) > 0:
 		lines.append("  %d altın damarı: %s/sa" % [income["veins"], UiText.decimal(income["vein"])])
-	if int(income["vassals"]) > 0:
-		lines.append("  %d tabi beylik haracı: %s/sa" % [income["vassals"], UiText.decimal(income["tribute"])])
 	lines.append("Altın damarlarını ilhak et, obaları ve beylikleri yağmala, maceralarda kese bul.")
 	lines.append("Seçkin birlikler ve hükümdarlar altın da ister.")
 	lines.append("Tıkla: Çarşı")

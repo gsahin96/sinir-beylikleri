@@ -102,14 +102,6 @@ static func date_time(unix_time: float) -> String:
 	return "%02d.%02d.%04d %02d:%02d" % [t["day"], t["month"], t["year"], t["hour"], t["minute"]]
 
 
-## Tabiiyet hakkının nereden geldiği, veriden: "Merkez Konak her 3 seviyede 1 hak".
-static func vassal_slot_hint(db: GameDb) -> String:
-	var parts := PackedStringArray()
-	for b in db.buildings_with_effect("vassal_levels_per_slot"):
-		parts.append("%s her %d seviyede 1 hak" % [b.name, int(b.effects["vassal_levels_per_slot"])])
-	return ", ".join(parts)
-
-
 ## İnşaat süresinin ipucu: geliştirmeler olmadan ne kadar süreceği, şimdiki süre ve kısaltanlar (Görkem, 2026-12-16).
 ## `seconds`: şimdiki süre (Construction.*_time_at); normal süre = seconds / build_time_factor.
 static func build_time_tooltip(db: GameDb, s: GameStateData, seconds: float) -> String:
@@ -163,8 +155,6 @@ static func building_effects(db: GameDb, building: BuildingDef, level: int) -> P
 			lines.append("Takas kapalı")
 	if fx.has("annex_levels_per_slot"):
 		lines.append("Vaha ilhak hakkı %d" % floori(level / float(fx["annex_levels_per_slot"])))
-	if fx.has("vassal_levels_per_slot"):
-		lines.append("Tabiiyet hakkı %d" % floori(level / float(fx["vassal_levels_per_slot"])))
 	if fx.has("research_tree"):
 		var tree: Dictionary = fx["research_tree"]
 		var tiers: Array[int] = tree["tier_levels"]
@@ -255,7 +245,7 @@ static func siege_lines(db: GameDb, report: Dictionary) -> Array:
 		var b: Dictionary = siege["building"]
 		var unit := _siege_unit_name(db, sent, UnitDef.SIEGE_BUILDING, "Mancınık")
 		var id := str(b.get("id", ""))
-		var name := db.buildings[id].name if db.buildings.has(id) else id
+		var name := "Beyliğin seviyesi" if id == Siege.RIVAL_LEVEL else (db.buildings[id].name if db.buildings.has(id) else id)
 		var before := int(b.get("before", 0))
 		var after := int(b.get("after", 0))
 		var note := ""
@@ -1482,8 +1472,6 @@ static func send_failure(code: String) -> String:
 			return joint_failure(code)
 		Expeditions.FAIL_INVALID_TARGET:
 			return "Bu kareye sefer gönderilemez"
-		Expeditions.FAIL_VASSAL:
-			return "Bu rakip sana tabi; saldırılamaz."
 		Expeditions.FAIL_ANNEXED:
 			return "Bu vaha zaten köyüne bağlı"
 		Expeditions.FAIL_NO_TROOPS:
@@ -1685,7 +1673,7 @@ static func building_requirement_lines(db: GameDb, s: GameStateData, building_id
 
 
 ## Üst çubuktaki kaynak kutusunun ipucu (BBCode): kaynağın saatlik üretiminin nereden geldiği (Economy.production_breakdown;
-## araziler, vahalar, üretim binası, araştırma ağacı, Cami/Templum/Hof, hükümdar, kahraman, haraç), tüketilen kaynakta
+## araziler, vahalar, üretim binası, araştırma ağacı, Cami/Templum/Hof, hükümdar, kahraman), tüketilen kaynakta
 ## tüketim ve net. Görkem'in isteği, 2026-12-11.
 static func production_tooltip(db: GameDb, s: GameStateData, res_id: String) -> String:
 	var parts: Array = Economy.production_breakdown(db, s).get(res_id, [])
@@ -1702,7 +1690,7 @@ static func production_tooltip(db: GameDb, s: GameStateData, res_id: String) -> 
 		var amount := float(part["amount"])
 		var name := _production_source_name(db, s, res_id, part)
 		var share := ""
-		if part["source"] not in [Economy.SOURCE_FIELDS, Economy.SOURCE_TRIBUTE] and base > 0.0:
+		if part["source"] != Economy.SOURCE_FIELDS and base > 0.0:
 			share = " [color=%s](%s%%%s)[/color]" % [muted, "−" if amount < 0.0 else "+", percent(absf(amount) / base)]
 		var color := "" if part["source"] == Economy.SOURCE_FIELDS else (green if amount >= 0.0 else "#C0392B")
 		var value := rate(amount)
@@ -1723,7 +1711,7 @@ static func production_tooltip(db: GameDb, s: GameStateData, res_id: String) -> 
 				+ "[/right][/cell][cell][b]Net[/b][/cell][cell padding=18,0,0,0][right][b]%s[/b][/right][/cell][/table]") \
 				% [muted, who, rate(-upkeep), rate(total - upkeep)])
 	if parts.size() == 1:
-		lines.append("[color=%s]Vaha, üretim binası, araştırma ağacı veya haraç eklenince burada görünür.[/color]" % muted)
+		lines.append("[color=%s]Vaha, üretim binası veya araştırma ağacı eklenince burada görünür.[/color]" % muted)
 	return "\n".join(lines)
 
 
@@ -1753,8 +1741,6 @@ static func _production_source_name(db: GameDb, s: GameStateData, res_id: String
 					", ".join(s.rulers.map(func(id: String) -> String: return Rulers.name_of(db, id)))]
 		Economy.SOURCE_HERO:
 			return "Kahraman: %s" % s.hero_name
-		Economy.SOURCE_TRIBUTE:
-			return "Haraç (%d tabi rakip)" % Rivals.vassal_count(s)
 		Economy.SOURCE_SEASON:
 			return "Mevsim: %s" % Seasons.current(db, s)["name"]
 		Economy.SOURCE_HERD:

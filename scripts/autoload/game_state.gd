@@ -601,7 +601,7 @@ static func _site_signature(sites: Variant) -> Dictionary:
 	if sites is Dictionary:
 		for k: Variant in sites:
 			var sd: Dictionary = sites[k] if sites[k] is Dictionary else {}
-			result[str(k)] = [sd.get("kind"), sd.get("level"), sd.get("annexed"), sd.get("vassal"), sd.get("owner"),
+			result[str(k)] = [sd.get("kind"), sd.get("level"), sd.get("annexed"), sd.get("owner"),
 					sd.get("name")]
 	return result
 
@@ -1395,16 +1395,6 @@ func request_release_oasis(x: int, y: int) -> void:
 	EventBus.notification_posted.emit("%s serbest bırakıldı; ilhak hakkın boşaldı" % UiText.site_name(db, site), "info")
 
 
-func request_release_vassal(x: int, y: int) -> void:
-	var result := _command("release_vassal", {"x": x, "y": y})
-	if not result["ok"]:
-		return
-	EventBus.sites_changed.emit()
-	EventBus.resources_changed.emit()
-	EventBus.raid_changed.emit()
-	EventBus.notification_posted.emit("%s serbest bırakıldı; yeniden rakibin" % result["name"], "info")
-
-
 func request_set_rival_attacks_enabled(enabled: bool) -> void:
 	if not _command("set_rival_attacks_enabled", {"enabled": enabled})["ok"]:
 		return
@@ -1762,17 +1752,6 @@ func _handle_event(event: Dictionary) -> void:
 				EventBus.sound_requested.emit("fanfare")
 			elif not winner.is_empty():
 				EventBus.notification_posted.emit("Tur bitti: %s kazandı" % str(winner["name"]), "warning")
-		Simulation.EVENT_VASSAL:
-			var vassal_result: Dictionary = event["result"]
-			var vassal: MapSite = vassal_result["site"]
-			EventBus.sites_changed.emit()
-			if vassal_result["kind"] == "unrest":
-				EventBus.notification_posted.emit("%s huzursuz: ordun zayıf kalırsa isyan edecek" % vassal.name, "warning")
-			else:
-				EventBus.resources_changed.emit()
-				EventBus.reports_changed.emit()
-				EventBus.raid_changed.emit()
-				EventBus.notification_posted.emit("%s isyan etti! Haraç kesildi, yeniden rakibin" % vassal.name, "error")
 		Simulation.EVENT_RIVAL_ATTACK:
 			var result: Dictionary = event["result"]
 			var attacker: MapSite = result["site"]
@@ -2044,14 +2023,8 @@ func _handle_expedition(result: Dictionary) -> void:
 						"warning" if report["conquest"]["result"] == "no_slot" else "success")
 			elif report["win"] and report.has("conquest"):
 				pass  # fetih bildirimi "conquered" olayında
-			elif report["win"] and report.get("vassal", "") == "vassal":
-				EventBus.resources_changed.emit()
-				EventBus.raid_changed.emit()
-				EventBus.notification_posted.emit("Zafer! %s tabi oldu, haraç ödeyecek%s" % [name,
-						UiText.healed_suffix(report)], "success")
 			elif report["win"]:
-				var no_slot := " (tabi etmek için hak yok: Konak'ı yükselt)" if report.get("vassal", "") == "no_slot" else ""
-				EventBus.notification_posted.emit("Zafer! %s yağmalandı%s%s" % [name, UiText.healed_suffix(report), no_slot],
+				EventBus.notification_posted.emit("Zafer! %s yağmalandı%s" % [name, UiText.healed_suffix(report)],
 						"success")
 			elif report.get("retreated", false):
 				EventBus.notification_posted.emit("Ordun %s savaşından çekildi" % name, "warning")

@@ -246,7 +246,7 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 
 	match kind:
 		Expeditions.REPORT_REBELLION:
-			_add_note("İsyan etti: haraç kesildi, yeniden rakibin. Tekrar tabi etmek için savunmasını kır.", &"DangerLabel")
+			_add_note("İsyan etti: haraç kesildi, yeniden rakibin.", &"DangerLabel")   # eski rapor (tabi etme 2026-12-21'de kalktı)
 		Expeditions.REPORT_ADVENTURE:
 			var hero_side := _own_side(db, report, ReportSide.ROLE_ATTACKER, "Kahraman", {}, {}, {})
 			_add_loot(db, hero_side, "Ödül", report.get("loot", {}), 0)
@@ -356,13 +356,6 @@ func _show_detail(db: GameDb, report: Dictionary) -> void:
 				_:
 					own.add_info_text("İlhak", "İlhak edilemedi." if team
 							else UiText.annex_failure(db, GameState.data, str(report["annex"])), &"WarningLabel")
-			match str(report.get("vassal", "")):
-				"vassal":
-					own.add_info_text("Tabiiyet", ("Tabi oldu, haracı %s alacak." % _owner_name(report))
-							if team else "Sana tabi oldu: haraç ödeyecek, saldırmayacak.", &"SuccessLabel")
-				"no_slot":
-					own.add_info_text("Tabiiyet", "Tabi etmek için boş hak yoktu." if team
-							else "Tabi etmek için boş hakkın yoktu (%s)." % UiText.vassal_slot_hint(db), &"WarningLabel")
 			_add_points(own, report)
 			_detail.add_child(own)
 			if str(report.get("site_kind", "")) != JointAttacks.SITE_KIND_CAMP:

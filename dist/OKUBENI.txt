@@ -275,8 +275,8 @@ Kimseyi beklemeden denemek için:
     birikir: köyü Reis'le alan ZP'sini de alır, mancınık Merkez Konak'ı
     yıkarsa silinir.
   - ALTIN: köyde değil hazinende durur, yağmalanmaz. Altın damarını
-    kahramanla ilhak ederek, oba ve beylik ganimetinden, haraçtan ve
-    macera keselerinden gelir. Seçkin birlikler ve hükümdarlar altın
+    kahramanla ilhak ederek, oba ve beylik ganimetinden ve macera
+    keselerinden gelir. Seçkin birlikler ve hükümdarlar altın
     ister. ÇARŞI'da (bir köyde Pazar 1) kahraman eşyaları ve parşömenler
     altınla alınıp satılır; gezgin tüccarlar da mal getirir.
   - MEVSİMLER: yıl 30 oyun günü, ilkbaharla başlar. Yazın tahıl +%15,

@@ -92,15 +92,6 @@ func test_rivals_accumulate_vp_per_game_day() -> void:
 	check_eq(standings[2]["kind"], Victory.HOLDER_PLAYER)
 
 
-func test_vassal_keeps_accumulating_for_itself() -> void:
-	var db := real_db()
-	var s := _state()
-	s.sites["5,0"].vassal = true
-	Simulation.advance(db, s, 1000.0 + DAY)
-	check_approx(_vp(s, 5, 0), 1.0, 0.001)
-	check_approx(Victory.player_vp(s), 0.0, 0.0001, "tabi beylik ZP vermez")
-
-
 func test_conquest_takes_accumulated_vp() -> void:
 	var db := real_db()
 	var s := _state()

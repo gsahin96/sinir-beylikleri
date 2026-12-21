@@ -297,6 +297,26 @@ func test_rams_break_rival_wall_which_repairs() -> void:
 	check_approx(back.wall_damage_time, t, 0.01)
 
 
+## Görkem (2026-12-21): "mancınık beylikte işe yaramadı"; seçimi seviyesini düşürsün (oyuncu binalarıyla aynı kural).
+func test_catapults_lower_rival_level() -> void:
+	var db := real_db()
+	var pair := _state_with_rival(5)
+	var s: GameStateData = pair[0]
+	var site: MapSite = pair[1]
+	s.troops["mancinik"] = 13
+	s.troops["kilic"] = 1000
+	check_eq(Expeditions.send(db, s, Expedition.TYPE_ATTACK, 5, 0, _troops({"mancinik": 13, "kilic": 1000}), 1000.0),
+			Expeditions.RESULT_OK)
+	Simulation.advance(db, s, s.moves[0].end_time)
+	var report: Dictionary = s.reports[0]
+	check(report["win"], "zafer")
+	check_eq(report["siege"]["building"], {"id": Siege.RIVAL_LEVEL, "before": 5, "after": 3, "units": 13, "rival": true},
+			"5 → 4 için 7, 4 → 3 için 6 mancınık")
+	check_eq(site.level, 3)
+	check_eq(site.base_troops, Rivals.base_troops(db, 3, site.civ), "taban askerler yeni seviyede")
+	check(not UiText.siege_lines(db, report).is_empty() and str(UiText.siege_lines(db, report)[0][1]).contains("Beyliğin seviyesi"))
+
+
 func test_rams_do_nothing_at_camps() -> void:
 	var db := real_db()
 	var s := new_state(1000.0)

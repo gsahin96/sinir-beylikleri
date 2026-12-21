@@ -19,7 +19,6 @@ var camp_cap_per_level: float = 0.0
 var rival_start_per_level: float = 0.0
 var rival_growth_per_level_hour: float = 0.0
 var rival_cap_per_level: float = 0.0
-var rival_tribute_per_level_hour: float = 0.0
 var adventure_chance: float = 0.0
 var adventure_base: float = 0.0
 var adventure_per_distance: float = 0.0
@@ -52,12 +51,10 @@ static func parse(d: Dictionary, check: DataCheck) -> GoldDef:
 	def.camp_growth_per_level_hour = check.get_number(camps, "growth_per_level_hour", "camps", 0.0)
 	def.camp_cap_per_level = check.get_number(camps, "cap_per_level", "camps", 0.0)
 	var rivals := check.get_dict(d, "rivals", "")
-	check.check_keys(rivals, "rivals", ["start_per_level", "growth_per_level_hour", "cap_per_level",
-			"tribute_per_level_hour"])
+	check.check_keys(rivals, "rivals", ["start_per_level", "growth_per_level_hour", "cap_per_level"])
 	def.rival_start_per_level = check.get_number(rivals, "start_per_level", "rivals", 0.0)
 	def.rival_growth_per_level_hour = check.get_number(rivals, "growth_per_level_hour", "rivals", 0.0)
 	def.rival_cap_per_level = check.get_number(rivals, "cap_per_level", "rivals", 0.0)
-	def.rival_tribute_per_level_hour = check.get_number(rivals, "tribute_per_level_hour", "rivals", 0.0)
 	var adv := check.get_dict(d, "adventures", "")
 	check.check_keys(adv, "adventures", ["chance", "base", "per_distance"])
 	def.adventure_chance = check.get_number(adv, "chance", "adventures", 0.0, 1.0)

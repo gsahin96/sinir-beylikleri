@@ -29,6 +29,7 @@ var _ruler_key := ""
 ## Mancınık hedefi (bina kimliği; ilk öğe "" = rastgele).
 var _siege_row := HBoxContainer.new()
 var _siege_target := OptionButton.new()
+var _siege_rival := Label.new()
 var _siege_ids: Array[String] = []
 ## Satırları yeniden kurmak gerekip gerekmediğini anlamak için köydeki birlik türleri.
 var _row_key := ""
@@ -62,9 +63,11 @@ func _init() -> void:
 	_siege_row.add_child(siege_label)
 	_siege_target.focus_mode = Control.FOCUS_NONE
 	_siege_target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_siege_target.tooltip_text = ("Yalnızca oyuncu köylerinde: saldırıyı kazanırsan sağ kalan mancınıklar bu binayı vurur "
-			+ "(köyde yoksa rastgele bir binayı). Sur'u koçbaşılar yıkar.")
+	_siege_target.tooltip_text = ("Oyuncu köyünde: saldırıyı kazanırsan sağ kalan mancınıklar bu binayı vurur "
+			+ "(Rastgele ya da köyde yoksa rastgele bir binayı). Sur'u koçbaşılar yıkar.")
 	_siege_row.add_child(_siege_target)
+	_siege_rival.text = "Beyliğin seviyesi"   # beylikte tek hedef (Görkem, 2026-12-21)
+	_siege_row.add_child(_siege_rival)
 	_siege_row.visible = false
 	add_child(_siege_row)
 	_empty.theme_type_variation = &"MutedLabel"
@@ -296,9 +299,19 @@ func _update_info() -> void:
 			_info.text += "\n" + _ram_preview(db, rams)
 		_attack.disabled = false
 	_scout.disabled = _selected(true).is_empty()
-	# Mancınık yalnızca oyuncu köyünde bina vurur (obada, vahada, rakipte hedef yok).
-	_siege_row.visible = not _reinforce and not _support and not _join \
-			and Siege.count(db, troops, UnitDef.SIEGE_BUILDING) > 0 and Pvp.target_village(GameState.data, _x, _y) != null
+	# Mancınık oyuncu köyünde bina, beylikte seviyesini vurur (obada ve vahada hedef yok).
+	var site: MapSite = GameState.data.sites.get(MapSite.key_of(_x, _y), null)
+	var rival := site != null and site.is_rival()
+	var catapults := Siege.count(db, troops, UnitDef.SIEGE_BUILDING)
+	_siege_row.visible = not _reinforce and not _support and not _join and catapults > 0 \
+			and (rival or Pvp.target_village(GameState.data, _x, _y) != null)
+	_siege_target.visible = not rival
+	_siege_rival.visible = rival
+	if _siege_row.visible and rival:
+		var lost := Siege.levels_destroyed(db, catapults, site.level, 1)
+		_info.text += "\n" + ("Mancınık: kazanırsan sağ kalanlar beyliğin seviyesini düşürür, %d → %d." % [site.level,
+				site.level - lost] if lost > 0 else "Mancınık: beyliği %d → %d indirmek için %d mancınık gerekir." % [
+				site.level, site.level - 1, Siege.units_for_level(db, site.level)])
 
 
 ## Koçbaşıların savaştan önce Suru ne kadar yıkacağı (Görkem, 2026-12-18: "önce koçbaşı suru yıksın, sonra sur
@@ -331,7 +344,7 @@ func _send(type: String) -> void:
 		type = Expedition.TYPE_JOIN
 	var rulers: Array[String] = _selected_rulers() if type in [Expedition.TYPE_ATTACK, Expedition.TYPE_JOIN] \
 			else ([] as Array[String])
-	var siege_target := _siege_ids[_siege_target.selected] if _siege_row.visible and _siege_target.selected > 0 \
+	var siege_target := _siege_ids[_siege_target.selected] if _siege_target.visible and _siege_row.visible and _siege_target.selected > 0 \
 			and _siege_target.selected < _siege_ids.size() else ""
 	if GameState.request_send(type, _x, _y, troops, with_hero, rulers, siege_target):
 		for spin: SpinBox in _spins.values():

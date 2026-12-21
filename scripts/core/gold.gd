@@ -6,7 +6,6 @@ extends RefCounted
 ##     Biriken altını yağmalanır; ilhak edilince sahibinin hazinesine saatte veins.income_per_hour × hız.
 ##   - Oba ve beylik ganimeti: obalarda ve rakiplerde biriken altın, yağmada diğer kaynaklarla taşınır
 ##     (Combat.take_loot); seferin ganimeti dönünce Economy.gain onu hazineye koyar.
-##   - Haraç: tabi beylik saatte rivals.tribute_per_level_hour × seviye × hız.
 ##   - Macera kesesi (Adventures.resolve; ganimetle dönüşte hazineye).
 ## Harcama: seçkin birlikler (UnitDef.gold, Training) ve hükümdarlar (RulersDef.gold_cost, Rulers).
 
@@ -40,29 +39,24 @@ static func is_own(s: GameStateData, site: MapSite) -> bool:
 	return s.village_by_id(World.owner_id(s, site)) != null
 
 
-## Bağlam oyuncusunun saatlik altın geliri (oyun hızı dahil): ilhaklı damarlar + tabi beyliklerin haracı.
+## Bağlam oyuncusunun saatlik altın geliri (oyun hızı dahil): ilhaklı damarlar.
 static func income_per_hour(db: GameDb, s: GameStateData) -> float:
 	var total := 0.0
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
 		if is_vein(site) and site.annexed and is_own(s, site):
 			total += db.gold.vein_income_per_hour
-		elif site.is_rival() and site.vassal and is_own(s, site):
-			total += db.gold.rival_tribute_per_level_hour * site.level
 	return total * s.speed
 
 
-## Gelirin dökümü: {"veins": adet, "vein": saatlik, "vassals": adet, "tribute": saatlik} (hız dahil; arayüz).
+## Gelirin dökümü: {"veins": adet, "vein": saatlik} (hız dahil; arayüz).
 static func income_breakdown(db: GameDb, s: GameStateData) -> Dictionary:
-	var result := {"veins": 0, "vein": 0.0, "vassals": 0, "tribute": 0.0}
+	var result := {"veins": 0, "vein": 0.0}
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
 		if is_vein(site) and site.annexed and is_own(s, site):
 			result["veins"] += 1
 			result["vein"] += db.gold.vein_income_per_hour * s.speed
-		elif site.is_rival() and site.vassal and is_own(s, site):
-			result["vassals"] += 1
-			result["tribute"] += db.gold.rival_tribute_per_level_hour * site.level * s.speed
 	return result
 
 

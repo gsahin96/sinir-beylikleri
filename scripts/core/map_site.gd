@@ -42,10 +42,8 @@ var troop_growth_at: float = 0.0
 var regen: Dictionary[String, float] = {}
 ## Rakibin sıradaki saldırı denemesinin anı (0 = kurulmadı).
 var next_attack_at: float = 0.0
-## Tabi mi; sıradaki isyan kontrolünün anı; bu kontrol için "huzursuz" uyarısı verildi mi.
-var vassal: bool = false
-var rebellion_check_at: float = 0.0
-var rebellion_warned: bool = false
+## Savunma birliklerinin dolacağı sayının çarpanı (savunanları sıfırlandıkça büyür; Rivals.note_defeat, Görkem 2026-12-21).
+var defense_boost: float = 1.0
 ## Rakibin sadakati (0..loyalty_max; Reis düşürür, saatte toparlanır; 0'da fethedilir). Okumada eksikse -1
 ## (SaveCodec tam sadakate çevirir).
 var loyalty: float = 0.0
@@ -112,8 +110,7 @@ func to_dict() -> Dictionary:
 		"base_troops": base_troops.duplicate(), "troops": troops.duplicate(), "stash": stash.duplicate(),
 		"last": last, "respawn_at": respawn_at, "intel": intel.duplicate(true), "annexed": annexed,
 		"name": name, "color": color, "civ": civ, "next_level_at": next_level_at, "regen": regen.duplicate(),
-		"next_attack_at": next_attack_at, "vassal": vassal, "rebellion_check_at": rebellion_check_at,
-		"rebellion_warned": rebellion_warned, "owner": owner_village, "loyalty": loyalty,
+		"next_attack_at": next_attack_at, "defense_boost": defense_boost, "owner": owner_village, "loyalty": loyalty,
 		"attack_points": attack_points, "defense_points": defense_points, "vp": vp,
 		"wall_damage": {"levels": wall_damage, "time": wall_damage_time},
 		"scouted": scouted.duplicate(true), "grudges": grudges.duplicate(), "pace": pace, "holds": holds,
@@ -162,9 +159,7 @@ static func from_dict(d: Dictionary) -> MapSite:
 	site.next_expand_at = float(d.get("next_expand_at", 0.0)) if typeof(d.get("next_expand_at")) in [TYPE_INT, TYPE_FLOAT] else 0.0
 	site.next_found_at = float(d.get("next_found_at", 0.0)) if typeof(d.get("next_found_at")) in [TYPE_INT, TYPE_FLOAT] else 0.0
 	site.rival_owner = str(d.get("rival_owner", "")) if d.get("rival_owner") is String else ""
-	site.vassal = d.get("vassal") is bool and d["vassal"]
-	site.rebellion_check_at = float(d.get("rebellion_check_at", 0.0))
-	site.rebellion_warned = d.get("rebellion_warned") is bool and d["rebellion_warned"]
+	site.defense_boost = maxf(1.0, float(d["defense_boost"])) if typeof(d.get("defense_boost")) in [TYPE_INT, TYPE_FLOAT] else 1.0
 	site.loyalty = float(d["loyalty"]) if typeof(d.get("loyalty")) in [TYPE_INT, TYPE_FLOAT] else -1.0
 	site.attack_points = maxf(0.0, float(d["attack_points"])) if typeof(d.get("attack_points")) in [TYPE_INT, TYPE_FLOAT] else 0.0
 	site.defense_points = maxf(0.0, float(d["defense_points"])) if typeof(d.get("defense_points")) in [TYPE_INT, TYPE_FLOAT] else 0.0

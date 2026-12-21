@@ -186,8 +186,6 @@ static func quest_needs(db: GameDb, quest: QuestDef) -> Array[Dictionary]:
 			_effect_need(db, "blessings", 1, needs)
 		"annexed":
 			_slot_need(db, "annex_levels_per_slot", int(c["count"]), needs)
-		"vassals":
-			_slot_need(db, "vassal_levels_per_slot", int(c["count"]), needs)
 		"villages":
 			if int(c["count"]) > 1:
 				_unit_needs(db, _unit_with(db, "settler"), needs)

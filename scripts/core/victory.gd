@@ -113,7 +113,7 @@ static func member(s: GameStateData, key: String) -> Object:
 
 ## Bölgelerdeki yarış: bölge kimliği → taraf → {"population": int, "members": [[köy ya da beylik yeri, nüfus], ...]}.
 ## Oyuncuların bütün köyleri (başkent dahil) nüfuslarıyla, beyliklerin bütün yerleri (merkez, kurduğu köyler, aldığı
-## beylikler; tabi olanlar dahil) köy şablonunun nüfusuyla (Rivals.template_population) sayılır.
+## beylikler) köy şablonunun nüfusuyla (Rivals.template_population) sayılır.
 static func tally(db: GameDb, s: GameStateData) -> Dictionary:
 	var result := {}
 	if s.regions.is_empty():
@@ -284,7 +284,7 @@ static func battle_points(db: GameDb, killed: Dictionary[String, int]) -> float:
 
 
 ## Güncel sıralama, `sort_key`e (RANK_KEYS) göre azalan; eşitlikte oyuncular önde. Satırlar tüm oyuncular ve
-## haritadaki rakip beylikler (tabi olanlar dahil). Her eleman:
+## haritadaki rakip beylikler. Her eleman:
 ## {"kind": HOLDER_PLAYER | HOLDER_RIVAL, "player_id": int (beylikte 0), "name": String, "color": String,
 ##  "vp": float, "vp_per_day": float, "regions": int, "villages": int (beylikte ailesinin yerleri), "population": int,
 ##  "attack": float, "defense": float}

@@ -70,7 +70,6 @@ var _raid_value: Label = null
 var _rival_attack_value: Label = null
 var _rival_site: MapSite = null
 ## Tabi beylikte isyan durumu (canlı; yoksa null).
-var _rival_power_value: Label = null
 var _rival_conquest_value: Label = null
 
 
@@ -258,8 +257,6 @@ func _on_button_pressed() -> void:
 					GameState.request_unqueue_adventure(a.id)
 				else:
 					GameState.request_queue_adventure(a.id)
-			elif GameState.data.site_at(xy.x, xy.y) != null and GameState.data.site_at(xy.x, xy.y).vassal:
-				GameState.request_release_vassal(xy.x, xy.y)
 			elif World.check_release(GameState.data, GameState.data.site_at(xy.x, xy.y)) == World.RESULT_OK:
 				GameState.request_release_oasis(xy.x, xy.y)
 			else:
@@ -378,7 +375,6 @@ func _refresh() -> void:
 		return
 	_raid_value = null
 	_rival_attack_value = null
-	_rival_power_value = null
 	_rival_conquest_value = null
 	_rival_site = null
 	for child in _details.get_children():
@@ -615,9 +611,6 @@ func _fill_tile(db: GameDb, s: GameStateData) -> void:
 				_button.text = "Serbest bırak (hak boşalır)"
 			else:
 				_add_detail("Durum", "İlhak edildi%s" % (", %s köyüne bağlı" % bound.name if bound != null else ""))
-		elif site.vassal:
-			_button.visible = true
-			_button.text = "Serbest bırak"
 		else:
 			_fill_intel(db, s, site)
 			_send.visible = true
@@ -804,18 +797,9 @@ func _add_region_details(s: GameStateData, xy: Vector2i) -> void:
 			holder_text])
 
 
-## Rakip beylik: güç, sur, büyüme, saldırı durumu, tabiiyet; tabi beylikte haraç ve isyan durumu.
+## Rakip beylik: güç, sur, büyüme, saldırı durumu, savunma artışı, fetih.
 func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
-	if site.vassal:
-		_description.text = "Sana tabi bir %s. Haraç öder, saldırmaz. Ordun onunkinden zayıf kalırsa isyan eder." \
-				% UiText.rival_kind(db, site.civ)
-		_add_detail("Güç", "Seviye %d / %d" % [site.level, db.rivals.max_level])
-		_rival_site = site
-		_rival_attack_value = _add_detail("Haraç", _rival_attack_text(db, s, site))
-		_rival_power_value = _add_detail("İsyan", _rival_loyalty_text(db, s, site))
-		_add_detail("Tabiiyet", "%d / %d hak" % [Rivals.vassal_count(s), Rivals.vassal_slots(db, s)])
-		return
-	_description.text = "Komşu bir %s." % UiText.rival_kind(db, site.civ) + " Zamanla güçlenir; yağmalayınca ganimet kazanırsın, kayıpları yavaş yavaş toparlanır. Savunmasını kırarsan (boş hakkın varsa) sana tabi olur. Ordunda Reis varsa tabi etmek yerine sadakatini düşürür; sadakat 0'a inince köyün olur."
+	_description.text = "Komşu bir %s." % UiText.rival_kind(db, site.civ) + " Zamanla güçlenir; yağmalayınca ganimet kazanırsın, kayıpları yavaş yavaş toparlanır. Savunmasını her kırışında daha çok savunma askeri yetiştirir. Ordunda Reis varsa sadakati düşer; sadakat 0'a inince köyün olur."
 	_add_detail("Medeniyet", "%s (%s birlikleriyle savunur)" % [Civilizations.name_of(db, site.civ),
 			Civilizations.name_of(db, site.civ)])
 	var root := RivalGrowth.root_of(s, site)
@@ -833,7 +817,7 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	if wall_level < site.level:
 		wall_text += " · koçbaşıyla yıkık: seviye %d / %d, onarılıyor" % [wall_level, site.level]
 	_add_detail("Sur", wall_text)
-	if site.next_level_at > 0.0 and not site.vassal:
+	if site.next_level_at > 0.0:
 		_add_detail("Güçlenme", "%s sonra seviye %d" % [UiText.duration(maxf(0.0, site.next_level_at - GameClock.now())),
 				site.level + 1])
 	_rival_site = site
@@ -851,9 +835,8 @@ func _fill_rival(db: GameDb, s: GameStateData, site: MapSite) -> void:
 	if grudge > now:
 		_add_detail("Kin", "Ona saldırdığın ya da onu keşfettiğin için %s boyunca önce seni hedefler"
 				% UiText.duration(grudge - now))
-	var slots := Rivals.vassal_slots(db, s)
-	_add_detail("Tabiiyet", "%d / %d hak kullanılıyor" % [Rivals.vassal_count(s), slots] if slots > 0
-			else "Hakkın yok (%s)" % UiText.vassal_slot_hint(db))
+	if site.defense_boost > 1.0:   # savunanları sıfırlandıkça (Rivals.note_defeat)
+		_add_detail("Savunma", "Yenilgilerden sonra savunma askerleri ×%s" % UiText.decimal(site.defense_boost))
 	_rival_conquest_value = _add_detail("Sadakat", _rival_conquest_text(db, s, site))
 	_add_detail("Fetih", "Ordunda Reis varsa sadakat düşer, 0'da köyün olur (köy hakkı gerekmez)")
 
@@ -867,20 +850,8 @@ static func _rival_conquest_text(db: GameDb, s: GameStateData, site: MapSite) ->
 	return text
 
 
-## Tabi beylikte isyan durumu: sıradaki kontrol ve iki tarafın ordu gücü.
-static func _rival_loyalty_text(db: GameDb, s: GameStateData, site: MapSite) -> String:
-	var mine := roundi(Rivals.player_power(db, s))
-	var theirs := roundi(Rivals.site_power(db, site) * db.rivals.rebellion_power_ratio)
-	var verdict := "isyan eder" if Rivals.is_restless(db, s, site) else "sadık kalır"
-	return "Kontrol ~%s sonra: ordunun gücü %s, beyliğin %s → %s" % [
-			UiText.duration(maxf(0.0, site.rebellion_check_at - GameClock.now())), UiText.number(mine),
-			UiText.number(theirs), verdict]
-
-
 ## Rakibin köye saldırı durumu: yolda, sonraki deneme, seviye yetmiyor veya kapalı.
 static func _rival_attack_text(db: GameDb, s: GameStateData, site: MapSite) -> String:
-	if site.vassal:
-		return "Her kaynaktan saatte %s" % UiText.number(roundi(db.rivals.tribute_per_level_hour * site.level * s.speed))
 	for army in s.rival_attacks:
 		if Rivals.site_of(s, army) == site:
 			return "Ordusu köyüne yürüyor: %s kaldı" % UiText.duration(maxf(0.0, army.end_time - GameClock.now()))
@@ -1118,8 +1089,6 @@ func _refresh_live() -> void:
 				var send_result := Expeditions.check_send(db, s, Expedition.TYPE_ADVENTURE, xy.x, xy.y,
 						{} as Dictionary[String, int], true)
 				reason = "" if send_result == Expeditions.RESULT_OK else UiText.send_failure(send_result)
-			elif site != null and site.vassal:
-				reason = ""   # serbest bırakma her zaman yapılabilir
 			elif site != null and _button.visible:
 				var result := World.check_annex(db, s, site)
 				reason = "" if result == World.RESULT_OK else UiText.annex_failure(db, s, result)
@@ -1168,9 +1137,6 @@ func _refresh_live() -> void:
 		_rival_attack_value.text = _rival_attack_text(db, s, _rival_site)
 	if _rival_conquest_value != null and _rival_site != null:
 		_rival_conquest_value.text = _rival_conquest_text(db, s, _rival_site)
-	if _rival_power_value != null and _rival_site != null:
-		_rival_power_value.text = _rival_loyalty_text(db, s, _rival_site)
-		_rival_power_value.theme_type_variation = &"DangerLabel" if Rivals.is_restless(db, s, _rival_site) else &""
 
 
 static func _raid_text(s: GameStateData) -> String:

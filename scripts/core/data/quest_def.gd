@@ -15,7 +15,6 @@ const CONDITION_KEYS := {
 	"governor": [],
 	"hero_level": ["level"],
 	"research_level": ["level"],
-	"vassals": ["count"],
 	"hero_named": [],
 	"hero_points": ["count"],
 	"adventures": ["count"],
@@ -83,7 +82,7 @@ static func parse(d: Dictionary, path: String, check: DataCheck, db: GameDb) -> 
 			def.condition["count"] = check.get_int(src, "count", cp, 1)
 		"flag":
 			def.condition["flag"] = _get_id(check, src, "flag", cp, KNOWN_FLAGS)
-		"annexed", "villages", "regions", "vassals", "hero_points", "adventures", "trades", "population", "vp":
+		"annexed", "villages", "regions", "hero_points", "adventures", "trades", "population", "vp":
 			def.condition["count"] = check.get_int(src, "count", cp, 1)
 		"hero_level":
 			def.condition["level"] = check.get_int(src, "level", cp, 1)

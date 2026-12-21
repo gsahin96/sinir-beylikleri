@@ -77,7 +77,7 @@ static func _check_seconds(db: GameDb, s: GameStateData) -> float:
 
 ## Zamanlayıcılar (Rivals.update her güncellemede çağırır): yoksa kurulur.
 static func ensure_timers(db: GameDb, s: GameStateData, site: MapSite, t: float) -> void:
-	if db.rivals.growth.is_empty() or not is_root(site) or site.vassal:
+	if db.rivals.growth.is_empty() or not is_root(site):
 		return
 	if site.next_expand_at <= 0.0:
 		site.next_expand_at = t + _check_seconds(db, s)
@@ -92,7 +92,7 @@ static func next_time(db: GameDb, s: GameStateData) -> float:
 	var best := INF
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		if is_root(site) and not site.vassal and site.next_expand_at > 0.0:
+		if is_root(site) and site.next_expand_at > 0.0:
 			best = minf(best, site.next_expand_at)
 	return best
 
@@ -105,7 +105,7 @@ static func tick(db: GameDb, s: GameStateData, t: float) -> Array[Dictionary]:
 	var roots: Array[MapSite] = []
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		if is_root(site) and not site.vassal and site.next_expand_at > 0.0 and site.next_expand_at <= t:
+		if is_root(site) and site.next_expand_at > 0.0 and site.next_expand_at <= t:
 			roots.append(site)
 	for root in roots:
 		if not s.sites.has(root.key()) or not is_root(root):
@@ -138,7 +138,7 @@ static func try_conquer(db: GameDb, s: GameStateData, root: MapSite, t: float) -
 	var best_d := INF
 	for k: String in s.sites:
 		var other: MapSite = s.sites[k]
-		if not is_root(other) or other == root or other.vassal \
+		if not is_root(other) or other == root \
 				or Victory.region_with_center(s, other.x, other.y) == null:
 			continue
 		var d := World.distance_between(root.x, root.y, other.x, other.y)
@@ -190,7 +190,7 @@ static func center_target(db: GameDb, s: GameStateData, site: MapSite, t: float)
 		return null
 	var root := root_of(s, site)
 	var rules: Dictionary = db.rivals.growth["conquer"]
-	if root.vassal or root.level < int(rules["min_level"]):
+	if root.level < int(rules["min_level"]):
 		return null
 	var best: VillageState = null
 	var best_d := INF
@@ -327,7 +327,7 @@ static func try_annex(db: GameDb, s: GameStateData, root: MapSite, t: float) -> 
 			"text": "%s, %s %s ele geçirdi" % [root.name, oasis_name(db, best), _coord(best)]}
 
 
-## Beylik yenilince ya da tabi olunca vahaları serbest kalır: yeniden hayvanlar korur.
+## Beylik fethedilince vahaları serbest kalır: yeniden hayvanlar korur.
 static func release_oases(db: GameDb, s: GameStateData, root: MapSite) -> void:
 	for oasis in oases_of(s, root):
 		oasis.rival_owner = ""

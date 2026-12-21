@@ -139,3 +139,22 @@
   puanı 0). Artık sınır hedefin sahibine göre (`Rivals._marching_to`): her oyuncuya aynı anda en çok bir beylik ordusu;
   tek oyunculuda aynı. `_try_launch` önce hedefi seçer, sonra o oyuncuya yürüyenlere bakar. Ölçüm (Görkem'in dünyası,
   4 oyun günü): çıkan beylik ordusu 5 → 9. Test `test_rival_attacks.gd › test_one_army_per_player_in_multiplayer`.
+
+### Tabi etme kalktı; yenilen beylik savunma askeri büyütür (Görkem'in isteği ve seçimi, 2026-12-21)
+- **İstek:** "Beylikleri tabi etme özelliğini kaldır. Saldırılardan çok zarar gören beylikler daha fazla savunma askeri
+  üretsin." Seçim: her ağır yenilgide (oyuncu saldırısıyla savunanlar sıfırlanınca) +%25, en çok ×3, kalıcı.
+- **Kalkanlar:** `Rivals.subjugate/release/vassal_slots/vassal_count/vassal_tick/tribute_per_hour/player_power/
+  site_power/is_restless`, isyan olayı (`Simulation.EVENT_VASSAL`), haraç (üretim, altın, sağ panel, üst çubuk),
+  `release_vassal` komutu, `Expeditions.FAIL_VASSAL`, Konak'ın `vassal_levels_per_slot` etkisi, `rivals.json › vassals`,
+  `gold.json › rivals.tribute_per_level_hour`, görev koşulu `vassals` ve tabi beylik zinciri (q37, q114, q115; 221
+  görev), `MapSite.vassal/rebellion_*`, tabiiyet arayüzü (rakip paneli, Beylik sekmesi, raporlar, harita etiketi,
+  yardım, Nasıl Oynanır). Eski isyan raporları gösterilmeye devam eder (`REPORT_REBELLION`).
+- **Savunma artışı:** `rivals.json › defense_growth {per_defeat 0.25, max_factor 3}` (`RivalsDef.defense_per_defeat/
+  defense_max_factor`); `MapSite.defense_boost` (kayıtta); `Expeditions` zaferde savunanlar sıfırlanınca
+  `Rivals.note_defeat`; `Rivals.full_troops` savunma birliklerini (`is_defensive`: piyade savunması saldırısından
+  yüksek, Mızrakçı türü) × `defense_boost` doldurur (toparlanmayla). Rakip panelinde "Savunma: yenilgilerden sonra
+  savunma askerleri ×N".
+- **Kayıt v63:** eski kayıtta tabi olan beylik okunurken bağımsız (`SaveCodec._former_vassals` →
+  `Rivals.resume_former_vassal`: büyüme ve saldırı zamanlayıcıları şimdiden), `defense_boost` eskilerde 1.
+- Testler `test_rival_attacks.gd › test_defeated_rival_trains_more_defenders`, `test_old_vassal_becomes_independent`;
+  `test_vassals.gd` silindi.

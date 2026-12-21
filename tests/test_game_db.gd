@@ -363,9 +363,9 @@ func test_civ_sounds_override_shared_ones() -> void:
 	check_error_contains(bad.errors, ["building_select.pazar", "bilinmeyen ses"])
 
 
-func test_vassal_slots_and_team_modes() -> void:
+func test_team_modes_and_no_embassy() -> void:
 	var db := real_db()
-	check_eq(db.buildings_with_effect("vassal_levels_per_slot")[0].id, "konak", "tabiiyet hakkı Merkez Konak'ta")
+	check(db.buildings_with_effect("vassal_levels_per_slot").is_empty(), "tabi etme kaldırıldı (2026-12-21)")
 	check(not db.buildings.has("elcilik"), "Elçilik kaldırıldı")
 	check(db.teams.has_mode(TeamsDef.FFA))
 	check_eq(db.teams.player_count("3v3"), 6)

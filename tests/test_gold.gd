@@ -85,27 +85,17 @@ func test_camps_carry_gold() -> void:
 			"altın yoksa ganimette anahtarı da yok")
 
 
-func test_annexed_vein_and_vassal_pay_gold() -> void:
+func test_annexed_vein_pays_gold() -> void:
 	var db := real_db()
 	var s := new_state()
 	var vein := _vein(s)
 	vein.troops.clear()
 	s.building_levels["konak"] = 3
 	check_eq(World.annex(db, s, vein.key(), 1000.0), World.RESULT_OK)
-	var rival := MapSite.new()
-	rival.kind = MapSite.KIND_RIVAL
-	rival.x = 6
-	rival.y = 6
-	rival.level = 4
-	rival.vassal = true
-	rival.owner_village = s.village.id
-	s.sites[rival.key()] = rival
-	var expected := (db.gold.vein_income_per_hour + db.gold.rival_tribute_per_level_hour * 4) * s.speed
+	var expected := db.gold.vein_income_per_hour * s.speed
 	check_approx(Gold.income_per_hour(db, s), expected, 0.001)
 	Gold.accumulate(db, s, 1800.0)
 	check_approx(s.gold, expected / 2.0, 0.001)
-	rival.vassal = false   # isyan etti: haraç kesildi
-	check_approx(Gold.income_per_hour(db, s), db.gold.vein_income_per_hour * s.speed, 0.001)
 	# Simülasyonla birikir ve vaha üretim bonusu vermez.
 	var before := s.gold
 	Simulation.advance(db, s, s.last + 3600.0)

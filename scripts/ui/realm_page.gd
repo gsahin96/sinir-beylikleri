@@ -1,7 +1,7 @@
 class_name RealmPage
 extends PanelContainer
 ## Beylik sekmesi (9. sekme; Görkem'in isteği, 2026-12-15: "oyunun genel durumu"): beyliğin özeti. Solda köyler,
-## ilhak edilen vahalar ve damarlar, tabi beylikler ve haraçları; sağda hazine ve kahraman, Medrese araştırmaları,
+## ilhak edilen vahalar ve damarlar; sağda hazine ve kahraman, Medrese araştırmaları,
 ## Silahhane donanımı, hükümdarlar. Yalnızca okur. Esc veya × önceki sekmeye döner.
 
 const PAGE_ID := "realm"
@@ -96,7 +96,6 @@ func _refresh() -> void:
 			UiText.number(Titles.total_population(db, s))]
 	_add_villages(db, s)
 	_add_annexed(db, s)
-	_add_vassals(db, s)
 	_add_treasury(db, s)
 	_add_tree(db, s)
 	_add_armory(db, s)
@@ -169,19 +168,18 @@ func _add_villages(db: GameDb, s: GameStateData) -> void:
 		_add_coord(row, v.x, v.y)
 
 
-## Bağlam oyuncusunun köylerine bağlı yerler (ilhaklı vaha/damar veya tabi beylik).
-static func _own_sites(s: GameStateData, vassals: bool) -> Array[MapSite]:
+## Bağlam oyuncusunun köylerine bağlı ilhaklı vahalar ve damarlar.
+static func _own_sites(s: GameStateData) -> Array[MapSite]:
 	var result: Array[MapSite] = []
 	for k: String in s.sites:
 		var site: MapSite = s.sites[k]
-		var match_kind := (site.is_rival() and site.vassal) if vassals else site.annexed
-		if match_kind and s.village_by_id(World.owner_id(s, site)) != null:
+		if site.annexed and s.village_by_id(World.owner_id(s, site)) != null:
 			result.append(site)
 	return result
 
 
 func _add_annexed(db: GameDb, s: GameStateData) -> void:
-	var sites := _own_sites(s, false)
+	var sites := _own_sites(s)
 	var slots := World.annex_slots(db, s)   # bütün köylerin ortak havuzu
 	_section(_left, "İLHAK EDİLEN VAHALAR VE DAMARLAR", "%d / %d hak" % [sites.size(), slots])
 	if sites.is_empty():
@@ -198,29 +196,6 @@ func _add_annexed(db: GameDb, s: GameStateData) -> void:
 		var y := site.y
 		release.pressed.connect(func() -> void: GameState.request_release_oasis(x, y))
 		row.add_child(release)
-
-
-func _add_vassals(db: GameDb, s: GameStateData) -> void:
-	var sites := _own_sites(s, true)
-	var slots := 0
-	for v in s.villages:
-		var previous := s.use_village(v)
-		slots += Rivals.vassal_slots(db, s)
-		s.use_village(previous)
-	_section(_left, "TABİ BEYLİKLER", "%d / %d hak" % [sites.size(), slots])
-	if sites.is_empty():
-		_empty(_left, "Henüz yok. Bir beyliği yenince boş hakkın varsa tabi olur ve haraç öder.")
-	var tribute := 0.0
-	var gold := 0.0
-	for site in sites:
-		var owner := s.village_by_id(World.owner_id(s, site))
-		var per_hour := db.rivals.tribute_per_level_hour * site.level * s.speed
-		tribute += per_hour
-		gold += db.gold.rival_tribute_per_level_hour * site.level * s.speed
-		_row(_left, "%s · seviye %d → %s" % [site.name, site.level, owner.name],
-				"%s her kaynak/sa" % UiText.number(per_hour))
-	if not sites.is_empty():
-		_row(_left, "Toplam haraç", "%s her kaynak + %s altın/sa" % [UiText.number(tribute), UiText.decimal(gold)])
 
 
 func _add_treasury(db: GameDb, s: GameStateData) -> void:

@@ -128,7 +128,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.18 | Kahraman: maceralar, envanter, görünüm, macera sırası | `docs/mimari/kahraman.md` |
 | 4.19 | Low-poly modeller, araziler, harita kareleri, portre/simge, Genel Bakış | `docs/mimari/gorseller.md` |
 | 4.20 | Köy yaşamı (kapalı) | `docs/mimari/ortam_ses.md` |
-| 4.21 | Rakip beylikler: büyüme, saldırılar, tabi etme, haraç | `docs/mimari/rakipler.md` |
+| 4.21 | Rakip beylikler: büyüme, saldırılar, yenilgide savunma artışı (tabi etme 2026-12-21'de kalktı) | `docs/mimari/rakipler.md` |
 | 4.22 | Birden çok köy, konumlu seferler, Göçer, fetih | `docs/mimari/koyler_fetih.md` |
 | 4.23 | Bölgeler ve Zafer Puanı | `docs/mimari/zafer_unvan_tempo.md` |
 | 4.24 | Unvanlar ve kilitler | `docs/mimari/zafer_unvan_tempo.md` |
@@ -224,7 +224,7 @@ Maliyet = taban × 1.5^mevcut_seviye (5'e yuvarlanır). Süre = taban_süre × 1
 
 | Kimlik | Ad | Taban maliyet (ker/kil/dem/tah) | Taban süre | Gereksinim | Etki |
 |---|---|---|---|---|---|
-| konak | Merkez Konak | 70/40/60/20 | 260 sn | — (seviye 1 başlar) | İnşaat süresi × 0.92^seviye; her 3 seviyede 1 vaha ilhak ve 1 tabiiyet hakkı |
+| konak | Merkez Konak | 70/40/60/20 | 260 sn | — (seviye 1 başlar) | İnşaat süresi × 0.92^seviye; her 3 seviyede 1 vaha ilhak hakkı (tabiiyet hakkı 2026-12-21'de kalktı) |
 | depo | Depo | 130/160/90/40 | 220 sn | — | Kapasite tablosu |
 | ambar | Tahıl Ambarı | 80/100/70/20 | 200 sn | — | Tahıl kapasitesi |
 | kisla | Kışla | 210/140/260/120 | 400 sn | Konak 3 | Eğitimi açar; süre × 0.9^(seviye−1) |
