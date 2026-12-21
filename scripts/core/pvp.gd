@@ -61,7 +61,7 @@ static func check_target(db: GameDb, s: GameStateData, target: VillageState, typ
 static func loyalty_at(db: GameDb, s: GameStateData, v: VillageState, t: float) -> float:
 	var hours := maxf(0.0, t - v.loyalty_time) / 3600.0
 	var owner := s.owner_of(v)
-	var civ_factor := 1.0 + (CivEffects.in_village(db, owner.civilization, v, CivEffects.LOYALTY_REGEN) if owner != null else 0.0)
+	var civ_factor := 1.0 + (CivEffects.in_village(db, owner.civilization, CivEffects.capital_of(owner), CivEffects.LOYALTY_REGEN) if owner != null else 0.0)
 	return minf(db.rivals.loyalty_max, v.loyalty + db.rivals.loyalty_regen_per_hour * civ_factor * s.speed * hours)
 
 
@@ -165,7 +165,7 @@ static func _reduce_loyalty(db: GameDb, s: GameStateData, target: VillageState, 
 		drop += Rivals.roll_loyalty_drop(db, s)
 	drop = roundi(drop * (1.0 + Rulers.bonus(db, s, RulersDef.CONQUEST_LOYALTY)))   # saldıranın hükümdarı
 	# Cami › Sadakat: savunan köyün düşüşü azalır.
-	drop = roundi(drop * CivEffects.reduction(CivEffects.in_village(db, defender.civilization, target, CivEffects.LOYALTY_DROP)))
+	drop = roundi(drop * CivEffects.reduction(CivEffects.in_village(db, defender.civilization, CivEffects.capital_of(defender), CivEffects.LOYALTY_DROP)))
 	target.loyalty = maxf(0.0, before - drop)
 	target.loyalty_time = t
 	result["result"] = "dropped"

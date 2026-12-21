@@ -68,7 +68,16 @@ static func is_settler_party(db: GameDb, troops: Dictionary[String, int]) -> boo
 static func found(db: GameDb, s: GameStateData, x: int, y: int) -> VillageState:
 	var village := add_village(db, s, x, y)
 	village.name = Civilizations.new_village_name(db, s, s.civilization, village.id)
+	if Towns.members(s, village).size() > 1:
+		raise_town_wall(db, village)
 	return village
+
+
+## Kasabaya (bitişik kendi köyler, Towns) kurulan köyün Suru doğrudan en üst seviye (Görkem, 2026-12-21: "yan yana
+## kurulan köylerde ikinci köyün suru direk seviye 10 olsun").
+static func raise_town_wall(db: GameDb, village: VillageState) -> void:
+	for b in db.buildings_with_effect("defense"):
+		village.building_levels[b.id] = maxi(int(village.building_levels.get(b.id, 0)), b.max_level)
 
 
 ## Bağlam oyuncusuna yeni (başkent olmayan) köyü başlangıç değerleriyle ekler. Kimlik dünyada tekil (en büyük + 1).

@@ -184,6 +184,7 @@
       "base_cost": { "wood": 260, "clay": 240, "iron": 180, "crop": 120 },
       "base_time_sec": 450,
       "requires": { "konak": 4, "kisla": 1 },
+      "capital_only": true,
       "effects": { "research_tree": { "tier_levels": [1, 4, 7], "time_reduction_per_level": 0.04 } }
     },
     "cami": {
@@ -193,6 +194,7 @@
       "base_cost": { "wood": 300, "clay": 320, "iron": 220, "crop": 180 },
       "base_time_sec": 500,
       "requires": { "konak": 5 },
+      "capital_only": true,
       "effects": {
         "civ_effects": {
           "osmanli": [
@@ -251,6 +253,7 @@
       "base_cost": { "wood": 120, "clay": 150, "iron": 60, "crop": 80 },
       "base_time_sec": 240,
       "requires": { "konak": 2 },
+      "capital_only": true,
       "effects": { "herd": ["koyun", "sigir"] }
     },
     "tabakhane": {
@@ -260,6 +263,7 @@
       "base_cost": { "wood": 300, "clay": 220, "iron": 180, "crop": 120 },
       "base_time_sec": 450,
       "requires": { "konak": 5, "agil": 3 },
+      "capital_only": true,
       "effects": { "crafting": { "tier_levels": [1, 4, 7, 10], "time_reduction_per_level": 0.03 } }
     },
     "ashane": {
@@ -269,6 +273,7 @@
       "base_cost": { "wood": 150, "clay": 180, "iron": 100, "crop": 120 },
       "base_time_sec": 300,
       "requires": { "konak": 3, "agil": 1 },
+      "capital_only": true,
       "effects": { "cooking": { "time_reduction_per_level": 0.04 } }
     }
   }

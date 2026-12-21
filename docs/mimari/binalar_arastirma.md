@@ -191,3 +191,5 @@
 - **Önizleme (Görkem, 2026-12-18):** gönderme penceresinde koçbaşı seçilince bilgi satırında "Koçbaşı: savaştan önce Sur
   5 → 3" (rakip beylikte sur bilinir; yetmezse kaç koçbaşı gerektiği; oyuncu köyünde yalnızca kural;
   `SendTroops._ram_preview`). Kural değişmedi: koçbaşı zaten savaştan önce vuruyordu.
+
+- **2026-12-21:** İbadethane yalnızca başkentte ve güçlendirmeleri her köye işler (`koyler_fetih.md` sonu).

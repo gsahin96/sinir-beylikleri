@@ -1,8 +1,9 @@
 class_name CivEffects
 extends RefCounted
 ## Medeniyete göre değişen bina etkileri (Görkem'in kararı, 2026-12-11): buildings.json › <bina>.effects.civ_effects
-## = {medeniyet: [{type, per_level, blessing?}]}; değer = Σ per_level × güçlendirmenin o köydeki seviyesi
+## = {medeniyet: [{type, per_level, blessing?}]}; değer = Σ per_level × güçlendirmenin başkentteki seviyesi
 ## (Blessings: Silahhane gibi araştırılır, ibadethanenin seviyesini geçemez), köyün sahibinin medeniyetine göre.
+## İbadethane yalnızca başkentte (Görkem, 2026-12-21): başkentinkiler oyuncunun bütün köylerine işler (önceden köy başına).
 ## Cami (Osmanlı) / Templum (Roma) / Hof (Viking). Saf; bağlam oyuncusu ve köyü GameStateData'dan.
 
 ## Osmanlı Cami › Gazâ ruhu: bu köyden çıkan seferlerde birliklerin saldırısı + (Research.battle_factor).
@@ -47,9 +48,17 @@ static func in_village(db: GameDb, civ: String, v: VillageState, type: String) -
 	return total
 
 
-## Bağlam köyünde, bağlam oyuncusunun medeniyetine göre.
+## Bağlam köyünde, bağlam oyuncusunun medeniyetine göre (başkentin güçlendirmeleri).
 static func village(db: GameDb, s: GameStateData, type: String) -> float:
-	return in_village(db, s.civilization, s.village, type)
+	return in_village(db, s.civilization, s.capital(), type)
+
+
+## Oyuncunun başkenti (güçlendirmelerin okunduğu köy; köyü yoksa null).
+static func capital_of(p: PlayerState) -> VillageState:
+	for v in p.villages:
+		if v.capital:
+			return v
+	return p.villages[0] if not p.villages.is_empty() else null
 
 
 ## Bağlam oyuncusunun köyleri arasında en yüksek değer (kahraman gibi köye bağlı olmayan etkiler).

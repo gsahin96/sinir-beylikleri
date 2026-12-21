@@ -9,7 +9,7 @@ func _state() -> GameStateData:
 	s.title_rank = 4
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(2, 1), Vector2i(-3, -3)]:
 		check(Villages.is_free_tile(db, s, d.x, d.y), "boş kare %s" % d)
-		Villages.found(db, s, d.x, d.y)
+		Villages.found(db, s, d.x, d.y).building_levels["sur"] = 0   # bitişik köyün Suru 10 kurulur; burada kasaba kuralı sınanır
 	s.use_village(s.capital())
 	return s
 

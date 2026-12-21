@@ -33,7 +33,11 @@ func _selection_kind() -> String:
 
 
 func _entity_ids() -> Array[String]:
-	return GameData.db.building_ids
+	# Yalnızca başkentte kurulan binalar (Saray, Medrese, İbadethane, Ağıl, Tabakhane, Aşhane; Görkem 2026-12-21)
+	# diğer köylerde gösterilmez.
+	if GameState.data == null or GameState.data.village.capital:
+		return GameData.db.building_ids
+	return GameData.db.building_ids.filter(func(id: String) -> bool: return not GameData.db.buildings[id].capital_only)
 
 
 func _entity_position(id: String) -> Vector3:

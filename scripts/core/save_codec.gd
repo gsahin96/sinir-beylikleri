@@ -79,7 +79,10 @@ extends RefCounted
 ##   60: Yerlerde "troop_growth" ve "troop_growth_at" (vaha ve damarda hayvanların günlük artışı); eskilerde 1 ve 0
 ##       (artış ilk ilerlemede başlar)
 ##   61: Dünyada "bot_difficulty" (YZ zorluğu); eskilerde yok (varsayılan, bots.json › default_difficulty)
-const CURRENT_VERSION := 61
+##   62: Yalnızca başkentte kurulan binalar (capital_only: Saray, Medrese, İbadethane, Ağıl, Tabakhane, Aşhane): eski
+##       kayıtta başkent dışındaki kopyalar kalkar, bedelleri ve süren işleri o köye iade edilir; kasabadaki sonraki
+##       köylerin Suru en üst seviyeye çıkar (_capital_only_and_town_walls)
+const CURRENT_VERSION := 62
 
 ## v20'de oyuncuya taşınan üst düzey alanlar (adları aynı kalır).
 const PLAYER_KEYS: Array[String] = ["villages", "active_village", "unit_levels", "research", "hero", "adventures", "moves",
@@ -185,6 +188,8 @@ static func decode(db: GameDb, src: Dictionary, now: float, warnings: PackedStri
 		Rivals.top_up(db, s, now)
 	_decode_victory(db, s, d, warnings)
 	_revive_dead_camps(db, s, now)
+	if version < 62:
+		_capital_only_and_town_walls(db, s, warnings)
 	if s.is_multiplayer():   # çevrimiçinde baskınlar kapatılamaz (Görkem, 2026-12-15): eski dünyalarda kapalıysa açılır
 		for p in s.players:
 			if not p.raid_enabled:
@@ -1093,6 +1098,55 @@ static func migrate(d: Dictionary, from_version: int) -> Dictionary:
 	return d
 
 
+## v62 (Görkem, 2026-12-21): başkent dışındaki köylerde yalnızca başkentte kurulan binalar kalkar; bina seviyelerinin
+## bedeli, o binalardaki inşaat ve zanaat/güçlendirme işlerinin bedeli o köye iade edilir (depoya sığdığı kadar), valinin
+## sırasındaki işleri düşer. Kasabada (bitişik köyler) kimliği en küçük olmayan köylerin Suru en üst seviyeye çıkar.
+static func _capital_only_and_town_walls(db: GameDb, s: GameStateData, warnings: PackedStringArray) -> void:
+	var context := s.player
+	for p in s.players:
+		s.use_player(p)
+		var previous := s.village
+		for v in p.villages:
+			s.use_village(v)
+			if not v.capital:
+				var refund: Dictionary[String, int] = {}
+				var removed := PackedStringArray()
+				for building_id: String in v.building_levels.keys().duplicate():
+					if not db.buildings.has(building_id) or not db.buildings[building_id].capital_only:
+						continue
+					for level in int(v.building_levels[building_id]):
+						refund = Combat.plus(refund, Construction.building_cost_at(db, building_id, level))
+					if int(v.building_levels[building_id]) > 0:
+						removed.append(db.buildings[building_id].name)
+					v.building_levels[building_id] = 0
+				var job: ConstructionJob = v.queue.get(GameStateData.SLOT_VILLAGE)
+				if job != null and not job.is_field() and db.buildings.has(job.building_id) \
+						and db.buildings[job.building_id].capital_only:
+					refund = Combat.plus(refund, job.cost)
+					v.queue.erase(GameStateData.SLOT_VILLAGE)
+				for workshop: WorkshopJob in [v.craft_job, v.cook_job, v.scribe_job]:
+					if workshop != null:
+						Workshop.refund(db, s, workshop.cost)   # ürünler (deri, et) köye, kaynaklar depoya
+				v.craft_job = null
+				v.cook_job = null
+				v.scribe_job = null
+				if v.blessing_job != null:
+					refund = Combat.plus(refund, v.blessing_job.cost)
+					v.blessing_job = null
+				v.plan.assign(v.plan.filter(func(item: PlanItem) -> bool:
+					return item.is_field() or not db.buildings.has(item.building_id) or not db.buildings[item.building_id].capital_only))
+				Economy.gain(db, s, refund)
+				if not removed.is_empty():
+					warnings.append("%s: yalnızca başkentte kurulan binalar kaldırıldı, bedelleri iade edildi (%s)." % [
+							v.name, ", ".join(removed)])
+			for other in Towns.members(s, v):
+				if other.id < v.id:
+					Villages.raise_town_wall(db, v)
+					break
+		s.use_village(previous)
+	s.use_player(context)
+
+
 ## Askersiz kalıp yeniden dolma zamanı kurulmamış obalar (baskın ordusu obadan çıkıp yok olunca oluşuyordu; 2026-12-15'e
 ## kadar Raids zamanlayıcıyı kurmuyordu, Görkem'in çevrimiçi dünyasında 28 obanın hepsi boştu ve baskınlar durmuştu)
 ## hemen dolar.
@@ -1105,6 +1159,8 @@ static func _revive_dead_camps(_db: GameDb, s: GameStateData, now: float) -> voi
 
 static func _migrate_step(d: Dictionary, from_version: int) -> Dictionary:
 	match from_version:
+		61:
+			pass  # v61 → v62: başkent binaları ve kasaba Suru okumada (_capital_only_and_town_walls).
 		60:
 			pass  # v60 → v61: YZ zorluğu; okumada varsayılan.
 		59:

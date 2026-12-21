@@ -40,3 +40,21 @@
   amounts}`, `GameState.request_send_caravan`). Kervan kapasitesi köyün yoldaki tüm kervanlarıyla paylaşılır
   (`in_transit`, `free_capacity`; otomatik gönderim de buna uyar), kervan varınca boşalır. Takas kutusunda kaynak
   adlarının yanında simgeleri. Test `test_caravans.gd › test_manual_send_shares_capacity`.
+
+### Yalnızca başkentte kurulan binalar, kasabada sonraki köyün Suru 10 (Görkem'in isteği ve seçimleri, 2026-12-21)
+- **İstek:** "Sadece merkez köye inşa edilmesi yeterli olan binalar diğer köylerde inşa edilmesin: yan yana kurulan
+  köylerde ikinci köyün suru direk seviye 10 olsun; merkez köy harici saray kurulamasın; Medrese ve İbadethane
+  geliştirmeleri tüm köylere etki ediyor, yeni köylerde kaldır; Tabakhane, Aşhane ve Ağıl da sadece merkez köyde."
+- **Yalnızca başkent** (`buildings.json › capital_only`; Saray'da zaten vardı): Medrese, İbadethane (Cami/Templum/…),
+  Ağıl, Tabakhane, Aşhane. `Construction` `FAIL_CAPITAL_ONLY`, vali ve YZ zaten atlıyordu; köy görünümü başkent dışında
+  bu arsaları göstermez (`VillageView._entity_ids`). Ağıl'sız köyde sürü "köy otlağı" kapasitesinde kalır (20 koyun,
+  8 öküz; tarla yükseltmesi 1–3 öküz ister), atlar Ahır'dan.
+- **İbadethane her köye** (Görkem'in seçimi): güçlendirmeler sahibinin başkentinden okunur (`CivEffects.village` →
+  `s.capital()`, `CivEffects.capital_of` Pvp'deki sadakat etkileri için); önceden çoğu köy başınaydı.
+- **Kasaba Suru:** bitişik kurulan köyün Suru doğrudan en üst seviye (`Villages.found` → `raise_town_wall`).
+- **Kayıt v62** (`SaveCodec._capital_only_and_town_walls`, eski kayıt okunurken bir kez): başkent dışındaki kopyalar
+  kalkar, bina seviyelerinin bedeli ve o binalardaki inşaat, zanaat (`Workshop.refund`) ve güçlendirme işlerinin bedeli
+  o köye iade edilir (depoya sığdığı kadar), valinin sırasındaki işleri düşer, uyarı yazılır (Görkem'in seçimi
+  "kaldır, bedeli iade et"); kasabada kimliği daha küçük bir köyün yanındaki köyün Suru en üst seviyeye çıkar.
+  Başka köylerde araştırılmış güçlendirme seviyeleri etkisiz kalır (iade yok).
+- Testler `tests/test_capital_only.gd` (4); kasaba testleri kurulan köylerin Surunu sıfırlayıp kasaba kuralını sınar.
