@@ -201,3 +201,15 @@
   arkadaşın X: Y, Z köyüne saldırdı" bildirimi artık görüntüdeki yeni takım savunma raporundan
   (`GameState._notify_team_reports`). Eski kayıtlardaki `ally_copy` raporları eskisi gibi gösterilir. Test
   `test_alliance_victory.gd › test_attack_on_ally_reports_to_members_once`.
+
+### YZ oyuncuların gelişmesi ve saldırıları (Görkem'in 3'e 3 + 5 YZ denemesi, 2026-12-21)
+- **Bildirim:** "YZ beylikler çok yavaş gelişiyor" (14. günde nüfus 43–50, Görkem 686), "YZ'lerin saldırı puanları
+  sıfır, beyliklerin savunma puanları sıfır".
+- **Yavaş gelişme:** valinin odak eğitimi gelirin tamamını askere veriyordu (bütçe oyun hızıyla şişiyordu ve zayıf köyde
+  her saat gelirinden pahalı bir birlik); düzeltme ve ölçüm `vali.md` sonunda.
+- **Kayıp saldırılar:** YZ'ler askersiz ama kahramanlı köye (Selim) 2–4 askerle defalarca saldırıp kaybediyordu:
+  `Bots.estimate_defense` evdeki kahramanı saymıyordu. Artık `Raids.defend`'deki gibi kahramanın savunması ve
+  savunma bonusu (`Hero.defends_raid`). Test `test_bots.gd › test_bot_counts_defending_hero`.
+- **Beyliklerin savunma puanı 0:** doğru; o dünyada kimse beyliğe saldırmamıştı (yalnızca Görkem bir keşif). Saldırı
+  puanlarının azlığı: beylik orduları dünya genelinde tek sıraya bağlıydı (`rakipler.md` sonu).
+- YZ'ler hâlâ insan oyuncunun gerisinde (vali kuralları sade); hızlandırmak ayrı bir tasarım kararı.

@@ -137,6 +137,42 @@ func test_focus_army_limit() -> void:
 	check_eq(AutoTrain.count(db, s, "mizrakci"), 0)
 
 
+## Görkem (2026-12-21): "YZ'ler çok yavaş gelişiyor" (çevrimiçi ×200): saldırı/savunma odaklı vali her oyun saatinde
+## gelirinden pahalı bir birlik ısmarlıyor (en az 1), araziye kaynak kalmıyordu; parti bütçesi de oyun hızı kadar
+## şişiyordu. Artık sipariş aralığı bir birliğin gelir payıyla biriktiği süreye uzar, bütçe oyun saati başına.
+func test_focus_training_budget_follows_income_at_any_speed() -> void:
+	var db := real_db()
+	var s := _focus("defense")
+	s.building_levels["kisla"] = 1
+	for i in s.field_levels.size():
+		s.field_levels[i] = 2
+	var hours := AutoTrain.unit_hours(db, s, "mizrakci")
+	check(hours > 1.0, "zayıf köyde bir Mızrakçı bir oyun saatinden uzun sürede birikir: %s" % hours)
+	s.village.auto_train_last["mizrakci"] = s.last
+	check_approx(AutoTrain.next_batch_time(db, s, "mizrakci"), s.last + hours * 3600.0, 0.01)
+	var at_one := AutoTrain.share_limit(db, s, "mizrakci")
+	s.speed = 200
+	check_approx(AutoTrain.unit_hours(db, s, "mizrakci"), hours, 0.0001, "oyun hızından bağımsız")
+	check_eq(AutoTrain.share_limit(db, s, "mizrakci"), at_one, "parti büyüklüğü oyun hızından bağımsız")
+
+
+func test_focus_village_grows_fields_at_high_speed() -> void:
+	var db := real_db()
+	var s := with_oxen(_focus("defense"))
+	s.speed = 200
+	s.building_levels["kisla"] = 1
+	for i in s.field_levels.size():
+		s.field_levels[i] = 2
+	for res_id in db.resource_ids:
+		s.resources[res_id] = 300.0
+	Simulation.advance(db, s, s.last + 3.0 * 86400.0 / s.speed)
+	var fields := 0
+	for level in s.field_levels:
+		fields += level
+	check(fields >= 36 + 10, "3 oyun gününde araziler büyüdü: %d (önceden 36'da kalıyordu)" % fields)
+	check(Quests.unit_total(db, s, "mizrakci") > 0, "yine de Mızrakçı eğitti")
+
+
 func test_focus_trains_in_simulation() -> void:
 	var db := real_db()
 	var s := _focus("defense")

@@ -131,3 +131,11 @@
   ilhaklı yerin satırında "Serbest bırak". Başka oyuncunun ilhaklı vahasında hangi köye bağlı olduğu yazar.
 - Testler `test_rival_attacks.gd › test_oasis_animals_grow_ten_percent_a_day` (ve büyüme testi tablo sayılarıyla),
   `test_world.gd › test_release_annexed_oasis`.
+
+### Beylik orduları oyuncu başına sınırlı (Görkem, 2026-12-21: "diğer beylikler düzgün çalışmıyor")
+- `rivals.json › attacks.max_armies_marching` (1) dünya genelindeydi: 6 oyunculu çevrimiçi dünyada 19 beylik yerine aynı
+  anda tek ordu düşüyor, varıştan sonra herkes 3 gerçek dakika bekliyordu; gözcüler sınırsız olduğu için beylikler
+  neredeyse yalnızca keşif yolluyordu (YZ'lerin son raporlarında 47 keşfe 5 ordu; Demirtaş 14 keşif, 0 saldırı → saldırı
+  puanı 0). Artık sınır hedefin sahibine göre (`Rivals._marching_to`): her oyuncuya aynı anda en çok bir beylik ordusu;
+  tek oyunculuda aynı. `_try_launch` önce hedefi seçer, sonra o oyuncuya yürüyenlere bakar. Ölçüm (Görkem'in dünyası,
+  4 oyun günü): çıkan beylik ordusu 5 → 9. Test `test_rival_attacks.gd › test_one_army_per_player_in_multiplayer`.

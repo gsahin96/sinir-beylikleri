@@ -164,6 +164,25 @@ func test_only_one_army_marches() -> void:
 	check(waiting.next_attack_at >= arrival, "ikinci rakip ilk ordunun varışından sonra dener")
 
 
+## Görkem (2026-12-21, çevrimiçi): "beylikler düzgün çalışmıyor": aynı anda tek beylik ordusu sınırı dünya genelindeydi,
+## 6 oyunculu dünyada beylikler neredeyse yalnızca gözcü yolluyordu. Artık her oyuncuya ayrı (tek oyunculuda aynı).
+func test_one_army_per_player_in_multiplayer() -> void:
+	var db := real_db()
+	var s := _state()
+	var other := GameStateData.add_player(db, s, 20, 0, 1000.0)
+	other.protected_until = 0.0
+	_rival(s, 5, 0, 3, 1100.0)
+	var far := _rival(s, 24, 0, 3, 1100.0, false)
+	rival_knows(s, far, other.villages[0], s.last)
+	_rival(s, -5, 0, 3, 1100.0)
+	Simulation.advance(db, s, 1100.0)
+	var targets := {}
+	for army in s.rival_attacks:
+		targets[s.owner_of(s.any_village_by_id(army.target_id)).id] = true
+	check_eq(s.rival_attacks.size(), 2, "iki oyuncuya birer ordu")
+	check_eq(targets.size(), 2)
+
+
 func test_gap_after_arrival_pushes_all_rivals() -> void:
 	var db := real_db()
 	var s := _state()

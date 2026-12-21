@@ -8,7 +8,7 @@ extends RefCounted
 ##   - takım arkadaşının köyüne başka oyuncunun yağması yürüyorsa destek yollar (`_support`),
 ##   - rakip oyuncuların köylerinden yenebileceği en yakınına yağma gönderir (`_attack`, tüm savaş birlikleriyle);
 ##     savunmayı köyün gerçek
-##     durumundan tahmin eder (`estimate_defense`: köydeki ve kasabadaki askerler, destekler, Sur; kahraman sayılmaz).
+##     durumundan tahmin eder (`estimate_defense`: köydeki ve kasabadaki askerler, destekler, Sur, evdeki kahraman).
 
 ## Dünyaya `count` yapay zekâ ekler (takımlı modda boş yeri en çok olan takımlara). Eklenenleri döndürür.
 static func add_bots(db: GameDb, s: GameStateData, count: int, now: float) -> Array[PlayerState]:
@@ -112,7 +112,7 @@ static func _team_for_new_bot(db: GameDb, s: GameStateData) -> int:
 	return best
 
 
-## Rakip oyuncunun köyünün tahmini savunması: Vector2(piyadeye, atlıya), Sur bonusu ve sabiti dahil.
+## Rakip oyuncunun köyünün tahmini savunması: Vector2(piyadeye, atlıya), Sur bonusu ve sabiti ve evdeki kahraman dahil.
 static func estimate_defense(db: GameDb, s: GameStateData, target: VillageState) -> Vector2:
 	var owner := s.owner_of(target)
 	if owner == null:
@@ -135,10 +135,13 @@ static func estimate_defense(db: GameDb, s: GameStateData, target: VillageState)
 		inf += unit.defense_infantry * troops[unit_id] * f
 		cav += unit.defense_cavalry * troops[unit_id] * f
 	var wall := Raids.village_defense(db, s)
+	# Evdeki kahraman Raids.defend'deki gibi: kendi savunması ve savunma bonusu (önceden sayılmıyordu; YZ askersiz ama
+	# kahramanlı köye 2–4 askerle defalarca saldırıp kaybediyordu, Görkem 2026-12-21).
+	var hero_home := Hero.defends_raid(s)
+	var flat := float(wall["flat"]) + (Hero.defense(db, s) if hero_home else 0.0)
+	var bonus := float(wall["bonus"]) + (Hero.defense_bonus(db, s) if hero_home else 0.0)
 	s.use_village(previous_village)
 	s.use_player(previous_player)
-	var bonus := float(wall["bonus"])
-	var flat := float(wall["flat"])
 	return Vector2((inf + flat) * bonus, (cav + flat) * bonus)
 
 

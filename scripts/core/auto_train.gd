@@ -124,12 +124,28 @@ static func army_limit(db: GameDb, s: GameStateData, unit_id: String) -> int:
 	return maxi(0, floori(room / upkeep))
 
 
-## Odak eğitiminde bu birimin bir sonraki sipariş anı (son siparişten train_batch_hours oyun saati sonra).
+## Odak eğitiminde bu birimin bir sonraki sipariş anı: son siparişten train_batch_hours oyun saati sonra; bir birliğin
+## bedeli gelir payıyla (train_share) o sürede birikmiyorsa biriktiği süre sonra (sipariş en az 1 birliktir; önceden
+## zayıf köy her oyun saatinde gelirinden pahalı bir birlik ısmarlıyor, araziye kaynak kalmıyordu; Görkem 2026-12-21).
 static func next_batch_time(db: GameDb, s: GameStateData, unit_id: String) -> float:
 	if not s.village.auto_train_last.has(unit_id):
 		return -INF
-	var hours := float(AutoBuild.focus_config(db).get("train_batch_hours", 1.0))
+	var hours := maxf(float(AutoBuild.focus_config(db).get("train_batch_hours", 1.0)), unit_hours(db, s, unit_id))
 	return s.village.auto_train_last[unit_id] + hours * 3600.0 / maxf(s.speed, 0.001)
+
+
+## Bir birliğin bedelinin gelir payıyla (train_share × oyun saati başına gelir) biriktiği oyun saati (gelir yoksa INF).
+static func unit_hours(db: GameDb, s: GameStateData, unit_id: String) -> float:
+	var share := float(AutoBuild.focus_config(db).get("train_share", 1.0))
+	var income := Economy.production_per_hour(db, s)
+	var hours := 0.0
+	for res_id: String in db.units[unit_id].cost:
+		var c: int = db.units[unit_id].cost[res_id]
+		if c <= 0:
+			continue
+		var per_game_hour := float(income.get(res_id, 0.0)) / maxf(s.speed, 0.001) * share
+		hours = maxf(hours, c / per_game_hour if per_game_hour > 0.0 else INF)
+	return hours
 
 
 ## Vakti gelmiş (sıra boş, süre doldu, sınırlar izin veriyor) odak siparişlerinin birer birliklik bedeli; köy
@@ -148,10 +164,14 @@ static func due_batch_cost(db: GameDb, s: GameStateData) -> Dictionary[String, i
 	return result
 
 
-## Odak siparişinin gelir payı sınırı: her kaynakta train_share × saatlik gelir × train_batch_hours (en az 1).
+## Odak siparişinin gelir payı sınırı: her kaynakta train_share × oyun saati başına gelir × train_batch_hours (en az 1).
+## Gelir oyun saati başına (production_per_hour gerçek saat başınadır, hız dahil): sipariş her oyun saatinde verildiği
+## için önceden bütçe oyun hızı kadar büyüyordu (×200'de gelirin 80 katı); saldırı/savunma odaklı vali araziye hiç
+## kaynak bırakmıyordu (Görkem 2026-12-21: "YZ'ler çok yavaş gelişiyor").
 static func share_limit(db: GameDb, s: GameStateData, unit_id: String) -> int:
 	var config := AutoBuild.focus_config(db)
-	var budget_hours := float(config.get("train_share", 1.0)) * float(config.get("train_batch_hours", 1.0))
+	var budget_hours := float(config.get("train_share", 1.0)) * float(config.get("train_batch_hours", 1.0)) \
+			/ maxf(s.speed, 0.001)
 	var income := Economy.production_per_hour(db, s)
 	var n := 1 << 30
 	for res_id: String in db.units[unit_id].cost:

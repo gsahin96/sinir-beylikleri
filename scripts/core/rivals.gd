@@ -14,7 +14,9 @@ extends RefCounted
 ## (next_attack_at, oyun saati ÷ hız) birliklerinin army_share'ini köye yollar. Ordu s.rival_attacks'te
 ## yürür (yürüyüş süresinin tamamı uyarıdır); varınca köy Raids.defend ile savunur. Rakip kazanırsa çaldığı
 ## kendi ganimetine eklenir; sağ kalanlar beyliğe döner. Yoldaki birlikler toparlanmada "var" sayılır.
-## Aynı anda en fazla attack_max_armies_marching ordu yolda; bir saldırı sonuçlanınca tüm rakiplerin
+## Her oyuncuya aynı anda en fazla attack_max_armies_marching ordu yolda (2026-12-21'e kadar dünya genelinde: çevrimiçi
+## dünyada 6 oyuncuya ve 19 beylik yerine tek ordu düşüyor, beylikler neredeyse yalnızca gözcü yolluyordu; tek
+## oyunculuda aynı); bir saldırı sonuçlanınca tüm rakiplerin
 ## sıradaki denemesi en az attack_min_gap_minutes gerçek dakika sonraya kayar. Olay Simulation.EVENT_RIVAL_ATTACK.
 ##
 ## Tabi etme (Adım 3; rivals.json › vassals): yağma zaferinde (savunanların tamamı düşer) boş hak varsa
@@ -452,20 +454,20 @@ static func attack_tick(db: GameDb, s: GameStateData, t: float, now: float) -> A
 ## (bir sonraki deneme aralık sonra; yoldaki ordu yüzünden geçtiyse o ordunun varışından sonra).
 static func _try_launch(db: GameDb, s: GameStateData, site: MapSite, t: float) -> Expedition:
 	update(db, s, site, t)
-	if s.rival_attacks.size() >= db.rivals.attack_max_armies_marching:
+	# Akıl (RivalMind; Görkem, 2026-12-14): hedef (intikam ya da en yakın), bilgisi yoksa önce keşif, sonra savunmayı
+	# yenecek en küçük ordu; yetmiyorsa saldırmaz.
+	var target := RivalMind.target_for(db, s, site, t) \
+			if s.rival_attacks_enabled and site.level >= db.rivals.attack_min_level else null
+	var marching := _marching_to(s, target)
+	if marching.size() >= db.rivals.attack_max_armies_marching:
 		var first_arrival := INF
-		for other in s.rival_attacks:
+		for other in marching:
 			first_arrival = minf(first_arrival, other.end_time)
 		site.next_attack_at = maxf(first_arrival, t) + db.rivals.attack_min_gap_minutes * 60.0
 		return null
 	site.next_attack_at = t + attack_interval_seconds(db, s)
-	if not s.rival_attacks_enabled or site.level < db.rivals.attack_min_level:
-		return null
-	# Akıl (RivalMind; Görkem, 2026-12-14): hedef (intikam ya da en yakın), bilgisi yoksa önce keşif, sonra savunmayı
-	# yenecek en küçük ordu; yetmiyorsa saldırmaz.
-	var target := RivalMind.target_for(db, s, site, t)
 	if target == null:
-		return null   # herkes korumada
+		return null   # saldırılar kapalı, seviye düşük ya da herkes korumada
 	var intel := RivalMind.fresh_intel(db, s, site, target, t)
 	if intel.is_empty():
 		var scout := RivalMind.send_scouts(db, s, site, target, t)
@@ -494,6 +496,19 @@ static func _try_launch(db: GameDb, s: GameStateData, site: MapSite, t: float) -
 	move.end_time = t + march_seconds(db, s, site, army, target)
 	s.rival_attacks.append(move)
 	return move
+
+
+## Hedef köyün sahibine yürüyen beylik orduları (hedef yoksa boş).
+static func _marching_to(s: GameStateData, target: VillageState) -> Array[Expedition]:
+	var result: Array[Expedition] = []
+	if target == null:
+		return result
+	var owner := s.owner_of(target)
+	for army in s.rival_attacks:
+		var v := s.any_village_by_id(army.target_id)
+		if v != null and s.owner_of(v) == owner:
+			result.append(army)
+	return result
 
 
 static func _arrive(db: GameDb, s: GameStateData, army: Expedition, t: float, now: float) -> Dictionary:

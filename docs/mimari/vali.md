@@ -83,3 +83,18 @@
   tek oyunculuda her yerde. `is_active` bunu da ister (eski kayıtta açık kalmış olsa bile çalışmaz); komut
   `set_auto_develop` açarken `not_allowed`; Konak panelinde kutu gizli, açıklama yazar. Test
   `test_auto_build.gd › test_online_capital_has_no_auto_develop`.
+
+### Odak eğitimi gelirle orantılı, oyun hızından bağımsız (Görkem, 2026-12-21: "YZ'ler çok yavaş gelişiyor")
+- **Teşhis:** Görkem'in çevrimiçi ×200 dünyasının kopyası headless ilerletildi (geçici araç). YZ'ler 4. günden beri
+  büyümüyordu (Murad'ın arazi toplamı 3,8. günde 31, 14,6.'da 37). Baskınları, beylik saldırılarını, YZ saldırılarını
+  kapatmak hiçbir şey değiştirmedi; odağı Ekonomi yapınca 3 günde 37 → 54. Saldırı ve Savunma odakları gelirin
+  tamamını askere veriyordu.
+- **Kök nedenler (`AutoTrain`):** (1) `share_limit` bütçeyi `production_per_hour` ile hesaplıyordu; bu gerçek saat
+  başınadır (hız dahil), sipariş ise her oyun saatinde: bütçe oyun hızı kadar büyüktü (×200'de gelirin 80 katı). Artık
+  ÷ hız (oyun saati başına). (2) Zayıf köyde her siparişin en az 1 birliği gelir payını aşıyordu (2. seviye arazilerle
+  saatte 72 kereste, Mızrakçı 95): her oyun saatinde gelirden pahalı birlik. Artık `next_batch_time` en az
+  `unit_hours` (bir birliğin bedelinin train_share × oyun saati gelirinde biriktiği süre) bekler; "en az 1" kalır
+  (0'a izin vermek eğitimi "vakti geldi" durumunda kilitliyor, simülasyon aynı anı sonsuz işliyordu).
+- **Sonuç (aynı dünya, 8 oyun günü):** YZ nüfusları ~45 → 107–146, baskınsız 137–144 (baskınlar artık asıl fren
+  değil). ×1'de davranış aynı. Testler `test_auto_train.gd › test_focus_training_budget_follows_income_at_any_speed`,
+  `test_focus_village_grows_fields_at_high_speed`.

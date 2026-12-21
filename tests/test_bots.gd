@@ -107,6 +107,28 @@ func test_bot_skips_strong_or_protected_targets() -> void:
 	s.use_player(previous)
 
 
+## Görkem (2026-12-21): YZ askersiz ama kahramanlı köye 2–4 askerle defalarca saldırıp kaybediyordu: savunma tahmini
+## (estimate_defense) evdeki kahramanı saymıyordu.
+func test_bot_counts_defending_hero() -> void:
+	var db := real_db()
+	var s := _world(TeamsDef.FFA, 1)
+	var bot := _bot(s)
+	bot.villages[0].troops[db.unit_for_role(bot.civilization, "mizrakci")] = 3
+	var human := s.players[0]
+	var without := Bots.estimate_defense(db, s, human.villages[0])
+	var previous := s.use_player(human)
+	with_hero(s)
+	s.hero_defends = true
+	var hero_defense := Hero.defense(db, s)
+	s.use_player(previous)
+	var with := Bots.estimate_defense(db, s, human.villages[0])
+	check(with.x >= without.x + hero_defense - 0.01, "kahraman sayılır: %s → %s" % [without, with])
+	previous = s.use_player(bot)
+	check(Bots.tick(db, s, s.last).filter(func(r: Dictionary) -> bool: return r["kind"] == "attack").is_empty(),
+			"3 Mızrakçıyla kahramanlı köye saldırmaz")
+	s.use_player(previous)
+
+
 func test_bot_never_attacks_teammate() -> void:
 	var db := real_db()
 	var one := _world("2v2", 1)
