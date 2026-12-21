@@ -78,7 +78,7 @@
   girmez). Kahraman köyüne dönünce (ölüyse dirilince) sıradaki maceradan sağ çıkacak kadar canı varsa (en kötü can
   kaybı zırhla + 1, `Adventures.safe_health`) hemen, yoksa iyileşeceği an (`Hero.regen_per_second`) kendiliğinden
   yola çıkar: `Adventures.queue_dispatch_time` → `next_event_time(db, s)`, `tick` → `_dispatch` (kahramanın köyünden
-  `Expeditions.send`; sonuç `dispatched`, gönderilemeyen düşer); kaybolan macera sıradan düşer. Oyuncuda
+  `Expeditions.send`; sonuç `dispatched`, gönderilemeyen düşer); sıradaki macera kaybolmaz, kahramanı bekler (2026-12-21; önceden kaybolan sıradan düşerdi). Oyuncuda
   `adventure_queue` (kayıtta `adventures.queue`). Kayıt **v32**. Komutlar `queue_adventure`, `unqueue_adventure`;
   `GameState.request_queue_adventure/unqueue_adventure`, "yola çıktı" bildirimi. Sağ panelde kahraman satırında
   "sırada N macera". Testler `test_adventures.gd` sonu.
@@ -249,3 +249,12 @@
 - **Arayüz:** çantada canlandırmadan sonraki yığın (`ItemTile.show_reset`: canlandırmanın simgesi, turkuaz çerçeve);
   seçince ayrıntı ve "Puanları sıfırla" düğmesi; Çarşı'da satılır/alınır, Parşömen süzgecinde; Medrese'nin YAZIM
   kutusunda iki satır. Testler `tests/test_hero_reset.gd` (6). Oyunda elle denenmedi.
+
+### Sıradaki maceralar kahramanı bekler (Görkem, 2026-12-21: "maceralar ben gitmeden kayboluyor")
+- Görkem'in seçimi: "sıraya eklediğim maceralar kahraman dönmeden kayboluyor" (saat düzeltmesinden sonra da; ×200'de
+  bir macera ~7 gerçek dakika yaşar). Önceden yalnızca gidilen macera beklerdi (2026-12-16). Artık `Adventures._waits`
+  (gidiliyor ya da sırada): süresi dolsa da kaybolmaz, `next_event_time` de onu saymaz; kahraman seferdeyken, ölüyken
+  ya da iyileşmeyi beklerken sırada kalır. Sıradan çıkarılınca süresi dolmuşsa sonraki adımda kaybolur. Sıra en çok
+  `max_active` (5); sıradakiler yeni maceraların yerini tutar. Testler `test_adventures.gd ›
+  test_queued_adventure_waits_for_hero`, `test_queue_waits_for_dead_hero_and_dequeued_expires` (eski
+  `test_queue_drops_expired_and_dead_hero_waits` yeni kurala çevrildi).

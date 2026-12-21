@@ -256,7 +256,26 @@ func test_queue_waits_for_health() -> void:
 	check(s.hero_health >= need - 0.01)
 
 
-func test_queue_drops_expired_and_dead_hero_waits() -> void:
+## Görkem (2026-12-21): "sıradaki maceralar kahraman dönmeden kayboluyor". Sıradaki macera da gidilen gibi bekler
+## (kahraman seferde ya da ölüyken); sıradan çıkarılınca süresi dolmuşsa kaybolur.
+func test_queued_adventure_waits_for_hero() -> void:
+	var db := real_db()
+	var s := _state()
+	var tiles := Adventures.free_tiles(db, s)
+	var first := _place_at(s, tiles[0].x, tiles[0].y)
+	var second := _place_at(s, tiles[1].x, tiles[1].y)
+	second.expires_at = s.last + 60.0
+	check_eq(Expeditions.send(db, s, Expedition.TYPE_ADVENTURE, first.x, first.y, {} as Dictionary[String, int], 1000.0,
+			true), Expeditions.RESULT_OK)
+	check_eq(Adventures.enqueue(db, s, second.id), "")
+	Simulation.advance(db, s, s.moves[0].end_time + 0.001)
+	check(Adventures.by_id(s, second.id) != null, "sıradaki macera kahraman dönmeden kaybolmadı")
+	s.hero_health = db.hero.max_health
+	Simulation.advance(db, s, s.moves[0].end_time + 0.001)
+	check(not s.moves.is_empty() and s.moves[0].target_id == second.id, "kahraman dönünce sıradakine gitti")
+
+
+func test_queue_waits_for_dead_hero_and_dequeued_expires() -> void:
 	var db := real_db()
 	var s := _state()
 	var tiles := Adventures.free_tiles(db, s)
@@ -266,7 +285,10 @@ func test_queue_drops_expired_and_dead_hero_waits() -> void:
 	check_eq(Adventures.enqueue(db, s, a.id), "")
 	check(Adventures.queue_dispatch_time(db, s) == INF, "ölü kahraman gitmez")
 	Simulation.advance(db, s, s.last + 200.0)
-	check(s.adventure_queue.is_empty(), "kaybolan macera sıradan düştü")
+	check(Adventures.is_queued(s, a.id) and Adventures.by_id(s, a.id) != null, "sıradaki macera bekler")
+	check(Adventures.dequeue(s, a.id))
+	Simulation.advance(db, s, s.last + 1.0)
+	check(Adventures.by_id(s, a.id) == null, "sıradan çıkınca süresi dolmuş macera kaybolur")
 	check(Commands.execute(db, s, s.player.id, "queue_adventure", {"adventure_id": a.id}, s.last, false)["code"] \
 			== Adventures.FAIL_QUEUE_INVALID)
 

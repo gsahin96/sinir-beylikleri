@@ -81,14 +81,15 @@ static func free_tiles(db: GameDb, s: GameStateData) -> Array[Vector2i]:
 static func next_event_time(db: GameDb, s: GameStateData) -> float:
 	var best := s.adventure_next if s.adventure_next > 0.0 else INF
 	for a in s.adventures:
-		if not _targeted(s, a.id):   # kahramanın gittiği macera kaybolmaz (tick)
+		if not _waits(s, a.id):   # kahramanın gittiği ve sıradaki macera kaybolmaz (tick)
 			best = minf(best, a.expires_at)
 	return minf(best, queue_dispatch_time(db, s))
 
 
 # --- Macera sırası (Görkem'in isteği, 2026-12-07) ---
 # Kahraman seferdeyken (veya ölüyken) oyuncu maceraları sıraya koyar; kahraman köyüne dönüp sıradaki maceradan
-# sağ çıkacak kadar iyileşince (en kötü can kaybı + 1) kendiliğinden yola çıkar. Kaybolan macera sıradan düşer.
+# sağ çıkacak kadar iyileşince (en kötü can kaybı + 1) kendiliğinden yola çıkar. Sıradaki macera kaybolmaz, kahramanı
+# bekler (Görkem, 2026-12-21); sıradan çıkarılınca süresi dolmuşsa kaybolur.
 
 const FAIL_QUEUE_INVALID := "queue_invalid"
 const FAIL_QUEUE_FULL := "queue_full"
@@ -137,6 +138,11 @@ static func _targeted(s: GameStateData, adventure_id: int) -> bool:
 	return false
 
 
+## Kahramanı bekleyen macera (gidiliyor ya da sırada): süresi dolsa da kaybolmaz.
+static func _waits(s: GameStateData, adventure_id: int) -> bool:
+	return is_queued(s, adventure_id) or _targeted(s, adventure_id)
+
+
 ## Maceradan sağ çıkmak için gereken can: en kötü can kaybı (zırhla) + 1, en fazla tam can.
 static func safe_health(db: GameDb, s: GameStateData, a: Adventure) -> float:
 	var rules := db.hero.adventures
@@ -169,8 +175,8 @@ static func tick(db: GameDb, s: GameStateData, t: float) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
 	for a in s.adventures.duplicate():
 		# Kahraman yoldayken süresi dolan macera onu bekler (Görkem, 2026-12-16: "kahraman maceraya giderken macera
-		# bitiyor": varınca macerayı bulamayıp geri dönüyordu).
-		if a.expires_at <= t and not _targeted(s, a.id):
+		# bitiyor": varınca macerayı bulamayıp geri dönüyordu); sıradaki de (2026-12-21: "kahraman dönmeden kayboluyor").
+		if a.expires_at <= t and not _waits(s, a.id):
 			s.adventures.erase(a)
 			s.adventure_queue.erase(a.id)
 			results.append({"kind": "expired", "adventure": a})
