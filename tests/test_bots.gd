@@ -335,3 +335,22 @@ func test_team_members_start_in_one_region() -> void:
 				if region == null:
 					region = here
 				check_eq(here, region, "tohum %d, %s: üyeler aynı bölgede" % [map_seed, team.name])
+
+
+## Görkem (2026-12-22): YZ'nin kahramanı altınsız dirilir (altını olmayan YZ'nin kahramanı hiç dirilemiyordu).
+func test_bot_revives_hero_without_gold() -> void:
+	var db := real_db()
+	var s := _world(TeamsDef.FFA, 1)
+	var bot := _bot(s)
+	var previous := s.use_player(bot)
+	s.use_village(bot.villages[0])
+	for res_id in s.resources:
+		s.resources[res_id] = 700.0
+	s.gold = 0.0
+	check(s.hero_dead)
+	check_eq(Hero.revive_gold(db, s), 0, "YZ altın ödemez")
+	Bots.tick(db, s, s.last)
+	check(Hero.is_reviving(s), "diriltme başladı")
+	s.use_player(s.players[0])
+	check(Hero.revive_gold(db, s) > 0, "insan oyuncu öder")
+	s.use_player(previous)

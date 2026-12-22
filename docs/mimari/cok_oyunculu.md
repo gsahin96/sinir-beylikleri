@@ -150,5 +150,6 @@
   `test_auto_raid.gd › test_raid_and_delivery_at_same_moment_do_not_loop` (düzeltmesiz sınıra takıldığı denendi).
   İz için `tools/qa_sim.gd`'nin 5. ve 6. argümanı (iz günü, klasör: her saatin dünyası `hour.json`) ve
   `tools/qa_step.gd` (kaydı açıp küçük adımlarla ilerletir).
-- **Açık:** YZ kahramanı savunurken ölüyor, diriltme altın istediği için (seviye başına 10) altını olmayan YZ'ler
-  diriltemiyor (QA'da çoğu 4. günden sonra ölü).
+- **YZ kahramanı altınsız dirilir** (Görkem, 2026-12-22): savunurken ölen kahraman, diriltme altın istediği için
+  (seviye başına 10) altını olmayan YZ'lerde hiç dirilemiyordu; `Hero.revive_gold` YZ'de 0 (kaynak bedeli ve süre
+  aynı). Test `test_bots.gd › test_bot_revives_hero_without_gold`.

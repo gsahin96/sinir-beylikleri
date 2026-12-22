@@ -248,8 +248,11 @@ static func revive_factor(db: GameDb, s: GameStateData) -> float:
 	return minf(1.0 + db.hero.revive_death_step * maxi(0, s.hero_deaths - 1), db.hero.revive_max_factor)
 
 
-## Diriltmenin altın bedeli (hazineden).
+## Diriltmenin altın bedeli (hazineden). YZ oyuncuda yok (Görkem, 2026-12-22: altını olmayan YZ'nin kahramanı
+## savunurken ölünce hiç dirilemiyordu).
 static func revive_gold(db: GameDb, s: GameStateData) -> int:
+	if s.player != null and s.player.ai:
+		return 0
 	return roundi(db.hero.revive_gold_per_level * level(db, s) * civ_revive_factor(db, s) * revive_factor(db, s))
 
 
