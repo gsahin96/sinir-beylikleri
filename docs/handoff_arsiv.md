@@ -3,6 +3,42 @@
 > `docs/HANDOFF.md`'den taşındı (2026-12-13; bağlamı küçültmek için). Metin aynen. 2026-12-12 öğleden sonradan
 > önceki oturum günlükleri, eski mimari özeti ve eski plan burada. Güncel not: `docs/HANDOFF.md`.
 
+## 2026-12-16 – 2026-12-18 oturum notları (HANDOFF'tan taşındı, 2026-12-22; metin aynen)
+
+### ▶ 2026-12-18 (2): mimari tarama, yürüyüş modülü
+
+- `/improve-codebase-architecture` taraması yedi aday çıkardı (rapor geçici klasörde; özet: 1 Çarpışma, 2 Değer
+  kaynakları, 3 Yürüyüş, 4 Duyuru, 5 Süreli işler, 6 Simülasyon saati, 7 Çanta içeriği). Görkem 3'ü seçti.
+- **Yürüyüş modülü** (`ordu_harita_baskin.md` §4.66): `core/March`, yedi yolculuk tek yerde, sayılar aynı (anlık
+  görüntüyle doğrulandı); gönderme penceresinin taşıma önizlemesi kahramanı ve çantayı sayıyor. Genel Bakış'ın hız
+  dökümüne ayakkabı eklendi. 798 test.
+- **Çarpışma modülü** (§4.67): `core/Engagement`, altı saldırı yolunun saldıran tarafı ve savaş sonrası tek yerde;
+  215 rapor önce/sonra aynı. Kamp saldırısını kazananın Hamam'ı artık iyileştiriyor. 806 test.
+- **Görkem'e sonra sorulacak:** kervanın medeniyet hızı, beylik ordularının bonusu (Viking beyliği), eşkıya baskınının
+  sabit hızı (§4.66); ortak saldırıda iki ayrı güç birleştirme yöntemi ve ölen kahramanın çantasının rapordaki taşıma
+  çarpanına girmemesi (§4.67).
+- **Değer kaynakları** (§4.68): dört değerin toplamı ve Genel Bakış açıklaması aynı satırlardan; Osmanlı taşıma
+  bonusu artık "Medrese › Heybe" diye görünmüyor. Sıradaki mimari adaylar 4–7. 805 test.
+
+### ▶ 2026-12-18: proje becerileri
+
+- `.claude/skills/`: mattpocock/skills'ten (commit 61703f8, MIT) dört beceri projeye uyarlandı: `/grill-me`,
+  `diagnosing-bugs` (hata bildiriminde kendiliğinden), `/retro`, `/improve-codebase-architecture`. Türkçe konuşma,
+  CLAUDE.md + `docs/mimari/` karar düzeni (GLOSSARY/ADR yok), Godot test ve görsel kontrol yolları eklendi. Ayrıntı
+  `.claude/skills/README.md`.
+
+### ▶ 2026-12-16 gece (4): kahraman çanta/ayakkabı/parşömen; alt oturumlarda simgeler ve sur
+
+- **Kahraman (`kahraman.md` §4.65):** çanta (ordunun taşıması +%5…30), ayakkabı (kahramanlı ordunun hızı +%5…25),
+  canlandırma parşömeni (elle, anında, bedelsiz; macera %3, Çarşı 80 altın, Medrese 5'te yazım). Kayıt v57. 792 test,
+  5 ağ denemesi.
+- **İnşaat bitme sesi kapalı** (`ortam_ses.md` sonu).
+- **Alt oturumlar (kendi dallarında, birleşmedi):** [PNG→3B oturumu](#local_b3ae1358-c76d-4df9-b0d9-df2eb150d38f)
+  eşya ve at simgelerini yeniden çiziyor (referanslar `art/referans/simgeler/`, takip edilmiyor; eşya başına
+  `item_<kimlik>`, yeni çanta/ayakkabı/parşömen simgeleri); [köy görünümü oturumu](#local_f8d071d6-e08a-4bf7-831d-e18872484ee9)
+  Ağıl ve sur dışındaki binaları içeri alıp suru genişletiyor. **İkisi de Görkem'in onayıyla main'e birleşti** (sur
+  29 × 25 m, köy alanı 66 × 58 m; `gorseller.md` sonu). Açık: sur içindeki yeni arka ve sağ-ön kuşak seyrek.
+
 ## 2026-12-14 – 2026-12-16 oturum notları (HANDOFF'tan taşındı, 2026-12-18; metin aynen)
 
 ### ▶ 2026-12-16 gece (3): bölgeyi nüfus tutar, zafer/yenilgi sesleri kaldırıldı

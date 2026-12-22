@@ -375,7 +375,14 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
   (§4.59), takım raporları, Beylik sekmesi, hava ve gün düzeni sesleri (§4.53, `ortam_ses.md` sonu), yeni yürüyen
   ordular, hayvancılık (Ağıl, sürü, atlıya at, süt, kesim, Tabakhane, Aşhane, öküzle tarla; §4.60–4.61), bölgeyi nüfus tutar ve ZP köyde (§4.64), zafer/yenilgi sesleri kaldırıldı, inşaat bitme sesi kapalı, kahramanda çanta, ayakkabı ve canlandırma parşömeni (§4.65); 2026-12-18: modüller (§4.66–4.68), denetim ve QA düzeltmeleri, keşif bilgisi oyuncuya göre, turlu savaşın süresi küçük taraftan, ışık/atmosfer ve CC0 yüzey dokuları (§4.69), Gemini'nin Merkez Konak .glb'si (§4.70). Kitap tasarımı denendi, geri alındı. Son sohbetin özeti
   `docs/HANDOFF.md` en üstte.
-- **Sıradaki:** Görkem'in Gemini (Antigravity) ile yaptığı yeni çizim ve modelleri denetleyip oyuna almak (§4.70 kalıbı); QA raporunun denge bulgularına karar; Görkem'in son değişiklikleri (özellikle çevrimiçi ve hayvancılık) denemesi; Ağıl'ın Gemini çizimleri
+- **main'de yayınlanmamış (2026-12-18 – 2026-12-22; kayıt v63, v0.9.0 ile uyumsuz; 854 test):** ilhak hakları ortak
+  havuz, koçbaşı önizlemesi, İbadethane üretimi %2, puan sıfırlama parşömeni (§4.71); çevrimiçi düzeltmeleri (Görkem'in
+  3v3 + 5 YZ oyunu), taşıma hızın kareköküyle, vaha hayvanları günde %10, ilhak serbest bırakma, YZ zorluğu, yalnızca
+  başkentte kurulan binalar, kasabada Sur 10, mancınık beylik seviyesini düşürür, **tabi etme kalktı**; QA denemesi
+  (`tools/qa_sim.gd`, `cok_oyunculu.md` sonu): 15 hata ve sunucuyu donduran olay döngüsü; YZ Göçmenle köy kurar, takım
+  arkadaşları aynı bölgede başlar, YZ kahramanı savunur ve altınsız dirilir, YZ'ye eşkıya baskını yok, beylik saldırı
+  oranı 1,5. Son sohbetin özeti `docs/HANDOFF.md` en üstte.
+- **Sıradaki:** Görkem'in bu değişiklikleri oyunda denemesi (sunucu yeniden başlatılmalı, takımlı yeni dünya) ve sonraki sürüm (v0.10); Görkem'in Gemini (Antigravity) ile yaptığı yeni çizim ve modelleri denetleyip oyuna almak (§4.70 kalıbı); QA raporunun denge bulgularına karar; Görkem'in son değişiklikleri (özellikle çevrimiçi ve hayvancılık) denemesi; Ağıl'ın Gemini çizimleri
   (§21); hayvancılığın ikinci aşaması (mera, yayla göçü, sürü baskınları) oynandıktan sonra; sonraki sürüm; Japon B grubunun kalan çizimleri (Gemini §15.4); dekor (§18) ve zemin dokuları (§19) Gemini'den.
 - Mobil uyarlama şimdilik planda yok.
 - Açık notlar:

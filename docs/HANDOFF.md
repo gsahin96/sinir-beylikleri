@@ -1,7 +1,7 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-18 akşam · Durum: **v0.9.0 yayında (GitHub Release, kayıt v58, `test_tools` false, 822
-test geçiyor).** v0.8.2 (kayıt v43) ile uyumsuz: arkadaşlar yeni zip'i indirmeli. Ayrıntılı özet CLAUDE.md §8.
+Son güncelleme: 2026-12-22 · Durum: **main'de yayınlanmamış çok şey var: kayıt v63, 854 test geçiyor.** Yayındaki
+v0.9.0 (kayıt v58) ile uyumsuz: sonraki sürümde arkadaşlar yeni zip'i indirmeli. Ayrıntılı özet CLAUDE.md §8.
 
 **Bu dosya kısa tutulur** (~10 KB): yalnızca son 2–3 oturum, açık konular ve tuzaklar. Yeni oturum notu en üste eklenir;
 eskiyen notlar `docs/handoff_arsiv.md`'ye taşınır (orada ayrıca eski oturum günlükleri, mimari özeti, autoload/çekirdek
@@ -9,6 +9,38 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 `docs/mimari/<konu>.md` (dizin CLAUDE.md §4.9) → ilgili `scripts/core/` dosyası. Komutlar CLAUDE.md §4.8.
 
 ## Son oturumlar
+
+### ▶ 2026-12-18 – 2026-12-22: Görkem'in hata listesi, çevrimiçi 3v3 hataları, QA denemesi (YENİ SOHBET BURADAN)
+
+- **Ana sohbet, 2026-12-18 (3fdcc23):** gönderme penceresinde adet 100'e kırpılmıyor (satırlar yeniden kurulunca
+  SpinBox'ın varsayılan üst sınırı); ilhak hakları bütün köylerin ortak havuzu (`World.annex_slots/annexed_count`);
+  koçbaşı önizlemesi ("Sur 5 → 3"); İbadethane üretimi seviye başına %0,5 → %2; puan sıfırlama parşömeni (§4.71,
+  kayıt v59).
+- **Alt oturum "Çevrimiçi hataları" (2026-12-21, main'e commit; Görkem'in 3v3 + 5 YZ oyunundan):** başkalarının ZP'si ve
+  savaş puanları görüntüde, bölge panelinde takımın nüfusu (9a9dd77); istemci saati anasayfanın donmuş saatine
+  kurulmuyor; binaların tıklama şekli modelin kendisi; kahraman taşıması 50/seviye; sıradaki maceralar kahramanı bekler;
+  taşıma oyun hızının karekökü kadar artar; raporda taşıma kırılımı; rehber Tabakhane/Aşhane'yi gösterir; vaha
+  hayvanları her gün %10 artar, ilhak serbest bırakılır; YZ'ler gelişir, beylik orduları oyuncu başına; Pazar takas
+  menüsü; YZ zorluğu lobide (Kolay/Normal/Zor); yalnızca başkentte kurulan binalar (Saray, Medrese, İbadethane, Ağıl,
+  Tabakhane, Aşhane), kasabada sonraki köyün Suru 10; mancınık beylik seviyesini düşürür; **tabi etme kalktı** (yenilen
+  beylik savunma askeri büyütür). Kayıt v63. Ayrıntılar ilgili `docs/mimari/` dosyalarının sonunda.
+- **QA denemesi, 2026-12-22 (Görkem: "sen bir oyun kurup 3v3 deneyip hataları bul"):** `tools/qa_sim.gd` (ağsız 3v3 + 5
+  YZ, 30 oyun günü, günlük tutarlılık/kayıt/görüntü denetimi; iz kipi ve `tools/qa_step.gd`) + çok ajanlı hata avı
+  (5 bulucu, 5 şüpheci doğrulayıcı). Düzeltilenler (87cafa6, ayrıntı `cok_oyunculu.md` sonu): beylik ordusu okumada
+  kırpılıyordu, sıfırlama parşömeni yazımı okumada siliniyordu, okumadaki altınlı iadeler kayboluyordu, sağ kalan
+  olmadan sürü sürülüyordu, ilhak görevleri başkalarının ilhakını sayıyordu, takım bölge sütunu, keşif raporu, vali
+  yağması vaha gücü, YZ'nin savunma birlikleriyle ve tek askerle yağması, yinelenen destek, "Serbest bırak" düğmesi.
+  **Sunucuyu donduran döngü (ae2a063):** eşzamanlı yağma + teslimde önbellek yanlış köyde siliniyordu;
+  `Simulation.MAX_EVENTS_PER_ADVANCE` sınırı eklendi.
+- **Görkem'in kararları (689dfcb, ee94e6d):** bölge kuralı aynı (beylik ailesi tam nüfusla); YZ Göçmenle köy kurar
+  (`Bots._settle`); takımlı oyunda takım arkadaşları aynı bölgede başlar (`Rivals._team_anchors`, yeni dünyalar); YZ
+  kahramanı savunur ve altınsız dirilir; YZ'lere eşkıya baskını yok; YZ desteği küçük yağmaya gitmez, saldırı bitince
+  döner; beylik saldırı oranı 1,1 → 1,5. QA sonucu (tohum 42): YZ'ler 20. günde 5'er köy, iki takım 5. günden beri kendi
+  bölgesinde, 30 gün tutarsızlıksız.
+- **Açık:** YZ'ler ortak saldırıya katılmıyor, beylik saldırılarına destek yollamıyor; köy sayısı artınca simülasyon
+  yavaşlıyor (×2'de önemsiz, ×200'de hissedilebilir); başka oyuncunun köyü istemcide okunurken zararsız uyarılar.
+  Oyunda elle denenmedi: Görkem sunucuyu ve oyunu yeniden açmalı, takımlı yeni dünya kurmalı. Sonraki sürüm (v0.10)
+  çıkarılmadı.
 
 ### ▶ 2026-12-18 (5): v0.9.0 yayınlandı
 
@@ -21,7 +53,7 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 - Yeni Gemini modeli gelmediği için Görkem sur içinin boş kuşaklarını seçti (ev değil, bostan/bahçe/dekor):
   `orchard` dekor türü, 13 yeni öğe (`gorseller.md` §4.63 sonu). 822 test.
 
-### ▶ 2026-12-18 (3): denetim, QA raporu, mimari 4–7 hataları, gerçekçi görsel yön (YENİ SOHBET BURADAN)
+### ▶ 2026-12-18 (3): denetim, QA raporu, mimari 4–7 hataları, gerçekçi görsel yön
 
 - **Denetim (`/ponytail-audit`) ve düzeltmeleri:** ağdan gelen sayılar ±1e9 ile sınırlı (`Commands._as_int`; dev
   `count` taşıp bedava kaynak veriyordu); kayıt yazımı hatayı denetler, yerel kayıt da `ServerStorage.write_json`'u
@@ -52,40 +84,6 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 - **Araçlar:** `tools/koy_onizle.tscn` `--view fields|map`; `tools/doku_hazirla.py`. Görkem'in kaydına dokunmadan
   bakmak: `save.json`'un kopyası ayrı APPDATA'da (ana sahne açılışta kaydı kaldırır; en yeni `save.old`'u `activate`).
 - **Görkem'e sorulacaklar:** QA denge bulguları; zayıf bilgisayarlar için "gelişmiş ışık" ayarı gerekir mi.
-
-### ▶ 2026-12-18 (2): mimari tarama, yürüyüş modülü
-
-- `/improve-codebase-architecture` taraması yedi aday çıkardı (rapor geçici klasörde; özet: 1 Çarpışma, 2 Değer
-  kaynakları, 3 Yürüyüş, 4 Duyuru, 5 Süreli işler, 6 Simülasyon saati, 7 Çanta içeriği). Görkem 3'ü seçti.
-- **Yürüyüş modülü** (`ordu_harita_baskin.md` §4.66): `core/March`, yedi yolculuk tek yerde, sayılar aynı (anlık
-  görüntüyle doğrulandı); gönderme penceresinin taşıma önizlemesi kahramanı ve çantayı sayıyor. Genel Bakış'ın hız
-  dökümüne ayakkabı eklendi. 798 test.
-- **Çarpışma modülü** (§4.67): `core/Engagement`, altı saldırı yolunun saldıran tarafı ve savaş sonrası tek yerde;
-  215 rapor önce/sonra aynı. Kamp saldırısını kazananın Hamam'ı artık iyileştiriyor. 806 test.
-- **Görkem'e sonra sorulacak:** kervanın medeniyet hızı, beylik ordularının bonusu (Viking beyliği), eşkıya baskınının
-  sabit hızı (§4.66); ortak saldırıda iki ayrı güç birleştirme yöntemi ve ölen kahramanın çantasının rapordaki taşıma
-  çarpanına girmemesi (§4.67).
-- **Değer kaynakları** (§4.68): dört değerin toplamı ve Genel Bakış açıklaması aynı satırlardan; Osmanlı taşıma
-  bonusu artık "Medrese › Heybe" diye görünmüyor. Sıradaki mimari adaylar 4–7. 805 test.
-
-### ▶ 2026-12-18: proje becerileri
-
-- `.claude/skills/`: mattpocock/skills'ten (commit 61703f8, MIT) dört beceri projeye uyarlandı: `/grill-me`,
-  `diagnosing-bugs` (hata bildiriminde kendiliğinden), `/retro`, `/improve-codebase-architecture`. Türkçe konuşma,
-  CLAUDE.md + `docs/mimari/` karar düzeni (GLOSSARY/ADR yok), Godot test ve görsel kontrol yolları eklendi. Ayrıntı
-  `.claude/skills/README.md`.
-
-### ▶ 2026-12-16 gece (4): kahraman çanta/ayakkabı/parşömen; alt oturumlarda simgeler ve sur
-
-- **Kahraman (`kahraman.md` §4.65):** çanta (ordunun taşıması +%5…30), ayakkabı (kahramanlı ordunun hızı +%5…25),
-  canlandırma parşömeni (elle, anında, bedelsiz; macera %3, Çarşı 80 altın, Medrese 5'te yazım). Kayıt v57. 792 test,
-  5 ağ denemesi.
-- **İnşaat bitme sesi kapalı** (`ortam_ses.md` sonu).
-- **Alt oturumlar (kendi dallarında, birleşmedi):** [PNG→3B oturumu](#local_b3ae1358-c76d-4df9-b0d9-df2eb150d38f)
-  eşya ve at simgelerini yeniden çiziyor (referanslar `art/referans/simgeler/`, takip edilmiyor; eşya başına
-  `item_<kimlik>`, yeni çanta/ayakkabı/parşömen simgeleri); [köy görünümü oturumu](#local_f8d071d6-e08a-4bf7-831d-e18872484ee9)
-  Ağıl ve sur dışındaki binaları içeri alıp suru genişletiyor. **İkisi de Görkem'in onayıyla main'e birleşti** (sur
-  29 × 25 m, köy alanı 66 × 58 m; `gorseller.md` sonu). Açık: sur içindeki yeni arka ve sağ-ön kuşak seyrek.
 
 ## Açık konular (2026-12-16)
 
