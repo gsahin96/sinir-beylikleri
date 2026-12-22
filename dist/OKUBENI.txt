@@ -116,7 +116,7 @@ C) ÇOK OYUNCULUDA NELER FARKLI
   - Biri sana saldırı gönderince üstte kırmızı şerit, sağda "Yaklaşan
     ordular" ve haritada onun renginde bir sancak görürsün (varış süresiyle;
     askerleri gizlidir). Keşifler görünmez.
-  - Subaşı ile başkent DIŞINDAKİ köyler fethedilebilir: zaferle köyün
+  - Reis ile başkent DIŞINDAKİ köyler fethedilebilir: zaferle köyün
     sadakati düşer, sıfırda köy fethedenin olur. Başkent fethedilemez.
   - LOBİ VE TAKIMLAR: "Yeni dünya kur" önce bir lobi açar. Bağlanan herkes
     "Takım 1 / Takım 2" sütunlarında (ya da "Herkes tek" listesinde)
@@ -131,7 +131,7 @@ C) ÇOK OYUNCULUDA NELER FARKLI
     orada kalır ve o köyü savunur; tahıllarını sen ödersin. Sağ panelde
     "Takım arkadaşlarındaki birliklerim" altından geri çağırırsın; ev
     sahibi de "Destek birlikleri" altından geri yollayabilir. Kahraman,
-    Göçer ve Subaşı destek olamaz.
+    Göçmen ve Reis destek olamaz.
   - Tur sonunda takımın Zafer Puanı toplanır, kazanan takımın herkesi
     kazanır (İstatistikler > Takımlar). Takım arkadaşına yapılan
     saldırının raporu sana da gelir.
@@ -289,7 +289,12 @@ Kimseyi beklemeden denemek için:
     Köyünü yenen saldıran sürünün bir kısmını götürür.
   - KAHRAMAN: çanta ordunun taşıdığı ganimeti, ayakkabı kahramanlı
     ordunun hızını artırır; canlandırma parşömeni ölen kahramanı hemen
-    diriltir.
+    diriltir, puan sıfırlama parşömeni yetenek puanlarını geri verir.
+  - VAHALAR: hayvanları her oyun günü %10 artar, erken almak kolaydır.
+    İlhak hakları bütün köylerinin ortak havuzudur; ilhak ettiğin vahayı
+    Beylik sekmesinden ya da haritadan serbest bırakabilirsin.
+  - RAKİP BEYLİKLER artık haraca bağlanmaz: yenilen beylik daha çok
+    savunma askeri yetiştirir. Mancınık beyliğin seviyesini düşürür.
   - ÇEVRİMİÇİNDE iki oyuncu arasındaki köy savaşları TUR TUR sürer
     (birkaç dakikadan birkaç saate); savaş sürerken destek gönderebilir
     ya da ordunu geri çekebilirsin.

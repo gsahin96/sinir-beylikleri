@@ -1,7 +1,7 @@
 # Sınır Beylikleri — Devir Notu (HANDOFF)
 
-Son güncelleme: 2026-12-22 · Durum: **main'de yayınlanmamış çok şey var: kayıt v63, 854 test geçiyor.** Yayındaki
-v0.9.0 (kayıt v58) ile uyumsuz: sonraki sürümde arkadaşlar yeni zip'i indirmeli. Ayrıntılı özet CLAUDE.md §8.
+Son güncelleme: 2026-12-22 · Durum: **v0.10.0 yayında: kayıt v63, 870 test geçiyor.** v0.9.0 (kayıt v58) ile uyumsuz:
+arkadaşlar yeni zip'i indirmeli. Ayrıntılı özet CLAUDE.md §8.
 
 **Bu dosya kısa tutulur** (~10 KB): yalnızca son 2–3 oturum, açık konular ve tuzaklar. Yeni oturum notu en üste eklenir;
 eskiyen notlar `docs/handoff_arsiv.md`'ye taşınır (orada ayrıca eski oturum günlükleri, mimari özeti, autoload/çekirdek
@@ -10,7 +10,15 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 
 ## Son oturumlar
 
-### ▶ 2026-12-18 – 2026-12-22: Görkem'in hata listesi, çevrimiçi 3v3 hataları, QA denemesi (YENİ SOHBET BURADAN)
+### ▶ 2026-12-22 (2): görsel yenileme Faz 1 ve v0.10.0 (YENİ SOHBET BURADAN)
+
+- **Görsel yenileme Faz 1 (§4.72):** Köy surunun dışında dokulu ağaçlar (CC BY, atıf `dist/OKUBENI.txt`), zemin, yol
+  maskesi, MSAA ×4. Görkem'in kararı: şimdilik iki tarz birlikte, arkadaşlarına gösterecek; o istemeden Faz 2 yok.
+- **v0.10.0:** paketten çıkan exe ile sunucu + beş ağ denemesi, istemci, pck'dan köy ve harita görüntüsü, v58 dünyasının
+  v63'e göçü denendi. `qa_sim` (tohum 7, 12 gün): tek işaret `ai_hero_dead_not_reviving` (26): YZ'nin kahramanı
+  diriltmenin kaynak bedelini biriktirene kadar ölü bekliyor (12 günde 15 diriltme).
+
+### ▶ 2026-12-18 – 2026-12-22: Görkem'in hata listesi, çevrimiçi 3v3 hataları, QA denemesi
 
 - **Ana sohbet, 2026-12-18 (3fdcc23):** gönderme penceresinde adet 100'e kırpılmıyor (satırlar yeniden kurulunca
   SpinBox'ın varsayılan üst sınırı); ilhak hakları bütün köylerin ortak havuzu (`World.annex_slots/annexed_count`);
@@ -39,8 +47,7 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
   bölgesinde, 30 gün tutarsızlıksız.
 - **Açık:** YZ'ler ortak saldırıya katılmıyor, beylik saldırılarına destek yollamıyor; köy sayısı artınca simülasyon
   yavaşlıyor (×2'de önemsiz, ×200'de hissedilebilir); başka oyuncunun köyü istemcide okunurken zararsız uyarılar.
-  Oyunda elle denenmedi: Görkem sunucuyu ve oyunu yeniden açmalı, takımlı yeni dünya kurmalı. Sonraki sürüm (v0.10)
-  çıkarılmadı.
+  Oyunda elle denenmedi: Görkem sunucuyu ve oyunu yeniden açmalı, takımlı yeni dünya kurmalı.
 
 ### ▶ 2026-12-18 (5): v0.9.0 yayınlandı
 
