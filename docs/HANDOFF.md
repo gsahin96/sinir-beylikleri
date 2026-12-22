@@ -17,6 +17,16 @@ sınıf listesi, hızlı başlangıç tablosu ve eski plan var). Okuma sırası:
 - **v0.10.0:** paketten çıkan exe ile sunucu + beş ağ denemesi, istemci, pck'dan köy ve harita görüntüsü, v58 dünyasının
   v63'e göçü denendi. `qa_sim` (tohum 7, 12 gün): tek işaret `ai_hero_dead_not_reviving` (26): YZ'nin kahramanı
   diriltmenin kaynak bedelini biriktirene kadar ölü bekliyor (12 günde 15 diriltme).
+- **Kararlar (Görkem):** performanstan kayıp yok birinci kural (eski ve yeni sürüm `koy_onizle --bench 1` ile dönüşümlü
+  ölçülür; tek CPU ölçümü yanıltır); yalnız lisansı gösterilen hazır model kullanılır (verilen kaya, fidan ve öteki
+  çalıların lisansı görünmüyor). Plan `docs/superpowers/plans/2026-12-22-visual-overhaul.md`, brif
+  `art/görkem_oluşturdu/` (ikisi de yalnızca Görkem'in bilgisayarında, git'te değil).
+- **Açık (görsel):** arkadaşların tarz görüşü; sur içi ağaçları ile dışarıdaki eski ot, çiçek, yeşil tarla sonbaharda
+  yeşil kalıyor; uzak katmanın yüksek ağaçları yol ve köprü kenarını örtebiliyor (`far.tree_near_height` boş); mevsim
+  geçişinde küresel renkler her karede yazılıyor; `"nature": {}` (boş blok) hata verir, silinmeli; gök efektleri
+  ayarını kapatmanın testi yok (görüntüyle denendi). Başka bilgisayarda ölçülmedi.
+- **Tuzaklar:** yaprak normali değişince kış görüntüsüne de bak (kar efekti normale göre örtüyor, orman kaybolmuştu);
+  köyün yakın katmanı uzak katmanın nehrini `avoid_rivers` ile bilir.
 
 ### ▶ 2026-12-18 – 2026-12-22: Görkem'in hata listesi, çevrimiçi 3v3 hataları, QA denemesi
 
