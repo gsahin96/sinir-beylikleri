@@ -383,6 +383,8 @@ Kısa özet (2026-12-13). Adım adım tam geçmiş: `docs/mimari/durum_gecmisi.m
   (`tools/qa_sim.gd`, `cok_oyunculu.md` sonu): 15 hata ve sunucuyu donduran olay döngüsü; YZ Göçmenle köy kurar, takım
   arkadaşları aynı bölgede başlar, YZ kahramanı savunur ve altınsız dirilir, YZ'ye eşkıya baskını yok, beylik saldırı
   oranı 1,5. Son sohbetin özeti `docs/HANDOFF.md` en üstte.
+- **main'de yayınlanmamış, görsel (2026-12-22):** Köy surunun dışında gerçekçi ağaçlar, zemin ve yol (§4.72). Araziler ve
+  Harita low-poly kalır; Görkem'in kararı: şimdilik iki tarz birlikte, o istemeden diğer görünümlere geçilmez.
 - **Sıradaki:** Görkem'in bu değişiklikleri oyunda denemesi (sunucu yeniden başlatılmalı, takımlı yeni dünya) ve sonraki sürüm (v0.10); Görkem'in Gemini (Antigravity) ile yaptığı yeni çizim ve modelleri denetleyip oyuna almak (§4.70 kalıbı); QA raporunun denge bulgularına karar; Görkem'in son değişiklikleri (özellikle çevrimiçi ve hayvancılık) denemesi; Ağıl'ın Gemini çizimleri
   (§21); hayvancılığın ikinci aşaması (mera, yayla göçü, sürü baskınları) oynandıktan sonra; sonraki sürüm; Japon B grubunun kalan çizimleri (Gemini §15.4); dekor (§18) ve zemin dokuları (§19) Gemini'den.
 - Mobil uyarlama şimdilik planda yok.

@@ -381,6 +381,8 @@
 
 Görkem'in görsel yenileme brifi; plan `docs/superpowers/plans/2026-12-22-visual-overhaul.md` (yerelde). **Faz 1: yalnızca
 Köy surunun dışı.** Araziler, Harita ve sur içi eskisi gibi; sonraki fazlara Görkem oyunda bakıp karar verir.
+**Görkem'in kararı (2026-12-22): main'e alındı; şimdilik iki tarz yan yana kalır** (Köy surunun dışı gerçekçi, Araziler
+ve Harita low-poly; ikisini de beğeniyor). Kararsız, arkadaşlarına gösterecek; Görkem istemeden Faz 2'ye geçilmez.
 
 - **Açma/kapama:** `visuals.json › village_scenery.params.nature` {chunk, tree_height, bush_height, shadows, road_feather,
   mask_pixels}. Blok silinince kodla kurulan ağaçlar, düz zemin ve ekran boyamalı mevsim döner. `tree_near_height` [a, b]:
