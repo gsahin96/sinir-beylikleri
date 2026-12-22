@@ -15,6 +15,7 @@ Bu dosyada:
   6. Oyuna başlarken ipuçları
   7. Sorunlar ve çözümleri
   8. Dosyalar nerede saklanıyor
+  9. Emeği geçenler
 
 
 ---------------------------------------------------------------------
@@ -341,5 +342,14 @@ Sunucu penceresi hemen kapanıyor › SinirBeylikleri.console.exe ve .pck
 
 Oyunu silmek: oyun klasörünü sil. Kayıtları da silmek istersen yukarıdaki
 klasörü sil.
+
+---------------------------------------------------------------------
+9. EMEĞİ GEÇENLER
+---------------------------------------------------------------------
+
+  Ağaçlar: "[UPDATE] Dirt Road Through Forest", 99.Miles (Sketchfab),
+  CC BY 4.0 lisansıyla; oyun için ayrıldı, ölçeklendi ve yeniden boyandı.
+  https://sketchfab.com/3d-models/update-dirt-road-through-forest-c4676cdf7715484382400ff63faffd45
+  https://creativecommons.org/licenses/by/4.0/
 
 İyi oyunlar!
