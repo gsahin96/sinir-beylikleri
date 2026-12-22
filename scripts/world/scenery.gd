@@ -5,7 +5,7 @@ extends Node3D
 ## ekin tarlaları, isteğe bağlı toprak yollar (params.roads) ve tarım kuşağı (params.farm_belt: halka içinde tohumlu
 ## tarlalar). Uzak katmanda (params.simple_trees) ağaçlar sadedir. Yoğunluk değer gürültüsüyle kümelenir (koruluklar, açıklıklar), zeminin kenarına doğru artar, dolu
 ## alanların (arazi altıgenleri, sur, yollar, tarlalar) yanında açıklık kalır. Tüm parçalar tek meshte (köşe
-## renkleri; tek çizim çağrısı). Ayarlar visuals.json › fields_scenery / village_scenery .params.
+## renkleri; tek çizim çağrısı); params.nature varsa ağaç ve çalılar dokulu settendir (NatureSet). Ayarlar visuals.json › fields_scenery / village_scenery .params.
 
 ## Mesh dizileri (doğrudan doldurulur; SurfaceTool köşe başına çok yavaştı).
 var _verts := PackedVector3Array()
@@ -26,6 +26,8 @@ var _river_lines: Array = []
 ## Parça parça üretim (params.points_per_frame > 0): kurulum kareler arasına yayılır, açılışı uzatmaz.
 var _building := false
 var _cancelled := false
+## Dokulu ağaçlar (params.nature); yoksa null: ağaçlar kodla kurulan köşe renkli mesh'te.
+var _nature: NatureSet = null
 
 
 ## `ground`: zemin çokgeni (x, z); `ground_y`: zemin üstü; `occupied`: Callable(Vector2) -> float, noktanın dolu
@@ -51,6 +53,7 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 			points.append(Vector2(float(xy[0]), float(xy[1])))
 		_roads.append(points)
 	_road_half = float(params.get("road_width", 1.4)) / 2.0
+	_nature = NatureSet.new() if not (params.get("nature", {}) as Dictionary).is_empty() else null
 	_verts.clear()
 	_normals.clear()
 	_cols.clear()
@@ -128,7 +131,7 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 			if _rand(i, 3) > density:
 				_meadow(at, i)
 				continue
-			_place(at, i)
+			_place(at, i, near)
 
 	# Köşe rengi + rüzgârda sallanma (ağaç tepeleri, otlar; zemin, tarla ve yollar kıpırdamaz); params.wind false
 	# ise durağan (harita).
@@ -140,6 +143,9 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 		still.roughness = 1.0
 		material = still
 	_building = false
+	if _nature != null:
+		var nature: Dictionary = params["nature"]
+		_nature.build_nodes(self, float(nature["chunk"]), bool(nature["shadows"]))
 	if _verts.is_empty():
 		return
 	var arrays := []
@@ -454,8 +460,8 @@ func _farm_distance(p: Vector2) -> float:
 	return best
 
 
-## Noktaya bir süs koyar: türü paylara göre (kaya, çalı, iğne yapraklı, yaprak döken).
-func _place(at: Vector3, i: int) -> void:
+## Noktaya bir süs koyar: türü paylara göre (kaya, çalı, iğne yapraklı, yaprak döken). `near`: dolu alana uzaklık (m).
+func _place(at: Vector3, i: int, near: float) -> void:
 	var roll := _rand(i, 4)
 	var rock := float(_params.get("rock_share", 0.05))
 	var bush := float(_params.get("bush_share", 0.12))
@@ -465,6 +471,16 @@ func _place(at: Vector3, i: int) -> void:
 	var turn := _rand(i, 6) * TAU
 	if roll < rock:
 		_rock(at, 0.25 + 0.35 * _rand(i, 7), turn)
+	elif _nature != null:
+		var is_bush := roll < rock + bush
+		var pines := bush + rock + cypress + (1.0 - rock - bush) * pine
+		var kind := "bush_a" if is_bush else ("conifer_" if roll < pines else "broadleaf_") + ("a" if _rand(i, 9) < 0.5 else "b")
+		var heights: Array = _params["nature"]["bush_height" if is_bush else "tree_height"]
+		var height := lerpf(float(heights[0]), float(heights[1]), _rand(i, 5))
+		var limit: Array = _params.get("tree_near_height", [])
+		if not limit.is_empty():   # surun ve yolun dibindeki ağaç arkasını örtmesin
+			height = minf(height, float(limit[0]) + near * float(limit[1]))
+		_nature.add(kind, at, height, turn, 0.8 + 0.4 * _rand(i, 8))
 	elif roll < rock + bush:
 		_bush(at, 0.25 + 0.2 * _rand(i, 7), _shade("bush", "leaf", _rand(i, 8)))
 	elif roll < rock + bush + cypress:

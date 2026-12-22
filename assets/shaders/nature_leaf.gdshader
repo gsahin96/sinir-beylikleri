@@ -1,8 +1,8 @@
 // Doğa setinin yaprakları (gorseller.md §4.72): kart ağaçlar, tek atlas, MultiMesh. Karanlık durmasın diye normal karta
-// değil tacın ortasından dışa bakar. Yaprak dökenlerin rengi mevsimle (küresel `season_leaf`), iğne yapraklılar
+// değil tacın ortasından dışa bakar; ağaç gölge düşürür ama almaz (kartlar birbirini karartıyordu), dibi hafif koyudur. Yaprak dökenlerin rengi mevsimle (küresel `season_leaf`), iğne yapraklılar
 // atlastaki yeşilinde kalır. Rüzgâr wind_sway.gdshader ile aynı. Mesh'in boyu 1, tabanı 0 (nature.glb).
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords;
+render_mode cull_disabled, world_vertex_coords, shadows_disabled;
 
 global uniform vec4 wind;
 global uniform vec4 season_leaf : source_color;
@@ -10,18 +10,18 @@ uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform float deciduous = 0.0;
 uniform float alpha_cut = 0.4;
 // Doku koyu taranmış: leaf_gain yaprak dökenin parlaklığını (doku parlaklığı × mevsim rengi), needle_gain iğnelininkini açar.
-uniform float leaf_gain = 2.5;
-uniform float needle_gain = 1.0;
+uniform float leaf_gain = 5.0;
+uniform float needle_gain = 2.6;
 uniform float sway_height = 1.8;
 uniform float amplitude = 0.07;
 uniform float frequency = 1.3;
 
-varying flat float shade;
+varying float shade;
 
 void vertex() {
-	shade = INSTANCE_CUSTOM.r;
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	vec3 local = (VERTEX - origin) / length(MODEL_MATRIX[1].xyz);
+	shade = INSTANCE_CUSTOM.r * mix(0.5, 1.0, smoothstep(0.1, 0.8, local.y));
 	NORMAL = normalize(mix(NORMAL, normalize(local - vec3(0.0, 0.55, 0.0)), 0.8));
 	float h = clamp((VERTEX.y - origin.y) / sway_height, 0.0, 1.6);
 	if (wind.z > 0.0) {
@@ -39,7 +39,7 @@ void fragment() {
 	// Kabuk şeridi (atlasın sağ altı) mevsimle boyanmaz.
 	float leaf = deciduous * (1.0 - step(0.92, UV.x) * step(0.58, UV.y));
 	float lum = dot(tex.rgb, vec3(0.3, 0.59, 0.11));
-	ALBEDO = mix(tex.rgb * needle_gain, lum * season_leaf.rgb * leaf_gain, leaf) * shade;
+	ALBEDO = mix(tex.rgb * needle_gain, clamp(lum * leaf_gain, 0.3, 1.25) * season_leaf.rgb, leaf) * shade;
 	ALPHA = tex.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ROUGHNESS = 1.0;

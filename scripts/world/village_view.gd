@@ -22,6 +22,8 @@ const GROUND_TOP := -0.18
 
 func _ready() -> void:
 	super()
+	if _sky != null:   # yeni doğa mevsim rengini malzemeden alır
+		_sky.screen_foliage = not GameData.db.visuals.params_for(SCENERY_ID, 0).has("nature")
 	EventBus.building_level_changed.connect(func(building_id: String, _level: int) -> void:
 		_refresh(building_id)
 		_refresh_houses())

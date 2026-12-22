@@ -68,3 +68,83 @@ func test_season_colors_in_data() -> void:
 	var autumn: Color = SkyFx.season_colors(looks, "sonbahar", "kis", 0.0)["leaf"]
 	var summer: Color = SkyFx.season_colors(looks, "yaz", "sonbahar", 0.0)["leaf"]
 	check(autumn.r > autumn.g and summer.g > summer.r, "sonbahar kızıl, yaz yeşil")
+
+
+const GROUND := 20.0
+
+
+func _scenery(params: Dictionary) -> Scenery:
+	var scenery := Scenery.new()
+	var all := {"seed": 5, "spacing": 1.5, "density_base": 1.0, "density_noise": 0.0, "density_edge": 0.0}
+	all.merge(params, true)
+	scenery.build(all, Scenery.rect_polygon(Vector2(GROUND, GROUND)), 0.0, func(_p: Vector2) -> float: return INF)
+	return scenery
+
+
+func _forest(scenery: Scenery) -> Array[MultiMeshInstance3D]:
+	var result: Array[MultiMeshInstance3D] = []
+	for child in scenery.get_children():
+		if child is MultiMeshInstance3D:
+			result.append(child)
+	return result
+
+
+const NATURE := {"chunk": 40, "tree_height": [3.2, 6.0], "bush_height": [0.4, 0.8], "shadows": true}
+
+
+func test_chunk_key() -> void:
+	check(NatureSet.chunk_key(Vector3(39, 0, 0), 40.0) != NatureSet.chunk_key(Vector3(41, 0, 0), 40.0), "39 ve 41 ayrı")
+	check_eq(NatureSet.chunk_key(Vector3(-1, 0, 0), 40.0), Vector2i(-1, 0))
+
+
+func test_same_seed_same_trees() -> void:
+	var a := _scenery({"nature": NATURE})
+	var b := _scenery({"nature": NATURE})
+	check(_forest(a).size() > 4, "tür ve parça başına düğüm")
+	check_eq(_forest(a).size(), _forest(b).size())
+	# Başsız çalıştırmada MultiMesh dönüşümleri saklanmaz: yerleşim listesine bakılır.
+	check_eq(a._nature._placed, b._nature._placed)
+	a.free()
+	b.free()
+
+
+## Boylar verideki aralıkta: uzun ağaç suru ve binaları örtmesin.
+func test_tree_heights_in_range() -> void:
+	var scenery := _scenery({"nature": NATURE, "bush_share": 0.0, "rock_share": 0.0})
+	var total := 0
+	for kind: String in scenery._nature._placed:
+		for entry: Array in scenery._nature._placed[kind]:
+			var height := (entry[0] as Transform3D).basis.y.length()
+			check(height > 3.19 and height < 6.01, "%s boyu %.2f" % [kind, height])
+			total += 1
+	check(total > 100, "ağaç var")
+	scenery.free()
+
+
+func test_no_nature_keeps_old_mesh() -> void:
+	var scenery := _scenery({})
+	check(_forest(scenery).is_empty(), "nature yokken MultiMesh yok")
+	check(scenery.get_node_or_null("Scenery") is MeshInstance3D, "eski mesh var")
+	scenery.free()
+
+
+## Sura yakın ağaç kısa kalır (arkasındaki suru örtmesin).
+func test_near_trees_are_short() -> void:
+	var scenery := Scenery.new()
+	scenery.build({"seed": 5, "spacing": 1.5, "density_base": 5.0, "bush_share": 0.0, "rock_share": 0.0, "field_clearance": 0.0,
+			"tree_near_height": [1.8, 0.5], "nature": NATURE}, Scenery.rect_polygon(Vector2(GROUND, GROUND)), 0.0,
+			func(_p: Vector2) -> float: return 1.0)
+	check(not scenery._nature._placed.is_empty(), "ağaç var")
+	for kind: String in scenery._nature._placed:
+		for entry: Array in scenery._nature._placed[kind]:
+			check((entry[0] as Transform3D).basis.y.length() < 2.31, "%s kısa" % kind)
+	scenery.free()
+
+
+## Köy görünümünün kuralları: yeni doğa açık, iki katmanda da.
+func test_village_nature_enabled() -> void:
+	var params := real_db().visuals.params_for("village_scenery", 0)
+	check((params.get("nature", {}) as Dictionary).has_all(["chunk", "tree_height", "bush_height", "shadows"]), "nature")
+	check(Scenery.far_params(params).has("nature"), "uzak katman da")
+	for id: String in ["fields_scenery", "map_scenery"]:
+		check(not real_db().visuals.params_for(id, 0).has("nature"), id + " bugünkü gibi")

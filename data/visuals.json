@@ -260,13 +260,16 @@
       "far": {
         "river": { "points": [[-112, 46], [-80, 41], [-55, 47], [-30, 42], [-8, 45], [12, 41], [35, 46], [60, 41], [85, 46], [112, 42]], "width": 3.6, "bank": 0.7, "smooth": 3, "color": "#4F8FB8", "flow_speed": 3.0, "bridge": { "height": 0.45, "overhang": 1.6, "extra_width": 0.6 } },
         "_aciklama": "Uzak katman (fields_scenery.far ile aynı anlam): köy alanının dışında farm_belt tarım kuşağı (köy topraklarına açılsın), ötesi orman; kapı yolu ufka uzanır.",
-        "points_per_frame": 700, "half_size": 112, "spacing": 1.8, "jitter": 0.45, "edge_margin": 0.0, "field_clearance": 0.0, "meadow_clearance": 0.0,
+        "tree_near_height": [], "points_per_frame": 700, "half_size": 112, "spacing": 1.8, "jitter": 0.45, "edge_margin": 0.0, "field_clearance": 0.0, "meadow_clearance": 0.0,
         "density_base": 0.55, "density_noise": 0.55, "density_edge": 0.0, "noise_scale": 11.0, "field_fade": 3.0,
         "tree_scale_min": 1.0, "tree_scale_max": 2.0, "simple_trees": true, "draw_roads": false,
         "tuft_share": 0.15, "flower_share": 0.04, "bush_share": 0.08, "rock_share": 0.03, "seed": 31,
         "farm_belt": { "inner": 40, "outer": 66, "count": 30, "size_min": [6, 3.5], "size_max": [11, 6], "clearance": 1.0, "angle_jitter": 0.5, "attempts": 900 },
         "open_ring": { "inner": 34, "outer": 70, "fade": 7, "density": 0.18 }
       },
+      "nature": { "_aciklama": "Dokulu ağaçlar (NatureSet; bu blok silinince kodla kurulan eski ağaçlar döner). chunk: çizim parçasının kenarı (m); tree_height ve bush_height [en az, en çok] boy (m); shadows: ağaç gölgeleri. tree_near_height [a, b]: sur, yol ve tarlaya d m uzaktaki ağaç en çok a + b·d m",
+        "chunk": 40, "tree_height": [3.2, 6.0], "bush_height": [0.4, 0.8], "shadows": true },
+      "tree_near_height": [1.8, 0.6],
       "farm_row_gap": 0.5, "farm_ripe_share": 0.55,
       "colors": { "river_bank": "#8E7B57", "bridge": "#B7A88C", "bridge_dark": "#8F826A", "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F", "soil": "#8A6A45", "wheat": "#D9B44A", "wheat_light": "#E8CF73", "crop": "#6E9E45", "crop_light": "#8DBA5A", "hay": "#D9B95A" }
     } }],
