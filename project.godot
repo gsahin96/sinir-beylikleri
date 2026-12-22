@@ -111,7 +111,7 @@ season_leaf={
 }
 season_ground={
 "type": "color",
-"value": Color(0.54901963, 0.5686275, 0.34509805, 1)
+"value": Color(0.47843137, 0.51372549, 0.28235294, 1)
 }
 
 [physics]
@@ -122,6 +122,6 @@ season_ground={
 
 rendering_device/driver.windows="d3d12"
 environment/defaults/default_clear_color=Color(0.09, 0.11, 0.16, 1)
-anti_aliasing/quality/msaa_3d=3
+anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/size=8192
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3

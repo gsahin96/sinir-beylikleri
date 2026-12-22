@@ -6,6 +6,7 @@ extends RefCounted
 const SCENE := "res://assets/nature/nature.glb"
 const ATLAS := "res://assets/nature/tree_atlas.png"
 const SHADER := "res://assets/shaders/nature_leaf.gdshader"
+const GROUND_SHADER := "res://assets/shaders/nature_ground.gdshader"
 ## Mevsimle renk değiştiren türler.
 const DECIDUOUS: Array[String] = ["broadleaf_a", "broadleaf_b", "bush_a"]
 
@@ -55,6 +56,24 @@ func build_nodes(parent: Node3D, chunk: float, shadows: bool) -> int:
 			parent.add_child(node)
 			count += 1
 	return count
+
+
+## Zemin malzemesi: çim, toprak lekeleri ve `scenery.roads` (görünüm çevresinin ayarları; zeminin yarı kenarı `half_size`).
+static func ground_material(scenery: Dictionary, half_size: float) -> ShaderMaterial:
+	var nature: Dictionary = scenery["nature"]
+	var roads: Array = []
+	for src: Array in scenery.get("roads", []):
+		roads.append(src.map(func(xy: Array) -> Vector2: return Vector2(float(xy[0]), float(xy[1]))))
+	var mask := GroundMask.build(roads, float(scenery["road_width"]) / 2.0, float(nature["road_feather"]), half_size,
+			int(nature["mask_pixels"]))
+	var material := ShaderMaterial.new()
+	material.shader = load(GROUND_SHADER)
+	material.set_shader_parameter("albedo_layers", SurfaceTextures.ALBEDO)
+	material.set_shader_parameter("road_mask", ImageTexture.create_from_image(mask))
+	material.set_shader_parameter("half_size", half_size)
+	for pair: Array in [["grass_layer", "grass"], ["soil_layer", "ground"], ["road_layer", "sand"]]:
+		material.set_shader_parameter(pair[0], SurfaceTextures.LAYERS.find(pair[1]))
+	return material
 
 
 static func _mesh(kind: String) -> Mesh:

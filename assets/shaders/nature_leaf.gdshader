@@ -5,18 +5,23 @@ shader_type spatial;
 render_mode cull_disabled, world_vertex_coords, shadows_disabled;
 
 global uniform vec4 wind;
-global uniform vec4 season_leaf : source_color;
+global uniform vec4 season_leaf;
 uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float deciduous = 0.0;
 uniform float alpha_cut = 0.4;
 // Doku koyu taranmış: leaf_gain yaprak dökenin parlaklığını (doku parlaklığı × mevsim rengi), needle_gain iğnelininkini açar.
-uniform float leaf_gain = 5.0;
-uniform float needle_gain = 2.6;
+uniform float leaf_gain = 9.0;
+uniform float needle_gain = 3.0;
 uniform float sway_height = 1.8;
 uniform float amplitude = 0.07;
 uniform float frequency = 1.3;
 
 varying float shade;
+
+// Küresel renk sRGB gelir (Godot 4.7 source_color olsa da çevirmiyor; ölçüldü): burada doğrusala çevrilir.
+vec3 linear(vec3 c) {
+	return pow(c, vec3(2.2));
+}
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
@@ -39,7 +44,7 @@ void fragment() {
 	// Kabuk şeridi (atlasın sağ altı) mevsimle boyanmaz.
 	float leaf = deciduous * (1.0 - step(0.92, UV.x) * step(0.58, UV.y));
 	float lum = dot(tex.rgb, vec3(0.3, 0.59, 0.11));
-	ALBEDO = mix(tex.rgb * needle_gain, clamp(lum * leaf_gain, 0.3, 1.25) * season_leaf.rgb, leaf) * shade;
+	ALBEDO = mix(tex.rgb * needle_gain, clamp(lum * leaf_gain, 0.35, 1.7) * linear(season_leaf.rgb), leaf) * shade;
 	ALPHA = tex.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ROUGHNESS = 1.0;

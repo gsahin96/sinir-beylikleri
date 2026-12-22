@@ -49,7 +49,7 @@ func test_season_colors_blend() -> void:
 func test_season_colors_default() -> void:
 	var colors := SkyFx.season_colors({}, "sonbahar", "kis", 0.3)
 	check((colors["leaf"] as Color).is_equal_approx(Color("#6B7F42")), "yaprak yaz rengi")
-	check((colors["ground"] as Color).is_equal_approx(Color("#8C9158")), "zemin yaz rengi")
+	check((colors["ground"] as Color).is_equal_approx(Color("#7A8348")), "zemin yaz rengi")
 
 
 func test_season_globals_default() -> void:
@@ -144,7 +144,41 @@ func test_near_trees_are_short() -> void:
 ## Köy görünümünün kuralları: yeni doğa açık, iki katmanda da.
 func test_village_nature_enabled() -> void:
 	var params := real_db().visuals.params_for("village_scenery", 0)
-	check((params.get("nature", {}) as Dictionary).has_all(["chunk", "tree_height", "bush_height", "shadows"]), "nature")
+	check((params.get("nature", {}) as Dictionary).has_all(["chunk", "tree_height", "bush_height", "shadows", "road_feather", "mask_pixels"]), "nature")
 	check(Scenery.far_params(params).has("nature"), "uzak katman da")
 	for id: String in ["fields_scenery", "map_scenery"]:
 		check(not real_db().visuals.params_for(id, 0).has("nature"), id + " bugünkü gibi")
+
+
+const MASK_HALF := 32.0
+const MASK_PIXELS := 256
+const ROAD: Array[Vector2] = [Vector2(0, -10), Vector2(0, 10)]
+
+
+## Maskenin (x, z) noktasındaki değeri (0..1).
+func _mask_at(mask: Image, x: float, z: float) -> float:
+	return mask.get_pixel(int((x + MASK_HALF) / (2.0 * MASK_HALF) * MASK_PIXELS),
+			int((z + MASK_HALF) / (2.0 * MASK_HALF) * MASK_PIXELS)).r
+
+
+func test_mask_road() -> void:
+	var mask := GroundMask.build([ROAD], 0.7, 0.8, MASK_HALF, MASK_PIXELS)
+	check_eq(mask.get_format(), Image.FORMAT_R8)
+	check(_mask_at(mask, 0.0, 0.0) >= 0.99, "yol ortası")
+	var beyond := 0.7 + 0.8 + 2.0 * MASK_HALF / MASK_PIXELS
+	check_eq(_mask_at(mask, beyond + 0.13, 0.0), 0.0, "tüyün ötesi")
+	var edge := _mask_at(mask, 1.1, 0.0)
+	check(edge > 0.0 and edge < 1.0, "yumuşak kenar %.2f" % edge)
+
+
+func test_mask_no_roads() -> void:
+	var single: Array[Vector2] = [Vector2.ZERO]
+	for roads: Array in [[], [single]]:
+		var mask := GroundMask.build(roads, 0.7, 0.8, MASK_HALF, MASK_PIXELS)
+		check_eq(mask.get_data().count(0), MASK_PIXELS * MASK_PIXELS, "boş maske")
+
+
+func test_mask_outside() -> void:
+	var long: Array[Vector2] = [Vector2(-100, 5), Vector2(100, 5)]
+	var mask := GroundMask.build([long], 0.7, 0.8, MASK_HALF, MASK_PIXELS)
+	check(_mask_at(mask, -31.9, 5.0) > 0.99 and _mask_at(mask, 31.9, 5.0) > 0.99, "yol kenara kadar")

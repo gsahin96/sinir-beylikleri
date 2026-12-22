@@ -244,7 +244,11 @@ func _build_scenery(outer: Vector2) -> void:
 	_static_root.add_child(scenery)
 	var half := outer / 2.0
 	var area := Scenery.rect_polygon(half)
-	scenery.build(params, area, GROUND_TOP, occupied, _farm_plots(params, radii, half, occupied))
+	var near_params := params
+	if params.has("nature"):   # yol zemin shader'ında; ağaçlar yoldan yine kaçınır
+		near_params = params.duplicate()
+		near_params["draw_roads"] = false
+	scenery.build(near_params, area, GROUND_TOP, occupied, _farm_plots(params, radii, half, occupied))
 	# Uzak katman: köy alanının dışında tarım kuşağı, sonra orman; kapı yolu ufka uzanır.
 	var far := Scenery.far_params(params)
 	if not far.is_empty():
@@ -296,7 +300,10 @@ func _build_static() -> void:
 	var far_half := float(Scenery.far_params(GameData.db.visuals.params_for(SCENERY_ID, 0)).get("half_size", 0.0))
 	if far_half > 0.0:
 		# Uzak katman varsa zemin ekranın kenarına kadar sürer (kenarlık yok).
-		_add_slab(Vector3.ZERO, Vector3(far_half * 2.0, 0.2, far_half * 2.0), ground_color, GROUND_TOP, "ground")
+		var slab := _add_slab(Vector3.ZERO, Vector3(far_half * 2.0, 0.2, far_half * 2.0), ground_color, GROUND_TOP, "ground")
+		var scenery := GameData.db.visuals.params_for(SCENERY_ID, 0)
+		if scenery.has("nature"):
+			slab.material_override = NatureSet.ground_material(scenery, far_half)
 	else:
 		_add_slab(Vector3.ZERO, Vector3(border.x, 0.2, border.y), ground_border_color, -0.2)
 		_add_slab(Vector3.ZERO, Vector3(outer.x, 0.2, outer.y), ground_color, GROUND_TOP, "ground")

@@ -20,7 +20,7 @@ const GROUP := &"sky_fx"
 const SETTINGS_KEY := "sky"
 ## Malzemedeki mevsim renkleri (küresel `season_leaf`, `season_ground`; yeni doğa, gorseller.md §4.72): ayar yokken ve
 ## gök efektleri kapalıyken yaz. project.godot › [shader_globals] aynı değerlerle başlar.
-const SUMMER := {"leaf": Color("#6B7F42"), "ground": Color("#8C9158")}
+const SUMMER := {"leaf": Color("#6B7F42"), "ground": Color("#7A8348")}
 
 const SHADER := """
 shader_type spatial;
