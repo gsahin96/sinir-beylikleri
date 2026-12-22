@@ -244,13 +244,14 @@ func _build_scenery(outer: Vector2) -> void:
 	_static_root.add_child(scenery)
 	var half := outer / 2.0
 	var area := Scenery.rect_polygon(half)
-	var near_params := params
+	var far := Scenery.far_params(params)
+	var near_params := params.duplicate()
+	if far.has("river"):   # nehri uzak katman çizer
+		near_params["avoid_rivers"] = [far["river"]]
 	if params.has("nature"):   # yol zemin shader'ında; ağaçlar yoldan yine kaçınır
-		near_params = params.duplicate()
 		near_params["draw_roads"] = false
 	scenery.build(near_params, area, GROUND_TOP, occupied, _farm_plots(params, radii, half, occupied))
 	# Uzak katman: köy alanının dışında tarım kuşağı, sonra orman; kapı yolu ufka uzanır.
-	var far := Scenery.far_params(params)
 	if not far.is_empty():
 		var far_half := float(far.get("half_size", 110.0))
 		var outside := func(p: Vector2) -> float:

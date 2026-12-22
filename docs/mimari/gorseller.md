@@ -376,3 +376,29 @@
   Japon Medrese'si %89 (kalan, Konak'ın gerçek gövdesinin önünde durduğu yerler), dört medeniyette 3. ve 10. seviyede
   hiçbir bina gerilemedi; Sur'un çarpmayan noktaları önceki gibi (kendi kutuları). Test `test_game_db.gd ›
   test_building_click_shape_follows_model`.
+
+### 4.72 Yeni doğa: dokulu ağaçlar, zemin, yumuşak yol (Görkem onayladı, 2026-12-22)
+
+Görkem'in görsel yenileme brifi; plan `docs/superpowers/plans/2026-12-22-visual-overhaul.md` (yerelde). **Faz 1: yalnızca
+Köy surunun dışı.** Araziler, Harita ve sur içi eskisi gibi; sonraki fazlara Görkem oyunda bakıp karar verir.
+
+- **Açma/kapama:** `visuals.json › village_scenery.params.nature` {chunk, tree_height, bush_height, shadows, road_feather,
+  mask_pixels}. Blok silinince kodla kurulan ağaçlar, düz zemin ve ekran boyamalı mevsim döner. `tree_near_height` [a, b]:
+  sura, yola ve tarlaya d m uzaktaki ağaç en çok a + b·d m (arkasını örtmesin).
+- **Ağaç seti** `assets/nature/` (`nature.glb`: conifer_a/b, broadleaf_a/b, bush_a; boy 1, taban 0; tek atlas). Kaynak
+  Sketchfab, 99.Miles, **CC BY 4.0: atıf zorunlu** (`KAYNAK.md`, `dist/OKUBENI.txt`). Verilen `low_poly_assets.blend`'deki
+  kaya, fidan ve öteki çalılar lisanslı modelde yok; kullanılmaz. Üretim `tools/blender/doga_disa_aktar.py`.
+- **`NatureSet`:** `Scenery._place` ağaç ve çalıları buraya verir (yerleşim ve tohum aynı); tür ve 40 m'lik parça başına
+  bir MultiMesh. Kaya, ot, tarla, köprü eski köşe renkli mesh'te.
+- **`nature_leaf.gdshader`:** normaller karta değil gövdeden dışa bakar, ağaç gölge düşürür ama almaz (yoksa kartlar
+  siyahlaşıyor). Yalnızca yaprak dökenler mevsimle boyanır; kabuk ve iğne yapraklılar kendi renginde.
+- **Mevsim malzemede:** `SkyFx` küresel `season_leaf` / `season_ground`'u yazar (`sky.seasons[id].leaf / ground`); gök
+  efektleri kapalıyken yaz rengi. Yeni doğanın görünümünde `SkyFx.screen_foliage` false (yeşiller ekranda boyanmaz;
+  kar, gece tonu, bulut sürer). Bu yüzden sur içindeki eski ağaçlar sonbaharda yeşil kalır (Faz 2).
+  **Tuzak:** Godot 4.7 küresel `color` değişkenini `source_color` ile bile doğrusala çevirmiyor (ölçüldü); shader çevirir.
+- **Zemin** `nature_ground.gdshader`: `SurfaceTextures` katmanları, altıgen örnekleme, geniş renk lekeleri. Toprak yol
+  `GroundMask` maskesinden; ayrı saydam şerit olamaz (SkyFx saydamlardan önce çizilir, yol geceleri parlak kalırdı).
+- **Kenar yumuşatma** bütün görünümlerde MSAA ×8 → ×4 (`project.godot`; bütçe için, Görkem kabul etti).
+- **Ölçüm:** `tools/koy_onizle.tscn -- --bench 1 [--view fields|map] [--season sonbahar]`; bütçe kuralı: yeni medyan GPU ve
+  CPU süresi aynı makinede ölçülen eskisini geçmez. GPU ms, taban → yeni: Köy 6,15 → 5,53, Araziler 5,25 → 4,16, Harita
+  6,1 → 4,97. Açılış süresi ve en uzun kare değişmedi. Testler `tests/test_nature.gd`.

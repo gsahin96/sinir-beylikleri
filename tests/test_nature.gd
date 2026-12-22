@@ -182,3 +182,14 @@ func test_mask_outside() -> void:
 	var long: Array[Vector2] = [Vector2(-100, 5), Vector2(100, 5)]
 	var mask := GroundMask.build([long], 0.7, 0.8, MASK_HALF, MASK_PIXELS)
 	check(_mask_at(mask, -31.9, 5.0) > 0.99 and _mask_at(mask, 31.9, 5.0) > 0.99, "yol kenara kadar")
+
+
+## Başka katmanın çizdiği nehirde ağaç bitmez (köyün yakın katmanı uzak katmanın nehrini bilmiyordu).
+func test_no_trees_in_river() -> void:
+	var river := {"points": [[-30, 0], [30, 0]], "width": 4.0, "bank": 0.5, "smooth": 0}
+	var scenery := _scenery({"nature": NATURE, "avoid_rivers": [river]})
+	check(scenery.get_node_or_null("River") == null, "nehir burada çizilmez")
+	for kind: String in scenery._nature._placed:
+		for entry: Array in scenery._nature._placed[kind]:
+			check(absf((entry[0] as Transform3D).origin.z) > 2.5, "%s nehirde" % kind)
+	scenery.free()

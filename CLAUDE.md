@@ -179,6 +179,7 @@ Autoload'lar: `EventBus` (sinyaller), `GameData` (JSON yükleme/doğrulama), `Ga
 | 4.69 | Gerçekçi görsel yön (hazır paket serbest); ışık ve atmosfer: gökyüzü ortam ışığı, SSAO/SSIL, parlama, AgX, güneş sol üstten | `docs/mimari/gorseller.md` |
 | 4.70 | Blender/Gemini .glb bina sarmalayıcısı (`GlbBuildingModel`), Osmanlı Merkez Konak 1–3 | `docs/mimari/gorseller.md` |
 | 4.71 | Puan sıfırlama parşömeni (macera, Çarşı, Medrese; kayıt v59) | `docs/mimari/kahraman.md` |
+| 4.72 | Yeni doğa (Köy surunun dışı): dokulu ağaçlar (CC BY, atıf zorunlu), mevsim rengi malzemede, zemin shader'ı, yol maskesi, MSAA ×4, `--bench` | `docs/mimari/gorseller.md` |
 
 ## 5. Oyun tasarımı (prototipte çalışan kurallar)
 

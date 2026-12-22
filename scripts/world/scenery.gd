@@ -65,7 +65,10 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 	var rivers: Array = params.get("rivers", []).duplicate()
 	if not (params.get("river", {}) as Dictionary).is_empty():
 		rivers.append(params["river"])
-	for river: Dictionary in rivers:
+	var drawn := rivers.size()
+	rivers.append_array(params.get("avoid_rivers", []))   # başka katmanın çizdiği nehirler: yalnızca kaçınılır
+	for k in rivers.size():
+		var river: Dictionary = rivers[k]
 		var raw: Array[Vector2] = []
 		for xy: Variant in river.get("points", []):
 			raw.append(Vector2(float(xy[0]), float(xy[1])))
@@ -75,6 +78,8 @@ func build(params: Dictionary, ground: PackedVector2Array, ground_y: float, occu
 		_river_half = float(river.get("width", 3.6)) / 2.0
 		_river_bank = float(river.get("bank", 0.7))
 		_river_lines.append([_river, _river_half, _river_bank])
+		if k >= drawn:
+			continue
 		_river_banks(ground_y)
 		_river_water(river, ground_y)
 		_bridges(river, ground_y)

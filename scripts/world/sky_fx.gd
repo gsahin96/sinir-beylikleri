@@ -84,6 +84,7 @@ static var _loaded := false
 static var _enabled := true
 static var _noise_texture: NoiseTexture2D
 static var _bird_mesh: ArrayMesh
+static var _season_written: Dictionary = {}
 
 ## false: yeşiller ekranda boyanmaz (görünümün doğası mevsim rengini malzemeden alır); kar sürer.
 var screen_foliage := true
@@ -267,7 +268,11 @@ static func season_colors(rules: Dictionary, a_id: String, b_id: String, t: floa
 	return result
 
 
+## Yalnızca değişince yazılır: küresel değişken her yazışta yeniden yüklenir.
 static func _set_season_globals(colors: Dictionary) -> void:
+	if colors == _season_written:
+		return
+	_season_written = colors
 	for key: String in SUMMER:
 		RenderingServer.global_shader_parameter_set(StringName("season_" + key), colors[key])
 
