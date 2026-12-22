@@ -320,7 +320,7 @@
     düşüp görünmüyordu; şimdi −42°, −72°: gölgeler ekranda sağa/öne düşer, binaların iki görünen yüzü farklı aydınlanır.
     Renk sıcak `(1, 0,94, 0,84)`, güç 1,7, yumuşak gölge (`light_angular_distance` 0,8, `shadow_blur` 1,2), iki parçalı
     gölge 200 m'ye (kamera 80 m uzakta; önceden 100 m'de uzak yarı gölgesizdi). Proje: gölge haritası 8192, yumuşak
-    gölge kalitesi 3, MSAA ×8 (önceden ×4).
+    gölge kalitesi 3, MSAA ×8 (önceden ×4; 2026-12-22'de yine ×4, §4.72).
   - Gün döngüsü (§4.53, `SkyFx`) aynen üstüne biner (görüntü çarpımı); güneşin yönü yine değişmez.
 - **Maliyet:** AMD RX 6700'de köy (seviye 10, 1080p) kare başına GPU 8,6 → 11,4 ms (SSIL ~0,5 ms). Zayıf ekran
   kartlarında ağır gelirse Ayarlar'a bir "gelişmiş ışık" seçeneği eklenebilir (henüz yok).
@@ -388,17 +388,21 @@ Köy surunun dışı.** Araziler, Harita ve sur içi eskisi gibi; sonraki fazlar
 - **Ağaç seti** `assets/nature/` (`nature.glb`: conifer_a/b, broadleaf_a/b, bush_a; boy 1, taban 0; tek atlas). Kaynak
   Sketchfab, 99.Miles, **CC BY 4.0: atıf zorunlu** (`KAYNAK.md`, `dist/OKUBENI.txt`). Verilen `low_poly_assets.blend`'deki
   kaya, fidan ve öteki çalılar lisanslı modelde yok; kullanılmaz. Üretim `tools/blender/doga_disa_aktar.py`.
-- **`NatureSet`:** `Scenery._place` ağaç ve çalıları buraya verir (yerleşim ve tohum aynı); tür ve 40 m'lik parça başına
+- **`NatureSet`:** `Scenery._place` ağaç ve çalıları buraya verir (yerleşim ve tohum aynı); tür ve 80 m'lik parça (`chunk`) başına
   bir MultiMesh. Kaya, ot, tarla, köprü eski köşe renkli mesh'te.
-- **`nature_leaf.gdshader`:** normaller karta değil gövdeden dışa bakar, ağaç gölge düşürür ama almaz (yoksa kartlar
+- **`nature_leaf.gdshader`:** normaller karta değil gövdeden dışa, tepede yukarı bakar (hep yukarı baksa
+  `SkyFx` karı ağacı bütünüyle örtüyor, kışın orman kayboluyordu), ağaç gölge düşürür ama almaz (yoksa kartlar
   siyahlaşıyor). Yalnızca yaprak dökenler mevsimle boyanır; kabuk ve iğne yapraklılar kendi renginde.
 - **Mevsim malzemede:** `SkyFx` küresel `season_leaf` / `season_ground`'u yazar (`sky.seasons[id].leaf / ground`); gök
   efektleri kapalıyken yaz rengi. Yeni doğanın görünümünde `SkyFx.screen_foliage` false (yeşiller ekranda boyanmaz;
-  kar, gece tonu, bulut sürer). Bu yüzden sur içindeki eski ağaçlar sonbaharda yeşil kalır (Faz 2).
+  kar, gece tonu, bulut sürer). Bu yüzden sur içindeki eski ağaçlar ve dışarıdaki eski ot, çiçek ve yeşil tarlalar
+  sonbaharda yeşil kalır (Faz 2).
   **Tuzak:** Godot 4.7 küresel `color` değişkenini `source_color` ile bile doğrusala çevirmiyor (ölçüldü); shader çevirir.
 - **Zemin** `nature_ground.gdshader`: `SurfaceTextures` katmanları, altıgen örnekleme, geniş renk lekeleri. Toprak yol
   `GroundMask` maskesinden; ayrı saydam şerit olamaz (SkyFx saydamlardan önce çizilir, yol geceleri parlak kalırdı).
 - **Kenar yumuşatma** bütün görünümlerde MSAA ×8 → ×4 (`project.godot`; bütçe için, Görkem kabul etti).
 - **Ölçüm:** `tools/koy_onizle.tscn -- --bench 1 [--view fields|map] [--season sonbahar]`; bütçe kuralı: yeni medyan GPU ve
-  CPU süresi aynı makinede ölçülen eskisini geçmez. GPU ms, taban → yeni: Köy 6,15 → 5,53, Araziler 5,25 → 4,16, Harita
-  6,1 → 4,97. Açılış süresi ve en uzun kare değişmedi. Testler `tests/test_nature.gd`.
+  CPU süresi aynı makinede ölçülen eskisini geçmez. Dönüşümlü ölçüm (eski/yeni sırayla,
+  yaz, sv 10), eski → yeni ms: Köy GPU 6,1 → 5,9, CPU 1,9–2,1 → 1,6–1,9; Araziler 5,2 → 4,2, CPU 0,3 → 0,3; Harita
+  6,1 → 4,9, CPU 0,45 → 0,45. CPU çalıştırmadan çalıştırmaya oynar, yalnızca art arda ölçülen çiftler karşılaştırılır.
+  Parça 40 m iken Köy'ün CPU'su ~0,07 ms fazlaydı (çizim çağrıları), 80 m'ye çıkarıldı. Açılış süresi ve en uzun kare değişmedi. Testler `tests/test_nature.gd`.

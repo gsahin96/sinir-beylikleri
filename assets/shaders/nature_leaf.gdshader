@@ -1,6 +1,6 @@
 // Doğa setinin yaprakları (gorseller.md §4.72): kart ağaçlar, tek atlas, MultiMesh. Karanlık durmasın diye normal karta
-// değil gövdeden dışa ve yukarı bakar; ağaç gölge düşürür ama almaz (kartlar birbirini
-// karartıyordu), dibi hafif koyudur. Yaprak dökenlerin rengi mevsimle (küresel `season_leaf`), iğne yapraklılar
+// değil gövdeden dışa, tepede yukarı bakar (hep yukarı baksa kar ağacı bütünüyle örter); ağaç gölge düşürür ama
+// almaz (kartlar birbirini karartıyordu), dibi hafif koyudur. Yaprak dökenlerin rengi mevsimle (küresel `season_leaf`), iğne yapraklılar
 // atlastaki yeşilinde kalır. Rüzgâr wind_sway.gdshader ile aynı. Mesh'in boyu 1, tabanı 0 (nature.glb).
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords, shadows_disabled;
@@ -28,7 +28,7 @@ void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	vec3 local = (VERTEX - origin) / length(MODEL_MATRIX[1].xyz);
 	shade = INSTANCE_CUSTOM.r * mix(0.6, 1.0, smoothstep(0.1, 0.8, local.y));
-	NORMAL = normalize(mix(NORMAL, normalize(vec3(local.x, 0.08 + 0.3 * local.y, local.z)), 0.9));
+	NORMAL = normalize(mix(NORMAL, normalize(vec3(local.x, 0.06 * local.y, local.z)), 0.9));
 	float h = clamp((VERTEX.y - origin.y) / sway_height, 0.0, 1.6);
 	if (wind.z > 0.0) {
 		float phase = origin.x * 0.31 + origin.z * 0.23;

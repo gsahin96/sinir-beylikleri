@@ -268,7 +268,7 @@
         "open_ring": { "inner": 34, "outer": 70, "fade": 7, "density": 0.18 }
       },
       "nature": { "_aciklama": "Dokulu ağaçlar (NatureSet; bu blok silinince kodla kurulan eski ağaçlar döner). chunk: çizim parçasının kenarı (m); tree_height ve bush_height [en az, en çok] boy (m); shadows: ağaç gölgeleri; road_feather: toprak yolun kenar yumuşaklığı (m); mask_pixels: yol maskesinin kenarı (piksel). tree_near_height [a, b]: sur, yol ve tarlaya d m uzaktaki ağaç en çok a + b·d m",
-        "chunk": 40, "tree_height": [3.2, 6.0], "bush_height": [0.4, 0.8], "shadows": true, "road_feather": 0.8, "mask_pixels": 1024 },
+        "chunk": 80, "tree_height": [3.2, 6.0], "bush_height": [0.4, 0.8], "shadows": true, "road_feather": 0.8, "mask_pixels": 1024 },
       "tree_near_height": [1.8, 0.6],
       "farm_row_gap": 0.5, "farm_ripe_share": 0.55,
       "colors": { "river_bank": "#8E7B57", "bridge": "#B7A88C", "bridge_dark": "#8F826A", "trunk": "#6B4A2E", "pine": "#3F6B45", "pine_dark": "#2C4F33", "leaf": "#5E8F4A", "leaf_light": "#86AE5C", "bush": "#4F7A3C", "rock": "#9C9A90", "grass": "#5F8C45", "grass_light": "#8DB35F", "soil": "#8A6A45", "wheat": "#D9B44A", "wheat_light": "#E8CF73", "crop": "#6E9E45", "crop_light": "#8DBA5A", "hay": "#D9B95A" }
