@@ -18,6 +18,9 @@ extends MeshInstance3D
 
 const GROUP := &"sky_fx"
 const SETTINGS_KEY := "sky"
+## Malzemedeki mevsim renkleri (küresel `season_leaf`, `season_ground`; yeni doğa, gorseller.md §4.72): ayar yokken ve
+## gök efektleri kapalıyken yaz. project.godot › [shader_globals] aynı değerlerle başlar.
+const SUMMER := {"leaf": Color("#6B7F42"), "ground": Color("#8C9158")}
 
 const SHADER := """
 shader_type spatial;
@@ -81,6 +84,9 @@ static var _loaded := false
 static var _enabled := true
 static var _noise_texture: NoiseTexture2D
 static var _bird_mesh: ArrayMesh
+
+## false: yeşiller ekranda boyanmaz (görünümün doğası mevsim rengini malzemeden alır); kar sürer.
+var screen_foliage := true
 
 var _material := ShaderMaterial.new()
 var _camera: Camera3D
@@ -168,6 +174,7 @@ func _apply_enabled() -> void:
 		for flock in _flocks:
 			(flock["node"] as Node3D).queue_free()
 		_flocks.clear()
+		_set_season_globals(SUMMER)
 
 
 func _process(delta: float) -> void:
@@ -221,6 +228,7 @@ func _solar_hour(hour: float) -> float:
 func _apply_season(running: bool) -> void:
 	var looks: Dictionary = _rules.get("seasons", {})
 	var look := {}
+	var colors: Dictionary = SUMMER
 	if running and not looks.is_empty():
 		var db := GameState.db
 		var s := GameState.data
@@ -234,6 +242,7 @@ func _apply_season(running: bool) -> void:
 		var t := clampf((f - (end - blend)) / blend, 0.0, 1.0) if blend > 0.0 else 0.0
 		var a: Dictionary = looks.get(str(seasons[k]["id"]), {})
 		var b: Dictionary = looks.get(str(seasons[(k + 1) % seasons.size()]["id"]), {})
+		colors = season_colors(looks, str(seasons[k]["id"]), str(seasons[(k + 1) % seasons.size()]["id"]), t)
 		var ca := Color.from_string(str(a.get("foliage", "#FFFFFF")), Color.WHITE)
 		var cb := Color.from_string(str(b.get("foliage", "#FFFFFF")), Color.WHITE)
 		var c := ca.lerp(cb, t)
@@ -242,9 +251,25 @@ func _apply_season(running: bool) -> void:
 				"snow": lerpf(float(a.get("snow", 0.0)), float(b.get("snow", 0.0)), t),
 				"ground": lerpf(float(a.get("ground_ratio", 1.0)), float(b.get("ground_ratio", 1.0)), t)}
 	_material.set_shader_parameter("foliage", look.get("color", Vector3.ONE))
-	_material.set_shader_parameter("foliage_amount", look.get("amount", 0.0))
+	_material.set_shader_parameter("foliage_amount", look.get("amount", 0.0) if screen_foliage else 0.0)
+	_set_season_globals(colors)
 	_material.set_shader_parameter("snow", look.get("snow", 0.0))
 	_material.set_shader_parameter("ground_ratio", look.get("ground", 1.0))
+
+
+## Yaprak ve zemin rengi: `a_id` mevsiminden `b_id`'ye `t` oranında (visuals.json › sky.seasons[kimlik].leaf / ground).
+static func season_colors(rules: Dictionary, a_id: String, b_id: String, t: float) -> Dictionary:
+	var result := {}
+	for key: String in SUMMER:
+		var from := Color.from_string(str((rules.get(a_id, {}) as Dictionary).get(key, "")), SUMMER[key])
+		var to := Color.from_string(str((rules.get(b_id, {}) as Dictionary).get(key, "")), SUMMER[key])
+		result[key] = from.lerp(to, t)
+	return result
+
+
+static func _set_season_globals(colors: Dictionary) -> void:
+	for key: String in SUMMER:
+		RenderingServer.global_shader_parameter_set(StringName("season_" + key), colors[key])
 
 
 # --- Yağış ---

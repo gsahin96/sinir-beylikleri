@@ -105,6 +105,14 @@ wind={
 "type": "vec4",
 "value": Vector4(1, 0.35, 1, 0)
 }
+season_leaf={
+"type": "color",
+"value": Color(0.41960785, 0.49803922, 0.25882354, 1)
+}
+season_ground={
+"type": "color",
+"value": Color(0.54901963, 0.5686275, 0.34509805, 1)
+}
 
 [physics]
 

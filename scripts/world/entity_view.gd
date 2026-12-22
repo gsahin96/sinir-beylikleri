@@ -31,6 +31,7 @@ var _slots: Dictionary[String, Node3D] = {}
 ## Varlık kimliği → şu an kullanılan sahne yolu.
 var _scene_paths: Dictionary[String, String] = {}
 var _static_root := Node3D.new()
+var _sky: SkyFx = null
 var _entities_root := Node3D.new()
 var _pending_click: bool = false
 ## Her varlığa en son verilen görsel bilgisi: aynı bilgiyle apply_visual yeniden çağrılmaz.
@@ -51,7 +52,8 @@ func _ready() -> void:
 	add_child(_entities_root)
 	camera.clicked.connect(_on_camera_clicked)
 	if GameData.is_valid():
-		camera.add_child.call_deferred(SkyFx.new())   # gün ışığı, bulut gölgeleri, kuşlar (Ambience yapılandırıldıktan sonra)
+		_sky = SkyFx.new()
+		camera.add_child.call_deferred(_sky)   # gün ışığı, bulut gölgeleri, kuşlar (Ambience yapılandırıldıktan sonra)
 	EventBus.state_loaded.connect(_on_state_loaded)
 	EventBus.construction_changed.connect(_refresh_all)
 	EventBus.selection_requested.connect(_on_selection_requested)
